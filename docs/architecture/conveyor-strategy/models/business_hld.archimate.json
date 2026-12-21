@@ -7,7 +7,7 @@
   "plateau": "hld",
   "authoring_key": "conveyor-strategy-archimate-b-hld-v1",
   "title": "CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)",
-  "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model baseline stays 162 elements / 314 relationships / 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
+  "description": "Business-layer architecture for the conveyor programme, owner-decided 2026-12-19 (P-BA-01, P-BA-08; model stays an offline draft until the BA1.3 model-binding/DB half lands in WP-14 #3164): business actors, roles, functions, processes, services and objects, with the Strategy reference slice (21 active capabilities, VS-01..VS-03, ST-01..ST-14; C-11/ST-14 deferred) for legal cross-layer realization. WP-8 BA1.1/BA1.2 landed locally (2026-12-21): the catalogues, capability x stage matrix and 21-capability RACI (new roles BR-39/BR-40) live in BUSINESS-ARCHITECTURE.md and docs/architecture/programme/models/business_layer_raci.json; the draft model carries 164 elements (including br-39/br-40), 318 relationships and 5 views. Not published. Source: docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md and the cited decisions/repo evidence.",
   "elements": [
     {
       "key": "c-01",
@@ -1488,6 +1488,28 @@
         "id": "BR-38",
         "source": "00-decisions/01 §3; SPEC V2 §6.8",
         "key": "br-38"
+      }
+    },
+    {
+      "key": "br-39",
+      "kind": "business_role",
+      "name": "BR-39 T8 knowledge job seat",
+      "documentation": "Pins knowledge packs, queries domain knowledge and maintains memory records under the knowledge owner (BR-21).",
+      "meta": {
+        "id": "BR-39",
+        "source": "BUSINESS-ARCHITECTURE.md §3.2 (BR-39, WP-8 BA1.2); 00-decisions/02-capability-catalogue-decision.md §3a C-16; future-state.md §2.2 BS-16 (S15/T8/T16)",
+        "key": "br-39"
+      }
+    },
+    {
+      "key": "br-40",
+      "kind": "business_role",
+      "name": "BR-40 C2 data-architecture owner seat",
+      "documentation": "Holds the C2 data-architecture delivery seat for the data entity catalogue, ownership, classification, retention, lineage and quality rules with the data owner/steward (BR-19).",
+      "meta": {
+        "id": "BR-40",
+        "source": "BUSINESS-ARCHITECTURE.md §3.2 (BR-40, WP-8 BA1.2); 00-decisions/02-capability-catalogue-decision.md §3a C-22; §6 BS-22; §9 BO-18",
+        "key": "br-40"
       }
     },
     {
@@ -5222,6 +5244,42 @@
       "target": "bp-02",
       "meta": {
         "source": "SPEC V2 §8.1; 02 §3a C-22"
+      }
+    },
+    {
+      "key": "brel-315",
+      "kind": "assignment",
+      "source": "br-39",
+      "target": "bp-14",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §8 BP-14 owner role (knowledge owner; T8 job; kata owner); 00-decisions/02 §3a C-16"
+      }
+    },
+    {
+      "key": "brel-316",
+      "kind": "assignment",
+      "source": "br-40",
+      "target": "bp-19",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §8 BP-19 owner role (data owner/steward; C2 owner; programme architect); 00-decisions/02 §3a C-22"
+      }
+    },
+    {
+      "key": "brel-317",
+      "kind": "serving",
+      "source": "bs-16",
+      "target": "br-39",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-16 consumer actor/role (knowledge owner; T8 job)"
+      }
+    },
+    {
+      "key": "brel-318",
+      "kind": "serving",
+      "source": "bs-22",
+      "target": "br-40",
+      "meta": {
+        "source": "BUSINESS-ARCHITECTURE.md §6 BS-22 consumer actor/role (data owner/steward; C2 owner; programme architect)"
       }
     }
   ],

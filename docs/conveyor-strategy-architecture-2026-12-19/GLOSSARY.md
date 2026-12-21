@@ -22,7 +22,7 @@
 | Delivery units | `P-U#`, `C-U#`, `DU#` (`DU4` only) | `UNITS.md` | 14: P-U1…P-U3, C-U0…C-U9, DU4; `CU#` retired |
 | Decision register | `R-NN` | `DECISION-REGISTER.md` (new register ID, **not an owner numbering**) | 17 (`R-01…R-17`) |
 | Business actors (Phase B draft) | `BA-NN` | Business-layer `business_actor` element `ba-nn` in `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (decided 2026-12-19; model offline draft) | 11 (`BA-01…BA-11`) |
-| Business roles (Phase B draft) | `BR-NN` | Business-layer `business_role` element `br-nn` (decided 2026-12-19; model offline draft) | 38 (`BR-01…BR-38`) |
+| Business roles (Phase B draft) | `BR-NN` | Business-layer `business_role` element `br-nn` (decided 2026-12-19; model offline draft) | 40 (`BR-01…BR-40`) |
 | Business services (Phase B draft) | `BS-NN` | Business-layer `business_service` element `bs-nn`; draft `service-catalogue` BS-01…BS-17 + new BS-18…BS-22 | 21 active (`BS-01…BS-10`, `BS-12…BS-22`); `BS-11` deferred with C-11 |
 | Business functions (Phase B draft) | `BF-NN` | Business-layer `business_function` element `bf-nn` | 14 (`BF-01…BF-14`) |
 | Business processes (Phase B draft) | `BP-NN` | Business-layer `business_process` element `bp-nn` | 19 (`BP-01…BP-19`) |

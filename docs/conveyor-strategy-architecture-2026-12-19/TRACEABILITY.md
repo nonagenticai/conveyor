@@ -156,7 +156,7 @@ These are measured observations recorded in the authoring method review of this 
 
 ## (h) Business architecture trace matrices (owner-decided 2026-12-19; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
 
-Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
+Derived only from the Phase B business model (`models/business_hld.archimate.json`: 164 elements, 318 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
 
 ### (h.1) Business service `BS-nn` ↔ capability `C-nn` (realization; 21 active)
 
@@ -377,7 +377,7 @@ No source assigns conveyor content to a horizon cell; nothing is invented.
 
 ## (j) Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (owner-decided 2026-12-19; authored #3121)
 
-Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models are unchanged: the Motivation/Strategy model 143 elements / 217 relationships / 4 views, the Phase B model 162 elements / 314 relationships / 5 views.
+Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models are unchanged: the Motivation/Strategy model 143 elements / 217 relationships / 4 views, the Phase B model 164 elements / 318 relationships / 5 views.
 
 ### (j.1) Decision → authored artefact
 

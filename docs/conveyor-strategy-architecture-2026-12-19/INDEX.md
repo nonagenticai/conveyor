@@ -61,11 +61,11 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `ARCHITECTURE-VISION.md` | 45738 | `3374f6b8f7d009a4…` |
-| `BUSINESS-ARCHITECTURE.md` | 93716 | `2bf79a5e3d327ed9…` |
+| `BUSINESS-ARCHITECTURE.md` | 94601 | `3757bae1260e61b0…` |
 | `DECISION-REGISTER.md` | 21733 | `4c5197c1ebd70f84…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 43960 | `9d3f0b096cec7ddf…` |
-| `GLOSSARY.md` | 45014 | `8453db85651a5013…` |
+| `TRACEABILITY.md` | 43960 | `53a29b80be68dff7…` |
+| `GLOSSARY.md` | 45014 | `74320b4bb9ac20c4…` |
 | `CHANGELOG.md` | 22071 | `61397af42819d3f5…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
@@ -83,14 +83,14 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/03-articles-digest.md` | 53204 | `d6650bd56a110c78…` |
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
-| `03-sources/06-framework-application.md` | 13300 | `b13afd8ebf512701…` |
+| `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
 | `05-model/ADM-PHASES.md` | 59061 | `f3397937319d74e0…` |
-| `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `eb14fc77d26946a1…` |
-| `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `cbc3022aa777d509…` |
+| `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
+| `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `2f14d9aebae1f88b…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 33447 | `bc615fa66f241938…` |
+| `05-model/README.md` | 33447 | `f851d0738dee0317…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 26640 | `8bf6239ff35bfeaf…` |
-| `05-model/VIEWPOINTS.md` | 33991 | `8a425a3048849d28…` |
+| `05-model/VIEWPOINTS.md` | 34000 | `0ca3513814adeb37…` |
 | `05-model/ADM-PHASE-ARTEFACTS.json` | 117675 | `5b9c950f72cc419f…` |
 | `05-model/conveyor-target.archimate.json` | 199361 | `15471633972b077e…` |
 <!-- END GENERATED MANIFEST -->

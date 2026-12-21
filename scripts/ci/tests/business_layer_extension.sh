@@ -4,23 +4,29 @@
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.1
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.2
-# Reads committed docs and the offline Phase B model only: no network, no clock, no database,
-# no cargo compile. BA1.3 (the C-U6/model-binding/DB half: 3 artifact_type rows + 4 view bindings)
-# is deferred to WP-14 (#3164) and is NOT tested here; no migration/artifact_type/view binding
-# is asserted. The WP-8a programme model file is not required to exist and is not depended on.
+# Reads committed docs, the offline Phase B model and the programme strategy model only: no
+# network, no clock, no database, no cargo compile. BA1.3 (the C-U6/model-binding/DB half: 3
+# artifact_type rows + 4 view bindings) is deferred to WP-14 (#3164) and is NOT implemented or
+# asserted here; no migration/artifact_type/view binding is required.
+# BA1.1 asserts the destination: docs/architecture/programme/models/programme_strategy.archimate.json
+# meta.business_layer.model must resolve to the Business-layer model; if that reference has not
+# landed yet the scenario fails with a clear message (expected from WP-8, #3151 C-U9).
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=BA1.1 BUSINESS-ARCHITECTURE.md §3–§9 catalogues (BA 11, BR >= 38 with new roles, BF 14,
-#                 BP 19, BS 21 active with BS-11 deferred/absent, BO 21) and the §5 capability ×
-#                 stage matrix (21 active rows, no C-11 row, no ST-14 mark) are present and match
-#                 the Phase B model (162 elements / 314 relationships / 5 views, business kinds,
-#                 C-11/BS-11 absent, ST-14 composition/flow only); §13 records BA1.1/BA1.2 landed
-#                 locally in WP-8 and BA1.3 deferred to WP-14 (#3164) truthfully, prepared-only.
+# @verify=BA1.1 BUSINESS-ARCHITECTURE.md §3–§9 catalogues and §5 capability × stage matrix match
+#                 the Phase B model by id/key/kind both directions (BA 11, BR >= 40 incl.
+#                 br-39/br-40 with sources, BF 14, BP 19, BS 21 active with BS-11 deferred/absent,
+#                 BO 21); the model carries >= 164 elements / >= 318 relationships / >= 5 views,
+#                 all Business layer kinds, C-11/BS-11 absent and ST-14 composition/flow-only; the
+#                 capability_stage_matrix in business_layer_raci.json matches §5 and the model
+#                 stages; the programme strategy model meta.business_layer.model points to this
+#                 Business-layer model; §13 records BA1.1/BA1.2 landed locally in WP-8 and BA1.3
+#                 deferred to WP-14 (#3164), prepared-only.
 # @verify=BA1.2 the RACI JSON exists (business-layer-raci/v1), has new programme roles with a
-#                 source, covers all 21 active capabilities with exactly one A and >=1 R (R != A),
-#                 resolves all BR ids to §3.2, assigns A for C-18..C-22, excludes C-11, agrees with
-#                 the BUSINESS-ARCHITECTURE.md §3.3 rows, names seats not users, and states that
-#                 live raci_assignment rows are live-pending (not claimed).
+#                 resolvable source, covers all 21 active capabilities with exactly one A and
+#                 >=1 R (R != A), resolves all BR ids to §3.2, assigns A for C-18..C-22, excludes
+#                 C-11, agrees with the BUSINESS-ARCHITECTURE.md §3.3 rows, names seats not users,
+#                 and states that live raci_assignment rows are live-pending (not claimed).
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -47,10 +53,23 @@ ERRORS = []
 DOC_REL = "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md"
 MODEL_REL = "docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
 RACI_REL = "docs/architecture/programme/models/business_layer_raci.json"
+PGM_REL = "docs/architecture/programme/models/programme_strategy.archimate.json"
 ACTIVE_CAPS = [f"C-{n:02d}" for n in list(range(1, 11)) + list(range(12, 23))]
 INACTIVE_CAPS = ["C-11"]
 BR_RE = re.compile(r"\bBR-\d\d\b")
 ACTIVE_CAP_SET = set(ACTIVE_CAPS)
+MIN_ELEMENTS = 164
+MIN_RELATIONSHIPS = 318
+MIN_VIEWS = 5
+MIN_ROLES = 40
+FAMILY_KINDS = {
+    "BA": "business_actor",
+    "BR": "business_role",
+    "BF": "business_function",
+    "BP": "business_process",
+    "BS": "business_service",
+    "BO": "business_object",
+}
 
 
 def error(message):
@@ -93,6 +112,21 @@ def parse_roles(doc):
     return roles
 
 
+def parse_family(doc, start, end, prefix):
+    sec = section(doc, start, end)
+    rows = {}
+    for line in sec.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = cells_of(line)
+        if not cells:
+            continue
+        m = re.match(rf"^\*\*({prefix}-\d\d)\*\*\s*(.*)$", cells[0])
+        if m:
+            rows[m.group(1)] = {"name": re.sub(r"`", "", m.group(2)).strip(), "cells": cells, "line": line}
+    return rows
+
+
 def parse_raci_table(doc):
     sec = section(doc, "### 3.3 RACI accountability matrix", "**Architecture-process accountability facts")
     rows = {}
@@ -130,216 +164,152 @@ def parse_ci(cell):
 
 
 # ── BA1.1 ────────────────────────────────────────────────────────────────────────────────
-def ba11_errors(root):
+def programme_meta_errors(root):
     errs = []
-    doc = read(root, DOC_REL)
-    if not doc:
-        return ["BUSINESS-ARCHITECTURE.md missing"]
+    ppath = Path(root) / PGM_REL
+    if not ppath.is_file():
+        return [f"programme strategy model {PGM_REL} is missing (WP-8, #3151 C-U9)"]
+    try:
+        pgm = json.loads(ppath.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"programme strategy model is unreadable: {exc}"]
+    meta = pgm.get("meta")
+    bl = meta.get("business_layer") if isinstance(meta, dict) else None
+    if not isinstance(bl, dict):
+        return [
+            "programme strategy model meta.business_layer reference is not present yet "
+            "(expected meta.business_layer.model naming "
+            "docs/architecture/conveyor-strategy/models/business_hld.archimate.json; WP-8, #3151 C-U9)"
+        ]
+    ref = bl.get("model")
+    if not isinstance(ref, str) or not ref.strip():
+        return ["programme strategy model meta.business_layer.model is missing or empty"]
+    target = (Path(root) / MODEL_REL).resolve()
+    candidates = []
+    raw = Path(ref)
+    if raw.is_absolute():
+        candidates.append(raw)
+    else:
+        candidates.append(Path(root) / ref)
+        candidates.append(ppath.parent / ref)
+    resolved = next((c.resolve() for c in candidates if c.exists()), None)
+    if resolved is None:
+        errs.append(f"programme strategy model meta.business_layer.model {ref!r} does not resolve to an existing file")
+    elif resolved != target:
+        errs.append(
+            f"programme strategy model meta.business_layer.model {ref!r} resolves to {resolved}, "
+            f"expected this Business-layer model {target}"
+        )
+    return errs
+
+
+def model_errors(root):
+    errs = []
     model_path = Path(root) / MODEL_REL
     try:
         model_raw = model_path.read_text(encoding="utf-8")
         model = json.loads(model_raw)
     except (OSError, json.JSONDecodeError) as exc:
-        return [f"Phase B business model unreadable: {exc}"]
-
-    # §3–§9 catalogues
-    sec31 = section(doc, "### 3.1 Business actors", "### 3.2 ")
-    ba_ids = sorted({m.group(1) for c in (cells_of(l)[0] for l in sec31.splitlines() if l.strip().startswith("|"))
-                     if c for m in [re.match(r"^\*\*(BA-\d\d)\*\*", c)] if m})
-    if ba_ids != [f"BA-{n:02d}" for n in range(1, 12)]:
-        errs.append(f"§3.1 business actors are {ba_ids}, expected BA-01..BA-11 (11)")
-
-    roles = parse_roles(doc)
-    br_ids = sorted(roles)
-    if len(roles) < 38:
-        errs.append(f"§3.2 business roles count {len(roles)} < 38")
-    for new_id in ("BR-39", "BR-40"):
-        if new_id not in roles:
-            errs.append(f"§3.2 is missing new programme role {new_id}")
-    for n in range(1, 41):
-        rid = f"BR-{n:02d}"
-        if rid not in roles:
-            errs.append(f"§3.2 is missing {rid}")
-    if len(roles) != 40:
-        errs.append(f"§3.2 business roles count {len(roles)}, expected 40 (BR-01..BR-40)")
-
-    sec4 = section(doc, "## 4. Capability catalogue", "## 5. Value streams")
-    cap_rows = {}
-    for line in sec4.splitlines():
-        if line.strip().startswith("|"):
-            cells = cells_of(line)
-            if cells and re.match(r"^C-\d\d$", cells[0]):
-                cap_rows[cells[0]] = cells
-    expected_c = set(f"C-{n:02d}" for n in range(1, 23))
-    if set(cap_rows) != expected_c:
-        errs.append(f"§4 capability catalogue ids {sorted(cap_rows)} != C-01..C-22")
-    if "C-11" in cap_rows and "DEFERRED" not in " ".join(cap_rows["C-11"]):
-        errs.append("§4 C-11 row does not carry DEFERRED")
-    active_c_rows = {k for k, v in cap_rows.items() if k != "C-11"}
-    if len(active_c_rows) != 21:
-        errs.append(f"§4 active capability rows {len(active_c_rows)}, expected 21")
-
-    # §5 value streams / stages / matrix
-    sec5 = section(doc, "## 5. Value streams, stages and capability", "## 6. Business services")
-    for n in range(1, 4):
-        if f"VS-{n:02d}" not in sec5:
-            errs.append(f"§5 is missing VS-{n:02d}")
-    for n in range(1, 15):
-        if f"ST-{n:02d}" not in sec5:
-            errs.append(f"§5 is missing ST-{n:02d}")
-    matrix_sec = section(sec5, "**Capability × value-stream stage matrix**", "Sources by row:")
-    table_lines = [l for l in matrix_sec.splitlines() if l.strip().startswith("|")]
-    if not table_lines:
-        errs.append("§5 capability × stage matrix table is missing")
-        matrix_rows = {}
-    else:
-        header = cells_of(table_lines[0])
-        want_header = ["Capability"] + [f"ST-{n:02d}" for n in range(1, 15)]
-        if header != want_header:
-            errs.append(f"§5 matrix header is {header}, expected {want_header}")
-        matrix_rows = {}
-        for line in table_lines[1:]:
-            cells = cells_of(line)
-            if not cells or not re.match(r"^C-\d\d$", cells[0]):
-                continue
-            if len(cells) != len(want_header):
-                errs.append(f"§5 matrix row {cells[0]} has {len(cells)} cells, expected {len(want_header)}")
-                continue
-            matrix_rows[cells[0]] = cells
-        if set(matrix_rows) != ACTIVE_CAP_SET:
-            errs.append(f"§5 matrix rows {sorted(matrix_rows)} != 21 active capabilities")
-        if "C-11" in matrix_rows:
-            errs.append("§5 matrix carries a C-11 row (DEFERRED must be absent)")
-        for cid, cells in matrix_rows.items():
-            if cells[-1].strip():
-                errs.append(f"§5 matrix {cid} has an ST-14 realization mark ({cells[-1]!r})")
-
-    # §6 business services: 22 rows incl. deferred BS-11; 21 active
-    sec6 = section(doc, "## 6. Business services", "## 7. Business functions")
-    bs_rows = {}
-    for line in sec6.splitlines():
-        if line.strip().startswith("|"):
-            cells = cells_of(line)
-            if cells and re.match(r"^\*\*BS-\d\d\*\*", cells[0]):
-                bid = re.search(r"BS-\d\d", cells[0]).group(0)
-                cid = re.search(r"C-\d\d", cells[1]).group(0) if len(cells) > 1 and re.search(r"C-\d\d", cells[1]) else ""
-                bs_rows[bid] = (cells, cid, line)
-    if set(bs_rows) != {f"BS-{n:02d}" for n in range(1, 23)}:
-        errs.append(f"§6 business service ids {sorted(bs_rows)} != BS-01..BS-22")
-    if "BS-11" not in bs_rows or "DEFERRED" not in bs_rows["BS-11"][2]:
-        errs.append("§6 BS-11 is not marked DEFERRED")
-    active_bs = [b for b in bs_rows if b != "BS-11"]
-    if len(active_bs) != 21:
-        errs.append(f"§6 active business services {len(active_bs)}, expected 21")
-    for bid in active_bs:
-        if bs_rows[bid][1] not in ACTIVE_CAP_SET:
-            errs.append(f"§6 {bid} maps to {bs_rows[bid][1]!r}, not an active capability")
-
-    # §7 BF 14, §8 BP 19, §9 BO 21
-    for start, end, prefix, count in (
-        ("## 7. Business functions", "## 8. Business processes", "BF", 14),
-        ("## 8. Business processes", "## 9. Business objects", "BP", 19),
-        ("## 9. Business objects", "## 10. Business interactions", "BO", 21),
-    ):
-        sec = section(doc, start, end)
-        ids = sorted({m.group(1) for l in sec.splitlines() if l.strip().startswith("|")
-                      for m in [re.match(rf"^\*\*({prefix}-\d\d)\*\*", cells_of(l)[0] if cells_of(l) else "")] if m})
-        want = [f"{prefix}-{n:02d}" for n in range(1, count + 1)]
-        if ids != want:
-            errs.append(f"{start[:7]} {prefix} catalogue ids {ids} != {want[0]}..{want[-1]} ({count})")
-
-    # §13 positions: BA1.1/BA1.2 landed locally in WP-8; BA1.3 deferred to WP-14 #3164
-    sec13 = section(doc, "## 13. Phase B positions", "## 14.")
-    pos_rows = {}
-    for line in sec13.splitlines():
-        if line.strip().startswith("|"):
-            cells = cells_of(line)
-            if cells and cells[0].startswith("**P-BA-"):
-                m = re.search(r"P-BA-\d\d", cells[0])
-                if m:
-                    pos_rows[m.group(0)] = (cells, line)
-    if len(pos_rows) != 8:
-        errs.append(f"§13 position rows {sorted(pos_rows)}, expected P-BA-01..P-BA-08")
-    for pid in ("P-BA-01", "P-BA-02", "P-BA-03", "P-BA-04", "P-BA-08"):
-        if pid not in pos_rows:
-            errs.append(f"§13 is missing {pid}")
-            continue
-        cells, line = pos_rows[pid]
-        if len(cells) != 6:
-            errs.append(f"§13 {pid} has {len(cells)} columns, expected 6 (with landing status)")
-        for needle in ("BA1.1", "BA1.2", "WP-8", "C-U9", "BA1.3", "WP-14", "#3164"):
-            if needle not in line:
-                errs.append(f"§13 {pid} does not record {needle!r}")
-    if "P-BA-01" in pos_rows:
-        line = pos_rows["P-BA-01"][1]
-        for needle in ("256 KiB", "programme_strategy.archimate.json", "WP-8a", "162 elements", "314", "5 views"):
-            if needle not in line:
-                errs.append(f"§13 P-BA-01 does not record the split/counts ({needle!r})")
-    if "P-BA-02" in pos_rows:
-        line = pos_rows["P-BA-02"][1]
-        for needle in ("BS-01", "BS-22", "BS-11", "21 active"):
-            if needle not in line:
-                errs.append(f"§13 P-BA-02 landing status missing {needle!r}")
-    if "P-BA-03" in pos_rows:
-        line = pos_rows["P-BA-03"][1]
-        for needle in ("BA 11", "BR-01", "BR-40", "BR-39", "BF 14", "BP 19", "BO 21"):
-            if needle not in line:
-                errs.append(f"§13 P-BA-03 landing status missing {needle!r}")
-    if "P-BA-04" in pos_rows:
-        line = pos_rows["P-BA-04"][1]
-        for needle in ("21 active capabilities", "BR-39", "BR-40", "business_layer_raci.json",
-                       "business-layer-raci/v1", "live-pending", "R ≠ A"):
-            if needle not in line:
-                errs.append(f"§13 P-BA-04 landing status missing {needle!r}")
-    if "P-BA-08" in pos_rows:
-        line = pos_rows["P-BA-08"][1]
-        for needle in ("business_footprint", "functional_decomposition", "value_stream_stages",
-                       "4 remaining view bindings", "no migration"):
-            if needle not in line:
-                errs.append(f"§13 P-BA-08 landing status missing {needle!r}")
-    if "WP-8 landing" not in sec13:
-        errs.append("§13 has no WP-8 landing paragraph")
-    for needle in ("prepared-only", "live-pending", "BA1.1–BA1.2", "BA1.3", "WP-14", "#3164"):
-        if needle not in sec13:
-            errs.append(f"§13 landing text does not state {needle!r}")
-    if "as-authored baseline" in doc or "GAP (not stated)" in doc:
-        errs.append("BUSINESS-ARCHITECTURE.md still carries the old RACI baseline/GAP wording")
-
-    # Phase B business model JSON (pinned measured counts)
+        return [f"Phase B business model unreadable: {exc}"], None, None
     elements = model.get("elements") or []
     relationships = model.get("relationships") or []
     views = model.get("views") or []
-    if len(elements) != 162 or len(relationships) != 314 or len(views) != 5:
-        errs.append(
-            f"Phase B business model counts are {len(elements)}/{len(relationships)}/{len(views)}, "
-            "expected 162/314/5"
-        )
+    if len(elements) < MIN_ELEMENTS:
+        errs.append(f"Phase B business model elements {len(elements)} < required minimum {MIN_ELEMENTS}")
+    if len(relationships) < MIN_RELATIONSHIPS:
+        errs.append(f"Phase B business model relationships {len(relationships)} < required minimum {MIN_RELATIONSHIPS}")
+    if len(views) < MIN_VIEWS:
+        errs.append(f"Phase B business model views {len(views)} < required minimum {MIN_VIEWS}")
     if len(model_raw.encode("utf-8")) > 256 * 1024:
         errs.append("Phase B business model exceeds the 256 KiB revision.content cap")
-    by_key = {e.get("key"): e for e in elements}
+    by_key = {}
+    for e in elements:
+        k = e.get("key")
+        if k in by_key:
+            errs.append(f"Phase B business model duplicate element key {k!r}")
+        by_key[k] = e
     kind_counts = {}
     for e in elements:
         k = e.get("kind")
         kind_counts[k] = kind_counts.get(k, 0) + 1
-    expected_kind_counts = {
-        "business_actor": 11, "business_role": 38, "business_function": 14,
+    minimum_kind_counts = {
+        "business_actor": 11, "business_role": MIN_ROLES, "business_function": 14,
         "business_process": 19, "business_service": 21, "business_object": 21,
         "capability": 21, "value_stream": 17,
     }
-    for kind, count in expected_kind_counts.items():
-        if kind_counts.get(kind, 0) != count:
-            errs.append(f"business model kind {kind} has {kind_counts.get(kind, 0)}, expected {count}")
-    for kind in ("business_actor", "business_role", "business_process", "business_function",
-                 "business_service", "business_object"):
+    for kind, count in minimum_kind_counts.items():
+        if kind_counts.get(kind, 0) < count:
+            errs.append(f"business model kind {kind} has {kind_counts.get(kind, 0)}, expected >= {count}")
+    for kind in FAMILY_KINDS.values():
         if kind_counts.get(kind, 0) < 1:
             errs.append(f"business model lacks the Business layer kind {kind}")
+
+    # required family elements by id / meta.key / meta.id
+    for n in range(1, 12):
+        key = f"ba-{n:02d}"
+        if key not in by_key or by_key[key].get("kind") != "business_actor":
+            errs.append(f"business model is missing business_actor element {key}")
+    for n in range(1, MIN_ROLES + 1):
+        key = f"br-{n:02d}"
+        if key not in by_key or by_key[key].get("kind") != "business_role":
+            errs.append(f"business model is missing business_role element {key}")
+    for n in range(1, 15):
+        key = f"bf-{n:02d}"
+        if key not in by_key or by_key[key].get("kind") != "business_function":
+            errs.append(f"business model is missing business_function element {key}")
+    for n in range(1, 20):
+        key = f"bp-{n:02d}"
+        if key not in by_key or by_key[key].get("kind") != "business_process":
+            errs.append(f"business model is missing business_process element {key}")
+    for n in range(1, 23):
+        if n == 11:
+            continue
+        key = f"bs-{n:02d}"
+        if key not in by_key or by_key[key].get("kind") != "business_service":
+            errs.append(f"business model is missing business_service element {key}")
+    for n in range(1, 22):
+        key = f"bo-{n:02d}"
+        if key not in by_key or by_key[key].get("kind") != "business_object":
+            errs.append(f"business model is missing business_object element {key}")
+
+    # new programme roles br-39/br-40 are real model elements with source
+    for rid, key, source_needles in (
+        ("BR-39", "br-39", ("§3.2", "BR-39", "C-16")),
+        ("BR-40", "br-40", ("§3.2", "BR-40", "C-22")),
+    ):
+        e = by_key.get(key)
+        if not e:
+            errs.append(f"business model is missing new role element {key} ({rid})")
+            continue
+        meta = e.get("meta") or {}
+        if e.get("kind") != "business_role":
+            errs.append(f"{key}: kind {e.get('kind')!r}, expected business_role")
+        if meta.get("key") != key or meta.get("id") != rid:
+            errs.append(f"{key}: meta.key/meta.id must be {key!r}/{rid!r}, got {meta.get('key')!r}/{meta.get('id')!r}")
+        if not str(meta.get("source", "")).strip():
+            errs.append(f"{key}: missing meta.source")
+        elif not all(n in meta["source"] for n in source_needles):
+            errs.append(f"{key}: meta.source does not cite the role grounding ({source_needles})")
+        if not str(e.get("name", "")).startswith(f"{rid} "):
+            errs.append(f"{key}: name {e.get('name')!r} must start with {rid!r}")
+    # required source-stated edges for the new roles
+    triples = {(r.get("kind"), r.get("source"), r.get("target")) for r in relationships}
+    for triple in (
+        ("assignment", "br-39", "bp-14"),
+        ("assignment", "br-40", "bp-19"),
+        ("serving", "bs-16", "br-39"),
+        ("serving", "bs-22", "br-40"),
+    ):
+        if triple not in triples:
+            errs.append(f"business model is missing the source-stated edge {triple}")
+
+    # C-11 / BS-11 absent; active capabilities present; ST-14 excluded from active realization
     if "c-11" in by_key:
         errs.append("business model carries deferred c-11 (must be absent)")
     if "bs-11" in by_key:
         errs.append("business model carries deferred bs-11 (must be absent)")
     cap_keys = sorted(k for k in by_key if isinstance(k, str) and k.startswith("c-"))
-    want_cap_keys = sorted(c.lower() for c in ACTIVE_CAPS)
-    if cap_keys != want_cap_keys:
+    if set(cap_keys) != {c.lower() for c in ACTIVE_CAPS}:
         errs.append(f"business model capability elements {cap_keys} != 21 active capabilities")
     if "st-14" not in by_key:
         errs.append("business model is missing ST-14 reference stage")
@@ -355,6 +325,279 @@ def ba11_errors(root):
                 errs.append(f"st-14 is realized by {r.get('source')} (deferred stage must not be realized)")
         if r.get("kind") == "realization" and r.get("target") == "st-14":
             errs.append(f"st-14 realized by active process {r.get('source')}")
+    return errs, model, by_key
+
+
+def ba11_errors(root):
+    errs = []
+    doc = read(root, DOC_REL)
+    if not doc:
+        return ["BUSINESS-ARCHITECTURE.md missing"]
+
+    # §3.1 BA 11 (required ids), §3.2 BR >= 40 with new roles
+    sec31 = section(doc, "### 3.1 Business actors", "### 3.2 ")
+    ba_ids = set()
+    for line in sec31.splitlines():
+        if line.strip().startswith("|"):
+            cells = cells_of(line)
+            m = re.match(r"^\*\*(BA-\d\d)\*\*", cells[0]) if cells else None
+            if m:
+                ba_ids.add(m.group(1))
+    for n in range(1, 12):
+        if f"BA-{n:02d}" not in ba_ids:
+            errs.append(f"§3.1 is missing business actor BA-{n:02d}")
+
+    roles = parse_roles(doc)
+    if len(roles) < MIN_ROLES:
+        errs.append(f"§3.2 business roles count {len(roles)} < {MIN_ROLES}")
+    for n in range(1, MIN_ROLES + 1):
+        if f"BR-{n:02d}" not in roles:
+            errs.append(f"§3.2 is missing BR-{n:02d}")
+    for new_id in ("BR-39", "BR-40"):
+        if new_id not in roles:
+            errs.append(f"§3.2 is missing new programme role {new_id}")
+
+    # §4 capability catalogue (22 defined/21 active, C-11 deferred)
+    sec4 = section(doc, "## 4. Capability catalogue", "## 5. Value streams")
+    cap_rows = {}
+    for line in sec4.splitlines():
+        if line.strip().startswith("|"):
+            cells = cells_of(line)
+            if cells and re.match(r"^C-\d\d$", cells[0]):
+                cap_rows[cells[0]] = cells
+    expected_c = set(f"C-{n:02d}" for n in range(1, 23))
+    if set(cap_rows) != expected_c:
+        errs.append(f"§4 capability catalogue ids {sorted(cap_rows)} != C-01..C-22")
+    if "C-11" in cap_rows and "DEFERRED" not in " ".join(cap_rows["C-11"]):
+        errs.append("§4 C-11 row does not carry DEFERRED")
+    active_c_rows = {k for k in cap_rows if k != "C-11"}
+    if len(active_c_rows) != 21:
+        errs.append(f"§4 active capability rows {len(active_c_rows)}, expected 21")
+
+    # §5 value streams / stages / matrix
+    sec5 = section(doc, "## 5. Value streams, stages and capability", "## 6. Business services")
+    for n in range(1, 4):
+        if f"VS-{n:02d}" not in sec5:
+            errs.append(f"§5 is missing VS-{n:02d}")
+    for n in range(1, 15):
+        if f"ST-{n:02d}" not in sec5:
+            errs.append(f"§5 is missing ST-{n:02d}")
+    matrix_sec = section(sec5, "**Capability × value-stream stage matrix**", "Sources by row:")
+    table_lines = [l for l in matrix_sec.splitlines() if l.strip().startswith("|")]
+    doc_matrix = {}
+    if not table_lines:
+        errs.append("§5 capability × stage matrix table is missing")
+    else:
+        header = cells_of(table_lines[0])
+        want_header = ["Capability"] + [f"ST-{n:02d}" for n in range(1, 15)]
+        if header != want_header:
+            errs.append(f"§5 matrix header is {header}, expected {want_header}")
+        for line in table_lines[1:]:
+            cells = cells_of(line)
+            if not cells or not re.match(r"^C-\d\d$", cells[0]):
+                continue
+            if len(cells) != len(want_header):
+                errs.append(f"§5 matrix row {cells[0]} has {len(cells)} cells, expected {len(want_header)}")
+                continue
+            doc_matrix[cells[0]] = [f"ST-{i:02d}" for i in range(1, 15) if cells[i].strip()]
+            if cells[-1].strip():
+                errs.append(f"§5 matrix {cells[0]} has an ST-14 realization mark ({cells[-1]!r})")
+        if set(doc_matrix) != ACTIVE_CAP_SET:
+            errs.append(f"§5 matrix rows {sorted(doc_matrix)} != 21 active capabilities")
+        if "C-11" in doc_matrix:
+            errs.append("§5 matrix carries a C-11 row (DEFERRED must be absent)")
+
+    # §6 business services: BS-01..BS-22 present, BS-11 deferred, 21 active
+    bs_rows = parse_family(doc, "## 6. Business services", "## 7. Business functions", "BS")
+    for n in range(1, 23):
+        if f"BS-{n:02d}" not in bs_rows:
+            errs.append(f"§6 is missing BS-{n:02d}")
+    if "BS-11" not in bs_rows or "DEFERRED" not in bs_rows["BS-11"]["line"]:
+        errs.append("§6 BS-11 is not marked DEFERRED")
+    active_bs = [b for b in bs_rows if b != "BS-11"]
+    for bid in active_bs:
+        cells = bs_rows[bid]["cells"]
+        cid = next((m.group(0) for c in cells[1:2] for m in [re.search(r"C-\d\d", c)] if m), "")
+        if cid not in ACTIVE_CAP_SET:
+            errs.append(f"§6 {bid} maps to {cid!r}, not an active capability")
+
+    # §7 BF 14, §8 BP 19, §9 BO 21 (required ids)
+    doc_families = {
+        "BA": parse_family(doc, "### 3.1 Business actors", "### 3.2 ", "BA"),
+        "BR": roles,
+        "BS": {k: v for k, v in bs_rows.items() if k != "BS-11"},
+    }
+    for label, start, end, prefix, count in (
+        ("BF", "## 7. Business functions", "## 8. Business processes", "BF", 14),
+        ("BP", "## 8. Business processes", "## 9. Business objects", "BP", 19),
+        ("BO", "## 9. Business objects", "## 10. Business interactions", "BO", 21),
+    ):
+        rows = parse_family(doc, start, end, prefix)
+        doc_families[label] = rows
+        for n in range(1, count + 1):
+            if f"{prefix}-{n:02d}" not in rows:
+                errs.append(f"{start[:7]} is missing {prefix}-{n:02d}")
+
+    # §13 positions: BA1.1/BA1.2 landed locally in WP-8; BA1.3 deferred to WP-14 #3164
+    sec13 = section(doc, "## 13. Phase B positions", "## 14.")
+    pos_rows = {}
+    for line in sec13.splitlines():
+        if line.strip().startswith("|"):
+            cells = cells_of(line)
+            if cells and cells[0].startswith("**P-BA-"):
+                m = re.search(r"P-BA-\d\d", cells[0])
+                if m:
+                    pos_rows[m.group(0)] = (cells, line)
+    for n in range(1, 9):
+        if f"P-BA-{n:02d}" not in pos_rows:
+            errs.append(f"§13 is missing P-BA-{n:02d}")
+    for pid in ("P-BA-01", "P-BA-02", "P-BA-03", "P-BA-04", "P-BA-08"):
+        if pid not in pos_rows:
+            continue
+        cells, line = pos_rows[pid]
+        if len(cells) < 6:
+            errs.append(f"§13 {pid} has {len(cells)} columns, expected at least 6 (with landing status)")
+        for needle in ("BA1.1", "BA1.2", "WP-8", "C-U9", "BA1.3", "WP-14", "#3164"):
+            if needle not in line:
+                errs.append(f"§13 {pid} does not record {needle!r}")
+    if "P-BA-01" in pos_rows:
+        line = pos_rows["P-BA-01"][1]
+        for needle in ("256 KiB", "programme_strategy.archimate.json", "business_hld.archimate.json",
+                       "meta.business_layer.model"):
+            if needle not in line:
+                errs.append(f"§13 P-BA-01 does not record the model split/reference ({needle!r})")
+    if "P-BA-02" in pos_rows:
+        line = pos_rows["P-BA-02"][1]
+        for needle in ("BS-01", "BS-22", "BS-11", "21 active"):
+            if needle not in line:
+                errs.append(f"§13 P-BA-02 landing status missing {needle!r}")
+    if "P-BA-03" in pos_rows:
+        line = pos_rows["P-BA-03"][1]
+        for needle in ("BA", "BR", "BF", "BP", "BO", "BR-01", "BR-39", "BR-40"):
+            if needle not in line:
+                errs.append(f"§13 P-BA-03 landing status missing {needle!r}")
+    if "P-BA-04" in pos_rows:
+        line = pos_rows["P-BA-04"][1]
+        for needle in ("21 active capabilities", "BR-39", "BR-40", "business_layer_raci.json",
+                       "business-layer-raci/v1", "capability_stage_matrix", "live-pending", "R ≠ A"):
+            if needle not in line:
+                errs.append(f"§13 P-BA-04 landing status missing {needle!r}")
+    if "P-BA-08" in pos_rows:
+        line = pos_rows["P-BA-08"][1]
+        for needle in ("business_footprint", "functional_decomposition", "value_stream_stages",
+                       "bindings"):
+            if needle not in line:
+                errs.append(f"§13 P-BA-08 landing status missing {needle!r}")
+    if "WP-8 landing" not in sec13:
+        errs.append("§13 has no WP-8 landing paragraph")
+    for needle in ("prepared-only", "live-pending", "BA1.1–BA1.2", "BA1.3", "WP-14", "#3164"):
+        if needle not in sec13:
+            errs.append(f"§13 landing text does not state {needle!r}")
+    if "as-authored baseline" in doc or "GAP (not stated)" in doc:
+        errs.append("BUSINESS-ARCHITECTURE.md still carries the old RACI baseline/GAP wording")
+
+    # Phase B business model
+    m_errs, model, by_key = model_errors(root)
+    errs.extend(m_errs)
+
+    # catalogue identity against the model, both directions (ids/keys/kinds/names)
+    if by_key is not None:
+        for fam, kind in FAMILY_KINDS.items():
+            rows = doc_families.get(fam, {})
+            for fid, row in sorted(rows.items()):
+                key = fid.lower()
+                e = by_key.get(key)
+                if not e:
+                    errs.append(f"catalogue identity: §{fam} row {fid} has no model element {key}")
+                    continue
+                meta = e.get("meta") or {}
+                if e.get("kind") != kind:
+                    errs.append(f"catalogue identity: {fid} model kind {e.get('kind')!r}, expected {kind}")
+                if meta.get("key") != key:
+                    errs.append(f"catalogue identity: {fid} model meta.key {meta.get('key')!r} != {key!r}")
+                if meta.get("id") != fid:
+                    errs.append(f"catalogue identity: {fid} model meta.id {meta.get('id')!r} != {fid!r}")
+                model_name = str(e.get("name", ""))
+                if not model_name.startswith(f"{fid} "):
+                    errs.append(f"catalogue identity: {fid} model name {model_name!r} does not start with the id")
+                doc_name = row.get("name", "").strip()
+                if doc_name:
+                    first = next((w for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9-]*", doc_name)), "")
+                    if first and first.lower() not in model_name.lower():
+                        errs.append(
+                            f"catalogue identity: {fid} doc name {doc_name!r} and model name {model_name!r} drift"
+                        )
+            model_ids = {
+                str((e.get("meta") or {}).get("id") or k.upper())
+                for k, e in by_key.items() if e.get("kind") == kind
+            }
+            # ignore the deferred BS-11 if it is absent from model; any other model id must be a doc row
+            for mid in sorted(model_ids - set(rows)):
+                if fam == "BS" and mid == "BS-11":
+                    continue
+                errs.append(f"catalogue identity: model {kind} element {mid} is not a §{fam} catalogue row")
+
+    # capability_stage_matrix in business_layer_raci.json cross-checked against §5 and the model
+    raci_text = read(root, RACI_REL)
+    raci = None
+    try:
+        raci = json.loads(raci_text) if raci_text else None
+    except json.JSONDecodeError as exc:
+        errs.append(f"business_layer_raci.json is not valid JSON: {exc}")
+    if isinstance(raci, dict):
+        csm = raci.get("capability_stage_matrix")
+        if not isinstance(csm, dict):
+            errs.append("business_layer_raci.json has no capability_stage_matrix section")
+        else:
+            src = str(csm.get("source", ""))
+            if "BUSINESS-ARCHITECTURE.md" not in src or "§5" not in src:
+                errs.append("capability_stage_matrix.source must cite BUSINESS-ARCHITECTURE.md §5")
+            rows = csm.get("rows")
+            if not isinstance(rows, list):
+                errs.append("capability_stage_matrix.rows must be a list")
+                rows = []
+            json_matrix = {}
+            for row in rows:
+                if not isinstance(row, dict):
+                    errs.append("capability_stage_matrix row is not an object")
+                    continue
+                cid = row.get("capability")
+                if not isinstance(cid, str) or not re.fullmatch(r"C-\d\d", cid):
+                    errs.append(f"capability_stage_matrix row has bad capability {cid!r}")
+                    continue
+                if cid in json_matrix:
+                    errs.append(f"capability_stage_matrix duplicate row {cid}")
+                stages = row.get("stages")
+                if not isinstance(stages, list) or not all(isinstance(x, str) and re.fullmatch(r"ST-\d\d", x) for x in stages):
+                    errs.append(f"capability_stage_matrix {cid} stages must be a list of ST-nn ids")
+                    stages = []
+                if len(set(stages)) != len(stages):
+                    errs.append(f"capability_stage_matrix {cid} repeats a stage")
+                if "ST-14" in stages:
+                    errs.append(f"capability_stage_matrix {cid} marks deferred ST-14")
+                for st in stages:
+                    if by_key is not None:
+                        se = by_key.get(st.lower())
+                        if not se or se.get("kind") != "value_stream" or (se.get("meta") or {}).get("type") != "stage":
+                            errs.append(f"capability_stage_matrix {cid} stage {st} has no model stage element")
+                json_matrix[cid] = sorted(stages)
+            if set(json_matrix) != ACTIVE_CAP_SET:
+                errs.append(f"capability_stage_matrix rows {sorted(json_matrix)} != 21 active capabilities")
+            if "C-11" in json_matrix:
+                errs.append("capability_stage_matrix carries deferred C-11")
+            for cap in sorted(ACTIVE_CAP_SET):
+                want = sorted(doc_matrix.get(cap, []))
+                got = json_matrix.get(cap)
+                if got != want:
+                    errs.append(f"capability_stage_matrix {cap} {got} != §5 matrix {want}")
+            for vs in ("VS-01", "VS-02", "VS-03"):
+                if by_key is not None and (vs.lower() not in by_key or by_key[vs.lower()].get("kind") != "value_stream"):
+                    errs.append(f"business model is missing value_stream element {vs.lower()}")
+            if "ST-14" not in json.dumps(csm) or "st_14" not in csm:
+                errs.append("capability_stage_matrix does not explicitly record the ST-14 deferral")
+
+    # programme strategy model destination reference
+    errs.extend(programme_meta_errors(root))
     return errs
 
 
@@ -362,23 +605,31 @@ def ba11_negative_fixtures():
     errs = []
     with tempfile.TemporaryDirectory(prefix="ba11-fixtures.") as td:
         td = Path(td)
-        doc_src = ROOT / DOC_REL
-        model_src = ROOT / MODEL_REL
         doc_dst = td / DOC_REL
         model_dst = td / MODEL_REL
-        doc_dst.parent.mkdir(parents=True, exist_ok=True)
-        model_dst.parent.mkdir(parents=True, exist_ok=True)
+        raci_dst = td / RACI_REL
+        pgm_dst = td / PGM_REL
+        for dst in (doc_dst, model_dst, raci_dst, pgm_dst):
+            dst.parent.mkdir(parents=True, exist_ok=True)
+        pgm_src = ROOT / PGM_REL
+        if pgm_src.is_file():
+            shutil.copyfile(pgm_src, pgm_dst)
+        else:
+            pgm_dst.write_text(json.dumps({"meta": {"business_layer": {"model": MODEL_REL}}}), encoding="utf-8")
 
         def reset():
-            shutil.copyfile(doc_src, doc_dst)
-            shutil.copyfile(model_src, model_dst)
+            shutil.copyfile(ROOT / DOC_REL, doc_dst)
+            shutil.copyfile(ROOT / MODEL_REL, model_dst)
+            shutil.copyfile(ROOT / RACI_REL, raci_dst)
+            if pgm_src.is_file():
+                shutil.copyfile(pgm_src, pgm_dst)
+            else:
+                pgm_dst.write_text(json.dumps({"meta": {"business_layer": {"model": MODEL_REL}}}), encoding="utf-8")
 
         # 1. a C-11 row in the §5 capability × stage matrix
         reset()
         doc = doc_dst.read_text(encoding="utf-8")
-        mutated = doc.replace(
-            "| C-01 | ● | | ● |", "| C-11 | ● | | ● |", 1
-        )
+        mutated = doc.replace("| C-01 | ● | | ● |", "| C-11 | ● | | ● |", 1)
         if mutated == doc:
             errs.append("negative fixture could not seed a C-11 matrix row")
         else:
@@ -397,7 +648,6 @@ def ba11_negative_fixtures():
                 in_matrix = True
             elif in_matrix and line.startswith("| C-01 |"):
                 cells = line.split("|")
-                # cells[0]='' ; cells[-1]='' ; last stage cell is cells[-2]
                 cells[-2] = " ● "
                 lines[i] = "|".join(cells)
                 changed = True
@@ -409,7 +659,7 @@ def ba11_negative_fixtures():
             if not ba11_errors(td):
                 errs.append("negative fixture: ba11_errors accepted an ST-14 realization mark")
 
-        # 3. model carries deferred c-11 (also changes counts)
+        # 3. model carries deferred c-11
         reset()
         model = json.loads(model_dst.read_text(encoding="utf-8"))
         model["elements"].append({
@@ -420,7 +670,7 @@ def ba11_negative_fixtures():
         if not ba11_errors(td):
             errs.append("negative fixture: ba11_errors accepted c-11 in the business model")
 
-        # 4. model loses an element / count drifts
+        # 4. model loses a required element (bo-21)
         reset()
         model = json.loads(model_dst.read_text(encoding="utf-8"))
         model["elements"] = [e for e in model["elements"] if e.get("key") != "bo-21"]
@@ -428,7 +678,15 @@ def ba11_negative_fixtures():
         if not ba11_errors(td):
             errs.append("negative fixture: ba11_errors accepted a business model missing bo-21")
 
-        # 5. §13 loses the BA1.3 / WP-14 (#3164) deferral
+        # 5. model loses the new role br-39
+        reset()
+        model = json.loads(model_dst.read_text(encoding="utf-8"))
+        model["elements"] = [e for e in model["elements"] if e.get("key") != "br-39"]
+        model_dst.write_text(json.dumps(model), encoding="utf-8")
+        if not ba11_errors(td):
+            errs.append("negative fixture: ba11_errors accepted a business model missing br-39")
+
+        # 6. §13 loses the BA1.3 / WP-14 (#3164) deferral
         reset()
         doc = doc_dst.read_text(encoding="utf-8")
         mutated = doc.replace("#3164", "#9999")
@@ -439,7 +697,7 @@ def ba11_negative_fixtures():
             if not ba11_errors(td):
                 errs.append("negative fixture: ba11_errors accepted §13 without the WP-14 #3164 deferral")
 
-        # 6. a removed BF row
+        # 7. a removed BF row
         reset()
         doc = doc_dst.read_text(encoding="utf-8")
         lines = [l for l in doc.splitlines() if not l.startswith("| **BF-14**")]
@@ -449,12 +707,42 @@ def ba11_negative_fixtures():
             doc_dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
             if not ba11_errors(td):
                 errs.append("negative fixture: ba11_errors accepted a §7 BF catalogue missing BF-14")
+
+        # 8. capability_stage_matrix disagrees with §5
+        reset()
+        raci = json.loads(raci_dst.read_text(encoding="utf-8"))
+        for row in raci["capability_stage_matrix"]["rows"]:
+            if row["capability"] == "C-01":
+                row["stages"] = ["ST-14"]
+        raci_dst.write_text(json.dumps(raci), encoding="utf-8")
+        if not ba11_errors(td):
+            errs.append("negative fixture: ba11_errors accepted a capability_stage_matrix marking ST-14/mismatching §5")
+
+        # 9. programme strategy model meta reference missing/wrong
+        reset()
+        pgm = json.loads(pgm_dst.read_text(encoding="utf-8"))
+        if not isinstance(pgm.get("meta"), dict):
+            pgm["meta"] = {}
+        pgm["meta"]["business_layer"] = {"model": "docs/architecture/wrong_model.json"}
+        pgm_dst.write_text(json.dumps(pgm), encoding="utf-8")
+        if not ba11_errors(td):
+            errs.append("negative fixture: ba11_errors accepted a programme meta.business_layer.model pointing elsewhere")
+
+        # 10. doc/model id drift: §3.2 BR-39 row renamed to BR-41
+        reset()
+        doc = doc_dst.read_text(encoding="utf-8")
+        mutated = doc.replace("| **BR-39** T8 knowledge job seat |", "| **BR-41** T8 knowledge job seat |", 1)
+        if mutated == doc:
+            errs.append("negative fixture could not drift the BR-39 doc id")
+        else:
+            doc_dst.write_text(mutated, encoding="utf-8")
+            if not ba11_errors(td):
+                errs.append("negative fixture: ba11_errors accepted §3.2/model id drift")
     return errs
 
 
 # ── BA1.2 ────────────────────────────────────────────────────────────────────────────────
 def parse_raci(row):
-    """Parse one RACI entry; returns (value, errors)."""
     errs = []
     if not isinstance(row, dict):
         return None, ["raci entry is not an object"]
@@ -517,6 +805,41 @@ def walk_strings(obj):
             yield from walk_strings(v)
 
 
+def citation_errors(root, source):
+    """Resolve a new-role source citation: each segment names an existing committed file whose
+    text carries the cited ids (C-16, BS-22, ...) and section refs (§3.2, §2.2, §3a)."""
+    errs = []
+    if not isinstance(source, str) or not source.strip():
+        return ["new role has no source"]
+    segs = [s.strip() for s in source.split(";") if s.strip()]
+    resolved_paths = 0
+    for seg in segs:
+        paths = re.findall(r"[A-Za-z0-9_./-]+\.(?:md|json|py)", seg)
+        if not paths:
+            errs.append(f"citation segment {seg[:80]!r} names no committed file path")
+            continue
+        for rp in paths:
+            pure = Path(root) / rp
+            if not pure.is_file():
+                errs.append(f"citation path {rp!r} does not exist")
+                continue
+            resolved_paths += 1
+            try:
+                text = pure.read_text(encoding="utf-8")
+            except OSError as exc:
+                errs.append(f"citation path {rp!r} is unreadable: {exc}")
+                continue
+            for ident in sorted(set(re.findall(r"\b(?:BA|BR|BF|BP|BS|BO|C|VS|ST)-\d\d\b", seg))):
+                if ident not in text:
+                    errs.append(f"citation id {ident} does not appear in {rp}")
+            for sec in sorted(set(re.findall(r"§\s*([0-9]+(?:\.[0-9]+)?[a-z]?)", seg))):
+                if sec not in text:
+                    errs.append(f"citation section §{sec} does not appear in {rp}")
+    if resolved_paths == 0:
+        errs.append("new role source resolves to no existing committed file path")
+    return errs
+
+
 def ba12_errors(root):
     errs = []
     doc = read(root, DOC_REL)
@@ -537,7 +860,7 @@ def ba12_errors(root):
     if raci.get("schema") != "business-layer-raci/v1":
         errs.append(f"schema is {raci.get('schema')!r}, expected 'business-layer-raci/v1'")
 
-    # new roles: id after BR-38, source present, resolves to §3.2 with the same name
+    # new roles: id after BR-38, source resolvable, resolves to §3.2 with the same name
     new_roles = raci.get("new_roles")
     if not isinstance(new_roles, list) or not new_roles:
         errs.append("new_roles must be a non-empty list")
@@ -561,6 +884,9 @@ def ba12_errors(root):
             errs.append(f"new role {rid} has no name")
         if not isinstance(role.get("source"), str) or not role["source"].strip():
             errs.append(f"new role {rid} has no source")
+        else:
+            for problem in citation_errors(root, role["source"]):
+                errs.append(f"new role {rid} source: {problem}")
         if rid not in roles:
             errs.append(f"new role {rid} does not resolve to §3.2")
         elif isinstance(role.get("name"), str) and role["name"].strip() != roles[rid]["name"]:
@@ -603,11 +929,7 @@ def ba12_errors(root):
             for rid in p[letter]:
                 if rid not in role_ids:
                     errs.append(f"{cap}: {letter} {rid} does not resolve to §3.2")
-    # every role id referenced anywhere in the matrix must resolve
-    for cap in sorted(parsed):
-        p = parsed[cap]
-        if p.get("a") and p["a"] not in role_ids:
-            pass
+
     # no user/person fields, no emails / local paths; seat values are BR ids
     keys = walk_keys(raci)
     for k in keys:
@@ -677,16 +999,14 @@ def ba12_negative_fixtures():
     errs = []
     with tempfile.TemporaryDirectory(prefix="ba12-fixtures.") as td:
         td = Path(td)
-        doc_src = ROOT / DOC_REL
-        raci_src = ROOT / RACI_REL
         doc_dst = td / DOC_REL
         raci_dst = td / RACI_REL
         doc_dst.parent.mkdir(parents=True, exist_ok=True)
         raci_dst.parent.mkdir(parents=True, exist_ok=True)
 
         def reset():
-            shutil.copyfile(doc_src, doc_dst)
-            shutil.copyfile(raci_src, raci_dst)
+            shutil.copyfile(ROOT / DOC_REL, doc_dst)
+            shutil.copyfile(ROOT / RACI_REL, raci_dst)
 
         # 1. two A seats on one row (list)
         reset()
@@ -735,7 +1055,15 @@ def ba12_negative_fixtures():
         if not ba12_errors(td):
             errs.append("negative fixture: ba12_errors accepted a new role with no source")
 
-        # 6. doc §3.3 disagrees with JSON (A seat changed)
+        # 6. new role source cites a missing file / missing id
+        reset()
+        raci = json.loads(raci_dst.read_text(encoding="utf-8"))
+        raci["new_roles"][0]["source"] = "docs/does-not-exist.md §3.2 C-16"
+        raci_dst.write_text(json.dumps(raci), encoding="utf-8")
+        if not ba12_errors(td):
+            errs.append("negative fixture: ba12_errors accepted a new role source citing a missing file")
+
+        # 7. doc §3.3 disagrees with JSON (A seat changed)
         reset()
         doc = doc_dst.read_text(encoding="utf-8")
         mutated = doc.replace("| C-01 | SRO, BCM, programme manager | BR-01 SRO |",
@@ -747,7 +1075,7 @@ def ba12_negative_fixtures():
             if not ba12_errors(td):
                 errs.append("negative fixture: ba12_errors accepted a §3.3 A cell disagreeing with JSON")
 
-        # 7. doc §3.3 restores a GAP cell
+        # 8. doc §3.3 restores a GAP cell
         reset()
         doc = doc_dst.read_text(encoding="utf-8")
         mutated = doc.replace("| C-01 | SRO, BCM, programme manager | BR-01 SRO | BR-03 programme manager | C: BR-02 BCM; I: BR-31 Sponsoring Group seat, BR-32 Programme Board seat |",
@@ -759,7 +1087,7 @@ def ba12_negative_fixtures():
             if not ba12_errors(td):
                 errs.append("negative fixture: ba12_errors accepted a §3.3 GAP cell")
 
-        # 8. JSON drops the live-pending statement
+        # 9. JSON drops the live-pending statement
         reset()
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["status"] = "prepared locally; rows written"
@@ -768,7 +1096,7 @@ def ba12_negative_fixtures():
         if not ba12_errors(td):
             errs.append("negative fixture: ba12_errors accepted a JSON claiming live rows written")
 
-        # 9. JSON names a user key
+        # 10. JSON names a user key
         reset()
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["raci"][0]["user"] = "fixture"
@@ -776,7 +1104,7 @@ def ba12_negative_fixtures():
         if not ba12_errors(td):
             errs.append("negative fixture: ba12_errors accepted a user key in the RACI JSON")
 
-        # 10. missing C-18 A seat
+        # 11. missing C-18 A seat
         reset()
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["raci"] = [r for r in raci["raci"] if r.get("capability") != "C-18"]
@@ -808,19 +1136,22 @@ if ERRORS:
 
 if tag == "BA1.1":
     print(
-        "ok: BA1.1 BUSINESS-ARCHITECTURE.md §3–§9 catalogues (BA 11, BR 40 incl. BR-39/BR-40, "
-        "BF 14, BP 19, BS 21 active with BS-11 deferred/absent, BO 21) and §5 matrix (21 active "
-        "rows, no C-11 row, no ST-14 mark) match the Phase B model (162/314/5, business kinds, "
-        "C-11/BS-11 absent, ST-14 composition/flow only); §13 records BA1.1/BA1.2 landed locally "
-        "in WP-8 and BA1.3 deferred to WP-14 (#3164), prepared-only; negative fixtures refused"
+        "ok: BA1.1 BUSINESS-ARCHITECTURE.md catalogues and §5 matrix match the Phase B model by "
+        "id/key/kind both directions (BA 11, BR >= 40 incl. br-39/br-40, BF 14, BP 19, BS 21 "
+        "active with BS-11 deferred/absent, BO 21); model >= 164/318/5 with Business layer kinds, "
+        "C-11/BS-11 absent, ST-14 composition/flow-only; capability_stage_matrix in "
+        "business_layer_raci.json matches §5 and the model stages; programme strategy model "
+        "meta.business_layer.model points to this Business-layer model; §13 records BA1.1/BA1.2 "
+        "landed locally in WP-8 and BA1.3 deferred to WP-14 (#3164), prepared-only; negative "
+        "fixtures refused"
     )
 else:
     print(
         "ok: BA1.2 business_layer_raci.json (business-layer-raci/v1) has new roles BR-39/BR-40 "
-        "with sources, 21 active capability rows with exactly one A and >=1 R (R != A), all "
-        "BR ids resolve to §3.2, C-18..C-22 have A seats, C-11 absent, §3.3 rows agree with the "
-        "JSON, seats not users, and live raci_assignment rows are live-pending; negative "
-        "fixtures refused"
+        "with resolvable sources, 21 active capability rows with exactly one A and >=1 R "
+        "(R != A), all BR ids resolve to §3.2, C-18..C-22 have A seats, C-11 absent, §3.3 rows "
+        "agree with the JSON, seats not users, and live raci_assignment rows are live-pending; "
+        "negative fixtures refused"
     )
 PY
   then

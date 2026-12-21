@@ -9,8 +9,8 @@ date 2026-12-19; `03-sources/06-framework-application.md` Table B #8/#9;
 no new table, no new migration, no new `artifact_type` row and no live `models.*` /
 `architecture.artifacts_*` call. The schema and the profile are unchanged, and neither ArchiMate
 model changes: `05-model/conveyor-target.archimate.json` stays 143 elements / 217 relationships /
-4 views and `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` stays 162
-elements / 314 relationships / 5 views.
+4 views and `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` stays 164
+elements / 318 relationships / 5 views.
 
 **Scope boundary.** The KPI set, the heat-map criteria and the Goal/Objective/Service view are
 authored as package content under `C-07` Measurement and improvement, `C-19` Architecture

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# conveyor#3151 — WP-8a: C-U9 programme Motivation/Strategy model core (offline static harness).
+# conveyor#3151 — WP-8 (#3151 C-U9): programme Motivation/Strategy model core (offline static harness).
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/arch_programme_model_core.sh CU9.1
@@ -78,9 +78,26 @@ TRACE_REL = "crates/store/src/trace_link.rs"
 MIGRATION_MODEL_REL = "migrations/0009_s08_models.sql"
 PROGRAMME_REL = "docs/plans/architecture-buildout/PROGRAMME.md"
 MODEL_SCHEMA_CAP_REL = "crates/domain/src/model.rs"
+PACKAGE_DRAFT_REL = (
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
+)
 
 # revision.content cap: crates/domain/src/model.rs REVISION_CONTENT_MAX_BYTES = 256 * 1024.
 MAX_BYTES = 262144
+
+# Current model counts as minimums (later BA1.3/WP-14 may extend the model with profile-legal
+# Business-layer elements and extra views; required kernels must not shrink).
+MIN_ELEMENTS = 156
+MIN_RELATIONSHIPS = 230
+MIN_VIEWS = 4
+REQUIRED_VIEW_MINIMUMS = {
+    "view-motivation-overview": (97, 69),
+    "view-strategy-capability-map": (61, 115),
+    "view-value-stream-stages": (21, 28),
+    "view-principles-requirements": (59, 54),
+}
+# Split Business-layer model the meta.business_layer reference points at (current floor 162).
+BUSINESS_LAYER_MIN_ELEMENTS = 162
 
 MOTIVATION_KINDS = (
     "stakeholder", "driver", "assessment", "goal", "outcome", "requirement", "principle",
@@ -215,6 +232,68 @@ def parse_catalogue():
     return entries
 
 
+def parse_package_draft_relationships():
+    raw = read(PACKAGE_DRAFT_REL)
+    data = load_json_text(raw, PACKAGE_DRAFT_REL) if raw else None
+    rels = data.get("relationships") if isinstance(data, dict) else None
+    if not isinstance(rels, list):
+        error(f"{PACKAGE_DRAFT_REL} relationships list is missing")
+        return {}
+    out = {}
+    for rel in rels:
+        if isinstance(rel, dict) and isinstance(rel.get("key"), str):
+            out[rel["key"]] = (rel.get("kind"), rel.get("source"), rel.get("target"))
+    return out
+
+
+def business_layer_errors(model):
+    """meta.business_layer must point at the valid split Business-layer model JSON."""
+    errs = []
+    if not isinstance(model, dict):
+        return ["model is not a JSON object"]
+    meta = model.get("meta")
+    if not isinstance(meta, dict):
+        return ["top-level meta is missing the business_layer split reference"]
+    ref = meta.get("business_layer")
+    if not isinstance(ref, dict):
+        return ["meta.business_layer split reference object is required"]
+    ref_path = ref.get("model")
+    if not isinstance(ref_path, str) or not ref_path.strip():
+        errs.append("meta.business_layer.model must name the split Business-layer model path")
+        return errs
+    if "256 KiB" not in str(ref.get("split_reason", "")):
+        errs.append("meta.business_layer.split_reason must state the 256 KiB revision.content cap")
+    if not str(ref.get("status", "")).strip():
+        errs.append("meta.business_layer.status must be non-empty")
+    target = ROOT / ref_path
+    if not target.is_file():
+        errs.append(f"meta.business_layer.model path does not exist: {ref_path}")
+        return errs
+    try:
+        raw = target.read_text(encoding="utf-8")
+    except OSError as exc:
+        errs.append(f"meta.business_layer.model path is unreadable: {ref_path}: {exc}")
+        return errs
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        errs.append(f"meta.business_layer.model {ref_path} is not valid JSON: {exc}")
+        return errs
+    if not isinstance(data, dict):
+        errs.append(f"meta.business_layer.model {ref_path} is not a JSON object")
+        return errs
+    for section in ("elements", "relationships", "views"):
+        if not isinstance(data.get(section), list):
+            errs.append(f"meta.business_layer.model {ref_path} has no {section} list")
+    elements = data.get("elements") if isinstance(data.get("elements"), list) else []
+    if len(elements) < BUSINESS_LAYER_MIN_ELEMENTS:
+        errs.append(
+            f"meta.business_layer.model {ref_path} carries {len(elements)} elements, "
+            f"expected at least {BUSINESS_LAYER_MIN_ELEMENTS}"
+        )
+    return errs
+
+
 def legacy_tokens(text):
     hits = []
     for pat in (
@@ -308,7 +387,9 @@ def content_cap_source_errors(src):
     return []
 
 
-def cu91_model_errors(model, raw_text, profile_els, profile_rels, rust_cat, cap_labels, cat_entries):
+def cu91_model_errors(
+    model, raw_text, profile_els, profile_rels, rust_cat, cap_labels, cat_entries, draft_rels
+):
     errs = []
 
     def e(message):
@@ -376,9 +457,12 @@ def cu91_model_errors(model, raw_text, profile_els, profile_rels, rust_cat, cap_
             e(f"element {key}: missing kind")
             continue
         used_kinds.add(kind)
-        if kind not in ALLOWED_LAYER:
-            e(f"element {key}: kind {kind!r} is not one of the 7 Motivation / 4 Strategy kinds")
-        elif profile_els.get(kind) != ALLOWED_LAYER[kind]:
+        if kind not in profile_els:
+            e(
+                f"element {key}: kind {kind!r} is not a profile-legal kind "
+                "(crates/domain/src/profile/archimate.rs)"
+            )
+        elif kind in ALLOWED_LAYER and profile_els.get(kind) != ALLOWED_LAYER[kind]:
             e(f"element {key}: kind {kind!r} layer mismatch against the profile")
         if not isinstance(name, str) or not name.strip():
             e(f"element {key}: missing name")
@@ -397,6 +481,9 @@ def cu91_model_errors(model, raw_text, profile_els, profile_rels, rust_cat, cap_
                         f"(also on {meta_key_seen[mk]})"
                     )
                 meta_key_seen[mk] = key
+            src = meta.get("source")
+            if not isinstance(src, str) or not src.strip():
+                e(f"element {key}: meta.source is required (non-empty citation)")
     missing_kinds = sorted(set(ALLOWED_LAYER) - used_kinds)
     if missing_kinds:
         e(f"model does not use the full 7 Motivation / 4 Strategy kind set; missing {missing_kinds}")
@@ -427,12 +514,13 @@ def cu91_model_errors(model, raw_text, profile_els, profile_rels, rust_cat, cap_
     for key in EXPECTED_OUTCOMES:
         expected_keys[key] = "outcome"
 
+    if len(elements) < MIN_ELEMENTS:
+        e(f"model has {len(elements)} elements, expected at least {MIN_ELEMENTS}")
     missing = sorted(set(expected_keys) - set(el_by_key))
-    extra = sorted(set(el_by_key) - set(expected_keys))
     if missing:
         e(f"missing expected element keys: {missing}")
-    if extra:
-        e(f"unexpected element keys: {extra}")
+    # Extra elements are allowed when profile-legal and fully shaped (later BA1.3/WP-14 may add
+    # Business-layer elements such as business_role); every element is validated above.
     if "c-11" in el_by_key:
         e("c-11 (C-11 Sales, deferred) must be absent from the model")
     for gap in ("out-02", "out-03", "out-08", "out-09"):
@@ -642,14 +730,29 @@ def cu91_model_errors(model, raw_text, profile_els, profile_rels, rust_cat, cap_
                         f"{source} ({sk}/{sl}) -> {target} ({tk}/{tl})"
                     )
 
+    if len(relationships) < MIN_RELATIONSHIPS:
+        e(f"model has {len(relationships)} relationships, expected at least {MIN_RELATIONSHIPS}")
     draft_keys = [f"rel-{n:03d}" for n in range(1, 218)]
-    missing_draft = [k for k in draft_keys if k not in rel_by_key]
-    if missing_draft:
+    if len(draft_rels) < 217:
         e(
-            "draft relationships missing: "
-            + ", ".join(missing_draft[:10])
-            + ("..." if len(missing_draft) > 10 else "")
+            f"package draft {PACKAGE_DRAFT_REL} parsed {len(draft_rels)} relationships, "
+            "expected 217 (rel-001..rel-217)"
         )
+    for dkey in draft_keys:
+        rel = rel_by_key.get(dkey)
+        if rel is None:
+            e(f"draft relationship {dkey} is missing from the programme model")
+            continue
+        want = draft_rels.get(dkey)
+        if want is None:
+            e(f"package draft does not carry relationship {dkey}")
+            continue
+        got = (rel.get("kind"), rel.get("source"), rel.get("target"))
+        if got != want:
+            e(
+                f"relationship {dkey} triple differs from the package draft: "
+                f"programme model {got!r} != draft {want!r}"
+            )
 
     for r in relationships:
         if not isinstance(r, dict):
@@ -716,8 +819,8 @@ def cu91_model_errors(model, raw_text, profile_els, profile_rels, rust_cat, cap_
                     "does not cite catalogue.v5.json"
                 )
 
-    if len(views) != 4:
-        e(f"expected 4 archimate_view objects, got {len(views)}")
+    if len(views) < MIN_VIEWS:
+        e(f"expected at least {MIN_VIEWS} archimate_view objects, got {len(views)}")
     view_keys = set()
     drawn = set()
     for i, v in enumerate(views):
@@ -797,6 +900,18 @@ def cu91_model_errors(model, raw_text, profile_els, profile_rels, rust_cat, cap_
                     f"view {vkey}: connection {ck} endpoints "
                     f"({r.get('source')} -> {r.get('target')}) are not both placed in the view"
                 )
+    view_by_key = {v.get("key"): v for v in views if isinstance(v, dict)}
+    for vkey, (min_objects, min_connections) in sorted(REQUIRED_VIEW_MINIMUMS.items()):
+        v = view_by_key.get(vkey)
+        if v is None:
+            e(f"required view {vkey} is missing")
+            continue
+        objs = v.get("objects") if isinstance(v.get("objects"), list) else []
+        conns = v.get("connections") if isinstance(v.get("connections"), list) else []
+        if len(objs) < min_objects:
+            e(f"view {vkey} has {len(objs)} objects, expected at least {min_objects}")
+        if len(conns) < min_connections:
+            e(f"view {vkey} has {len(conns)} connections, expected at least {min_connections}")
     unplaced = sorted(set(el_by_key) - drawn)
     if unplaced:
         e(
@@ -857,20 +972,31 @@ def cu92_model_errors(model, programme_text):
     if not uuid_like(meta.get("tenant_id")):
         errs.append(f"meta.tenant_id must be a uuid, got {meta.get('tenant_id')!r}")
     prog = programme_text or ""
-    pm = re.search(r"Programme \|\s*id\s*`([0-9a-f-]{36})`", prog)
-    if pm and meta.get("programme_id") != pm.group(1):
+    if not prog.strip():
         errs.append(
-            f"meta.programme_id {meta.get('programme_id')!r} does not match PROGRAMME.md "
-            f"programme id {pm.group(1)!r}"
+            "PROGRAMME.md is missing or empty; the programme/tenant/tranche anchor cannot be "
+            "verified (fail closed)"
         )
-    tm = re.search(
-        r"Programme \|\s*id\s*`[0-9a-f-]{36}`, tenant `([0-9a-f-]{36})`", prog
-    )
-    if tm and meta.get("tenant_id") != tm.group(1):
-        errs.append(
-            f"meta.tenant_id {meta.get('tenant_id')!r} does not match PROGRAMME.md tenant id "
-            f"{tm.group(1)!r}"
+        pm = tm = tr = None
+    else:
+        pm = re.search(r"\|\s*Programme\s*\|\s*id\s*`([0-9a-f-]{36})`", prog)
+        tm = re.search(
+            r"\|\s*Programme\s*\|\s*id\s*`[0-9a-f-]{36}`,\s*tenant\s*`([0-9a-f-]{36})`", prog
         )
+        tr = re.search(r"\|\s*Tranche 17\s*\|\s*id\s*`([0-9a-f-]{36})`", prog)
+    for label, match, field in (
+        ("programme id", pm, "programme_id"),
+        ("tenant id", tm, "tenant_id"),
+        ("tranche 17 id", tr, "tranche_id"),
+    ):
+        if match is None:
+            errs.append(f"PROGRAMME.md does not state the {label} (regex unmatched; fail closed)")
+            continue
+        if meta.get(field) != match.group(1):
+            errs.append(
+                f"meta.{field} {meta.get(field)!r} does not match PROGRAMME.md {label} "
+                f"{match.group(1)!r}"
+            )
     desc = str(model.get("description") or "")
     low = desc.lower()
     if "live-pending: C-U4 #3159" not in desc:
@@ -1033,13 +1159,15 @@ if tag == "CU9.1":
     rust_cat = parse_rust_catalogue()
     cap_labels = parse_capability_model()
     cat_entries = parse_catalogue()
+    draft_rels = parse_package_draft_relationships()
     models_src = read(MODELS_RS_REL)
     schema_src = read(MODEL_SCHEMA_CAP_REL)
     if isinstance(model, dict):
         def check_cu91(candidate, raw):
             return cu91_model_errors(
-                candidate, raw, profile_els, profile_rels, rust_cat, cap_labels, cat_entries
-            )
+                candidate, raw, profile_els, profile_rels, rust_cat, cap_labels, cat_entries,
+                draft_rels,
+            ) + business_layer_errors(candidate)
 
         for problem in check_cu91(model, model_raw):
             error(problem)
@@ -1090,6 +1218,26 @@ if tag == "CU9.1":
         def oversized(probe):
             probe["elements"][0]["documentation"] = "x" * (MAX_BYTES + 100)
 
+        def alter_relationship_triple(probe):
+            rel = next(r for r in probe["relationships"] if r.get("key") == "rel-002")
+            rel["target"] = "go-02"
+
+        def drop_element_source(probe):
+            meta = next(e for e in probe["elements"] if e.get("key") == "dr-01")["meta"]
+            meta.pop("source", None)
+
+        def drop_relationship_source(probe):
+            meta = next(r for r in probe["relationships"] if r.get("key") == "rel-001")["meta"]
+            meta.pop("source", None)
+
+        def drop_business_layer_ref(probe):
+            (probe.get("meta") or {}).pop("business_layer", None)
+
+        def rename_required_view(probe):
+            next(v for v in probe["views"] if v.get("key") == "view-strategy-capability-map")[
+                "key"
+            ] = "view-renamed"
+
         fixtures = (
             (drop_key("c-22"), "a model missing active capability c-22"),
             (add_c11, "a model carrying deferred c-11"),
@@ -1098,8 +1246,13 @@ if tag == "CU9.1":
             (restore_old_c09_name, "an ungrounded C-09 name"),
             (bad_ap_uid, "an AP-21 uid that does not match catalogue.v5.json"),
             (dangling_relationship, "a relationship with a missing target"),
+            (alter_relationship_triple, "a draft relationship whose triple was altered"),
+            (drop_element_source, "an element without meta.source"),
+            (drop_relationship_source, "a relationship without meta.source"),
             (unknown_view_object, "a view object for an unknown element"),
             (duplicate_view_position, "duplicate object positions in a view"),
+            (rename_required_view, "a model missing the required view-strategy-capability-map key"),
+            (drop_business_layer_ref, "a model without the meta.business_layer split reference"),
             (oversized, "a model over the 256 KiB cap"),
         )
         for mutate, label in fixtures:
@@ -1120,7 +1273,11 @@ elif tag == "CU9.2":
     trace_src = read(TRACE_REL)
     if isinstance(model, dict):
         def check_cu92(candidate, raw):
-            return cu92_model_errors(candidate, programme_text) + binding_errors(candidate)
+            return (
+                cu92_model_errors(candidate, programme_text)
+                + binding_errors(candidate)
+                + business_layer_errors(candidate)
+            )
 
         for problem in check_cu92(model, model_raw):
             error(problem)
@@ -1156,6 +1313,47 @@ elif tag == "CU9.2":
         ):
             if not tamper_and_run(model, mutate, check_cu92, "arch-programme-cu92-"):
                 error(f"negative fixture: cu92/binding checks accepted {label}")
+
+        if not cu92_model_errors(model, ""):
+            error("negative fixture: cu92_model_errors accepted an empty PROGRAMME.md text")
+        mangled_tenant = re.sub(
+            r"tenant `[0-9a-f-]{36}`", "tenant `not-a-uuid`", programme_text, count=1
+        )
+        if mangled_tenant == programme_text:
+            error("negative fixture could not mangle the PROGRAMME.md tenant id")
+        elif not cu92_model_errors(model, mangled_tenant):
+            error(
+                "negative fixture: cu92_model_errors accepted a PROGRAMME.md without a "
+                "matching tenant id"
+            )
+        mangled_tranche = programme_text.replace("| Tranche 17 | id", "| Tranche 17 | ix", 1)
+        if mangled_tranche != programme_text and not cu92_model_errors(model, mangled_tranche):
+            error(
+                "negative fixture: cu92_model_errors accepted a PROGRAMME.md without the "
+                "tranche 17 id"
+            )
+
+        with tempfile.TemporaryDirectory(prefix="arch-programme-cu92-bl-") as tmp:
+            bad = Path(tmp) / "bad.json"
+            bad.write_text("{not json", encoding="utf-8")
+            probe = copy.deepcopy(model)
+            probe["meta"]["business_layer"] = dict(probe["meta"].get("business_layer") or {})
+            probe["meta"]["business_layer"]["model"] = str(bad)
+            if not business_layer_errors(probe):
+                error("negative fixture: business_layer_errors accepted an invalid JSON split model")
+            few = Path(tmp) / "few.json"
+            few.write_text(
+                json.dumps({"elements": [], "relationships": [], "views": []}), encoding="utf-8"
+            )
+            probe["meta"]["business_layer"]["model"] = str(few)
+            if not business_layer_errors(probe):
+                error(
+                    "negative fixture: business_layer_errors accepted a split model with too "
+                    "few elements"
+                )
+            probe["meta"]["business_layer"]["model"] = "docs/architecture/programme/models/missing.json"
+            if not business_layer_errors(probe):
+                error("negative fixture: business_layer_errors accepted a missing split model path")
 
         if not trace_ends_errors(trace_src.replace('    "campaign",\n', "", 1)):
             error("negative fixture: trace_ends_errors accepted END_TYPES without campaign")

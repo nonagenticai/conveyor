@@ -582,8 +582,8 @@ flowchart LR
 business services `BS-01…BS-22` and 21 `business_service -[realization]-> capability` edges
 (`BUSINESS-ARCHITECTURE.md` §6); deck 1/2 slide 49 objective. **Not a model view:** no
 ArchiMate element, relationship or view is added to either model (the Motivation/Strategy
-model stays 143 elements, 217 relationships, 4 views; the Phase B model stays 162 elements,
-314 relationships, 5 views). Arrows are the derived view link `service -> goal` through the
+model stays 143 elements, 217 relationships, 4 views; the Phase B model stays at least 164 elements,
+318 relationships, 5 views). Arrows are the derived view link `service -> goal` through the
 stated `business_service -[realization]-> capability` and capability `meta.goals` trace — the
 view states no direct `business_service -> goal` edge in any source, and none is invented.
 `BS-11` Sales is deferred and excluded; the service metric per goal is GAP (`KPI-GAP-07`); a

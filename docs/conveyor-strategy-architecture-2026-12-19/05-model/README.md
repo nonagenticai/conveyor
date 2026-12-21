@@ -27,7 +27,7 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 
 **Table C strategy artefacts companion (package content, #3116):** `STRATEGY-ARTEFACTS.md` authors the four Table C concepts the owner adopted on 2026-12-19 — Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks; `key_activities` → `capability`), three-horizon planning with SWOT and Balanced Scorecard templates (3 horizons; 4+4 `[T]` slots), the strategic-workshop sequence (4 inputs, 3 workshops × 3 items), and the Enterprise Continuum (ABB/SBB/deployed solutions; 3 ArchiMate approaches) with industry capability templates (BIAN, Business Architecture Guild; 5-step method). It is reference package content only: the model stays 143 elements, 217 relationships, 4 views; no table, migration, profile kind or live `models.*` call; 9 gaps `TC-GAP-01…TC-GAP-09` are recorded. Checked by `05-model/check_strategy_artefacts.py` and `scripts/ci/tests/table_c_artefacts.sh TABC.1…TABC.4`.
 
-**Architecture KPI, heat-map and Goal/Objective/Service companion (package content, #3121):** `KPI-HEATMAP-VIEW.md` authors the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 — the architecture KPI/measure set under `C-07`/`C-19`/`C-20` (objective; 8 critical success factors; 7 example indicators `KPI-01…KPI-07` and 5 grounded measures, every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity plus efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` linked to the 21 active business services through the stated service→capability realization and capability→goal trace — 37 derived links; service metric per goal GAP). It is reference package content only: both models are unchanged (143/217/4 and 162/314/5), no table, migration, profile kind, view or live `models.*` call; 8 gaps `KPI-GAP-01…KPI-GAP-08` are recorded. Checked by `05-model/check_kpi_heatmap_view.py` and `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
+**Architecture KPI, heat-map and Goal/Objective/Service companion (package content, #3121):** `KPI-HEATMAP-VIEW.md` authors the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 — the architecture KPI/measure set under `C-07`/`C-19`/`C-20` (objective; 8 critical success factors; 7 example indicators `KPI-01…KPI-07` and 5 grounded measures, every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity plus efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` linked to the 21 active business services through the stated service→capability realization and capability→goal trace — 37 derived links; service metric per goal GAP). It is reference package content only: both models are at or above 143/217/4 and 164/318/5, no table, migration, profile kind, view or live `models.*` call; 8 gaps `KPI-GAP-01…KPI-GAP-08` are recorded. Checked by `05-model/check_kpi_heatmap_view.py` and `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
 
 **ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is unchanged (143 elements, 217 relationships, 4 views; zero `sh-`/`con-` edges), no live row, approval, table or migration is added; 24 gaps `ADM-D/E/H/A-GAP-*` are recorded. Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
 
@@ -210,7 +210,7 @@ legality only", never "ArchiMate conformance certified".
 4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
    The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
    (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
-   in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (162-element model
+   in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (164-element model
    with `business_actor`, `business_role`, `business_process`, `business_function`,
    `business_service`, `business_object`; 5 views; decided by the owner 2026-12-19
    (`P-BA-01…P-BA-08`: adopt the Business layer, extend C-U9/C-U6; separate Phase B draft; 3
@@ -259,7 +259,7 @@ legality only", never "ArchiMate conformance certified".
    deferred). 8 gaps `KPI-GAP-01…KPI-GAP-08`: the KPI frequency/method/target values, the
    cost/importance weights and four-dimension maturity data, a rendered heat map, the service
    metric per goal and a live model-backed view all remain GAP. Neither model changes
-   (143/217/4; 162/314/5). Checked by `05-model/check_kpi_heatmap_view.py` and
+   (143/217/4; 164/318/5). Checked by `05-model/check_kpi_heatmap_view.py` and
    `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
 
 ## Provenance
@@ -300,7 +300,7 @@ legality only", never "ArchiMate conformance certified".
   heat-map criteria (`KPI.2`) and Goal/Objective/Service view (`KPI.3`) are authored in
   `KPI-HEATMAP-VIEW.md` from the package sources (no invented targets, weights or links; every
   unsourced value is a GAP `KPI-GAP-01…KPI-GAP-08`). Both models are unchanged (143 elements, 217
-  relationships, 4 views; 162 elements, 314 relationships, 5 views) and no schema, migration or
+  relationships, 4 views; 164 elements, 318 relationships, 5 views) and no schema, migration or
   live call is added. Verification harness:
   `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`; checker:
   `python3 05-model/check_kpi_heatmap_view.py`.

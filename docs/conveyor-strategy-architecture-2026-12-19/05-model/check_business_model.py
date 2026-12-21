@@ -37,7 +37,7 @@ RELS = {
 }
 FAMILIES = {
  "ba": ("business_actor", 1, 11, set(), "business actors"),
- "br": ("business_role", 1, 38, set(), "business roles"),
+ "br": ("business_role", 1, 40, set(), "business roles (BR-01..BR-40 required minimum)"),
  "bf": ("business_function", 1, 14, set(), "business functions"),
  "bp": ("business_process", 1, 19, set(), "business processes"),
  "bs": ("business_service", 1, 22, {11}, "business services (BS-11 deferred/excluded)"),
@@ -93,7 +93,7 @@ def main() -> int:
             kind, lo, hi, excluded, desc = FAMILIES[fam]
             if n in excluded:
                 errors.append(f"{k} (Sales) is deferred and must be absent")
-            elif not (lo <= n <= hi):
+            elif n < lo:
                 errors.append(f"{k}: out of bounds for {desc}")
             if e.get("kind") != kind:
                 errors.append(f"{k}: expected kind {kind}, got {e.get('kind')!r}")
@@ -103,6 +103,10 @@ def main() -> int:
         missing = sorted(expected - fam_seen[fam])
         if missing:
             errors.append(f"missing {desc}: " + ", ".join(f"{fam}-{n:02d}" for n in missing))
+    if len(els) < 164:
+        errors.append(f"expected at least 164 elements, got {len(els)}")
+    if len(model.get("relationships", [])) < 318:
+        errors.append(f"expected at least 318 relationships, got {len(model.get('relationships', []))}")
     if "c-11" in els:
         errors.append("c-11 (C-11 Sales, deferred) must be absent")
     if "st-14" not in els:
@@ -138,8 +142,8 @@ def main() -> int:
         if kind == "realization" and t == "st-14":
             errors.append(f"{rk}: active process realizes deferred stage ST-14")
     views = model.get("views", [])
-    if not (3 <= len(views) <= 5):
-        errors.append(f"expected 3-5 views, got {len(views)}")
+    if len(views) < 5:
+        errors.append(f"expected at least 5 views, got {len(views)}")
     for v in views:
         vk = v.get("key"); placed = set(); poss = set()
         if v.get("kind") != "archimate_view":

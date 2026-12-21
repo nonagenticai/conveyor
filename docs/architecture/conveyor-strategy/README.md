@@ -13,7 +13,7 @@ This directory is the conveyor-tool source of record for the Phase B business mo
 | File | What it is |
 |---|---|
 | `manifest.json` | `model-artefacts/v1` manifest (model, bindings, sources); no live `project_id` (offline draft) |
-| `models/business_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase B model (`phase_code: b`, `plateau: hld`): 162 elements (21 active capabilities, 3 value streams, 14 stages; 11 business actors; 38 business roles; 14 business functions; 19 business processes; 21 business services; 21 business objects) and 314 relationships; 5 `archimate_view` objects |
+| `models/business_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase B model (`phase_code: b`, `plateau: hld`): 164 elements (21 active capabilities, 3 value streams, 14 stages; 11 business actors; 40 business roles; 14 business functions; 19 business processes; 21 business services; 21 business objects) and 318 relationships; 5 `archimate_view` objects |
 | `artefacts/business_capability_map.json` | The one declared binding: `view-business-capability-map` (`business_capability_map`, viewpoint "Capability Map") |
 
 **Unbound draft views (4):** `view-business-footprint` (Business Footprint),
