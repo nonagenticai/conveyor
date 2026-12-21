@@ -318,6 +318,11 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
     let run_id = seed_run(&pg, &seeded, None).await;
     bind_coding(&running, run_id).await;
     let body = coding_job_body();
+    // The broker tool `coding.jobs_create` dispatches the declared `coding_jobs.create` External.
+    assert!(
+        conveyor_actions::integrations::external::is_coding_destination("coding_jobs.create"),
+        "coding.jobs_create routes to the coding_jobs.create External destination"
+    );
     let (status, response) = running
         .invoke(
             "tools.call",

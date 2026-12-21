@@ -183,7 +183,7 @@
           "scripts/prove-s3.sh": "sha256:959ec410a40777611fa285dfa8529dac850d0ffac6ceb59a1a8fa7c8063c8ff0"
         },
         "test_files": {
-          "crates/actions/tests/coding_jobs.rs": "sha256:dd289ddcbf1f82f0cd9b99470d40cc09b8e09953314ad90d68a8754626d57663",
+          "crates/actions/tests/coding_jobs.rs": "sha256:a4e94ecdff9d815c1680d3e8c83b57e51509bebc73d20a0f2c2143cabb2b0159",
           "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31",
           "crates/actions/tests/tool_execution_destructive.rs": "sha256:8e99a29aa920a426a4d3b12eaea9272626e3a7e2d8f11bcaaf88672fe103d6d8",
           "crates/actions/tests/tool_input_schema.rs": "sha256:838661e15de909f76a186b211a7135175c2bdbaa0ce810d1eeb069f4151604b8",
