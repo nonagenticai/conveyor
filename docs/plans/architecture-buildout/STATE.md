@@ -221,3 +221,28 @@ pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.r
   issues; #3183 live seed; tenant-A live authoring/approval; Wave D live runs; live clauses of
   WP-1/WP-2 (Design Board open/convene, procedure publication PR-ARCH-11…14 and PR-ARCH-09/10,
   waiver/SoI live receipts, dated target plan recorded, tenant runway backlog read-back).
+
+## Preparation for the next session (2026-12-21, prep pass)
+
+Captured while wave-1 gates were running; no code changes, no push, no live write.
+
+- `docs/plans/architecture-buildout/PROGRAMME.md` — verified live programme record: Tranche 17
+  `01a29281-cf55-7e8a-82bb-903f1b6a28e5` (number 17, "Tranche 17 — Architecture buildout",
+  state `planned`, v1), five ARCH projects (all `draft`, `project_not_active`), 11 milestones
+  and 28 work packages parented to them and mapped to 29 issues (incl. #3158 on P2.M1.1 and
+  #3067 on P5.M2.2). Gaps: #3182, #3183, #3185, #3186 attach to no work package; no
+  project-brief outputs; tranche authorisation + project activation owned by #3184
+  (`status:needs-human`: governed `tranches.review` `continue` on tranche 16, then
+  `projects.activate` for the five).
+- `docs/plans/architecture-buildout/WP-08-PREP.md` — executable work order for the next
+  session (WP-8: #3151 C-U9 + #3111 BA1.1–BA1.2): precondition audit on the lane tree (all
+  five blockers present), deliverables and model conventions, harness scenarios, stale
+  issue text to amend at claim, and the 7 risks/open questions.
+- **Baseline reconciliation to do FIRST next session** (measured 2026-12-21): lane behind
+  `origin/main` by 9 (`79fceed790`); renumber lane migrations
+  `0232_capability_domain_vocabulary.sql` → `0237` and `0235_waiver_review_calendar.sql`
+  → `0238` (main holds 0232 `tenant_service_endpoint_v2` and 0235 `slot_sync_outbox`), keep
+  `0236_skill_assessment_links.sql`; next free = `0239`; update the ledger and every literal
+  listed in WP-08-PREP.md §4.
+- Both new docs reword retired data-principle citations so `check-principles.py`,
+  `early-gate.sh` and `arch_pf1_v5.sh PU1.1/PU1.5` are green at this commit.
