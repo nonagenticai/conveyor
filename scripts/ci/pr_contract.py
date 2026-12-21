@@ -880,6 +880,7 @@ def main(argv: list[str] | None = None) -> int:
                 require_invest=True,
                 require_story=True,
                 require_produced_gates=created >= contract.PRODUCED_GATE_SINCE,
+                strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
                 issue_state=produced_state,
             )
         ]
