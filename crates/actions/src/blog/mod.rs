@@ -750,8 +750,11 @@ async fn store_slice(
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Capture {
-    /// The stored captured evidence document, read through the documents store.
-    pub document_id: Uuid,
+    /// The stored captured evidence document id: the exact UUID returned by
+    /// `research.web_capture` (or a deterministic stored-document alias resolved by the handler).
+    /// Kept as a string here so a model-produced hash or repository path refuses with a clear
+    /// typed action error instead of a generic schema `UUID parsing failed` 422.
+    pub document_id: String,
     /// The captured page URL, when known; when the document records a URL it must match this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
@@ -961,6 +964,260 @@ fn artefact_refs_repo_path(reference: &str, path: &str) -> bool {
         })
 }
 
+/// Whether a supplied capture `url` names the stored capture document's URL or a repository
+/// path/URL suffix that deterministically identifies that same stored URL (for example the live
+/// `docs/design/GEMBA-WALK-PRESENCE.md` path for a stored `.../blob/main/docs/design/...` URL).
+fn capture_url_matches(supplied: &str, stored: &str) -> bool {
+    let supplied = supplied.trim();
+    let stored = stored.trim();
+    if supplied == stored {
+        return true;
+    }
+    let lower = supplied.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("www.") {
+        return false;
+    }
+    let path = repo_path_locator(supplied).or_else(|| {
+        if !supplied.chars().any(char::is_whitespace) && supplied.contains('/') {
+            Some(supplied.to_owned())
+        } else {
+            None
+        }
+    });
+    let Some(path) = path else {
+        return false;
+    };
+    let stored_path = stored.split(['?', '#']).next().unwrap_or(stored);
+    stored_path == path || stored_path.ends_with(&format!("/{path}"))
+}
+
+/// The exact length of a SHA-256 content hash / text hash.
+const CAPTURE_SHA256_LEN: usize = 64;
+/// The exact length of a git blob SHA-1 (`repo_read` / `repo_snapshot` `blob_sha`).
+const CAPTURE_BLOB_SHA1_LEN: usize = 40;
+
+fn hex_of_len(value: &str, len: usize) -> bool {
+    value.len() == len && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+fn capture_id_invalid(source_id: &str, raw: &str, detail: impl AsRef<str>) -> ActionError {
+    let shown = if raw.chars().count() > 120 {
+        format!("{}…", raw.chars().take(120).collect::<String>())
+    } else {
+        raw.to_owned()
+    };
+    bad(
+        "capture_document_id_invalid",
+        format!(
+            "research source '{source_id}' capture.document_id {shown:?} is not a stored capture \
+             document id: {}; capture.document_id must be the exact 36-character UUID returned by \
+             research.web_capture (never a git blob SHA, content hash, commit SHA or repository \
+             path)",
+            detail.as_ref()
+        ),
+    )
+}
+
+/// Resolve a model-produced `capture.document_id` to an existing stored document in the tenant.
+///
+/// An exact UUID is read through the documents store. A 40-hex git blob SHA-1 of a stored
+/// document's body, a 64-hex SHA-256 recorded as `content_hash` / `meta.text_sha256` /
+/// `meta.sha256`, or a stored document URL or repository path resolves only when exactly one
+/// stored document matches. Zero or multiple matches refuse with a typed 422; no document is
+/// created or modified here.
+async fn resolve_capture_document_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    source_id: &str,
+    raw: &str,
+) -> Result<DocumentRecord, ActionError> {
+    use sqlx::Row as _;
+
+    let value = raw.trim();
+    if value.is_empty() {
+        return Err(capture_id_invalid(source_id, raw, "the value is empty"));
+    }
+    if value.len() == 36
+        && let Ok(id) = Uuid::parse_str(value)
+    {
+        return get_document_tx(&mut *tx, tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the research capture document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                bad(
+                    "source_uncaptured",
+                    format!(
+                        "research source '{source_id}' names document {id}, which does not exist \
+                         in the tenant"
+                    ),
+                )
+            });
+    }
+
+    let mut matches: BTreeSet<Uuid> = BTreeSet::new();
+    if hex_of_len(value, CAPTURE_SHA256_LEN) {
+        let lower = value.to_ascii_lowercase();
+        let rows = sqlx::query(
+            "SELECT id FROM document \
+              WHERE tenant_id = $1 AND status = 'active' \
+                AND (lower(content_hash) = $2 \
+                     OR lower(meta->>'text_sha256') = $2 \
+                     OR lower(meta->>'sha256') = $2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&lower)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "resolve capture document by sha256");
+            ActionError::internal()
+        })?;
+        for row in rows {
+            let id: Uuid = row.try_get("id").map_err(|error| {
+                tracing::error!(%error, "read capture document id");
+                ActionError::internal()
+            })?;
+            matches.insert(id);
+        }
+    } else if hex_of_len(value, CAPTURE_BLOB_SHA1_LEN) {
+        let lower = value.to_ascii_lowercase();
+        let rows = sqlx::query(
+            "SELECT id, body FROM document \
+              WHERE tenant_id = $1 AND status = 'active' AND body IS NOT NULL \
+                AND (category = 'evidence' OR external_ref IS NOT NULL \
+                     OR (meta->>'url') IS NOT NULL)",
+        )
+        .bind(tenant.as_uuid())
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "resolve capture document by git blob sha");
+            ActionError::internal()
+        })?;
+        for row in rows {
+            let id: Uuid = row.try_get("id").map_err(|error| {
+                tracing::error!(%error, "read capture document id");
+                ActionError::internal()
+            })?;
+            let body: Option<String> = row.try_get("body").map_err(|error| {
+                tracing::error!(%error, "read capture document body");
+                ActionError::internal()
+            })?;
+            let blob_sha =
+                crate::integrations::github::git_blob_sha(body.unwrap_or_default().as_bytes());
+            if blob_sha == lower {
+                matches.insert(id);
+            }
+        }
+    } else {
+        let rows = sqlx::query(
+            "SELECT id, external_ref, meta FROM document \
+              WHERE tenant_id = $1 AND status = 'active' \
+                AND (external_ref IS NOT NULL OR (meta->>'url') IS NOT NULL)",
+        )
+        .bind(tenant.as_uuid())
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "resolve capture document by URL or repository path");
+            ActionError::internal()
+        })?;
+        let path = repo_path_locator(value).or_else(|| {
+            if !value.chars().any(char::is_whitespace) && value.contains('/') {
+                Some(value.to_owned())
+            } else {
+                None
+            }
+        });
+        for row in rows {
+            let id: Uuid = row.try_get("id").map_err(|error| {
+                tracing::error!(%error, "read capture document id");
+                ActionError::internal()
+            })?;
+            let external_ref: Option<String> = row.try_get("external_ref").map_err(|error| {
+                tracing::error!(%error, "read capture document external_ref");
+                ActionError::internal()
+            })?;
+            let meta: Value = row.try_get("meta").map_err(|error| {
+                tracing::error!(%error, "read capture document meta");
+                ActionError::internal()
+            })?;
+            let stored = external_ref
+                .as_deref()
+                .map(str::trim)
+                .filter(|url| !url.is_empty())
+                .map(str::to_owned)
+                .or_else(|| {
+                    meta.get("url")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|url| !url.is_empty())
+                        .map(str::to_owned)
+                });
+            let Some(stored) = stored else {
+                continue;
+            };
+            let stored_path = stored.split(['?', '#']).next().unwrap_or(&stored);
+            let exact = stored == value;
+            let suffix = path.as_deref().is_some_and(|path| {
+                stored_path == path || stored_path.ends_with(&format!("/{path}"))
+            });
+            if exact || suffix {
+                matches.insert(id);
+            }
+        }
+    }
+
+    match matches.len() {
+        0 => {
+            let detail = if hex_of_len(value, CAPTURE_BLOB_SHA1_LEN) {
+                "no stored document has that git blob SHA-1; repo_read/repo_snapshot blob_sha and \
+                 commit SHAs are not document ids — call research.web_capture on the document URL \
+                 and use the UUID it returns"
+            } else if hex_of_len(value, CAPTURE_SHA256_LEN) {
+                "no stored capture document records that sha256; call research.web_capture on the \
+                 document URL and use the UUID it returns"
+            } else {
+                "no stored capture document matches that URL or repository path; call \
+                 research.web_capture on the document URL and use the UUID it returns"
+            };
+            Err(capture_id_invalid(source_id, value, detail))
+        }
+        1 => {
+            let id = *matches
+                .iter()
+                .next()
+                .expect("one matching capture document");
+            get_document_tx(&mut *tx, tenant, id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read the resolved research capture document");
+                    ActionError::internal()
+                })?
+                .ok_or_else(|| {
+                    bad(
+                        "source_uncaptured",
+                        format!(
+                            "research source '{source_id}' resolved to capture document {id}, \
+                             which does not exist in the tenant"
+                        ),
+                    )
+                })
+        }
+        count => Err(bad(
+            "capture_document_ambiguous",
+            format!(
+                "research source '{source_id}' capture.document_id {value:?} matches {count} \
+                 stored capture documents; use the exact 36-character UUID returned by \
+                 research.web_capture"
+            ),
+        )),
+    }
+}
+
 /// Merge evidence documents into one canonical dossier and store it.
 #[crate::action(
     name = "blog.dossier_merge",
@@ -1026,34 +1283,29 @@ async fn blog_dossier_merge(
                     .map(str::trim)
                     .filter(|url| !url.is_empty())
                     .map(str::to_owned);
-                let document_id = capture.document_id;
-                let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
-                    .await
-                    .map_err(|error| {
-                        tracing::error!(%error, "read the research capture document");
-                        ActionError::internal()
-                    })?;
-                let Some(captured) = captured else {
-                    return Err(bad(
-                        "source_uncaptured",
-                        format!(
-                            "research source '{}' names document {document_id}, which does not \
-                             exist in the tenant",
-                            reference.source_id
-                        ),
-                    ));
-                };
+                let captured = resolve_capture_document_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    &reference.source_id,
+                    &capture.document_id,
+                )
+                .await?;
+                let document_id = captured.id;
                 let document_url = capture_document_url(&captured);
                 if let (Some(supplied), Some(stored)) = (url.as_deref(), document_url.as_deref())
                     && supplied != stored
                 {
-                    return Err(bad(
-                        "capture_url_mismatch",
-                        format!(
-                            "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
-                            reference.source_id
-                        ),
-                    ));
+                    if capture_url_matches(supplied, stored) {
+                        url = Some(stored.to_owned());
+                    } else {
+                        return Err(bad(
+                            "capture_url_mismatch",
+                            format!(
+                                "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
+                                reference.source_id
+                            ),
+                        ));
+                    }
                 }
                 // A document-only capture stores its URL on the fetched document
                 // (`external_ref` / `meta.url`); derive it so the merged secondary claim
@@ -4408,11 +4660,80 @@ pub struct ComposeResearchOut {
     pub outline_vocabulary: String,
 }
 
+/// Resolve and normalize every composed research reference's `capture.document_id` before the
+/// merge node starts: a stored UUID stays canonical, a deterministic stored hash or repository
+/// path maps to that document's UUID, and anything else refuses typed here rather than as a
+/// generic schema `action-invalid-input` at `blog.dossier_merge`.
+async fn normalize_research_captures_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    mut research: Vec<Value>,
+) -> Result<Vec<Value>, ActionError> {
+    for entry in &mut research {
+        let Some(object) = entry.as_object_mut() else {
+            continue;
+        };
+        let source_id = object
+            .get("source_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let Some(capture) = object.get_mut("capture") else {
+            continue;
+        };
+        if capture.is_null() {
+            continue;
+        }
+        let Some(capture_object) = capture.as_object_mut() else {
+            return Err(bad(
+                "capture_document_id_invalid",
+                format!("research source '{source_id}' capture must be an object with document_id"),
+            ));
+        };
+        let Some(raw) = capture_object
+            .get("document_id")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+        else {
+            return Err(bad(
+                "capture_document_id_invalid",
+                format!(
+                    "research source '{source_id}' capture.document_id is required and must be a \
+                     string: the exact 36-character UUID returned by research.web_capture"
+                ),
+            ));
+        };
+        let document = resolve_capture_document_tx(&mut *tx, tenant, &source_id, &raw).await?;
+        capture_object.insert(
+            "document_id".to_owned(),
+            Value::String(document.id.to_string()),
+        );
+        if let Some(supplied) = capture_object.get("url").and_then(Value::as_str)
+            && let Some(stored) = capture_document_url(&document)
+            && supplied.trim() != stored.as_str()
+        {
+            if capture_url_matches(supplied, &stored) {
+                capture_object.insert("url".to_owned(), Value::String(stored));
+            } else {
+                return Err(bad(
+                    "capture_url_mismatch",
+                    format!(
+                        "research source '{source_id}' names url {supplied:?}, but capture document {} records {stored:?}",
+                        document.id
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(research)
+}
+
 /// `blog.research_compose`: flatten the loop's collected outputs into the research references
-/// `blog.dossier_merge` reads, and render the fetched vocabulary into the exact allowed-id
-/// guidance the outline planner prompt carries. A malformed item or a loop item id used as a
-/// `source_id` is refused `invalid_research_item` naming the iteration index, so the `merge` node
-/// never starts on untyped research.
+/// `blog.dossier_merge` reads, resolve/validate each capture document id against the tenant's
+/// stored documents, and render the fetched vocabulary into the exact allowed-id guidance the
+/// outline planner prompt carries. A malformed item, a loop item id used as a `source_id`, or an
+/// unresolved capture id is refused typed naming the iteration/source, so the `merge` node never
+/// starts on untyped research.
 #[crate::action(
     name = "blog.research_compose",
     version = 1,
@@ -4425,8 +4746,8 @@ pub struct ComposeResearchOut {
     tenancy = "tenant"
 )]
 async fn blog_research_compose(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: ComposeResearchIn,
 ) -> Result<ComposeResearchOut, ActionError> {
     let research = conveyor_workflow::blog_research::compose_research_with_plan(
@@ -4441,6 +4762,7 @@ async fn blog_research_compose(
             detail: refusal.detail,
         }])
     })?;
+    let research = normalize_research_captures_tx(&mut *tx, ctx.tenant, research).await?;
     Ok(ComposeResearchOut {
         research,
         outline_vocabulary: conveyor_workflow::blog_research::outline_vocabulary_guidance(
