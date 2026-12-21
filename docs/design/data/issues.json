@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T12:07:01Z"
+    "generated_at": "2026-12-21T14:07:03Z"
   },
   "issues": [
     {
@@ -11,7 +11,7 @@
       "title": "fix: blog publish moves RQ status only on demonstrated or measured evidence",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3275",
-      "updatedAt": "2026-12-21T11:54:15Z",
+      "updatedAt": "2026-12-21T12:17:24Z",
       "labels": [
         {
           "name": "unit",
@@ -111,20 +111,20 @@
         "dod": [
           {
             "scenario": "BLOGRQ.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`cargo-guard-3275.sh test -p conveyor-actions --test blog_pipeline_defects --test blog_publish --locked` passed 12 + 25 tests (exit 0) at `32b8a88975a5cfd3a4571b7c8b4df4b277ca9fb8`; unit test at `cdd5177ca2d8f92246ac1ed83122bee657f4ff5f`",
+            "evidenced": true,
             "verify": "crates/actions/tests/blog_pipeline_defects.rs::register_edit_hypothesis_leaves_status_unchanged"
           },
           {
             "scenario": "BLOGRQ.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`cargo-guard-3275.sh test -p conveyor-actions --test blog_pipeline_defects --test blog_publish --locked` passed 12 + 25 tests (exit 0) at `32b8a88975a5cfd3a4571b7c8b4df4b277ca9fb8`; unit test at `cdd5177ca2d8f92246ac1ed83122bee657f4ff5f`",
+            "evidenced": true,
             "verify": "crates/actions/tests/blog_pipeline_defects.rs::register_edit_evidence_level_moves_status_by_stance"
           },
           {
             "scenario": "BLOGRQ.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "`cargo-guard-3275.sh test -p conveyor-actions --test blog_pipeline_defects --test blog_publish --locked` passed 12 + 25 tests (exit 0) at `32b8a88975a5cfd3a4571b7c8b4df4b277ca9fb8`; unit test at `cdd5177ca2d8f92246ac1ed83122bee657f4ff5f`",
+            "evidenced": true,
             "verify": "crates/actions/tests/blog_publish.rs::hypothesis_article_publishes_without_moving_rq_status"
           }
         ],
@@ -144,12 +144,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `BLOGRQ.1` has no evidence",
-          "the DoD row for `BLOGRQ.2` has no evidence",
-          "the DoD row for `BLOGRQ.3` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -467,7 +463,7 @@
       "title": "fix: B-023 publication integrity \u2014 design/status grounding, process leaks and marker-strip spacing",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3273",
-      "updatedAt": "2026-12-21T11:56:55Z",
+      "updatedAt": "2026-12-21T13:04:04Z",
       "labels": [
         {
           "name": "unit",
@@ -734,9 +730,9 @@
     {
       "number": 3270,
       "title": "fix(inference-router): size Laya state context dynamically within the 4096-char budget",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3270",
-      "updatedAt": "2026-12-21T10:59:07Z",
+      "updatedAt": "2026-12-21T12:46:35Z",
       "labels": [
         {
           "name": "unit",
@@ -1034,7 +1030,7 @@
       "title": "fix: B-023 review cites a listed book source and repairs citation findings",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3250",
-      "updatedAt": "2026-12-21T11:34:27Z",
+      "updatedAt": "2026-12-21T13:57:15Z",
       "labels": [
         {
           "name": "unit",
@@ -6827,7 +6823,7 @@
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-21T12:03:27Z",
+      "updatedAt": "2026-12-21T13:46:14Z",
       "labels": [
         {
           "name": "unit",
@@ -6974,37 +6970,37 @@
         "dod": [
           {
             "scenario": "REPOSP1.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `739cf5410932935c12b7105f4824718f0715a767`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `be7060665282b2db5fa2ffc605536596e87f1067`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.1"
           },
           {
             "scenario": "REPOSP1.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `739cf5410932935c12b7105f4824718f0715a767`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `be7060665282b2db5fa2ffc605536596e87f1067`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.2"
           },
           {
             "scenario": "REPOSP2.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `739cf5410932935c12b7105f4824718f0715a767`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `be7060665282b2db5fa2ffc605536596e87f1067`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.1"
           },
           {
             "scenario": "REPOSP2.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `739cf5410932935c12b7105f4824718f0715a767`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `be7060665282b2db5fa2ffc605536596e87f1067`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.2"
           },
           {
             "scenario": "REPOSP3.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `739cf5410932935c12b7105f4824718f0715a767`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `be7060665282b2db5fa2ffc605536596e87f1067`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.1"
           },
           {
             "scenario": "REPOSP3.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `739cf5410932935c12b7105f4824718f0715a767`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `be7060665282b2db5fa2ffc605536596e87f1067`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.2"
           }
@@ -7257,7 +7253,7 @@
       "title": "T14/T13: publish and bind the GitHub gateway and coding toolkits for the conveyor tenant",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3178",
-      "updatedAt": "2026-12-21T10:34:43Z",
+      "updatedAt": "2026-12-21T13:45:13Z",
       "labels": [
         {
           "name": "unit",
@@ -7372,25 +7368,25 @@
         "dod": [
           {
             "scenario": "TOOLBINDP1.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `ba0b8758b6f7060e227f870421ffdd011c7fd7ed` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `580adb19d0b18ad3fece2533100670f6cf56b045` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1"
           },
           {
             "scenario": "TOOLBINDP1.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `ba0b8758b6f7060e227f870421ffdd011c7fd7ed` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `580adb19d0b18ad3fece2533100670f6cf56b045` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2"
           },
           {
             "scenario": "TOOLBINDP2.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `ba0b8758b6f7060e227f870421ffdd011c7fd7ed` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `580adb19d0b18ad3fece2533100670f6cf56b045` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1"
           },
           {
             "scenario": "TOOLBINDP2.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `ba0b8758b6f7060e227f870421ffdd011c7fd7ed` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `580adb19d0b18ad3fece2533100670f6cf56b045` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2"
           }
@@ -139652,10 +139648,10 @@
     },
     {
       "number": 1963,
-      "title": "PMO register review \u2014 due by 2026-12-27",
+      "title": "PMO register review \u2014 due by 2026-12-28",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1963",
-      "updatedAt": "2026-12-20T11:02:05Z",
+      "updatedAt": "2026-12-21T13:28:43Z",
       "labels": []
     },
     {
