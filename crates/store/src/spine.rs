@@ -5421,7 +5421,7 @@ pub async fn refine_cadence_tx(
     .fetch_all(&mut *conn)
     .await?;
     let mut ordered: Vec<Uuid> = Vec::new();
-    for id in item_ids.iter().copied().chain(backlog_ids.into_iter()) {
+    for id in item_ids.iter().copied().chain(backlog_ids) {
         if !ordered.contains(&id) {
             ordered.push(id);
         }
