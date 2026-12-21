@@ -3839,7 +3839,7 @@ pub(crate) fn earlier_unaccepted_phase<'a>(
 }
 
 /// The first phase node (in stored WBS order) that is not accepted.
-pub(crate) fn first_unaccepted_phase<'a>(statuses: &'a [(String, String)]) -> Option<&'a str> {
+pub(crate) fn first_unaccepted_phase(statuses: &[(String, String)]) -> Option<&str> {
     statuses
         .iter()
         .find(|(_, status)| phase_node_status_blocks(status.as_str()))
@@ -4400,13 +4400,16 @@ pub(crate) fn evaluate_phase_gate(
     })
 }
 
+/// The row tuple `load_gate_artifacts_tx` reads from `architecture_artifact` with its type key.
+type GateArtifactRow = (Uuid, Option<Uuid>, String, String, Option<String>, Value);
+
 /// Load the artefact rows the gate reads for one project.
 async fn load_gate_artifacts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<Vec<GateArtifact>, ArchitectureStoreError> {
-    let rows: Vec<(Uuid, Option<Uuid>, String, String, Option<String>, Value)> = sqlx::query_as(
+    let rows: Vec<GateArtifactRow> = sqlx::query_as(
         "SELECT a.id, a.project_id, a.phase_code, a.status, t.key, a.meta
            FROM architecture_artifact a
            LEFT JOIN artifact_type t
@@ -4432,21 +4435,24 @@ async fn load_gate_artifacts_tx(
         .collect())
 }
 
+/// The row tuple `load_gate_contracts_tx` reads from `architecture_contract`.
+type GateContractRow = (
+    Uuid,
+    Uuid,
+    String,
+    String,
+    String,
+    Option<DateTime<Utc>>,
+    DateTime<Utc>,
+);
+
 /// Load the contract rows the gate reads for one project.
 async fn load_gate_contracts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<Vec<GateContract>, ArchitectureStoreError> {
-    let rows: Vec<(
-        Uuid,
-        Uuid,
-        String,
-        String,
-        String,
-        Option<DateTime<Utc>>,
-        DateTime<Utc>,
-    )> = sqlx::query_as(
+    let rows: Vec<GateContractRow> = sqlx::query_as(
         "SELECT id, project_id, kind, phase_code, status, approved_at, created_at
            FROM architecture_contract
           WHERE tenant_id = $1 AND project_id = $2",
