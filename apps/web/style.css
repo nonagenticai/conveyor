@@ -709,3 +709,20 @@ tr.group-row .badge{margin-left:6px}
   .workbench{grid-template-columns:minmax(0,1fr)}
   .scope-tree-body{max-height:260px}
 }
+
+/* L2 programme delivery view (conveyor#3189): tranche groups, observed-activity timeline and
+   the benefit and capability rails. Bars are drawn only when a date exists; the class names
+   stay outside any Gantt selector so the portfolio-level "no Gantt" assertion is unaffected. */
+.l2-tranche-group{margin:10px 0;padding:8px 10px;border:1px solid var(--rule, #e5e7eb);border-radius:6px}
+.l2-group-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.l2-group-head h4{margin:0;font-size:13px}
+.l2-project-row{display:flex;gap:12px;align-items:center;padding:4px 0;flex-wrap:wrap}
+.l2-project-label{flex:0 0 260px;min-width:0}
+.l2-timeline-track{position:relative;height:16px;flex:1 1 240px;min-width:180px;background:var(--surface-2, #f1f5f9);border-radius:3px}
+.l2-actual{position:absolute;top:3px;height:10px;background:var(--accent, #2563eb);border-radius:3px}
+.l2-plan{position:absolute;top:3px;height:10px;border:1px dashed var(--ink-3, #6b7280);border-radius:3px}
+.l2-nodate{position:absolute;left:6px;top:-1px;font-size:12px;white-space:nowrap}
+.delivery-rail{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:6px 0}
+.rail-label{font-weight:600;white-space:nowrap}
+.rail-chips{display:flex;gap:6px;flex-wrap:wrap}
+.rail-chip{border:1px solid var(--rule, #e5e7eb);border-radius:999px;padding:2px 8px;font-size:12px}
