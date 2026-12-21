@@ -66,8 +66,9 @@ shared_libs="lib-secret-scan.sh lib-rust-gate.sh lib-prepush-remote.sh prepush-r
 # (applypatch-msg, commit-msg, post-commit, pre-push, reference-transaction, ...) and gains more
 # between releases -- and runs the one that carries the executable bit. Measured against git
 # 2.56.1: an untracked executable .githooks/post-commit RUNS on the next commit; a non-executable
-# one is skipped with a hint; a directory named post-commit aborts the commit with
-# `fatal: cannot exec`; a file under a name git does not know is never run. A loop over the three
+# one is skipped with a hint; a directory named post-commit makes git print `fatal: cannot exec`
+# and skip it, but the commit still completes (rc=0) -- only a directory named pre-commit aborts
+# the commit (rc=1); a file under a name git does not know is never run. A loop over the three
 # names this repository happens to ship therefore leaves a planted .githooks/post-commit
 # unchecked: it returns 0, sets core.hooksPath, and the foreign hook runs.
 #
