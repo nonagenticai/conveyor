@@ -255,16 +255,30 @@ async fn programme_shared_config_is_consumed_on_project_binding_policy_budget_an
         "budget": {"cost_budget_usd": 99.0},
         "cadence": {"kinds": ["sprint"]}
     });
+    let programme_uuid = Uuid::parse_str(&programme_id).expect("programme id");
+    // A programme-bound project starts a run only under an authorised or closed tranche; seed
+    // the programme's first tranche closed so the binding read path is reached.
+    let tranche_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
+         VALUES ($1, $2, 1, 'closed') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the programme's closed tranche");
     sqlx::query(
         "UPDATE project
             SET programme_id = $3,
+                tranche_id = $5,
                 meta = jsonb_set(COALESCE(meta, '{}'::jsonb), '{shared_config}', $4)
           WHERE tenant_id = $1 AND id = $2",
     )
     .bind(seeded.tenant_id)
     .bind(Uuid::parse_str(&project_id).expect("project id"))
-    .bind(Uuid::parse_str(&programme_id).expect("programme id"))
+    .bind(programme_uuid)
     .bind(&overrides)
+    .bind(tranche_id)
     .execute(&pg.super_pool)
     .await
     .expect("attach the project to the programme with its overrides");
