@@ -36,8 +36,8 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
   `capability_tenant_code_key` tenant-unique"). DU4 is blocked on #3150 (C-U0), #3147 (C-U1) and
   #3159 (C-U4) plus that release; the drop migration is renumbered at pickup (previously planned as
   `0228_drop_business_capability.sql`; the 0228 migration at HEAD is `0228_tenant_memory_store.sql`;
-  the highest migration id at HEAD is `0236_skill_assessment_links.sql`, so the next free migration
-  id is **0237**).
+  the highest migration id at HEAD is `0238_waiver_review_calendar.sql`, so the next free migration
+  id is **0239**).
 - **Not executed here:** no migration under `migrations/` executes `DROP TABLE business_capability`;
   `migrations/0145_safe_work_items.sql` creates the table and
   `migrations/0187_capability_merge.sql` retains it unchanged for one release as the prior
