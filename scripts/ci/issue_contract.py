@@ -46,6 +46,15 @@ import verify_route_rules as _verify_route_rules
 PROGRAMME_SINCE = dt.date(2026, 11, 18)
 PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
 
+# The programme placeholder rule's tightening (conveyor#3285, owner-approved contract
+# accommodation): a placeholder dash carrying a trailing annotation (`— (no architecture
+# change)`) is the template's blank dressed up, not a value — and the template itself taught
+# that shape (30 open units carried it, measured 2026-12-21). Forward-only on the established
+# terms, dated the day after the rule's own merge: a unit created earlier keeps the reading it
+# was authored under (the #3267 body, the canonical shape, passes), and an honest none declares
+# `none` with its reason (`none (no architecture change)`).
+PROGRAMME_VALUES_SINCE = dt.date(2026, 12, 22)
+
 # The INVEST Definition of Ready and the acceptance-criteria Definition of Done (owner direction
 # 2026-11-28). Forward-only from the day the contract gained them: an issue created earlier is
 # never made unready retroactively.
@@ -278,13 +287,20 @@ def section_lines(
     return None
 
 
-def programme_gaps(body: str) -> list[str]:
+def programme_gaps(body: str, *, strict_values: bool = False) -> list[str]:
     """The programme fields this body is missing or leaves empty.
 
     `[]` means the section is present and all four rows carry a value. A body with no Programme
     heading returns every field name, so the report says what to add rather than only that
     something is absent. A row value of `—` (the template's ready-state placeholder) counts as
     empty: the template's own blank must not pass as a filled field.
+
+    `strict_values` (conveyor#3285) closes the annotation loophole: under it a placeholder dash
+    carrying any trailing annotation (`— (no architecture change)`) is still empty — the
+    annotation is not content, and the blank must not pass by dressing — while an honest none
+    declaration (`none`, optionally with a parenthetical reason) is a value. Forward-only: the
+    gates that read this derive strictness from `PROGRAMME_VALUES_SINCE` and the issue's creation
+    date, so a unit created earlier keeps the lenient reading it was authored under.
     """
     content = section_lines(body, "Programme")
     if content is None:
@@ -302,6 +318,10 @@ def programme_gaps(body: str) -> list[str]:
             continue
         found.add(field)
         if not value or value in {"—", "-"}:
+            gaps.append(field)
+        elif strict_values and (value.startswith("—") or value.startswith("-")):
+            # A placeholder dash dressed with an annotation: the blank must not pass by
+            # decoration. An honest `none (reason)` does not start with a placeholder dash.
             gaps.append(field)
     for field in PROGRAMME_FIELDS:
         if field not in found:
@@ -1015,15 +1035,16 @@ def contract_gaps(
     require_evidence: bool = False,
     require_routes: bool = False,
     require_produced_gates: bool = False,
+    strict_programme_values: bool = False,
     issue_state=None,
 ) -> list[str]:
     """Every section or field the issue content contract requires and this body lacks.
 
     A gap names the missing thing, not a rule number: the report is posted on the issue, where a
     reader has the body in front of them. `require_invest`, `require_story`, `require_evidence`,
-    `require_routes` and `require_produced_gates` are the forward-only switches; the CLI derives
-    each from the issue's creation date. `issue_state(number)` resolves an acceptance gate's
-    state for the produced gate; absent, only its declaration is checked.
+    `require_routes`, `require_produced_gates` and `strict_programme_values` are the forward-only
+    switches; the CLI derives each from the issue's creation date. `issue_state(number)` resolves
+    an acceptance gate's state for the produced gate; absent, only its declaration is checked.
     """
     gaps: list[str] = []
     for name in CONTRACT_SECTIONS:
@@ -1036,7 +1057,7 @@ def contract_gaps(
             gaps.append(f"`{name}` section")
         elif not "\n".join(content).strip():
             gaps.append(f"`{name}` section is empty")
-    missing = programme_gaps(body)
+    missing = programme_gaps(body, strict_values=strict_programme_values)
     if missing:
         gaps.append(f"`Programme` rows: {', '.join(missing)}")
     parts = section_lines(body, "Parts and acceptance criteria")
