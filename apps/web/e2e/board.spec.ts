@@ -590,6 +590,94 @@ test("a cancelled drag posts nothing and clears the signal", async ({ page, requ
   expect(row?.list_id).toBe(fixture.intake.id);
 });
 
+// An SSE event that lands while the archive evidence dialog is open is deferred (a refetch
+// would rebuild the card tiles and unmount the dialog). Cancelling the dialog must catch up the
+// dropped event instead of leaving the board stale until another event or action.
+test("cancelling the archive dialog catches up an event deferred while it was open", async ({
+  page,
+  request,
+}) => {
+  const title = `e2e dialog refetch ${Date.now()}`;
+  const fixture = await createBoardCard(request, title);
+
+  // Double the board's SSE stream so the frame's arrival is deterministic: the first response
+  // carries `card.created` and ends, so the client's reconnect proves the handler already ran.
+  // Later reconnects get a transient 503 and stay on the route double.
+  let streams = 0;
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`board:${fixture.boardId}`)) return route.fallback();
+    streams += 1;
+    if (streams === 1) {
+      await frameGate;
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body:
+          'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+          "id: 2\nevent: card.created\ndata: {}\n\n",
+      });
+    }
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "overloaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "event stream temporarily overloaded",
+      }),
+    });
+  });
+
+  let boardReads = 0;
+  page.on("request", (req) => {
+    if (
+      req.method() === "GET" &&
+      new URL(req.url()).pathname === `/api/boards/${fixture.boardId}`
+    ) {
+      boardReads += 1;
+    }
+  });
+
+  await page.goto(`/board/${fixture.boardId}`);
+  const card = page.locator(".card", { hasText: title });
+  await expect(card).toBeVisible();
+  await expect.poll(() => streams).toBe(1);
+
+  await card.getByRole("button", { name: "Archive" }).click();
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+
+  // The second card is on the server before the dropped event is delivered; only a refetch
+  // after the cancelled dialog brings it onto the board.
+  const secondTitle = `${title} second`;
+  await invoke(request, "cards.create", {
+    board_id: fixture.boardId,
+    list_id: fixture.intake.id,
+    name: secondTitle,
+    card_type_code: "bug",
+  });
+
+  const readsBefore = boardReads;
+  releaseFrame();
+  // The finite first stream ends only after the frame was handed to the board's SSE handler;
+  // the reconnect is the proof that happened while the dialog was still open.
+  await expect.poll(() => streams).toBeGreaterThanOrEqual(2);
+  expect(boardReads, "no board refetch while the dialog is open").toBe(readsBefore);
+
+  await dialog.getByTestId("evidence-cancel").click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => boardReads, { timeout: 30_000 }).toBeGreaterThan(readsBefore);
+  await expect(page.locator(".card", { hasText: secondTitle })).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
 test("clearing a custom field opens the typed-evidence dialog and carries the waiver", async ({
   page,
   request,
