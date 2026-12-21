@@ -192,7 +192,7 @@ pub async fn run(
         Ok(Some(token)) => token,
         Ok(None) => {
             return Err(JobFailure::permanent(
-                "no YouTube connection is stored for this tenant; call youtube.client_set and youtube.connect first",
+                "no YouTube connection is stored for this tenant; call youtube.client_set and youtube.connect or youtube.token_import first",
             ));
         }
         Err(error) => return Err(map_access_error(error)),

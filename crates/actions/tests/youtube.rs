@@ -17,7 +17,7 @@ use std::sync::{Mutex, Once, OnceLock};
 
 use chrono::{DateTime, Utc};
 use conveyor_actions::youtube::{
-    ProviderFuture, TokenSet, UploadRequest, VideoState, YouTubeError, YouTubeProvider,
+    ProviderFuture, SCOPES, TokenSet, UploadRequest, VideoState, YouTubeError, YouTubeProvider,
     install_provider,
 };
 use serde_json::{Value, json};
@@ -42,6 +42,19 @@ fn stub_expiry() -> DateTime<Utc> {
     DateTime::parse_from_rfc3339(STUB_EXPIRES)
         .expect("a fixed timestamp")
         .with_timezone(&Utc)
+}
+
+fn full_scopes() -> Vec<String> {
+    SCOPES.iter().map(|scope| (*scope).to_owned()).collect()
+}
+
+/// Every declared scope except `youtube.upload`, as a grant with only channel scopes answers.
+fn scopes_missing_upload() -> Vec<String> {
+    SCOPES
+        .iter()
+        .filter(|scope| !scope.ends_with("/youtube.upload"))
+        .map(|scope| (*scope).to_owned())
+        .collect()
 }
 
 /// One Data API call the stub saw.
@@ -79,6 +92,11 @@ impl YouTubeProvider for StubProvider {
         _redirect_uri: &'a str,
     ) -> ProviderFuture<'a, TokenSet> {
         let refusal = code == "invalid-grant";
+        let scopes = if code == "missing-upload-scope" {
+            scopes_missing_upload()
+        } else {
+            full_scopes()
+        };
         Box::pin(async move {
             if refusal {
                 return Err(YouTubeError::Refused { status: 400 });
@@ -87,6 +105,7 @@ impl YouTubeProvider for StubProvider {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: Some(STUB_REFRESH.into()),
                 expires_at: stub_expiry(),
+                scopes,
             })
         })
     }
@@ -98,6 +117,11 @@ impl YouTubeProvider for StubProvider {
         _refresh_token: &'a str,
     ) -> ProviderFuture<'a, TokenSet> {
         let refusal = _refresh_token == "invalid-grant";
+        let scopes = if _refresh_token == "missing-upload-scope" {
+            scopes_missing_upload()
+        } else {
+            full_scopes()
+        };
         Box::pin(async move {
             if refusal {
                 return Err(YouTubeError::Refused { status: 400 });
@@ -106,6 +130,7 @@ impl YouTubeProvider for StubProvider {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: None,
                 expires_at: stub_expiry(),
+                scopes,
             })
         })
     }
@@ -836,6 +861,98 @@ async fn an_imported_grant_is_proven_sealed_and_never_echoed() {
         !String::from_utf8_lossy(&ciphertext).contains(CLIENT_SECRET_VALUE),
         "the client secret was stored in the clear"
     );
+
+    running.shutdown().await;
+}
+
+/// A grant missing the upload scope is refused by name before any secret exists.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_grant_missing_upload_scope_is_refused_and_stores_nothing() {
+    install_stub();
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "youtube.token_import",
+            "dev:alice",
+            json!({
+                "client_id": "w2v-platform.apps.googleusercontent.com",
+                "client_secret": CLIENT_SECRET_VALUE,
+                "refresh_token": "missing-upload-scope",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "youtube-insufficient-scopes", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("https://www.googleapis.com/auth/youtube.upload"),
+        "the refusal names the missing scope: {body}"
+    );
+    assert!(
+        detail.contains("youtube.token_import") || detail.contains("youtube.connect"),
+        "the refusal names a repair action: {body}"
+    );
+    assert_no_secret("the scope-refused import", &body);
+
+    let (count,): (i64,) = sqlx::query_as("SELECT count(*) FROM secret WHERE tenant_id = $1")
+        .bind(alice.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count dev-a secrets");
+    assert_eq!(count, 0, "a scope-refused import must store no secret row");
+
+    let (status, status_body) = running
+        .invoke("youtube.status", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{status_body}");
+    assert_eq!(output(&status_body)["connected"], false);
+    assert_eq!(output(&status_body)["client_configured"], false);
+
+    running.shutdown().await;
+}
+
+/// The consent door enforces the same scope requirement before sealing a grant.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_connect_grant_missing_upload_scope_is_refused_and_stores_no_grant() {
+    install_stub();
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    configure_client(&running, "dev:alice").await;
+    let (status, body) = connect(&running, "dev:alice", "missing-upload-scope").await;
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "youtube-insufficient-scopes", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("https://www.googleapis.com/auth/youtube.upload"),
+        "the refusal names the missing scope: {body}"
+    );
+    assert_no_secret("the scope-refused connect", &body);
+
+    let (grant_count,): (i64,) =
+        sqlx::query_as("SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = $2")
+            .bind(alice.tenant_id)
+            .bind(conveyor_actions::youtube::REFRESH_SECRET)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count dev-a grant rows");
+    assert_eq!(
+        grant_count, 0,
+        "a scope-refused connect must store no grant row"
+    );
+
+    let (status, status_body) = running
+        .invoke("youtube.status", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{status_body}");
+    assert_eq!(output(&status_body)["connected"], false);
 
     running.shutdown().await;
 }

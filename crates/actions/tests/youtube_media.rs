@@ -2,7 +2,7 @@
 //!
 //! #3059 P4 — YouTube media capabilities, large video uploads and actionable Google errors.
 //!
-//! Two scenarios:
+//! Three scenarios:
 //!
 //! * `youtube_media_actions_and_error_reason` — the action layer reaches the new provider calls
 //!   (thumbnail, caption, playlist, scheduling metadata, metadata update, status read-back) and
@@ -13,6 +13,9 @@
 //!   through the real `documents.create` route (the route-specific envelope accepts it), the
 //!   upload job is queued, non-video documents are refused by name, and `produce.package`'s scan
 //!   skips binary MP4 bytes while still scanning JSON/text/captions.
+//! * `youtube_video_update_reads_merges_and_writes_snippet` — a partial metadata update reads the
+//!   current snippet, merges the supplied fields over it, sends the complete snippet on PUT and
+//!   returns the effective values; an absent video is refused before any write.
 
 mod support;
 
@@ -29,8 +32,8 @@ use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use conveyor_actions::integrations::youtube::GoogleTokenProvider;
 use conveyor_actions::youtube::{
-    CaptionRequest, ProviderFuture, TokenSet, UploadRequest, VideoState, VideoUpdateRequest,
-    YouTubeError, YouTubeProvider, install_provider,
+    CaptionRequest, ProviderFuture, SCOPES, TokenSet, UploadRequest, VideoSnippet, VideoState,
+    VideoUpdateRequest, YouTubeError, YouTubeProvider, install_provider,
 };
 use serde_json::{Value, json};
 
@@ -51,6 +54,10 @@ fn stub_expiry() -> DateTime<Utc> {
     DateTime::parse_from_rfc3339("2027-01-01T00:00:00Z")
         .expect("a fixed timestamp")
         .with_timezone(&Utc)
+}
+
+fn full_scopes() -> Vec<String> {
+    SCOPES.iter().map(|scope| (*scope).to_owned()).collect()
 }
 
 /// One provider call the action-layer stub saw.
@@ -84,6 +91,7 @@ impl YouTubeProvider for MediaStubProvider {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: Some(STUB_REFRESH.into()),
                 expires_at: stub_expiry(),
+                scopes: full_scopes(),
             })
         })
     }
@@ -99,6 +107,7 @@ impl YouTubeProvider for MediaStubProvider {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: None,
                 expires_at: stub_expiry(),
+                scopes: full_scopes(),
             })
         })
     }
@@ -182,6 +191,36 @@ impl YouTubeProvider for MediaStubProvider {
             privacy: "private".into(),
         });
         Box::pin(async move { Ok(state) })
+    }
+
+    fn video_snippet<'a>(
+        &'a self,
+        _access_token: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoSnippet>> {
+        let video_id = video_id.to_owned();
+        Box::pin(async move {
+            if video_id == STUB_VIDEO {
+                record(json!({"kind": "snippet_read", "video_id": video_id}));
+                return Ok(Some(VideoSnippet {
+                    title: "Original title".into(),
+                    description: Some("Original description".into()),
+                    tags: Some(vec!["original".into()]),
+                    category_id: "22".into(),
+                }));
+            }
+            if video_id == "quota-video" {
+                return Err(YouTubeError::Google {
+                    status: 403,
+                    reason: Some("quotaExceeded".into()),
+                    message: Some(
+                        "The request cannot be completed because you have exceeded your quota."
+                            .into(),
+                    ),
+                });
+            }
+            Ok(None)
+        })
     }
 
     fn set_thumbnail<'a>(
@@ -368,6 +407,7 @@ async fn wire_handler(State(stub): State<WireStub>, request: Request) -> Respons
                 "access_token": STUB_ACCESS,
                 "refresh_token": STUB_REFRESH,
                 "expires_in": 3600,
+                "scope": SCOPES.join(" "),
             })),
         )
             .into_response(),
@@ -435,16 +475,32 @@ async fn wire_handler(State(stub): State<WireStub>, request: Request) -> Respons
             _ => (StatusCode::OK, axum::Json(json!({}))).into_response(),
         },
         ("GET", "/youtube/v3/videos") => {
-            if query.get("id").map(String::as_str) == Some("status-video") {
-                (
+            let part = query.get("part").map(String::as_str);
+            let id = query.get("id").map(String::as_str);
+            match (part, id) {
+                (Some("status"), Some("status-video")) => (
                     StatusCode::OK,
                     axum::Json(json!({
                         "items": [{"id": "status-video", "status": {"privacyStatus": "unlisted"}}],
                     })),
                 )
-                    .into_response()
-            } else {
-                (StatusCode::OK, axum::Json(json!({"items": []}))).into_response()
+                    .into_response(),
+                (Some("snippet"), Some(STUB_VIDEO)) => (
+                    StatusCode::OK,
+                    axum::Json(json!({
+                        "items": [{
+                            "id": STUB_VIDEO,
+                            "snippet": {
+                                "title": "Original title",
+                                "description": "Original description",
+                                "tags": ["original"],
+                                "categoryId": "22"
+                            }
+                        }],
+                    })),
+                )
+                    .into_response(),
+                _ => (StatusCode::OK, axum::Json(json!({"items": []}))).into_response(),
             }
         }
         ("POST", "/revoke") => (StatusCode::OK, axum::Json(json!({}))).into_response(),
@@ -1351,6 +1407,191 @@ fn large_video_upload_limits_and_validation() {
         assert_eq!(body["type"], "youtube-quota-exceeded", "{body}");
         assert!(body.to_string().contains("quotaExceeded"), "{body}");
         assert!(!body.to_string().contains(STUB_ACCESS), "{body}");
+
+        running.shutdown().await;
+    });
+}
+
+// ── YouTube metadata update regression ──────────────────────────────────────────────────────
+
+#[test]
+fn youtube_video_update_reads_merges_and_writes_snippet() {
+    let _serial = SERIAL.lock().unwrap_or_else(|error| error.into_inner());
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("a test runtime");
+    runtime.block_on(async {
+        install_stub();
+        take_calls();
+        let pg = support::Pg::fresh().await;
+        support::seed(&pg, "dev-a", "alice", "Alice").await;
+        let running = support::Running::start(&pg).await;
+        connect_channel(&running).await;
+
+        // Partial update: only tags supplied. `videos.update?part=snippet` is a whole-part write,
+        // so the handler must read the current snippet and send title, description and categoryId
+        // back unchanged along with the new tags.
+        let (status, body) = running
+            .invoke(
+                "youtube.video_update",
+                TOKEN,
+                json!({"video_id": STUB_VIDEO, "tags": ["updated-tag"]}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "partial video_update: {body}");
+        assert_eq!(body["output"]["updated"], true);
+        assert_eq!(body["output"]["title"], "Original title");
+        assert_eq!(body["output"]["description"], "Original description");
+        assert_eq!(body["output"]["tags"], json!(["updated-tag"]));
+        assert_eq!(body["output"]["category_id"], "22");
+
+        let calls = take_calls();
+        assert!(
+            calls
+                .iter()
+                .any(|call| call["kind"] == "snippet_read" && call["video_id"] == STUB_VIDEO),
+            "the handler reads the current snippet first: {calls:?}"
+        );
+        let update = calls
+            .iter()
+            .find(|call| call["kind"] == "update")
+            .unwrap_or_else(|| panic!("no update call: {calls:?}"));
+        assert_eq!(update["video_id"], STUB_VIDEO);
+        assert_eq!(update["title"], "Original title");
+        assert_eq!(update["description"], "Original description");
+        assert_eq!(update["tags"], json!(["updated-tag"]));
+        assert_eq!(update["category_id"], "22");
+
+        // A provider read failure is a safe refusal and sends no update.
+        let (status, body) = running
+            .invoke(
+                "youtube.video_update",
+                TOKEN,
+                json!({"video_id": "quota-video", "title": "Blocked"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 502, "quota read refusal: {body}");
+        assert_eq!(body["type"], "youtube-quota-exceeded", "{body}");
+        let calls = take_calls();
+        assert!(
+            !calls.iter().any(|call| call["kind"] == "update"),
+            "a failed snippet read must not write: {calls:?}"
+        );
+
+        // An absent video is refused before any write is attempted.
+        let (status, body) = running
+            .invoke(
+                "youtube.video_update",
+                TOKEN,
+                json!({"video_id": "missing-video", "title": "Gone"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 404, "absent video: {body}");
+        assert_eq!(body["type"], "youtube-video-not-found", "{body}");
+        let calls = take_calls();
+        assert!(
+            !calls.iter().any(|call| call["kind"] == "update"),
+            "an absent video must not write: {calls:?}"
+        );
+
+        // ── the real Google transport: snippet GET and complete-snippet PUT ────────────────
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the Google stub");
+        let wire_base = format!(
+            "http://{}",
+            listener.local_addr().expect("the stub's address")
+        );
+        let wire_stub = WireStub {
+            base: wire_base.clone(),
+            ..WireStub::default()
+        };
+        let app = Router::new()
+            .fallback(wire_handler)
+            .with_state(wire_stub.clone());
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        let provider = GoogleTokenProvider::with_endpoints(
+            format!("{wire_base}/token"),
+            format!("{wire_base}/upload/youtube/v3/videos"),
+            format!("{wire_base}/youtube/v3/videos"),
+        );
+        let snippet = provider
+            .video_snippet(STUB_ACCESS, STUB_VIDEO)
+            .await
+            .expect("wire snippet read")
+            .expect("the stub holds the video");
+        assert_eq!(
+            snippet,
+            VideoSnippet {
+                title: "Original title".into(),
+                description: Some("Original description".into()),
+                tags: Some(vec!["original".into()]),
+                category_id: "22".into(),
+            }
+        );
+        assert_eq!(
+            provider
+                .video_snippet(STUB_ACCESS, "missing-video")
+                .await
+                .expect("absent snippet read"),
+            None,
+            "an empty list is the absent video"
+        );
+        provider
+            .update_video(
+                STUB_ACCESS,
+                VideoUpdateRequest {
+                    video_id: STUB_VIDEO.into(),
+                    title: Some(snippet.title),
+                    description: Some("Updated description".into()),
+                    tags: snippet.tags,
+                    category_id: Some(snippet.category_id),
+                },
+            )
+            .await
+            .expect("wire complete-snippet update");
+
+        let recorded = wire_stub.recorded.lock().expect("recorded").clone();
+        let bearer = format!("Bearer {STUB_ACCESS}");
+        let read = recorded
+            .iter()
+            .find(|see| {
+                see.method == "GET"
+                    && see.path == "/youtube/v3/videos"
+                    && see.query_value("id") == Some(STUB_VIDEO)
+            })
+            .expect("the snippet read");
+        assert_eq!(read.query_value("part"), Some("snippet"));
+        assert_eq!(read.header("authorization"), Some(bearer.as_str()));
+        let write = recorded
+            .iter()
+            .find(|see| {
+                see.method == "PUT"
+                    && see.path == "/youtube/v3/videos"
+                    && see.json()["id"] == STUB_VIDEO
+            })
+            .expect("the snippet update");
+        assert_eq!(write.query_value("part"), Some("snippet"));
+        assert_eq!(write.header("authorization"), Some(bearer.as_str()));
+        assert_eq!(write.json()["snippet"]["title"], "Original title");
+        assert_eq!(
+            write.json()["snippet"]["description"],
+            "Updated description"
+        );
+        assert_eq!(write.json()["snippet"]["tags"], json!(["original"]));
+        assert_eq!(write.json()["snippet"]["categoryId"], "22");
 
         running.shutdown().await;
     });

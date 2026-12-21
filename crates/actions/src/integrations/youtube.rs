@@ -12,6 +12,7 @@
 //! ```text
 //! POST /token  grant_type=authorization_code  code, client_id, client_secret, redirect_uri
 //! POST /token  grant_type=refresh_token       refresh_token, client_id, client_secret
+//! GET  /tokeninfo?access_token=…              scopes, only when a token response omits `scope`
 //! POST /upload/youtube/v3/videos?uploadType=resumable&part=snippet,status   -> Location
 //! PUT  <Location>                            the video bytes
 //! PUT  /youtube/v3/videos?part=status        {"id": …, "status": {"privacyStatus": …}}
@@ -48,12 +49,15 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::youtube::{
-    CaptionRequest, ProviderFuture, TokenSet, UploadRequest, VideoState, VideoUpdateRequest,
-    YouTubeError, YouTubeProvider,
+    CaptionRequest, ProviderFuture, TokenSet, UploadRequest, VideoSnippet, VideoState,
+    VideoUpdateRequest, YouTubeError, YouTubeProvider,
 };
 
 /// Google's token endpoint.
 pub const DEFAULT_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
+
+/// Google's token inspection endpoint, used only when a token response omits `scope`.
+pub const DEFAULT_TOKENINFO_URL: &str = "https://oauth2.googleapis.com/tokeninfo";
 
 /// Google's OAuth token revocation endpoint (`youtube.disconnect` best effort).
 pub const DEFAULT_REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
@@ -100,6 +104,7 @@ const DEFAULT_CATEGORY_ID: &str = "22";
 #[derive(Clone, Debug, Default)]
 pub struct GoogleTokenProvider {
     token_url: Option<String>,
+    tokeninfo_url: Option<String>,
     upload_url: Option<String>,
     videos_url: Option<String>,
     thumbnails_url: Option<String>,
@@ -112,6 +117,7 @@ impl GoogleTokenProvider {
     /// The production provider: the public Google endpoints.
     pub const PRODUCTION: Self = Self {
         token_url: None,
+        tokeninfo_url: None,
         upload_url: None,
         videos_url: None,
         thumbnails_url: None,
@@ -134,6 +140,7 @@ impl GoogleTokenProvider {
     ) -> Self {
         Self {
             token_url: Some(token_url.into()),
+            tokeninfo_url: None,
             upload_url: Some(upload_url.into()),
             videos_url: Some(videos_url.into()),
             thumbnails_url: None,
@@ -141,6 +148,12 @@ impl GoogleTokenProvider {
             playlist_items_url: None,
             revoke_url: None,
         }
+    }
+
+    /// Point the tokeninfo fallback call at a local stub.
+    pub fn with_tokeninfo_url(mut self, tokeninfo_url: impl Into<String>) -> Self {
+        self.tokeninfo_url = Some(tokeninfo_url.into());
+        self
     }
 
     /// Point the media collection endpoints at a local stub too.
@@ -164,6 +177,12 @@ impl GoogleTokenProvider {
 
     fn token_endpoint(&self) -> &str {
         self.token_url.as_deref().unwrap_or(DEFAULT_TOKEN_URL)
+    }
+
+    fn tokeninfo_endpoint(&self) -> &str {
+        self.tokeninfo_url
+            .as_deref()
+            .unwrap_or(DEFAULT_TOKENINFO_URL)
     }
 
     fn upload_endpoint(&self) -> &str {
@@ -235,6 +254,13 @@ struct TokenResponse {
     refresh_token: Option<String>,
     #[serde(default)]
     expires_in: Option<i64>,
+    #[serde(default)]
+    scope: Option<String>,
+}
+
+/// Split Google's space-separated `scope` string into individual scopes.
+fn parse_scopes(raw: &str) -> Vec<String> {
+    raw.split_whitespace().map(str::to_owned).collect()
 }
 
 impl TokenResponse {
@@ -243,12 +269,21 @@ impl TokenResponse {
             .expires_in
             .unwrap_or(DEFAULT_EXPIRES_IN_SECONDS)
             .clamp(1, MAX_EXPIRES_IN_SECONDS);
+        let scopes = parse_scopes(self.scope.as_deref().unwrap_or_default());
         TokenSet {
             access_token: self.access_token,
             refresh_token: self.refresh_token,
             expires_at: Utc::now() + ClockDuration::seconds(seconds),
+            scopes,
         }
     }
+}
+
+/// What `tokeninfo` returns that this client reads. Unknown members are ignored.
+#[derive(Deserialize)]
+struct TokenInfoResponse {
+    #[serde(default)]
+    scope: Option<String>,
 }
 
 /// The Google error JSON envelope. Only the safe fields are read; unknown members are ignored.
@@ -372,8 +407,40 @@ fn multipart_related(
 /// The multipart boundary used for thumbnail and caption uploads.
 const MULTIPART_BOUNDARY: &str = "conveyor-youtube-multipart-boundary-7f3c9a";
 
+/// Ask Google's tokeninfo endpoint for the scopes granted to one access token. Used only when a
+/// token response omits `scope`; a failure or an empty answer refuses rather than accepting an
+/// unverified grant. The request carries the access token as a query value and is never logged.
+async fn tokeninfo_scopes(
+    tokeninfo_url: &str,
+    access_token: &str,
+) -> Result<Vec<String>, YouTubeError> {
+    let response = http()?
+        .get(tokeninfo_url)
+        .query(&[("access_token", access_token)])
+        .send()
+        .await
+        .map_err(|_| YouTubeError::Unavailable)?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(error_from_response(status, response).await);
+    }
+    let body: TokenInfoResponse = response
+        .json()
+        .await
+        .map_err(|_| YouTubeError::InvalidResponse)?;
+    let scopes = parse_scopes(body.scope.as_deref().unwrap_or_default());
+    if scopes.is_empty() {
+        return Err(YouTubeError::ScopeUnverified);
+    }
+    Ok(scopes)
+}
+
 /// Post one form to the token endpoint.
-async fn post(url: &str, form: &[(&str, &str)]) -> Result<TokenSet, YouTubeError> {
+async fn post(
+    url: &str,
+    tokeninfo_url: &str,
+    form: &[(&str, &str)],
+) -> Result<TokenSet, YouTubeError> {
     let response = http()?
         .post(url)
         .form(form)
@@ -388,7 +455,11 @@ async fn post(url: &str, form: &[(&str, &str)]) -> Result<TokenSet, YouTubeError
         .json()
         .await
         .map_err(|_| YouTubeError::InvalidResponse)?;
-    Ok(body.into_token_set())
+    let mut tokens = body.into_token_set();
+    if tokens.scopes.is_empty() {
+        tokens.scopes = tokeninfo_scopes(tokeninfo_url, &tokens.access_token).await?;
+    }
+    Ok(tokens)
 }
 
 impl YouTubeProvider for GoogleTokenProvider {
@@ -402,6 +473,7 @@ impl YouTubeProvider for GoogleTokenProvider {
         Box::pin(async move {
             post(
                 self.token_endpoint(),
+                self.tokeninfo_endpoint(),
                 &[
                     ("grant_type", "authorization_code"),
                     ("code", code),
@@ -423,6 +495,7 @@ impl YouTubeProvider for GoogleTokenProvider {
         Box::pin(async move {
             post(
                 self.token_endpoint(),
+                self.tokeninfo_endpoint(),
                 &[
                     ("grant_type", "refresh_token"),
                     ("refresh_token", refresh_token),
@@ -564,6 +637,40 @@ impl YouTubeProvider for GoogleTokenProvider {
             // proves. The first item's visibility is the state the caller asked about.
             Ok(body.items.into_iter().next().map(|item| VideoState {
                 privacy: item.status.privacy_status,
+            }))
+        })
+    }
+
+    fn video_snippet<'a>(
+        &'a self,
+        access_token: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoSnippet>> {
+        Box::pin(async move {
+            let response = http()?
+                .get(self.videos_endpoint())
+                .query(&[("part", "snippet"), ("id", video_id)])
+                .bearer_auth(access_token)
+                .send()
+                .await
+                .map_err(|_| YouTubeError::Unavailable)?;
+            let status = response.status();
+            if status == reqwest::StatusCode::NOT_FOUND {
+                return Ok(None);
+            }
+            if !status.is_success() {
+                return Err(error_from_response(status, response).await);
+            }
+            let body: VideoSnippetListResponse = response
+                .json()
+                .await
+                .map_err(|_| YouTubeError::InvalidResponse)?;
+            // An absent video is an empty list, exactly as for `videos.list?part=status`.
+            Ok(body.items.into_iter().next().map(|item| VideoSnippet {
+                title: item.snippet.title,
+                description: item.snippet.description,
+                tags: item.snippet.tags,
+                category_id: item.snippet.category_id,
             }))
         })
     }
@@ -774,6 +881,30 @@ struct VideoItemStatus {
     privacy_status: String,
 }
 
+/// What `videos.list?part=snippet` returns that this client reads. Unknown fields are ignored, as
+/// for the status read.
+#[derive(Deserialize)]
+struct VideoSnippetListResponse {
+    #[serde(default)]
+    items: Vec<VideoSnippetItem>,
+}
+
+#[derive(Deserialize)]
+struct VideoSnippetItem {
+    snippet: VideoSnippetFields,
+}
+
+#[derive(Deserialize)]
+struct VideoSnippetFields {
+    title: String,
+    #[serde(default)]
+    description: Option<String>,
+    #[serde(default)]
+    tags: Option<Vec<String>>,
+    #[serde(rename = "categoryId")]
+    category_id: String,
+}
+
 /// The `videos.insert` metadata body. `part=snippet,status` is the only pair sent, so the body
 /// carries exactly those two sections. `categoryId` is required by the API and is the reference's
 /// default.
@@ -806,18 +937,22 @@ fn insert_metadata(request: &UploadRequest) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::youtube::SCOPES;
 
     #[test]
     fn a_token_response_becomes_a_token_set_with_a_bounded_expiry() {
         let now = Utc::now();
+        let scope = format!("{}  {}", SCOPES[0], SCOPES[2]);
         let set = TokenResponse {
             access_token: "access".into(),
             refresh_token: Some("refresh".into()),
             expires_in: Some(10),
+            scope: Some(scope),
         }
         .into_token_set();
         assert_eq!(set.access_token, "access");
         assert_eq!(set.refresh_token.as_deref(), Some("refresh"));
+        assert_eq!(set.scopes, vec![SCOPES[0].to_owned(), SCOPES[2].to_owned()]);
         let seconds = (set.expires_at - now).num_seconds();
         assert!((9..=11).contains(&seconds), "{seconds}");
 
@@ -827,14 +962,25 @@ mod tests {
                 access_token: "access".into(),
                 refresh_token: None,
                 expires_in,
+                scope: None,
             }
             .into_token_set();
+            assert!(set.scopes.is_empty());
             let seconds = (set.expires_at - now).num_seconds();
             assert!(
                 (1..=MAX_EXPIRES_IN_SECONDS + 1).contains(&seconds),
                 "{expires_in:?} produced {seconds}"
             );
         }
+    }
+
+    #[test]
+    fn a_scope_string_splits_on_whitespace() {
+        assert_eq!(
+            parse_scopes(" https://a/one\thttps://a/two  "),
+            vec!["https://a/one".to_owned(), "https://a/two".to_owned()]
+        );
+        assert!(parse_scopes("   ").is_empty());
     }
 
     #[test]

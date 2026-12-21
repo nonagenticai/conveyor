@@ -21,7 +21,7 @@ use std::sync::{Mutex, Once, OnceLock};
 use chrono::{DateTime, Utc};
 use conveyor_actions::integrations::objects::{Objects, key_for};
 use conveyor_actions::youtube::{
-    CLIENT_SECRET, ProviderFuture, REFRESH_SECRET, TokenSet, UploadRequest, VideoState,
+    CLIENT_SECRET, ProviderFuture, REFRESH_SECRET, SCOPES, TokenSet, UploadRequest, VideoState,
     YouTubeError, YouTubeProvider, install_provider,
 };
 use conveyor_domain::TenantId;
@@ -80,6 +80,7 @@ impl YouTubeProvider for StubProvider {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: None,
                 expires_at: fixed_expiry(),
+                scopes: SCOPES.iter().map(|scope| (*scope).to_owned()).collect(),
             })
         })
     }

@@ -47,6 +47,10 @@ fn stub_expiry() -> DateTime<Utc> {
         .with_timezone(&Utc)
 }
 
+fn full_scopes() -> Vec<String> {
+    SCOPES.iter().map(|scope| (*scope).to_owned()).collect()
+}
+
 /// One `videos.insert` the stub saw.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Uploaded {
@@ -79,6 +83,7 @@ impl YouTubeProvider for StubProvider {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: Some(STUB_REFRESH.into()),
                 expires_at: stub_expiry(),
+                scopes: full_scopes(),
             })
         })
     }
@@ -94,6 +99,7 @@ impl YouTubeProvider for StubProvider {
                 access_token: STUB_ACCESS.into(),
                 refresh_token: None,
                 expires_at: stub_expiry(),
+                scopes: full_scopes(),
             })
         })
     }

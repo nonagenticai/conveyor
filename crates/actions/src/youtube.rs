@@ -44,7 +44,9 @@
 //! id and the redirect URI registered with Google. [`SCOPES`] is the one declaration of what that
 //! consent asks for: `youtube.upload` (the worker's `videos.insert`) **and** the channel scopes
 //! `youtube.privacy`/`youtube.retract` need. A grant issued without the upload scope can refresh
-//! and change videos, but Google refuses every upload, so the URL must carry it.
+//! and change videos, but Google refuses every upload, so the URL must carry it. Both doors that
+//! seal a grant — `youtube.connect` and `youtube.token_import` — verify that the token carries
+//! every declared scope and refuse with `youtube-insufficient-scopes` before writing anything.
 //!
 //! # The provider
 //!
@@ -244,6 +246,9 @@ pub struct TokenSet {
     pub refresh_token: Option<String>,
     /// When [`Self::access_token`] expires.
     pub expires_at: DateTime<Utc>,
+    /// The OAuth scopes Google reports as granted for this token. `youtube.connect` and
+    /// `youtube.token_import` require every scope in [`SCOPES`] before sealing a grant.
+    pub scopes: Vec<String>,
 }
 
 impl std::fmt::Debug for TokenSet {
@@ -291,6 +296,9 @@ pub enum YouTubeError {
     /// A 2xx whose body was not the shape this client reads.
     #[error("the YouTube token response could not be read")]
     InvalidResponse,
+    /// The token response carried no scope and the tokeninfo fallback could not verify one.
+    #[error("the YouTube token response carried no verifiable scopes")]
+    ScopeUnverified,
 }
 
 /// What a provider error means for retry and reconnect decisions.
@@ -337,6 +345,7 @@ impl YouTubeError {
     pub fn class(&self) -> YouTubeErrorClass {
         match self {
             Self::Unavailable | Self::InvalidResponse => YouTubeErrorClass::Transient,
+            Self::ScopeUnverified => YouTubeErrorClass::InvalidRequest,
             Self::Unsupported => YouTubeErrorClass::Unsupported,
             Self::Refused { status } => classify_status(*status, None),
             Self::Google { status, reason, .. } => classify_status(*status, reason.as_deref()),
@@ -360,6 +369,9 @@ impl YouTubeError {
 
     /// A stable machine code for problem documents and job errors.
     pub fn code(&self) -> &'static str {
+        if matches!(self, Self::ScopeUnverified) {
+            return "youtube-scopes-unverified";
+        }
         match self.class() {
             YouTubeErrorClass::Transient => match self.google_reason() {
                 Some("quotaExceeded") | Some("dailyLimitExceeded") => "youtube-quota-exceeded",
@@ -380,6 +392,9 @@ impl YouTubeError {
             Self::Unavailable => "the YouTube API could not be reached".to_owned(),
             Self::InvalidResponse => {
                 "the YouTube API answered a body this client could not read".to_owned()
+            }
+            Self::ScopeUnverified => {
+                "the YouTube token response carried no verifiable scopes".to_owned()
             }
             Self::Unsupported => "the YouTube provider does not support this call".to_owned(),
             Self::Refused { status } => {
@@ -544,6 +559,21 @@ pub struct VideoState {
     pub privacy: String,
 }
 
+/// One video's current snippet metadata. `videos.update` with `part=snippet` replaces the whole
+/// snippet and requires `title` and `categoryId`, so an update reads this first and sends the
+/// complete merged result rather than only the fields the caller supplied.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VideoSnippet {
+    /// The current title.
+    pub title: String,
+    /// The current description, when the provider reports one.
+    pub description: Option<String>,
+    /// The current tags, when the provider reports any.
+    pub tags: Option<Vec<String>>,
+    /// The current category id.
+    pub category_id: String,
+}
+
 /// The token endpoint and the Data API calls, behind one trait so actions and the worker depend
 /// on the contract and not on the network.
 pub trait YouTubeProvider: Send + Sync {
@@ -591,6 +621,16 @@ pub trait YouTubeProvider: Send + Sync {
         video_id: &'a str,
     ) -> ProviderFuture<'a, Option<VideoState>>;
 
+    /// Read one video's current snippet (`videos.list` with `part=snippet`). `None` means the
+    /// account does not hold the video.
+    fn video_snippet<'a>(
+        &'a self,
+        _access_token: &'a str,
+        _video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoSnippet>> {
+        Box::pin(async move { Err(YouTubeError::Unsupported) })
+    }
+
     /// Set a video's custom thumbnail (`videos.thumbnails.set` multipart upload).
     fn set_thumbnail<'a>(
         &'a self,
@@ -621,7 +661,8 @@ pub trait YouTubeProvider: Send + Sync {
         Box::pin(async move { Err(YouTubeError::Unsupported) })
     }
 
-    /// Update one video's snippet metadata (`videos.update` with `part=snippet`).
+    /// Update one video's snippet metadata (`videos.update` with `part=snippet`). The caller
+    /// sends the complete snippet: a whole-part write replaces every omitted snippet field.
     fn update_video<'a>(
         &'a self,
         _access_token: &'a str,
@@ -698,14 +739,45 @@ fn data_error(error: YouTubeError, action: &str, what: &str) -> ActionError {
     )
 }
 
+/// The declared [`SCOPES`] that `granted` does not include, in declaration order.
+fn missing_scopes(granted: &[String]) -> Vec<&'static str> {
+    SCOPES
+        .iter()
+        .copied()
+        .filter(|required| !granted.iter().any(|scope| scope.trim() == *required))
+        .collect()
+}
+
+/// Refuse a grant that does not carry every declared scope. No secret may be sealed for such a
+/// grant: every publishing action would fail at Google, so the tenant must consent or import again.
+fn require_scopes(granted: &[String], action: &str) -> Result<(), ActionError> {
+    let missing = missing_scopes(granted);
+    if missing.is_empty() {
+        return Ok(());
+    }
+    tracing::warn!(
+        action,
+        missing = ?missing,
+        "youtube: the grant lacks required scopes"
+    );
+    Err(ActionError::new(
+        403,
+        "youtube-insufficient-scopes",
+        format!(
+            "the YouTube grant is missing required scopes: {}; reconnect with youtube.connect or youtube.token_import with all declared scopes",
+            missing.join(", ")
+        ),
+    ))
+}
+
 /// The tenant has no stored client or grant: an upload cannot be attempted and a video cannot be
-/// changed. Names the two actions that fix it rather than surfacing a provider error.
+/// changed. Names the actions that fix it rather than surfacing a provider error.
 fn not_connected(action: &str) -> ActionError {
     tracing::warn!(action, "youtube: no stored connection");
     ActionError::new(
         422,
         "youtube_not_configured",
-        "no YouTube connection is stored for this tenant; call youtube.client_set and youtube.connect first",
+        "no YouTube connection is stored for this tenant; call youtube.client_set and youtube.connect or youtube.token_import first",
     )
 }
 
@@ -1161,13 +1233,13 @@ pub struct VideoUpdateOut {
     pub video_id: String,
     /// Always `true` after a successful update.
     pub updated: bool,
-    /// The title sent, when one was supplied.
+    /// The effective title written (the supplied title or the preserved current one).
     pub title: Option<String>,
-    /// The description sent, when one was supplied.
+    /// The effective description written (supplied, preserved, or absent).
     pub description: Option<String>,
-    /// The tags sent, when a list was supplied.
+    /// The effective tags written (supplied, preserved, or absent).
     pub tags: Option<Vec<String>>,
-    /// The category id sent, when one was supplied.
+    /// The effective category id written (supplied or preserved).
     pub category_id: Option<String>,
 }
 
@@ -1585,7 +1657,8 @@ async fn youtube_client_set(
 ///
 /// `youtube.connect` is the consent door; this is the migration door for a grant obtained
 /// elsewhere (conveyor#1802: the retired w2v platform channel). The refresh is what makes the
-/// import honest — a revoked or scope-less token is refused before anything is sealed.
+/// import honest — a revoked token, or one missing any declared [`SCOPES`], is refused before
+/// anything is sealed.
 #[crate::action(
     name = "youtube.token_import",
     version = 1,
@@ -1627,6 +1700,10 @@ async fn token_import_with(
                 "the imported refresh token was refused by the provider; nothing was stored".into();
             error
         })?;
+
+    // The grant must carry every declared scope before anything is sealed: a scope-less import
+    // would only fail later at Google with a permission error.
+    require_scopes(&tokens.scopes, action)?;
 
     // A grant issued to a different client cannot be refreshed by the new one. Drop it in the same
     // transaction so `status` never claims a connection that cannot work.
@@ -1771,6 +1848,9 @@ async fn connect_with(
         )
         .await
         .map_err(|error| provider_error(error, action))?;
+
+    // Refuse a grant missing any declared scope before a secret exists.
+    require_scopes(&tokens.scopes, action)?;
 
     // Without a refresh token the connection would die with the access token, and a later
     // reconnect would need another consent. Refuse instead of storing a half-connection.
@@ -2398,12 +2478,30 @@ async fn youtube_video_update(
         ));
     }
     let token = publishing_token(&mut *tx, &ctx, action).await?;
+    // `videos.update?part=snippet` is a whole-part write: it requires `title` and `categoryId`
+    // and replaces every omitted snippet field. Read the current snippet and merge the supplied
+    // fields over it so a partial update neither fails 400 nor wipes existing metadata.
+    let current = provider()
+        .video_snippet(&token, &video_id)
+        .await
+        .map_err(|error| data_error(error, action, "video metadata read"))?
+        .ok_or_else(|| {
+            ActionError::new(
+                404,
+                "youtube-video-not-found",
+                "the YouTube connection does not hold the requested video",
+            )
+        })?;
+    let title = title.unwrap_or(current.title);
+    let description = description.or(current.description);
+    let tags = tags.or(current.tags);
+    let category_id = category_id.unwrap_or(current.category_id);
     let request = VideoUpdateRequest {
         video_id: video_id.clone(),
-        title: title.clone(),
+        title: Some(title.clone()),
         description: description.clone(),
         tags: tags.clone(),
-        category_id: category_id.clone(),
+        category_id: Some(category_id.clone()),
     };
     provider()
         .update_video(&token, request)
@@ -2412,10 +2510,10 @@ async fn youtube_video_update(
     Ok(VideoUpdateOut {
         video_id,
         updated: true,
-        title,
+        title: Some(title),
         description,
         tags,
-        category_id,
+        category_id: Some(category_id),
     })
 }
 
@@ -2474,11 +2572,26 @@ mod tests {
             expires_at: DateTime::parse_from_rfc3339("2027-01-01T00:00:00Z")
                 .expect("a fixed timestamp")
                 .with_timezone(&Utc),
+            scopes: SCOPES.iter().map(|scope| (*scope).to_owned()).collect(),
         };
         let text = format!("{tokens:?}");
         assert!(!text.contains("access-value-must-not-print"), "{text}");
         assert!(!text.contains("refresh-value-must-not-print"), "{text}");
         assert!(text.contains("<redacted>"), "{text}");
+    }
+
+    #[test]
+    fn a_grant_must_carry_every_declared_scope() {
+        let full: Vec<String> = SCOPES.iter().map(|scope| (*scope).to_owned()).collect();
+        assert!(missing_scopes(&full).is_empty());
+        let without_upload: Vec<String> = full
+            .iter()
+            .filter(|scope| scope.as_str() != SCOPES[0])
+            .cloned()
+            .collect();
+        assert_eq!(missing_scopes(&without_upload), vec![SCOPES[0]]);
+        assert_eq!(missing_scopes(&[]), SCOPES.to_vec());
+        assert!(require_scopes(&without_upload, "test").is_err());
     }
 
     #[test]

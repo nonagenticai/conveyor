@@ -21,7 +21,7 @@ use axum::http::StatusCode;
 use axum::http::header::LOCATION;
 use axum::response::{IntoResponse, Response};
 use conveyor_actions::integrations::youtube::GoogleTokenProvider;
-use conveyor_actions::youtube::{UploadRequest, VideoState, YouTubeError, YouTubeProvider};
+use conveyor_actions::youtube::{SCOPES, UploadRequest, VideoState, YouTubeError, YouTubeProvider};
 use serde_json::{Value, json};
 
 /// The access token the stub's token endpoint answers.
@@ -78,6 +78,14 @@ impl Seen {
 struct Stub {
     base: String,
     recorded: Arc<Mutex<Vec<Seen>>>,
+    /// Whether the token endpoint itself reports `scope`.
+    include_scope: bool,
+    /// Whether the tokeninfo fallback reports `scope`.
+    tokeninfo_has_scope: bool,
+}
+
+fn expected_scopes() -> Vec<String> {
+    SCOPES.iter().map(|scope| (*scope).to_owned()).collect()
 }
 
 /// Split an `application/x-www-form-urlencoded` body or a query string into decoded pairs.
@@ -146,15 +154,25 @@ async fn handler(State(stub): State<Stub>, request: Request) -> Response {
     });
 
     match (method.as_str(), path.as_str()) {
-        ("POST", "/token") => (
-            StatusCode::OK,
-            axum::Json(json!({
+        ("POST", "/token") => {
+            let mut token = json!({
                 "access_token": ACCESS,
                 "refresh_token": ROTATED_REFRESH,
                 "expires_in": 3_600,
-            })),
-        )
-            .into_response(),
+            });
+            if stub.include_scope {
+                token["scope"] = json!(SCOPES.join(" "));
+            }
+            (StatusCode::OK, axum::Json(token)).into_response()
+        }
+        ("GET", "/tokeninfo") => {
+            let body = if stub.tokeninfo_has_scope {
+                json!({"scope": SCOPES.join(" ")})
+            } else {
+                json!({})
+            };
+            (StatusCode::OK, axum::Json(body)).into_response()
+        }
         // 1. Initiate the resumable session: the answer's Location is where the bytes go.
         ("POST", "/upload/youtube/v3/videos") => {
             let mut response = (StatusCode::OK, axum::Json(json!({}))).into_response();
@@ -203,8 +221,8 @@ async fn handler(State(stub): State<Stub>, request: Request) -> Response {
     }
 }
 
-#[tokio::test]
-async fn the_google_transport_speaks_the_data_api_wire() {
+/// Start a local Google stub and return its base URL plus the stub state.
+async fn spawn_stub(include_scope: bool, tokeninfo_has_scope: bool) -> (String, Stub) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the Google stub");
@@ -214,12 +232,20 @@ async fn the_google_transport_speaks_the_data_api_wire() {
     );
     let stub = Stub {
         base: base.clone(),
+        include_scope,
+        tokeninfo_has_scope,
         ..Stub::default()
     };
     let app = Router::new().fallback(handler).with_state(stub.clone());
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
+    (base, stub)
+}
+
+#[tokio::test]
+async fn the_google_transport_speaks_the_data_api_wire() {
+    let (base, stub) = spawn_stub(true, false).await;
 
     let provider = GoogleTokenProvider::with_endpoints(
         format!("{base}/token"),
@@ -234,12 +260,14 @@ async fn the_google_transport_speaks_the_data_api_wire() {
         .expect("the code exchange");
     assert_eq!(exchanged.access_token, ACCESS);
     assert_eq!(exchanged.refresh_token.as_deref(), Some(ROTATED_REFRESH));
+    assert_eq!(exchanged.scopes, expected_scopes());
 
     let refreshed = provider
         .refresh(CLIENT_ID, CLIENT_SECRET, REFRESH)
         .await
         .expect("the refresh");
     assert_eq!(refreshed.access_token, ACCESS);
+    assert_eq!(refreshed.scopes, expected_scopes());
 
     // ── one resumable upload: initiate, then one PUT of the exact bytes ─────────────────────
     let video_id = provider
@@ -408,4 +436,48 @@ async fn the_google_transport_speaks_the_data_api_wire() {
     assert_eq!(reads[0].query_value("part"), Some("status"));
     assert_eq!(reads[0].query_value("id"), Some(HELD_VIDEO));
     assert_eq!(reads[1].query_value("id"), Some(ABSENT_VIDEO));
+}
+
+/// A token response that omits `scope` is verified through the bounded tokeninfo call.
+#[tokio::test]
+async fn a_scope_less_token_response_is_verified_through_tokeninfo() {
+    let (base, stub) = spawn_stub(false, true).await;
+    let provider = GoogleTokenProvider::with_endpoints(
+        format!("{base}/token"),
+        format!("{base}/upload/youtube/v3/videos"),
+        format!("{base}/youtube/v3/videos"),
+    )
+    .with_tokeninfo_url(format!("{base}/tokeninfo"));
+
+    let refreshed = provider
+        .refresh(CLIENT_ID, CLIENT_SECRET, REFRESH)
+        .await
+        .expect("the refresh through tokeninfo");
+    assert_eq!(refreshed.scopes, expected_scopes());
+
+    let recorded = stub.recorded.lock().expect("recorded").clone();
+    let tokeninfo = recorded
+        .iter()
+        .find(|see| see.method == "GET" && see.path == "/tokeninfo")
+        .expect("the tokeninfo fallback");
+    assert_eq!(tokeninfo.query_value("access_token"), Some(ACCESS));
+}
+
+/// Without a scope in either response the transport refuses instead of accepting an unverified
+/// grant.
+#[tokio::test]
+async fn a_scope_less_token_response_without_tokeninfo_scopes_is_refused() {
+    let (base, _stub) = spawn_stub(false, false).await;
+    let provider = GoogleTokenProvider::with_endpoints(
+        format!("{base}/token"),
+        format!("{base}/upload/youtube/v3/videos"),
+        format!("{base}/youtube/v3/videos"),
+    )
+    .with_tokeninfo_url(format!("{base}/tokeninfo"));
+
+    let refused = provider
+        .refresh(CLIENT_ID, CLIENT_SECRET, REFRESH)
+        .await
+        .expect_err("an unverified grant must be refused");
+    assert_eq!(refused, YouTubeError::ScopeUnverified);
 }
