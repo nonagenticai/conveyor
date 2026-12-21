@@ -16,8 +16,10 @@
 # chained shared hook then fails closed — this repo ships .betterleaks.toml, so a missing
 # library is a refusal, not a warning — and no work tree can commit until somebody discovers the
 # hidden per-work-tree step. The refusal's own advice ("Re-run
-# gitops-production/scripts/hooks/install.sh") points at the machine-wide installer, whose
-# install target is the common dir, not this work tree.
+# gitops-production/scripts/hooks/install.sh") points at the machine-wide installer, which
+# honours core.hooksPath and installs into the effective hook dir — .githooks when
+# core.hooksPath is set, as it is here — where it would clobber the tracked hooks. It is
+# not a per-work-tree repair.
 #
 # scripts/install-hooks.sh closes the same gap with symlinks from <git-common-dir>/hooks/ when an
 # operator runs it in a work tree. This helper performs the identical, idempotent linking at hook

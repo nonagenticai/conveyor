@@ -50,8 +50,10 @@ Repair, once per work tree:
   bash scripts/install-hooks.sh
 which symlinks the libraries from the common git dir's hooks/ into .githooks/.
 If they are missing there too, the machine-wide installer must be re-run
-(gitops-production/scripts/hooks/install.sh); its own "Re-run install.sh" advice
-points at the common dir, not at this work tree.
+(gitops-production/scripts/hooks/install.sh); it honours core.hooksPath and
+installs into the effective hook dir — .githooks when core.hooksPath is set, as it
+is here — where it would clobber the tracked hooks. It is not a per-work-tree
+repair.
 EOF
     exit 1
   fi

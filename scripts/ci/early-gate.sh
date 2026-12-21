@@ -4,8 +4,8 @@
 #   bash scripts/ci/early-gate.sh
 #   bash scripts/ci/early-gate.sh --self-test
 #
-# Runs in about 2–3 s on a warm machine and never compiles, touches the network or starts a
-# browser:
+# Never compiles, touches the network or starts a browser; it takes several seconds, and the
+# wall time varies with machine load:
 #   - bash -n over scripts/ci/*.sh
 #   - ast.parse over scripts/ci/**/*.py (no __pycache__ written)
 #   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise)
