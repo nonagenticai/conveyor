@@ -1031,10 +1031,10 @@ async fn t10p2_1_tranche_reviews_carry_evidence_and_document() {
               WHERE tenant_id = $1 AND tranche_id = $2::uuid),
             (SELECT document_id FROM programme_tranche_review
               WHERE tenant_id = $1 AND tranche_id = $2::uuid
-              ORDER BY created_at, id LIMIT 1),
+              ORDER BY reviewed_at, id LIMIT 1),
             (SELECT evidence FROM programme_tranche_review
               WHERE tenant_id = $1 AND tranche_id = $2::uuid
-              ORDER BY created_at, id LIMIT 1)",
+              ORDER BY reviewed_at, id LIMIT 1)",
     )
     .bind(seeded.tenant_id)
     .bind(&legacy_tranche)

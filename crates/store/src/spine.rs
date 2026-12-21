@@ -1886,7 +1886,7 @@ pub async fn review_tranche_tx(
     let existing_sql = format!(
         "SELECT {TRANCHE_REVIEW_COLUMNS} FROM programme_tranche_review
           WHERE tenant_id = $1 AND tranche_id = $2 AND decision = $3
-          ORDER BY created_at, id
+          ORDER BY reviewed_at, id
           LIMIT 1
           FOR UPDATE"
     );

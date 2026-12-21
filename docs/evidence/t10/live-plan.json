@@ -3093,7 +3093,7 @@
           "title": "Tranche 1 review \u2014 continue and authorise tranche 2",
           "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
           "category": "tranche-review",
-          "body": "# Tranche 1 review\n\n## Evidence\n\nThe tranche 1 baselines, benefit status, risk register and blueprint alignment are cited in the review evidence.\n\n## Decision\n\nContinue and authorise tranche 2.\n"
+          "body": "# Tranche 1 review\n\n## Evidence\n\nThe tranche 1 baselines, benefit status, risk register and blueprint alignment are cited in the review evidence.\n\n## Benefit status\n\nThe live benefit profiles and measurements in the reviewed record.\n\n## Risk and issue register\n\nThe live risk and issue register rows and their owners.\n\n## Decision\n\nContinue and authorise tranche 2.\n"
         },
         "then": "approvals.request gate documents.publish target document/<id>; approver decides; documents.publish {id, publish:true} with live If-Match version"
       }
