@@ -156,7 +156,8 @@ async fn the_test_tenant_fixture_registers_ordinary_db_rows_idempotently() {
     assert_eq!(licence, ("conveyor".to_owned(), "active".to_owned()));
 
     let served = served_aliases().expect("the served alias policy parses");
-    let endpoints: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+    type EndpointRow = (String, Option<String>, Option<String>, Option<String>);
+    let endpoints: Vec<EndpointRow> = sqlx::query_as(
         "SELECT service, provider, api_format, model FROM tenant_service_endpoint
           WHERE tenant_id = $1 ORDER BY service",
     )
