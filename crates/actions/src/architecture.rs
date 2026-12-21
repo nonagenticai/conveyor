@@ -27,7 +27,7 @@ use uuid::Uuid;
 
 use crate::control::{approval_error, etag_of, invalid, require_precondition_with, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::spec::HandlerOutput;
+use crate::spec::{FieldError, HandlerOutput};
 use crate::views::Page;
 
 /// Advance the served-record version in the caller's transaction (#1355).
@@ -161,6 +161,41 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ArtifactTypeRequired => {
                     ActionError::new(409, "architecture_artifact_type_required", detail)
                 }
+                ArchitectureRule::ArtifactModelUnpublished { .. } => {
+                    ActionError::new(422, "artifact_model_unpublished", detail.clone()).with_errors(
+                        vec![FieldError {
+                            field: "meta.model_id".to_owned(),
+                            code: "artifact_model_unpublished".to_owned(),
+                            detail,
+                        }],
+                    )
+                }
+                ArchitectureRule::ArtifactModelStale { .. } => {
+                    ActionError::new(422, "artifact_model_stale", detail.clone()).with_errors(vec![
+                        FieldError {
+                            field: "meta.graph_hash".to_owned(),
+                            code: "artifact_model_stale".to_owned(),
+                            detail,
+                        },
+                    ])
+                }
+                ArchitectureRule::ArtifactViewMismatch { .. } => {
+                    ActionError::new(422, "artifact_view_mismatch", detail.clone()).with_errors(
+                        vec![FieldError {
+                            field: "meta.view_id".to_owned(),
+                            code: "artifact_view_mismatch".to_owned(),
+                            detail,
+                        }],
+                    )
+                }
+                ArchitectureRule::ArtifactModelSuperseded { .. } => {
+                    ActionError::new(409, "architecture_artifact_model_stale", detail.clone())
+                        .with_errors(vec![FieldError {
+                            field: "artifact_id".to_owned(),
+                            code: "artifact_model_stale".to_owned(),
+                            detail,
+                        }])
+                }
                 ArchitectureRule::EnactingActionRequired => {
                     ActionError::new(409, "architecture_enacting_action_required", detail)
                 }
@@ -275,6 +310,10 @@ pub struct ArtifactOut {
     pub superseded_by_id: Option<String>,
     /// Type-specific metadata.
     pub meta: Value,
+    /// The model binding: the literal `"unbacked"` when `meta` names no model (never guessed),
+    /// otherwise the bound `model_id`, `view_id` and `graph_hash` (and on a get, the current
+    /// publication state and published revision).
+    pub model_binding: Value,
     /// The stored catalogue items or matrix cells. Present on a create/update response, which
     /// proves the rows the write actually stored; absent on a read, where
     /// `architecture.artifacts_entries` is the documented child read.
@@ -282,6 +321,23 @@ pub struct ArtifactOut {
     pub entries: Option<Vec<EntryOut>>,
     /// The If-Match version.
     pub version: i64,
+}
+
+/// The model binding a write response reports straight from the stored `meta`.
+fn model_binding_from_meta(meta: &Value) -> Value {
+    match meta
+        .get("model_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+    {
+        None => Value::String("unbacked".to_owned()),
+        Some(model_id) => json!({
+            "model_id": model_id,
+            "view_id": meta.get("view_id").cloned().unwrap_or(Value::Null),
+            "graph_hash": meta.get("graph_hash").cloned().unwrap_or(Value::Null),
+        }),
+    }
 }
 
 fn artifact_out(record: &ArtifactRecord) -> ArtifactOut {
@@ -306,6 +362,7 @@ fn artifact_out(record: &ArtifactRecord) -> ArtifactOut {
         contract_id: record.contract_id.map(|id| id.to_string()),
         supersedes_id: record.supersedes_id.map(|id| id.to_string()),
         superseded_by_id: record.superseded_by_id.map(|id| id.to_string()),
+        model_binding: model_binding_from_meta(&record.meta),
         meta: record.meta.clone(),
         entries: None,
         version: record.version,
@@ -384,7 +441,13 @@ async fn architecture_artifacts_get(
         .await
         .map_err(|error| arch_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
-    Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
+    let binding =
+        store::architecture::artifact_model_binding_tx(&mut *tx, ctx.tenant, &record.meta)
+            .await
+            .map_err(|error| arch_error(error, ctx.action))?;
+    let mut out = artifact_out(&record);
+    out.model_binding = binding;
+    Ok(HandlerOutput::ok(out).with_etag(etag_of(record.version)))
 }
 
 /// An entry supplied with a create or update.
@@ -3099,7 +3162,7 @@ pub struct BoardDecideIn {
     #[serde(default)]
     pub evidence: Value,
     /// What the decision is about: `board`, `contract`, `artifact`, `adm_profile`,
-    /// `compliance_review` or `waiver`.
+    /// `compliance_review`, `waiver` or `model`.
     /// A decision about the board itself (`board`) with `approved` activates it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject_kind: Option<String>,
@@ -3215,7 +3278,7 @@ fn delegated_decider_kind(actor_kind: &str) -> String {
 pub struct BoardSitOpenIn {
     /// The governing body.
     pub body_id: Uuid,
-    /// contract | artifact | adm_profile | waiver.
+    /// contract | artifact | adm_profile | waiver | compliance_review | model.
     pub subject_kind: String,
     /// The subject row.
     pub subject_id: Uuid,

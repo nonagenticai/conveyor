@@ -2457,6 +2457,12 @@ def tranche_review_at(snapshot: dict[str, Any], tranche: Any) -> str | None:
         if not isinstance(row, dict) or row.get("number") != tranche:
             continue
         stamp = row.get("review_at") or row.get("authorised_at")
+        if not stamp and str(row.get("state") or "") == "planned":
+            # A planned tranche may be recorded before its review date is set (tranche 17 was
+            # created 2026-12-20 with neither date). Its recorded creation date is the only
+            # date the plan carries, so a scheduled artefact stays dated instead of refusing
+            # the whole pack; a recorded review_at or authorised_at always wins.
+            stamp = row.get("created_at")
         if stamp:
             return str(stamp)[:10]
     return None

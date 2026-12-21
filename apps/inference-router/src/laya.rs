@@ -28,10 +28,21 @@ use crate::ledger::{self, ShadowRow};
 use crate::route_hint::RouteHint;
 use crate::state::AppState;
 
-/// Version stamped on every row under this binary rubric.
+/// Version stamped on every tool-free row under this binary rubric.
 pub const RUBRIC_VERSION: &str = "small_safe_corroborated_v1";
+/// Version stamped on every tool-bearing row under the tool-specific binary rubric.
+pub const TOOL_RUBRIC_VERSION: &str = "small_safe_corroborated_tools_v1";
 /// Version stamped on every row for the state construction contract.
 pub const PROMPT_VERSION: &str = "laya_state_v2";
+
+/// The rubric version for one traffic class: tool-bearing requests ask the tool-specific question
+/// set, tool-free requests keep the v1 rubric.
+pub fn rubric_version(traffic_class: TrafficClass) -> &'static str {
+    match traffic_class {
+        TrafficClass::ToolBearing => TOOL_RUBRIC_VERSION,
+        TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => RUBRIC_VERSION,
+    }
+}
 
 /// The two question ids mirrored in the answer maps and stored rows.
 pub const SMALL_SAFE_QUESTION_ID: &str = "small_safe";
@@ -62,6 +73,33 @@ const CORROBORATING_CRITERIA: [(&str, &str); 2] = [
     (
         "needs_external_or_tools",
         "yes: the answer needs current facts, live data, private documents, a tool/action, code execution, or multi-step reasoning",
+    ),
+];
+
+/// The tool-bearing `small_safe` question: the only tools available are the declared ones, so the
+/// question asks whether a small local model can finish the task with them.
+const TOOL_SMALL_SAFE_INSTRUCTIONS: &str = "Which capability does answering the final user message require using only the declared tools? Judge the task and conversation context, not wording or length.";
+const TOOL_SMALL_SAFE_CRITERIA: [(&str, &str); 2] = [
+    (
+        "small",
+        "a small local model can complete this task using only the declared tools, with at most a couple of simple, independent tool calls and no planning, code execution, or multi-step reasoning; e.g. a direct answer, one lookup, a simple extraction or formatting call",
+    ),
+    (
+        "not_small",
+        "the task needs a primary reasoning model, several dependent tool calls, orchestration, code execution, or multi-step analysis; e.g. coding agents, debugging, planning, research, or tools that are not declared",
+    ),
+];
+
+/// The tool-bearing corroborating question: simple tool work versus multi-step/primary-model work.
+const TOOL_CORROBORATING_INSTRUCTIONS: &str = "Does completing the final user message need multi-step planning, orchestration, code execution, or primary-model reasoning beyond simple use of the declared tools?";
+const TOOL_CORROBORATING_CRITERIA: [(&str, &str); 2] = [
+    (
+        "no_external_or_tools",
+        "no: one or two straightforward tool calls or a direct reply are enough; no planning or deep reasoning is needed",
+    ),
+    (
+        "needs_external_or_tools",
+        "yes: the task needs multi-step planning, dependent or many tool calls, code execution, or primary-model reasoning",
     ),
 ];
 
@@ -361,16 +399,26 @@ impl LayaClient {
         abstain_reason(answer, self.min_top_probability, self.min_margin)
     }
 
-    /// One classify call. Every failure maps to [`LayaError`]; the breaker records success or
-    /// failure without ever surfacing its own state as a routing change.
+    /// One classify call under the v1 tool-free rubric. Every failure maps to [`LayaError`]; the
+    /// breaker records success or failure without ever surfacing its own state as a routing change.
     pub async fn classify(&self, state: &str) -> Result<LayaAnswer, LayaError> {
+        self.classify_for(TrafficClass::ToolFreeShort, state).await
+    }
+
+    /// One classify call asking the question set for `traffic_class` (tool-bearing gets the
+    /// tool-specific rubric).
+    pub async fn classify_for(
+        &self,
+        traffic_class: TrafficClass,
+        state: &str,
+    ) -> Result<LayaAnswer, LayaError> {
         let Some(token) = self.token.as_ref() else {
             return Err(LayaError::NoToken);
         };
         if !self.breaker.allow() {
             return Err(LayaError::BreakerOpen);
         }
-        let result = self.classify_inner(token, state).await;
+        let result = self.classify_inner(token, traffic_class, state).await;
         match &result {
             Ok(_) => self.breaker.record_success(),
             Err(error) if !matches!(error, LayaError::NoToken) => self.breaker.record_failure(),
@@ -379,61 +427,44 @@ impl LayaClient {
         result
     }
 
-    /// One synchronous gate call under the concurrency permit and a bounded wall-clock timeout.
+    /// One synchronous gate call bounded by a single wall-clock budget, asking the question set
+    /// for `traffic_class`.
     ///
-    /// The permit wait is bounded by `wait` (`Saturated` when the pool stays full or closes), and
-    /// the classify itself is bounded by the configured `wait_timeout` (the same per-attempt
-    /// budget used by the shadow). The elapsed duration covers the classify call only, not the
-    /// permit wait, so the gate's net-saving decision prices Laya's own latency.
-    pub async fn classify_permit(
+    /// The permit wait and the classify call share one `budget`. A permit timeout, a closed pool
+    /// or an already-spent budget returns `Saturated` without touching the circuit breaker: Laya
+    /// was never dialled. Only a wrapper timeout after the permit was held (or a real classify
+    /// failure recorded by [`Self::classify_for`]) counts as a breaker failure.
+    pub async fn classify_within_for(
         &self,
+        traffic_class: TrafficClass,
         state: &str,
-        wait: Duration,
+        budget: Duration,
     ) -> Result<(LayaAnswer, Duration), LayaError> {
-        let permit =
-            match tokio::time::timeout(wait, Arc::clone(&self.permits).acquire_owned()).await {
-                Ok(Ok(permit)) => permit,
-                _ => return Err(LayaError::Saturated),
-            };
         let started = Instant::now();
-        let outcome = tokio::time::timeout(self.wait_timeout, self.classify(state)).await;
+        let deadline = tokio::time::Instant::now() + budget;
+        let permit = match tokio::time::timeout_at(
+            deadline,
+            Arc::clone(&self.permits).acquire_owned(),
+        )
+        .await
+        {
+            Ok(Ok(permit)) => permit,
+            Ok(Err(_)) | Err(_) => return Err(LayaError::Saturated),
+        };
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            drop(permit);
+            return Err(LayaError::Saturated);
+        }
+        let outcome =
+            tokio::time::timeout(remaining, self.classify_for(traffic_class, state)).await;
         let elapsed = started.elapsed();
         drop(permit);
         match outcome {
             Ok(result) => result.map(|answer| (answer, elapsed)),
             Err(_) => {
-                // The wrapper timeout dropped the inner future before `classify` could record
-                // its own failure; a timeout is still a failure for the breaker.
-                self.breaker.record_failure();
-                Err(LayaError::Timeout)
-            }
-        }
-    }
-
-    /// One synchronous gate call bounded by a SINGLE wall-clock budget: the permit wait and the
-    /// classify call together consume at most `budget`. A pool that stays full, a closed
-    /// semaphore or an over-budget call all map to bounded errors; the elapsed duration covers
-    /// the whole call including permit wait.
-    pub async fn classify_within(
-        &self,
-        state: &str,
-        budget: Duration,
-    ) -> Result<(LayaAnswer, Duration), LayaError> {
-        let started = Instant::now();
-        let outcome = tokio::time::timeout(budget, async {
-            let permit = Arc::clone(&self.permits)
-                .acquire_owned()
-                .await
-                .map_err(|_| LayaError::Saturated)?;
-            let answer = self.classify(state).await?;
-            drop(permit);
-            Ok::<LayaAnswer, LayaError>(answer)
-        })
-        .await;
-        match outcome {
-            Ok(Ok(answer)) => Ok((answer, started.elapsed())),
-            Ok(Err(error)) => Err(error),
-            Err(_) => {
+                // The wrapper timeout dropped `classify_for` before it could record its own
+                // failure; the call had dialled Laya, so this is one breaker failure.
                 self.breaker.record_failure();
                 Err(LayaError::Timeout)
             }
@@ -443,9 +474,10 @@ impl LayaClient {
     async fn classify_inner(
         &self,
         token: &LicenceToken,
+        traffic_class: TrafficClass,
         state: &str,
     ) -> Result<LayaAnswer, LayaError> {
-        let body = request_body(&self.model, state);
+        let body = request_body_for(&self.model, state, traffic_class);
         let response = self
             .http
             .post(&self.url)
@@ -481,14 +513,36 @@ impl LayaClient {
     }
 }
 
-/// The Jev request body: two versioned binary choice questions.
+/// The Jev request body under the v1 tool-free rubric: two versioned binary choice questions.
 pub fn request_body(model: &str, state: &str) -> Value {
+    request_body_for(model, state, TrafficClass::ToolFreeShort)
+}
+
+/// The Jev request body for one traffic class: tool-free requests ask the v1 questions and
+/// tool-bearing requests ask the tool-specific criteria, using the same question ids and choice
+/// keys so the answer shape, storage columns and gate stay identical.
+pub fn request_body_for(model: &str, state: &str, traffic_class: TrafficClass) -> Value {
+    let (small_instructions, small_criteria_src, corr_instructions, corr_criteria_src) =
+        match traffic_class {
+            TrafficClass::ToolBearing => (
+                TOOL_SMALL_SAFE_INSTRUCTIONS,
+                TOOL_SMALL_SAFE_CRITERIA,
+                TOOL_CORROBORATING_INSTRUCTIONS,
+                TOOL_CORROBORATING_CRITERIA,
+            ),
+            TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => (
+                SMALL_SAFE_INSTRUCTIONS,
+                SMALL_SAFE_CRITERIA,
+                CORROBORATING_INSTRUCTIONS,
+                CORROBORATING_CRITERIA,
+            ),
+        };
     let mut small_criteria = serde_json::Map::new();
-    for (key, value) in SMALL_SAFE_CRITERIA {
+    for (key, value) in small_criteria_src {
         small_criteria.insert(key.to_owned(), json!(value));
     }
     let mut corr_criteria = serde_json::Map::new();
-    for (key, value) in CORROBORATING_CRITERIA {
+    for (key, value) in corr_criteria_src {
         corr_criteria.insert(key.to_owned(), json!(value));
     }
     json!({
@@ -497,12 +551,12 @@ pub fn request_body(model: &str, state: &str) -> Value {
         "questions": {
             SMALL_SAFE_QUESTION_ID: {
                 "type": "choice",
-                "instructions": SMALL_SAFE_INSTRUCTIONS,
+                "instructions": small_instructions,
                 "criteria": Value::Object(small_criteria),
             },
             CORROBORATING_QUESTION_ID: {
                 "type": "choice",
-                "instructions": CORROBORATING_INSTRUCTIONS,
+                "instructions": corr_instructions,
                 "criteria": Value::Object(corr_criteria),
             }
         }
@@ -974,7 +1028,7 @@ pub fn record_shadow(
         };
         crate::metrics::record_laya_shadow("started", client.model());
         let started = Instant::now();
-        let result = client.classify(&built.text).await;
+        let result = client.classify_for(traffic, &built.text).await;
         let elapsed = started.elapsed();
         let latency_ms = i32::try_from(elapsed.as_millis()).unwrap_or(i32::MAX);
         let answer_model = result
@@ -1047,7 +1101,7 @@ pub fn record_shadow(
                     traffic_class: traffic_class_value,
                     route_hint,
                     route_hint_reason,
-                    rubric_version: RUBRIC_VERSION.to_owned(),
+                    rubric_version: rubric_version(traffic).to_owned(),
                     prompt_version: PROMPT_VERSION.to_owned(),
                     laya_model: answer.model,
                     laya_answer: Some(answer_json),
@@ -1081,7 +1135,7 @@ pub fn record_shadow(
                 traffic_class: traffic_class_value,
                 route_hint,
                 route_hint_reason,
-                rubric_version: RUBRIC_VERSION.to_owned(),
+                rubric_version: rubric_version(traffic).to_owned(),
                 prompt_version: PROMPT_VERSION.to_owned(),
                 laya_model: client.model.clone(),
                 laya_answer: None,
