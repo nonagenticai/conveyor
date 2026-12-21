@@ -17,8 +17,8 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use conveyor_server::{
-    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown, snapshot,
-    telemetry, worker,
+    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown,
+    slot_sync_relay, snapshot, telemetry, worker,
 };
 
 #[derive(Debug, Parser)]
@@ -850,6 +850,10 @@ async fn serve() -> Result<(), RunError> {
     // the background and must not delay the listener below. It shares the pool and the SSE
     // doorbell (`state.listen`), so there is one LISTEN connection and one set of cursors.
     bus_relay::spawn(state.pool.clone(), state.listen.subscribe());
+    // The provider-slot sync drainer is also SPAWNED: endpoint saves/deletes enqueue the
+    // `slot_sync_outbox` row in their own transaction, and this task pushes pending rows to
+    // strata on a short cadence (DB row claims + owner advisory locks make it replica-safe).
+    slot_sync_relay::spawn(state.pool.clone());
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))

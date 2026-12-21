@@ -35,7 +35,6 @@ ALLOW: dict[str, str] = {
     # The engine: the one action path that calls an external engine, with timeout, breaker,
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
-    "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
     "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
     # M5V W3 (#1749): `studio.media_generate`'s image and narration legs and the URL-ingest fetch.
     # The selector and the bin link are local legs beside the remote one, which no passthrough
@@ -71,7 +70,6 @@ ALLOW: dict[str, str] = {
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
-    "crates/actions/src/integrations/convert.rs": "declared transport: integration",
     "crates/actions/src/integrations/external.rs": "declared transport: integration",
     "crates/actions/src/artifact_store.rs": "declared transport: verified coding job artifact fetch for documents.store_artifact",
     "crates/actions/src/integrations/github.rs": "declared transport: integration",

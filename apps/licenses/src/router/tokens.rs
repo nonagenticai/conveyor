@@ -60,7 +60,6 @@ pub struct TokenIntrospectResponse {
     pub subject_actor_sub: Option<String>,
     #[schema(value_type = Option<SubjectKind>, inline)]
     pub subject_kind: Option<String>,
-    pub byo_mode: Option<String>,
     #[schema(value_type = Option<Object>)]
     pub app: Option<Value>,
     #[schema(value_type = Option<Object>)]
@@ -90,7 +89,6 @@ impl TokenIntrospectResponse {
             subject_keycloak_sub: None,
             subject_actor_sub: None,
             subject_kind: None,
-            byo_mode: None,
             app: None,
             plan: None,
             status: None,
@@ -117,7 +115,6 @@ impl TokenIntrospectResponse {
             subject_keycloak_sub: data.subject_keycloak_sub,
             subject_actor_sub: data.subject_actor_sub,
             subject_kind: data.subject_kind,
-            byo_mode: Some(data.byo_mode),
             app: Some(data.app),
             plan: Some(data.plan),
             status: Some(data.status),

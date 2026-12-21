@@ -33,11 +33,13 @@ use conveyor_domain::TenantId;
 use conveyor_domain::capability::{PromptRef, Readiness, ReadinessBlocker};
 use conveyor_store as store;
 use conveyor_store::capability::CapabilityStoreError;
-use conveyor_store::secret::{SecretError, open_named_tx};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
+use crate::integrations::strata::{Strata, StrataError};
+use crate::integrations::strata_dependency::{
+    StrataDependencyError, StrataService, resolve_strata_dependency,
+};
 use crate::invoke::ActionError;
 use crate::registry::registry;
 use crate::spec::FieldError;
@@ -120,52 +122,53 @@ pub(crate) async fn capability_readiness_tx(
         .filter(|binding| binding.required)
         .collect();
     if !required.is_empty() {
-        match open_named_tx(&mut *conn, tenant, RAG_TOKEN_SECRET).await {
-            Ok(bytes) => {
-                let token = String::from_utf8(bytes).unwrap_or_default();
-                match Strata::from_env() {
-                    Some(client) => {
-                        for binding in &required {
-                            let pack = format!("{}@{}", binding.pack_key, binding.pack_version);
-                            let result = client
-                                .pack_leaves(
-                                    &token,
-                                    tenant,
-                                    &binding.pack_key,
-                                    binding.pack_version,
-                                )
-                                .await;
-                            if let Err(error) = &result {
-                                tracing::warn!(
-                                    %error,
-                                    pack,
-                                    "capability readiness: the required pack did not resolve"
-                                );
+        match resolve_strata_dependency(&mut *conn, tenant, StrataService::Rag, None).await {
+            Ok(dependency) => match Strata::from_base(&dependency.base_url) {
+                Some(client) => {
+                    let client = client.with_actor(dependency.actor);
+                    for binding in &required {
+                        let pack = format!("{}@{}", binding.pack_key, binding.pack_version);
+                        let result = client
+                            .pack_leaves(
+                                &dependency.token,
+                                tenant,
+                                &binding.pack_key,
+                                binding.pack_version,
+                            )
+                            .await;
+                        if let Err(error) = &result {
+                            tracing::warn!(
+                                %error,
+                                pack,
+                                "capability readiness: the required pack did not resolve"
+                            );
+                        }
+                        match pack_state(&result) {
+                            None => {}
+                            Some(PackFault::NotPublished) => {
+                                blocking.push(ReadinessBlocker::PackNotPublished {
+                                    pack_key: binding.pack_key.clone(),
+                                    pack_version: binding.pack_version,
+                                })
                             }
-                            match pack_state(&result) {
-                                None => {}
-                                Some(PackFault::NotPublished) => {
-                                    blocking.push(ReadinessBlocker::PackNotPublished {
-                                        pack_key: binding.pack_key.clone(),
-                                        pack_version: binding.pack_version,
-                                    })
-                                }
-                                Some(PackFault::Unavailable) => {
-                                    blocking.push(ReadinessBlocker::PackUnavailable {
-                                        pack_key: binding.pack_key.clone(),
-                                        pack_version: binding.pack_version,
-                                    })
-                                }
+                            Some(PackFault::Unavailable) => {
+                                blocking.push(ReadinessBlocker::PackUnavailable {
+                                    pack_key: binding.pack_key.clone(),
+                                    pack_version: binding.pack_version,
+                                })
                             }
                         }
                     }
-                    None => blocking.push(ReadinessBlocker::KnowledgeNotConfigured),
                 }
-            }
-            Err(SecretError::NotFound) => blocking.push(ReadinessBlocker::KnowledgeNotConfigured),
-            Err(error) => {
-                tracing::error!(%error, "capability readiness: read the strata token");
+                None => blocking.push(ReadinessBlocker::KnowledgeNotConfigured),
+            },
+            Err(StrataDependencyError::Database { detail, .. }) => {
+                tracing::error!(%detail, "capability readiness: read the strata dependency");
                 return Err(ActionError::internal());
+            }
+            Err(error) => {
+                tracing::warn!(%error, "capability readiness: strata_rag dependency unavailable");
+                blocking.push(ReadinessBlocker::KnowledgeNotConfigured);
             }
         }
     }
