@@ -1638,7 +1638,8 @@ fn compose_refuses_artefact_source_id() {
 fn researcher_prompt_source_identity_rules() {
     let system_markers = [
         "source_id\" MUST be exactly one candidate source id",
-        "never an artefact, repository path, URL or the research item id",
+        "never the research item id (such as \"research-1\")",
+        "never an artefact, repository path or URL",
         "The capture MUST be the captured published secondary source for that source_id",
         "NEVER capture a conveyor repository document as the source capture",
         "never use a GitHub blob or raw file URL as a capture",
