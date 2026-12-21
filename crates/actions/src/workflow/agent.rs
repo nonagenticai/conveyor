@@ -1293,6 +1293,17 @@ async fn resolve_bound(
     if let Err(error) = caps_check.caps() {
         return Err(typed(error));
     }
+    // Validate the producer's trusted case id before compiling or recording the manifest, so a
+    // malformed value cannot leave an orphan manifest call for a prompt that never ran.
+    let benchmark_case_id = match node_input.get("benchmark_case_id") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
+            config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
+        })?),
+        Some(_) => {
+            return Err(config_invalid("benchmark_case_id must be a uuid string"));
+        }
+    };
 
     // The resolved path has exactly one source for the system message: the catalogue (SPEC D27).
     // A caller-supplied one here would make the compiled prompt and the input two truths, so it
@@ -1436,15 +1447,7 @@ async fn resolve_bound(
         run_id: Some(run_id),
         run_step_id,
         // The producer's trusted case id rides the step input; a bound agent does not own it.
-        benchmark_case_id: match node_input.get("benchmark_case_id") {
-            None | Some(Value::Null) => None,
-            Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
-                config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
-            })?),
-            Some(_) => {
-                return Err(config_invalid("benchmark_case_id must be a uuid string"));
-            }
-        },
+        benchmark_case_id,
         depth: Some(0),
     };
     let mut config = input.into_config();
