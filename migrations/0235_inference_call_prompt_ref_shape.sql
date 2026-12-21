@@ -52,7 +52,7 @@ ALTER TABLE inference_call
         CHECK (
             prompt_ref IS NULL
             OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$'
-            OR call_role = 'subject'
+            OR call_role IS NOT DISTINCT FROM 'subject'
             OR (
                 call_role IS NULL
                 AND (

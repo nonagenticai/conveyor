@@ -35087,7 +35087,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role = 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID"
+            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role IS NOT DISTINCT FROM 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID"
           ],
           "definition": "Text value Prompt ref recorded on the Inference call row.",
           "glossary_term": "prompt_ref",
@@ -35353,7 +35353,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role = 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID",
+            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role IS NOT DISTINCT FROM 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID",
             "check: (call_role IS NULL OR call_role IN ('subject','judge','audit','attempt'))"
           ],
           "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt (NULL on legacy rows).",

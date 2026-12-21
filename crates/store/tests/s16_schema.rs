@@ -379,9 +379,12 @@ async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_
         (Some(""), None),
     ];
     for (prompt_ref, call_role) in refused {
-        let error = insert_prompt_ref(&db, tenant, prompt_ref, call_role)
-            .await
-            .expect_err("a malformed prompt_ref must violate inference_call_prompt_ref_shape");
+        let error = match insert_prompt_ref(&db, tenant, prompt_ref, call_role).await {
+            Ok(()) => panic!(
+                "malformed prompt_ref {prompt_ref:?} with call_role {call_role:?} was accepted"
+            ),
+            Err(error) => error,
+        };
         assert_eq!(
             check_sqlstate(&error).as_deref(),
             Some("23514"),
