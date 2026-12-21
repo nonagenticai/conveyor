@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-20T23:04:16Z"
+    "generated_at": "2026-12-21T00:11:49Z"
   },
   "issues": [
     {
@@ -317,7 +317,7 @@
       "title": "fix: B-023 divergent authoring synthesise template crashes when optional beat slices are absent",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3216",
-      "updatedAt": "2026-12-20T22:28:35Z",
+      "updatedAt": "2026-12-20T23:45:50Z",
       "labels": [
         {
           "name": "unit",
@@ -1169,9 +1169,9 @@
     {
       "number": 3206,
       "title": "fix(inference-router): Laya residual quality/budget defects from the #3105/#3194 audit",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3206",
-      "updatedAt": "2026-12-20T22:07:46Z",
+      "updatedAt": "2026-12-20T23:34:38Z",
       "labels": [
         {
           "name": "unit",
@@ -234742,7 +234742,7 @@
       "title": "ci: the image build is the merge-latency critical path at 19\u201325 min \u2014 cache the release compiles",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/915",
-      "updatedAt": "2026-12-20T17:15:39Z",
+      "updatedAt": "2026-12-20T23:35:48Z",
       "labels": [
         {
           "name": "unit",
