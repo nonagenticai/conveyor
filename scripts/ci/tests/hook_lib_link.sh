@@ -11,9 +11,9 @@
 # common-dir hook directory (stub libraries + stub executable shared hooks), and the
 # helper runs with cwd = the repo root, exactly as the tracked hooks do.
 #
-# NOT wired into scripts/ci/early-gate.sh: that file is owned by a concurrent lane
-# (the install_hooks fixture wiring). Wiring this in is a one-line check_fixture
-# addition plus two fixture-list entries once that lane closes. Run it directly:
+# Wired into scripts/ci/early-gate.sh as the hook_lib_link fixture (the install_hooks lane
+# that owned that file has closed; the fixture-list entries were re-enumerated with it).
+# It also runs directly:
 #   bash scripts/ci/tests/hook_lib_link.sh
 set -euo pipefail
 

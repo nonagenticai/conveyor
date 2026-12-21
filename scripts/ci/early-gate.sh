@@ -9,7 +9,9 @@
 #   - bash -n over scripts/ci/*.sh
 #   - ast.parse over scripts/ci/**/*.py (no __pycache__ written)
 #   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise)
-#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh and board.sh
+#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, install_hooks.sh,
+#     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh and the push-range hook suite
+#     (.claude/hooks/tests/test-unfinished-push-range.py)
 #
 # Prints ok: <check>, FAIL: <check> and SKIP: <check> (missing optional tool, exit 0).
 # Exit 0 = every enabled check passed; 1 = a check ran and failed; 2 = bad usage.
@@ -60,13 +62,17 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board install_hooks; do
+    for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "ok: fixture stub"
 SH
     done
+    mkdir -p "$tmp/.claude/hooks/tests"
+    cat >"$tmp/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
+print("ok")
+PY
   }
   write_ok_sh
   write_ok_py
@@ -300,10 +306,40 @@ check_fixture() {
     fail=1
   fi
 }
+
+# Python counterpart of check_fixture: the same isolation and verdict contract, run with
+# python3 -I (the invocation ci-public.yml uses for the guard suites). SKIPs fail-open when
+# python3 is absent, exactly like the python syntax check above.
+check_py_fixture() {
+  name="$1"
+  script="$2"
+  if [ ! -f "$script" ]; then
+    printf 'FAIL: fixture %s: %s missing\n' "$name" "$script"
+    fail=1
+    return 0
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    printf 'SKIP: fixture %s (python3 not installed)\n' "$name"
+    return 0
+  fi
+  rc=0
+  out="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX -u GIT_OBJECT_DIRECTORY python3 -I "$script" 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    ok "fixture $name"
+  else
+    printf 'FAIL: fixture %s exited %s\n' "$name" "$rc"
+    printf '%s\n' "$out" | tail -20
+    fail=1
+  fi
+}
 check_fixture merge_proven scripts/ci/tests/merge_proven.sh
 check_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh
 check_fixture board scripts/ci/tests/board.sh
 check_fixture install_hooks scripts/ci/tests/install_hooks.sh
+check_fixture hook_lib_link scripts/ci/tests/hook_lib_link.sh
+check_fixture install_hooks_libs scripts/ci/tests/install_hooks_libs.sh
+check_fixture push_check scripts/ci/tests/push_check.sh
+check_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py
 
 if [ "$fail" -eq 0 ]; then
   printf 'early-gate: OK\n'

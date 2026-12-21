@@ -7,7 +7,8 @@
 # The gate is offline and non-compiling. It takes several seconds, and the wall time varies with
 # machine load. It checks shell and Python syntax under scripts/ci, lints workflows with
 # actionlint when present, and runs the fast offline fixtures (merge_proven, commit_msg_signoff,
-# board). A failing check refuses the commit and names itself.
+# board, install_hooks, hook_lib_link, install_hooks_libs, push_check and the push-range hook
+# suite). A failing check refuses the commit and names itself.
 #
 # When a shared machine hook is installed in the repository's own git hook directory
 # (<git-common-dir>/hooks/pre-commit), it is chained here so setting core.hooksPath=.githooks

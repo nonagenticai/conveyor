@@ -80,13 +80,17 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board install_hooks; do
+  for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "ok: fixture stub"
 SH
   done
+  mkdir -p "$dir/.claude/hooks/tests"
+  cat >"$dir/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
+print("ok")
+PY
   cat >"$dir/.github/workflows/ok.yml" <<'YML'
 name: ok
 on: push
