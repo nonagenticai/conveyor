@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T01:21:58Z"
+    "generated_at": "2026-12-21T04:22:01Z"
   },
   "issues": [
     {
@@ -9075,9 +9075,9 @@
     {
       "number": 3149,
       "title": "arch: C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3149",
-      "updatedAt": "2026-12-20T13:02:58Z",
+      "updatedAt": "2026-12-21T04:21:28Z",
       "labels": [
         {
           "name": "unit",

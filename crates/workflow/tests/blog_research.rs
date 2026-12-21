@@ -1338,3 +1338,145 @@ fn research_item_id_is_not_a_source_id() {
         );
     }
 }
+
+/// `@verify=B023C.1` — the live B-023 researcher returned a 40-hex git blob SHA
+/// (`010ccb78…`, `docs/design/GEMBA-WALK-PRESENCE.md` `blob_sha`) as `capture.document_id`
+/// instead of a capture UUID. Both the Rust builder and the seeded workflow must require the exact
+/// 36-character UUID returned by `research.web_capture`, forbid blob/content/commit hashes and
+/// repository paths, and require capturing a repository document when no stored capture exists.
+#[test]
+fn researcher_prompt_requires_capture_uuid() {
+    let system_markers = [
+        "The capture.document_id MUST be the exact 36-character UUID string returned by research.web_capture",
+        "NEVER put a git blob SHA",
+        "content_sha256 or text_sha256 hash",
+        "commit SHA or a repository path",
+        "capture that repository document with research.web_capture",
+        "Never fabricate a document_id",
+    ];
+    let user_markers = [
+        "the exact 36-character UUID returned by research.web_capture",
+        "Never put a git blob SHA, content hash, commit SHA or repository path in capture.document_id",
+        "capture that repository document with research.web_capture first",
+    ];
+    for marker in system_markers {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "the Rust researcher system prompt is missing {marker:?}: {RESEARCHER_SYSTEM}"
+        );
+    }
+    for marker in user_markers {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "the Rust researcher user prompt is missing {marker:?}: {RESEARCHER_USER}"
+        );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let input = workflow
+            .node("researcher")
+            .unwrap_or_else(|| panic!("{label} declares the researcher node"))
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} researcher input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("researcher system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("researcher user prompt");
+        for marker in system_markers {
+            assert!(
+                system.contains(marker),
+                "{label} researcher system prompt is missing {marker:?}: {system}"
+            );
+        }
+        for marker in user_markers {
+            assert!(
+                user.contains(marker),
+                "{label} researcher user prompt is missing {marker:?}: {user}"
+            );
+        }
+    }
+}
+
+/// Supporting evidence for B023C.2 — `compose_research` refuses a malformed capture shape
+/// (non-object, missing/blank document_id, unknown field) at the compose boundary, naming the
+/// iteration, while a capture carrying a UUID string composes unchanged.
+#[test]
+fn compose_research_validates_capture_shape() {
+    let valid = json!({
+        "output": serde_json::to_string(&json!({
+            "source_id": "src-01",
+            "kind": "secondary",
+            "capture": {
+                "document_id": "393493aa-0172-50ec-915b-77ebe9bb40f6",
+                "url": "https://www.lean.org/lexicon-terms/visual-management/"
+            }
+        }))
+        .expect("json")
+    });
+    let research = compose_research(&[valid]).expect("a UUID capture composes");
+    assert_eq!(
+        research[0]["capture"]["document_id"],
+        "393493aa-0172-50ec-915b-77ebe9bb40f6"
+    );
+
+    for (label, capture) in [
+        (
+            "non-object",
+            json!("010ccb78c68d7771e58b39fca3440d2903da9d2e"),
+        ),
+        (
+            "missing document_id",
+            json!({"url": "https://example.test/page"}),
+        ),
+        ("blank document_id", json!({"document_id": "   "})),
+        ("non-string document_id", json!({"document_id": 42})),
+        (
+            "unknown capture field",
+            json!({"document_id": "393493aa-0172-50ec-915b-77ebe9bb40f6", "blob_sha": "x"}),
+        ),
+    ] {
+        let bad = vec![json!({
+            "output": serde_json::to_string(&json!({
+                "source_id": "src-01",
+                "kind": "secondary",
+                "capture": capture
+            }))
+            .expect("json")
+        })];
+        let refusal = compose_research(&bad).expect_err(label);
+        assert_eq!(refusal.code, "invalid_research_item", "{label}");
+        assert_eq!(
+            refusal.index, 0,
+            "{label}: the refusal names the iteration index"
+        );
+        assert!(
+            refusal.detail.contains("capture"),
+            "{label}: the refusal names the capture field: {}",
+            refusal.detail
+        );
+    }
+}

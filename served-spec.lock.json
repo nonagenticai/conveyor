@@ -187,7 +187,7 @@
     "POST /api/actions/blog.contract_check/invocations": "2fe45019ce71ff215fe6ca455b2e0d7b0b56780752c6cf1521b1b775222fa730",
     "POST /api/actions/blog.cores_compose/invocations": "bb42403fb14533bff495af3aaaa200768566c2c90fa31f48e0b4036a618cf880",
     "POST /api/actions/blog.dossier_export/invocations": "50ea1bc97760ea47cface56f49883c7568d7f91fa844193faf36257baaf7b893",
-    "POST /api/actions/blog.dossier_merge/invocations": "ad990d38d9d01bb9a5aa1d71d617db28b252bb239b6a7f5d869d7246d70c7fab",
+    "POST /api/actions/blog.dossier_merge/invocations": "9cff420d26024a2a01c85d50aa3aafd25b4de416ecaaabdf2cafa9ed2e1a71ac",
     "POST /api/actions/blog.dossier_slice/invocations": "4ec0e8956b521a93ca12075490bc31190c3f1c1ca61bb386eee62ffdcd56bc1d",
     "POST /api/actions/blog.dossier_validate/invocations": "cc67f13ea1a013b9239d1b32323e10ede8445337c504e6f32ee68145f325c41d",
     "POST /api/actions/blog.framings_plan/invocations": "ebae37bfea1e04de8023bf5c3bb904c4a754138de9de6d47fdd0f17dfb72afef",
