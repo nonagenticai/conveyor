@@ -226,3 +226,47 @@ Verification: `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`
 `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`.
+
+## Architecture buildout slice #3157 (2026-12-21)
+
+- **`05-model/ADM-PHASES.md`** (NEW) — DRAFT ADM phase coverage content authored from the
+  package and repository sources (`ADMC.1`–`ADMC.3`):
+  - `ADMC.1` **Phase D** — technology baseline (18 items) and technology target (12 items) in the
+    profile's four Technology kinds; populated `technology_standards` catalogue artefact
+    (`catalog`, phase `d`, plateau `hld`, 20 entries `TS-01…TS-20`) grounded in `Cargo.toml`,
+    `rust-toolchain.toml`, `Dockerfile`, `compose.yaml`, `migrations/README.md`, ADRs and
+    `crates/domain/src/profile/archimate.rs`; 4 gaps `ADM-D-GAP-01…ADM-D-GAP-04`.
+  - `ADMC.2` **Phase E** — one reconciliation mapping every prior `COA-N1…COA-N6` to canonical
+    `COA-01…COA-07` or explicit GAP (6 explicit GAP, sources cited); populated `gap_analysis`
+    matrix (`G-01…G-12`) and `candidate_solutions` catalogue (`COA-01…COA-07`, realizing
+    capabilities/goals recomputed from the model; four COAs explicit GAP-05); 9 gaps
+    `ADM-E-GAP-01…ADM-E-GAP-09`.
+  - `ADMC.3` **Phase H** — 7 change triggers, change unit `CHG-01` with populated
+    `architecture_change_request` and `architecture_requirement` artefacts, prepared
+    `request_for_architecture` contract (prepared, live-pending; Lean Canvas content GAP); 4 gaps
+    `ADM-H-GAP-01…ADM-H-GAP-04`. **Phase A** — prepared Statement of Architecture Work
+    (prepared, live-pending approval; no approval claimed), populated `stakeholder_map` matrix
+    (8 entries `SH-01…SH-08`, every edge cell explicit GAP — GAP-01) and `requirements_catalog`
+    (22 entries: 14 RQ with type GAP, 8 CON typed `constraint` — GAP-03); 7 gaps
+    `ADM-A-GAP-01…ADM-A-GAP-07`.
+  - 24 gap rows `ADM-D/E/H/A-GAP-*`; prepared package content only — no model element or edge
+    (model unchanged 143 elements / 217 relationships / 4 views; `sh-`/`con-` edge-less), no
+    live row, contract, approval, table or migration.
+- **`05-model/ADM-PHASE-ARTEFACTS.json`** (NEW) — DRAFT machine-readable companion
+  (`schema: adm-phase-artefacts/v1`) for the page.
+- **`05-model/check_adm_phases.py`** (NEW) — offline checker (seeded artefact standard, contract
+  kinds, source resolution, model-edge recomputation, version grounding, unchanged model counts,
+  no-invented-content and prepared/live-pending rules, no legacy principle ids; optional JSON
+  path argument for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_adm_phases.py` as part of the package check.
+- **`ARCHITECTURE-VISION.md`** §8 rows for Phase A, D, E, H and Requirements management updated
+  to the authored status; §2 GAP-01 note updated. **`TRACEABILITY.md`** Resolution (#3157) rows
+  for GAP-01/GAP-03/GAP-05 and new section (k). **`05-model/README.md`**, **`GLOSSARY.md`**,
+  **`INDEX.md`** — pointers, ID family, terms and do-not-confuse pairs updated.
+- **`scripts/ci/tests/adm_phase_coverage.sh`** (NEW) — `ADMC.1`, `ADMC.2`, `ADMC.3` harness with
+  negative fixtures.
+
+Verification: `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_adm_phases.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.

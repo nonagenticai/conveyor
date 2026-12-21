@@ -146,6 +146,14 @@ These are measured observations recorded in the authoring method review of this 
 
 **Resolution (#3116, 2026-12-21).** The Table C strategy artefacts (Business Model Canvas by planning horizon; three-horizon planning, SWOT and Balanced Scorecard; strategic-workshop sequence; Enterprise Continuum and industry capability templates) are authored in `05-model/STRATEGY-ARTEFACTS.md` as reference package content — no model element or edge, table, migration or profile change; every unsourced cell is an explicit GAP `TC-GAP-01…TC-GAP-09`; the `C-01…C-22` capability vocabulary is unchanged. Matrices are in (i).
 
+**Resolution (#3157, 2026-12-21) — GAP-01, GAP-03, GAP-05.** The ADM phase coverage content is authored in `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model unchanged 143 elements / 217 relationships / 4 views; no element or edge added).
+
+| GAP | Resolution (#3157, 2026-12-21) | Status after |
+|---|---|---|
+| GAP-01 | `stakeholder_map` matrix content authored in `05-model/ADM-PHASES.md` §4.2: all 8 entries `SH-01…SH-08` with their `01-prior/02 §3.1` definitions and the `ARCHITECTURE-VISION.md` §2 concern→view `[N]` framing. No source states a stakeholder relationship pair (the skill pin `stakeholder -[influence]-> goal` is a legal kind, not a pair), so every edge cell is an explicit GAP and no graph edge is added; `sh-01…sh-08` remain edge-less in the model | GAP-01 remains an explicit edge GAP; the `stakeholder_map` content is populated with explicit sourced GAPs |
+| GAP-03 | `requirements_catalog` content authored in `05-model/ADM-PHASES.md` §4.3: 14 requirements `RQ-01…RQ-14` plus 8 constraints `CON-01…CON-08` typed `constraint` (`01-prior/02 §3.7`); no source assigns one of `SPEC_V2.md` §8.1's four types to an RQ (RQ types explicit GAP); no source states a constraint→goal/principle pair, so `con-01…con-08` stay edge-less in the model | GAP-03 remains an explicit edge GAP; the requirements catalog is populated |
+| GAP-05 | Phase E COA content authored in `05-model/ADM-PHASES.md` §2: prior `COA-N1…COA-N6` reconciled to canonical `COA-01…COA-07` or explicit GAP (6 explicit GAP rows, `ADM-E-GAP-01…06`); populated `gap_analysis` (`G-01…G-12`) and `candidate_solutions` (`COA-01…COA-07`, realizing capabilities/goals recomputed from the model); `COA-03`, `COA-04`, `COA-05` and `COA-07` still have no realization edge | GAP-05 remains for `COA-03`/`COA-04`/`COA-05`/`COA-07` (explicit GAP in `candidate_solutions`, `ADM-E-GAP-07`); the two COA schemes are reconciled and Phase E content is populated |
+
 ## (h) Business architecture trace matrices (owner-decided 2026-12-19; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
 
 Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
@@ -409,3 +417,41 @@ Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `
 | Adaptability (articles §5) | changes in demand, regulation, or customer needs | GAP — approach named only (KPI-GAP-05) |
 
 **Resolution (#3121, 2026-12-21).** The three `P-BA-05` follow-ups are authored as package content in `05-model/KPI-HEATMAP-VIEW.md`: the KPI set under `C-07`/`C-19`/`C-20` (no target invented; every unsourced frequency, method and target is GAP), the capability heat-map criteria with the required data named, and the Goal/Objective/Service view derived from the stated service→capability realization and capability→goal trace. 8 gaps `KPI-GAP-01…KPI-GAP-08` remain; no model, schema, migration or live call is added.
+
+---
+
+## (k) ADM phase coverage content — Phase A/D/E/H (authored #3157, 2026-12-21)
+
+Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model unchanged 143 elements / 217 relationships / 4 views; no element or edge added). Validated by `05-model/check_adm_phases.py`; scenarios `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
+
+### (k.1) Phase D — technology baseline/target and `technology_standards` catalogue
+
+| Part | Count | Gaps |
+|---|---:|---|
+| Technology baseline (`phase_d.technology_baseline`, Technology-layer kinds) | 18 items | — |
+| Technology target (`phase_d.technology_target`, Technology-layer kinds) | 12 items | — |
+| `technology_standards` catalogue artefact (`catalog`, phase d, plateau hld) | 20 entries `TS-01…TS-20` | `ADM-D-GAP-01…ADM-D-GAP-04` (portfolio catalog, matrices/diagrams, technology-layer model elements, live row/approval) |
+
+### (k.2) Phase E — COA-N reconciliation and `gap_analysis` / `candidate_solutions` content
+
+| Prior COA | Canonical id | Status | Gap id | Related canonical (content only) |
+|---|---|---|---|---|
+| `COA-N1` | — | explicit GAP | `ADM-E-GAP-01` | none (related capability `C-02`) |
+| `COA-N2` | — | explicit GAP | `ADM-E-GAP-02` | `COA-02` |
+| `COA-N3` | — | explicit GAP | `ADM-E-GAP-03` | `COA-06` |
+| `COA-N4` | — | explicit GAP | `ADM-E-GAP-04` | none |
+| `COA-N5` | — | explicit GAP | `ADM-E-GAP-05` | `COA-04`, `COA-05`, `COA-06` |
+| `COA-N6` | — | explicit GAP | `ADM-E-GAP-06` | none |
+
+6 rows: 0 mapped to a canonical COA, 6 explicit GAP. `gap_analysis` matrix: 12 entries `G-01…G-12` (each with its package disposition/status). `candidate_solutions` catalogue: 7 entries `COA-01…COA-07` with realizing capabilities/goals recomputed from the model; `COA-03`/`COA-04`/`COA-05`/`COA-07` realization edges stay GAP-05 (`ADM-E-GAP-07`). 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09`.
+
+### (k.3) Phase H and Phase A — change triggers/unit, Request for Architecture Work, SoAW, stakeholder_map, requirements_catalog
+
+| Phase | Content | Count | Gaps |
+|---|---|---|---|
+| H | change triggers | 7 (`CT-01…CT-07`) | — |
+| H | change unit `CHG-01`; artefacts `architecture_change_request` / `architecture_requirement` | 1 unit; 2 artefact types (1 + 2 entries) | `ADM-H-GAP-01…ADM-H-GAP-04` |
+| H | `request_for_architecture` contract (prepared, live-pending; Lean Canvas GAP) | 1 | |
+| A | Statement of Architecture Work (prepared, live-pending approval; no approval claimed) | 1 | `ADM-A-GAP-01…ADM-A-GAP-07` |
+| A | `stakeholder_map` matrix | 8 entries `SH-01…SH-08` (0 source-stated edges, 8 explicit GAP) | `ADM-A-GAP-02` |
+| A | `requirements_catalog` | 22 entries (14 RQ + 8 CON; RQ types explicit GAP, CON typed `constraint`) | `ADM-A-GAP-03`, `ADM-A-GAP-04` |

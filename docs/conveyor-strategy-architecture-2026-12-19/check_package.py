@@ -220,6 +220,20 @@ def check_kpi_heatmap_view() -> None:
         fail("KPI/heat-map/Goal-Objective-Service view: " + " | ".join(detail[:4]))
 
 
+def check_adm_phases() -> None:
+    """The authored Phase D/E/H/A coverage content (#3157) passes its own checker."""
+    script = ROOT / "05-model/check_adm_phases.py"
+    if not script.is_file():
+        fail("05-model/check_adm_phases.py missing")
+        return
+    completed = subprocess.run(
+        [sys.executable, "-I", str(script)], capture_output=True, text=True, cwd=str(ROOT)
+    )
+    if completed.returncode != 0:
+        detail = ((completed.stdout or "") + (completed.stderr or "")).strip().splitlines()
+        fail("ADM phase coverage content: " + " | ".join(detail[:4]))
+
+
 def main() -> int:
     entries = check_manifest()
     links = check_links()
@@ -228,6 +242,7 @@ def main() -> int:
     tops = check_self_contained()
     check_table_c()
     check_kpi_heatmap_view()
+    check_adm_phases()
     if FAIL:
         print(f"FAIL ({len(FAIL)} problem(s))")
         for f in FAIL:
@@ -235,7 +250,8 @@ def main() -> int:
         return 1
     print(f"PASS: {entries} manifest entries verified; {links} links; {blocks} mermaid blocks; "
           f"{ids} ID references in range and defined; {tops} top-level docs self-contained; "
-          "Table C strategy artefacts checked; KPI/heat-map/Goal-Objective-Service view checked")
+          "Table C strategy artefacts checked; KPI/heat-map/Goal-Objective-Service view checked; "
+          "ADM phase coverage content checked")
     return 0
 
 
