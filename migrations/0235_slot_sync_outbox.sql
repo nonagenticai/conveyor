@@ -35,6 +35,16 @@ CREATE POLICY tenant_isolation ON slot_sync_outbox FOR ALL
     USING (tenant_id = app_current_tenant())
     WITH CHECK (tenant_id = app_current_tenant());
 
+-- The enqueue trigger fires during tenant migrations/backfills too, where the session runs as
+-- the schema owner with no tenant GUC set (`conveyor_migrate` is FORCE-RLS bound like everyone
+-- else). This policy lets the SECURITY DEFINER trigger function, which is owned by
+-- conveyor_migrate, enqueue the row derived from the endpoint row itself. It is scoped TO
+-- conveyor_migrate, so the runtime role still has only `tenant_isolation` and cannot reach
+-- another tenant's outbox.
+CREATE POLICY slot_sync_enqueue_owner ON slot_sync_outbox FOR ALL TO conveyor_migrate
+    USING (true)
+    WITH CHECK (true);
+
 CREATE TABLE slot_sync_state (
     tenant_id        uuid NOT NULL DEFAULT app_current_tenant(),
     service          text NOT NULL,
@@ -58,6 +68,8 @@ CREATE POLICY tenant_isolation ON slot_sync_state FOR ALL
 
 CREATE FUNCTION slot_sync_enqueue_endpoint() RETURNS trigger
     LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = pg_catalog, public
 AS $$
 DECLARE
     v_tenant  uuid;

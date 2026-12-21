@@ -7,10 +7,13 @@
 //!
 //! Order matters and is deliberate:
 //!
-//! 1. **Token first.** A tenant with no `strata_ingest.token` secret is `422 ingest_not_configured` before a
-//!    single byte is read or a single request is made. A shared or default token would push one tenant's
-//!    document into another tenant's upstream account, which is the one failure this action must make
-//!    impossible rather than unlikely.
+//! 1. **Validation, then dependency.** A caller-supplied `source_id` is checked (blank or `conveyor:`-
+//!    prefixed is `422 invalid_input`) before any lookup. Then the uniform `strata_ingest` dependency
+//!    resolves the destination URL and credential before a single byte is read or a single request is
+//!    made: an unconfigured endpoint is `503 ingest_unavailable`, and a tenant destination with no
+//!    tenant `strata_ingest.token` is `422 ingest_not_configured`. A shared or default token would push
+//!    one tenant's document into another tenant's upstream account, which is the one failure this action
+//!    must make impossible rather than unlikely.
 //! 2. **Already ingested is a `409`.** The upstream job id is not replaceable by a second push — two pushes
 //!    would produce two documents upstream and a document row pointing at one of them.
 //! 3. **Bytes come from `fetch_bytes`**, the same hash-verified path `documents.download` uses, so a corrupted
