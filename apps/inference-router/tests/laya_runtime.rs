@@ -2981,7 +2981,7 @@ async fn slow_updater_and_retention_passes_cancel_and_release_leases() {
     let updater_config = test_config(&[
         ("INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS", "60"),
         ("INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS", "60"),
-        ("INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS", "5"),
         ("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60"),
     ]);
     let workers = spawn_laya_workers(
@@ -3026,7 +3026,7 @@ async fn slow_updater_and_retention_passes_cancel_and_release_leases() {
     let retention_config = test_config(&[
         ("INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS", "60"),
         ("INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS", "60"),
-        ("INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS", "5"),
         ("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60"),
     ]);
     let workers = spawn_laya_workers(

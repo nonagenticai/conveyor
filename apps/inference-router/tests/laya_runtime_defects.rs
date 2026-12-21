@@ -695,6 +695,7 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
 /// @verify=LAYAB-F2.1
 #[tokio::test]
 async fn gate_total_latency_stays_within_one_timeout_budget() {
+    let _ = metrics::router();
     let db = migrated().await;
     let normal = start_provider().await;
     let small = start_provider().await;
