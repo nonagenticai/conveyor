@@ -46,8 +46,8 @@ loop; it writes no required status and runs no tests), or `gh workflow run prefl
 <branch>`. Read one bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
-`python3 scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, ~2–3 s
-offline static checks).
+`bash scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, offline
+static checks that take several seconds; the wall time varies with machine load).
 
 ## Proven-push skip (#2684)
 
