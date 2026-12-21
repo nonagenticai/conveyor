@@ -902,7 +902,7 @@ async fn no_active_architecture_board_is_a_stub() {
     )
     .await;
     assert!(
-        is_conflict(self_refused),
+        matches!(&self_refused, Err(ArchitectureStoreError::Conflict { .. })),
         "a stub board convened itself: {self_refused:?}"
     );
     let contract = request_contract_tx(&mut tx, tenant, &contract(project_id, seeded.user))
@@ -922,7 +922,10 @@ async fn no_active_architecture_board_is_a_stub() {
     )
     .await;
     assert!(
-        is_conflict(subject_refused),
+        matches!(
+            &subject_refused,
+            Err(ArchitectureStoreError::Conflict { .. })
+        ),
         "a stub board decided a subject: {subject_refused:?}"
     );
     tx.rollback().await.expect("rollback");
