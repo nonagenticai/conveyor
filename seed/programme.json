@@ -3459,9 +3459,12 @@
           564,
           565,
           566,
-          848
+          848,
+          3141,
+          3179,
+          3180
         ],
-        "measured_status": "proposed",
+        "measured_status": "built",
         "plan": "docs/SPEC_V2.md#12",
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
