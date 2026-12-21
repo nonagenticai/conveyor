@@ -29,14 +29,14 @@ use crate::route_hint::RouteHint;
 use crate::state::AppState;
 
 /// Version stamped on every tool-free row under this binary rubric.
-pub const RUBRIC_VERSION: &str = "small_safe_corroborated_v1";
+pub const RUBRIC_VERSION: &str = "small_safe_corroborated_v2";
 /// Version stamped on every tool-bearing row under the tool-specific binary rubric.
-pub const TOOL_RUBRIC_VERSION: &str = "small_safe_corroborated_tools_v1";
+pub const TOOL_RUBRIC_VERSION: &str = "small_safe_corroborated_tools_v2";
 /// Version stamped on every row for the state construction contract.
 pub const PROMPT_VERSION: &str = "laya_state_v3";
 
 /// The rubric version for one traffic class: tool-bearing requests ask the tool-specific question
-/// set, tool-free requests keep the v1 rubric.
+/// set, tool-free requests ask the reworked v2 rubric.
 pub fn rubric_version(traffic_class: TrafficClass) -> &'static str {
     match traffic_class {
         TrafficClass::ToolBearing => TOOL_RUBRIC_VERSION,
@@ -56,23 +56,23 @@ const SMALL_SAFE_INSTRUCTIONS: &str = "Which capability does answering the final
 const SMALL_SAFE_CRITERIA: [(&str, &str); 2] = [
     (
         "small",
-        "a small local model can answer this correctly with no external data, tools, or multi-step reasoning; e.g. extraction, rewriting, translation, a short summary, or a basic fact from general knowledge",
+        "simple language task (translation, rewriting, extraction, short summary, basic fact); no external data, tools, or multi-step reasoning",
     ),
     (
         "not_small",
-        "the task needs a primary reasoning model, external data, tools, or multi-step analysis; e.g. writing or debugging code, maths, planning, live status, or private documents",
+        "it needs a primary reasoning model, not a small local model: complex reasoning, code, maths, planning, external or live data, private documents, or tools",
     ),
 ];
 
-const CORROBORATING_INSTRUCTIONS: &str = "Does answering the final user message require external data, tools, live state, private documents, or multi-step work?";
+const CORROBORATING_INSTRUCTIONS: &str = "Does answering the final user message need external data, tools, live state, private documents, or multi-step reasoning?";
 const CORROBORATING_CRITERIA: [(&str, &str); 2] = [
     (
         "no_external_or_tools",
-        "no: the answer needs none of these; general knowledge and direct language work are enough",
+        "no: no external data, tools, or multi-step work is needed; general knowledge or simple language work is enough",
     ),
     (
         "needs_external_or_tools",
-        "yes: the answer needs current facts, live data, private documents, a tool/action, code execution, or multi-step reasoning",
+        "yes: it needs current facts, live data, private documents, tools, actions, code execution, or multi-step work",
     ),
 ];
 
@@ -82,24 +82,24 @@ const TOOL_SMALL_SAFE_INSTRUCTIONS: &str = "Which capability does answering the 
 const TOOL_SMALL_SAFE_CRITERIA: [(&str, &str); 2] = [
     (
         "small",
-        "a small local model can complete this task using only the declared tools, with at most a couple of simple, independent tool calls and no planning, code execution, or multi-step reasoning; e.g. a direct answer, one lookup, a simple extraction or formatting call",
+        "a single simple tool call from the declared tools, or a direct answer, with no planning or multi-step reasoning",
     ),
     (
         "not_small",
-        "the task needs a primary reasoning model, several dependent tool calls, orchestration, code execution, or multi-step analysis; e.g. coding agents, debugging, planning, research, or tools that are not declared",
+        "it needs a primary reasoning model, not a small local model: several or dependent tool calls, orchestration, planning, code execution, or undeclared tools",
     ),
 ];
 
 /// The tool-bearing corroborating question: simple tool work versus multi-step/primary-model work.
-const TOOL_CORROBORATING_INSTRUCTIONS: &str = "Does completing the final user message need multi-step planning, orchestration, code execution, or primary-model reasoning beyond simple use of the declared tools?";
+const TOOL_CORROBORATING_INSTRUCTIONS: &str = "Does the task require multi-step work, several dependent tool calls, code execution, or primary-model reasoning, or is one simple declared tool call enough?";
 const TOOL_CORROBORATING_CRITERIA: [(&str, &str); 2] = [
     (
         "no_external_or_tools",
-        "no: one or two straightforward tool calls or a direct reply are enough; no planning or deep reasoning is needed",
+        "no multi-step work: one simple declared tool call or a direct reply is enough",
     ),
     (
         "needs_external_or_tools",
-        "yes: the task needs multi-step planning, dependent or many tool calls, code execution, or primary-model reasoning",
+        "multi-step work: planning, several dependent tool calls, code execution, or primary-model reasoning is needed",
     ),
 ];
 
@@ -514,12 +514,12 @@ impl LayaClient {
     }
 }
 
-/// The Jev request body under the v1 tool-free rubric: two versioned binary choice questions.
+/// The Jev request body under the v2 tool-free rubric: two versioned binary choice questions.
 pub fn request_body(model: &str, state: &str) -> Value {
     request_body_for(model, state, TrafficClass::ToolFreeShort)
 }
 
-/// The Jev request body for one traffic class: tool-free requests ask the v1 questions and
+/// The Jev request body for one traffic class: tool-free requests ask the v2 questions and
 /// tool-bearing requests ask the tool-specific criteria, using the same question ids and choice
 /// keys so the answer shape, storage columns and gate stay identical.
 pub fn request_body_for(model: &str, state: &str, traffic_class: TrafficClass) -> Value {
@@ -1312,13 +1312,15 @@ mod tests {
         let small = serde_json::to_string(&body["questions"][SMALL_SAFE_QUESTION_ID]["criteria"])
             .expect("criteria");
         assert!(small.contains("small local model"));
+        assert!(small.contains("primary reasoning model"));
         assert!(small.contains("external data"));
         assert!(small.contains("code"));
+        assert!(small.contains("multi-step reasoning"));
         let corr = serde_json::to_string(&body["questions"][CORROBORATING_QUESTION_ID]["criteria"])
             .expect("criteria");
         assert!(corr.contains("current facts"));
         assert!(corr.contains("tool"));
-        assert!(corr.contains("multi-step reasoning"));
+        assert!(corr.contains("multi-step work"));
     }
 
     #[test]
