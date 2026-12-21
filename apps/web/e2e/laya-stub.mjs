@@ -5,7 +5,7 @@
 // the gate, the three-call ladder path and the stored decision are all real.
 //
 //   node apps/web/e2e/laya-stub.mjs &
-//   CONVEYOR_EXTERNAL_LAYA_URL=http://127.0.0.1:8941 ./conveyor serve
+//   tenant_service_endpoint: decision_model -> http://127.0.0.1:8941 (format systemone_jev)
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.LAYA_STUB_PORT ?? 8941);

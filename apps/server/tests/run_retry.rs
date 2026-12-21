@@ -601,11 +601,16 @@ async fn the_andon_cord_refuses_creates_and_holds_a_queued_run_execute() {
 /// The inference URL is process-global; the two dispatch tests take turns binding it.
 static DISPATCH_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// Point the inference client at a closed port: an active agent's dispatch writes its step row
-/// and then fails retryably (a transport outage), without paying for or needing a model.
-fn refuse_inference() {
-    // SAFETY: called while DISPATCH_ENV is held; no other test in this binary reads the key.
-    unsafe { std::env::set_var("CONVEYOR_EXTERNAL_INFERENCE_URL", "http://127.0.0.1:1") };
+/// Point the tenant's `llm_medium` row at a closed port: an active agent's dispatch writes its
+/// step row and then fails retryably (a transport outage), without paying for or needing a model.
+async fn refuse_inference(fixture: &Fixture) {
+    common::register_service_endpoint(
+        &fixture.db,
+        fixture.tenant.as_uuid(),
+        "llm_medium",
+        "http://127.0.0.1:1",
+    )
+    .await;
 }
 
 /// Seed an active `internal_agent` capability agent and an active binding pinning it.
@@ -814,8 +819,8 @@ async fn run_job_count(fixture: &Fixture, run_id: Uuid) -> i64 {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn reclaimed_job_resumes_or_fails() {
     let _env = DISPATCH_ENV.lock().await;
-    refuse_inference();
     let fixture = Fixture::new().await;
+    refuse_inference(&fixture).await;
     let (run_id, job_id, _token) = reclaimed_bound_run(&fixture, 1).await;
 
     // The worker's claim reclaims the expired-lease row: attempts 1 -> 2.
@@ -941,8 +946,8 @@ async fn reclaimed_job_resumes_or_fails() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn duplicate_retry_dispatches_once() {
     let _env = DISPATCH_ENV.lock().await;
-    refuse_inference();
     let fixture = Fixture::new().await;
+    refuse_inference(&fixture).await;
     let (run_id, job_id) = bound_run(&fixture).await;
 
     // The first dispatch starts the run once, announces it once, and writes its step before

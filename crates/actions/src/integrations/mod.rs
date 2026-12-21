@@ -27,6 +27,10 @@ pub mod imagegen;
 pub mod inference;
 pub mod ingest;
 pub mod objects;
+// conveyor#3209 P2: the uniform strata_rag/strata_ingest URL, token and actor rule.
+pub mod strata_dependency;
+// conveyor#3209 P2: provider-slot sync from the six canonical service rows into strata.
+pub mod slot_sync;
 // #1764 / #2310 Design A: the closure receipt's live-check probe of the public digest route.
 pub mod registry;
 pub mod strata;
