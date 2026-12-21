@@ -875,7 +875,7 @@ audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 
 **Resolved (2026-12-21):**
 
-- **Manifest coverage beyond `agent.run`** — migration `0237_context_manifest_anchors.sql` widens
+- **Manifest coverage beyond `agent.run`** — migration `0238_context_manifest_anchors.sql` widens
   `run_context_manifest` with nullable `conversation_turn_id`, `eval_run_id` and `prompt_audit_id`
   anchors (exactly-one-anchor CHECK plus tenant-composite FKs; `run_context_call` carries the
   eval case/rep/attempt slot), `context.manifest_get` reads any anchor, and the copilot turn,

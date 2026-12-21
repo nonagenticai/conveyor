@@ -1,4 +1,4 @@
--- 0237_context_manifest_anchors.sql — compiled context manifests beyond `agent.run`
+-- 0238_context_manifest_anchors.sql — compiled context manifests beyond `agent.run`
 -- (prompt-management follow-up; SPEC_V2 §7.7).
 --
 -- The manifest was introduced in 0205 anchored only to a `run`. The other three prompt callers

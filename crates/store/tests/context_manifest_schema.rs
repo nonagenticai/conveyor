@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Migration 0237: context manifests anchored to a turn, an eval run or a prompt audit beside
+//! Migration 0238: context manifests anchored to a turn, an eval run or a prompt audit beside
 //! the run anchor, with tenant-composite anchor FKs, one-anchor/mutual-exclusion CHECKs, partial
 //! unique indexes, forced RLS, and the eval slot attribution constraints on the call rows.
 //!
@@ -185,7 +185,7 @@ async fn migration_237_applies_and_rls_is_forced_on_both_manifest_tables() {
     assert_eq!(
         applied,
         Some((237, true)),
-        "0237 must be applied and successful"
+        "0238 must be applied and successful"
     );
 
     let tables = ["run_context_manifest", "run_context_call"];
@@ -338,7 +338,7 @@ async fn cross_tenant_anchor_fk_is_refused_and_the_old_run_upsert_still_works() 
     }
 
     // The prior release's statement: INSERT on (tenant_id, run_id) with
-    // ON CONFLICT (tenant_id, run_id), unchanged by 0237.
+    // ON CONFLICT (tenant_id, run_id), unchanged by 0238.
     let first: Uuid = sqlx::query_scalar(
         "INSERT INTO run_context_manifest (tenant_id, run_id)
          VALUES ($1, $2)

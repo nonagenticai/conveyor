@@ -1217,7 +1217,10 @@ class WriteProofs(unittest.TestCase):
             # (memory.digest_rebuild, memory.record_expire), #3059's four YouTube media write
             # actions, #3061's documents.store_artifact and session 9's three conversation-surface
             # write bindings: 622 writes, 45 destructive, 28 spend and one send.
-            {"write": 622, "destructive": 45, "spend": 28, "send": 1},
+            # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
+            # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
+            # 28 spend, one send.
+            {"write": 623, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1332,12 +1335,13 @@ class WriteProofs(unittest.TestCase):
         # and #3138's T17 slice binds its new authoring.draft_catalogue action:
         # 560 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
-        # four YouTube write bindings: 564 bindings and 130 residuals reproduce.
+        # four YouTube write bindings and #3177's GitHub channel write binding:
+        # 565 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("564 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("565 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

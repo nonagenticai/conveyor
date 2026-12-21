@@ -1505,7 +1505,7 @@ turn (the generic `copilot_system@1` recipe or the seat's release recipe), the p
 copilot's executed recipe) and an eval prompt subject (`eval.prompt_subject`); the audit and eval-subject paths
 compile with no run facts and refuse a non-`system` section (`AuditNeedsRunFacts`), and each caller records the same
 context manifest before its model call. `inference_call.prompt_ref` is pinned
-`<key>@<version>` or NULL by the `inference_call_prompt_ref_shape` CHECK (migration 0236; legacy `call_role IS NULL`
+`<key>@<version>` or NULL by the `inference_call_prompt_ref_shape` CHECK (migration 0237; legacy `call_role IS NULL`
 labels and the rollback-only `call_role = 'subject'` branch remain admissible until the staged contract migration).
 
 A recipe may carry a whole-prompt character ceiling (`prompt.budget_chars`); when it is set, a compile over the ceiling refuses
@@ -1517,7 +1517,7 @@ activates `agent@2` deliberately), and `copilot_system@1` and `prompt_audit@1` a
 
 The recorded context manifest is one `run_context_manifest` row per anchor and one `run_context_call` row per compiled
 call. An anchor is exactly one of `run`, `conversation_turn`, `eval_run` or `prompt_audit` (the one-anchor CHECK and
-tenant-composite foreign keys of migration 0237); `run_step_id` is admitted only on a run anchor, and an eval-run
+tenant-composite foreign keys of migration 0238); `run_step_id` is admitted only on a run anchor, and an eval-run
 anchor carries the all-or-none `(eval_case_id, eval_rep >= 0, eval_attempt >= 1)` slot with one call per slot
 (re-delivery with the same `prompt_ref`, `prompt_version` and `prompt_sha256` is idempotent; any other identity is a
 typed conflict). `context.manifest_get` reads any anchor and `runs.context_get` reads a run's; `prompt_budgets.report`
@@ -2099,11 +2099,15 @@ destinations below and rehomes the operator navigation around them.
 | **Architecture** | `/design/adm` | Preliminary capability, ADM phases A–H with their artefact sets and contracts, the artefact repository, compliance reviews and waivers, the Statement of Architecture Work and the Request for Architecture Work | T9 | `adm.spec.ts` |
 | **Documents** | `/documents` | the tenant's documents and outputs: the filterable list, compose and upload, the detail with its Markdown body, the revision history and the publish window | S09 | `documents.spec.ts` |
 | **Plan** | `/plan` (V1: `/boards`) | WBS, baseline vs forecast, registers, change control, each work package's §5.8 spec; the Boards tab joins the project's GitHub issues | T1 | `plan.spec.ts` |
+| **Execution** | `/execution` | the tenant's runs and the run inspector (provenance, executor kind, job binding and release pin, steps, gates, inputs and run tree) at `apps/web/src/screens/execution.rs`; the tool-call ledger panel stays owned by T13 | T18 | `execution.spec.ts` |
 | **Improve** | `/improve` (V1: `/evals/improvement`) | coach triage, the kata queue and six Gets, lessons, adoption | T4, T5 | `improve.spec.ts` |
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
 | **Tools** | `/tools` | toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO, authoring, the MinIO adapter, credential profiles | T13–T15 | `tools.spec.ts` |
 | **Content studio** | `/studio` | the content tool bench: speech, transcription, unauthenticated browser recording, site redesign (when the M5T estate lands), deck rendering and the media executor monitor, each with its real artefact | T15 | `studio.spec.ts` |
 | **Canvas and chat rail** | `/copilot` | the shell: the middle canvas renders the current destination, or the active conversation's hydrating A2UI surface with a "back to destination" control (`/copilot` is the canvas home); the persistent right chat rail carries the subject-bound conversation (list, recipient, turns, composer, proposals), a drawer at ≤1100px | T18 | `surface.spec.ts` |
+| **Repository connect** | `/repositories` | repository connect and manage, the project link and the repository's probe state (`apps/web/src/screens/repositories.rs`) | T18 (#3179) | `repositories.spec.ts` |
+| **Development project** | `/development` | development-project charter, ordered steps, review/merge/deploy gates, close and rollback (`apps/web/src/screens/development.rs`) | T18 (#3179) | `development.spec.ts` |
+| **Issue backlog** | `/issues` | the live issue registry backlog joined to its project and development unit (`apps/web/src/screens/issues.rs`) | T18 (#3179) | `issues.spec.ts` |
 
 The route cell is the measurement contract: the first path is the V2 route, a `V1:` path is the
 ancestor it extends. `scripts/build-v2-coverage.py` reads this table, `apps/web/src/app.rs` and

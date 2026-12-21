@@ -4,9 +4,10 @@
 # The required context is `walk-gate`: it passes immediately for a non-walk change and passes only
 # after the suite for a walk change. The paths filter alone could not be required (a required
 # context that never reports blocks merges), and without the gate a red walk suite merged unseen —
-# measured 2026-12-02, #1257/PR #1300. `classify` is the always-run decision; the `push` filter
-# stays path-scoped so a non-walk push to main starts nothing. The `merge_group` trigger is what
-# makes the gate report in the queue.
+# measured 2026-12-02, #1257/PR #1300. #3281 folds `classify`, census and the walk suite into the
+# single always-reporting `walk-gate` job (one hosted slot); the `push` filter stays path-scoped
+# so a non-walk push to main starts nothing. The `merge_group` trigger is what makes the gate
+# report in the queue.
 name: walk
 
 on:
@@ -36,12 +37,16 @@ permissions:
   contents: read
 
 jobs:
-  # The always-run decision the required `walk-gate` context reads: does this change touch the walk?
-  classify:
+
+  # The REQUIRED context `walk-gate` now also owns classification, census and the walk suite in
+  # one always-reporting job: the separate `classify`, `census` and `walk` jobs are folded in
+  # here, saving hosted slots while preserving the `walk`/`merge_proven` outputs, the
+  # `walk-coverage` artifact and the required context name. Census runs before the suite in this
+  # job; a census failure is still named by the gate decision script.
+  walk-gate:
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
-    # The same measured bound as web.yml: a fetch-depth: 0 clone of this repository is ~200 MB.
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
       pull-requests: read
@@ -49,6 +54,23 @@ jobs:
     outputs:
       walk: ${{ steps.changed.outputs.walk }}
       merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}
+    env:
+      APP_ENV: development
+      CONVEYOR_DEV_AUTH: "1"
+      BIND_ADDR: 127.0.0.1:8930
+      # The game host and its client are a fail-closed pair in the server config.
+      CONVEYOR_GAME_HOSTS: game.nonagentic.ai
+      CONVEYOR_GAME_OIDC_CLIENT_ID: conveyor-game
+      CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
+      CONVEYOR_S3_BACKEND: memory
+      # Pulled through mirror.gcr.io (#2449/#2451): Docker Hub's anonymous pull limit is shared
+      # across the runner pool's IP and refuses bursts with 429/unauthorized.
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      REDIS_URL: redis://127.0.0.1:56379/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -125,17 +147,9 @@ jobs:
             echo "merge_proven=false" >> "$GITHUB_OUTPUT"
           fi
 
-  census:
-    # The same public-repository gate as ci-public.yml: skipped, never red, while private.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
-    needs: classify
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
       - name: The local runner is checked in and parses
+        id: census_runner
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         # The first execution of every spec must be local (issue #1015); a runner that loses its
         # execute bit or stops parsing would silently return the suite to CI-only feedback.
         run: |
@@ -143,12 +157,16 @@ jobs:
           test -x scripts/walk-local.sh
           bash -n scripts/walk-local.sh
       - name: The parity instrument and its failure modes
+        id: census_parity
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         run: |
           set -euo pipefail
           python3 scripts/build-walk-coverage.py --check --game
           python3 scripts/build-walk-coverage.py --self-test
           bash scripts/ci/tests/walk_coverage.sh
       - name: Every route is grounded in an executable scenario
+        id: census_grounding
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
         # The census is this branch's population; the walk-live record is main's last measured
         # one. Both runs are strict: a route in either with no scenario fails. The fetch is the
         # walk job's recipe; this job only runs on the public repository.
@@ -159,14 +177,202 @@ jobs:
           python3 -I scripts/ci/walk-grounding-check.py --routes --record walk-live:docs/evidence/walk-coverage.json --allow-orphans
           bash scripts/ci/tests/walk_grounding.sh
 
+      - name: Rust toolchain follows rust-toolchain.toml
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - name: the walk unit tests and type check
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        # Before the wasm build: tsc type-checks the hand-written modules only.
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          npm ci
+          find src -name '*.test.js' -exec node --test {} +
+          npx tsc -p . --noEmit
+
+      - name: the walk-world headless tests
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: cargo test -p walk-world --locked
+
+      - name: build the wasm engine
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo build --release --locked -p walk-world --features wasm \
+            --target wasm32-unknown-unknown
+          wasm-bindgen --target web --no-typescript \
+            --out-dir apps/walk/pkg --out-name walk_world \
+            target/wasm32-unknown-unknown/release/walk_world.wasm
+
+      - name: start Postgres and Redis
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
+          docker run -d --rm --name walk-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:55432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --rm --name walk-redis \
+            --tmpfs /data -p 127.0.0.1:56379:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec walk-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec walk-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec walk-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec walk-redis redis-cli ping
+
+      - name: create the e2e database and its two roles
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          docker exec walk-pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE conveyor_e2e"
+          docker exec -i walk-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 < scripts/db-roles.sql
+
+      - name: build the server binary
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: cargo build --locked -p conveyor-server
+
+      - name: migrate and seed the dev tenants
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: ./target/debug/conveyor migrate --dev-seed
+
+      - name: register the DB-backed conveyor-test tenant fixture
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: ./target/debug/conveyor migrate --test-tenant fixtures/conveyor-test.json
+
+      - name: start serve
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          nohup ./target/debug/conveyor serve > /tmp/walk-serve.log 2>&1 &
+          # Readiness requires a fresh worker heartbeat (#2607).
+          nohup ./target/debug/conveyor worker > /tmp/walk-worker.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null && break
+            sleep 1
+          done
+          curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
+          # The game host's own client id, through the same host the walk dev server forces.
+          grep -q '"client_id":"conveyor-game"' < <(curl -sf -H 'host: game.nonagentic.ai' \
+            http://127.0.0.1:8930/config.json)
+          # The boundary: /mcp is a real route and must be refused by the outer gate.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/mcp)
+          test "$code" = "404"
+
+      - name: install a browser
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          # packages.microsoft.com returns 403 for this runner's noble InRelease (run
+          # 48750403967), which aborts `playwright install --with-deps` at apt (exit 100)
+          # before any test runs. Chromium comes from the Playwright CDN and its system
+          # deps from the distro mirrors, not that feed, so drop it and refresh first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update
+          npx playwright install --with-deps chromium
+
+      - name: the walk Playwright suite
+        id: walk_suite
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        # No --reporter override: the config's reporters write both the list log and the JSON
+        # report the instrument reads below. A CLI --reporter would replace them.
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          PLAYWRIGHT_CHANNEL=chromium \
+            DEV_AUTH_TOKEN=dev:alice \
+            E2E_PRESENCE_CLAIM=1 \
+            npx playwright test
+
+      - name: the previous published coverage is the parity-lie baseline
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        # The coverage file is a build output on the walk-live ref (#1195), never a branch
+        # artefact. Feeding the last publish to the instrument preserves the parity-lie audit:
+        # a status the published record claims but this tree cannot substantiate is still a gap.
+        run: |
+          set -euo pipefail
+          if git fetch -q origin refs/heads/walk-live:refs/heads/walk-live 2>/dev/null; then
+            git show refs/heads/walk-live:docs/evidence/walk-coverage.json \
+              > docs/evidence/walk-coverage.json
+          fi
+
+      - name: the instrument reads the suite's report at the P6 gate
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        # A green suite is the browser proof; feeding its JSON report to the instrument is what
+        # marks the passing specs `verified`. --require-verified makes a registered route whose
+        # spec did not run and pass a failure — a spec that exists but never runs proves nothing.
+        # --gate=P6 is the strict completeness gate S4 wires here: no absent route or action, and
+        # an empty drift, or the run fails.
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
+            --report test-results/walk-report.json
+
+      - name: write the coverage record from the suite's report
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        # The report is what marks a passing route `verified`. A --write without it is the claim
+        # snapshot (verified 0), which is exactly the record the publish job used to force-push
+        # (run 47209893212). The publisher takes this record as its only input.
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          python3 ../../scripts/build-walk-coverage.py --write \
+            --report test-results/walk-report.json
+
+      - name: upload the coverage record for the publisher
+        if: ${{ steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-coverage
+          # A single file is stored at the artifact root as walk-coverage.json, so the publisher
+          # extracts it straight into docs/evidence/.
+          path: docs/evidence/walk-coverage.json
+          if-no-files-found: error
+          # A job re-run must replace the previous attempt's artifact, not fail on its name.
+          overwrite: true
+
+      - name: server and dev-server logs on failure
+        if: ${{ failure() && (steps.changed.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
+        run: |
+          echo "=== conveyor serve"
+          tail -n 200 /tmp/walk-serve.log || true
+          echo "=== conveyor worker"
+          tail -n 200 /tmp/walk-worker.log || true
+
+      - name: the suite is the gate only when the change can touch the walk
+        if: ${{ always() }}
+        env:
+          CLASSIFY_RESULT: ${{ steps.changed.outcome == 'success' && 'success' || 'failure' }}
+          CLASSIFY_WALK: ${{ steps.changed.outputs.walk }}
+          CENSUS_RESULT: ${{ (steps.census_runner.outcome == 'success' && steps.census_parity.outcome == 'success' && steps.census_grounding.outcome == 'success') && 'success' || ((steps.census_runner.outcome == 'skipped' && steps.census_parity.outcome == 'skipped' && steps.census_grounding.outcome == 'skipped') && 'skipped' || 'failure') }}
+          WALK_RESULT: ${{ steps.walk_suite.outcome == 'success' && 'success' || (steps.walk_suite.outcome == 'skipped' && 'skipped' || 'failure') }}
+          PROVEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true' }}
+        run: bash scripts/ci/walk-gate-decision.sh
+
   publish:
     # The coverage is a build output of main, never a branch artefact: one writer, one rolling
     # ref, no generated-data pull request (the publish-record.yml pattern, #1195). A branch that
     # changes the census is judged by the P6 check; only main publishes.
-    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.walk-gate.outputs.walk == 'true' && needs.walk-gate.outputs.merge_proven != 'true' }}
     # walk is skipped whenever census is (classify.walk false), so this dependency is coherent:
     # the publisher has no input on a push that cannot trigger the walk job.
-    needs: [census, walk]
+    needs: [walk-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -203,227 +409,3 @@ jobs:
           git push --force \
             "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             "$commit:refs/heads/walk-live"
-
-  walk:
-    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
-    # NOT `needs: census`: a failed dependency vetoes a job whose own `if` is true, so a census
-    # failure used to skip the suite and the gate reported "the walk suite did not pass
-    # (skipped)" for a suite that never ran (measured 2026-12-10, merge-group runs 48487520494
-    # and peers). The suite runs whenever classify says walk; `walk-gate` checks the census
-    # BEFORE judging the suite, so the census's own failure is what a reader sees.
-    needs: [classify]
-    # Pin the image Playwright supports. `ubuntu-latest` now resolves to ubuntu-26.04
-    # (resolute), whose archive intermittently omits the font/xfont packages
-    # `npx playwright install --with-deps chromium` needs, so the install exits 100 and the
-    # required walk-gate fails a walk PR — measured 2026-12-10, runs 48652149458 (PR #2177)
-    # and 48652127148, while run 48644671353 reached the same packages on the same image.
-    # ubuntu-24.04 (noble) carries every --with-deps package, so the font coverage is kept.
-    # Revisit when 24.04 retires (#2202's open question).
-    runs-on: ubuntu-24.04
-    # NOT CI-RUNNABLE HERE: crates/walk-game/e2e/workstation.world.spec.ts is a full-profile
-    # interaction proof that times out on SwiftShader. Its evidence is a local GPU Chrome run,
-    # and CI wiring is blocked on a GPU Playwright host (owner infrastructure: a Tailnet-bridged
-    # Linux stack or mac host provisioning). Do not add a job that pretends to run it.
-    timeout-minutes: 60
-    env:
-      APP_ENV: development
-      CONVEYOR_DEV_AUTH: "1"
-      BIND_ADDR: 127.0.0.1:8930
-      # The game host and its client are a fail-closed pair in the server config.
-      CONVEYOR_GAME_HOSTS: game.nonagentic.ai
-      CONVEYOR_GAME_OIDC_CLIENT_ID: conveyor-game
-      CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
-      CONVEYOR_S3_BACKEND: memory
-      # Pulled through mirror.gcr.io (#2449/#2451): Docker Hub's anonymous pull limit is shared
-      # across the runner pool's IP and refuses bursts with 429/unauthorized.
-      PG_IMAGE: mirror.gcr.io/library/postgres:19
-      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
-      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
-      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
-      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
-      REDIS_URL: redis://127.0.0.1:56379/
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Rust toolchain follows rust-toolchain.toml
-        run: |
-          set -euo pipefail
-          rustup show
-          rustc --version
-
-      - name: the walk unit tests and type check
-        # Before the wasm build: tsc type-checks the hand-written modules only.
-        run: |
-          set -euo pipefail
-          cd apps/walk
-          npm ci
-          find src -name '*.test.js' -exec node --test {} +
-          npx tsc -p . --noEmit
-
-      - name: the walk-world headless tests
-        run: cargo test -p walk-world --locked
-
-      - name: build the wasm engine
-        run: |
-          set -euo pipefail
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.130 --locked
-          cargo build --release --locked -p walk-world --features wasm \
-            --target wasm32-unknown-unknown
-          wasm-bindgen --target web --no-typescript \
-            --out-dir apps/walk/pkg --out-name walk_world \
-            target/wasm32-unknown-unknown/release/walk_world.wasm
-
-      - name: start Postgres and Redis
-        run: |
-          set -euo pipefail
-          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
-          docker run -d --rm --name walk-pg \
-            -e POSTGRES_PASSWORD=postgres \
-            --shm-size=1g \
-            -p 127.0.0.1:55432:5432 \
-            "$PG_IMAGE" -c fsync=off -c max_connections=300
-          docker run -d --rm --name walk-redis \
-            --tmpfs /data -p 127.0.0.1:56379:6379 \
-            "$REDIS_IMAGE"
-          for _ in $(seq 1 60); do
-            docker exec walk-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
-            sleep 1
-          done
-          docker exec walk-pg pg_isready -h 127.0.0.1 -U postgres
-          for _ in $(seq 1 60); do
-            docker exec walk-redis redis-cli ping >/dev/null 2>&1 && break
-            sleep 1
-          done
-          docker exec walk-redis redis-cli ping
-
-      - name: create the e2e database and its two roles
-        run: |
-          set -euo pipefail
-          docker exec walk-pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE conveyor_e2e"
-          docker exec -i walk-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 < scripts/db-roles.sql
-
-      - name: build the server binary
-        run: cargo build --locked -p conveyor-server
-
-      - name: migrate and seed the dev tenants
-        run: ./target/debug/conveyor migrate --dev-seed
-
-      - name: register the DB-backed conveyor-test tenant fixture
-        run: ./target/debug/conveyor migrate --test-tenant fixtures/conveyor-test.json
-
-      - name: start serve
-        run: |
-          set -euo pipefail
-          nohup ./target/debug/conveyor serve > /tmp/walk-serve.log 2>&1 &
-          # Readiness requires a fresh worker heartbeat (#2607).
-          nohup ./target/debug/conveyor worker > /tmp/walk-worker.log 2>&1 &
-          for _ in $(seq 1 60); do
-            curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null && break
-            sleep 1
-          done
-          curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
-          # The game host's own client id, through the same host the walk dev server forces.
-          grep -q '"client_id":"conveyor-game"' < <(curl -sf -H 'host: game.nonagentic.ai' \
-            http://127.0.0.1:8930/config.json)
-          # The boundary: /mcp is a real route and must be refused by the outer gate.
-          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-            -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/mcp)
-          test "$code" = "404"
-
-      - name: install a browser
-        run: |
-          set -euo pipefail
-          cd apps/walk
-          # packages.microsoft.com returns 403 for this runner's noble InRelease (run
-          # 48750403967), which aborts `playwright install --with-deps` at apt (exit 100)
-          # before any test runs. Chromium comes from the Playwright CDN and its system
-          # deps from the distro mirrors, not that feed, so drop it and refresh first.
-          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
-          sudo apt-get update
-          npx playwright install --with-deps chromium
-
-      - name: the walk Playwright suite
-        # No --reporter override: the config's reporters write both the list log and the JSON
-        # report the instrument reads below. A CLI --reporter would replace them.
-        run: |
-          set -euo pipefail
-          cd apps/walk
-          PLAYWRIGHT_CHANNEL=chromium \
-            DEV_AUTH_TOKEN=dev:alice \
-            E2E_PRESENCE_CLAIM=1 \
-            npx playwright test
-
-      - name: the previous published coverage is the parity-lie baseline
-        # The coverage file is a build output on the walk-live ref (#1195), never a branch
-        # artefact. Feeding the last publish to the instrument preserves the parity-lie audit:
-        # a status the published record claims but this tree cannot substantiate is still a gap.
-        run: |
-          set -euo pipefail
-          if git fetch -q origin refs/heads/walk-live:refs/heads/walk-live 2>/dev/null; then
-            git show refs/heads/walk-live:docs/evidence/walk-coverage.json \
-              > docs/evidence/walk-coverage.json
-          fi
-
-      - name: the instrument reads the suite's report at the P6 gate
-        # A green suite is the browser proof; feeding its JSON report to the instrument is what
-        # marks the passing specs `verified`. --require-verified makes a registered route whose
-        # spec did not run and pass a failure — a spec that exists but never runs proves nothing.
-        # --gate=P6 is the strict completeness gate S4 wires here: no absent route or action, and
-        # an empty drift, or the run fails.
-        run: |
-          set -euo pipefail
-          cd apps/walk
-          python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
-            --report test-results/walk-report.json
-
-      - name: write the coverage record from the suite's report
-        # The report is what marks a passing route `verified`. A --write without it is the claim
-        # snapshot (verified 0), which is exactly the record the publish job used to force-push
-        # (run 47209893212). The publisher takes this record as its only input.
-        run: |
-          set -euo pipefail
-          cd apps/walk
-          python3 ../../scripts/build-walk-coverage.py --write \
-            --report test-results/walk-report.json
-
-      - name: upload the coverage record for the publisher
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: walk-coverage
-          # A single file is stored at the artifact root as walk-coverage.json, so the publisher
-          # extracts it straight into docs/evidence/.
-          path: docs/evidence/walk-coverage.json
-          if-no-files-found: error
-          # A job re-run must replace the previous attempt's artifact, not fail on its name.
-          overwrite: true
-
-      - name: server and dev-server logs on failure
-        if: failure()
-        run: |
-          echo "=== conveyor serve"
-          tail -n 200 /tmp/walk-serve.log || true
-          echo "=== conveyor worker"
-          tail -n 200 /tmp/walk-worker.log || true
-
-  walk-gate:
-    needs: [classify, census, walk]
-    if: ${{ always() && !github.event.repository.private }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      # The decision is a script, not an inline block, so it is executable in a test:
-      # scripts/ci/tests/walk_gate_decision.sh runs it over every result combination.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: the suite is the gate only when the change can touch the walk
-        env:
-          CLASSIFY_RESULT: ${{ needs.classify.result }}
-          CLASSIFY_WALK: ${{ needs.classify.outputs.walk }}
-          CENSUS_RESULT: ${{ needs.census.result }}
-          WALK_RESULT: ${{ needs.walk.result }}
-          PROVEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true' }}
-        run: bash scripts/ci/walk-gate-decision.sh

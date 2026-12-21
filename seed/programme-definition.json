@@ -241,6 +241,14 @@
       "strategic_objective": "decision ladder (rule -> laya -> generation -> human)"
     },
     {
+      "benefit": "B7",
+      "capability_ref": "an accountable seat resolves per benefit through the RACI A or the change chain's approve class",
+      "kind": "benefit",
+      "operational_outcome": "every claimed benefit names its accountable seat; escalation to a decision class computes to a holder or refuses",
+      "output_ref": "T20 position graph and benefits.accountable_seat",
+      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)"
+    },
+    {
       "benefit": "B8",
       "capability_ref": "a lead is sold through conveyor without leaving the record",
       "kind": "benefit",

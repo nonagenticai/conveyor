@@ -1,4 +1,4 @@
--- 0236_inference_call_prompt_ref_shape.sql — S16's deferred contract step: the inference ledger's
+-- 0237_inference_call_prompt_ref_shape.sql — S16's deferred contract step: the inference ledger's
 -- `prompt_ref` is pinned `<key>@<version>` or NULL, with two transitional allowances for the
 -- releases that can still roll back over this schema.
 --

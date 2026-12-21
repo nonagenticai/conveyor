@@ -332,7 +332,7 @@ from S17's eight actions landing mid-run (count assertions + its parity samples)
 and a real `completions.create`; a fixture cannot prove the live seam) and the two prune schedule
 rows (`store/src/schedule.rs` was S17's).
 
-**Pin-shape CHECK migration (2026-12-21):** migration `0236_inference_call_prompt_ref_shape.sql`
+**Pin-shape CHECK migration (2026-12-21):** migration `0237_inference_call_prompt_ref_shape.sql`
 adds `inference_call_prompt_ref_shape` as a `NOT VALID` CHECK: new and updated rows accept `NULL`
 (no compiled prompt) or a pinned `<key>@<version>` ref, while legacy unpinned labels remain valid
 only on historical rows with `call_role IS NULL` (`prompt_audit`, `copilot_system`, `eval_judge`

@@ -27,8 +27,25 @@ import tempfile
 from pathlib import Path
 
 # @verify=ci-policy.gate.1 — the fail-safe and batch cases below are the tagged test.
-DESIGN_PREFIXES = ("docs/design/", "docs/decisions/", "seed/")
-DESIGN_FILES = ("scripts/ci/board.py", "scripts/ci/control_snapshot.py")
+# The data/claims half of the design pack: docs/design (data + docs + claims sources),
+# docs/decisions and seed, plus the claims documents the data checks read.
+DESIGN_PREFIXES = ("docs/design/", "docs/decisions/", "seed/", "docs/evidence/claims")
+DESIGN_FILES = (
+    "docs/evidence/claims.json",
+    "scripts/ci/board.py",
+    "scripts/ci/control_snapshot.py",
+    ".github/workflows/ci-public.yml",
+    "scripts/ci/classify_paths.py",
+)
+# The rendered-surface half: docs/design docs, scripts, assets and root surface sources; the
+# data directory alone does not trigger a browser surface re-render. The gate's own definition is
+# included so editing the surfaces job re-runs it.
+SURFACES_PREFIXES = ("docs/design/docs/", "docs/design/scripts/", "docs/design/assets/")
+SURFACES_FILES = (
+    ".github/workflows/ci-public.yml",
+    "scripts/ci/classify_paths.py",
+    "scripts/ci/design-pack.sh",
+)
 LEAN_PREFIXES = ("docs/spec/lean/", "scripts/lean/")
 LEAN_FILES = ("scripts/ci/tests/lean_model_workflow.sh",)
 # #2803: the inputs of the `docker/Dockerfile.service` build of conveyor-platform/conveyor-health,
@@ -106,6 +123,15 @@ def needed(kind: str, paths: list[str]) -> bool:
             if path.startswith(DESIGN_PREFIXES) or path in DESIGN_FILES:
                 return True
             if path.startswith("scripts/ci/") and "design-pack" in path and path.endswith((".sh", ".py")):
+                return True
+        return False
+    if kind == "surfaces":
+        for path in paths:
+            if path.startswith(SURFACES_PREFIXES) or path in SURFACES_FILES:
+                return True
+            # Every other file under docs/design (root JS/CSS/HTML, architecture, images) is a
+            # surface source; docs/design/data is consumed by the data checks, not re-rendered.
+            if path.startswith("docs/design/") and not path.startswith("docs/design/data/"):
                 return True
         return False
     if kind == "lean":
@@ -313,7 +339,7 @@ def read_paths(source: str | None) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="which changed paths need a heavy CI job")
-    parser.add_argument("kind", nargs="?", choices=("design", "lean", "service-image"))
+    parser.add_argument("kind", nargs="?", choices=("design", "surfaces", "lean", "service-image"))
     parser.add_argument("--diff", default=None, help="changed-path list (default: stdin)")
     parser.add_argument("--self-test", action="store_true", help="run the fixture cases")
     args = parser.parse_args(argv)
@@ -338,9 +364,25 @@ def _cases() -> list[tuple[str, list[str], bool]]:
         ("design", ["scripts/ci/design-pack.sh"], True),
         ("design", ["scripts/ci/board.py"], True),
         ("design", ["seed/programme.json"], True),
+        ("design", ["docs/evidence/claims.json"], True),
+        ("design", ["docs/evidence/claims/claims-feed.json"], True),
         ("design", ["src/main.rs"], False),
         ("design", ["docs/plans/readme.md"], False),
         ("design", [], True),
+        # P3 surfaces gate: docs/design docs and surface sources select surfaces; data-only,
+        # decisions, seed and claims changes do not.
+        ("surfaces", ["docs/design/docs/index.html"], True),
+        ("surfaces", ["docs/design/scripts/check-v2.cjs"], True),
+        ("surfaces", ["docs/design/v2.js"], True),
+        ("surfaces", ["docs/design/assets/conveyor.svg"], True),
+        ("surfaces", [".github/workflows/ci-public.yml"], True),
+        ("surfaces", ["docs/design/data/issues.json"], False),
+        ("surfaces", ["docs/design/data/actions.json"], False),
+        ("surfaces", ["docs/decisions/0001-adr.md"], False),
+        ("surfaces", ["seed/programme.json"], False),
+        ("surfaces", ["docs/evidence/claims.json"], False),
+        ("surfaces", ["src/main.rs"], False),
+        ("surfaces", [], True),
         ("lean", ["docs/spec/lean/DeliveryModel.lean"], True),
         ("lean", ["scripts/lean/check-model.sh"], True),
         ("lean", ["scripts/ci/tests/lean_model_workflow.sh"], True),

@@ -291,6 +291,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "development_projects.github_state": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "documents.revision_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no such revision in this tenant)",
