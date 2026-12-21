@@ -396,7 +396,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
         .expect("insert the head");
 
     let stamped = db::baseline(&database.pool).await.expect("baseline");
-    assert_eq!(stamped, 25);
+    assert_eq!(stamped, 26);
     // NOTE: 0017+ are Rust-only (post the translated alembic head). baseline stamps them WITHOUT
     // running its DDL, so this synthetic database claims the columns exist when they do not --
     // the reason `migrate --baseline` must never be run on a pre-0017 copy of the Python schema.

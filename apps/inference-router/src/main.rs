@@ -310,15 +310,22 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         laya_policy_cache,
         worker_config,
     );
+    let laya_cancel = laya_workers.cancel_handle();
     let stream_tasks = state.stream_tasks();
     let listener = tokio::net::TcpListener::bind(state.config().bind).await?;
     // Connect info is what /api/whoami rate-limits on: the CLIENT HOST, never the token.
-    axum::serve(
+    // SIGTERM cancels the Laya background loops IMMEDIATELY, concurrently with the HTTP server's
+    // graceful drain: long in-flight streams must not delay judge/updater/retention shutdown or
+    // leave their leases held.
+    let serve_result = axum::serve(
         listener,
         router::router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
+    .with_graceful_shutdown(async move {
+        shutdown_signal().await;
+        laya_cancel.cancel();
+    })
+    .await;
     // Stop the Laya background loops and let them release their leases before the pool drains.
     let laya_clean = laya_workers.shutdown(SHUTDOWN_DRAIN_TIMEOUT).await;
     tracing::info!(clean = laya_clean, "laya workers shutdown complete");
@@ -339,6 +346,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         dropped = report.dropped,
         "telemetry writer shutdown complete"
     );
+    serve_result?;
     Ok(())
 }
 

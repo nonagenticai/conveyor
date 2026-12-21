@@ -9,21 +9,36 @@
 //! (`inference_router/src/observability/metrics.py`) so the two services scrape identically.
 
 use std::sync::OnceLock;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ::metrics::{counter, gauge, histogram};
 use axum::Router;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use metrics_exporter_prometheus::{PrometheusBuilder, PrometheusHandle};
+use metrics_exporter_prometheus::{Matcher, PrometheusBuilder, PrometheusHandle};
+
+/// Bucket boundaries for the Laya latency histograms. The exporter defaults `histogram!`
+/// instruments to rolling summaries unless buckets are configured; the alerts and dashboards
+/// address `_bucket` / `histogram_quantile`, so these two families are real Prometheus
+/// histograms. Latencies are seconds and the gate budget is single-digit seconds.
+const LAYA_LATENCY_BUCKETS: [f64; 10] = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0];
 
 /// The process-wide recorder. `install_recorder` may run once per process; tests that build
 /// several routers reuse the same registry.
 fn handle() -> &'static PrometheusHandle {
     static HANDLE: OnceLock<PrometheusHandle> = OnceLock::new();
     HANDLE.get_or_init(|| {
-        PrometheusBuilder::new()
+        let mut builder = PrometheusBuilder::new();
+        for family in [
+            "inference_router_laya_gate_latency_seconds",
+            "inference_router_laya_shadow_duration_seconds",
+        ] {
+            builder = builder
+                .set_buckets_for_metric(Matcher::Full(family.to_owned()), &LAYA_LATENCY_BUCKETS)
+                .expect("Laya latency histogram buckets are valid");
+        }
+        builder
             .install_recorder()
             .expect("installing the Prometheus recorder once per process")
     })
@@ -48,6 +63,36 @@ pub const FAMILIES: [&str; 15] = [
     "inference_router_license_introspection_total",
     "inference_router_license_introspection_by_caller_total",
     "inference_router_inference_call_write_failed_total",
+];
+
+/// Every Laya alert/dashboard family materialised by `preseed`. A family that is absent from a
+/// scrape and one that is legitimately zero are indistinguishable to an alert expression, so all
+/// closed-set series are exposed at boot and the gauges start at a sensible zero (the updater
+/// freshness timestamp starts at boot time so it ages honestly until the first successful pass).
+pub const LAYA_FAMILIES: [&str; 23] = [
+    "inference_router_laya_shadow_total",
+    "inference_router_laya_shadow_errors_total",
+    "inference_router_laya_shadow_duration_seconds",
+    "inference_router_laya_shadow_tools_total",
+    "inference_router_laya_abstain_total",
+    "inference_router_laya_gate_decisions_total",
+    "inference_router_laya_gate_latency_seconds",
+    "inference_router_laya_breaker_transitions_total",
+    "inference_router_laya_breaker_open",
+    "inference_router_laya_policy_version",
+    "inference_router_laya_policy_threshold",
+    "inference_router_laya_policy_default_version",
+    "inference_router_laya_policy_default_enabled",
+    "inference_router_laya_judge_backlog",
+    "inference_router_laya_judge_oldest_pending_seconds",
+    "inference_router_laya_updater_last_success_timestamp_seconds",
+    "inference_router_laya_updater_runs_total",
+    "inference_router_laya_state_truncated_total",
+    "inference_router_laya_quality_samples_total",
+    "inference_router_laya_judge_total",
+    "inference_router_laya_quality_floor_breaches_total",
+    "inference_router_laya_holdout_requests_total",
+    "inference_router_laya_purged_rows_total",
 ];
 
 /// The bounded `caller` label range — copied verbatim from the reference's `_ALLOWED_CALLERS`.
@@ -447,15 +492,7 @@ pub fn preseed(providers: &[String]) {
         .increment(0);
     }
 
-    set_laya_judge_backlog(0, 0.0);
-    set_laya_updater_last_success(0);
-    for outcome in ["ok", "error", "lease_busy"] {
-        counter!(
-            "inference_router_laya_updater_runs_total",
-            "outcome" => outcome
-        )
-        .increment(0);
-    }
+    preseed_laya();
 
     for outcome in ["absent", "self", "honoured", "unvouched", "invalid"] {
         counter!("inference_router_effective_tenant_total", "outcome" => outcome).increment(0);
@@ -518,6 +555,255 @@ pub fn preseed(providers: &[String]) {
     }
 }
 
+/// Pre-seed every Laya family with its closed-set labels at zero. Histograms are registered by
+/// naming them without recording a sample: the exporter then emits zero buckets/count/sum and no
+/// synthetic observation inflates the count. Model-labelled families use the bounded `unknown`
+/// placeholder until a real configured/reported model appears; the pod/version labels match the
+/// production series.
+fn preseed_laya() {
+    const CLASSES: [&str; 3] = ["tool_free_short", "tool_free_long", "tool_bearing"];
+    let model = laya_model_label("");
+    let pod = laya_pod_label().to_owned();
+    let version = laya_version_label().to_owned();
+
+    for outcome in [
+        "mode_off",
+        "disabled",
+        "tools",
+        "no_text",
+        "sampled_out",
+        "saturated",
+        "saturated_wait",
+        "no_ledger",
+        "sampled",
+        "started",
+        "ok",
+        "abstain",
+        "error",
+        "write_failed",
+    ] {
+        counter!(
+            "inference_router_laya_shadow_total",
+            "outcome" => outcome,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for reason in [
+        "no_token",
+        "timeout",
+        "connect",
+        "http_4xx",
+        "http_5xx",
+        "http_other",
+        "invalid_body",
+        "invalid_choice",
+        "breaker_open",
+        "saturated",
+    ] {
+        counter!(
+            "inference_router_laya_shadow_errors_total",
+            "reason" => reason,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for outcome in ["ok", "error"] {
+        let _ = histogram!(
+            "inference_router_laya_shadow_duration_seconds",
+            "outcome" => outcome,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        );
+    }
+    for bucket in ["0", "1", "2-4", "5-9", "10+"] {
+        counter!(
+            "inference_router_laya_shadow_tools_total",
+            "tool_bucket" => bucket,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for reason in ["top_probability", "margin"] {
+        counter!(
+            "inference_router_laya_abstain_total",
+            "reason" => reason,
+            "model" => model.clone(),
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+
+    let gate_decisions: [(&str, &[&str]); 3] = [
+        ("route_small", &["both_agree_above_threshold"]),
+        (
+            "stay_normal",
+            &[
+                "pinned",
+                "policy_refused",
+                "holdout",
+                "no_text",
+                "prompt_too_large",
+                "max_tokens_missing",
+                "max_tokens_too_large",
+                "laya_latency_outlier",
+                "breaker_open",
+                "mode_not_enforce",
+                "no_answer",
+                "small_safe_not_small",
+                "corroborating_not_safe",
+                "small_safe_below_threshold",
+                "corroborating_below_threshold",
+                "margin_below_threshold",
+                "truncated_not_allowed",
+                "negative_net_benefit",
+            ],
+        ),
+        (
+            "fallback",
+            &[
+                "no_token",
+                "timeout",
+                "connect",
+                "http_4xx",
+                "http_5xx",
+                "http_other",
+                "invalid_body",
+                "invalid_choice",
+                "breaker_open",
+                "saturated",
+            ],
+        ),
+    ];
+    for class in CLASSES {
+        for (decision, reasons) in gate_decisions {
+            for reason in reasons {
+                counter!(
+                    "inference_router_laya_gate_decisions_total",
+                    "decision" => decision,
+                    "reason" => *reason,
+                    "traffic_class" => class,
+                    "pod" => pod.clone(),
+                    "version" => version.clone()
+                )
+                .increment(0);
+            }
+        }
+        let _ = histogram!(
+            "inference_router_laya_gate_latency_seconds",
+            "traffic_class" => class
+        );
+        counter!(
+            "inference_router_laya_state_truncated_total",
+            "traffic_class" => class,
+            "truncated" => "true",
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        counter!(
+            "inference_router_laya_state_truncated_total",
+            "traffic_class" => class,
+            "truncated" => "false",
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        counter!(
+            "inference_router_laya_quality_floor_breaches_total",
+            "traffic_class" => class,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        counter!(
+            "inference_router_laya_holdout_requests_total",
+            "traffic_class" => class,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+        gauge!(
+            "inference_router_laya_policy_version",
+            "traffic_class" => class
+        )
+        .set(0.0);
+        for question in ["small_safe", "corroborating"] {
+            gauge!(
+                "inference_router_laya_policy_threshold",
+                "traffic_class" => class,
+                "question" => question
+            )
+            .set(0.0);
+        }
+        gauge!(
+            "inference_router_laya_policy_default_version",
+            "traffic_class" => class
+        )
+        .set(0.0);
+        gauge!(
+            "inference_router_laya_policy_default_enabled",
+            "traffic_class" => class
+        )
+        .set(0.0);
+    }
+
+    for state in ["open", "half_open", "closed"] {
+        counter!(
+            "inference_router_laya_breaker_transitions_total",
+            "state" => state
+        )
+        .increment(0);
+    }
+    set_laya_breaker_open(false);
+    set_laya_judge_backlog(0, 0.0);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    set_laya_updater_last_success(now);
+    for outcome in ["ok", "error", "lease_busy"] {
+        counter!(
+            "inference_router_laya_updater_runs_total",
+            "outcome" => outcome
+        )
+        .increment(0);
+    }
+    for outcome in ["ok", "error"] {
+        counter!(
+            "inference_router_laya_judge_total",
+            "outcome" => outcome,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for arm in ["candidate", "control"] {
+        counter!(
+            "inference_router_laya_quality_samples_total",
+            "arm" => arm,
+            "pod" => pod.clone(),
+            "version" => version.clone()
+        )
+        .increment(0);
+    }
+    for table in ["shadow", "quality"] {
+        counter!(
+            "inference_router_laya_purged_rows_total",
+            "table" => table
+        )
+        .increment(0);
+    }
+}
+
 /// `GET /metrics`. Always 200: the scrape must answer even when the database does not.
 pub async fn metrics() -> Response {
     (
@@ -553,8 +839,10 @@ pub fn record_unrouted(reason: &'static str) {
 //
 // These families explain where a request spends its time and which stage dropped a shadow
 // observation. They are deliberately NOT members of [`FAMILIES`] and are never pre-seeded: a
-// synthetic zero observation on a histogram would make its count lie. Every label value is a
-// closed set chosen by the router — never a tenant, model, request hash, URL or body.
+// synthetic zero observation on a histogram would make its count lie. (The Laya alert families
+// are registered at zero by `preseed_laya` WITHOUT recording an observation, so their histogram
+// counts stay honestly zero.) Every label value is a closed set chosen by the router — never a
+// tenant, model, request hash, URL or body.
 
 /// Observe one provider concurrency-slot acquisition.
 ///

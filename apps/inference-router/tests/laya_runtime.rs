@@ -386,6 +386,44 @@ async fn post_completion(state: AppState, body: &Value) -> (StatusCode, Value) {
     (status, json)
 }
 
+async fn post_stream_completion(state: AppState, body: &Value) -> (StatusCode, String) {
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            axum::http::Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", TENANT)
+                .body(axum::body::Body::from(body.to_string()))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), 4 * 1024 * 1024)
+        .await
+        .expect("response body");
+    (status, String::from_utf8_lossy(&bytes).into_owned())
+}
+
+async fn wait_leases(pool: &sqlx::PgPool, worker: &str, present: bool) {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        let count: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM inference_laya_lease WHERE worker = $1")
+                .bind(worker)
+                .fetch_one(pool)
+                .await
+                .expect("lease count");
+        if (count > 0) == present {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "lease for {worker} never became present={present}"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
 fn enforce_policy(tenant_id: Uuid, class: TrafficClass) -> LayaPolicy {
     let mut policy = LayaPolicy::shadow_default(tenant_id, class);
     policy.mode = PolicyMode::Enforce;
@@ -2089,6 +2127,114 @@ async fn start_failing_provider() -> ProviderStub {
     }
 }
 
+async fn start_blank_provider() -> ProviderStub {
+    async fn handler(State(state): State<ProviderStubState>, Json(body): Json<Value>) -> Response {
+        state.hits.fetch_add(1, Ordering::SeqCst);
+        if let Some(model) = body.get("model").and_then(Value::as_str) {
+            state.seen.lock().expect("seen").push(model.to_owned());
+        }
+        Json(json!({
+            "id": "chatcmpl-blank",
+            "model": "stub-model",
+            "served_model": "stub-model",
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": ""},
+                "finish_reason": "stop"
+            }],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 0, "total_tokens": 7}
+        }))
+        .into_response()
+    }
+    let hits = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(ProviderStubState {
+            hits: Arc::clone(&hits),
+            seen: Arc::clone(&seen),
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind blank provider");
+    let address = listener.local_addr().expect("blank provider address");
+    tokio::spawn(async move {
+        axum::serve(listener, app)
+            .await
+            .expect("blank provider serves")
+    });
+    ProviderStub {
+        address,
+        hits,
+        seen,
+    }
+}
+
+async fn start_tool_call_stream_provider() -> ProviderStub {
+    async fn handler(State(state): State<ProviderStubState>, Json(_body): Json<Value>) -> Response {
+        state.hits.fetch_add(1, Ordering::SeqCst);
+        let first = json!({
+            "id": "chatcmpl-tool-stream",
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "stub-model",
+            "choices": [{
+                "index": 0,
+                "delta": {
+                    "role": "assistant",
+                    "tool_calls": [{
+                        "index": 0,
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "lookup_order", "arguments": "{\"id\":42}"}
+                    }]
+                },
+                "finish_reason": null
+            }]
+        });
+        let last = json!({
+            "id": "chatcmpl-tool-stream",
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "stub-model",
+            "choices": [{
+                "index": 0,
+                "delta": {},
+                "finish_reason": "tool_calls"
+            }],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
+        });
+        let stream = format!("data: {first}\n\ndata: {last}\n\ndata: [DONE]\n\n");
+        Response::builder()
+            .status(200)
+            .header("content-type", "text/event-stream")
+            .body(axum::body::Body::from(stream))
+            .expect("SSE response")
+    }
+    let hits = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(ProviderStubState {
+            hits: Arc::clone(&hits),
+            seen: Arc::clone(&seen),
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind tool-call stream provider");
+    let address = listener.local_addr().expect("tool-call stream address");
+    tokio::spawn(async move {
+        axum::serve(listener, app)
+            .await
+            .expect("tool-call stream provider serves")
+    });
+    ProviderStub {
+        address,
+        hits,
+        seen,
+    }
+}
+
 /// @verify=layagolive.judge
 #[tokio::test]
 async fn judge_v2_uses_question_excerpt_and_bounded_retries() {
@@ -2105,7 +2251,10 @@ async fn judge_v2_uses_question_excerpt_and_bounded_retries() {
         "1000000000000000000000000000000000000000000000000000000000000001".to_owned(),
         QualityArm::Candidate,
     );
-    sample.request_excerpt = Some("QUESTION:\nWhat is the capital of France?".to_owned());
+    let judge_request = request_for(&chat_body("What is the capital of France?", Some(8)));
+    let excerpt = quality::request_excerpt(&judge_request).expect("request excerpt");
+    assert!(excerpt.starts_with("QUESTION:\n"));
+    sample.request_excerpt = Some(excerpt);
     sample.response_text = Some("tool_calls: lookup_order({\"id\":42})".to_owned());
     let id = quality::insert_quality_sample(&db.pool, &sample)
         .await
@@ -2134,6 +2283,11 @@ async fn judge_v2_uses_question_excerpt_and_bounded_retries() {
     assert!(
         user.contains("QUESTION:\nWhat is the capital of France?"),
         "{user}"
+    );
+    assert_eq!(
+        user.matches("QUESTION:").count(),
+        1,
+        "the judge prompt must carry exactly one QUESTION prefix: {user}"
     );
     assert!(user.contains("ANSWER:\ntool_calls: lookup_order"), "{user}");
     assert_eq!(body["temperature"], json!(0));
@@ -2532,6 +2686,220 @@ async fn quality_arms_require_route_small_on_small_provider() {
     assert_eq!(fallback["outcome_flags"]["laya_decision"], "route_small");
 }
 
+/// @verify=layagolive.arms
+#[tokio::test]
+async fn quality_arms_reject_blank_small_and_attribute_only_served_outcomes() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let laya = start_laya(LayaBehavior::Answer {
+        small_safe: true,
+        corroborating_safe: true,
+        probability: 0.9,
+        delay_ms: 0,
+    })
+    .await;
+    let laya_url = format!("http://{}", laya.address);
+    let mut policy = enforce_policy(tenant(), TrafficClass::ToolFreeShort);
+    policy.holdout_percent = 0.0;
+    store_policy(&db.pool, &policy).await.expect("store policy");
+    let cache = Arc::new(LayaPolicyCache::new());
+    cache.replace_all(vec![policy]);
+    let config = gate_config(&laya_url, "2000", &[]);
+
+    // Blank small 200 + failed base 503: nothing served, so no quality sample may be written
+    // (previously the failure=None blank attempt was attributed as a small-provider candidate).
+    let blank_small = start_blank_provider().await;
+    let failing_base = start_failing_provider().await;
+    let blank_failed_state = state_for(
+        config.clone(),
+        &db.pool,
+        failing_base.address,
+        blank_small.address,
+        Arc::clone(&cache),
+    );
+    let blank_failed_body = chat_body("blank small failed base probe", Some(8));
+    let blank_failed_sha = sha_for(&blank_failed_body);
+    let (status, response) = post_completion(blank_failed_state, &blank_failed_body).await;
+    assert_ne!(status, StatusCode::OK, "nothing served: {response}");
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert_eq!(
+        quality_sample_count(&db.pool, &blank_failed_sha).await,
+        0,
+        "a blank small attempt plus failed base must produce no sample"
+    );
+
+    // Blank small 200 + successful base: base served, so the sample is control on the base provider.
+    let normal = start_provider().await;
+    let blank_small_two = start_blank_provider().await;
+    let blank_base_ok_state = state_for(
+        config.clone(),
+        &db.pool,
+        normal.address,
+        blank_small_two.address,
+        Arc::clone(&cache),
+    );
+    let blank_base_ok_body = chat_body("blank small base ok probe", Some(8));
+    let blank_base_ok_sha = sha_for(&blank_base_ok_body);
+    let (status, response) = post_completion(blank_base_ok_state, &blank_base_ok_body).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert_eq!(response["served_provider"], "stub-openai");
+    let control = wait_quality_sample_for(&db.pool, &blank_base_ok_sha).await;
+    assert_eq!(control["arm"], "control");
+    assert_eq!(control["provider"], "stub-openai");
+    assert_eq!(control["response_text"], "stub completion");
+    assert_eq!(control["outcome_flags"]["laya_decision"], "route_small");
+
+    // Small provider succeeds with a tool-call-only answer: candidate, tool summary, has_tool_calls.
+    let tool_small = start_tool_call_provider().await;
+    let tool_state = state_for(config, &db.pool, normal.address, tool_small.address, cache);
+    let tool_body = chat_body("tool call candidate probe", Some(8));
+    let tool_sha = sha_for(&tool_body);
+    let (status, response) = post_completion(tool_state, &tool_body).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    let candidate = wait_quality_sample_for(&db.pool, &tool_sha).await;
+    assert_eq!(candidate["arm"], "candidate");
+    assert_eq!(candidate["provider"], "pgx-local");
+    assert!(
+        candidate["response_text"]
+            .as_str()
+            .is_some_and(|text| text.contains("tool_calls: lookup_order("))
+    );
+    assert_eq!(candidate["outcome_flags"]["has_tool_calls"], json!(true));
+}
+
+/// @verify=layagolive.arms
+#[tokio::test]
+async fn streaming_quality_samples_capture_excerpt_downgrade_and_tool_calls() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let laya = start_laya(LayaBehavior::Answer {
+        small_safe: true,
+        corroborating_safe: true,
+        probability: 0.9,
+        delay_ms: 0,
+    })
+    .await;
+    let laya_url = format!("http://{}", laya.address);
+    let mut policy = enforce_policy(tenant(), TrafficClass::ToolFreeShort);
+    policy.holdout_percent = 0.0;
+    store_policy(&db.pool, &policy).await.expect("store policy");
+    let cache = Arc::new(LayaPolicyCache::new());
+    cache.replace_all(vec![policy]);
+    let config = gate_config(&laya_url, "2000", &[]);
+
+    let streaming_body = |text: &str| {
+        let mut body = chat_body(text, Some(8));
+        body["stream"] = json!(true);
+        body
+    };
+
+    // Small provider serves the stream: candidate arm, excerpt captured, tool-call-only summary.
+    let normal = start_provider().await;
+    let tool_small = start_tool_call_stream_provider().await;
+    let tool_state = state_for(
+        config.clone(),
+        &db.pool,
+        normal.address,
+        tool_small.address,
+        Arc::clone(&cache),
+    );
+    let tool_probe = "stream tool call probe";
+    let tool_body = streaming_body(tool_probe);
+    let tool_sha = sha_for(&tool_body);
+    let (status, text) = post_stream_completion(tool_state, &tool_body).await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains("data: [DONE]"), "{text}");
+    let tool_sample = wait_quality_sample_for(&db.pool, &tool_sha).await;
+    assert_eq!(tool_sample["arm"], "candidate");
+    assert_eq!(tool_sample["provider"], "pgx-local");
+    assert_eq!(tool_sample["outcome_flags"]["streamed"], json!(true));
+    assert_eq!(tool_sample["outcome_flags"]["has_tool_calls"], json!(true));
+    assert_eq!(tool_sample["outcome_flags"]["finish_reason"], "tool_calls");
+    assert!(tool_sample["ttft_ms"].as_i64().is_some());
+    assert!(
+        tool_sample["response_text"]
+            .as_str()
+            .is_some_and(|text| text.contains("tool_calls: lookup_order(")),
+        "{tool_sample}"
+    );
+    let excerpt = tool_sample["request_excerpt"]
+        .as_str()
+        .expect("request excerpt");
+    assert!(excerpt.starts_with("QUESTION:\n"), "{excerpt}");
+    assert!(excerpt.contains(tool_probe), "{excerpt}");
+
+    // Small provider succeeds with normal text: candidate sample with content summary.
+    let small_ok = start_provider().await;
+    let ok_state = state_for(
+        config.clone(),
+        &db.pool,
+        normal.address,
+        small_ok.address,
+        Arc::clone(&cache),
+    );
+    let ok_probe = "stream candidate text probe";
+    let ok_body = streaming_body(ok_probe);
+    let ok_sha = sha_for(&ok_body);
+    let (status, text) = post_stream_completion(ok_state, &ok_body).await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    let candidate = wait_quality_sample_for(&db.pool, &ok_sha).await;
+    assert_eq!(candidate["arm"], "candidate");
+    assert_eq!(candidate["provider"], "pgx-local");
+    assert_eq!(candidate["response_text"], "stub completion");
+    assert_eq!(candidate["outcome_flags"]["has_tool_calls"], json!(false));
+    assert!(
+        candidate["request_excerpt"]
+            .as_str()
+            .is_some_and(|excerpt| excerpt.starts_with("QUESTION:") && excerpt.contains(ok_probe))
+    );
+
+    // Small provider fails before opening; base provider opens and serves: control arm on base.
+    let failing_small = start_failing_provider().await;
+    let normal_fallback = start_provider().await;
+    let fallback_state = state_for(
+        config.clone(),
+        &db.pool,
+        normal_fallback.address,
+        failing_small.address,
+        Arc::clone(&cache),
+    );
+    let fallback_body = streaming_body("stream fallback probe");
+    let fallback_sha = sha_for(&fallback_body);
+    let (status, text) = post_stream_completion(fallback_state, &fallback_body).await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    let fallback = wait_quality_sample_for(&db.pool, &fallback_sha).await;
+    assert_eq!(fallback["arm"], "control");
+    assert_eq!(fallback["provider"], "stub-openai");
+    assert_eq!(fallback["response_text"], "stub completion");
+    assert_eq!(fallback["outcome_flags"]["laya_decision"], "route_small");
+    assert!(
+        fallback["request_excerpt"]
+            .as_str()
+            .is_some_and(|excerpt| excerpt.contains("stream fallback probe"))
+    );
+
+    // Unopened stream (small and base both fail): nothing served, so no quality sample is written.
+    let failing_small_two = start_failing_provider().await;
+    let failing_base = start_failing_provider().await;
+    let unopened_state = state_for(
+        config,
+        &db.pool,
+        failing_base.address,
+        failing_small_two.address,
+        cache,
+    );
+    let unopened_body = streaming_body("stream unopened probe");
+    let unopened_sha = sha_for(&unopened_body);
+    let (status, text) = post_stream_completion(unopened_state, &unopened_body).await;
+    assert_ne!(status, StatusCode::OK, "{text}");
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert_eq!(
+        quality_sample_count(&db.pool, &unopened_sha).await,
+        0,
+        "an unopened stream has no served response and must not write a sample"
+    );
+}
+
 /// @verify=layagolive.lifecycle
 #[tokio::test]
 async fn workers_cancel_and_release_leases() {
@@ -2589,6 +2957,105 @@ async fn workers_cancel_and_release_leases() {
         hits_after,
         "no judge call is dialled after shutdown"
     );
+}
+
+/// @verify=layagolive.lifecycle
+#[tokio::test]
+async fn slow_updater_and_retention_passes_cancel_and_release_leases() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let worker_pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(4)
+        .connect(&db.url)
+        .await
+        .expect("worker pool");
+    let lock_pool = sqlx::PgPool::connect(&db.url).await.expect("lock pool");
+
+    // Phase 1: block the updater's snapshot read with an ACCESS EXCLUSIVE lock, so its pass is
+    // in flight with the lease held when cancel arrives.
+    let mut lock = lock_pool.begin().await.expect("policy lock tx");
+    sqlx::query("LOCK TABLE inference_laya_policy IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .expect("lock policy table");
+    let updater_config = test_config(&[
+        ("INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60"),
+    ]);
+    let workers = spawn_laya_workers(
+        worker_pool.clone(),
+        Arc::new(LayaPolicyCache::new()),
+        updater_config,
+    );
+    wait_leases(&db.pool, "policy_updater", true).await;
+    let cancel = workers.cancel_handle();
+    cancel.cancel();
+    let started = Instant::now();
+    let clean = tokio::time::timeout(
+        Duration::from_secs(2),
+        workers.shutdown(Duration::from_secs(2)),
+    )
+    .await
+    .expect("updater shutdown bounded");
+    assert!(clean, "the slow updater pass must cancel cooperatively");
+    assert!(
+        started.elapsed() < Duration::from_millis(1500),
+        "cancel must end the blocked pass promptly: {:?}",
+        started.elapsed()
+    );
+    let leases: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_laya_lease")
+        .fetch_one(&db.pool)
+        .await
+        .expect("lease count");
+    assert_eq!(leases, 0, "updater lease must be released on cancel");
+    lock.rollback().await.expect("release policy lock");
+
+    // Phase 2: block the retention DELETE on both purge tables; cancel must stop the pass, release
+    // the retention lease, and finish within the drain rather than aborting the task.
+    let mut lock = lock_pool.begin().await.expect("retention lock tx");
+    sqlx::query("LOCK TABLE inference_laya_shadow IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .expect("lock shadow table");
+    sqlx::query("LOCK TABLE inference_quality_sample IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .expect("lock quality table");
+    let retention_config = test_config(&[
+        ("INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60"),
+    ]);
+    let workers = spawn_laya_workers(
+        worker_pool,
+        Arc::new(LayaPolicyCache::new()),
+        retention_config,
+    );
+    wait_leases(&db.pool, "retention", true).await;
+    let cancel = workers.cancel_handle();
+    cancel.cancel();
+    let started = Instant::now();
+    let clean = tokio::time::timeout(
+        Duration::from_secs(2),
+        workers.shutdown(Duration::from_secs(2)),
+    )
+    .await
+    .expect("retention shutdown bounded");
+    assert!(clean, "the slow retention pass must cancel cooperatively");
+    assert!(
+        started.elapsed() < Duration::from_millis(1500),
+        "cancel must end the blocked retention pass promptly: {:?}",
+        started.elapsed()
+    );
+    let leases: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_laya_lease")
+        .fetch_one(&db.pool)
+        .await
+        .expect("lease count");
+    assert_eq!(leases, 0, "retention lease must be released on cancel");
+    lock.rollback().await.expect("release retention locks");
 }
 
 /// @verify=layagolive.metrics

@@ -15,7 +15,9 @@ use axum::routing::post;
 use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::metering::{CostEvent, CostSink};
-use conveyor_inference_router::metrics::{FAMILIES, caller_label, preseed, router, worker_label};
+use conveyor_inference_router::metrics::{
+    FAMILIES, LAYA_FAMILIES, caller_label, preseed, router, worker_label,
+};
 use conveyor_inference_router::provider::BoxFuture;
 use conveyor_inference_router::router::router as api_router;
 use conveyor_inference_router::routing::RouterService;
@@ -44,6 +46,22 @@ async fn every_family_is_rendered_at_zero_after_preseed() {
     let body = String::from_utf8(bytes.to_vec()).expect("metrics body is UTF-8");
 
     assert_eq!(FAMILIES.len(), 15);
+    assert_eq!(LAYA_FAMILIES.len(), 23);
+    let rendered_laya: Vec<&str> = LAYA_FAMILIES
+        .iter()
+        .copied()
+        .filter(|family| body.contains(family))
+        .collect();
+    assert_eq!(
+        rendered_laya.len(),
+        LAYA_FAMILIES.len(),
+        "Laya families missing from the scrape: {:?}",
+        LAYA_FAMILIES
+            .iter()
+            .copied()
+            .filter(|family| !body.contains(family))
+            .collect::<Vec<_>>()
+    );
     let rendered: Vec<&str> = FAMILIES
         .iter()
         .copied()

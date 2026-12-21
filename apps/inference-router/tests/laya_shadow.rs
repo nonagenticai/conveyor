@@ -1388,6 +1388,24 @@ async fn state_v3_class_budgets_and_honest_accounting() {
         !built_134.text.contains('{'),
         "tool parameter JSON must not enter the state"
     );
+    let full_134 = format!(
+        "tools=134: {}\nlatest question",
+        (0..134)
+            .map(|index| format!("tool_{index:03}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    assert_eq!(
+        built_134.dropped_tokens,
+        (full_134.chars().count() - built_134.chars).div_ceil(4),
+        "dropped tokens track the chars actually cut from the names-only state"
+    );
+    assert!(
+        !built_134
+            .text
+            .contains(&full_134[..full_134.find("latest question").unwrap() - 1]),
+        "the overlong tool name list was cut"
+    );
 
     // A tool with no JSON schema still renders only its count and name.
     let no_json: ChatCompletionRequest = serde_json::from_value(json!({
@@ -1427,6 +1445,111 @@ async fn state_v3_class_budgets_and_honest_accounting() {
     assert!(built_149.text.contains("LATEST_TAIL"));
     assert!(built_149.chars <= 4096);
     assert!(built_149.truncated);
+
+    // A single tool with a 3000-char message still enforces the 2304-char current-message cap
+    // even though the whole state would fit inside 4096 characters.
+    let single_tool: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": format!("HEAD{}TAIL", "m".repeat(2990))}],
+        "tools": [{
+            "type": "function",
+            "function": {"name": "lookup", "description": "drop", "parameters": {}}
+        }]
+    }))
+    .expect("single-tool request");
+    let built_single = build_state_for(&single_tool, TrafficClass::ToolBearing, 16384, 4096)
+        .expect("single-tool state");
+    assert!(built_single.text.contains("tools=1: lookup"));
+    assert!(built_single.text.contains("HEAD"));
+    assert!(built_single.text.contains("TAIL"));
+    assert!(
+        built_single.truncated,
+        "the 2304-char current cap was bypassed"
+    );
+    let tools_len = "tools=1: lookup".chars().count();
+    let full_single_chars = tools_len + 1 + 2998;
+    let kept_single_chars = tools_len + 1 + 2304;
+    assert_eq!(built_single.chars, kept_single_chars);
+    assert_eq!(
+        built_single.dropped_tokens,
+        (full_single_chars - kept_single_chars).div_ceil(4)
+    );
+    let message_part = built_single
+        .text
+        .split_once("tools=1: lookup\n")
+        .expect("tools line precedes the current message")
+        .1;
+    assert_eq!(message_part.chars().count(), 2304);
+
+    // Tool-free short: a 3000-char message exceeds the 2304-char cap while still fitting 4096.
+    let short_long_message: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": format!("SHORT_HEAD{}SHORT_TAIL", "q".repeat(2980))}]
+    }))
+    .expect("short long-message request");
+    let built_short_long = build_state_for(
+        &short_long_message,
+        TrafficClass::ToolFreeShort,
+        16384,
+        4096,
+    )
+    .expect("short long-message state");
+    assert!(built_short_long.truncated);
+    assert!(built_short_long.dropped_tokens > 0);
+    assert!(built_short_long.chars <= 2304);
+    assert!(built_short_long.text.contains("SHORT_HEAD"));
+    assert!(built_short_long.text.contains("SHORT_TAIL"));
+    assert_eq!(built_short_long.chars, 2304);
+    assert_eq!(
+        built_short_long.dropped_tokens,
+        (3000 - 2304usize).div_ceil(4)
+    );
+
+    // Tool-free long: a 3500-char message exceeds the 3072-char cap while still fitting 4096.
+    let long_long_message: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": format!("LONG_HEAD{}LONG_TAIL", "w".repeat(3480))}]
+    }))
+    .expect("long long-message request");
+    let built_long_message =
+        build_state_for(&long_long_message, TrafficClass::ToolFreeLong, 16384, 4096)
+            .expect("long long-message state");
+    assert!(built_long_message.truncated);
+    assert!(built_long_message.dropped_tokens > 0);
+    assert!(built_long_message.chars <= 3072);
+    assert!(built_long_message.text.contains("LONG_HEAD"));
+    assert!(built_long_message.text.contains("LONG_TAIL"));
+    assert_eq!(built_long_message.chars, 3072);
+    assert_eq!(
+        built_long_message.dropped_tokens,
+        (3498 - 3072usize).div_ceil(4)
+    );
+
+    // Tool-free context over its 1024-char cap is cut even when context + current <= 4096.
+    let long_context_short_current: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": format!("CTX_HEAD{}CTX_TAIL", "c".repeat(1500))},
+            {"role": "user", "content": "hi"}
+        ]
+    }))
+    .expect("long context request");
+    let built_context = build_state_for(
+        &long_context_short_current,
+        TrafficClass::ToolFreeLong,
+        16384,
+        4096,
+    )
+    .expect("long context state");
+    assert!(
+        built_context.truncated,
+        "the 1024-char context cap was bypassed"
+    );
+    assert!(built_context.dropped_tokens > 0);
+    assert_eq!(built_context.chars, 1024 + 1 + 2);
+    assert_eq!(built_context.dropped_tokens, (1527 - 1027usize).div_ceil(4));
+    assert!(built_context.text.contains("CTX_HEAD"));
+    assert!(built_context.text.ends_with("\nhi"));
 
     // Tool-free short is natural (no cuts); tool-free long caps context and latest message.
     let short: ChatCompletionRequest = serde_json::from_value(json!({

@@ -1,6 +1,6 @@
 //! Acceptance tests for the residual Laya router-layer defects (conveyor#3206):
-//! LAYAR-1.1/1.2 streamed quality samples record first-chunk TTFT while an unopened stream keeps
-//! it null; LAYAR-2.1/2.2 a gate budget spent waiting for a permit is `Saturated` with no breaker
+//! LAYAR-1.1/1.2 streamed quality samples record first-chunk TTFT while an unopened stream writes
+//! no quality sample (nothing served); LAYAR-2.1/2.2 a gate budget spent waiting for a permit is `Saturated` with no breaker
 //! failure while a timeout after dialling records one failure; LAYAR-3.1/3.2 policy derivation
 //! preserves an enabled policy without eligible judged evidence and still backs off on agreeing
 //! low-quality samples; LAYAR-4.1 the Laya client exposes only `classify_within_for` as the gate
@@ -369,7 +369,7 @@ async fn streaming_quality_sample_records_ttft_from_first_chunk() {
 
 /// @verify=LAYAR-1.2
 #[tokio::test]
-async fn unopened_stream_quality_sample_keeps_ttft_null() {
+async fn unopened_stream_writes_no_quality_sample() {
     let db = migrated().await;
     let provider = start_refusing_stream_provider().await;
     let mut policy = enforce_policy(tenant(), TrafficClass::ToolFreeShort, 7);
@@ -380,15 +380,21 @@ async fn unopened_stream_quality_sample_keeps_ttft_null() {
 
     let body = stream_body("unopened stream probe");
     let sha = sha_for(&body);
-    let _ = post_stream(state, &body).await;
+    let (status, text) = post_stream(state, &body).await;
+    assert_ne!(status, StatusCode::OK, "refused stream: {text}");
 
-    let sample = wait_quality_sample_for(&db.pool, &sha).await;
-    assert_eq!(sample["outcome_flags"]["streamed"], json!(true));
-    assert_eq!(sample["outcome_flags"]["unopened"], json!(true));
+    // Nothing served means there is no response to judge: no quality sample is written.
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inference_quality_sample WHERE request_sha256 = $1",
+    )
+    .bind(&sha)
+    .fetch_one(&db.pool)
+    .await
+    .expect("quality sample count");
     assert_eq!(
-        sample["ttft_ms"],
-        Value::Null,
-        "an unopened stream never had a first chunk and keeps ttft_ms null"
+        count, 0,
+        "an unopened stream must not write a quality sample"
     );
 }
 

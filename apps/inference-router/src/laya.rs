@@ -712,6 +712,7 @@ const STATE_TOTAL_CHARS: usize = 4096;
 const TOOL_BEARING_CURRENT_CHARS: usize = 2304;
 const TOOL_BEARING_CONTEXT_CHARS: usize = 1024;
 const TOOL_BEARING_TOOLS_CHARS: usize = 768;
+const TOOL_FREE_SHORT_CURRENT_CHARS: usize = 2304;
 const TOOL_FREE_LONG_CURRENT_CHARS: usize = 3072;
 const TOOL_FREE_LONG_CONTEXT_CHARS: usize = 1024;
 
@@ -756,16 +757,31 @@ pub fn build_state_for(
 
     let full = join_sections(&context, &tools, &current);
     let full_chars = full.chars().count();
-    if full_chars <= budget {
-        let tokens = token_estimate(full_chars);
-        return Some(BuiltState {
-            text: full,
-            chars: full_chars,
-            tokens,
-            dropped_tokens: 0,
-            truncated: false,
-        });
-    }
+    let context_len = context.chars().count();
+    let tools_len = tools.chars().count();
+    let current_len = current.chars().count();
+
+    // Apply the per-class caps BEFORE any total-budget early return: a state that fits the
+    // 4096-char ceiling can still exceed the tools, context or current-message budget, and that
+    // cut must be reflected in `text`, `truncated` and `dropped_tokens` exactly like a total-budget
+    // cut.
+    let (context_cap, tools_cap, current_cap) = match traffic_class {
+        TrafficClass::ToolBearing => (
+            context_len.min(TOOL_BEARING_CONTEXT_CHARS),
+            tools_len.min(TOOL_BEARING_TOOLS_CHARS),
+            current_len.min(TOOL_BEARING_CURRENT_CHARS),
+        ),
+        TrafficClass::ToolFreeShort => (
+            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
+            0,
+            current_len.min(TOOL_FREE_SHORT_CURRENT_CHARS),
+        ),
+        TrafficClass::ToolFreeLong => (
+            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
+            0,
+            current_len.min(TOOL_FREE_LONG_CURRENT_CHARS),
+        ),
+    };
 
     let present = [&context, &tools]
         .iter()
@@ -774,15 +790,9 @@ pub fn build_state_for(
         + 1;
     let separators = present.saturating_sub(1);
     let available = budget.saturating_sub(separators);
-    let context_len = context.chars().count();
-    let tools_len = tools.chars().count();
-    let current_len = current.chars().count();
     let (context_budget, tools_budget, current_budget) = match traffic_class {
         TrafficClass::ToolBearing => {
-            let tools_cap = tools_len.min(TOOL_BEARING_TOOLS_CHARS);
-            let context_cap = context_len.min(TOOL_BEARING_CONTEXT_CHARS);
-            let current_cap = current_len.min(TOOL_BEARING_CURRENT_CHARS);
-            if tools_cap + context_cap + current_cap <= available {
+            if context_cap + tools_cap + current_cap <= available {
                 (context_cap, tools_cap, current_cap)
             } else {
                 let tools_budget = tools_cap.min(available / 4);
@@ -794,8 +804,6 @@ pub fn build_state_for(
             }
         }
         TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => {
-            let context_cap = context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS);
-            let current_cap = current_len.min(TOOL_FREE_LONG_CURRENT_CHARS);
             if context_cap + current_cap <= available {
                 (context_cap, 0, current_cap)
             } else {

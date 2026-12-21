@@ -925,38 +925,42 @@ fn response_summary(
     tool_calls.and_then(tool_calls_summary)
 }
 
-/// The provider that actually served a non-streaming outcome, if any attempt succeeded.
+/// The provider that actually served a non-streaming outcome. Requires a successful, non-blank
+/// response AND a provider that truly served it: an HTTP 200 blank from the small route keeps
+/// `failure = None` (its outcome is `OUTCOME_EMPTY`), and if the fallback then fails nothing was
+/// served, so no provider may be attributed.
 fn served_provider_for_outcome(outcome: &CompletionOutcome) -> Option<String> {
-    if let Ok(response) = &outcome.response
-        && let Some(provider) = &response.served_provider
-    {
+    let response = outcome.response.as_ref().ok()?;
+    if crate::empty::completion_reason(response).is_some() {
+        return None;
+    }
+    if let Some(provider) = &response.served_provider {
         return Some(provider.clone());
     }
     outcome
         .attempts
         .iter()
         .rev()
-        .find(|attempt| attempt.failure.is_none())
+        .find(|attempt| attempt.failure.is_none() && attempt.outcome == OUTCOME_OK)
         .map(|attempt| attempt.provider.clone())
 }
 
 /// A route_small decision is a candidate sample only when the small provider itself served it.
 /// If the base provider served as a fallback the sample is control; if nothing served there is
-/// no sample. Holdout is always control; stay_normal/guards never reach this helper (arm None).
+/// no sample for either arm. Holdout is control when served; stay_normal/guards never reach this
+/// helper (arm None).
 fn final_quality_arm(
     planned: crate::quality::QualityArm,
     served_provider: Option<&str>,
     small_provider: &str,
 ) -> Option<crate::quality::QualityArm> {
+    let served_provider = served_provider?;
     match planned {
         crate::quality::QualityArm::Control => Some(crate::quality::QualityArm::Control),
-        crate::quality::QualityArm::Candidate => match served_provider {
-            Some(provider) if provider == small_provider => {
-                Some(crate::quality::QualityArm::Candidate)
-            }
-            Some(_) => Some(crate::quality::QualityArm::Control),
-            None => None,
-        },
+        crate::quality::QualityArm::Candidate if served_provider == small_provider => {
+            Some(crate::quality::QualityArm::Candidate)
+        }
+        crate::quality::QualityArm::Candidate => Some(crate::quality::QualityArm::Control),
     }
 }
 
@@ -970,9 +974,16 @@ fn completion_quality_sample(
     small_provider: &str,
 ) -> Option<crate::quality::QualitySample> {
     let planned = eval.arm?;
-    let served_provider = served_provider_for_outcome(outcome);
-    let arm = final_quality_arm(planned, served_provider.as_deref(), small_provider)?;
-    let attempt = outcome.attempts.last();
+    let served_provider = served_provider_for_outcome(outcome)?;
+    let arm = final_quality_arm(planned, Some(served_provider.as_str()), small_provider)?;
+    let attempt = outcome
+        .attempts
+        .iter()
+        .rev()
+        .find(|attempt| {
+            attempt.failure.is_none() && attempt.provider.as_str() == served_provider.as_str()
+        })
+        .or_else(|| outcome.attempts.last());
     let mut sample = crate::quality::QualitySample::new(
         tenant_id,
         eval.traffic_class,
@@ -980,7 +991,7 @@ fn completion_quality_sample(
         arm,
     );
     sample.policy_version = Some(eval.decision.policy_version);
-    sample.provider = attempt.map(|attempt| attempt.provider.clone());
+    sample.provider = Some(served_provider);
     sample.model = attempt.and_then(|attempt| {
         attempt
             .served_model
@@ -1032,12 +1043,14 @@ fn stream_served_provider(attempts: &[ProviderAttempt], capture: &StreamCapture)
         attempts
             .iter()
             .rev()
-            .find(|attempt| attempt.failure.is_none())
+            .find(|attempt| attempt.failure.is_none() && attempt.outcome == OUTCOME_OK)
             .map(|attempt| attempt.provider.clone())
     })
 }
 
-/// Spawn the sample for a finished (or disconnected) stream from its capture.
+/// Spawn the sample for a finished stream from its capture. Only a completed, non-blank stream
+/// with a provider that truly served it can produce a quality sample; an aborted/blank stream or
+/// a stream that never opened produces none.
 fn spawn_stream_quality_sample(
     state: &AppState,
     context: StreamSampleContext,
@@ -1047,6 +1060,9 @@ fn spawn_stream_quality_sample(
     started: Instant,
     ttft_ms: Option<i32>,
 ) {
+    if stream_outcome(status, capture) != OUTCOME_OK {
+        return;
+    }
     let served_provider = stream_served_provider(attempts, capture);
     let Some(arm) = final_quality_arm(
         context.arm,
@@ -1055,7 +1071,12 @@ fn spawn_stream_quality_sample(
     ) else {
         return;
     };
-    let attempt = attempts.last();
+    let attempt = served_provider.as_deref().and_then(|served| {
+        attempts
+            .iter()
+            .rev()
+            .find(|attempt| attempt.failure.is_none() && attempt.provider.as_str() == served)
+    });
     let mut sample = crate::quality::QualitySample::new(
         context.tenant_id,
         context.traffic_class,
@@ -1063,10 +1084,7 @@ fn spawn_stream_quality_sample(
         arm,
     );
     sample.policy_version = context.policy_version;
-    sample.provider = capture
-        .served_provider
-        .clone()
-        .or_else(|| attempt.map(|attempt| attempt.provider.clone()));
+    sample.provider = served_provider;
     sample.model = capture
         .served_model
         .clone()
@@ -1097,64 +1115,11 @@ fn spawn_stream_quality_sample(
     spawn_quality_sample(state, sample);
 }
 
-/// Spawn the sample for a stream that never opened.
-fn spawn_unopened_quality_sample(
-    state: &AppState,
-    context: StreamSampleContext,
-    attempts: &[ProviderAttempt],
-    status: StatusCode,
-    started: Instant,
-) {
-    let served_provider = attempts
-        .iter()
-        .rev()
-        .find(|attempt| attempt.failure.is_none())
-        .map(|attempt| attempt.provider.clone());
-    let Some(arm) = final_quality_arm(
-        context.arm,
-        served_provider.as_deref(),
-        &context.small_provider,
-    ) else {
-        return;
-    };
-    let attempt = attempts.last();
-    let mut sample = crate::quality::QualitySample::new(
-        context.tenant_id,
-        context.traffic_class,
-        context.request_sha256,
-        arm,
-    );
-    sample.policy_version = context.policy_version;
-    sample.provider = attempt.map(|attempt| attempt.provider.clone());
-    sample.model = attempt.and_then(|attempt| {
-        attempt
-            .served_model
-            .clone()
-            .or_else(|| attempt.model_override.clone())
-    });
-    sample.request_excerpt = context.request_excerpt;
-    sample.response_text = None;
-    sample.ttft_ms = None;
-    sample.latency_ms = Some(millis_i32(started.elapsed()));
-    sample.outcome_flags = serde_json::json!({
-        "streamed": true,
-        "unopened": true,
-        "status": status.as_u16(),
-        "finish_reason": null,
-        "has_tool_calls": false,
-        "laya_reason": context.laya_reason,
-        "laya_decision": context.laya_decision,
-        "truncated": context.truncated,
-    });
-    spawn_quality_sample(state, sample);
-}
-
 /// The trailing fields a never-opened stream's ledger write needs, bundled to keep the helper
 /// inside clippy's argument limit.
 struct UnopenedStreamMeta {
     reservation_id: Option<String>,
     started: Instant,
-    sample: Option<StreamSampleContext>,
 }
 
 // ── streaming ─────────────────────────────────────────────────────────────────────────────────
@@ -1360,7 +1325,6 @@ async fn stream_completion(
                         UnopenedStreamMeta {
                             reservation_id: gate.reservation_id.clone(),
                             started,
-                            sample: sample_context,
                         },
                     )
                     .await;
@@ -1543,7 +1507,6 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
             let request = this.request.clone();
             let reservation_id = this.gate.reservation_id.clone();
             let started = this.started;
-            let sample = this.sample.take();
             if !tasks.spawn(async move {
                 record_unopened_stream(
                     &state,
@@ -1554,7 +1517,6 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
                     UnopenedStreamMeta {
                         reservation_id,
                         started,
-                        sample,
                     },
                 )
                 .await;
@@ -1888,7 +1850,6 @@ async fn record_unopened_stream(
     let UnopenedStreamMeta {
         reservation_id,
         started,
-        sample,
     } = meta;
     if context.credential_id.is_none() {
         context.credential_id = attempts
@@ -1940,9 +1901,6 @@ async fn record_unopened_stream(
             state.router().catalog().provider(&attempt.provider),
         );
         emit_cost(state, &event).await;
-    }
-    if let Some(sample) = sample {
-        spawn_unopened_quality_sample(state, sample, attempts, status, started);
     }
 }
 

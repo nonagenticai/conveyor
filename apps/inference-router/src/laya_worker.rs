@@ -3,6 +3,7 @@
 //! retention; each worker takes a single-statement Postgres lease, does bounded work, refreshes
 //! the cache where relevant and releases the lease.
 
+use std::future::Future;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -244,17 +245,34 @@ async fn policy_updater_body(
     pool: &PgPool,
     cache: &LayaPolicyCache,
     config: &Config,
-) -> Result<usize, sqlx::Error> {
-    let snapshot = load_policy_snapshot(pool).await?;
+    shutdown: &mut Option<watch::Receiver<bool>>,
+) -> Result<(usize, bool), sqlx::Error> {
+    let snapshot = match cancellable(shutdown, load_policy_snapshot(pool)).await {
+        Some(result) => result?,
+        None => return Ok((0, true)),
+    };
     let mut stored = 0usize;
     for current in snapshot.overrides {
+        if is_cancelled(shutdown) {
+            return Ok((stored, true));
+        }
         // An explicit mode=off row is the tenant kill switch; never churn its version.
         if current.mode == crate::laya_policy::PolicyMode::Off {
             continue;
         }
-        let samples = recent_evidence_samples(pool, &current).await?;
-        let quality =
-            recent_quality_summary(pool, current.tenant_id, current.traffic_class).await?;
+        let samples = match cancellable(shutdown, recent_evidence_samples(pool, &current)).await {
+            Some(result) => result?,
+            None => return Ok((stored, true)),
+        };
+        let quality = match cancellable(
+            shutdown,
+            recent_quality_summary(pool, current.tenant_id, current.traffic_class),
+        )
+        .await
+        {
+            Some(result) => result?,
+            None => return Ok((stored, true)),
+        };
         let evidence = PolicyEvidence {
             samples,
             previous: Some(current.clone()),
@@ -293,14 +311,22 @@ async fn policy_updater_body(
         if derived.same_routing_as(&current) {
             continue;
         }
+        if is_cancelled(shutdown) {
+            return Ok((stored, true));
+        }
         derived.version = current.version.saturating_add(1);
+        // The bounded write commits before a cancel takes effect, so an audited version is never
+        // dropped half-way; cancellation is observed before the next unit of work.
         store_policy(pool, &derived).await?;
         stored += 1;
     }
-    let refreshed = load_policy_snapshot(pool).await?;
+    let refreshed = match cancellable(shutdown, load_policy_snapshot(pool)).await {
+        Some(result) => result?,
+        None => return Ok((stored, true)),
+    };
     cache.replace_snapshot(refreshed);
-    let _ = crate::quality::refresh_judge_metrics(pool).await;
-    Ok(stored)
+    let _ = cancellable(shutdown, crate::quality::refresh_judge_metrics(pool)).await;
+    Ok((stored, false))
 }
 
 /// Run one policy-updater pass under the `policy_updater` lease. Returns the number of stored
@@ -311,6 +337,22 @@ pub async fn run_policy_updater_once(
     config: &Config,
     holder: &str,
 ) -> Result<usize, sqlx::Error> {
+    run_policy_updater_once_with_shutdown(pool, cache, config, holder, None).await
+}
+
+/// Cancellation-aware twin of [`run_policy_updater_once`]: on shutdown the pass stops at the next
+/// bounded step or aborts an in-flight read, then releases the lease before returning. A cancelled
+/// pass is not recorded as a successful updater run.
+pub async fn run_policy_updater_once_with_shutdown(
+    pool: &PgPool,
+    cache: &LayaPolicyCache,
+    config: &Config,
+    holder: &str,
+    mut shutdown: Option<watch::Receiver<bool>>,
+) -> Result<usize, sqlx::Error> {
+    if is_cancelled(&shutdown) {
+        return Ok(0);
+    }
     let Some(lease) = acquire_lease(
         pool,
         LEASE_POLICY_UPDATER,
@@ -322,10 +364,10 @@ pub async fn run_policy_updater_once(
         crate::metrics::record_laya_updater_run("lease_busy");
         return Ok(0);
     };
-    let result = policy_updater_body(pool, cache, config).await;
+    let result = policy_updater_body(pool, cache, config, &mut shutdown).await;
     let _ = release_lease(pool, &lease.worker, &lease.holder_id).await;
     match &result {
-        Ok(_) => {
+        Ok((_, false)) => {
             crate::metrics::record_laya_updater_run("ok");
             let seconds = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -333,9 +375,12 @@ pub async fn run_policy_updater_once(
                 .unwrap_or(0);
             crate::metrics::set_laya_updater_last_success(seconds);
         }
+        Ok((_, true)) => {
+            tracing::info!("laya policy updater pass cancelled; lease released");
+        }
         Err(_) => crate::metrics::record_laya_updater_run("error"),
     }
-    result
+    result.map(|(stored, _)| stored)
 }
 
 /// The pgx-vLLM judge client: OpenAI-compatible chat completions with the vLLM bearer token.
@@ -375,11 +420,14 @@ impl JudgeClient {
         let Some(token) = self.token.as_ref() else {
             return Err("no_token".to_owned());
         };
-        let question: String = request_excerpt
-            .unwrap_or_default()
-            .chars()
-            .take(JUDGE_TEXT_CHAR_LIMIT)
-            .collect();
+        // `quality::request_excerpt` already stores the `QUESTION:` prefix. Strip any leading
+        // copies here so the judge prompt carries exactly one QUESTION section, while an old row
+        // without the prefix still gets one.
+        let mut question = request_excerpt.unwrap_or_default().trim_start();
+        while let Some(rest) = question.strip_prefix("QUESTION:") {
+            question = rest.trim_start();
+        }
+        let question: String = question.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
         let answer: String = response_text.chars().take(JUDGE_TEXT_CHAR_LIMIT).collect();
         let body = json!({
             "model": self.model,
@@ -522,6 +570,25 @@ async fn wait_for_cancel(shutdown: &mut Option<watch::Receiver<bool>>) {
     }
 }
 
+/// Run one bounded await step unless shutdown fires first. The dropped future is cancelled; the
+/// caller still owns the lease and explicitly releases it after this returns `None` or a result.
+async fn cancellable<T>(
+    shutdown: &mut Option<watch::Receiver<bool>>,
+    future: impl Future<Output = T>,
+) -> Option<T> {
+    if is_cancelled(shutdown) {
+        return None;
+    }
+    if shutdown.is_none() {
+        return Some(future.await);
+    }
+    tokio::select! {
+        biased;
+        _ = wait_for_cancel(shutdown) => None,
+        value = future => Some(value),
+    }
+}
+
 async fn judge_body(
     pool: &PgPool,
     judge: &JudgeClient,
@@ -535,9 +602,17 @@ async fn judge_body(
         );
         return Ok(0);
     }
-    let pending = crate::quality::pending_judge_samples(pool, config.laya_judge_batch_size).await?;
+    let pending = match cancellable(
+        &mut shutdown,
+        crate::quality::pending_judge_samples(pool, config.laya_judge_batch_size),
+    )
+    .await
+    {
+        Some(result) => result?,
+        None => return Ok(0),
+    };
     if pending.is_empty() {
-        let _ = crate::quality::refresh_judge_metrics(pool).await;
+        let _ = cancellable(&mut shutdown, crate::quality::refresh_judge_metrics(pool)).await;
         return Ok(0);
     }
     let semaphore = Semaphore::new(config.laya_judge_max_concurrency.max(1));
@@ -552,14 +627,21 @@ async fn judge_body(
         let Ok(_permit) = semaphore.acquire().await else {
             break;
         };
-        if !renew_lease(
-            pool,
-            &lease.worker,
-            &lease.holder_id,
-            config.laya_lease_ttl_seconds,
+        let renewed = match cancellable(
+            &mut shutdown,
+            renew_lease(
+                pool,
+                &lease.worker,
+                &lease.holder_id,
+                config.laya_lease_ttl_seconds,
+            ),
         )
-        .await?
+        .await
         {
+            Some(result) => result?,
+            None => break,
+        };
+        if !renewed {
             break;
         }
         if index > 0 && !pace.is_zero() {
@@ -602,7 +684,7 @@ async fn judge_body(
             }
         }
     }
-    let _ = crate::quality::refresh_judge_metrics(pool).await;
+    let _ = cancellable(&mut shutdown, crate::quality::refresh_judge_metrics(pool)).await;
     Ok(processed)
 }
 
@@ -613,6 +695,9 @@ async fn run_judge_once_with_shutdown(
     holder: &str,
     shutdown: Option<watch::Receiver<bool>>,
 ) -> Result<usize, sqlx::Error> {
+    if is_cancelled(&shutdown) {
+        return Ok(0);
+    }
     let Some(lease) =
         acquire_lease(pool, LEASE_JUDGE, holder, config.laya_lease_ttl_seconds).await?
     else {
@@ -640,14 +725,38 @@ pub async fn run_retention_once(
     config: &Config,
     holder: &str,
 ) -> Result<(u64, u64), sqlx::Error> {
+    run_retention_once_with_shutdown(pool, config, holder, None).await
+}
+
+/// Cancellation-aware retention pass: the DELETE transaction is raced against shutdown, and the
+/// lease is explicitly released before returning even when the pass was cancelled.
+pub async fn run_retention_once_with_shutdown(
+    pool: &PgPool,
+    config: &Config,
+    holder: &str,
+    mut shutdown: Option<watch::Receiver<bool>>,
+) -> Result<(u64, u64), sqlx::Error> {
+    if is_cancelled(&shutdown) {
+        return Ok((0, 0));
+    }
     let Some(lease) =
         acquire_lease(pool, LEASE_RETENTION, holder, config.laya_lease_ttl_seconds).await?
     else {
         return Ok((0, 0));
     };
-    let result = crate::ledger::purge_laya_retention(pool, config.laya_retention_days).await;
+    let result = cancellable(
+        &mut shutdown,
+        crate::ledger::purge_laya_retention(pool, config.laya_retention_days),
+    )
+    .await;
     let _ = release_lease(pool, &lease.worker, &lease.holder_id).await;
-    result
+    match result {
+        Some(result) => result,
+        None => {
+            tracing::info!("laya retention pass cancelled; lease released");
+            Ok((0, 0))
+        }
+    }
 }
 
 async fn policy_epoch_poll_loop(
@@ -672,29 +781,36 @@ async fn policy_epoch_poll_loop(
         if is_cancelled(&shutdown) {
             break;
         }
-        match sqlx::query_scalar::<_, i64>("SELECT epoch FROM policy_epoch WHERE id = 1")
-            .fetch_one(&pool)
-            .await
+        let epoch = match cancellable(
+            &mut shutdown,
+            sqlx::query_scalar::<_, i64>("SELECT epoch FROM policy_epoch WHERE id = 1")
+                .fetch_one(&pool),
+        )
+        .await
         {
-            Ok(epoch) => {
-                if last != Some(epoch) {
-                    match load_policy_snapshot(&pool).await {
-                        Ok(snapshot) => {
-                            cache.replace_snapshot(snapshot);
-                            if last.is_some() {
-                                tracing::info!(epoch, "laya policy epoch moved; cache refreshed");
-                            }
-                            last = Some(epoch);
-                        }
-                        Err(error) => {
-                            tracing::warn!(%error, "laya policy cache refresh failed");
-                        }
-                    }
-                }
+            Some(Ok(epoch)) => epoch,
+            Some(Err(error)) => {
+                tracing::warn!(%error, "laya policy epoch poll failed");
+                continue;
             }
-            Err(error) => tracing::warn!(%error, "laya policy epoch poll failed"),
+            None => break,
+        };
+        if last != Some(epoch) {
+            match cancellable(&mut shutdown, load_policy_snapshot(&pool)).await {
+                Some(Ok(snapshot)) => {
+                    cache.replace_snapshot(snapshot);
+                    if last.is_some() {
+                        tracing::info!(epoch, "laya policy epoch moved; cache refreshed");
+                    }
+                    last = Some(epoch);
+                }
+                Some(Err(error)) => {
+                    tracing::warn!(%error, "laya policy cache refresh failed");
+                }
+                None => break,
+            }
         }
-        let _ = crate::quality::refresh_judge_metrics(&pool).await;
+        let _ = cancellable(&mut shutdown, crate::quality::refresh_judge_metrics(&pool)).await;
     }
     tracing::info!("laya policy epoch poller stopped");
 }
@@ -710,14 +826,44 @@ pub fn spawn_laya_policy_epoch_poller(
     tokio::spawn(policy_epoch_poll_loop(pool, cache, every, None))
 }
 
+/// A cloneable trigger that cancels the Laya workers without waiting for HTTP drain. `main`
+/// calls `cancel()` from the graceful-shutdown signal so judge/updater/retention stop immediately
+/// while in-flight request streams are still draining.
+#[derive(Clone)]
+pub struct LayaCancelHandle {
+    shutdown: watch::Sender<bool>,
+}
+
+impl LayaCancelHandle {
+    pub fn cancel(&self) {
+        let _ = self.shutdown.send(true);
+    }
+}
+
 /// Handles for the spawned Laya background loops; `shutdown` cancels them cooperatively and
-/// waits for their leases to be released within a bounded drain.
+/// waits for their leases to be released within a bounded drain. Each worker's lease holder id is
+/// tracked so an aborted task can still have its lease explicitly released.
 pub struct LayaWorkerHandles {
     shutdown: watch::Sender<bool>,
     tasks: Vec<(&'static str, JoinHandle<()>)>,
+    pool: PgPool,
+    leases: Vec<(&'static str, String)>,
 }
 
 impl LayaWorkerHandles {
+    /// A handle that can signal cancellation immediately (used at the start of SIGTERM handling,
+    /// concurrently with the HTTP server's graceful drain).
+    pub fn cancel_handle(&self) -> LayaCancelHandle {
+        LayaCancelHandle {
+            shutdown: self.shutdown.clone(),
+        }
+    }
+
+    /// Cancel the workers now; `shutdown` waits for them to finish and releases their leases.
+    pub fn cancel(&self) {
+        let _ = self.shutdown.send(true);
+    }
+
     pub async fn shutdown(mut self, timeout: Duration) -> bool {
         let _ = self.shutdown.send(true);
         let deadline = tokio::time::Instant::now() + timeout;
@@ -737,6 +883,39 @@ impl LayaWorkerHandles {
                 }
             }
         }
+        // Guarantee the lease rows do not outlive shutdown: a pass normally releases its own
+        // lease, but an aborted task cannot run its cleanup, so release by the tracked holder id.
+        for (worker, holder) in &self.leases {
+            match tokio::time::timeout(
+                Duration::from_secs(1),
+                release_lease(&self.pool, *worker, holder.as_str()),
+            )
+            .await
+            {
+                Ok(Ok(true)) => {
+                    tracing::warn!(
+                        worker = *worker,
+                        "released a Laya worker lease left by a stopped worker"
+                    );
+                }
+                Ok(Ok(false)) => {}
+                Ok(Err(error)) => {
+                    clean = false;
+                    tracing::warn!(
+                        %error,
+                        worker = *worker,
+                        "failed to release the Laya worker lease on shutdown"
+                    );
+                }
+                Err(_) => {
+                    clean = false;
+                    tracing::warn!(
+                        worker = *worker,
+                        "timed out releasing the Laya worker lease on shutdown"
+                    );
+                }
+            }
+        }
         clean
     }
 }
@@ -751,6 +930,8 @@ pub fn spawn_laya_workers(
 ) -> LayaWorkerHandles {
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let mut tasks: Vec<(&'static str, JoinHandle<()>)> = Vec::new();
+    let pool_for_handles = pool.clone();
+    let mut leases: Vec<(&'static str, String)> = Vec::new();
     let poll_every = Duration::from_secs_f64(config.policy_epoch_poll_seconds.max(0.1));
     tasks.push((
         "epoch_poller",
@@ -765,21 +946,24 @@ pub fn spawn_laya_workers(
     let updater_pool = pool.clone();
     let updater_cache = Arc::clone(&cache);
     let updater_config = config.clone();
+    let updater_holder = holder_id();
+    leases.push((LEASE_POLICY_UPDATER, updater_holder.clone()));
     let mut updater_shutdown = Some(shutdown_rx.clone());
     tasks.push((
         "policy_updater",
         tokio::spawn(async move {
-            let holder = holder_id();
+            let holder = updater_holder;
             let interval = Duration::from_secs_f64(updater_config.laya_updater_interval_seconds);
             loop {
                 if is_cancelled(&updater_shutdown) {
                     break;
                 }
-                match run_policy_updater_once(
+                match run_policy_updater_once_with_shutdown(
                     &updater_pool,
                     &updater_cache,
                     &updater_config,
                     &holder,
+                    updater_shutdown.clone(),
                 )
                 .await
                 {
@@ -806,11 +990,13 @@ pub fn spawn_laya_workers(
         let judge = JudgeClient::from_config(&config);
         let judge_pool = pool.clone();
         let judge_config = config.clone();
+        let judge_holder = holder_id();
+        leases.push((LEASE_JUDGE, judge_holder.clone()));
         let mut judge_shutdown = Some(shutdown_rx.clone());
         tasks.push((
             "judge",
             tokio::spawn(async move {
-                let holder = holder_id();
+                let holder = judge_holder;
                 let interval = Duration::from_secs_f64(judge_config.laya_judge_interval_seconds);
                 loop {
                     if is_cancelled(&judge_shutdown) {
@@ -850,18 +1036,27 @@ pub fn spawn_laya_workers(
     }
 
     let retention_config = config;
+    let retention_holder = holder_id();
+    leases.push((LEASE_RETENTION, retention_holder.clone()));
     let mut retention_shutdown = Some(shutdown_rx);
     tasks.push((
         "retention",
         tokio::spawn(async move {
-            let holder = holder_id();
+            let holder = retention_holder;
             let interval =
                 Duration::from_secs_f64(retention_config.laya_retention_interval_seconds);
             loop {
                 if is_cancelled(&retention_shutdown) {
                     break;
                 }
-                match run_retention_once(&pool, &retention_config, &holder).await {
+                match run_retention_once_with_shutdown(
+                    &pool,
+                    &retention_config,
+                    &holder,
+                    retention_shutdown.clone(),
+                )
+                .await
+                {
                     Ok((shadow, quality)) => {
                         tracing::info!(shadow, quality, "laya retention purged rows");
                     }
@@ -882,5 +1077,7 @@ pub fn spawn_laya_workers(
     LayaWorkerHandles {
         shutdown: shutdown_tx,
         tasks,
+        pool: pool_for_handles,
+        leases,
     }
 }
