@@ -567,7 +567,10 @@ async fn derive_intent_project_type_tx(
             return Err(crate::decision_case::refusal("project.type", &decision));
         }
         let code = decision.answer.trim().to_owned();
-        if !entries.iter().any(|entry| entry.code.as_str() == code) {
+        if !entries
+            .iter()
+            .any(|entry| entry.code.as_str() == code.as_str())
+        {
             return Err(ActionError::new(
                 503,
                 "gate_unavailable",

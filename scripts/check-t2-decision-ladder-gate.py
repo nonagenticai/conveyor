@@ -137,6 +137,18 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
             "crates/actions/tests/decision_ladder.rs",
             "a_policy_refinement_whose_base_changed_is_refused",
         ),
+        (
+            "crates/actions/tests/t1_t2_declared_rules.rs",
+            "mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder",
+        ),
+        (
+            "crates/actions/tests/t1_t2_declared_rules.rs",
+            "a_low_confidence_or_unavailable_decision_applies_the_fail_policy",
+        ),
+        (
+            "crates/actions/tests/internal_agent_runtime.rs",
+            "a_configured_gate_precheck_records_a_laya_decision_with_its_pins",
+        ),
     ),
     "a generated draft cannot transition a card": (
         (
@@ -188,12 +200,21 @@ TEST_FILES: tuple[str, ...] = tuple(
 SOURCE_FILES: tuple[str, ...] = (
     "crates/actions/src/ladder/mod.rs",
     "crates/actions/src/ladder/laya.rs",
+    "crates/actions/src/decision_case.rs",
     "crates/actions/src/documents/actions.rs",
     "crates/actions/src/documents/mod.rs",
     "crates/actions/src/control/approvals.rs",
+    "crates/actions/src/control/run_create.rs",
+    "crates/actions/src/board/projects.rs",
+    "crates/actions/src/coach.rs",
+    "crates/actions/src/ops/incidents.rs",
+    "crates/actions/src/governance/requests.rs",
+    "crates/actions/src/kata.rs",
+    "crates/actions/src/executor/internal_agent.rs",
     "crates/actions/src/invoke.rs",
     "crates/actions/src/registry.rs",
     "crates/store/src/ladder.rs",
+    "crates/store/src/seed_ladder.rs",
 )
 
 

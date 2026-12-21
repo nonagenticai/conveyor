@@ -12,6 +12,9 @@ use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
 
+/// Serialises the tests that bind the process-global `CONVEYOR_EXTERNAL_LAYA_URL`.
+static STUBS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
@@ -36,6 +39,11 @@ async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
 async fn full_fixture() -> (support::Pg, support::Seeded, support::Running) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // The light catalogue carries the dev card types (feature) and standard board template;
+    // the full catalogue adds the incident/coach card types, project types and capabilities.
+    store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the light catalogue seed");
     store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
         .await
         .expect("the full catalogue seed");
@@ -174,7 +182,7 @@ async fn approved_requirement(pg: &support::Pg, seeded: &support::Seeded) -> Uui
         &mut tx,
         tenant,
         &store::governance::NewAsset::new(
-            conveyor_domain::governance::AssetKind::Requirement,
+            conveyor_domain::AssetKind::Requirement,
             format!("req-{}", Uuid::now_v7().simple()),
             "Approved requirement",
         ),
@@ -185,7 +193,7 @@ async fn approved_requirement(pg: &support::Pg, seeded: &support::Seeded) -> Uui
         &mut tx,
         tenant,
         asset.id,
-        conveyor_domain::governance::AssetStatus::InReview,
+        conveyor_domain::AssetStatus::InReview,
         None,
     )
     .await
@@ -194,7 +202,7 @@ async fn approved_requirement(pg: &support::Pg, seeded: &support::Seeded) -> Uui
         &mut tx,
         tenant,
         asset.id,
-        conveyor_domain::governance::AssetStatus::Approved,
+        conveyor_domain::AssetStatus::Approved,
         None,
     )
     .await
@@ -851,6 +859,7 @@ async fn add_refinement(pg: &support::Pg, tenant: conveyor_domain::TenantId, kin
 /// and never uses a keyword substring or the caller/agent-supplied class.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder() {
+    let _guard = STUBS.lock().await;
     let (pg, seeded, running) = full_fixture().await;
     store::seed_ladder::seed_decision_policies(&pg.owner, Some("dev-a"))
         .await
@@ -918,7 +927,7 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
         .execute(&pg.super_pool)
         .await
         .expect("attach the capability to the binding");
-    let (project_id, board_id, active, _intake) = project_and_lanes(&running).await;
+    let (_project_id, board_id, active, _intake) = project_and_lanes(&running).await;
     let card_id = create_card(&running, &board_id, &active, "feature").await;
     stub.set(laya_choice("kata"));
     let (status, routed) = running
@@ -1062,7 +1071,6 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
     .await;
     assert_laya_decision(&pg, anchor.seeded.tenant_id, "kata.candidate", "prompt").await;
 
-    let _ = Uuid::now_v7();
     running.shutdown().await;
 }
 
@@ -1070,6 +1078,7 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
 /// configured fail policy and leave the decision on the ladder (no silent pass).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
+    let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     store::seed_ladder::seed_decision_policies(&pg.owner, Some("dev-a"))
         .await
@@ -1097,18 +1106,25 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
         detail.contains("fail_policy=closed"),
         "the low-confidence refusal names the closed fail policy: {refused}"
     );
-    let (rung, answer, outcome, policy_version, refinement_version, laya_config_version, has_set) =
-        sqlx::query_as(
-            "SELECT rung, COALESCE(answer, ''), COALESCE(outcome, ''), policy_version,
-                    refinement_version, laya_config_version, option_set_id IS NOT NULL
-               FROM decision
-              WHERE tenant_id = $1 AND kind = 'project.type'
-              ORDER BY created_at DESC, id DESC LIMIT 1",
-        )
-        .bind(seeded.tenant_id)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("the low-confidence decision row");
+    let (
+        rung,
+        answer,
+        outcome,
+        policy_version,
+        refinement_version,
+        laya_config_version,
+        has_set,
+    ): (String, String, String, Option<i64>, Option<i64>, Option<i64>, bool) = sqlx::query_as(
+        "SELECT rung, COALESCE(answer, ''), COALESCE(outcome, ''), policy_version,
+                refinement_version, laya_config_version, option_set_id IS NOT NULL
+           FROM decision
+          WHERE tenant_id = $1 AND kind = 'project.type'
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the low-confidence decision row");
     assert_eq!(rung, "laya");
     assert_eq!(answer, "delivery");
     assert_eq!(
@@ -1138,18 +1154,24 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
         .await;
     assert_eq!(status, 503, "{refused}");
     assert_eq!(refused["type"], "gate_unavailable", "{refused}");
-    let (rung, answer, outcome, policy_version, refinement_version, laya_config_version) =
-        sqlx::query_as(
-            "SELECT rung, COALESCE(answer, ''), COALESCE(outcome, ''), policy_version,
-                    refinement_version, laya_config_version
-               FROM decision
-              WHERE tenant_id = $1 AND kind = 'project.type'
-              ORDER BY created_at DESC, id DESC LIMIT 1",
-        )
-        .bind(seeded.tenant_id)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("the unavailable decision row");
+    let (rung, answer, outcome, policy_version, refinement_version, laya_config_version): (
+        String,
+        String,
+        String,
+        Option<i64>,
+        Option<i64>,
+        Option<i64>,
+    ) = sqlx::query_as(
+        "SELECT rung, COALESCE(answer, ''), COALESCE(outcome, ''), policy_version,
+                refinement_version, laya_config_version
+           FROM decision
+          WHERE tenant_id = $1 AND kind = 'project.type'
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the unavailable decision row");
     assert_eq!(rung, "rule");
     assert_eq!(answer, "unavailable");
     assert_eq!(
