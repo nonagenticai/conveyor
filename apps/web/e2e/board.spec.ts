@@ -520,9 +520,16 @@ test("a refetch during a drag does not replace the card and the drop still moves
   const card = page.locator(".card", { hasText: title });
   await expect(card).toBeVisible();
 
-  // The marker survives only if the node is not rebuilt by the refetch.
-  await card.evaluate((element) => element.setAttribute("data-drag-probe", "kept"));
-  await card.dispatchEvent("dragstart");
+  // The marker survives only if the node is not rebuilt by the refetch. Set the marker and
+  // start the drag in one page task: the board's SSE subscription sends an initial `resync`
+  // that refetches the lanes, and under suite load that refetch can land between two Playwright
+  // round-trips (measured on #3265: evaluate at 31.559, resync refetch completed 31.569,
+  // dispatchEvent resolved the rebuilt node at 31.645). Once dragstart has set the drag signal,
+  // the refetch is deferred instead of rebuilding the card.
+  await card.evaluate((element) => {
+    element.setAttribute("data-drag-probe", "kept");
+    element.dispatchEvent(new Event("dragstart", { bubbles: true, cancelable: true }));
+  });
 
   // A second card's creation emits `card.created`; the board's SSE handler would refetch. The
   // fix defers that refetch while the gesture is in flight. Give the event a generous window to
