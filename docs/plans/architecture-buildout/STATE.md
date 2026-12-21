@@ -101,15 +101,34 @@ Known deferred / notes: live clauses of MSH.1 (dated target plan recorded via Bo
 deferred until served-spec refresh; `.claude/skills/architecture-rcda/SKILL.md` stale (rule file,
 owner-applied); Rust compile/runtime tests pending preflight/CI.
 
+### WP-3 — #3157 ADM phase coverage gaps D/E/H/A (done locally 2026-12-21, session 2)
+
+| Slice | Commit | Summary |
+|---|---|---|
+| WP-3 | `b304db96a1` | `05-model/ADM-PHASES.md` + `ADM-PHASE-ARTEFACTS.json` + `check_adm_phases.py` + `scripts/ci/tests/adm_phase_coverage.sh` ADMC.1–3: Phase D technology baseline (18) / target (12) + `technology_standards` catalogue (20 `TS-01…TS-20`); Phase E COA reconciliation `COA-N1…N6` (all 6 explicit GAP, sourced) + `gap_analysis` (G-01…G-12) + `candidate_solutions` (COA-01…07); Phase H 7 change triggers + change unit `CHG-01` + `architecture_change_request`/`architecture_requirement` + prepared `request_for_architecture`; Phase A prepared SoAW (live-pending approval, no approval claimed), `stakeholder_map` 8 entries (edges GAP-01, none invented), `requirements_catalog` 22 entries (RQ-01…14 + CON-01…08); `ARCHITECTURE-VISION.md` §8 rows, `TRACEABILITY.md` GAP-01/03/05 resolutions; model untouched (143/217/4) |
+| Audit fixes | `2d2c394271` | `validator-deep` PASS-WITH-FINDINGS: entry-level source grounding (versions/paths verified against cited files, negative fixtures for tampered TS-02/TECH-B-03 and wrong sources); migration ids corrected to 0232/0233 (C-U4/DU4 not landed); SoAW scope corrected for R-17 trace meta + 32-kind profile count; AP-01…AP-33 citations allowed (retired ids refused); CT-01 reworded from T9 §4.4/SPEC_V2 §8.1; exact harness counts relaxed to populated minimums where the Gherkin allows |
+
+Verification at `2d2c394271` (local static only): `adm_phase_coverage.sh` ADMC.1/2/3 = 0/0/0;
+`out_catalogue_edges.sh` OUTG.1–3 = 0; `check_adm_phases.py` = 0; `check_package.py` = 0;
+`check_model.py` = 0; `build_package.py` = 0 (33 manifest entries, 31 documents);
+`early-gate.sh` = 0; `check-migration-ledger.py --check` = 0; `check-data-architecture.py --check` = 0;
+`check-principles.sh` = 0; `git diff --check` = 0.
+
+Known deferred / notes: everything in ADM-PHASES.md is prepared package content — live
+`architecture_artifact`/contract rows, Board decisions and approvals are owner/Board acts
+(live-pending); 24 explicit gaps `ADM-{D,E,H,A}-GAP-*`; `check_adm_phases.py` pins the current
+model counts (143/217/4) — update when a later WP (C-U9) changes the model; #3157 GitHub issue
+remains open `status:blocked` until the lane is pushed and its blockers closed.
+
 ## Queue
 
 | WP | Issues | Status | Notes |
 |---|---|---|---|
 | WP-1 | #3153 (with #3152 done) | **done locally** (`bb8637bf92`, `3879ceccca`, `92eb8b972e`, `65b24756a3`) | see log above; live acts pending owner |
 | WP-2 | #3154, #3155 (#3156 done) | **done locally** (`099a219409`, `8a68d20315`, `efb56a9d1d`) | see log above; live clauses pending owner |
-| WP-3 | #3157 (#3119 done) | **next** | `general-purpose` (`programme-architect`, `archimate-modeller`, `artifact-taxonomy`, `bdd-delivery`); `validator-deep`; ADM phase coverage gaps D/E/H/A |
+| WP-3 | #3157 (#3119 done) | **done locally** (`b304db96a1`, `2d2c394271`) | see log above; live rows/approvals pending owner |
+| WP-5 | #3117 re-scope, #3120 re-key | **next** | `compliance-officer` + `general-purpose` (`bdd-delivery`); prepare mapping locally, do **not** open GitHub issues |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
-| WP-5 | #3117 re-scope, #3120 re-key | pending | #3120: do **not** open GitHub issues locally |
 | WP-6 | #3137 | pending | live acts prepared only |
 | WP-7…WP-15 | #3150, #3151(+#3111), #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
@@ -120,17 +139,15 @@ owner-applied); Rust compile/runtime tests pending preflight/CI.
 **Do not touch:** other sessions' worktrees/branches — blog fixes #3248, #3250, #3273, #3274,
 #3275; #2441; #2417.
 
-## Session handoff (2026-12-21, session 1)
+## Session handoff (2026-12-21, session 2)
 
-- **DONE (local commits only):** Phase 0 `15b4b1c1c7`, `17305e66a3`, `4415f1e382`, `e85909fd72`
-  (wave-1 adoption + ledger); WP-1 `bb8637bf92`, `3879ceccca`, `92eb8b972e`, `65b24756a3` (#3153);
-  WP-2 `099a219409`, `8a68d20315`, `efb56a9d1d` (#3154, #3155); ledger update committed on top.
-  All local static gates green; `validator-deep` audits done and findings fixed for both WPs.
-- **NEXT (this lane):** WP-3 — #3157 ADM phase coverage gaps (Phase D technology baseline/target +
-  standards catalogue; Phase E gap analysis + candidate solutions + reconcile the two COA schemes;
-  Phase H change trigger + Request for Architecture Work; Phase A SoAW approval + stakeholder-map
-  edges + Requirements Catalog content); do not duplicate #3119's OUT edges; Phase E COA
-  reconciliation aligns with #3151's COA-01…07. Harness `adm_phase_coverage.sh` ADMC.1–3.
+- **DONE (local commits only):** WP-3 `b304db96a1`, `2d2c394271` (#3157 — ADM phase D/E/H/A
+  coverage, COA reconciliation, ADM-PHASES.md + ADM-PHASE-ARTEFACTS.json + ADMC.1–3 harness;
+  `validator-deep` PASS-WITH-FINDINGS, all 7 findings fixed in `2d2c394271`). Baseline WP-4
+  harnesses re-run green (PLAT.1–2, TABC.1–4, KPI.1–3, OUTG.1–3).
+- **NEXT (this lane):** WP-5 — #3117 re-scope (DBT.1→#3147, DBT.3→#3148, DBT.4→#3146/#3147,
+  DBT.2→#3165); #3120 compliance re-key — prepare mapping locally, do **not** open GitHub issues.
+  Harnesses `db_not_seed_refactor.sh` DBT.1–4; `p_series_refactor_reports.sh` REF.1–2.
 - **NOT THIS LANE:** blog fixes #3248, #3250, #3273, #3274, #3275 (own worktrees); #2441, #2417;
   #3184/#3186 human signatures; #3067 separate closure unit.
 - **BLOCKED / PENDING APPROVAL:** push + `preflight.yml` compile verdict; `served-spec.lock.json`
