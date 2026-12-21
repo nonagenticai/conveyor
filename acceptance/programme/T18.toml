@@ -88,7 +88,7 @@ command = '''python3 scripts/build-v2-coverage.py --check'''
 id = "T18-capability"
 kind = "command"
 severity = "P0"
-description = "the declared gate's executable evidence: every destination spec carries empty/error/happy/refusal, the coverage record's exists rests on a real route and spec, no production screen renders a fixture, and each declared chain carries a real app-driven assertion (no route stub)"
+description = "the declared gate's executable evidence: every destination spec carries empty/error/happy/refusal, the coverage record's exists rests on a real route and spec, no production screen renders a fixture, each declared chain carries a real app-driven assertion (no route stub), Execution and the #3179 development surfaces (Repository connect, Development project, Issue backlog) are declared and measured, and the required unit harnesses scripts/ci/tests/t18_delivery_view.sh (#3141), scripts/ci/tests/t18_development_surfaces.sh (#3179) and scripts/ci/tests/repository_scope.sh (#3180) exist as required evidence"
 command = '''python3 scripts/ci/tests/t18_capability.py'''
 
 [[check]]

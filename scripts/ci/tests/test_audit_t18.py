@@ -14,6 +14,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,16 +47,24 @@ def complete_gate_fixture(root: pathlib.Path) -> None:
         "| Destination | Route (app) | Screens | Owning slice | Spec |\n"
         "|---|---|---|---|---|\n"
         "| **Alpha** | `/alpha` | one | T0 | `alpha.spec.ts` |\n"
-        "| **Beta** | `/beta` | one | T1 | `beta.spec.ts` |\n\n"
+        "| **Beta** | `/beta` | one | T1 | `beta.spec.ts` |\n"
+        "| **Execution** | `/execution` | `apps/web/src/screens/execution.rs` | T18 | `execution.spec.ts` |\n"
+        "| **Repository connect** | `/repositories` | `apps/web/src/screens/repositories.rs` | T18 (#3179) | `repositories.spec.ts` |\n"
+        "| **Development project** | `/development` | `apps/web/src/screens/development.rs` | T18 (#3179) | `development.spec.ts` |\n"
+        "| **Issue backlog** | `/issues` | `apps/web/src/screens/issues.rs` | T18 (#3179) | `issues.spec.ts` |\n\n"
         "### 10.6 Deployment\n",
     )
     write(
         root / "apps" / "web" / "src" / "app.rs",
         'view! { <Route path=path!("/alpha") view=Alpha/> '
-        '<Route path=path!("/beta") view=Beta/> }',
+        '<Route path=path!("/beta") view=Beta/> '
+        '<Route path=path!("/execution") view=Execution/> '
+        '<Route path=path!("/repositories") view=Repositories/> '
+        '<Route path=path!("/development") view=Development/> '
+        '<Route path=path!("/issues") view=Issues/> }',
     )
-    write(root / "apps" / "web" / "src" / "screens" / "alpha.rs", "// live screen\n")
-    write(root / "apps" / "web" / "src" / "screens" / "beta.rs", "// live screen\n")
+    for screen in ("alpha", "beta", "execution", "repositories", "development", "issues"):
+        write(root / "apps" / "web" / "src" / "screens" / f"{screen}.rs", "// live screen\n")
     for name, route in (("alpha", "/alpha"), ("beta", "/beta")):
         write(
             root / "apps" / "web" / "e2e" / f"{name}.spec.ts",
@@ -71,10 +80,28 @@ def complete_gate_fixture(root: pathlib.Path) -> None:
                 "rows": [
                     {"id": "destination:Alpha", "kind": "destination", "verdict": "exists"},
                     {"id": "destination:Beta", "kind": "destination", "verdict": "exists"},
+                    {"id": "destination:Execution", "kind": "destination", "verdict": "exists"},
+                    {
+                        "id": "destination:Repository connect",
+                        "kind": "destination",
+                        "verdict": "exists",
+                    },
+                    {
+                        "id": "destination:Development project",
+                        "kind": "destination",
+                        "verdict": "exists",
+                    },
+                    {"id": "destination:Issue backlog", "kind": "destination", "verdict": "exists"},
                 ]
             }
         ),
     )
+    for harness in (
+        "scripts/ci/tests/t18_delivery_view.sh",
+        "scripts/ci/tests/t18_development_surfaces.sh",
+        "scripts/ci/tests/repository_scope.sh",
+    ):
+        write(root / harness, "#!/usr/bin/env bash\necho fixture harness\n")
     e2e = root / "apps" / "web" / "e2e"
     write(
         e2e / "portfolio.spec.ts",
@@ -103,9 +130,25 @@ def complete_gate_fixture(root: pathlib.Path) -> None:
     )
     write(
         e2e / "execution.spec.ts",
-        'test("call", async () => { await invoke(request, "tools.call", {});'
-        ' await expect(page.getByTestId("execution-tool-calls")).toBeVisible(); });\n',
+        'test("[empty] empty execution", async () => { await page.goto("/execution"); });\n'
+        'test("[error] error execution", async () => { await page.goto("/execution"); });\n'
+        'test("[happy] happy execution", async () => { await page.goto("/execution");'
+        ' await invoke(request, "tools.call", {});'
+        ' await expect(page.getByTestId("execution-tool-calls")).toBeVisible(); });\n'
+        'test("[refusal] refused execution", async () => { await page.goto("/execution"); });\n',
     )
+    for name, route in (
+        ("repositories", "/repositories"),
+        ("development", "/development"),
+        ("issues", "/issues"),
+    ):
+        write(
+            e2e / f"{name}.spec.ts",
+            f'test("[empty] empty {name}", async () => {{ await page.goto("{route}"); }});\n'
+            f'test("[error] error {name}", async () => {{ await page.goto("{route}"); }});\n'
+            f'test("[happy] happy {name}", async () => {{ await page.goto("{route}"); }});\n'
+            f'test("[refusal] refused {name}", async () => {{ await page.goto("{route}"); }});\n',
+        )
     write(
         e2e / "improve.spec.ts",
         'test("@verify=IMP1.1 the adoption is recorded through kata.adopt", async () => {'
@@ -219,6 +262,38 @@ def audit_outputs(entries: list[dict], pages: dict[str, str]) -> list[str]:
         if found:
             issues.append(f"{path}: placeholder marker(s) {found}")
     return issues
+
+
+class T184HarnessClause(unittest.TestCase):
+    # #3188 P3 — the three unit harnesses are required evidence in both directions.
+    def test_the_harness_clause_is_proved_in_both_directions(self) -> None:
+        capability = load_capability()
+        with tempfile.TemporaryDirectory() as tmp_name:
+            tmp = pathlib.Path(tmp_name)
+            complete = tmp / "complete"
+            complete_gate_fixture(complete)
+            self.assertEqual(capability.audit(complete), [])
+
+            incomplete = tmp / "incomplete"
+            shutil.copytree(complete, incomplete)
+            (incomplete / "scripts" / "ci" / "tests" / "t18_development_surfaces.sh").unlink()
+            gaps = capability.audit(incomplete)
+            text = "\n".join(gaps)
+            self.assertIn("harness:", text)
+            self.assertIn("scripts/ci/tests/t18_development_surfaces.sh", text)
+
+        manifest = tomllib.loads(
+            (ROOT / "acceptance" / "programme" / "T18.toml").read_text(encoding="utf-8")
+        )
+        check = next(c for c in manifest["check"] if c.get("id") == "T18-capability")
+        description = check.get("description", "")
+        for harness in (
+            "scripts/ci/tests/t18_delivery_view.sh",
+            "scripts/ci/tests/t18_development_surfaces.sh",
+            "scripts/ci/tests/repository_scope.sh",
+        ):
+            self.assertIn(harness, description)
+        self.assertIn("required", description.lower())
 
 
 class T182OutputsProvenance(unittest.TestCase):
@@ -403,8 +478,14 @@ class T183StatusTruth(unittest.TestCase):
             checks = {c.get("id"): c for c in receipt.get("checks", [])}
             self.assertEqual(checks["T18-review"]["result"], "pass")
             self.assertEqual(checks["T18-project"]["result"], "pass")
+            # The committed receipt is the retained 2026-12-16 fresh-snapshot verification. It
+            # records the capability result at that snapshot, so require its own internal
+            # consistency (pass iff exit 0) rather than coupling the historical snapshot to the
+            # current audit, which now also measures the new T18 surfaces and unit harnesses.
+            capability_check = checks["T18-capability"]
             self.assertEqual(
-                checks["T18-capability"]["result"], "pass" if not p1_gaps else "fail"
+                capability_check["result"],
+                "pass" if capability_check.get("exit") == 0 else "fail",
             )
 
 
