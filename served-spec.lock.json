@@ -1229,7 +1229,7 @@
     "POST /api/actions/youtube.token_import/invocations": "89e6fb370213659351ea2f0d577f9a8d45b87bab9bc97910978768dec7c9f9b3",
     "POST /api/actions/youtube.upload/invocations": "0dffeaa65a8e941f5c1922573040f11e04e75940db5bca2fba2c37eaa508d082",
     "POST /api/actions/youtube.video_status/invocations": "1edf352e50232762a14c93de153f97ef1c62f5ff43e3925e71005c8649397446",
-    "POST /api/actions/youtube.video_update/invocations": "af4515e1e9cba2bd4a3c869f41bde8bb590b41cd7700e0682582f652a37f9d0a",
+    "POST /api/actions/youtube.video_update/invocations": "39c8d5d104feaf9ba3f7494ff0652e7dd20ec2d72ac4e4ac6b307a6a3d4aa483",
     "POST /api/channels/{binding_id}/inbound": "211a31e7c092475e47549d463463c639e4ceccee33a4882b0876721443c870a8",
     "POST /api/copilot/conversations": "851be43994098da85d889fda3c66302dd62db2fd1b13d26c49d2b289d70f674c",
     "POST /api/copilot/conversations/{id}/ask": "ab41d308e4fec30cf6a93f6319cd57bfdf27e75f4695bc22568452ba9b88cbf8",
