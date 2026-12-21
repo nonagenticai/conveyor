@@ -3717,7 +3717,14 @@
         ],
         "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
         "issues": [
-          1070
+          1070,
+          1130,
+          1136,
+          1141,
+          1169,
+          1182,
+          1183,
+          1194
         ],
         "plan": "docs/plans/T20-org-charts-and-chain-of-command.md",
         "plan_status": "active",

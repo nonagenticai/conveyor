@@ -48,11 +48,12 @@ accountable-seat contribution is the SRO's to set at the tranche review.
 ## 2. Benefit profile B7
 
 The seed records B7 as *Deliberated cross-department decisions*, category `programme benefit`,
-owner BCM, `project_key` `T19`; B7's recorded benefit links name T19 and T19F. T20 does not add
-a benefit: it supplies the instrument by which the programme's benefits — B7 among them — are
+owner BCM, `project_key` `T19`; B7's recorded benefit links name T19, T19F and T20. T20 does not
+add a benefit: it supplies the instrument by which the programme's benefits — B7 among them — are
 attributed, through `benefits.accountable_seat`, which resolves a benefit to its accountable
-seat through the RACI `A` or the change chain's `approve` class. A T20→B7 link row in the seed
-is **to record**; this profile asserts none.
+seat through the RACI `A` or the change chain's `approve` class. The T20→B7 link row is
+**recorded** in `seed/programme-definition.json` and in the live record; this profile claims no
+benefit measurement.
 
 | Group | Fields |
 |---|---|
@@ -82,8 +83,15 @@ operational outcome; the outcome is valued as B7 and contributes to the ladder o
 baseline is `unmeasured` — no seat rows exist before delivery (plan §2); the target is the
 SRO's at the tranche review. A slip in T20 puts the accountable-seat attribution of every
 claimed benefit at risk; a tenant that never seats its chart is an operational-outcome risk,
-not a T20 build failure. The seed's B7 links currently name T19 and T19F; the T20 link is
-**to record**.
+not a T20 build failure. The seed's B7 links name T19, T19F and T20; the T20 link is
+**recorded** in `seed/programme-definition.json` and in the live record.
+
+The seed row carries benefit B7 with the §3 `output_ref`, `capability_ref`, `operational_outcome`
+and `strategic_objective`. The live `benefit_link` edge `01a297a1-0b10-7bd8-8fc6-832ec75682c4`
+records benefit B7 with the §3 `capability_ref`, `operational_outcome` and `strategic_objective`,
+and `output_ref` `01a26f28-ed8e-7c0e-a1d3-5f958eeecd58` — T20's WBS work-package node "Deliver
+T20's org charts, chain of command and RACI" (the `benefits.link` action requires the output level
+to resolve to a `wbs_node` of a project in the programme, `crates/store/src/spine.rs:3515-3545`).
 
 ## 4. Risk R20 — org-chart theatre
 
