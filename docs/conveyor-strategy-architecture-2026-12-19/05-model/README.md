@@ -34,8 +34,8 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 ## Scope and model contents
 
 One DRAFT Motivation + Strategy graph for the **conveyor programme**, using only the
-`conveyor-archimate-3.2-v1` profile (`crates/domain/src/profile/archimate.rs`: 30 element kinds,
-11 relationship kinds). No new element kind, no new table, no second store.
+`conveyor-archimate-3.2-v1` profile (`crates/domain/src/profile/archimate.rs`: 32 element kinds,
+11 relationship kinds; extended with `plateau` and `implementation_event` by #3115). No new element kind, no new table, no second store.
 
 **Elements (143):**
 
@@ -129,8 +129,8 @@ Run from the package directory:
 python3 05-model/check_model.py
 ```
 
-It parses the 30 element kinds + layers and the 11 relationship kinds + rules from
-`crates/domain/src/profile/archimate.rs` when the repo file is present (exact 30/11 fallback
+It parses the 32 element kinds + layers and the 11 relationship kinds + rules from
+`crates/domain/src/profile/archimate.rs` when the repo file is present (exact 32/11 fallback
 embedded otherwise) and verifies:
 
 - JSON shape and header: `schema="model-artefacts/v1"`, `language="archimate"`,
@@ -155,7 +155,7 @@ ArchiMate certification, render, hash, DB or publish."
 **Explicit non-goals:** no rendering/SVG/PNG/PDF, no `content_hash` or graph hash, no database row,
 no `models.publish` / `architecture.artifacts_*` call, no HTTP/MCP call, no ArchiMate 3.2
 certification, no full metamodel conformance. The repo profile is deliberately permissive: only
-the four structural kinds have a layer rule; the 30×11×30 standard relationship table, direction
+the four structural kinds have a layer rule; the 32×11×32 standard relationship table, direction
 rules and semantic viewpoint conformance are **not** enforced. Green means "profile + reference
 legality only", never "ArchiMate conformance certified".
 
@@ -275,7 +275,7 @@ legality only", never "ArchiMate conformance certified".
   5. `INDEX.md` (canonical units, waves) and `00-decisions/06-final-review-readiness.md` §1 (wave table);
   6. `00-decisions/04-consistency-audit.md`, `00-decisions/05-final-review-adversarial.md` (profile legality, gaps G-07 etc.);
   7. `03-sources/01-deck-togaf-adm-non-agentic.md` and `03-sources/02-deck-adm-applied-architecture-capability.md` (ADM GAP sources);
-  8. `crates/domain/src/profile/archimate.rs` (profile 30 kinds / 11 relationships, parsed by the checker) and `docs/architecture/p0/models/preliminary_psa.archimate.json` (JSON shape).
+  8. `crates/domain/src/profile/archimate.rs` (profile 32 kinds / 11 relationships, parsed by the checker) and `docs/architecture/p0/models/preliminary_psa.archimate.json` (JSON shape).
 - **Baseline noted in the package:** `origin/main` `719bff5352` (2026-12-19); docs originally
   measured at `d1e3b86951`. No file outside `05-model/` was edited by this authoring task.
 - **Verification:** `python3 05-model/check_model.py` exits 0; see its printed PASS summary for

@@ -152,8 +152,8 @@
         "id": "TECH-T-01",
         "kind": "system_software",
         "name": "One Postgres record database, one schema",
-        "description": "the only system of record; one service = one database = one database user (CON-07); no new table; decided migrations 0226/0227/0228 (renumbered at pickup) expand-only then contract",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7"
+        "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0232_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0232_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
       },
       {
         "id": "TECH-T-02",
@@ -216,7 +216,7 @@
         "kind": "artifact",
         "name": "Deterministic render and publish path",
         "description": "crates/render deterministic SVG/PNG/PDF; publish-time Markdown to HTML via pulldown-cmark 0.13.6 with raw HTML neutralised; documents byte-backed in MinIO under tenant prefixes",
-        "source": "Cargo.toml; crates/render/src; docs/SPEC_V2.md §10.1"
+        "source": "Cargo.toml; crates/render/src/lib.rs; docs/SPEC_V2.md §10.1"
       },
       {
         "id": "TECH-T-11",
@@ -524,8 +524,15 @@
         "status": "GAP",
         "gap_id": "ADM-E-GAP-01",
         "related_canonical": [],
-        "related_capabilities": ["C-02"],
-        "related_units": ["C-U2", "C-U3", "C-U5", "C-U7"],
+        "related_capabilities": [
+          "C-02"
+        ],
+        "related_units": [
+          "C-U2",
+          "C-U3",
+          "C-U5",
+          "C-U7"
+        ],
         "rationale": "The prior proposal is an architecture-buildout action (Motivation/Strategy rows and linkable model; gaps G-01, G-05, G-10), realised by CAP-02 -> C-02 (01-prior/02 §3.9); the report plan §7 maps it to phases and units (CU1+CU2+CU6 (+CU8), crosswalked to C-U2, C-U3, C-U7, C-U5), not to a canonical course of action. No canonical COA-01…COA-07 is equivalent.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 1; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6"
       },
@@ -536,9 +543,14 @@
         "canonical_id": null,
         "status": "GAP",
         "gap_id": "ADM-E-GAP-02",
-        "related_canonical": ["COA-02"],
+        "related_canonical": [
+          "COA-02"
+        ],
         "related_capabilities": [],
-        "related_units": ["C-U4", "C-U5"],
+        "related_units": [
+          "C-U4",
+          "C-U5"
+        ],
         "rationale": "The prior proposal is the D1/D5 schema join (campaign.programme_id; strategy_set to goal/outcome/capability/benefit; lead trace; benefit_link text refs; gaps G-02, G-03, G-11), delivered by canonical unit C-U4 (+C-U5) (report plan §7: CU3 (+CU8)). It is related to canonical COA-02 (Pull demand generation, the VS-03 chain it makes traceable) but is not equivalent.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 2; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §4.1"
       },
@@ -549,9 +561,13 @@
         "canonical_id": null,
         "status": "GAP",
         "gap_id": "ADM-E-GAP-03",
-        "related_canonical": ["COA-06"],
+        "related_canonical": [
+          "COA-06"
+        ],
         "related_capabilities": [],
-        "related_units": ["C-U5"],
+        "related_units": [
+          "C-U5"
+        ],
         "rationale": "The prior proposal measures benefit baselines BL-01…BL-05 and closes the 100 live contracts without a compliance review (gaps G-06, G-07; parallel tracks PT-1 and PT-2; report plan §7: parallel track + CU4/CU8 -> C-U5). It is related to canonical COA-06 (CMMI-5 measurement loop) in measurement intent only; its subject is benefit baselines and compliance coverage, so no canonical COA-01…COA-07 is equivalent.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 3; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3"
       },
@@ -564,7 +580,10 @@
         "gap_id": "ADM-E-GAP-04",
         "related_canonical": [],
         "related_capabilities": [],
-        "related_units": ["C-U6", "C-U9"],
+        "related_units": [
+          "C-U6",
+          "C-U9"
+        ],
         "rationale": "The prior proposal is the programme-model publication and capability-model drift closure (gaps G-09, G-10), delivered by canonical unit C-U6 (report plan §7: CU7) and C-U9 (programme model core, added by 04 §9 MF-4). No canonical COA-01…COA-07 is equivalent.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 4; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1"
       },
@@ -575,9 +594,17 @@
         "canonical_id": null,
         "status": "GAP",
         "gap_id": "ADM-E-GAP-05",
-        "related_canonical": ["COA-04", "COA-05", "COA-06"],
+        "related_canonical": [
+          "COA-04",
+          "COA-05",
+          "COA-06"
+        ],
         "related_capabilities": [],
-        "related_units": ["C-U5", "C-U6", "C-U8"],
+        "related_units": [
+          "C-U5",
+          "C-U6",
+          "C-U8"
+        ],
         "rationale": "The prior proposal registers current courses of action and value-stream stages as rows/procedures steering portfolio and tranche review (gap G-05) — a mechanism whose content names canonical COA-04 (T20, C2 data governance), COA-05 (M7) and COA-06 (CMMI-5, and V2-ROADMAP waves as the marketing/sales chain). It is not itself one of the canonical COA-01…COA-07; delivered by C-U5/C-U8/C-U6 (report plan §7: CU4/CU5 + CU7 read).",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §7 item 5; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/01-prior/01-strategy-motivation-report-plan.md §7"
       },
@@ -602,8 +629,13 @@
         "definition": "Author/approve conveyor's strategy + brand set as governed, evidence-cited documents; first subject conveyor, then commonpractice.",
         "status": "BUILT (PR #2849 merged; receipt pending)",
         "evidence": "V2-ROADMAP rulings 30–35, L72, L102; M8/strategy-capability.md; 0200; strategy.*",
-        "realizing_capabilities": ["C-01"],
-        "goals_realized": ["GO-04", "GO-08"],
+        "realizing_capabilities": [
+          "C-01"
+        ],
+        "goals_realized": [
+          "GO-04",
+          "GO-08"
+        ],
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       },
       {
@@ -612,8 +644,16 @@
         "definition": "Discovery, reconnaissance, content plan, placement, landing/lead capture, newsletter/email, qualification/handover, diagnostics.",
         "status": "CLAIMED (not delivered)",
         "evidence": "V2-ROADMAP L114–122, L138–146; M4-marketing-capability.md; M2 paused ADR 0037",
-        "realizing_capabilities": ["C-10", "C-12", "C-13", "C-14", "C-15"],
-        "goals_realized": ["GO-08"],
+        "realizing_capabilities": [
+          "C-10",
+          "C-12",
+          "C-13",
+          "C-14",
+          "C-15"
+        ],
+        "goals_realized": [
+          "GO-08"
+        ],
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       },
       {
@@ -652,8 +692,12 @@
         "definition": "Baseline per configuration subject, causal analysis, versioned change, adoption decision.",
         "status": "CLAIMED (C1 closed/pending receipt)",
         "evidence": "§0.5; D86 L2463; B11; C1; C1-measurement-and-improvement.md",
-        "realizing_capabilities": ["C-07"],
-        "goals_realized": ["GO-06"],
+        "realizing_capabilities": [
+          "C-07"
+        ],
+        "goals_realized": [
+          "GO-06"
+        ],
         "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       },
       {
@@ -697,12 +741,12 @@
           },
           {
             "axis_a": "G-02",
-            "axis_b": "C-U4 (0226 join anchors)",
+            "axis_b": "C-U4 (join anchors, proposed)",
             "position": 1,
             "value": {
               "gap": "strategy_set, campaign and lead carry no anchor to programme, portfolio, project, capability, goal, outcome or benefit.",
               "evidence": "01-prior/02 §5 G-02",
-              "disposition": "Migration 0226 (C-U4) adds nullable scope anchors with tenant-composite FKs; strict campaign.create requires a published COA element; campaign.get|list derived counts.",
+              "disposition": "C-U4 join anchors (proposed; renumbered at pickup — not landed at head) add nullable scope anchors with tenant-composite FKs; strict campaign.create requires a published COA element; campaign.get|list derived counts.",
               "status": "DECIDED — delivery pending (C-U4)",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §4.1, §4.4; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6"
             }
@@ -738,7 +782,7 @@
             "value": {
               "gap": "SAFe value_stream is flat and portfolio-scoped (no stages); no course_of_action table; the seven COAs exist only in the strategy analysis.",
               "evidence": "01-prior/02 §5 G-05",
-              "disposition": "Stages are value_stream elements with meta.key='st-xx'; courses of action are model-only course_of_action elements (no table); C-U9 publishes them; 0226 provides the anchors.",
+              "disposition": "Stages are value_stream elements with meta.key='st-xx'; courses of action are model-only course_of_action elements (no table); C-U9 publishes them; C-U4 join anchors (proposed; renumbered at pickup — not landed at head) provide the anchors.",
               "status": "DECIDED — delivery pending (C-U9)",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1, §3.3; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3d, §6"
             }
@@ -805,12 +849,12 @@
           },
           {
             "axis_a": "G-11",
-            "axis_b": "C-U4 (0226 anchors)",
+            "axis_b": "C-U4 (join anchors, proposed)",
             "position": 10,
             "value": {
               "gap": "Tenant and product-application subject identity is unmodelled: strategy_set.subject is free text and no FK names tenant/application/portfolio.",
               "evidence": "01-prior/02 §5 G-11",
-              "disposition": "Migration 0226 (C-U4) adds nullable programme/portfolio/project anchors with tenant-composite FKs to strategy_set and campaign.",
+              "disposition": "C-U4 join anchors (proposed; renumbered at pickup — not landed at head) add nullable programme/portfolio/project anchors with tenant-composite FKs to strategy_set and campaign.",
               "status": "DECIDED — delivery pending (C-U4)",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §4.1; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §6"
             }
@@ -853,8 +897,13 @@
               "definition": "Author/approve conveyor's strategy + brand set as governed, evidence-cited documents; first subject conveyor, then commonpractice.",
               "status": "BUILT (PR #2849 merged; receipt pending)",
               "evidence": "V2-ROADMAP rulings 30–35, L72, L102; M8/strategy-capability.md; 0200; strategy.*",
-              "realizing_capabilities": ["C-01"],
-              "goals_realized": ["GO-04", "GO-08"],
+              "realizing_capabilities": [
+                "C-01"
+              ],
+              "goals_realized": [
+                "GO-04",
+                "GO-08"
+              ],
               "realization_gap": "",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
             }
@@ -868,8 +917,16 @@
               "definition": "Discovery, reconnaissance, content plan, placement, landing/lead capture, newsletter/email, qualification/handover, diagnostics.",
               "status": "CLAIMED (not delivered)",
               "evidence": "V2-ROADMAP L114–122, L138–146; M4-marketing-capability.md; M2 paused ADR 0037",
-              "realizing_capabilities": ["C-10", "C-12", "C-13", "C-14", "C-15"],
-              "goals_realized": ["GO-08"],
+              "realizing_capabilities": [
+                "C-10",
+                "C-12",
+                "C-13",
+                "C-14",
+                "C-15"
+              ],
+              "goals_realized": [
+                "GO-08"
+              ],
               "realization_gap": "",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
             }
@@ -928,8 +985,12 @@
               "definition": "Baseline per configuration subject, causal analysis, versioned change, adoption decision.",
               "status": "CLAIMED (C1 closed/pending receipt)",
               "evidence": "§0.5; D86 L2463; B11; C1; C1-measurement-and-improvement.md",
-              "realizing_capabilities": ["C-07"],
-              "goals_realized": ["GO-06"],
+              "realizing_capabilities": [
+                "C-07"
+              ],
+              "goals_realized": [
+                "GO-06"
+              ],
               "realization_gap": "",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.11; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
             }
@@ -1005,7 +1066,7 @@
     "change_triggers": [
       {
         "id": "CT-01",
-        "trigger": "A Phase-H review finds a scope or systemic change and records exactly one typed outcome: a project_register_item(kind='change') with its impact block and the change gate, or a kata candidate routed to the kata lane; a review with no recorded verdict cannot close the phase.",
+        "trigger": "A Phase-H review records exactly one typed outcome — a change request (project_register_item(kind='change') with its impact block and the change gate) or a kata candidate routed to the kata lane; a review with no recorded verdict cannot close the phase.",
         "instrument": "project_register_item(kind='change') and change gate; kata lane",
         "source": "docs/plans/T9-architecture-capability.md §4.4; docs/SPEC_V2.md §8.1 Phase H; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B"
       },
@@ -1186,14 +1247,14 @@
         "assignment": "Phase-A assignment for the conveyor programme's own architecture capability: the #3100 decision package (owner-signed 2026-12-19) and the 14 canonical delivery units; the Statement of Architecture Work records the assignment, scope, responsibilities and acceptance criteria.",
         "scope": {
           "in": [
-            "Principle catalogue PF-1 v5 in one fresh namespace, carried by architecture_artifact(type='principles_catalog') with SPEC_V2 §3 as a checked projection (ARCHITECTURE-VISION.md §1, §5)",
+            "Principle catalogue PF-1 v5 in one fresh namespace (re-keyed by #3146), carried by architecture_artifact(type='principles_catalog') with SPEC_V2 §3 as a checked projection (ARCHITECTURE-VISION.md §1, §5)",
             "Capability catalogue C-01…C-22 (22 defined, 21 active; C-11 DEFERRED), value streams VS-01…VS-03 with stages ST-01…ST-14, courses of action COA-01…COA-07 (ARCHITECTURE-VISION.md §1, §6)",
-            "Data architecture: one models.* Motivation/Strategy graph; typed rows authoritative and bound by trace_link; architecture_artifact as ADM deliverable layer; migrations 0226/0227/0228, no new tables (ARCHITECTURE-VISION.md §1, §7)",
+            "Data architecture: one models.* Motivation/Strategy graph; typed rows authoritative and bound by trace_link (END_TYPES 19 incl. architecture_contract; trace meta column added by owner decision R-17 via migration 0233_trace_link_meta.sql); architecture_artifact as ADM deliverable layer; landed on the lane: C-U1 migration 0232_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed; no new tables (ARCHITECTURE-VISION.md §1, §7; DECISION-REGISTER.md R-17)",
             "14 canonical delivery units in waves 1–4; parallel programme tracks PT-1 and PT-2 (UNITS.md; ARCHITECTURE-VISION.md §9)"
           ],
           "out": [
-            "No new per-kind Motivation/Strategy tables; no second capability or value-stream store; no new trace_link meta column or architecture_artifact_entry end; no FK rewrite of benefit_link text columns; no new tables at all (ARCHITECTURE-VISION.md §1)",
-            "Profile expansion limited to the owner decision Table B #7 (plateau and transition elements); profile-scoped legality only, no full ArchiMate 3.2 certification or full TOGAF conformance claim (ARCHITECTURE-VISION.md §1, §4)",
+            "No new per-kind Motivation/Strategy tables; no second capability or value-stream store; no architecture_artifact_entry trace end (D-8; the trace meta column is added by owner decision R-17 via 0233_trace_link_meta.sql); no FK rewrite of benefit_link text columns; no new tables at all (ARCHITECTURE-VISION.md §1; DECISION-REGISTER.md R-17)",
+            "Profile expansion limited to the owner decision Table B #7 (plateau and transition elements; #3115 added plateau and implementation_event, 32 kinds / 11 relationships); profile-scoped legality only, no full ArchiMate 3.2 certification or full TOGAF conformance claim (ARCHITECTURE-VISION.md §1, §4)",
             "C-11 Sales is DEFERRED and not seeded active until M3 opens (ARCHITECTURE-VISION.md §1)",
             "TOGAF's own standard evolution is out of scope — expected scope, not a gap (ARCHITECTURE-VISION.md §1)"
           ]
@@ -1274,7 +1335,7 @@
           "PF-1 v5 snapshot docs/architecture/principles/catalogue.v5.json; capability rows and domains; published model core (C-U9); bindings and mirror (C-U6); ADM phase content 05-model/ADM-PHASES.md (ARCHITECTURE-VISION.md §4, §7, §9; 05-model/README.md)"
         ]
       },
-      "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; docs/plans/T9-architecture-capability.md §4.3; docs/plans/architecture/preliminary/governance-baseline.md §5; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 15, Slide 16, Slide 40; migrations/0054_architecture.sql"
+      "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; docs/plans/T9-architecture-capability.md §4.3; docs/plans/architecture/preliminary/governance-baseline.md §5; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 15, Slide 16, Slide 40; migrations/0054_architecture.sql; migrations/0232_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a; crates/store/src/trace_link.rs"
     },
     "artefacts": [
       {

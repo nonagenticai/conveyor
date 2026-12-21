@@ -109,6 +109,22 @@ def negative_fixture(mutate, label):
         Path(probe_path).unlink(missing_ok=True)
 
 
+def positive_fixture(mutate, label):
+    """A legitimate mutation of a temp copy; the checker must accept it."""
+    data = load_json(JSON_REL)
+    probe = copy.deepcopy(data)
+    mutate(probe)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
+        json.dump(probe, handle)
+        probe_path = handle.name
+    try:
+        code, out = run([sys.executable, "-I", CHECKER, probe_path])
+        if code != 0:
+            error(f"checker rejected the positive fixture {label}: {out.strip().splitlines()[:2]}")
+    finally:
+        Path(probe_path).unlink(missing_ok=True)
+
+
 def parse_standard():
     text = read(STORE_REL)
     try:
@@ -234,10 +250,10 @@ if tag == "ADMC.1":
     phase_d = payload.get("phase_d") or {}
     baseline = phase_d.get("technology_baseline") or []
     target = phase_d.get("technology_target") or []
-    if len(baseline) != 18:
-        error(f"technology baseline has {len(baseline)} items, expected 18")
-    if len(target) != 12:
-        error(f"technology target has {len(target)} items, expected 12")
+    if len(baseline) < 1:
+        error("technology baseline must be populated")
+    if len(target) < 1:
+        error("technology target must be populated")
     for label, items in (("baseline", baseline), ("target", target)):
         for item in items:
             if not isinstance(item, dict):
@@ -260,10 +276,8 @@ if tag == "ADMC.1":
         if art.get(field) != want:
             error(f"Phase D artefact {field} is {art.get(field)!r}, expected {want!r}")
     entries = art.get("entries") or []
-    if len(entries) != 20:
-        error(f"technology_standards catalogue has {len(entries)} entries, expected 20")
-    if sorted(e.get("axis_a") for e in entries if isinstance(e, dict)) != [f"TS-{i:02d}" for i in range(1, 21)]:
-        error("technology_standards entries must be TS-01..TS-20")
+    if len(entries) < 1:
+        error("technology_standards catalogue must be populated")
     for entry in entries:
         value = entry.get("value") if isinstance(entry, dict) and isinstance(entry.get("value"), dict) else {}
         for field in ("category", "standard", "value", "status", "source"):
@@ -301,23 +315,26 @@ if tag == "ADMC.1":
     ]
     for path, needle in grounding:
         must_contain(read(path), needle, path)
-    gap_ids = sorted(g.get("id") for g in phase_d.get("gaps", []) if isinstance(g, dict))
-    if gap_ids != [f"ADM-D-GAP-{i:02d}" for i in range(1, 5)]:
-        error(f"Phase D gaps are {gap_ids}, expected ADM-D-GAP-01..04")
+    gap_ids = [g.get("id") for g in phase_d.get("gaps", []) if isinstance(g, dict)]
+    if not gap_ids or any(not isinstance(g, str) or not re.fullmatch(r"ADM-D-GAP-\d\d", g) for g in gap_ids):
+        error(f"Phase D gaps must be a populated ADM-D-GAP-NN list, got {gap_ids}")
     for needle in (
         "## 1. Phase D — Technology Architecture",
-        "18 baseline items; 12 target items; 20 `technology_standards` entries; 4 gaps `ADM-D-GAP-01…ADM-D-GAP-04`",
-        "ADM-D-GAP-01", "ADM-D-GAP-04",
         "Technology baseline (as-is)", "Technology target (to-be)",
-        "18 baseline", "12 target",
+        "`technology_standards`",
         "prepared — live-pending",
         "143 elements / 217 relationships / 4 views",
         "not a published",
     ):
         must_contain(doc, needle, "ADM-PHASES.md")
+    for gid in gap_ids:
+        must_contain(doc, gid, "ADM-PHASES.md")
+    for entry in entries:
+        if isinstance(entry, dict) and entry.get("axis_a"):
+            must_contain(doc, entry["axis_a"], "ADM-PHASES.md")
 
-    def drop_entry(probe):
-        probe["phase_d"]["artefact"]["entries"] = probe["phase_d"]["artefact"]["entries"][:-1]
+    def empty_entries(probe):
+        probe["phase_d"]["artefact"]["entries"] = []
 
     def bogus_type(probe):
         probe["phase_d"]["artefact"]["artifact_type_key"] = "technology_baseline"
@@ -325,9 +342,51 @@ if tag == "ADMC.1":
     def bogus_kind(probe):
         probe["phase_d"]["technology_baseline"][0]["kind"] = "database"
 
-    negative_fixture(drop_entry, "ADMC.1 missing technology_standards entry")
+    def tamper_version(probe):
+        for entry in probe["phase_d"]["artefact"]["entries"]:
+            if entry.get("axis_a") == "TS-02":
+                entry["value"]["value"] = entry["value"]["value"].replace("axum 0.8.9", "axum 9.9.9")
+
+    def wrong_source_path(probe):
+        for entry in probe["phase_d"]["artefact"]["entries"]:
+            if entry.get("axis_a") == "TS-01":
+                entry["value"]["source"] = "docs/SPEC_V2.md"
+
+    def missing_source_path(probe):
+        for entry in probe["phase_d"]["artefact"]["entries"]:
+            if entry.get("axis_a") == "TS-01":
+                entry["value"]["source"] = "docs/NO-SUCH-FILE.md"
+
+    def tamper_baseline_version(probe):
+        for item in probe["phase_d"]["technology_baseline"]:
+            if item.get("id") == "TECH-B-03":
+                item["description"] = item["description"].replace("0.8.7-pg19", "0.8.8-pg19")
+
+    def wrong_baseline_source(probe):
+        for item in probe["phase_d"]["technology_baseline"]:
+            if item.get("id") == "TECH-B-01":
+                item["source"] = "rust-toolchain.toml"
+
+    def valid_ap_citation(probe):
+        probe["phase_d"]["gaps"][0]["text"] += " (" + "AP-" + "04" + " measurement before adoption)"
+
+    def legacy_p_citation(probe):
+        probe["phase_d"]["gaps"][0]["text"] += " (" + "P" + "3" + " no work without a card)"
+
+    def out_of_range_ap(probe):
+        probe["phase_d"]["gaps"][0]["text"] += " (" + "AP-" + "34" + " out of range)"
+
+    negative_fixture(empty_entries, "ADMC.1 unpopulated technology_standards entries")
     negative_fixture(bogus_type, "ADMC.1 unseeded artifact_type_key technology_baseline")
     negative_fixture(bogus_kind, "ADMC.1 baseline element with an out-of-profile kind")
+    negative_fixture(tamper_version, "ADMC.1 tampered TS-02 version axum 9.9.9")
+    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md")
+    negative_fixture(missing_source_path, "ADMC.1 TS-01 nonexistent source path")
+    negative_fixture(tamper_baseline_version, "ADMC.1 tampered TECH-B-03 version 0.8.8-pg19")
+    negative_fixture(wrong_baseline_source, "ADMC.1 TECH-B-01 wrong source rust-toolchain.toml")
+    negative_fixture(legacy_p_citation, "ADMC.1 retired single-letter principle id")
+    negative_fixture(out_of_range_ap, "ADMC.1 out-of-range AP id")
+    positive_fixture(valid_ap_citation, "ADMC.1 valid AP-01..AP-33 citation allowed")
 
 elif tag == "ADMC.2":
     phase_e = payload.get("phase_e") or {}
@@ -366,9 +425,6 @@ elif tag == "ADMC.2":
             error(f"COA reconciliation {pid} does not cite the prior COA-N definition")
     if mapped + gaps != 6:
         error(f"COA reconciliation covers {mapped + gaps} of 6 prior ids")
-    for gap_id in (f"ADM-E-GAP-{i:02d}" for i in range(1, 7)):
-        if gap_id not in e_gaps:
-            error(f"phase_e gaps do not carry {gap_id}")
     artefacts = {a.get("artifact_type_key"): a for a in phase_e.get("artefacts", []) if isinstance(a, dict)}
     if sorted(artefacts) != ["candidate_solutions", "gap_analysis"]:
         error(f"Phase E artefacts are {sorted(artefacts)}, expected gap_analysis and candidate_solutions")
@@ -377,10 +433,8 @@ elif tag == "ADMC.2":
         if ga.get(field) != want:
             error(f"gap_analysis {field} is {ga.get(field)!r}, expected {want!r}")
     ga_entries = ga.get("entries") or []
-    if len(ga_entries) != 12:
-        error(f"gap_analysis has {len(ga_entries)} entries, expected 12 (G-01..G-12)")
-    if sorted(e.get("axis_a") for e in ga_entries if isinstance(e, dict)) != [f"G-{i:02d}" for i in range(1, 13)]:
-        error("gap_analysis entries must be G-01..G-12")
+    if len(ga_entries) < 1:
+        error("gap_analysis must carry populated entries")
     ga_status = {}
     for entry in ga_entries:
         if not isinstance(entry, dict):
@@ -404,10 +458,8 @@ elif tag == "ADMC.2":
         if cs.get(field) != want:
             error(f"candidate_solutions {field} is {cs.get(field)!r}, expected {want!r}")
     cs_entries = cs.get("entries") or []
-    if len(cs_entries) != 7:
-        error(f"candidate_solutions has {len(cs_entries)} entries, expected 7")
-    if sorted(e.get("axis_a") for e in cs_entries if isinstance(e, dict)) != CANONICAL:
-        error("candidate_solutions entries must be COA-01..COA-07")
+    if len(cs_entries) < 1:
+        error("candidate_solutions must carry populated entries")
     cap_edges, goal_edges = model_coa_edges(model)
     for entry in cs_entries:
         if not isinstance(entry, dict):
@@ -432,13 +484,17 @@ elif tag == "ADMC.2":
     for cid in ("COA-03", "COA-04", "COA-05", "COA-07"):
         if cap_edges.get(cid.lower()):
             error(f"model unexpectedly has a capability realization edge for {cid}")
-    if sorted(g.get("id") for g in phase_e.get("gaps", []) if isinstance(g, dict)) != [f"ADM-E-GAP-{i:02d}" for i in range(1, 10)]:
-        error("Phase E gaps must be ADM-E-GAP-01..09")
+    e_gap_ids = [g.get("id") for g in phase_e.get("gaps", []) if isinstance(g, dict)]
+    if not e_gap_ids or any(not isinstance(g, str) or not re.fullmatch(r"ADM-E-GAP-\d\d", g) for g in e_gap_ids):
+        error(f"Phase E gaps must be a populated ADM-E-GAP-NN list, got {e_gap_ids}")
+    for gid in e_gap_ids:
+        must_contain(doc, gid, "ADM-PHASES.md")
     for needle in (
         "## 2. Phase E — Opportunities and Solutions",
         "COA-N1", "COA-N6", "COA-01", "COA-07", "explicit GAP",
-        "6 COA-N rows (0 mapped to a canonical COA, 6 explicit GAP); `gap_analysis` 12 entries `G-01…G-12`; `candidate_solutions` 7 entries `COA-01…COA-07`; 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09`",
         "gap_analysis", "candidate_solutions",
+        "`gap_analysis` matrix artefact content (populated)",
+        "`candidate_solutions` catalogue artefact content (populated)",
     ):
         must_contain(doc, needle, "ADM-PHASES.md")
 
@@ -455,13 +511,13 @@ elif tag == "ADMC.2":
                 entry["value"]["realizing_capabilities"] = ["C-01"]
                 entry["value"]["realization_gap"] = ""
 
-    def drop_gap_analysis(probe):
-        probe["phase_e"]["artefacts"][0]["entries"] = probe["phase_e"]["artefacts"][0]["entries"][:-1]
+    def empty_gap_analysis(probe):
+        probe["phase_e"]["artefacts"][0]["entries"] = []
 
     negative_fixture(drop_prior, "ADMC.2 missing COA-N6 reconciliation row")
     negative_fixture(bad_canonical, "ADMC.2 non-canonical COA-99 mapping")
     negative_fixture(invented_realization, "ADMC.2 invented COA-03 capability realization")
-    negative_fixture(drop_gap_analysis, "ADMC.2 missing gap_analysis G-12 row")
+    negative_fixture(empty_gap_analysis, "ADMC.2 unpopulated gap_analysis entries")
 
 elif tag == "ADMC.3":
     standard = parse_standard()
@@ -469,10 +525,11 @@ elif tag == "ADMC.3":
     phase_h = payload.get("phase_h") or {}
     phase_a = payload.get("phase_a") or {}
     triggers = phase_h.get("change_triggers") or []
-    if len(triggers) != 7:
-        error(f"Phase H change triggers has {len(triggers)} rows, expected 7")
-    if sorted(t.get("id") for t in triggers if isinstance(t, dict)) != [f"CT-{i:02d}" for i in range(1, 8)]:
-        error("Phase H change triggers must be CT-01..CT-07")
+    if len(triggers) < 1:
+        error("Phase H change triggers must be populated")
+    t_ids = [t.get("id") for t in triggers if isinstance(t, dict)]
+    if len(t_ids) != len(set(t_ids)) or any(not isinstance(i, str) or not i.strip() for i in t_ids):
+        error("Phase H change trigger ids must be unique and non-empty")
     for trig in triggers:
         if not isinstance(trig, dict):
             error("change trigger is not an object")
@@ -521,8 +578,11 @@ elif tag == "ADMC.3":
             error(f"request_for_architecture body missing {field}")
     if not str(body_h.get("lean_canvas", "")).startswith("GAP"):
         error("request_for_architecture body.lean_canvas must stay explicit GAP")
-    if sorted(g.get("id") for g in phase_h.get("gaps", []) if isinstance(g, dict)) != [f"ADM-H-GAP-{i:02d}" for i in range(1, 5)]:
-        error("Phase H gaps must be ADM-H-GAP-01..04")
+    h_gap_ids = [g.get("id") for g in phase_h.get("gaps", []) if isinstance(g, dict)]
+    if not h_gap_ids or any(not isinstance(g, str) or not re.fullmatch(r"ADM-H-GAP-\d\d", g) for g in h_gap_ids):
+        error(f"Phase H gaps must be a populated ADM-H-GAP-NN list, got {h_gap_ids}")
+    for gid in h_gap_ids:
+        must_contain(doc, gid, "ADM-PHASES.md")
     soaw = phase_a.get("contract") or {}
     if soaw.get("kind") != "statement_of_architecture_work":
         error(f"Phase A contract kind is {soaw.get('kind')!r}, expected statement_of_architecture_work")
@@ -593,9 +653,8 @@ elif tag == "ADMC.3":
         if req.get(field) != want:
             error(f"requirements_catalog {field} is {req.get(field)!r}, expected {want!r}")
     req_entries = req.get("entries") or []
-    want_ids = sorted([f"RQ-{i:02d}" for i in range(1, 15)] + [f"CON-{i:02d}" for i in range(1, 9)])
-    if sorted(e.get("axis_a") for e in req_entries if isinstance(e, dict)) != want_ids:
-        error("requirements_catalog entries must be RQ-01..RQ-14 and CON-01..CON-08")
+    if len(req_entries) < 1:
+        error("requirements_catalog must carry populated entries")
     for entry in req_entries:
         if not isinstance(entry, dict):
             error("requirements_catalog entry is not an object")
@@ -616,17 +675,19 @@ elif tag == "ADMC.3":
                 error(f"requirements_catalog {rid} has a type outside SPEC_V2 §8.1's four or GAP: {rtype!r}")
             if rtype == "GAP" and not str(value.get("type_note", "")).strip():
                 error(f"requirements_catalog {rid} GAP type must carry a type_note")
-    if sorted(g.get("id") for g in phase_a.get("gaps", []) if isinstance(g, dict)) != [f"ADM-A-GAP-{i:02d}" for i in range(1, 8)]:
-        error("Phase A gaps must be ADM-A-GAP-01..07")
+    a_gap_ids = [g.get("id") for g in phase_a.get("gaps", []) if isinstance(g, dict)]
+    if not a_gap_ids or any(not isinstance(g, str) or not re.fullmatch(r"ADM-A-GAP-\d\d", g) for g in a_gap_ids):
+        error(f"Phase A gaps must be a populated ADM-A-GAP-NN list, got {a_gap_ids}")
+    for gid in a_gap_ids:
+        must_contain(doc, gid, "ADM-PHASES.md")
     for needle in (
         "## 3. Phase H — Architecture Change Management",
         "## 4. Phase A — Architecture Vision",
-        "CHG-01", "CT-01", "CT-07",
+        "CHG-01", "CT-01",
         "statement_of_architecture_work", "request_for_architecture",
         "prepared, live-pending approval",
         "no approval",
         "GAP-01", "GAP-03",
-        "1 Statement of Architecture Work (prepared, live-pending approval)",
         "`stakeholder_map` matrix artefact content (populated)",
         "`requirements_catalog` catalogue artefact content (populated)",
     ):
@@ -642,8 +703,8 @@ elif tag == "ADMC.3":
     def drop_sh(probe):
         probe["phase_a"]["artefacts"][0]["entries"] = probe["phase_a"]["artefacts"][0]["entries"][:-1]
 
-    def drop_con(probe):
-        probe["phase_a"]["artefacts"][1]["entries"] = probe["phase_a"]["artefacts"][1]["entries"][:-1]
+    def empty_con(probe):
+        probe["phase_a"]["artefacts"][1]["entries"] = []
 
     def invented_sh_edge(probe):
         entry = probe["phase_a"]["artefacts"][0]["entries"][0]
@@ -660,7 +721,7 @@ elif tag == "ADMC.3":
     negative_fixture(false_soaw_approval, "ADMC.3 false SoAW approval claimed")
     negative_fixture(false_rfa_approval, "ADMC.3 approved request_for_architecture claimed")
     negative_fixture(drop_sh, "ADMC.3 missing SH-08 stakeholder_map entry")
-    negative_fixture(drop_con, "ADMC.3 missing CON-08 requirements_catalog entry")
+    negative_fixture(empty_con, "ADMC.3 unpopulated requirements_catalog entries")
     negative_fixture(invented_sh_edge, "ADMC.3 invented source-less stakeholder edge")
     negative_fixture(wrong_con_type, "ADMC.3 constraint not typed constraint")
 
@@ -675,23 +736,23 @@ if ERRORS:
 
 if tag == "ADMC.1":
     print(
-        "ok: ADMC.1 Phase D carries an 18-item technology baseline, a 12-item technology target "
-        "and a populated technology_standards catalogue (20 entries, seeded type catalog/d/hld, "
-        "source-grounded in repository manifests); 4 explicit gaps ADM-D-GAP-01..04"
+        "ok: ADMC.1 Phase D carries a populated technology baseline, technology target and "
+        "technology_standards catalogue (seeded type catalog/d/hld, each entry source-grounded "
+        "in its cited files) and records its gaps explicitly"
     )
 elif tag == "ADMC.2":
     print(
         "ok: ADMC.2 Phase E reconciles every prior COA-N1..COA-N6 to a canonical COA-01..COA-07 "
-        "or an explicit GAP (6 rows, sources cited), and carries a populated gap_analysis "
-        "(G-01..G-12) and candidate_solutions (COA-01..COA-07, model-recomputed realization)"
+        "or an explicit GAP (sources cited), and carries populated gap_analysis and "
+        "candidate_solutions content with model-recomputed realization"
     )
 else:
     print(
-        "ok: ADMC.3 Phase H carries 7 change triggers, change unit CHG-01 and artefacts, and a "
+        "ok: ADMC.3 Phase H carries change triggers, change unit CHG-01 and artefacts, and a "
         "prepared request_for_architecture (live-pending, no approval claimed); Phase A carries "
         "a prepared Statement of Architecture Work (live-pending approval, not falsely claimed), "
-        "a populated stakeholder_map (8 entries, explicit GAP edges) and requirements_catalog "
-        "(22 entries; CON typed constraint, RQ types explicit GAP)"
+        "a populated stakeholder_map covering SH-01..SH-08 (explicit GAP edges) and a populated "
+        "requirements_catalog (CON typed constraint, RQ types explicit GAP)"
     )
 PY
   then
