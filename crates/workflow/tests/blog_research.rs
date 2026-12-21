@@ -12,8 +12,8 @@ use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_workflow::blog_research::{
     OUTLINE_SYSTEM, OUTLINE_USER, RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS,
     RESEARCHER_MAX_TURNS, RESEARCHER_SYSTEM, RESEARCHER_TIMEOUT_MS, RESEARCHER_USER,
-    ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research, definition,
-    is_research_item_id, outline_vocabulary_guidance, research_item_id, research_plan,
+    ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research, compose_research_with_plan,
+    definition, is_research_item_id, outline_vocabulary_guidance, research_item_id, research_plan,
     research_tool_permitted,
 };
 use conveyor_workflow::definition::MAX_TIMEOUT_MS;

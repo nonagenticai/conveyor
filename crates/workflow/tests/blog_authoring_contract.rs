@@ -239,7 +239,7 @@ fn prompts_distinguish_conveyor_artefact_claims_from_source_citations() {
         for marker in markers {
             let resolved_marker = marker.replace("\\{{", "{{");
             assert!(
-                prompt.contains(&resolved_marker),
+                prompt.contains(resolved_marker.as_str()),
                 "{label} misses {marker:?}: {prompt}"
             );
         }

@@ -1317,7 +1317,7 @@ async fn blog_dossier_merge(
                 // (`external_ref` / `meta.url`); derive it so the merged secondary claim
                 // carries the captured url the ledger requires.
                 if url.is_none() {
-                    url = document_url;
+                    url = document_url.clone();
                 }
                 // SOURCE-MAP: a conveyor code path is not a source; a repository blob/raw URL
                 // is an artefact, never the captured published secondary source for a source id.
