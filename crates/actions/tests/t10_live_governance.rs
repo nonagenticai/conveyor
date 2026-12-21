@@ -309,16 +309,11 @@ async fn t10p1_2_safe_artefacts_are_typed_linked_rows() {
     let programme = create_programme(&running, "SAFe artefacts programme").await;
     let programme_id = Uuid::parse_str(&programme).unwrap();
     let tranche = create_tranche(&running, &programme, 0).await;
-    let (portfolio, value_stream): (Uuid, Uuid) = sqlx::query_as(
-        "SELECT p.portfolio_id, vs.id
-           FROM programme p
-           JOIN value_stream vs ON vs.portfolio_id = p.portfolio_id
-          WHERE p.id = $1 ORDER BY vs.created_at, vs.id LIMIT 1",
-    )
-    .bind(programme_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the programme's portfolio and value stream");
+    let portfolio: Uuid = sqlx::query_scalar("SELECT portfolio_id FROM programme WHERE id = $1")
+        .bind(programme_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the programme's portfolio");
 
     let (status, team) = running
         .invoke(
@@ -510,6 +505,7 @@ async fn t10p1_2_safe_artefacts_are_typed_linked_rows() {
         "features",
         "epics",
         "strategic_themes",
+        "value_streams",
         "value_stream_budgets",
     ] {
         assert!(
@@ -531,6 +527,7 @@ async fn t10p1_2_safe_artefacts_are_typed_linked_rows() {
     assert_eq!(msp["features"][0]["tranche_id"], json!(tranche));
     assert_eq!(msp["epics"][0]["portfolio_id"], json!(portfolio));
     assert_eq!(msp["strategic_themes"][0]["portfolio_id"], json!(portfolio));
+    assert_eq!(msp["value_streams"][0]["id"], json!(stream_id));
     assert_eq!(
         msp["value_stream_budgets"][0]["value_stream_id"],
         json!(stream_id)
@@ -539,7 +536,6 @@ async fn t10p1_2_safe_artefacts_are_typed_linked_rows() {
         data.architecture["nonfunctional_requirements"][0]["feature_id"],
         json!(feature_id)
     );
-    let _ = value_stream;
     running.shutdown().await;
 }
 
