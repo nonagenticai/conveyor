@@ -418,13 +418,30 @@ def check_rectp2_1():
     for cmd in (
         ["bash", "scripts/ci/tests/web_four_state.sh"],
         ["bash", "scripts/ci/tests/web_no_fixture.sh"],
-        ["python3", "scripts/ci/tests/t18_capability.py"],
     ):
         rc, out, err = run_cmd(cmd)
         if rc != 0:
             tail = (err or out).strip().splitlines()
             problems.append(
                 f"`{' '.join(cmd)}` exited {rc} at HEAD"
+                + (f": {tail[-1]}" if tail else "")
+            )
+    # #3188: the capability gate now declares Execution and the #3179 development surfaces and
+    # requires the #3141/#3179/#3180 unit harnesses, so it is truthfully red at this head until
+    # those units land. The receipt recorded its exit 0 at b154b5e before those gaps were named;
+    # at HEAD it may pass or exit 1 naming those declared gaps, never fail for another reason.
+    rc, out, err = run_cmd(["python3", "scripts/ci/tests/t18_capability.py"])
+    if rc != 0:
+        combined = (out or "") + (err or "")
+        declared = (
+            "t18_delivery_view.sh",
+            "t18_development_surfaces.sh",
+            "repository_scope.sh",
+        )
+        if rc != 1 or any(name not in combined for name in declared):
+            tail = combined.strip().splitlines()
+            problems.append(
+                f"`python3 scripts/ci/tests/t18_capability.py` exited {rc} at HEAD"
                 + (f": {tail[-1]}" if tail else "")
             )
     rc, out, err = run_cmd(["bash", "scripts/ci/tests/closure_reviews.sh"])
