@@ -200,6 +200,10 @@ CONTEXT_OVERRIDES = {
     "data_classification_class": "architecture",
     "data_retention_class": "architecture",
     "data_retention_policy": "architecture",
+    # conveyor#3209 P2: the provider-slot sync outbox and last-pushed state are inference-plane
+    # records keyed by tenant; no prefix rule names the `slot_sync_` family.
+    "slot_sync_outbox": "inference",
+    "slot_sync_state": "inference",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

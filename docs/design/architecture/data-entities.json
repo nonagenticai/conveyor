@@ -8947,6 +8947,54 @@
       "definition": "Estimated size of a project request (xs, s, m, l or xl).",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "api_format",
+      "definition": "Wire API format used to call a tenant service, from the frozen contract format list.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "pushed_at",
+      "definition": "Timestamp of the last successful provider-slot push; null when never pushed.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "pushed_base_url",
+      "definition": "Base URL sent in the last successful provider-slot push.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "pushed_dialect",
+      "definition": "Provider dialect sent in the last successful provider-slot push.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "pushed_model",
+      "definition": "Model identifier sent in the last successful provider-slot push.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "pushed_token_fpr",
+      "definition": "Fingerprint of the credential token used for the last successful provider-slot push.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "slot_sync_outbox",
+      "definition": "Pending provider-slot sync update queued for a tenant service.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "slot_sync_state",
+      "definition": "Last successfully pushed provider-slot configuration and credential fingerprint.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
     }
   ],
   "external_stores": [
@@ -56595,6 +56643,244 @@
       ]
     },
     {
+      "table": "slot_sync_outbox",
+      "context": "inference",
+      "created_in": "0234_slot_sync_outbox.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "Provider-slot sync outbox: one pending update per (tenant, synced service), enqueued by the tenant_service_endpoint trigger and drained by the provider dispatch.",
+      "glossary_term": "slot_sync_outbox",
+      "owner": "conveyor-inference-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the slot-sync outbox row.",
+          "glossary_term": "id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the slot-sync outbox row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "service",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (service IN ('embedding', 'reranker', 'llm_medium', 'ocr', 'vlm', 'asr'))"
+          ],
+          "definition": "Synced service key (embedding, reranker, llm_medium, ocr, vlm, asr) whose slot update is pending.",
+          "glossary_term": "service",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: (status IN ('pending', 'succeeded', 'failed'))"
+          ],
+          "definition": "Delivery status of the pending slot update: pending, succeeded or failed.",
+          "glossary_term": "status",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "constraints": [],
+          "definition": "Number of delivery attempts recorded for the slot update.",
+          "glossary_term": "attempts",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "last_error",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Last delivery error recorded for the slot update, null when none.",
+          "glossary_term": "last_error",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the slot-sync outbox row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the slot-sync outbox row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "slot_sync_state",
+      "context": "inference",
+      "created_in": "0234_slot_sync_outbox.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "Provider-slot sync state: the last successfully pushed endpoint token fingerprint, base URL, dialect and model per (tenant, synced service).",
+      "glossary_term": "slot_sync_state",
+      "owner": "conveyor-inference-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "primary key",
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the slot-sync state row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "service",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (service IN ('embedding', 'reranker', 'llm_medium', 'ocr', 'vlm', 'asr'))",
+            "primary key"
+          ],
+          "definition": "Synced service key (embedding, reranker, llm_medium, ocr, vlm, asr) whose pushed state is recorded.",
+          "glossary_term": "service",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pushed_token_fpr",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Fingerprint of the credential token used for the last successful slot push.",
+          "glossary_term": "pushed_token_fpr",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pushed_base_url",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Base URL of the endpoint sent in the last successful slot push.",
+          "glossary_term": "pushed_base_url",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pushed_dialect",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Provider dialect sent in the last successful slot push.",
+          "glossary_term": "pushed_dialect",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pushed_model",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Model identifier sent in the last successful slot push.",
+          "glossary_term": "pushed_model",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pushed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp of the last successful slot push, null when never pushed.",
+          "glossary_term": "pushed_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "source",
       "context": "knowledge",
       "created_in": "0205_knowledge_read_models.sql",
@@ -61506,10 +61792,10 @@
         {
           "name": "destination_url",
           "type": "text",
-          "nullable": false,
+          "nullable": true,
           "default": null,
           "constraints": [
-            "check: (destination_url ~ '^https?://[^[:space:]]+$')"
+            "check: (destination_url IS NULL OR destination_url ~ '^https?://[^[:space:]]+$')"
           ],
           "definition": "Text value Destination URL recorded on the Tenant service endpoint row.",
           "glossary_term": "destination_url",
@@ -61565,6 +61851,42 @@
           ],
           "definition": "Structured JSON value for Settings on the Tenant service endpoint row.",
           "glossary_term": "settings",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "provider",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Provider key registered for the service; a closed vocabulary where the contract defines one.",
+          "glossary_term": "provider",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "api_format",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Wire API format used to call the service, chosen from the contract's format list.",
+          "glossary_term": "api_format",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Model identifier requested from the provider for this service.",
+          "glossary_term": "model",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

@@ -34,3 +34,11 @@ crates/actions/tests/produce_package.rs:postgres\.internal     # the package sca
 crates/produce/src/package.rs:strato-vps                  # the package scan's redaction rule, not a reference
 crates/produce/src/package.rs:postgres\.internal          # the scan's unit-test fixture proving the refusal, not infrastructure
 crates/actions/src/content/benchmarks.rs:\.internal       # the leaderboard SSRF guard's blocklist suffix, not a hostname
+crates/actions/src/service_endpoint/destination.rs:ends_with\("\.internal"\)  # the service destination guard's own allow-rule suffix check, not a host
+crates/actions/src/service_endpoint/destination.rs:RFC1918.*\.internal  # the module doc naming the destination policy's allowed ranges, not a host
+crates/actions/src/integrations/ingest.rs:(canonical|legacy)\.internal  # URL-normalisation unit fixtures under cfg(test), not estate infrastructure
+crates/actions/tests/service_endpoint_registry_v2.rs:(env-rag|row-rag|deployment-rag|ingest)\.internal  # registry resolution fixtures proving tenant/env/deployment precedence, not infrastructure
+docs/contracts/tenant-services/v1/contract.md:\*\.internal  # frozen tenant-services contract naming the allowed destination suffix, not a host
+docs/contracts/tenant-services/v1/destination-policy.json:\.internal  # frozen destination-policy contract defining the allowed *.internal suffix and its vectors
+docs/contracts/tenant-services/v1/destination-policy.json:100\.64\.0\.0/10  # frozen destination-policy contract defining the Tailscale CGNAT range and its vectors
+docs/contracts/tenant-services/v1/destination-policy.json:100\.100\.100\.100  # frozen destination-policy vector address inside the Tailscale CGNAT range
