@@ -1,5 +1,5 @@
 {
-  "note": "conveyor#1921 P1's decisions, machine-readable (docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md §3-§4 is the narrative and the narrative is the record). Every active seeded role and every programme-governance role carries exactly one disposition; `bound` means a live executor binding exists, `governance-only` a decision forum with no executor, `standby` a catalogue identity that may be bound when a published executor process exists — none is invented here. `bound_roles` maps each bound role to its executor agent keys (the role-text keys ADR 0028 requires). `grant_subject` is P1's first-grant decision, which must agree with seed/agent-grants.json. scripts/check-agent-wiring.py enforces the completeness and the agreement.",
+  "note": "conveyor#1921 P1's decisions, machine-readable (docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md §3-§4 is the narrative and the narrative is the record). Every active seeded role, every programme-governance role and every runtime escalation target carries exactly one disposition; `bound` means a live executor binding exists, `governance-only` a decision forum with no executor, `standby` a catalogue identity that may be bound when a published executor process exists — none is invented here. `bound_roles` maps each bound role to its executor agent keys (the role-text keys ADR 0028 requires). `grant_subject` is P1's first-grant decision, which must agree with seed/agent-grants.json. scripts/check-agent-wiring.py enforces the completeness and the agreement.",
   "decided_at": "2026-12-08",
   "source": "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md §3-§4",
   "grant_subject": {
@@ -155,6 +155,14 @@
     "technical_writer": {
       "disposition": "standby",
       "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "architecture_board": {
+      "disposition": "governance-only",
+      "reason": "decision forum (governance_body kind architecture_board); no executor; the runtime escalation target for the architecture board (#3156)"
+    },
+    "programme_architect": {
+      "disposition": "standby",
+      "reason": "catalogue identity and runtime escalation target (#3156); no published executor process; no binding is invented"
     }
   }
 }

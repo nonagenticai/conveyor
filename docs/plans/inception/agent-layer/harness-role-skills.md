@@ -32,6 +32,63 @@ position rather than a suspected omission.
 | `bdd-delivery` | harness-only | the story, Gherkin, INVEST and per-scenario DoD standard is applied |
 | `delivery-unit` | harness-only | a delivery is chartered, advanced, gated and closed as a `development_project` row |
 | `programme-sync` | harness-only | a delivery unit's record is repaired from GitHub facts |
+| `architecture-maturity` | harness-only | the nine-dimension maturity and seven-category Skills Framework assessments are recorded, read and planned |
+| `architecture-rcda` | harness-only | an architectural concern is prioritised by risk and cost, decided and carried as an architecture-runway enabler |
+| `architecture-board-operation` | harness-only | an Architecture Board charter, sitting, decision, compliance review or waiver is operated under its charter |
+| `artifact-taxonomy` | harness-only | a TOGAF artefact type, kind and mandatory metadata are resolved and authored to the 38-type standard |
+| `principles-author` | harness-only | the AP-01…AP-33 principles catalogue, snapshot projection and citation lint are authored and checked |
 
 A session that finds one of these skills named where a `job_catalogue` position is expected has
 found a category error: the catalogue represents conveyor's own jobs, not the Claude Code harness.
+
+## Preliminary harness skills (#3156)
+
+The five skills above (`architecture-maturity`, `architecture-rcda`,
+`architecture-board-operation`, `artifact-taxonomy`, `principles-author`) are **harness-only**:
+they are Claude Code playbooks for a session, they make no `job_catalogue` claim, and no seed job
+or binding is created for them. Their runtime wiring is separate: the runtime roles keep their
+own seed names (`architecture_board` is the governance-only Board target; the skills are not
+positions).
+
+### Prepared `CLAUDE.md` § Roles rows (owner-applied, R-08)
+
+`CLAUDE.md` is a rule file, so the exact `## Roles — load the skill` table rows below are prepared
+for the owner to apply; the #3156 delivery does not edit `CLAUDE.md`. `scripts/check-skills.py
+--check` enforces the table ↔ installed skill agreement in both directions and stays red with
+exactly these five missing-row failures until the owner applies the rows. With these rows added to
+the `## Roles` table (each row's last cell carrying the backticked skill name), the same checker is
+green; the owner applies them verbatim.
+
+| Work | Skill |
+|---|---|
+| Maturity and Skills Framework assessment (9 dimensions, 7 categories, plan) | `architecture-maturity` |
+| RCDA decision cycle and architecture runway practice | `architecture-rcda` |
+| Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |
+| TOGAF artefact taxonomy and mandatory metadata standard | `artifact-taxonomy` |
+| Architecture principles authoring (AP-01…AP-33) and citation lint | `principles-author` |
+
+### Runtime agent-layer wiring (#3156)
+
+The Preliminary actions are granted to their owning runtime roles in the seeded job grants
+(`seed/organisation.json` `definition.grants`, mirrored in `seed/role-agents.json`
+`allowed_actions`), and each owning role's text names the same surface:
+
+| Preliminary action | Owning runtime role | Effect |
+|---|---|---|
+| `architecture.profile_get`, `architecture.profile_tailor`, `architecture.types_create` | `architect` (reads also `solution_architect`) | read / write |
+| `architecture.maturity_assess`, `architecture.maturity_plan`, `architecture.maturity_list` | `architect` (reads also `quality_manager`) | write / read |
+| `architecture.skills_assess`, `architecture.skills_list` | `architect` (reads also `quality_manager`) | write / read |
+| `architecture.board_open`, `architecture.board_sit_open` | `architect` | write |
+| `architecture.board_get`, `architecture.board_list` | `architect`, `solution_architect`, `reviewer`, `quality_manager` | read |
+| `architecture.board_decide`, `architecture.board_sit_decide` | `reviewer` (records the Board decision under the Board's charter and delegation) | write |
+| `architecture.waivers_list` | `architect`, `solution_architect`, `quality_manager` | read |
+| `architecture.waivers_renew`, `architecture.waivers_close` | `quality_manager` (the action keeps its accepting-owner check) | write |
+
+`architect` no longer holds `architecture.artifacts_approve` or `architecture.contracts_approve`;
+its role text and grants agree that an authority or gate decision escalates to the project manager
+and the architecture board. Every escalation target named by role text resolves to a runtime role
+or job: `architecture_board` (governance-only decision forum, added as a seeded job) and
+`programme_architect` (standby catalogue identity, added as a seeded job) close the two missing
+targets; the human `owner` is the decision signatory (BR-38), not a runtime role. `seed/agent-grants.json`
+holds agent→toolkit grants only; the architecture action grants are job-definition grants in
+`seed/organisation.json`, so no toolkit grant row is invented for them.

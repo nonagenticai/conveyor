@@ -139,7 +139,6 @@
           {"op": "view_connections.create", "max_side_effect": "write"},
           {"op": "view_connections.delete", "max_side_effect": "destructive"},
           {"op": "view_connections.update", "max_side_effect": "write"},
-          {"op": "architecture.artifacts_approve", "max_side_effect": "write"},
           {"op": "architecture.artifacts_create", "max_side_effect": "write"},
           {"op": "architecture.artifacts_delete", "max_side_effect": "destructive"},
           {"op": "architecture.artifacts_entries", "max_side_effect": "read"},
@@ -150,7 +149,6 @@
           {"op": "architecture.artifacts_retire", "max_side_effect": "write"},
           {"op": "architecture.artifacts_supersede", "max_side_effect": "write"},
           {"op": "architecture.artifacts_update", "max_side_effect": "write"},
-          {"op": "architecture.contracts_approve", "max_side_effect": "write"},
           {"op": "architecture.contracts_get", "max_side_effect": "read"},
           {"op": "architecture.contracts_list", "max_side_effect": "read"},
           {"op": "architecture.contracts_request", "max_side_effect": "write"},
@@ -183,7 +181,20 @@
           {"op": "documents.revision_get", "max_side_effect": "read"},
           {"op": "documents.revision_list", "max_side_effect": "read"},
           {"op": "documents.revision_restore", "max_side_effect": "write"},
-          {"op": "documents.update", "max_side_effect": "write"}
+          {"op": "documents.update", "max_side_effect": "write"},
+          {"op": "architecture.profile_get", "max_side_effect": "read"},
+          {"op": "architecture.profile_tailor", "max_side_effect": "write"},
+          {"op": "architecture.types_create", "max_side_effect": "write"},
+          {"op": "architecture.maturity_assess", "max_side_effect": "write"},
+          {"op": "architecture.maturity_plan", "max_side_effect": "write"},
+          {"op": "architecture.maturity_list", "max_side_effect": "read"},
+          {"op": "architecture.skills_assess", "max_side_effect": "write"},
+          {"op": "architecture.skills_list", "max_side_effect": "read"},
+          {"op": "architecture.board_open", "max_side_effect": "write"},
+          {"op": "architecture.board_get", "max_side_effect": "read"},
+          {"op": "architecture.board_list", "max_side_effect": "read"},
+          {"op": "architecture.board_sit_open", "max_side_effect": "write"},
+          {"op": "architecture.waivers_list", "max_side_effect": "read"}
         ],
         "binding": "toolkit strata@2 · ceiling read · credential strata_rag.tenant",
         "limits": {"max_iterations": 16, "timeout_secs": 300, "max_tool_calls": 30, "max_tokens": 60000, "cost_budget_usd": 4},
@@ -239,7 +250,11 @@
           {"op": "documents.list", "max_side_effect": "read"},
           {"op": "documents.update", "max_side_effect": "write"},
           {"op": "documents.revision_get", "max_side_effect": "read"},
-          {"op": "documents.revision_list", "max_side_effect": "read"}
+          {"op": "documents.revision_list", "max_side_effect": "read"},
+          {"op": "architecture.profile_get", "max_side_effect": "read"},
+          {"op": "architecture.board_get", "max_side_effect": "read"},
+          {"op": "architecture.board_list", "max_side_effect": "read"},
+          {"op": "architecture.waivers_list", "max_side_effect": "read"}
         ],
         "binding": "role agent solution_architect · internal_agent",
         "limits": {"max_iterations": 16, "timeout_secs": 300, "max_tool_calls": 30, "max_tokens": 60000, "cost_budget_usd": 4},
@@ -722,7 +737,11 @@
           {"op": "documents.list", "max_side_effect": "read"},
           {"op": "documents.download", "max_side_effect": "read"},
           {"op": "documents.revision_get", "max_side_effect": "read"},
-          {"op": "documents.revision_list", "max_side_effect": "read"}
+          {"op": "documents.revision_list", "max_side_effect": "read"},
+          {"op": "architecture.board_get", "max_side_effect": "read"},
+          {"op": "architecture.board_list", "max_side_effect": "read"},
+          {"op": "architecture.board_decide", "max_side_effect": "write"},
+          {"op": "architecture.board_sit_decide", "max_side_effect": "write"}
         ],
         "binding": "role agent reviewer · internal_agent",
         "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
@@ -814,7 +833,14 @@
           {"op": "cards.list", "max_side_effect": "read"},
           {"op": "cards.spec_get", "max_side_effect": "read"},
           {"op": "cards.comment", "max_side_effect": "write"},
-          {"op": "approvals.request", "max_side_effect": "write"}
+          {"op": "approvals.request", "max_side_effect": "write"},
+          {"op": "architecture.waivers_list", "max_side_effect": "read"},
+          {"op": "architecture.waivers_renew", "max_side_effect": "write"},
+          {"op": "architecture.waivers_close", "max_side_effect": "write"},
+          {"op": "architecture.board_get", "max_side_effect": "read"},
+          {"op": "architecture.board_list", "max_side_effect": "read"},
+          {"op": "architecture.maturity_list", "max_side_effect": "read"},
+          {"op": "architecture.skills_list", "max_side_effect": "read"}
         ],
         "binding": "role agent quality_manager · internal_agent",
         "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
@@ -964,6 +990,8 @@
     { "key": "upload_manager", "title": "Upload manager", "family": "release", "industry": "media", "department": "distribution", "status": "draft", "definition": {} },
     { "key": "reviewer", "title": "Reviewer", "family": "verification", "industry": "media", "department": "verification", "status": "draft", "definition": {} },
     { "key": "app_reviewer", "title": "App reviewer", "family": "verification", "industry": "media", "department": "verification", "status": "draft", "definition": {} },
-    { "key": "service_operator", "title": "Service operator", "family": "operations", "industry": "media", "department": "operations", "status": "draft", "definition": {} }
+    { "key": "service_operator", "title": "Service operator", "family": "operations", "industry": "media", "department": "operations", "status": "draft", "definition": {} },
+    { "key": "architecture_board", "title": "Architecture Board", "family": "architecture", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
+    { "key": "programme_architect", "title": "Programme architect", "family": "architecture", "industry": "software", "department": "delivery", "status": "draft", "definition": {} }
   ]
 }
