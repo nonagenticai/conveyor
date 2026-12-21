@@ -1519,7 +1519,7 @@
     },
     "produce.script": {
       "class": "spend",
-      "target": "crates/actions/tests/service_endpoint_engine.rs::the_tenant_row_wins_and_the_credential_order_holds"
+      "target": "crates/actions/tests/audit_family.rs::seo_audit_runs_the_narrated_chain_and_stores_the_deliverable"
     },
     "produce.speech": {
       "class": "spend",
@@ -1883,7 +1883,7 @@
     },
     "service_endpoint.set": {
       "class": "write",
-      "target": "crates/actions/tests/service_endpoint_probe.rs::an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing"
+      "target": "crates/actions/tests/service_endpoint_probe.rs::clearing_the_credential_keeps_the_endpoint"
     },
     "sheets.export": {
       "class": "write",

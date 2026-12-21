@@ -128,7 +128,8 @@ test("a failed probe unbinds new runs", async ({ page, request }) => {
   await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
   await page.getByRole("tab", { name: "Probes", exact: true }).click();
 
-  // No CONVEYOR_EXTERNAL_<SERVICE>_URL is configured in dev: the probe is `unconfigured`,
+  // The coding toolkit is deployment-only non-model config (its destination env var is unset
+  // in dev, and it is outside the tenant service catalogue): the probe is `unconfigured`,
   // which disables the bindings that would serve new runs. The per-row control probes that
   // toolkit's own key — the same `tools.probe` the typed field sends, no web-side tool list.
   await page.locator(`[data-probe="${published.key}"]`).click();

@@ -445,7 +445,6 @@ fn byo_doc(credential_id: Uuid, provider: &str, model: &str) -> Value {
     json!({
         "schema": 1,
         "setup": "byo",
-        "byo_mode": "byo_required",
         "tiers": {
             "medium": [{
                 "target": {
@@ -528,7 +527,6 @@ fn ledger_policy_doc(credential_id: Uuid, provider: &str) -> Value {
     json!({
         "schema": 1,
         "setup": "byo",
-        "byo_mode": "byo_required",
         "tiers": {
             "medium": [{
                 "target": {"kind": "byo", "provider": provider, "credential_id": credential_id},
@@ -734,7 +732,6 @@ fn policies_with_one_two_or_three_tiers_are_accepted() {
         let local = json!({
             "schema": 1,
             "setup": "local",
-            "byo_mode": "byo_required",
             "tiers": tiers,
         });
         let (_, violations) = validate_with(&local, &[], &credentials);
@@ -742,7 +739,6 @@ fn policies_with_one_two_or_three_tiers_are_accepted() {
         let byo = json!({
             "schema": 1,
             "setup": "byo",
-            "byo_mode": "byo_required",
             "tiers": tiers,
         });
         let (_, violations) = validate_with(&byo, &[], &credentials);
@@ -752,7 +748,7 @@ fn policies_with_one_two_or_three_tiers_are_accepted() {
 
 /// @verify=BYO.4
 #[tokio::test]
-async fn invalid_byo_hops_and_byo_mode_combinations_are_refused() {
+async fn invalid_byo_hops_are_refused() {
     let (cid, credentials) = credential("openai", "gpt-4.1", true);
     let disabled_id = Uuid::now_v7();
     let mut disabled = CredentialMap::new();
@@ -773,7 +769,6 @@ async fn invalid_byo_hops_and_byo_mode_combinations_are_refused() {
     let base = json!({
         "schema": 1,
         "setup": "byo",
-        "byo_mode": "byo_required",
         "tiers": {"medium": [{
             "target": {"kind": "byo", "provider": "openai", "credential_id": cid},
             "model": "gpt-4.1"
@@ -811,32 +806,6 @@ async fn invalid_byo_hops_and_byo_mode_combinations_are_refused() {
         violations.iter().any(|v| v.code == "model_not_allowed"),
         "{violations:?}"
     );
-    // byo_mode platform_only forbids byo; byo_required forbids platform fallback.
-    let mut platform_only = json!({
-        "schema": 1,
-        "setup": "local",
-        "byo_mode": "platform_only",
-        "tiers": {"medium": [{
-            "target": {"kind": "byo", "provider": "openai", "credential_id": cid},
-            "model": "gpt-4.1"
-        }]},
-    });
-    let (_, violations) = validate_with(&platform_only, &[], &credentials);
-    assert!(
-        violations.iter().any(|v| v.code == "hop_kind_not_allowed"),
-        "{violations:?}"
-    );
-    platform_only["byo_mode"] = json!("byo_required");
-    platform_only["tiers"]["medium"] = json!([{
-        "target": {"kind": "platform", "provider": "pgx-local"},
-        "model": "local-llm"
-    }]);
-    let (_, violations) = validate_with(&platform_only, &["pgx-local".to_owned()], &credentials);
-    assert!(
-        violations.iter().any(|v| v.code == "hop_kind_not_allowed"),
-        "{violations:?}"
-    );
-
     // Through the admin API the same invalid document is a 422.
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
@@ -1005,7 +974,6 @@ async fn openai_byo_dispatch_fails_over_and_streams() {
     let doc = json!({
         "schema": 1,
         "setup": "byo",
-        "byo_mode": "byo_required",
         "tiers": {"medium": [
             {
                 "target": {"kind": "byo", "provider": "openai", "credential_id": fail_id},
@@ -1194,7 +1162,7 @@ async fn anthropic_byo_dispatch_translates_headers_request_and_response() {
 
 /// @verify=BYO.8
 #[tokio::test]
-async fn byo_required_never_falls_back_to_platform_and_missing_keys_fail_clearly() {
+async fn byo_setup_never_falls_back_to_platform_and_missing_keys_fail_clearly() {
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
         .await
@@ -1203,11 +1171,10 @@ async fn byo_required_never_falls_back_to_platform_and_missing_keys_fail_clearly
     let catalog = format!(
         "providers:\n  - name: platform\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{platform_addr}/v1\n    model: local-llm\n    model_aliases:\n      local-llm: local-llm\ndefault_chain: [platform]\n"
     );
-    // A stored document that bypassed validation, declaring a platform hop under byo_required.
+    // A stored document that bypassed validation, declaring a platform hop under setup=byo.
     let doc = json!({
         "schema": 1,
-        "setup": "local",
-        "byo_mode": "byo_required",
+        "setup": "byo",
         "tiers": {"medium": [{
             "target": {"kind": "platform", "provider": "platform"},
             "model": "local-llm"
@@ -1231,7 +1198,7 @@ async fn byo_required_never_falls_back_to_platform_and_missing_keys_fail_clearly
     assert_eq!(
         platform_stub.hits.lock().expect("hits").len(),
         0,
-        "byo_required must not fall back to a platform provider"
+        "setup=byo must not fall back to a platform provider"
     );
 
     // A BYO credential with no key produces a clear error and never calls platform.
@@ -1633,7 +1600,6 @@ async fn policy_put_rejects_a_keyless_credential() {
     let doc = json!({
         "schema": 1,
         "setup": "byo",
-        "byo_mode": "byo_required",
         "tiers": {"medium": [{
             "target": {"kind": "byo", "provider": "openai", "credential_id": keyless},
             "model": "gpt-4.1"
@@ -1669,7 +1635,6 @@ async fn policy_put_rejects_a_keyless_credential() {
     let doc = json!({
         "schema": 1,
         "setup": "byo",
-        "byo_mode": "byo_required",
         "tiers": {"medium": [{
             "target": {"kind": "byo", "provider": "openai", "credential_id": keyed},
             "model": "gpt-4.1"
@@ -1717,7 +1682,6 @@ async fn policy_failover_cost_events_carry_per_attempt_hop_attribution() {
     let doc = json!({
         "schema": 1,
         "setup": "byo",
-        "byo_mode": "byo_required",
         "tiers": {"medium": [
             {
                 "target": {"kind": "byo", "provider": "openai", "credential_id": fail_id},
@@ -1908,36 +1872,6 @@ async fn byo_provider_cache_clears_on_policy_epoch_and_cross_tenant_dispatch_fai
         refusal.to_string().contains("not found for this tenant"),
         "{refusal}"
     );
-    assert_eq!(foreign_stub.hits.lock().expect("hits").len(), 0);
-
-    // Runtime platform_only drops a BYO hop even for a stored document that bypassed validation.
-    seed_policy(
-        &db.pool,
-        TENANT_A,
-        json!({
-            "schema": 1,
-            "setup": "local",
-            "byo_mode": "platform_only",
-            "tiers": {"medium": [{
-                "target": {"kind": "byo", "provider": "openai", "credential_id": foreign_id},
-                "model": "byo-model"
-            }]}
-        }),
-    )
-    .await;
-    let state = dispatch_state(
-        db.pool.clone(),
-        EMPTY_CATALOG,
-        Some(format!("http://{licence}/license/introspect")),
-        Arc::new(Recorder::default()),
-    );
-    let (status, refusal, _) = post_chat(
-        state,
-        TOKEN,
-        json!({"model": "tier-medium", "messages": [{"role": "user", "content": "hi"}]}),
-    )
-    .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{refusal}");
     assert_eq!(foreign_stub.hits.lock().expect("hits").len(), 0);
 }
 
