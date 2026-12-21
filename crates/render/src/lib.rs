@@ -36,6 +36,7 @@
 
 pub mod bpmn;
 mod font;
+pub use font::{advance as text_advance, char_advance as text_char_advance, first_missing_glyph};
 mod ids;
 pub mod markdown;
 mod pdf;

@@ -134,6 +134,69 @@ fn clean_probe() -> Value {
     })
 }
 
+fn burn_in_probe() -> Value {
+    let mut probe = clean_probe();
+    probe["streams"]
+        .as_array_mut()
+        .expect("the clean probe streams")
+        .retain(|stream| stream["codec_type"] != json!("subtitle"));
+    probe
+}
+
+/// A burn-in film carries no `mov_text` subtitle stream; `caption_mode: "burn_in"` accepts it
+/// with supplied `probe_evidence`, while the default soft-caption mode still requires the
+/// subtitle stream. Supplying the probe avoids any host ffprobe process entirely.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn verify_recording_accepts_burn_in_with_supplied_probe_evidence() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let film_id = upload(&running, "burn-in film", "video/mp4", &tiny_mp4()).await;
+
+    let input = json!({
+        "film_document": film_id,
+        "expected_duration_seconds": 4.0,
+        "probe_evidence": burn_in_probe(),
+        "caption_mode": "burn_in"
+    });
+    let (status, body) = running
+        .invoke(ACTION, TOKEN, input.clone(), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let output = &body["output"];
+    assert_eq!(output["verdict"], json!("pass"), "{body}");
+    assert_eq!(output["findings"], json!([]), "{body}");
+    assert_eq!(
+        output["probe_source"],
+        json!("supplied"),
+        "the supplied probe evidence is judged without running ffprobe: {body}"
+    );
+    assert_eq!(
+        output["shape"]["subtitle_codec"],
+        Value::Null,
+        "a burn-in film has no subtitle stream: {body}"
+    );
+    assert_eq!(report_count(&pg, seeded.tenant_id).await, 1);
+
+    // The same film without a subtitle stream still fails under the default soft-caption mode.
+    let mut soft = input;
+    soft["caption_mode"] = json!("soft");
+    let (status, body) = running.invoke(ACTION, TOKEN, soft, None, None, None).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], json!("malformed_shape"), "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|errors| errors
+            .iter()
+            .any(|error| error["field"] == json!("shape.subtitle"))),
+        "{body}"
+    );
+    assert_eq!(
+        report_count(&pg, seeded.tenant_id).await,
+        1,
+        "a refused verification writes no report document"
+    );
+}
+
 // @verify=DI-4.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn verify_recording_passes_clean_film_and_refuses_each_finding() {

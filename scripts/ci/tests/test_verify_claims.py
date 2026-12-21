@@ -515,7 +515,8 @@ class Claims(unittest.TestCase):
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-measured 2026-12-21 on design-pack-data 4d317d19: 2,208 outputs.
+        # Re-measured 2026-12-21 on design-pack-data 4d317d19c9: 2,208 outputs (4 new
+        # tranche/closure reviews published after the previous record, ledger rebuilt).
         self.assertEqual(len(rows), 2208, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
@@ -1211,17 +1212,12 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-17 from the live actions sweep on the deployed manifest
             # (#3011 residual synthesis) merged with the wave-2 lanes (#2961 #2965 #2969 #2970
             # #2971 #2972 #2983 #2984 #2985 #2986 #2987), which add the governance/compliance
-
-            # and signup/risk write actions: 610 writes, 45 destructive, 28 spend and one send
-            # (email.send, a Tier-A external send classified as a write class).
-            # Re-measured 2026-12-18: the MEM-11 memory actions (memory.digest_rebuild and
-            # memory.record_expire are write-class from the read-proof sweep's served manifest),
-            # #3061's documents.store_artifact and the conversation-surface write actions
-            # (project_requests.clarify|definition_start|definition_synthesize):
-            # plus prompt_findings.apply and prompt_recipes.discard: 618 writes, 45 destructive,
-            # 28 spend, one send.
-
-            {"write": 618, "destructive": 45, "spend": 28, "send": 1},
+            # and signup/risk write actions, plus the prompt-management package's two write
+            # actions (prompt_findings.apply, prompt_recipes.discard), the memory actions
+            # (memory.digest_rebuild, memory.record_expire), #3059's four YouTube media write
+            # actions, #3061's documents.store_artifact and session 9's three conversation-surface
+            # write bindings: 622 writes, 45 destructive, 28 spend and one send.
+            {"write": 622, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1326,9 +1322,6 @@ class WriteProofs(unittest.TestCase):
         # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
         # Re-measured 2026-12-18 after #3062's live sweep measured governance.dashboard as a
         # read action proven by the sweep (removed from the write map) and
-
-        # Re-measured 2026-12-18 after #3062's live sweep measured governance.dashboard as a
-        # read action proven by the sweep (removed from the write map) and
         # governance.bodies_update as a write action bound to its execution test (added),
         # #3061 adds documents.store_artifact, session 9 adds three conversation-surface write
         # bindings, and the memory-defects lane binds memory.digest_rebuild and
@@ -1338,12 +1331,13 @@ class WriteProofs(unittest.TestCase):
         # actions (approvals.escalate and pm.baseline) to crates/actions/tests/record_actions.rs
         # and #3138's T17 slice binds its new authoring.draft_catalogue action:
         # 560 bindings and 130 residuals reproduce.
-
+        # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
+        # four YouTube write bindings: 564 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("560 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("564 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
