@@ -1384,6 +1384,27 @@ async fn state_v3_class_budgets_and_honest_accounting() {
         "134 tool names exceed the 768-char tools cap"
     );
     assert!(built_134.dropped_tokens > 0);
+    assert!(
+        !built_134.text.contains('{'),
+        "tool parameter JSON must not enter the state"
+    );
+
+    // A tool with no JSON schema still renders only its count and name.
+    let no_json: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": "ping"}],
+        "tools": [{
+            "type": "function",
+            "function": {"name": "ping", "description": "drop this", "parameters": {}}
+        }]
+    }))
+    .expect("no-json request");
+    let built_no_json =
+        build_state_for(&no_json, TrafficClass::ToolBearing, 4096, 1024).expect("no-json state");
+    assert!(built_no_json.text.contains("tools=1: ping"));
+    assert!(!built_no_json.text.contains("drop this"));
+    assert!(!built_no_json.text.contains('{'));
+    assert!(!built_no_json.truncated);
 
     // 149 tools with oversized context and current message: per-class caps and total budget hold.
     let request_149: ChatCompletionRequest = serde_json::from_value(json!({

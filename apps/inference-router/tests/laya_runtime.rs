@@ -1133,6 +1133,17 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
 
 // ── LAYAB-3.1: holdout + quality-sample capture ──────────────────────────────────────────────
 
+fn prompt_not_in_holdout(label: &str) -> String {
+    for index in 0..10_000 {
+        let text = format!("{label} {index}");
+        let sha = sha_for(&chat_body(&text, Some(8)));
+        if !quality::holdout_selected(&sha, 2.0) {
+            return text;
+        }
+    }
+    panic!("no non-holdout prompt found for {label}");
+}
+
 fn prompt_with_holdout(selected: bool, percent: f64) -> String {
     for index in 0..10_000 {
         let text = format!("holdout probe {index}");
@@ -2487,7 +2498,7 @@ async fn quality_arms_require_route_small_on_small_provider() {
         small.address,
         Arc::clone(&cache),
     );
-    let stay_body = chat_body("stay normal probe", Some(8));
+    let stay_body = chat_body(&prompt_not_in_holdout("stay normal probe"), Some(8));
     let stay_sha = sha_for(&stay_body);
     let (status, response) = post_completion(disagree_state, &stay_body).await;
     assert_eq!(status, StatusCode::OK, "{response}");
@@ -2510,7 +2521,7 @@ async fn quality_arms_require_route_small_on_small_provider() {
         failing_small.address,
         cache,
     );
-    let fallback_body = chat_body("fallback probe", Some(8));
+    let fallback_body = chat_body(&prompt_not_in_holdout("fallback probe"), Some(8));
     let fallback_sha = sha_for(&fallback_body);
     let (status, response) = post_completion(fallback_state, &fallback_body).await;
     assert_eq!(status, StatusCode::OK, "{response}");

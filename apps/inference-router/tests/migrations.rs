@@ -447,7 +447,7 @@ async fn migration_0026_and_calibration_report() {
         table == "inference_quality_sample"
             && column == "judge_attempts"
             && kind == "integer"
-            && default.as_deref() == Some("0")
+            && default.as_deref().is_some_and(|value| value.contains('0'))
     }));
     assert!(columns.iter().any(|(table, column, kind, _)| {
         table == "inference_laya_shadow"

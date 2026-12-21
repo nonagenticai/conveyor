@@ -449,6 +449,13 @@ pub fn preseed(providers: &[String]) {
 
     set_laya_judge_backlog(0, 0.0);
     set_laya_updater_last_success(0);
+    for outcome in ["ok", "error", "lease_busy"] {
+        counter!(
+            "inference_router_laya_updater_runs_total",
+            "outcome" => outcome
+        )
+        .increment(0);
+    }
 
     for outcome in ["absent", "self", "honoured", "unvouched", "invalid"] {
         counter!("inference_router_effective_tenant_total", "outcome" => outcome).increment(0);
