@@ -10,6 +10,12 @@
 # its libraries through `git rev-parse --git-path hooks`, which honours core.hooksPath), verifies
 # a required library is present, and reads the setting back so a silent failure (a typo, an unset
 # repo) is impossible. Idempotent.
+#
+# It verifies every entry of `.githooks/` against the blob this repository tracks before it changes
+# anything, and REFUSES rather than activating content the repository does not carry. Git runs any
+# executable hook name under `core.hooksPath`, not only the three names this repository ships, so
+# the set that is verified is the directory and not a list of names. See the verification block
+# below for what it can and cannot tell apart.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -18,11 +24,127 @@ root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$root"
 
-for hook in .githooks/commit-msg .githooks/pre-commit .githooks/pre-push; do
+# --- Verify before mutating ---------------------------------------------------------------
+# A hook whose working-tree content is not the blob this repository tracks at HEAD is not this
+# repository's hook. Git records no provenance: the very same difference is produced by a
+# developer mid-edit and by an external tool overwriting the file, and `git status` /
+# `git diff --cached` only say WHERE a change lives (unstaged, staged), never WHOSE it is. So
+# the difference is reported as a fact and no cause is ever claimed.
+#
+# While any hook is unverified this script changes nothing and does not set core.hooksPath.
+# Activating the directory would make unverified content run on every commit and every push,
+# which is the one outcome this script must never produce: a warning printed next to a hook that
+# is then blessed is not a control.
+#
+# A repository with no commits has no reference to compare against. That case proceeds — it is
+# the documented first install into a fresh repository — and verifies nothing; the hooks are then
+# whatever the operator placed there, and nothing here claims otherwise.
+head_exists=0
+if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+  head_exists=1
+fi
+
+# The hooks this repository ships. An install run from anywhere other than a conveyor checkout
+# cannot proceed without them, so a missing one is an error, not something to verify.
+required_hooks=".githooks/commit-msg .githooks/pre-commit .githooks/pre-push"
+for hook in $required_hooks; do
   if [ ! -f "$hook" ]; then
     echo "install-hooks: $hook is missing; run this from the conveyor checkout" >&2
     exit 1
   fi
+done
+
+# Shared hook libraries this script links into .githooks/ itself. They are untracked by design, so
+# the enumeration below skips them by name; without that skip a second run would refuse the output
+# of the first. The skip's own limit is stated rather than hidden: a library swapped for a regular
+# file of the same name is not checked here. pre-commit and pre-push *source* those libraries, so
+# that path is a separate concern from the hooks git executes.
+shared_libs="lib-secret-scan.sh lib-rust-gate.sh lib-prepush-remote.sh prepush-remote-runner.sh"
+
+# What must be verified is the directory, not a list of hook names. Git consults
+# <core.hooksPath>/<name> for every hook name it knows -- githooks(5) documents 28 of them
+# (applypatch-msg, commit-msg, post-commit, pre-push, reference-transaction, ...) and gains more
+# between releases -- and runs the one that carries the executable bit. Measured against git
+# 2.56.1: an untracked executable .githooks/post-commit RUNS on the next commit; a non-executable
+# one is skipped with a hint; a directory named post-commit makes git print `fatal: cannot exec`
+# and skip it, but the commit still completes (rc=0) -- only a directory named pre-commit aborts
+# the commit (rc=1); a file under a name git does not know is never run. A loop over the three
+# names this repository happens to ship therefore leaves a planted .githooks/post-commit
+# unchecked: it returns 0, sets core.hooksPath, and the foreign hook runs.
+#
+# Enumerating the directory is deliberately stricter than git's execution set -- it also refuses a
+# stray file git would never run -- because .githooks/ is a directory about to become git's hook
+# path, and content there that this repository does not track has no business being blessed.
+#
+# Two exclusions, both deliberate:
+#   - $shared_libs, by name, for the idempotency reason above.
+#   - hidden entries. No git hook name begins with ".", so none of them can be executed, and
+#     skipping them keeps a macOS .DS_Store from failing an otherwise clean install.
+unverified=""
+untracked=""
+for entry in .githooks/*; do
+  # An unmatched glob stays literal, and -e/-L reject it, so an empty directory needs no nullglob.
+  [ -e "$entry" ] || [ -L "$entry" ] || continue
+  base="${entry##*/}"
+  is_managed=0
+  for lib in $shared_libs; do
+    if [ "$base" = "$lib" ]; then
+      is_managed=1
+      break
+    fi
+  done
+  if [ "$is_managed" -eq 1 ]; then
+    continue
+  fi
+  if [ "$head_exists" -ne 1 ]; then
+    continue
+  fi
+  # git rev-parse echoes the argument back on stdout when a revision does not resolve, so the
+  # exit status is the only reliable signal; clear the value on every non-zero exit.
+  tracked=""
+  if tracked="$(git rev-parse "HEAD:$entry" 2>/dev/null)"; then
+    :
+  else
+    tracked=""
+  fi
+  if [ -z "$tracked" ]; then
+    untracked="$untracked $entry"
+  elif [ "$(git hash-object "$entry")" != "$tracked" ]; then
+    unverified="$unverified $entry"
+  fi
+done
+
+if [ -n "$unverified$untracked" ]; then
+  paths="$unverified$untracked"
+  paths="${paths# }"
+  {
+    echo "install-hooks: REFUSED - a hook is not the content this repository tracks"
+    for hook in $unverified; do
+      echo "install-hooks:   $hook - working-tree content differs from the blob tracked at HEAD"
+    done
+    for hook in $untracked; do
+      echo "install-hooks:   $hook - not tracked at HEAD"
+    done
+    echo "install-hooks: git records no provenance, so this script cannot say whether the difference"
+    echo "install-hooks: is your own uncommitted work or a file another tool placed here, and it"
+    echo "install-hooks: claims no cause. Nothing was changed: no hook file was modified and"
+    echo "install-hooks: core.hooksPath was not set, so nothing was activated."
+    if [ "$(git config --local --get core.hooksPath 2>/dev/null || true)" = ".githooks" ]; then
+      echo "install-hooks: NOTE: core.hooksPath already points at .githooks in this clone, so the"
+      echo "install-hooks: file(s) above are already in effect; resolving them is the fix."
+    fi
+    echo "install-hooks: keep the change, then re-run this script:"
+    echo "install-hooks:   git stash push -- $paths"
+    echo "install-hooks: or commit it, if it is your change. To see what differs:"
+    echo "install-hooks:   git diff -- $paths"
+    echo "install-hooks: restoring the tracked version below DISCARDS that change; run it only once"
+    echo "install-hooks: you have confirmed it is not work you need:"
+    echo "install-hooks:   git restore --source=HEAD --worktree -- $paths"
+  } >&2
+  exit 1
+fi
+
+for hook in $required_hooks; do
   chmod +x "$hook"
 done
 
@@ -41,7 +163,7 @@ if [ -z "$common_dir" ] || [ ! -d "$common_dir" ]; then
 fi
 
 shared_hooks="$common_dir/hooks"
-shared_libs="lib-secret-scan.sh lib-rust-gate.sh lib-prepush-remote.sh prepush-remote-runner.sh"
+# $shared_libs is defined above, before verification, so the enumeration can skip it by name.
 
 # Fail loudly when a shared hook is installed but the library it needs is absent from the common
 # hooks directory: a partial install must never look like a working secret scan.
