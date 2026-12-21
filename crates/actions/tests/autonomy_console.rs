@@ -926,13 +926,21 @@ async fn provisioning_three_tenants_twice_is_idempotent() {
     // ── RLS from both sides ────────────────────────────────────────────────────────────────
     // Superuser bypasses RLS (the positive control), the schema owner sees zero rows unscoped
     // (FORCE RLS), and the runtime role scoped to A sees A's rows only and cannot forge B's.
+    // Migration 0232 seeds the seven defaults for every tenant row, including the system
+    // `kata` tenant from 0113 — the superuser total is seven per tenant row (the three
+    // provisioned tenants plus any pre-existing system tenant).
+    let tenant_rows: i64 = sqlx::query_scalar("SELECT count(*)::bigint FROM tenant")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("tenant count");
     let super_domains: i64 = sqlx::query_scalar("SELECT count(*)::bigint FROM capability_domain")
         .fetch_one(&pg.super_pool)
         .await
         .expect("superuser domain count");
     assert_eq!(
-        super_domains, 21,
-        "superuser sees all three tenants' domains"
+        super_domains,
+        tenant_rows * 7,
+        "superuser sees seven default domains for every tenant row"
     );
     let super_caps: i64 = sqlx::query_scalar("SELECT count(*)::bigint FROM capability")
         .fetch_one(&pg.super_pool)
