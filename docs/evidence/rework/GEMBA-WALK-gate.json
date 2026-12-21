@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "4f4b33b08fb2061fe5103cc8c750cd14be0d3abd",
+  "commit": "1a21acda883cd66a6dfb6323b0c8acd410c4a46e",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -60,8 +60,9 @@
     "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
-  "exit": 1,
+  "exit": 0,
   "tests_passed": [
+    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "apps/walk/e2e/portfolio/portfolio.spec.ts::the Portfolio read renders with its empty or populated state",
     "apps/walk/e2e/portfolio/portfolio.spec.ts::a create carries Idempotency-Key, refetches, and a duplicate is refused verbatim",
@@ -70,6 +71,7 @@
     "apps/walk/e2e/v1/board.spec.ts::a read failure is the problem panel",
     "apps/walk/e2e/v1/board.spec.ts::a refused create is the server's own words",
     "apps/walk/e2e/shell/refusal.spec.ts::a refused action shows the server's field detail",
+    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "apps/walk/src/forms/schema.test.js::required, enum, number and JSON fields are typed",
     "apps/walk/src/forms/schema.test.js::an optional field's null union stays its value type, not JSON",
@@ -99,6 +101,7 @@
     "apps/walk/src/api/idempotency.test.js::an idempotent action needs none",
     "apps/walk/src/shell/write-outcome.test.js::a write and its refresh report plain success",
     "apps/walk/src/shell/write-outcome.test.js::a failed refresh is reported as an error, never as success",
+    "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
     "scripts/ci/tests/walk_gate_decision.sh",
     "scripts/ci/walk-gate-decision.sh",
@@ -111,6 +114,7 @@
     "apps/walk/e2e/a11y/layout.spec.ts::at 390 px there is no horizontal scroll and the controls meet 44 px",
     "apps/walk/e2e/a11y/layout.spec.ts::at 200 % zoom there is no horizontal scroll",
     "apps/walk/e2e/a11y/layout.spec.ts::ink on paper meets WCAG 2.2 AA",
+    "scripts/ci/tests/walk_coverage.sh",
     "apps/walk/src/world/index.test.js::the engine config carries the building the module embeds",
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
@@ -258,12 +262,12 @@
         ]
       ],
       "statuses": {
-        "scripts/ci/tests/walk_coverage.sh": 1,
+        "scripts/ci/tests/walk_coverage.sh": 0,
         "scripts/ci/tests/walk_grounding.sh": 0,
         "scripts/ci/tests/walk_gate_decision.sh": 0
       },
-      "exit": 1,
-      "output_digest": "sha256:310eda2eea73f05f5138e0028d66eb90167b800344b8b7c9267ce1d31388d25a"
+      "exit": 0,
+      "output_digest": "sha256:cbd73262fc3cc39ab3834ac4486b8c897a789500d676f0ae6c33b8c4f62ca607"
     },
     "node": {
       "commands": [
@@ -329,7 +333,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:dc6ec8ef6d7a64e28e7dc223cb058dcb2f5154a2a41f0938b131030fdfbe8b73"
+      "output_digest": "sha256:3519bf60e0e96116b5f7c504e4be448234a66da4403ba6634fe44c6ebcbefc96"
     },
     "playwright": {
       "command": [
@@ -338,10 +342,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:bbdae1834b9473d94d47862328c1b6bba5d0eeb2265333445d90156b8d8926a7",
-      "report_digest": "sha256:d9905c1c38288c84115ad07056869ad4ab7e12d85006c5f04e7f43d9bf1f6a80"
+      "output_digest": "sha256:4998831e01f9ce9d8dfd310abe2cc7f043ccb5d4c12569aa7592679bee08ecc8",
+      "report_digest": "sha256:e6fc99195694a47002ccc06cc2e39d61e4164f260794bbc6a60a53f04ab6b3fd"
     }
   },
-  "output_digest": "sha256:f6fc9b665dbdc269af05d7378a1da7102484ba6f04ea31adde4a13830f231156",
-  "ran_at": "2026-12-21T23:00:04.879242+00:00"
+  "output_digest": "sha256:25680b496bcbaf371efbcd593284094124873c931c9f88b304664dceed731ec6",
+  "ran_at": "2026-12-21T23:03:00.375625+00:00"
 }
