@@ -47,6 +47,8 @@
 # @verify=ci-flow.early-format.3 — a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately
 # @verify=ci-flow.early-format.4 — checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green
 # @verify=ci-flow.early-format.5 — checks names a failed checks-early and tolerates its legitimate skip
+# @verify=CI-LATENCY.5 — doctests run in checks-doc with Postgres/Redis; checks-shard has no doctest
+#                         step; checks-merge and checks require it and accept its path-gated skip
 # @verify=ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images
 # @verify=ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image
 # @verify=ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved
