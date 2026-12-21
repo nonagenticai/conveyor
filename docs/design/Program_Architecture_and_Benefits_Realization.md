@@ -175,8 +175,8 @@ The programme does not only describe MSP and TOGAF; it runs under them. The figu
 from the installed design-pack-data bundle **4d317d19c9** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-21** (the snapshot generated stamp is 2026-12-21T08:18:20Z and its git
 sha is `6f9428ac72`; the bundle manifest carries generated_at 2026-12-21T08:18:20Z /
-git_sha `6f9428ac72bdeaf2eb153f92f6740631bf70af45`, migration **234** `authoring materialisation`,
-tenant `nonagentic`). The command, the transport and the sha256 of the four source projections are
+git_sha `6f9428ac72bdeaf2eb153f92f6740631bf70af45`, migration **234** `authoring materialisation`, tenant
+`nonagentic`). The command, the transport and the sha256 of the four source projections are
 committed in `docs/evidence/study-snapshot-2026-12-21/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
 bundle refresh: #1977 put the five guide-paired plans and their source document on the record
@@ -216,11 +216,10 @@ programme stage unset 1→**6**); projects without a live contract 23→**28**; 
 (planned 1→**2**; numbers 0–17); streams' cells 85→**90** and tranches 17→**18**; contracts,
 benefits, registers and iterations unchanged. **On 2026-12-21 the bundle 4d317d19c9** re-measured
 the live record: documents 2,204→**2,208** (all published); governed assets 310→**311**;
-compliance reviews 173→**174** (consistent 39→**40**; live contracts without a compliance review
-100→**99**); benefit profiles 13 unchanged (realized 3→**5**, draft 6→**4**), benefit-map links
-18→**19**, measurements 31→**35**, transitions 13 unchanged, and the realization projection
-4 `transitioned`, 5 `baselined`, 4 `realised` → 5 `baselined`, 8 `realised`; the benefit register
-123→**129** rows (open 93→**99**); contracts, tranches, streams and iterations unchanged.
+compliance reviews 173→**174** (consistent 39→**40**, live contracts without a compliance review
+100→**99**); benefit links 18→**19** and measurements 31→**35**; benefit profiles draft 6→**4**
+and realized 3→**5** (realisation 5 `baselined`, 8 `realised`); benefit register open 93→**99**;
+projects, tranches, contracts, streams, iterations, dependencies and plan bindings unchanged.
 
 - **The programme carries 81 projects**: 10 closed, 61 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 7 draft (`BLOG-PROGRAMME`, `M7` and `ARCH-PRELIM`,

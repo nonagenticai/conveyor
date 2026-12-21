@@ -1,0 +1,131 @@
+{
+  "key": "youtube",
+  "service": "youtube",
+  "destination": "internal",
+  "title": "YouTube channel publishing",
+  "owner": "production",
+  "auth_adapter": "none",
+  "licence_app": null,
+  "status": "draft",
+  "health_path": "/health",
+  "tools": [
+    {
+      "key": "youtube_client_set",
+      "action": "youtube.client_set",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_client_get",
+      "action": "youtube.client_get"
+    },
+    {
+      "key": "youtube_token_import",
+      "action": "youtube.token_import",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_consent_url",
+      "action": "youtube.consent_url"
+    },
+    {
+      "key": "youtube_connect",
+      "action": "youtube.connect",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_status",
+      "action": "youtube.status"
+    },
+    {
+      "key": "youtube_disconnect",
+      "action": "youtube.disconnect",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_upload",
+      "action": "youtube.upload",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "youtube_privacy",
+      "action": "youtube.privacy",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_retract",
+      "action": "youtube.retract",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_thumbnail",
+      "action": "youtube.thumbnail",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_caption",
+      "action": "youtube.caption",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_playlist_add",
+      "action": "youtube.playlist_add",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_video_update",
+      "action": "youtube.video_update",
+      "idempotency": "required",
+      "verify": {
+        "synchronous": true
+      }
+    },
+    {
+      "key": "youtube_video_status",
+      "action": "youtube.video_status"
+    },
+    {
+      "key": "produce_publish_youtube",
+      "action": "produce.publish_youtube",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "jobs_get",
+      "action": "jobs.get"
+    }
+  ]
+}

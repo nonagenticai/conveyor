@@ -1,6 +1,6 @@
 {
   "schema": "study-snapshot/v1",
-  "measured_at": "2026-12-21T08:18:20Z",
+  "measured_at": "2026-12-21T09:31:30Z",
   "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the installed design-pack-data bundle 4d317d19c9 at docs/design/data/snapshot.js, then wrote each of the four installed projection files (programme.json, msp.json, architecture.json, artefacts.json) as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
   "transport": "the installed design-pack-data bundle 4d317d19c9 (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-21T08:18:20Z and git_sha 6f9428ac72bdeaf2eb153f92f6740631bf70af45; the bundle manifest.json carries generated_at 2026-12-21T08:18:20Z / git_sha 6f9428ac72bdeaf2eb153f92f6740631bf70af45 (migration 234, authoring materialisation; tenant nonagentic); the four projection files carry the same 2026-12-21T08:18:20Z stamp and equal their snapshot.js section plus their own schema/generated_at top-level fields",
   "manifest": {

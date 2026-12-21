@@ -108,16 +108,22 @@ SELECT traffic_class,
  GROUP BY 1, 2, 3, 4
  ORDER BY 1, 2, 3, 4;
 
--- 5. Tool-bearing traffic: now classified, with state/truncation facts.
+-- 5. Tool-bearing traffic: now classified, with state/truncation facts. Router compaction
+--    drops (`state_tokens_router_dropped`) are separate from model-reported drops
+--    (`state_tokens_dropped`), and `prompt_version` identifies the laya_state_v3 budget schema.
 SELECT count(*) AS tool_requests,
+       prompt_version,
        count(*) FILTER (WHERE called_laya) AS called_laya,
        count(*) FILTER (WHERE truncated) AS truncated,
        coalesce(round(avg(tool_count)), 0) AS avg_tools,
        max(tool_count) AS max_tools,
        round(avg(state_tokens)) AS avg_state_tokens,
-       sum(state_tokens_dropped) AS dropped_tokens
+       sum(state_tokens_dropped) AS model_dropped_tokens,
+       sum(state_tokens_router_dropped) AS router_dropped_tokens
   FROM inference_laya_shadow
- WHERE traffic_class = 'tool_bearing';
+ WHERE traffic_class = 'tool_bearing'
+ GROUP BY prompt_version
+ ORDER BY prompt_version;
 
 -- 6. Per-tenant volume for the first canary and policy-updater decisions.
 SELECT tenant_id,
@@ -130,3 +136,21 @@ SELECT tenant_id,
   FROM inference_laya_shadow
  GROUP BY 1, 2
  ORDER BY 1, 2;
+
+-- 7. Quality sample arms and judge outcomes. Candidate samples exist only when route_small was
+--    served by the small provider; control covers holdout (and a fallback served by the base
+--    provider). Judge retries are bounded by judge_attempts <= 3.
+SELECT traffic_class,
+       arm,
+       judge_rubric_version,
+       judge_model,
+       count(*) AS samples,
+       count(*) FILTER (WHERE judge_score IS NOT NULL) AS judged,
+       count(*) FILTER (WHERE judge_error IS NOT NULL) AS judge_errors,
+       count(*) FILTER (WHERE judge_attempts > 0) AS attempted,
+       round(avg(judge_attempts)::numeric, 3) AS avg_attempts,
+       round(avg(judge_score)::numeric, 4) AS avg_judge_score,
+       count(*) FILTER (WHERE request_excerpt IS NOT NULL) AS with_excerpt
+  FROM inference_quality_sample
+ GROUP BY 1, 2, 3, 4
+ ORDER BY 1, 2, 3, 4;

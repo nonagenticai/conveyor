@@ -20,6 +20,7 @@ mod approvals;
 mod auth;
 #[cfg(target_arch = "wasm32")]
 mod components;
+pub mod decks_client;
 #[cfg(target_arch = "wasm32")]
 mod evidence;
 mod idempotency;
