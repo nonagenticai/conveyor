@@ -146,6 +146,7 @@ else
   bad "an annotated placeholder dash exited $rc: $out"
 fi
 
+# @verify=PROGVAL.6
 # 3c. A `to fill` Programme row is not the shape a new unit must carry (#3320): aligned with
 #     UNDONE_DOD_CELLS, the preview refuses it and names the field.
 body="$tmp/to-fill-programme.md"
