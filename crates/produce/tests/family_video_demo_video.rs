@@ -1,19 +1,16 @@
 //! `demo_video` per-type proof for the video family (conveyor#2118, VID.P2.1).
 //!
-//! A product demonstration's caller-facing variants — the site it targets, the areas it focuses
-//! on, how many scenarios each feature may take and the auth it records behind — must reach the
-//! phases that act on them. `demo_video`'s `screen_capture` phase declares its params as
-//! templates over the caller's phase input (`url`, `session`, `duration_ms`, `fps`, `width`,
-//! `height`), and its empty-params `brief` phase carries the caller's whole input. The test
-//! supplies the variants under the blueprint's real phase and param names and proves each value
-//! sits at exactly the path its node template reads.
+//! The blueprint binds the delivered film chain with schema-valid phase templates: storyboard →
+//! voice-over pack → film timeline (with the voice-over document) → demo film (with the deck) →
+//! verification → package/publish. The caller's capture and brief variants reach the declared
+//! phase params.
 
 mod family_support;
 
 use std::collections::BTreeSet;
 
 use conveyor_produce::define;
-use conveyor_workflow::definition::{Definition, Node};
+use conveyor_workflow::definition::{Definition, Node, NodeKindTag};
 use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
 use serde_json::json;
 
@@ -38,16 +35,18 @@ fn demo_video_blueprint_binds_the_demo_film_chain() {
             .unwrap_or_else(|| panic!("demo_video has no phase `{id}`"))
     };
 
-    // The delivered chain: storyboard -> timeline -> recording/static insert -> vo_pack ->
-    // demo_film -> package.
+    // The delivered chain: storyboard -> vo_pack -> film_timeline -> screen_capture ->
+    // static_insert -> demo_film -> verify_recording -> package/publish.
     let chain = [
         ("film_storyboard", "produce.film_storyboard"),
+        ("vo_pack", "produce.vo_pack"),
         ("film_timeline", "produce.film_timeline"),
         ("screen_capture", "media.record_browser"),
         ("static_insert", "media.capture_static_insert"),
-        ("vo_pack", "produce.vo_pack"),
         ("demo_film", "produce.demo_film"),
+        ("verify_recording", "media.verify_recording"),
         ("package", "produce.package"),
+        ("publish", "youtube.upload"),
     ];
     for (id, action) in chain {
         assert_eq!(
@@ -56,82 +55,96 @@ fn demo_video_blueprint_binds_the_demo_film_chain() {
             "demo_video/{id} must bind {action}"
         );
     }
-    assert!(position("film_storyboard") < position("film_timeline"));
+    assert!(position("film_storyboard") < position("vo_pack"));
+    assert!(position("vo_pack") < position("film_timeline"));
     assert!(position("film_timeline") < position("screen_capture"));
-    assert!(position("film_timeline") < position("static_insert"));
-    assert!(position("screen_capture") < position("vo_pack"));
-    assert!(position("static_insert") < position("vo_pack"));
-    assert!(position("vo_pack") < position("demo_film"));
-    assert!(position("demo_film") < position("package"));
+    assert!(position("screen_capture") < position("static_insert"));
+    assert!(position("film_timeline") < position("demo_film"));
+    assert!(position("demo_film") < position("verify_recording"));
+    assert!(position("demo_film") < position("publish"));
 
-    // Threaded outputs: the storyboard document feeds the timeline, the timeline document feeds
-    // the voice-over alignment and the film composer, and the package file map names every
-    // delivered document.
-    let storyboard_step = position("film_storyboard") + 1;
-    let timeline_step = position("film_timeline") + 1;
-    let static_step = position("static_insert") + 1;
-    let vo_step = position("vo_pack") + 1;
-    let film_step = position("demo_film") + 1;
-
+    // Threaded outputs: the storyboard feeds vo_pack and the timeline, the voice-over timing
+    // feeds the timeline, the timeline feeds demo_film, the film feeds verification and publish,
+    // and the package file map names every delivered document.
+    let step = |id: &str| position(id) + 1;
+    let output_ref =
+        |id: &str, field: &str| json!(format!("{{{{ steps.{}.output.{field} }}}}", step(id)));
+    assert_eq!(
+        phase("vo_pack").params["storyboard"],
+        output_ref("film_storyboard", "document_id"),
+        "vo_pack aligns against the storyboard"
+    );
     assert_eq!(
         phase("film_timeline").params["storyboard_document"],
-        json!(format!(
-            "{{{{ steps.{storyboard_step}.output.document_id }}}}"
-        )),
+        output_ref("film_storyboard", "document_id"),
         "film_timeline consumes the storyboard document"
     );
     assert_eq!(
-        phase("vo_pack").params["storyboard"],
-        json!(format!(
-            "{{{{ steps.{timeline_step}.output.document_id }}}}"
-        )),
-        "vo_pack aligns against the film timeline document"
+        phase("film_timeline").params["voice_over_document"],
+        output_ref("vo_pack", "timing_document_id"),
+        "film_timeline consumes the voice-over timing document"
     );
     assert_eq!(
         phase("demo_film").params["timeline_document"],
-        json!(format!(
-            "{{{{ steps.{timeline_step}.output.document_id }}}}"
-        )),
+        output_ref("film_timeline", "document_id"),
         "demo_film composes the film from the film timeline document"
+    );
+    assert_eq!(
+        phase("demo_film").params["deck"],
+        json!("{{ run.inputs.phases.demo_film.deck }}"),
+        "demo_film receives the deck so slide chapters work"
+    );
+    assert_eq!(
+        phase("verify_recording").params["film_document"],
+        output_ref("demo_film", "film_document_id"),
+        "verify_recording checks the composed film"
+    );
+    assert_eq!(
+        phase("publish").params["document_id"],
+        output_ref("demo_film", "film_document_id"),
+        "publish uploads the composed film"
     );
 
     let file_map = phase("package").params["file_map"]
         .as_array()
         .expect("package carries its file_map array");
-    let threaded = |path: &str, reference: String| {
+    let threaded = |path: &str, reference: serde_json::Value| {
         let entry = file_map
             .iter()
             .find(|entry| entry["path"] == json!(path))
             .unwrap_or_else(|| panic!("package file_map has no entry for {path}"));
         assert_eq!(
-            entry["document_id"],
-            json!(reference),
+            entry["document_id"], reference,
             "package file_map entry {path} threads its output"
         );
     };
     threaded(
         "film/storyboard.json",
-        format!("{{{{ steps.{storyboard_step}.output.document_id }}}}"),
+        output_ref("film_storyboard", "document_id"),
     );
     threaded(
         "film/timeline.json",
-        format!("{{{{ steps.{timeline_step}.output.document_id }}}}"),
+        output_ref("film_timeline", "document_id"),
     );
     threaded(
         "capture/static-insert.html",
-        format!("{{{{ steps.{static_step}.output.document.id }}}}"),
+        output_ref("static_insert", "document.id"),
     );
     threaded(
         "vo/timing.json",
-        format!("{{{{ steps.{vo_step}.output.timing_document_id }}}}"),
+        output_ref("vo_pack", "timing_document_id"),
     );
     threaded(
         "film/marks.json",
-        format!("{{{{ steps.{film_step}.output.marks_document_id }}}}"),
+        output_ref("demo_film", "marks_document_id"),
     );
     threaded(
         "film/demo-film.mp4",
-        format!("{{{{ steps.{film_step}.output.film_document_id }}}}"),
+        output_ref("demo_film", "film_document_id"),
+    );
+    threaded(
+        "film/verification.json",
+        output_ref("verify_recording", "report_document_id"),
     );
 
     // Caller-facing inputs stay templates over each delivered phase's own input.
@@ -141,6 +154,7 @@ fn demo_video_blueprint_binds_the_demo_film_chain() {
         ("screen_capture", "url"),
         ("static_insert", "source_message_id"),
         ("vo_pack", "scenes"),
+        ("demo_film", "deck"),
         ("package", "name"),
     ] {
         assert_eq!(
@@ -166,75 +180,66 @@ fn demo_video_blueprint_binds_the_demo_film_chain() {
     let definition = compile("demo_video", &inputs);
     assert_publishable(&definition);
     assert_eq!(definition.nodes.len(), blueprint.phases.len());
+    for id in [
+        "script_doctor",
+        "claim_finish",
+        "retention_plan",
+        "reconcile_timeline",
+        "demo_video_sound_director",
+        "demo_video_footage_direction",
+    ] {
+        assert_eq!(
+            node(&definition, id).kind,
+            NodeKindTag::Procedure,
+            "demo_video/{id} binds its published procedure"
+        );
+    }
 }
 
-/// conveyor#2118 VID.P2.1: the demo's variants reach the declared phase params.
+/// conveyor#2118 VID.P2.1: the demo's target URL and brief variants reach the declared phase params.
 #[test]
-// @verify=VID.P2.1 conveyor#2118: the demo's target URL, focus areas, scenario cap and auth payload reach the declared phase params.
+// @verify=VID.P2.1 conveyor#2118: the demo's target URL, feature and brief constraints reach the declared phase params.
 fn demo_video_variants_reach_the_declared_phase_params() {
     let blueprint = load_blueprint("demo_video");
     let mut inputs = inputs_for(&blueprint);
 
     let target_url = "https://demo.example.test/app";
-    let session = "demo-video-session";
-
+    let feature = "demo-feature";
     inputs.insert(
-        "screen_capture".to_owned(),
+        "demo_video_gen".to_owned(),
         json!({
-            "url": target_url,
-            "session": session,
-            "duration_ms": 120_000,
-            "fps": 30,
-            "width": 1920,
-            "height": 1080,
+            "target_url": target_url,
+            "feature": feature,
         }),
     );
     inputs.insert(
         "brief".to_owned(),
         json!({
-            "focus_areas": ["checkout", "search"],
-            "max_scenarios_per_feature": 3,
-            "auth_config": {"mode": "none"},
+            "constraints": ["checkout", "search"],
+            "model": "local-llm",
         }),
     );
 
     let definition = compile("demo_video", &inputs);
     assert_publishable(&definition);
 
-    let screen_capture = node(&definition, "screen_capture");
-    assert_eq!(
-        screen_capture.action.as_deref(),
-        Some("media.record_browser")
-    );
-    let capture_params = screen_capture
+    let capture = node(&definition, "demo_video_gen");
+    assert_eq!(capture.action.as_deref(), Some("media.run_gherkin"));
+    let capture_params = capture
         .input_template
         .as_ref()
-        .expect("screen_capture carries its committed params as the node template");
+        .expect("demo_video_gen carries its committed params as the node template");
     assert_eq!(
-        capture_params["url"],
-        json!("{{ run.inputs.phases.screen_capture.url }}")
+        capture_params["target_url"],
+        json!("{{ run.inputs.phases.demo_video_gen.target_url }}")
     );
     assert_eq!(
-        capture_params["session"],
-        json!("{{ run.inputs.phases.screen_capture.session }}")
-    );
-    assert_eq!(
-        capture_params["duration_ms"],
-        json!("{{ run.inputs.phases.screen_capture.duration_ms }}")
-    );
-    assert_eq!(
-        capture_params["fps"],
-        json!("{{ run.inputs.phases.screen_capture.fps }}")
-    );
-    assert_eq!(
-        capture_params["width"],
-        json!("{{ run.inputs.phases.screen_capture.width }}")
-    );
-    assert_eq!(
-        capture_params["height"],
-        json!("{{ run.inputs.phases.screen_capture.height }}")
+        capture_params["feature"],
+        json!("{{ run.inputs.phases.demo_video_gen.feature }}")
     );
     assert_eq!(capture_params["allow_network"], json!(true));
+    assert_eq!(capture_params["video"], json!(true));
+    assert_eq!(capture_params["marks"], json!(true));
 
     let brief = node(&definition, "brief");
     assert_eq!(brief.action.as_deref(), Some("produce.brief"));
@@ -244,7 +249,13 @@ fn demo_video_variants_reach_the_declared_phase_params() {
         "the brief phase carries its authored params as the node template"
     );
     let brief_template = brief.input_template.as_ref().expect("the brief template");
-    for key in ["focus_areas", "max_scenarios_per_feature", "auth_config"] {
+    for key in [
+        "topic",
+        "audience",
+        "target_duration_ms",
+        "constraints",
+        "model",
+    ] {
         assert_eq!(
             brief_template[key],
             json!(format!("{{{{ run.inputs.phases.brief.{key} }}}}")),
@@ -253,26 +264,21 @@ fn demo_video_variants_reach_the_declared_phase_params() {
     }
 
     // The engine resolves each template against the caller's phase input, so the variants reach
-    // the declared params exactly when they sit at the paths those params name: the capture's
-    // `url` takes the target URL, and the brief's whole input takes the focus, scenario cap and
-    // auth payload.
+    // the declared params exactly when they sit at the paths those params name.
     let run_inputs = define::run_inputs(&inputs);
     assert_eq!(
-        run_inputs["phases"]["screen_capture"]["url"],
+        run_inputs["phases"]["demo_video_gen"]["target_url"],
         json!(target_url)
     );
     assert_eq!(
-        run_inputs["phases"]["brief"]["focus_areas"],
+        run_inputs["phases"]["demo_video_gen"]["feature"],
+        json!(feature)
+    );
+    assert_eq!(
+        run_inputs["phases"]["brief"]["constraints"],
         json!(["checkout", "search"])
     );
-    assert_eq!(
-        run_inputs["phases"]["brief"]["max_scenarios_per_feature"],
-        json!(3)
-    );
-    assert_eq!(
-        run_inputs["phases"]["brief"]["auth_config"],
-        json!({"mode": "none"})
-    );
+    assert_eq!(run_inputs["phases"]["brief"]["model"], json!("local-llm"));
 }
 
 /// The compiled node for a blueprint phase id.

@@ -225,19 +225,39 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
         ));
     }
 
-    let mastered_lufs = match plan.master_target() {
-        Some(_) => Some(measure_lufs(&output).await?.ok_or_else(|| {
-            CapabilityError::Failed(
-                "the loudness master ran but the delivered file could not be measured".to_string(),
-            )
-        })?),
-        None => None,
+    let (mastered_lufs, master_silent) = match plan.master_target() {
+        Some(_) => match measure_loudness(&output).await? {
+            Some(measured) if measured.is_silent() => (None, true),
+            Some(measured) => {
+                let lufs = measured
+                    .input_i
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|value| value.is_finite())
+                    .ok_or_else(|| {
+                        CapabilityError::Failed(
+                            "the loudness master ran but the delivered file could not be measured"
+                                .to_string(),
+                        )
+                    })?;
+                (Some(lufs), false)
+            }
+            None => {
+                return Err(CapabilityError::Failed(
+                    "the loudness master ran but the delivered file could not be measured"
+                        .to_string(),
+                ));
+            }
+        },
+        None => (None, false),
     };
     Ok(result_document(
         &plan,
         bytes.len() as u64,
         &hex(&Sha256::digest(&bytes)),
         mastered_lufs,
+        master_silent,
     ))
 }
 
@@ -3555,6 +3575,11 @@ fn master_args(
 /// The second-pass `loudnorm` filter for a measured input, shared by the compile master and the
 /// narration mux leg.
 pub(crate) fn master_filter(target: f64, true_peak: f64, measured: &Loudness) -> String {
+    if measured.is_silent() {
+        // A silent input has no measurable level to target: loudnorm would receive measured_I=-inf
+        // and offset=inf. Keep the silence at unity gain instead of applying an infinite gain.
+        return "volume=0dB".to_string();
+    }
     format!(
         "loudnorm=I={target}:TP={true_peak}:LRA={lra}:measured_I={input_i}:\
          measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:\
@@ -3576,6 +3601,19 @@ pub(crate) struct Loudness {
     pub(crate) input_lra: String,
     pub(crate) input_thresh: String,
     pub(crate) target_offset: String,
+}
+
+impl Loudness {
+    /// Whether loudnorm measured no finite signal (digital silence or no usable audio).
+    pub(crate) fn is_silent(&self) -> bool {
+        let missing = |text: &str| {
+            text.trim()
+                .parse::<f64>()
+                .map(|value| !value.is_finite())
+                .unwrap_or(true)
+        };
+        missing(&self.input_i) || missing(&self.input_tp)
+    }
 }
 
 /// Measure a file's integrated loudness with the same `loudnorm` filter the master applies.
@@ -4072,7 +4110,13 @@ fn tint_weight(channel: u8) -> f64 {
 
 /// The result document: the terminal state of the captured job, with the deterministic fields the
 /// tests pin. Volatile fields are listed in the module comment and are never invented here.
-fn result_document(plan: &Plan, bytes: u64, sha256: &str, mastered_lufs: Option<f64>) -> Value {
+fn result_document(
+    plan: &Plan,
+    bytes: u64,
+    sha256: &str,
+    mastered_lufs: Option<f64>,
+    master_silent: bool,
+) -> Value {
     let starts = plan.film_starts();
     let mut timeline = Vec::with_capacity(plan.shots.len());
     for (index, shot) in plan.shots.iter().enumerate() {
@@ -4097,6 +4141,9 @@ fn result_document(plan: &Plan, bytes: u64, sha256: &str, mastered_lufs: Option<
     });
     if let Some(measured) = mastered_lufs {
         result["mastered_lufs"] = json!(round(measured));
+    }
+    if master_silent {
+        result["master_silent"] = json!(true);
     }
     result
 }
@@ -4353,7 +4400,7 @@ mod tests {
             "shots": [{"id": "s1", "seconds": 1.5, "line_id": "line-1"}]
         });
         let plan = Plan::parse(&params, &config.work_dir).expect("the plan parses");
-        let result = result_document(&plan, 4321, "abc", None);
+        let result = result_document(&plan, 4321, "abc", None, false);
 
         // Same field, at the terminal state the captured `JobStatus` enum names.
         assert_eq!(result["status"], json!("completed"));
@@ -4380,8 +4427,33 @@ mod tests {
         }
 
         // A mastered film records the measured integrated loudness.
-        let mastered = result_document(&plan, 4321, "abc", Some(-14.02));
+        let mastered = result_document(&plan, 4321, "abc", Some(-14.02), false);
         assert_eq!(mastered["mastered_lufs"], json!(-14.02));
+        let silent = result_document(&plan, 4321, "abc", None, true);
+        assert_eq!(silent["master_silent"], json!(true));
+        assert!(silent.get("mastered_lufs").is_none());
+    }
+
+    #[test]
+    fn a_silent_measurement_never_uses_an_infinite_loudnorm_gain() {
+        let silent = Loudness {
+            input_i: "-inf".to_string(),
+            input_tp: "-inf".to_string(),
+            input_lra: "0.00".to_string(),
+            input_thresh: "-70.00".to_string(),
+            target_offset: "inf".to_string(),
+        };
+        assert!(silent.is_silent());
+        assert_eq!(master_filter(-14.0, -1.0, &silent), "volume=0dB");
+        let audible = Loudness {
+            input_i: "-21.75".to_string(),
+            input_tp: "-4.50".to_string(),
+            input_lra: "5.00".to_string(),
+            input_thresh: "-31.75".to_string(),
+            target_offset: "0.10".to_string(),
+        };
+        assert!(!audible.is_silent());
+        assert!(master_filter(-14.0, -1.0, &audible).starts_with("loudnorm=I=-14"));
     }
 
     #[tokio::test]
