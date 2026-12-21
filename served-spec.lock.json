@@ -933,7 +933,7 @@
     "POST /api/actions/prompt_findings.list/invocations": "e274126539812d1bf334e58db153d61f029bbd85650919c34bfb0bdddf4b5114",
     "POST /api/actions/prompt_recipes.activate/invocations": "76f66febf8f2e33a75a76c86022da3e1d52370c18961546057b333ae72d1af2f",
     "POST /api/actions/prompt_recipes.create/invocations": "204394b3cf46dbe825f5b8a8846ba086ee98afc5106d4cf3b2c8c4fa2a4c908b",
-    "POST /api/actions/prompt_recipes.diff/invocations": "69046a874afcc33f1206caa5d31c2d08dec1f28090b737431e03a4085b8b7c7f",
+    "POST /api/actions/prompt_recipes.diff/invocations": "7405fb8bb7ba3d596592c08c97cfc45d6162ca8dace05ab53f46dbd8c1f48e72",
     "POST /api/actions/prompt_recipes.discard/invocations": "21c0356a0ad46558026022eaee66b9cc4b6a03f9c1ed994950fb583a0b3302da",
     "POST /api/actions/prompt_recipes.get/invocations": "9213ac2edd84a54180200db7a580f0946fe09943235d3fe7e18a055d669557ac",
     "POST /api/actions/prompt_recipes.list/invocations": "99e7d2ab51a881a84cee75169c156b43007c7a6e8307c76f73962094df7dfe14",
