@@ -1074,7 +1074,6 @@ fn raw_html_markup(text: &str) -> Option<&str> {
             index += 1;
             continue;
         }
-        let mut cursor = cursor;
         let tag_end = loop {
             while cursor < bytes.len()
                 && (bytes[cursor].is_ascii_whitespace() || bytes[cursor] == b'/')
