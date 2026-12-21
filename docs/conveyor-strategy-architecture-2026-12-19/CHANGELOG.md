@@ -128,3 +128,31 @@ extension; Table C artefacts; DB-not-seed refactor and drops; governance integra
 catalogue and graph edges; R-03 refactor issues; R-17 trace meta column; R-02 DP fold; R-04 full
 adoption issue). Live `models.*` publish/render/approval is not performed (model stays an offline
 draft).
+
+## Architecture buildout slice #3119 (2026-12-21)
+
+- **`05-model/OUT-CATALOGUE.md`** (NEW) — DRAFT OUT catalogue authored from the package sources.
+  Confirmed labels: `OUT-04` (O3 every decision auditable), `OUT-05` (O5 conveyor runs itself),
+  `OUT-07` (O8 marketing and sales run on governed runs), `OUT-10` (O11 configuration changes
+  measured). Undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`; `OUT-01`/`OUT-06`/`OUT-11`+
+  unnamed) stay explicit GAP and are not modelled; the 12 `seed/programme-definition.json`
+  operational outcomes are mapped only where a source states the id.
+- **`05-model/conveyor-target.archimate.json`** — the four OUT elements carry confirmed
+  `meta.catalogue_status`, `meta.operational_outcome` and `meta.label_source`; both `OUT-04` goal
+  edges are added (`out-04 -[realization]-> go-01`, `out-04 -[realization]-> go-04`, GAP-08); the
+  source-grounded edge pass adds 71 `resource -[assignment]-> capability` edges (RES-01…10,
+  RES-14 via `capability-model.md` §4 + `01-prior/02` §3.8) and `dr-02→go-01`, `as-03→go-01` (P0
+  model `d1`, `d2`) and `dr-08→go-11` (`01-principles-authoritative.md` §2b structural tenant-isolation derivation cell).
+  Model: 143 elements, 217 relationships (was 141); views updated (motivation 56, strategy 115
+  connections).
+- **`05-model/check_model.py`** — requires the full confirmed OUT catalogue (four elements with
+  CONFIRMED status/operational outcome/source) and `OUT-CATALOGUE.md`; rejects any undefined
+  `out-*` id as explicit GAP (never modelled).
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`**, **`TRACEABILITY.md`**, **`GLOSSARY.md`** —
+  counts, relationship table, resolved GAP-06/GAP-08 and remaining GAP reasons updated.
+- **`scripts/ci/tests/out_catalogue_edges.sh`** (NEW) — `OUTG.1` OUT catalogue, `OUTG.2` both
+  `OUT-04` goal edges, `OUTG.3` source-grounded edge pass and no-invented-pair checks.
+
+Verification: `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.

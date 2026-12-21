@@ -31,6 +31,7 @@
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/05-repo-evidence.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/VIEWPOINTS.md`
 

@@ -1399,6 +1399,8 @@ These are measured observations recorded in the authoring method review of this 
 
 **Owner dispositions (2026-12-19).** GAP-06: author the full OUT catalogue from sources now before C-U9 publishes (four labels confirmed; undefined ids stay explicit GAP). GAP-08: keep both edges `OUT-04 → GO-01` and `OUT-04 → GO-04`. GAP-01…05 and 09…11: source-grounded follow-up pass — author edges only from stated sources; no invented edges; the rest stays GAP. GAP-12: the Business layer is adopted (`P-BA-01`; extend C-U9/C-U6). GAP-13: the capability × stage matrix is owner-decided (`P-BA-04`). Source conflicts (C-10 campaign/lead, W1, `ops.host_*`): resolved under the architecture reshape — the new architecture reshapes parts of the implemented programme and surfaces issues for the programme; architecture governance joins the governance & compliance capability developed 2026-12-18, alongside risk management.
 
+**Resolution (#3119, 2026-12-21).** GAP-06: the OUT catalogue is authored in `05-model/OUT-CATALOGUE.md`; the four documented labels (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`) are confirmed with sources and operational-outcome labels, and the undefined ids named only by an inventory/narrative range (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`) stay explicit GAP with no element or edge. GAP-08: both `OUT-04 → GO-01` (chain 1) and `OUT-04 → GO-04` (chain 3) are in the model. GAP-01…05, 09…11: the source-grounded edge pass added only source-stated pairs — 71 resource → capability `assignment` edges from `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, plus `dr-02 → go-01` and `as-03 → go-01` (P0 model `d1`, `d2`) and `dr-08 → go-11` (`00-decisions/01-principles-authoritative.md` §2b structural tenant-isolation derivation cell) — and leaves the rest GAP with the reason recorded in `05-model/README.md`. The model now has 143 elements and 217 relationships.
+
 ## (h) Business architecture trace matrices (owner-decided 2026-12-19; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
 
 Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
@@ -1564,7 +1566,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | Value streams | `VS-NN` (element `vs-nn`) | `value_stream` element in `models.*` — enterprise/domain level related to the Business Model Canvas; the SAFe `value_stream` row is a separate project-level concept (R-05/R-10, owner 2026-12-19) | 3 (`VS-01…VS-03`) |
 | Value-stream stages | `ST-NN` (element `meta.key='st-nn'`) | each stage is a `value_stream` element with `meta.key='st-xx'`; **not** an ArchiMate kind | 14 (`ST-01…ST-14`) |
 | Courses of action | `COA-NN` (element `coa-nn`) | `course_of_action` element; model-only, no table | 7 (`COA-01…COA-07`) |
-| Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` catalogue to be authored from sources (owner 2026-12-19); four labels documented (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`), undefined ids stay GAP |
+| Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` catalogue authored from package sources (#3119) in `05-model/OUT-CATALOGUE.md`: four labels confirmed (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`), undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09` and unnoted ids) stay explicit GAP |
 | Migrations | `NNNN_<name>.sql` | `migrations/` + `crates/store/src/migrate.rs` vector + `scripts/check-migration-ledger.py --check` | proposed `0226` = C-U4, `0227` = C-U1, `0228` = DU4; recheck at pickup (`0217`–`0222` memory lane; main ends `0225`) |
 | Delivery units | `P-U#`, `C-U#`, `DU#` (`DU4` only) | `UNITS.md` | 14: P-U1…P-U3, C-U0…C-U9, DU4; `CU#` retired |
 | Decision register | `R-NN` | `DECISION-REGISTER.md` (new register ID, **not an owner numbering**) | 17 (`R-01…R-17`) |
@@ -1594,7 +1596,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **value_stream (ArchiMate element)** | Strategy-layer `value_stream` element `vs-01…vs-03` with stage elements composed by `composition` and sequenced by `flow`; bound to the SAFe row by `trace_link`. | `meta.key='vs-nn'`, kind `value_stream` | `02 §3d`; `03 §3.1`, `§3.3` | SAFe row; a `stage` kind (none exists); `ST-##` are `value_stream` elements with `meta.key='st-nn'` |
 | **ST-##** | Value-stream stage identifier `ST-01…ST-14`; each is a `value_stream` element with `meta.key='st-xx'` (a stage is not an ArchiMate kind; BIZBOK maps Value Stream + Stage to `value_stream`). | `ST-NN`; `meta.key='st-nn'`; kind `value_stream` | `prior §3.10`; `02 §3d`; `03 §3.1` | a `stage` element kind; `VS-##`; the `flow` relationship kind |
 | **course_of_action** | Strategy-layer `course_of_action` element: `COA-01…COA-07` (`coa-01…coa-07`), model-only (no table), read through `benefits.trace`/`capabilities.portfolio` via `trace_link` and model relationships. | `COA-NN`; `meta.key='coa-nn'` | `prior §3.11`; `02 §3d`; `03 §3.1`, `§3.3` | prior `COA-N1…COA-N6` plan items; a `campaign` row (activity row, not a COA); a `course_of_action` table (does not exist) |
-| **GO/OUT/DR/AS/RQ/SH/RES-##** | Prior inventory IDs for Motivation/Strategy elements (stakeholders, drivers, assessments, goals, outcomes, requirements, resources); constraints `CON-01…CON-08` are `requirement` tagged `meta.type='constraint'`; `OUT-xx` has no catalogue table in this package. | two-digit element key in `model_element.meta.key` | `prior §3.1–§3.8`; `03 §3.1` | ArchiMate kinds; `OUT-xx` is not enumerated (see GAP in `TRACEABILITY.md`) |
+| **GO/OUT/DR/AS/RQ/SH/RES-##** | Prior inventory IDs for Motivation/Strategy elements (stakeholders, drivers, assessments, goals, outcomes, requirements, resources); constraints `CON-01…CON-08` are `requirement` tagged `meta.type='constraint'`; `OUT-xx` catalogue is `05-model/OUT-CATALOGUE.md` (four confirmed labels; undefined ids explicit GAP). | two-digit element key in `model_element.meta.key` | `prior §3.1–§3.8`; `03 §3.1` | ArchiMate kinds; undefined `OUT-xx` ids (see `05-model/OUT-CATALOGUE.md` GAP table) |
 | **model** | A `models.*` row holding one ArchiMate graph: `language='archimate'`, `language_version='3.2'`, anchored by **at most one** of `project_id \| programme_id \| portfolio_id`; `models.publish` freezes the graph to a `revision` with `content_hash`. | `model.id`; anchors nullable | `03 §2`, `§3.1`; `04 §9 MF-3` | a per-kind Motivation/Strategy table (none); `architecture_artifact` (deliverable layer); `model_element` |
 | **model_element / meta.key** | `model_element` row of one of the 30 profile kinds, carrying `name` (human label) and `meta.key` (canonical model-scoped key such as `c-01`, `ap-01`, `vs-01`, `st-01`, `coa-01`); uniqueness of `meta.key` per model is test/constraint-enforced. | `meta.key` per model | `03 §3.1`, `§3.3`; `02 §3d`; `04 §9 SF-6` | typed rows (capability, value_stream, governed_asset); `architecture_artifact_entry`; the P0 snapshot |
 | **trace_link** | Polymorphic edge table `(from_type, from_id, to_type, to_id, kind)` binding typed rows, model elements and operational records; append-only in place (UPDATE revoked; `trace_links.delete` allows delete + recreate), FORCE RLS, unique per `(tenant, from, to, kind)`; only `kind` has a CHECK (`0002_domain.sql:303-315`). | `(tenant_id, from, to, kind)` | `03 §2`; `04 §9 SF-8` | `model_relationship` (ArchiMate edges inside a model); `architecture_artifact_link` (artefact↔artefact only); a foreign key |
@@ -1795,6 +1797,34 @@ extension; Table C artefacts; DB-not-seed refactor and drops; governance integra
 catalogue and graph edges; R-03 refactor issues; R-17 trace meta column; R-02 DP fold; R-04 full
 adoption issue). Live `models.*` publish/render/approval is not performed (model stays an offline
 draft).
+
+## Architecture buildout slice #3119 (2026-12-21)
+
+- **`05-model/OUT-CATALOGUE.md`** (NEW) — DRAFT OUT catalogue authored from the package sources.
+  Confirmed labels: `OUT-04` (O3 every decision auditable), `OUT-05` (O5 conveyor runs itself),
+  `OUT-07` (O8 marketing and sales run on governed runs), `OUT-10` (O11 configuration changes
+  measured). Undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`; `OUT-01`/`OUT-06`/`OUT-11`+
+  unnamed) stay explicit GAP and are not modelled; the 12 `seed/programme-definition.json`
+  operational outcomes are mapped only where a source states the id.
+- **`05-model/conveyor-target.archimate.json`** — the four OUT elements carry confirmed
+  `meta.catalogue_status`, `meta.operational_outcome` and `meta.label_source`; both `OUT-04` goal
+  edges are added (`out-04 -[realization]-> go-01`, `out-04 -[realization]-> go-04`, GAP-08); the
+  source-grounded edge pass adds 71 `resource -[assignment]-> capability` edges (RES-01…10,
+  RES-14 via `capability-model.md` §4 + `01-prior/02` §3.8) and `dr-02→go-01`, `as-03→go-01` (P0
+  model `d1`, `d2`) and `dr-08→go-11` (`01-principles-authoritative.md` §2b structural tenant-isolation derivation cell).
+  Model: 143 elements, 217 relationships (was 141); views updated (motivation 56, strategy 115
+  connections).
+- **`05-model/check_model.py`** — requires the full confirmed OUT catalogue (four elements with
+  CONFIRMED status/operational outcome/source) and `OUT-CATALOGUE.md`; rejects any undefined
+  `out-*` id as explicit GAP (never modelled).
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`**, **`TRACEABILITY.md`**, **`GLOSSARY.md`** —
+  counts, relationship table, resolved GAP-06/GAP-08 and remaining GAP reasons updated.
+- **`scripts/ci/tests/out_catalogue_edges.sh`** (NEW) — `OUTG.1` OUT catalogue, `OUTG.2` both
+  `OUT-04` goal edges, `OUTG.3` source-grounded edge pass and no-invented-pair checks.
+
+Verification: `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
 
 
 ---
@@ -9469,6 +9499,91 @@ flowchart LR
 
 ---
 
+# ===== FILE: 05-model/OUT-CATALOGUE.md =====
+
+# DRAFT — OUT catalogue authored from the package sources (#3119)
+
+**Status:** DRAFT machine-readable-input companion to `conveyor-target.archimate.json` (input to
+C-U9). It is **not** a published artefact and creates no `content_hash`, `model_id`, `view_id`,
+`graph_hash` or database row.
+
+**Owner decision (2026-12-19; `../DECISION-REGISTER.md` §2b, GAP-06):** author the full OUT
+catalogue from the package sources now before C-U9 publishes; the four documented labels are
+confirmed; undefined ids stay explicit GAP.
+
+## Rule
+
+The catalogue is authored only from the package sources:
+
+- `01-prior/02-strategy-motivation-analysis.md` §4 chains 1–4 (the four chain diagrams and their text);
+- `00-decisions/02-capability-catalogue-decision.md` §3b (the capability trace table's `Motivation (GO / OUT)` column);
+- `00-decisions/03-data-architecture-evolution.md` §3.1 (the target graph's `outcome -[realization]-> goal` pin);
+- `01-prior/01-strategy-motivation-report-plan.md` §4 inventory and key chains (the only place the wider `OUT-xx` range is named);
+- `seed/programme-definition.json` `links` (the 15 benefit links that carry operational-outcome labels `O1…O12`);
+- `../BUSINESS-ARCHITECTURE.md` §5 (the value-stream outcome column).
+
+No label, element or edge is invented. An id with no label or definition in a source is recorded
+below as an explicit **GAP**, not modelled, and gets no `out_*` element.
+
+## Confirmed OUT catalogue (four documented labels)
+
+| OUT id | Confirmed label | Operational outcome label (`seed/programme-definition.json`) | Goal edge(s) in the model | Source |
+|---|---|---|---|---|
+| `OUT-04` | Every decision auditable | `O3 Every decision is auditable` | `out-04 -[realization]-> go-01` (chain 1) and `out-04 -[realization]-> go-04` (chain 3) — both kept per `DECISION-REGISTER.md` §2b GAP-08 | `01-prior/02` §4 chain 1 and chain 3; `00-decisions/02` §3b (C-01, C-02, C-03, C-18, C-19, C-21 `OUT-04 → GO-01`, C-21 conflict); `../BUSINESS-ARCHITECTURE.md` §5 |
+| `OUT-05` | Conveyor runs itself | `O5 The conveyor develops and operates itself` | `out-05 -[realization]-> go-05` (chain 2); no value stream realizes `OUT-05` (GAP-07) | `01-prior/02` §4 chain 2; `00-decisions/02` §3b (C-09 `OUT-05 → GO-05`) |
+| `OUT-07` | Marketing and sales run on governed runs | `O8 Marketing and sales run on governed runs` | `out-07 -[realization]-> go-08` (chain 4) | `01-prior/02` §4 chain 4; `00-decisions/02` §3b (C-10, C-11, C-12 `OUT-07 → GO-08`); `../BUSINESS-ARCHITECTURE.md` §5 |
+| `OUT-10` | Configuration changes measured | `O11 Configuration changes are measured and adopted on evidence` | `out-10 -[realization]-> go-06` (chain 2) | `01-prior/02` §4 chain 2; `00-decisions/02` §3b (C-07 `OUT-10 → GO-06`); `../BUSINESS-ARCHITECTURE.md` §5 |
+
+Each confirmed element in `conveyor-target.archimate.json` carries
+`meta.catalogue_status` starting `CONFIRMED`, `meta.operational_outcome` with the exact
+`seed/programme-definition.json` label above, and `meta.source` citing the label source.
+
+## Explicit GAP — OUT ids with no definition in any source
+
+`01-prior/01-strategy-motivation-report-plan.md` §4 lists `OUT-xx (in chains: OUT-02…05, 07…10)`
+and its key-chain sentence (same section) says `VS-03` "realizes `OUT-07…09` → `GO-08`". Those
+are range/narrative mentions only: no label, definition, value stream or goal binding is stated
+for the ids below anywhere in the package or in `seed/programme-definition.json`.
+
+| OUT id | Why it stays GAP | No element? |
+|---|---|---|
+| `OUT-02` | Named only in the `OUT-02…05` inventory range (`01-prior/01` §4); no label or definition in any source | yes — not modelled |
+| `OUT-03` | Named only in the `OUT-02…05` inventory range (`01-prior/01` §4); no label or definition in any source | yes — not modelled |
+| `OUT-08` | Named only in the `OUT-07…09` narrative line (`01-prior/01` §4) "`OUT-07…09` → `GO-08`"; no label or definition in any source | yes — not modelled |
+| `OUT-09` | Named only in the `OUT-07…09` narrative line (`01-prior/01` §4) "`OUT-07…09` → `GO-08`"; no label or definition in any source | yes — not modelled |
+
+`OUT-01`, `OUT-06`, `OUT-11` and higher are not named by any package source; they are undefined
+and excluded (also explicit GAP, with no element). `check_model.py` rejects any `out-*` element
+outside the four confirmed keys so an undefined id can never be added by guesswork.
+
+## Operational outcomes in `seed/programme-definition.json` (no invented OUT mapping)
+
+The 15 `links` rows carry 12 distinct operational-outcome labels `O1…O12`. Only four have a
+documented `OUT-xx` id in the package sources (the confirmed table above). The other eight have
+no `OUT-xx` id assigned by any source; they are **not** mapped by guesswork:
+
+| Operational outcome label (source) | Documented OUT id |
+|---|---|
+| `O1 One model, one store` | none in any source — GAP |
+| `O2 Jobs, not code paths` | none in any source — GAP |
+| `O3 Every decision is auditable` | `OUT-04` (`01-prior/02` §4 chains 1 and 3) |
+| `O4 Every tool is governed` | none in any source — GAP |
+| `O5 The conveyor develops and operates itself` | `OUT-05` (`01-prior/02` §4 chain 2) |
+| `O6 The public can see and challenge the design` | none in any source — GAP |
+| `O7 Meetings decide with the affected departments` | none in any source — GAP |
+| `O8 Marketing and sales run on governed runs` | `OUT-07` (`01-prior/02` §4 chain 4) |
+| `O9 Website content is authored, reviewed and published through one governed path` | none in any source — GAP |
+| `O10 Content production is registered, metered and budgeted` | none in any source — GAP |
+| `O11 Configuration changes are measured and adopted on evidence` | `OUT-10` (`01-prior/02` §4 chain 2) |
+| `O12 The agent platform integrates through one governed boundary` | none in any source — GAP |
+
+`seed/programme-definition.json` stays frozen (`00-decisions/03-data-architecture-evolution.md`
+§3.3); `benefits.trace` resolves `operational_outcome` text to model element `meta.key`/`name`
+at read time and returns `unlinked[]` for an unresolved reference, never guessing (C-U5).
+
+
+---
+
 # ===== FILE: 05-model/README.md =====
 
 # DRAFT — conveyor target Motivation & Strategy ArchiMate model and viewpoints
@@ -9483,7 +9598,8 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 
 | File | What it is |
 |---|---|
-| `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 141 relationships, 4 `archimate_view` objects |
+| `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 217 relationships, 4 `archimate_view` objects |
+| `OUT-CATALOGUE.md` | DRAFT **OUT catalogue** authored from the package sources (#3119): four confirmed labels with sources and goal edges; undefined `OUT-xx` ids stay explicit GAP; the `seed/programme-definition.json` operational outcomes are mapped only where a source states the id |
 | `check_model.py` | Offline stdlib Python checker (`python3 05-model/check_model.py`; exit 0 = PASS, exit 1 = errors). Optional path argument; default is `conveyor-target.archimate.json` beside the script |
 | `VIEWPOINTS.md` | 6 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs |
 | `README.md` | This scope, verification, non-goals, gaps and provenance statement |
@@ -9512,7 +9628,7 @@ One DRAFT Motivation + Strategy graph for the **conveyor programme**, using only
 | Requirements | `rq-01`..`rq-14` | `requirement` (`meta.type="requirement"`) | 14 | analysis §3.6 |
 | Constraints | `con-01`..`con-08` | `requirement` + `meta.type="constraint"` | 8 | analysis §3.7; `00-decisions/03-...` §3.1 |
 | Resources | `res-01`..`res-14` | `resource` | 14 | analysis §3.8 |
-| Outcomes | `out-04`, `out-05`, `out-07`, `out-10` | `outcome` | 4 | labels from the documented chains only (see OUT gaps below) |
+| Outcomes | `out-04`, `out-05`, `out-07`, `out-10` | `outcome` | 4 | the four **confirmed** OUT catalogue labels (`OUT-CATALOGUE.md`; `01-prior/02` §4 chains 1–4, `00-decisions/02` §3b); undefined OUT ids stay explicit GAP |
 
 Every element also carries `meta.key` (its stable key), `meta.id` (the canonical uppercase ID) and
 documentation. Capability elements carry `meta.domain` (one of the 7 L1 default domain codes) and
@@ -9521,18 +9637,19 @@ documentation. Capability elements carry `meta.domain` (one of the 7 L1 default 
 `meta.outcomes` (no ArchiMate edge is invented for them). C-11 is absent from every list and from
 the model.
 
-**Relationships (141) — only profile kinds and only edges supported by a source line:**
+**Relationships (217) — only profile kinds and only edges supported by a source line:**
 
 | Kind | Count | Pairs / source |
 |---|---|---|
-| `influence` | 36 | drivers/assessments → goals per analysis §4 chains 1–4 (`dr-02→go-04`, `dr-07→go-01`, `dr-04→go-06`, `dr-04→go-05`, `dr-05→go-08`, `as-08→go-04`, `as-04→go-08`); principles → goals from chains + `00-decisions/01-principles-authoritative.md` §2b derivation mapped to `principle -[influence]-> goal` as `03-data-architecture-evolution.md` §3.1 and the P0 model use |
-| `realization` | 55 | requirement → principle (chains + analysis §3.6 evidence crosswalked by `01-...` §4a, 11 edges); requirement → goal (`rq-13→go-08`, chain 4); outcome → goal (`out-05→go-05`, `out-07→go-08`, `out-10→go-06`); value_stream → outcome (`vs-01→out-04`, `vs-02→out-10`, `vs-03→out-07`); course_of_action → goal (4); capability → course_of_action (7); capability → requirement (26) |
+| `influence` | 39 | drivers/assessments → goals per analysis §4 chains 1–4 (`dr-02→go-04`, `dr-07→go-01`, `dr-04→go-06`, `dr-04→go-05`, `dr-05→go-08`, `as-08→go-04`, `as-04→go-08`) **plus the source-grounded pass**: `dr-02→go-01` and `as-03→go-01` from the P0 model (`docs/architecture/p0/models/preliminary_psa.archimate.json` relationships `d1`, `d2`, mapped by `01-prior/02` §3.2–§3.4), and `dr-08→go-11` from `00-decisions/01-principles-authoritative.md` §2b (the Structural tenant isolation derivation cell: `DR-08 multi-tenant boundary (GO-11)`); principles → goals from chains + `00-decisions/01-principles-authoritative.md` §2b derivation mapped to `principle -[influence]-> goal` as `03-data-architecture-evolution.md` §3.1 and the P0 model use |
+| `realization` | 57 | requirement → principle (chains + analysis §3.6 evidence crosswalked by `01-...` §4a, 11 edges); requirement → goal (`rq-13→go-08`, chain 4); **outcome → goal (`out-04→go-01` chain 1, `out-04→go-04` chain 3 — both kept per owner GAP-08; `out-05→go-05`, `out-07→go-08`, `out-10→go-06`)**; value_stream → outcome (`vs-01→out-04`, `vs-02→out-10`, `vs-03→out-07`); course_of_action → goal (4); capability → course_of_action (7); capability → requirement (26) |
+| `assignment` | 71 | **resource → capability** from `docs/plans/architecture/capability-model.md` §4 (Capability → resource realization matrix) through the RES ↔ R map in `01-prior/02` §3.8: RES-01…RES-10 and RES-14 to the capabilities the matrix names (C-11 deferred, excluded); the pinned edge `resource -[assignment]-> capability` per `00-decisions/03-data-architecture-evolution.md` §3.1. RES-11, RES-12 and RES-13 have no R code or pair in that source and stay GAP |
 | `serving` | 25 | capability → value_stream, from `00-decisions/02-...` §3b VS/stage trace rows and the chains (mapping never uses `serves`) |
 | `composition` | 14 | value_stream → its stages (`vs-01→st-01..04`, `vs-02→st-05..08`, `vs-03→st-09..14`) |
 | `flow` | 11 | stage → next stage within each value stream (`st-01→02→03→04`, `st-05→06→07→08`, `st-09→10→11→12→13→14`) |
 
 Every relationship carries `meta.source` naming the document and section (or chain) that supports it.
-Source groups: `00-decisions/01-principles-authoritative.md` §§2a, 2b, 4a; `00-decisions/02-capability-catalogue-decision.md` §§3, 3a, 3b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3.1–§3.11 and §4 chains 1–4.
+Source groups: `00-decisions/01-principles-authoritative.md` §§2a, 2b, 4a; `00-decisions/02-capability-catalogue-decision.md` §§3, 3a, 3b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3.1–§3.11 and §4 chains 1–4; `docs/plans/architecture/capability-model.md` §4 (resources, via `01-prior/02` §3.8); `docs/architecture/p0/models/preliminary_psa.archimate.json` relationships `d1`, `d2` (mapped by `01-prior/02` §3.2–§3.4).
 
 **Explicit translations (never an invented edge):**
 
@@ -9551,13 +9668,28 @@ Source groups: `00-decisions/01-principles-authoritative.md` §§2a, 2b, 4a; `00
   inventory §3.6 evidence "PF-1 P3". This anomaly is a gap for C-U7/C-U9 to confirm.
 - `requirement -[realization]-> goal` is included only for `rq-13 → go-08`, which chain 4 draws
   explicitly; the pinned target graph in `03-...` §3.1 names `requirement -[realization]-> principle`.
+- **Resources (source-grounded pass, #3119):** the package inventory (`01-prior/02` §3.8) maps each
+  `RES-xx` to its `R-*` codes in `docs/plans/architecture/capability-model.md` §3; `capability-model.md`
+  §4 states which capabilities each `R-*` is related to. Those pairs are translated to the pinned
+  Strategy edge `resource -[assignment]-> capability` (`00-decisions/03` §3.1; `01-prior/01` §4
+  legal corrections). No pair is added for a `RES-xx` without an R code (RES-11, RES-12, RES-13 stay
+  GAP). Capabilities C-18…C-22 are not in the 17-capability draft matrix, so no assignment edge is
+  invented for them.
+- **P0 model influence edges (source-grounded pass, #3119):** the P0 exemplar
+  `docs/architecture/p0/models/preliminary_psa.archimate.json` states `d1` (`drv-benefits → goal-audit`)
+  and `d2` (`asm-record → goal-audit`), cited by `01-prior/02` §2.2 row 12 and mapped through the
+  inventory identities (§3.2 DR-02 = `drv-benefits`; §3.3 AS-03 = `asm-record`; §3.4 GO-01 = `goal-audit`).
+  The `DR-08 → GO-11` pair is stated in the `00-decisions/01-principles-authoritative.md` §2b
+  structural tenant-isolation derivation cell (`B1 + DR-08 multi-tenant boundary (GO-11)`). `d3` (`out-reviewed →
+  goal-audit`) needs no separate mapping: the confirmed `OUT-04 → GO-01` edge is already sourced
+  from chain 1.
 
 **Views (4 `archimate_view` objects, each `meta.viewpoint` + `meta.metamodel="ArchiMate 3.2"`):**
 
 | View | Objects | Connections | Viewpoint |
 |---|---|---|---|
-| `view-motivation-overview` | 84 (all Motivation + stakeholders + constraints) | 51 | Motivation |
-| `view-strategy-capability-map` | 61 (21 capabilities, 3 VS, 7 COA, 12 goals, 4 outcomes, 14 resources) | 42 | Strategy |
+| `view-motivation-overview` | 84 (all Motivation + stakeholders + constraints) | 56 | Motivation |
+| `view-strategy-capability-map` | 61 (21 capabilities, 3 VS, 7 COA, 12 goals, 4 outcomes, 14 resources) | 115 | Strategy |
 | `view-value-stream-stages` | 21 (3 VS, 14 stages, 4 outcomes) | 28 | Value Stream |
 | `view-principles-requirements` | 46 (20 principles, 14 requirements, 12 goals) | 41 | Motivation |
 
@@ -9604,45 +9736,52 @@ legality only", never "ArchiMate conformance certified".
 
 ## Unresolved gaps (carried forward, not invented away)
 
-1. **OUT catalogue missing.** The inventory (`01-prior/02-strategy-motivation-analysis.md` §3) has
-   **no outcome table**; `00-decisions/03-...` §3.1 writes `outcome OUT-xx (including OUT-04, OUT-07,
-   OUT-10)` without enumerating the catalogue. Only four OUT ids carry a label in the documented
-   chain diagrams (§4): **OUT-04** (O3 every decision auditable), **OUT-05** (O5 conveyor runs
-   itself), **OUT-07** (O8 marketing and sales run on governed runs), **OUT-10** (O11
-   configuration changes measured). These four are modelled as `out-04`, `out-05`, `out-07`,
-   `out-10` and marked `meta.catalogue_status="label from documented chain only; OUT catalogue
-   absent from inventory"`. All other OUT ids (OUT-01…OUT-03, OUT-06, OUT-08, OUT-09, OUT-11…)
-   are **undefined and excluded**; the full OUT catalogue must be authored/reconciled before C-U9
-   publishes (and the inventory wording for OUT-04/05/07/10 must be confirmed). **Owner decision
-   2026-12-19:** author the full OUT catalogue from sources now before C-U9 publishes; four labels
-   confirmed; undefined ids stay explicit GAP.
-2. **OUT-04 → GO-01 vs GO-04 conflict.** Chain 1 realizes `OUT-04` to `GO-01`; chain 3
-   realizes `OUT-04` to `GO-04`; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21) marks
-   the conflict unresolved and assigns reconciliation to CU7. **Both conflicting edges are
-   omitted** from the model; only `vs-01 -[realization]-> out-04` is present. **Owner decision
-   2026-12-19:** keep both edges — `OUT-04 → GO-01` and `OUT-04 → GO-04`; `out-04` carries no goal
-   edge in this file until the follow-up unit re-authors the model.
-3. **Disconnected element families / elements** (present as elements, no relationship edge because
-   the sources state no specific pair; the pinned edge *kind* alone is not an edge):
-   - **Stakeholders SH-01…SH-08 (8)** — no stakeholder edge in the sources;
-   - **Constraints CON-01…CON-08 (8)** — `requirement` with `meta.type="constraint"`, no edges;
-   - **Resources RES-01…RES-14 (14)** — the pinned edge `resource -[assignment]-> capability` exists
-     as a kind, but neither the inventory nor the decision docs give a RES→C mapping line, so **no
-     assignment edge is invented**; resources are unconnected until a mapping is authored;
-   - **Courses of action COA-03, COA-04, COA-05, COA-07 (4)** — no explicit realization/realized-by
-     line in the chains (COA-01, COA-02, COA-06 are connected);
-   - **Drivers DR-01, DR-03, DR-06, DR-08, DR-09, DR-10 (6)** and **Assessments AS-01, AS-02,
-     AS-03, AS-05, AS-06, AS-07 (6)** — no explicit influence line in the sources;
-   - **Goals GO-09 (1)** — appears in the `d02 §3b` capability meta trace (`meta.goals`) but has no
-     relationship edge;
-   - **Requirements RQ-04 and RQ-11 (2)** — no principle/realization line in the chains or evidence
-     crosswalk;
-   - **OUT-04** — no goal edge (conflict above);
+1. **OUT catalogue — authored (#3119, 2026-12-21).** `05-model/OUT-CATALOGUE.md` records the four
+   documented labels confirmed from the package sources: **OUT-04** (O3 every decision auditable),
+   **OUT-05** (O5 conveyor runs itself), **OUT-07** (O8 marketing and sales run on governed runs),
+   **OUT-10** (O11 configuration changes measured). The ids named only by an inventory range or a
+   narrative range (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`) have no label or definition in any
+   source and stay explicit **GAP**; `OUT-01`, `OUT-06`, `OUT-11`+ are named by no source and are
+   excluded. `seed/programme-definition.json`'s 12 operational outcomes `O1…O12` are matched to an
+   OUT id only where a source states it; the other eight are not mapped by guesswork. The checker
+   rejects any `out-*` element outside the four confirmed keys.
+2. **OUT-04 → GO-01 vs GO-04 — resolved by the owner decision (GAP-08, #3119).** Both edges are
+   now in the model: `out-04 -[realization]-> go-01` (chain 1) and
+   `out-04 -[realization]-> go-04` (chain 3), each with its chain citation in `meta.source`.
+3. **Disconnected element families — source-grounded edge pass (#3119, 2026-12-21).** Edges were
+   authored **only where a stated source names the pair**; the rest stays explicit GAP:
+   - **Connected by the pass:**
+     - Resources `RES-01…RES-10`, `RES-14` → capabilities `c-xx`, 71 `assignment` edges, from
+       `docs/plans/architecture/capability-model.md` §4 via the `RES ↔ R` map in `01-prior/02` §3.8
+       (C-11 deferred/excluded; C-18…C-22 absent from the 17-capability draft matrix);
+     - `dr-02 → go-01` and `as-03 → go-01` (`influence`) from the P0 model `d1`, `d2` as mapped in
+       `01-prior/02` §3.2–§3.4 and §2.2 row 12;
+     - `dr-08 → go-11` (`influence`) from `00-decisions/01-principles-authoritative.md` §2b
+       structural tenant-isolation derivation cell (`B1 + DR-08 multi-tenant boundary (GO-11)`).
+   - **Still GAP — no source states a pair (no edge invented):**
+     - **Stakeholders SH-01…SH-08 (8)** — no source states a stakeholder → goal pair; the skill pin
+       `stakeholder -[influence]-> goal` is a legal kind, not a pair;
+     - **Constraints CON-01…CON-08 (8)** — `requirement` tagged `meta.type="constraint"`, no source
+       states a constraint → goal/principle edge;
+     - **Resources RES-11, RES-12, RES-13 (3)** — strategy/brand set, campaign/lead/sales rows and
+       procedures/knowledge/catalogue are not in the capability-model §3 R-code map and no other
+       source states a capability pair;
+     - **Courses of action COA-03, COA-04, COA-05, COA-07 (4)** — no explicit
+       realization/realized-by line in the chains or in the definitions;
+     - **Drivers DR-01, DR-03, DR-06, DR-09, DR-10 (5)** and **Assessments AS-01, AS-02, AS-05,
+       AS-06, AS-07 (5)** — no explicit influence line in the sources or P0 model for these ids;
+     - **Goal GO-09 (1)** — appears in the `02 §3b` capability meta trace (`meta.goals`) but no
+       source states a driver/outcome/COA relationship edge; goals GO-02, GO-03, GO-07, GO-10,
+       GO-12 also have no source-stated driver/outcome/COA edge (only principle influences / meta
+       traces), and GO-11 gains only the DR-08 edge;
+     - **Requirements RQ-04 and RQ-11 (2)** — no principle/realization line in the chains or
+       evidence crosswalk;
+     - **OUT-05** — `out-05 → go-05` exists but no value stream realizes `OUT-05` (GAP-07; no
+       source states the pair).
    - Every capability (21 active) is connected via `serving`; every principle (20), value stream
-     (3), stage (14), goal except GO-09 (11), requirement except RQ-04/RQ-11 (12), outcome (4) have
-     at least one relationship edge.
-   - **Owner decision 2026-12-19:** source-grounded follow-up pass — author edges only from stated
-     sources; no invented edges; the rest stays GAP.
+     (3), stage (14) and outcome (4) has at least one relationship edge; every goal except GO-09
+     (11) has at least one edge; requirements except RQ-04/RQ-11 (12) have at least one edge;
+     resources RES-01…10 and RES-14 have at least one `assignment` edge.
 4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
    The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
    (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
@@ -9703,6 +9842,11 @@ legality only", never "ArchiMate conformance certified".
 - **Verification:** `python3 05-model/check_model.py` exits 0; see its printed PASS summary for
   counts. The checker verifies profile + reference legality only, not certification, render, hash,
   DB or publish.
+- **#3119 addendum (2026-12-21):** the OUT catalogue (`OUT-CATALOGUE.md`), both `OUT-04` goal edges
+  and the source-grounded edge pass were authored from the package sources above (no invented
+  pairs; undefined ids and unsupported families remain explicit GAP). `check_model.py` now requires
+  the full confirmed OUT catalogue and rejects undefined OUT ids. Verification harness:
+  `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`.
 
 
 ---
@@ -9712,7 +9856,7 @@ legality only", never "ArchiMate conformance certified".
 # DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)
 
 **Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). These diagrams mirror
-the relationships in `conveyor-target.archimate.json` (143 elements, 141 relationships) and the
+the relationships in `conveyor-target.archimate.json` (143 elements, 217 relationships) and the
 canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
@@ -9722,6 +9866,7 @@ canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the c
 - `-->|influence|` = Motivation influence in the model direction `source -> target` (driver/assessment/principle -> goal).
 - `-->|realization|` = Motivation/Strategy realization in the model direction `source -> target` (requirement -> principle, outcome -> goal, capability -> requirement, capability -> course_of_action, course_of_action -> goal, value_stream -> outcome).
 - `-->|serving|` = Strategy serving in the model direction `capability -> value_stream`.
+- `-->|assignment|` = Strategy resource assignment in the model direction `resource -> capability` (71 edges from `capability-model.md` §4 via `01-prior/02` §3.8; not drawn in the diagrams below).
 - `-->|composition|` = Strategy composition in the model direction `value_stream -> stage` (a stage is a `value_stream` element with `meta.key='st-xx'`).
 - `-->|flow|` = Strategy flow between stages in the documented sequence.
 - Dashed red nodes (`gap`) are **annotations only — not elements and not edges**; no ArchiMate relation is implied.
@@ -9733,20 +9878,22 @@ canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the c
 
 **Source:** `conveyor-target.archimate.json` Motivation elements and relationships; `00-decisions/01-principles-authoritative.md` §2a/§2b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3–§4 (chains 1–4, crosswalk §4a).
 
-**Legend:** purple = Motivation elements; `influence` and `realization` arrows follow the model direction. The derivation edges `AP -> GO` are from `00-decisions/01-principles-authoritative.md` §2b (mapped to `principle -[influence]-> goal` as the P0 model uses); requirement/principle and goal edges from chains are marked in each relationship's `meta.source` in the JSON. SH-01..SH-08, CON-01..CON-08, RQ-04 and RQ-11 have no relationship edge in the model (gap box).
+**Legend:** purple = Motivation elements; `influence` and `realization` arrows follow the model direction. The derivation edges `AP -> GO` are from `00-decisions/01-principles-authoritative.md` §2b (mapped to `principle -[influence]-> goal` as the P0 model uses); requirement/principle and goal edges from chains are marked in each relationship's `meta.source` in the JSON. SH-01..SH-08, CON-01..CON-08, RQ-04, RQ-11 and GO-09 have no relationship edge in the model (gap box); the source-grounded pass (#3119) added `DR-02 -> GO-01`, `AS-03 -> GO-01` and `DR-08 -> GO-11` from the P0 model and the structural tenant-isolation derivation cell.
 
 ```mermaid
 flowchart TB
   classDef mot fill:#eee6f7,stroke:#6a3d9a,color:#111
   classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
 
-  subgraph DRV["Drivers (4 of 10 connected)"]
+  subgraph DRV["Drivers (5 of 10 connected)"]
     dr02["DR-02 Programme judged on realized benefits"]:::mot
     dr04["DR-04 CMMI-5 measurement-driven improvement by design"]:::mot
     dr05["DR-05 Duplicated marketing/sales/growth apps"]:::mot
     dr07["DR-07 Durable handoff, decision and claim row"]:::mot
+    dr08["DR-08 Multi-tenant and product-application scale"]:::mot
   end
-  subgraph ASM["Assessments (2 of 8 connected)"]
+  subgraph ASM["Assessments (3 of 8 connected)"]
+    as03["AS-03 The record is the programme\u2019s evidence"]:::mot
     as04["AS-04 Distrusted apps; baselines unmeasured"]:::mot
     as08["AS-08 Benefit measurement state (2026-12-16)"]:::mot
   end
@@ -9800,7 +9947,7 @@ flowchart TB
     go11["GO-11 Tenant-owned model, three surfaces, agent platform MCP-only"]:::mot
     go12["GO-12 Predictable delivery (B6)"]:::mot
   end
-  subgraph OUT["Outcomes (labels from chain diagrams only)"]
+  subgraph OUT["Outcomes (confirmed OUT catalogue — OUT-CATALOGUE.md)"]
     out04["OUT-04 Every decision auditable (O3)"]:::mot
     out05["OUT-05 Conveyor runs itself (O5)"]:::mot
     out07["OUT-07 Marketing and sales run on governed runs (O8)"]:::mot
@@ -9814,12 +9961,15 @@ flowchart TB
   end
 
   dr02 -->|influence| go04
+  dr02 -->|influence| go01
   dr07 -->|influence| go01
   dr04 -->|influence| go06
   dr04 -->|influence| go05
   dr05 -->|influence| go08
+  dr08 -->|influence| go11
   as08 -->|influence| go04
   as04 -->|influence| go08
+  as03 -->|influence| go01
 
   ap01 -->|influence| go01
   ap02 -->|influence| go01
@@ -9864,6 +10014,8 @@ flowchart TB
   rq14 -->|realization| ap13
   rq13 -->|realization| go08
 
+  out04 -->|realization| go01
+  out04 -->|realization| go04
   out05 -->|realization| go05
   out07 -->|realization| go08
   out10 -->|realization| go06
@@ -9875,7 +10027,7 @@ flowchart TB
 
 **Source:** `conveyor-target.archimate.json` capabilities `c-01..c-10, c-12..c-22` with `meta.domain` from `00-decisions/02-capability-catalogue-decision.md` §3 (L1 -> L2 map, §3a, §3b); serving edges from §3b and `01-prior/02-strategy-motivation-analysis.md` §4 chains.
 
-**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d).
+**Legend:** each subgraph is one of the 7 L1 default domains (`capability_domain` codes; tenant-editable defaults). `serving` arrows point capability -> value_stream in the model direction. C-11 (Sales, `market_content`) is DEFERRED and excluded (22 defined / 21 active). Goals, stages and AP citations from §3b are stored as `meta` on each capability (not drawn as edges here); capability -> course_of_action edges are shown in diagram (d). Resource -> capability `assignment` edges (71, RES-01..RES-10 and RES-14) are in the model; sources `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, not drawn here.
 
 ```mermaid
 flowchart LR
@@ -10036,7 +10188,7 @@ flowchart LR
 
 **Source:** `conveyor-target.archimate.json` realization edges among capabilities, courses of action, value streams, outcomes and goals; `01-prior/02-strategy-motivation-analysis.md` §4 chains 1–4; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21).
 
-**Legend:** `realization` arrows follow the model direction (`capability -> course_of_action`, `course_of_action -> goal`, `value_stream -> outcome`, `outcome -> goal`). GAP boxes are annotations only. **OUT-04 -> GO-01 (chain 1) and OUT-04 -> GO-04 (chain 3) conflict: both edges are omitted**; resolve in C-U7. Chain 4's diagram labels "RQ-14" with RQ-12's M8 definition; the model translates that edge to RQ-12 by definition match (documented in README). COA-03/04/05/07 and GO-09 have no realization edge in the model.
+**Legend:** `realization` arrows follow the model direction (`capability -> course_of_action`, `course_of_action -> goal`, `value_stream -> outcome`, `outcome -> goal`). GAP boxes are annotations only. **Both OUT-04 edges are kept per the owner decision (GAP-08, 2026-12-19): `OUT-04 -> GO-01` (chain 1) and `OUT-04 -> GO-04` (chain 3)**. Chain 4's diagram labels "RQ-14" with RQ-12's M8 definition; the model translates that edge to RQ-12 by definition match (documented in README). COA-03/04/05/07 and GO-09 have no realization edge in the model.
 
 ```mermaid
 flowchart TB
@@ -10063,7 +10215,7 @@ flowchart TB
     vs02["VS-02 Telemetry-to-configuration improvement"]:::strat
     vs03["VS-03 Brief-to-published campaign/site"]:::strat
   end
-  subgraph OUTS["Outcomes (Motivation; labels from chain diagrams only)"]
+  subgraph OUTS["Outcomes (Motivation; confirmed OUT catalogue — OUT-CATALOGUE.md)"]
     out04["OUT-04 Every decision auditable (O3)"]:::mot
     out05["OUT-05 Conveyor runs itself (O5)"]:::mot
     out07["OUT-07 Marketing and sales run on governed runs (O8)"]:::mot
@@ -10081,7 +10233,6 @@ flowchart TB
     go12["GO-12 Predictable delivery (B6)"]:::mot
   end
   subgraph GAPS["GAP annotations (not ArchiMate elements or edges)"]
-    gapout04["GAP: OUT-04 -> GO-01 (chain 1) vs OUT-04 -> GO-04 (chain 3) conflict unresolved; both edges omitted (C-21, reconcile C-U7)"]:::gap
     gapcoa["GAP: COA-03, COA-04, COA-05, COA-07 have no realization edge in the model (no explicit chain line)"]:::gap
     gapgo09["GAP: GO-09 has no relationship edge (only capability meta traces in d02 §3b)"]:::gap
   end
@@ -10103,6 +10254,8 @@ flowchart TB
   vs02 -->|realization| out10
   vs03 -->|realization| out07
 
+  out04 -->|realization| go01
+  out04 -->|realization| go04
   out05 -->|realization| go05
   out07 -->|realization| go08
   out10 -->|realization| go06

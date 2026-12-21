@@ -64,9 +64,9 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `BUSINESS-ARCHITECTURE.md` | 84813 | `73e6b9ae8f447889…` |
 | `DECISION-REGISTER.md` | 21733 | `4c5197c1ebd70f84…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 27085 | `976c39f5af61ba30…` |
-| `GLOSSARY.md` | 33360 | `bd6c03a7b8d7bbb8…` |
-| `CHANGELOG.md` | 11318 | `57af036a7b2c3309…` |
+| `TRACEABILITY.md` | 28092 | `4aa4b43167e9f8a0…` |
+| `GLOSSARY.md` | 33510 | `07e265a7f836af46…` |
+| `CHANGELOG.md` | 13487 | `3c17363dc552ebb8…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
 | `00-decisions/03-data-architecture-evolution.md` | 76966 | `e74546c66d0a243b…` |
@@ -85,7 +85,8 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `b13afd8ebf512701…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `eb14fc77d26946a1…` |
-| `05-model/README.md` | 19128 | `f237fafa232a21b5…` |
-| `05-model/VIEWPOINTS.md` | 25994 | `5801dbc2f7d1ea72…` |
-| `05-model/conveyor-target.archimate.json` | 164277 | `fd7aba61fa967a3c…` |
+| `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
+| `05-model/README.md` | 23054 | `d46c757952782e2a…` |
+| `05-model/VIEWPOINTS.md` | 26800 | `6c91ec30f9168d5d…` |
+| `05-model/conveyor-target.archimate.json` | 199361 | `15471633972b077e…` |
 <!-- END GENERATED MANIFEST -->
