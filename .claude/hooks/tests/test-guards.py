@@ -1122,7 +1122,7 @@ def main() -> int:
     if not pin_audited:
         failures += 1
 
-    # ---- DoR guard: regressions for the silent-bypass defects (F1/F2/F3/F5) ----------------
+    # ---- DoR guard: regressions for the silent-bypass defects (F1/F2/F3/F5 + the non-dict pin) --
     # These cases fail on the pre-fix hook and pass on the fixed one; each pins one defect the
     # suite above did not catch (reverting any fix turns the matching case red):
     #  - F1: verdict() returned a bare None on the broken-instrument and timeout paths, so
@@ -1131,11 +1131,14 @@ def main() -> int:
     #  - F3: a type-confused `ready` ("false", 0, absent) was admitted as "is ready".
     #  - F5: an oversized DOR_VERDICT_JSON broke every subprocess and failed open with the wrong
     #    reason; it is now bounded and the discard is audited.
+    #  - the non-dict pin (dfcd1407e2): a DOR_VERDICT_JSON that parses to a non-object was returned
+    #    unfiltered, so log_override raised before writing the audit line and the bypass was silent.
     # @verify=DORF1.1 the broken-instrument and timeout paths keep the (record, pinned) contract
     # @verify=DORF1.2 an unreadable verdict admits visibly and writes one DOR_UNREADABLE audit line
     # @verify=DORF2.1 a non-list `gaps` still refuses instead of crashing into an allow
     # @verify=DORF3.1 a type-confused or missing `ready` is never admitted as "is ready"
     # @verify=DORF5.1 an oversized pin is discarded, audited, and board.py stays the authority
+    # @verify=DORPIN.2 a non-dict pin is logged with the DOR_VERDICT_JSON tag and fails open visibly
 
     # The fake rebinds the hook module's OWN `subprocess` name — not the shared module object —
     # so the cap parser's git calls (cap.subprocess) are untouched and only verdict()'s board.py
@@ -1277,6 +1280,35 @@ def main() -> int:
             f"audited={discarded}"
         )
         if not f5:
+            failures += 1
+
+        # The non-dict pin (dfcd1407e2): a DOR_VERDICT_JSON that parses but is not a JSON object
+        # is logged with the DOR_VERDICT_JSON tag and fails open visibly. Pre-fix, verdict()
+        # returned the list unfiltered and log_override's `(record or {}).get(...)` raised
+        # AttributeError before the write, so the bypass left no record and no message — a silent
+        # fail-open, the one outcome this module exists to eliminate. This is the reddening case
+        # for that fix: reverting either half (the dict filter in verdict() or the
+        # isinstance/broad catch in log_override) turns this red.
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        os.environ["DOR_VERDICT_JSON"] = "[1,2,3]"  # valid JSON, but not an object
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        try:
+            ok, reason = unready_guard.decide("git switch -c issue/1927-x", ROOT)
+            nondict_ok = ok and "unreadable" in reason and "fail open" in reason
+        except Exception:
+            nondict_ok = False
+        nondict_lines = dor_fail_lines()
+        nondict_audited = (
+            len(nondict_lines) == 1 and nondict_lines[0].get("source") == "DOR_VERDICT_JSON"
+        )
+        dor_total += 1
+        print(
+            f"{'PASS' if (nondict_ok and nondict_audited) else 'FAIL':4} "
+            f"{'dor-pin-nondict-visible+audited':34} allow={nondict_ok} "
+            f"audited={nondict_audited} lines={len(nondict_lines)}"
+        )
+        if not (nondict_ok and nondict_audited):
             failures += 1
     finally:
         unready_guard.subprocess = saved_subprocess
