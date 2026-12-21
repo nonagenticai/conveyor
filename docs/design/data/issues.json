@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T11:27:11Z"
+    "generated_at": "2026-12-21T12:07:01Z"
   },
   "issues": [
     {
@@ -11,7 +11,7 @@
       "title": "fix: blog publish moves RQ status only on demonstrated or measured evidence",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3275",
-      "updatedAt": "2026-12-21T11:15:51Z",
+      "updatedAt": "2026-12-21T11:54:15Z",
       "labels": [
         {
           "name": "unit",
@@ -72,7 +72,7 @@
             ],
             "then": [
               "the created register bytes keep status: open and list the article with (supports)",
-              "the RQ change check accepts the publish diff and no branch or PR exists before the valid plan"
+              "the publish PR is created with the RQ change check accepted"
             ]
           }
         ],
@@ -157,7 +157,7 @@
       "title": "fix: B-023 source identity, capture preservation and artefact integrity",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3274",
-      "updatedAt": "2026-12-21T11:13:10Z",
+      "updatedAt": "2026-12-21T11:50:14Z",
       "labels": [
         {
           "name": "unit",
@@ -467,7 +467,7 @@
       "title": "fix: B-023 publication integrity \u2014 design/status grounding, process leaks and marker-strip spacing",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3273",
-      "updatedAt": "2026-12-21T11:13:33Z",
+      "updatedAt": "2026-12-21T11:56:55Z",
       "labels": [
         {
           "name": "unit",
@@ -622,7 +622,7 @@
           },
           {
             "criterion": "Valuable",
-            "evidence": "removes the PR #343 content-integrity defects so a pilot article cannot present a design record as working code, leak truncation/spec commentary, misdate its source, or show stripped-marker spacing artefacts.",
+            "evidence": "removes the live pilot content-integrity defects so a pilot article cannot present a design record as working code, leak truncation/spec commentary, misdate its source, or show stripped-marker spacing artefacts.",
             "met": true
           },
           {
@@ -930,7 +930,7 @@
       "title": "conveyor gate/drift remediation: hook contract, push-range refusal, DoR audit, docs accuracy, worktree gating",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3267",
-      "updatedAt": "2026-12-21T11:01:33Z",
+      "updatedAt": "2026-12-21T11:57:57Z",
       "labels": []
     },
     {
@@ -1034,7 +1034,7 @@
       "title": "fix: B-023 review cites a listed book source and repairs citation findings",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3250",
-      "updatedAt": "2026-12-21T10:16:45Z",
+      "updatedAt": "2026-12-21T11:34:27Z",
       "labels": [
         {
           "name": "unit",
@@ -1071,7 +1071,7 @@
           },
           {
             "key": "B023CIT.2",
-            "name": "Review editor and fixer prompts state the citation rule and the seed matches",
+            "name": "Review editor and fixer prompts state the v11 citation rule and the seed carries the final certify graph",
             "part": "P2",
             "given": [
               "the Rust review prompts and the seeded blog.review workflow"
@@ -1080,15 +1080,15 @@
               "the prompt constants and the seeded editor/fixer nodes are read"
             ],
             "then": [
-              "the editor requires row evidence fail naming the missing source id in reason for an uncited declared source",
-              "the fixer requires a proper citation marker for a missing-citation check_finding or editor_row evidence reason and rejects {{claim:...}} as a citation",
-              "the fixer distinguishes citation_outside_span conversion and cited_not_declared removal from adding a marker",
+              "the editor requires row evidence fail quoting the sentence for an uncited declared source and the user prompt carries the declared manifest sources ids",
+              "the fixer states CITATION FIX RULE for declared_not_cited, cited_not_declared and citation_outside_span findings, requires the exact source id marker from the dossier slice without a file path, and rejects {{claim:...}} as a citation",
+              "the review graph routes passed1..3 through certify_final1..3 (blog.review_certify) before render_final1..3",
               "the seeded review definition matches the Rust builder"
             ]
           },
           {
             "key": "B023CIT.3",
-            "name": "Authoring prompts require every source id in the slices to be cited",
+            "name": "Authoring prompts carry the v17 grounding, manifest citation, path conversion, word-band and prose rules",
             "part": "P2",
             "given": [
               "the Rust writer and synthesiser prompts and the seeded blog.divergent_authoring workflow"
@@ -1097,8 +1097,9 @@
               "the prompts are resolved"
             ],
             "then": [
-              "every [[source]] id in the slices must appear at least once as a {{cite:...}} marker",
-              "the path-prefixed slice locator is cited as its \u00a7 heading without the file path",
+              "every source id in the manifest contract sources must appear at least once as a {{cite:...}} marker and {{claim:...}} is not a citation",
+              "a file-path locator is converted to its \u00a7 heading, citations are never dropped, and a citation attaches to the sentence or paragraph discussing that source's idea",
+              "the prompts carry the grounding rule, the origins 1400\u20132200 word band with the commission word target, and the mandatory prose-format rule",
               "the seeded divergent definition matches the Rust builder"
             ]
           },
@@ -1114,7 +1115,7 @@
             ],
             "then": [
               "blog.review_target selects evidence with the citation message and the fix1 prompt carries the rule",
-              "check1 is ok, recheck1 is Passed, and render_final1 emits the cite span"
+              "check1 is ok, recheck1 is Passed, certify_final1 certifies the pass before render_final1, and render_final1 emits the cite span"
             ]
           },
           {
@@ -1144,14 +1145,14 @@
             ],
             "then": [
               "blog.review_target selects evidence with source editor_row and the fixer adds the citation marker",
-              "check1 is ok, recheck1 is Passed, and render_final1 emits the cite span"
+              "check1 is ok, recheck1 is Passed, certify_final1 certifies the pass before render_final1, and render_final1 emits the cite span"
             ]
           }
         ],
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "no `blocked-by`; touches `crates/workflow/src/blog_review.rs`, `crates/workflow/src/blog.rs`, `crates/blog/tests/b023_source_citation.rs` (to create), `crates/workflow/tests/blog_review.rs`, `crates/workflow/tests/blog_authoring_contract.rs`, `crates/actions/tests/blog_seam_variable.rs`, `seed/processes/workflows/catalogue.yaml` (only `blog.review` and `blog.divergent_authoring` prompts), and `docs/plans/blog/B05-divergent-authoring.md`/`B06-review-and-validation.md`; shares only `catalogue.yaml` with open #3248 in a different workflow key.",
+            "evidence": "no `blocked-by`; touches `crates/workflow/src/blog_review.rs` (prompts and `certify_finalN` graph), `crates/workflow/src/blog.rs` (prompts), `crates/blog/tests/b023_source_citation.rs`, `crates/workflow/tests/blog_review.rs`, `crates/workflow/tests/blog_authoring_contract.rs`, `crates/workflow/tests/blog_handoff.rs`, `crates/actions/tests/blog_seam_variable.rs`, `seed/processes/workflows/catalogue.yaml` (only `blog.review`/`blog.divergent_authoring`), and `docs/plans/blog/B05-divergent-authoring.md`/`B06-review-and-validation.md`; shares only `catalogue.yaml` with open #3248 in a different workflow key.",
             "met": true
           },
           {
@@ -6826,7 +6827,7 @@
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-21T10:54:11Z",
+      "updatedAt": "2026-12-21T12:03:27Z",
       "labels": [
         {
           "name": "unit",
@@ -6973,37 +6974,37 @@
         "dod": [
           {
             "scenario": "REPOSP1.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `04e2e9f4f37fd1820224d6dd87b91eb924a5a213`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `739cf5410932935c12b7105f4824718f0715a767`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.1"
           },
           {
             "scenario": "REPOSP1.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `04e2e9f4f37fd1820224d6dd87b91eb924a5a213`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `739cf5410932935c12b7105f4824718f0715a767`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.2"
           },
           {
             "scenario": "REPOSP2.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `04e2e9f4f37fd1820224d6dd87b91eb924a5a213`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `739cf5410932935c12b7105f4824718f0715a767`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.1"
           },
           {
             "scenario": "REPOSP2.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `04e2e9f4f37fd1820224d6dd87b91eb924a5a213`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `739cf5410932935c12b7105f4824718f0715a767`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.2"
           },
           {
             "scenario": "REPOSP3.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `04e2e9f4f37fd1820224d6dd87b91eb924a5a213`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `739cf5410932935c12b7105f4824718f0715a767`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.1"
           },
           {
             "scenario": "REPOSP3.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `04e2e9f4f37fd1820224d6dd87b91eb924a5a213`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `739cf5410932935c12b7105f4824718f0715a767`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.2"
           }
@@ -22702,9 +22703,9 @@
     {
       "number": 3059,
       "title": "Production unblock: seeded demo_video flow, deck output and YouTube upload",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3059",
-      "updatedAt": "2026-12-21T10:05:42Z",
+      "updatedAt": "2026-12-21T11:30:17Z",
       "labels": [
         {
           "name": "unit",
