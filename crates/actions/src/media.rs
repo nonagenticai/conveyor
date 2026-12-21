@@ -1436,10 +1436,10 @@ pub enum RenderFormat {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RenderHtmlIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// `pdf` (default) or `png`.
@@ -1506,10 +1506,12 @@ pub struct CompileShotIn {
     pub id: String,
     /// The shot's seconds on the timeline, in `(0, 3600]`.
     pub seconds: f64,
-    /// Footage in the job's work directory. At most one of `video_url` and `image_url`.
+    /// Footage in the job's work directory, e.g. `inputs/clip.mp4` for a document declared in
+    /// `documents` as `{"clip.mp4": <document id>}`. At most one of `video_url` and `image_url`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video_url: Option<String>,
-    /// A still in the job's work directory. At most one of `video_url` and `image_url`.
+    /// A still in the job's work directory, e.g. `inputs/card.png` for a document declared in
+    /// `documents` as `{"card.png": <document id>}`. At most one of `video_url` and `image_url`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_url: Option<String>,
     /// Seconds skipped at the head of the footage.
@@ -1615,10 +1617,10 @@ impl CompileShotIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CompileVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The run whose attached attested music bed this compile carries. The bed is resolved from
@@ -1678,10 +1680,10 @@ impl CompileVideoIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ThumbnailIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The video in the job's work directory.
@@ -1730,10 +1732,10 @@ pub struct ConcatClipIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ConcatAudioIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The clips to join, in order; at least one, at most 10 000.
@@ -1787,10 +1789,10 @@ impl ConcatAudioIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProbeVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The file in the job's work directory to probe.
@@ -1810,10 +1812,10 @@ impl ProbeVideoIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AnalyzeVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The video in the job's work directory.
@@ -1855,10 +1857,10 @@ impl AnalyzeVideoIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AnalyzeAudioIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The audio file in the job's work directory.
@@ -1878,10 +1880,10 @@ impl AnalyzeAudioIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OcrIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The image in the job's work directory.
@@ -1931,10 +1933,10 @@ impl OcrIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProduceVideoIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// Shot-list mode: the request's own shot definitions and supplied recordings.
@@ -2081,10 +2083,10 @@ impl InspectAppIn {
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RecordBrowserIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The browser session: a Playwright `storageState` JSON object applied to the recording
@@ -3064,10 +3066,10 @@ pub struct GherkinViewportIn {
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunGherkinIn {
-    /// Stored documents this job's work directory must contain, keyed by the name the params
-    /// reference (`video_url: "clip.mp4"` pairs with `{"clip.mp4": <document id>}`). Read by the
-    /// action, resolved to a hash and content type, and sent to the executor as `runner/v1`
-    /// inputs — never echoed back into `params`.
+    /// Stored documents this job's work directory must contain, keyed by the bare file name
+    /// the params reference under `inputs/` (the document keyed `"clip.mp4"` is named by a
+    /// param as `inputs/clip.mp4`). Read by the action, resolved to a hash and content type,
+    /// and sent to the executor as `runner/v1` inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
     /// The card whose stored work-package spec supplies the feature and the scenario. It travels
