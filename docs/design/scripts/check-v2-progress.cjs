@@ -294,14 +294,23 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     ]) {
       check(realText.includes(token), `realisation shows ${JSON.stringify(token)}`);
     }
-    const realState = await page.evaluate(() => ({
-      rows: document.querySelectorAll('[data-progress="realisation-row"]').length,
-      measurements: document.querySelectorAll('[data-progress="measurement-row"]').length,
-      loop: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"]')?.innerText || "",
-      b4: document.querySelector('[data-progress="realisation-row"][data-ref="B4"]')?.innerText || "",
-      loopClass: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"] .badge')?.className || "",
-      transitionedClass: document.querySelector('[data-progress="realisation-row"][data-ref="B1"] .badge')?.className || "",
-    }));
+    const realState = await page.evaluate(() => {
+      const baselined = [...document.querySelectorAll('[data-progress="realisation-row"]')]
+        .map((row) => ({
+          state: (row.querySelector(".badge")?.textContent || "").trim().toLowerCase(),
+          className: row.querySelector(".badge")?.className || "",
+        }))
+        .filter((badge) => badge.state === "baselined");
+      return {
+        rows: document.querySelectorAll('[data-progress="realisation-row"]').length,
+        measurements: document.querySelectorAll('[data-progress="measurement-row"]').length,
+        loop: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"]')?.innerText || "",
+        b4: document.querySelector('[data-progress="realisation-row"][data-ref="B4"]')?.innerText || "",
+        loopClass: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"] .badge')?.className || "",
+        baselinedCount: baselined.length,
+        baselinedClass: baselined[0]?.className || "",
+      };
+    });
     check(
       realState.rows === mspData.benefit_realisation.length,
       `realisation lists every snapshot realisation row (${realState.rows})`,
@@ -316,8 +325,10 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     );
     check(/not measured/.test(realState.b4), "a benefit without a post reading reads not measured (B4)");
     check(
-      /green/.test(realState.loopClass) && !/green/.test(realState.transitionedClass),
-      "realised is green while transitioned is not shown as realised",
+      realState.baselinedCount > 0 &&
+        /green/.test(realState.loopClass) &&
+        !/green/.test(realState.baselinedClass),
+      "realised is green while a baselined benefit is not shown as realised",
     );
 
     // 3. Tranches: truthful tones, authorised_at, project counts, reconciliation flags.
