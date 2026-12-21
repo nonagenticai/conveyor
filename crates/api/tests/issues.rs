@@ -930,6 +930,8 @@ async fn two_tenants_read_their_own_repository_issues() {
     );
 
     // Asking tenant A again must return its own cached snapshot, not tenant B's.
+    let alpha_hits = stub.hits_for("acme/alpha");
+    let beta_hits = stub.hits_for("acme/beta");
     let alpha_again: Value = signed_in_as(&running, "dev:alice", "/api/issues")
         .await
         .json()
@@ -938,13 +940,21 @@ async fn two_tenants_read_their_own_repository_issues() {
     assert_eq!(alpha_again["issues"][0]["number"], 11);
     assert_eq!(
         stub.hits_for("acme/alpha"),
-        3,
-        "one issue page, one pull page and one queue call for alpha; the third read is cached"
+        alpha_hits,
+        "the repeat alpha read is served from the cache, not GitHub"
     );
     assert_eq!(
         stub.hits_for("acme/beta"),
-        3,
-        "one issue page, one pull page and one queue call for beta; the cache entry is separate"
+        beta_hits,
+        "the beta cache entry is separate and untouched by the alpha repeat read"
+    );
+    assert_eq!(
+        alpha_hits, 4,
+        "one issue page, the pull page plus its no-Link short-page probe, and one queue call for alpha"
+    );
+    assert_eq!(
+        beta_hits, 4,
+        "one issue page, the pull page plus its no-Link short-page probe, and one queue call for beta"
     );
     assert_eq!(
         stub.auth_for("acme/alpha").as_deref(),
