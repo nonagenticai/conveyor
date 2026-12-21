@@ -326,7 +326,7 @@ fn the_draft_record_matches_the_seed_manifests() {
         "the evidence names this scenario: {doc}"
     );
     let embedded = manifests().expect("the embedded toolkit manifests parse");
-    let problems = draft_record_problems(&embedded, &doc);
+    let problems = draft_record_problems(embedded, &doc);
     assert!(
         problems.is_empty(),
         "the T14 draft record disagrees with the seed manifests: {problems:?}"
@@ -339,13 +339,13 @@ fn the_draft_record_matches_the_seed_manifests() {
         "decision": "draft_by_design",
         "reason": "stale"
     }]});
-    let stale = draft_record_problems(&embedded, &published);
+    let stale = draft_record_problems(embedded, &published);
     assert!(
         names(&stale, "retrieval") && stale.iter().any(|problem| problem.contains("published")),
         "a published toolkit classified draft_by_design must be refused by name: {stale:?}"
     );
     let empty = json!({"drafts": []});
-    let missing = draft_record_problems(&embedded, &empty);
+    let missing = draft_record_problems(embedded, &empty);
     for draft in embedded
         .iter()
         .filter(|manifest| manifest.status == "draft")
@@ -361,7 +361,7 @@ fn the_draft_record_matches_the_seed_manifests() {
         "decision": "draft_by_design",
         "reason": "removed by #450"
     }]});
-    let removed_problems = draft_record_problems(&embedded, &removed);
+    let removed_problems = draft_record_problems(embedded, &removed);
     assert!(
         names(&removed_problems, "artifacts"),
         "a removed manifest must be refused by name: {removed_problems:?}"
@@ -371,7 +371,7 @@ fn the_draft_record_matches_the_seed_manifests() {
         "decision": "pending",
         "reason": "not a decision"
     }]});
-    let unclassified_problems = draft_record_problems(&embedded, &unclassified);
+    let unclassified_problems = draft_record_problems(embedded, &unclassified);
     assert!(
         names(&unclassified_problems, "github"),
         "an unknown decision must name the toolkit: {unclassified_problems:?}"
@@ -382,7 +382,7 @@ fn the_draft_record_matches_the_seed_manifests() {
 fn the_catalogue_records_every_spec_t14_service_and_draft() {
     let doc: Value = serde_json::from_str(CATALOGUE).expect("the T14 catalogue record parses");
     let embedded = manifests().expect("the embedded toolkit manifests parse");
-    let problems = catalogue_problems(&embedded, &doc);
+    let problems = catalogue_problems(embedded, &doc);
     assert!(
         problems.is_empty(),
         "the T14 catalogue disagrees with the seed manifests or SPEC_V2 §12 T14: {problems:?}"
@@ -395,7 +395,7 @@ fn the_catalogue_records_every_spec_t14_service_and_draft() {
     entries.retain(|entry| entry["subject"] != "evidence_review");
     assert_eq!(entries.len(), before - 1);
     let missing = catalogue_problems(
-        &embedded,
+        embedded,
         &json!({"schema": "t14-toolkit-catalogue/v1", "recorded_at": "2026-12-21", "entries": entries}),
     );
     assert!(
@@ -407,7 +407,7 @@ fn the_catalogue_records_every_spec_t14_service_and_draft() {
     let copy = duplicated[0].clone();
     duplicated.push(copy);
     let dup_problems = catalogue_problems(
-        &embedded,
+        embedded,
         &json!({"schema": "t14-toolkit-catalogue/v1", "recorded_at": "2026-12-21", "entries": duplicated}),
     );
     assert!(
@@ -424,7 +424,7 @@ fn the_catalogue_records_every_spec_t14_service_and_draft() {
         }
     }
     let mismatch = catalogue_problems(
-        &embedded,
+        embedded,
         &json!({"schema": "t14-toolkit-catalogue/v1", "recorded_at": "2026-12-21", "entries": mismatched}),
     );
     assert!(
@@ -439,7 +439,7 @@ fn the_catalogue_records_every_spec_t14_service_and_draft() {
         }
     }
     let pending_problems = catalogue_problems(
-        &embedded,
+        embedded,
         &json!({"schema": "t14-toolkit-catalogue/v1", "recorded_at": "2026-12-21", "entries": pending}),
     );
     assert!(

@@ -126,13 +126,13 @@ fn refusal_reason(doc: &Value) -> Option<String> {
             return Some(format!("error field {error}"));
         }
     }
-    if let Some(status) = doc.get("status").and_then(Value::as_str) {
-        if matches!(
+    if let Some(status) = doc.get("status").and_then(Value::as_str)
+        && matches!(
             status.to_ascii_lowercase().as_str(),
             "error" | "failed" | "failure" | "refused" | "denied" | "rejected"
-        ) {
-            return Some(format!("status {status:?}"));
-        }
+        )
+    {
+        return Some(format!("status {status:?}"));
     }
     if let Some(kind) = doc.get("type").and_then(Value::as_str) {
         let lower = kind.to_ascii_lowercase();
@@ -639,16 +639,16 @@ fn external_request_problems(
             }
             match payload.get("issue_number").and_then(Value::as_i64) {
                 Some(issue) if issue > 0 => {
-                    if let Some(number) = answer.get("number").and_then(Value::as_i64) {
-                        if number != issue {
-                            external_add(
-                                problems,
-                                key,
-                                format!(
-                                    "recorded request issue_number {issue} does not match answer number {number}"
-                                ),
-                            );
-                        }
+                    if let Some(number) = answer.get("number").and_then(Value::as_i64)
+                        && number != issue
+                    {
+                        external_add(
+                            problems,
+                            key,
+                            format!(
+                                "recorded request issue_number {issue} does not match answer number {number}"
+                            ),
+                        );
                     }
                 }
                 _ => external_add(problems, key, "recorded request names no issue_number"),
@@ -913,22 +913,23 @@ fn zero_use_problems(manifests: &[ToolkitManifest], report: &Value) -> Vec<Strin
         let zero_use = row.get("zero_use").and_then(Value::as_bool);
         match zero_use {
             Some(zero_use) => {
-                if let Some(calls) = calls {
-                    if zero_use != (calls == 0) {
-                        problems.push(format!(
-                            "zero-use row {label} has zero_use={zero_use} inconsistent with calls={calls}"
-                        ));
-                    }
+                if let Some(calls) = calls
+                    && zero_use != (calls == 0)
+                {
+                    problems.push(format!(
+                        "zero-use row {label} has zero_use={zero_use} inconsistent with calls={calls}"
+                    ));
                 }
             }
             None => problems.push(format!("zero-use row {label} is missing boolean zero_use")),
         }
-        if let Some(calls) = calls {
-            if calls > 0 && !row.get("last_call_at").is_some_and(non_empty) {
-                problems.push(format!(
-                    "zero-use row {label} has calls={calls} without last_call_at"
-                ));
-            }
+        if let Some(calls) = calls
+            && calls > 0
+            && !row.get("last_call_at").is_some_and(non_empty)
+        {
+            problems.push(format!(
+                "zero-use row {label} has calls={calls} without last_call_at"
+            ));
         }
         if !toolkit.is_empty() && !tool.is_empty() {
             covered.insert((toolkit.to_owned(), tool.to_owned()));
@@ -1094,12 +1095,12 @@ fn outage_call_problems(
                     "probe unreachable toolkit is {probe_toolkit:?}, not {toolkit:?}"
                 ));
             }
-            if let Some(named) = receipt.get("probe_toolkit").and_then(Value::as_str) {
-                if named != probe_toolkit {
-                    add(format!(
-                        "probe_toolkit is {named:?}, not the probe's {probe_toolkit:?}"
-                    ));
-                }
+            if let Some(named) = receipt.get("probe_toolkit").and_then(Value::as_str)
+                && named != probe_toolkit
+            {
+                add(format!(
+                    "probe_toolkit is {named:?}, not the probe's {probe_toolkit:?}"
+                ));
             }
             if let Some(disabled) = receipt
                 .get("probe_bindings_disabled")
@@ -1173,7 +1174,7 @@ fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
         let mut call_problems: Vec<String> = Vec::new();
         let mut called = false;
         for day in &days {
-            let problems = external_call_problems(&manifest, day);
+            let problems = external_call_problems(manifest, day);
             if problems.is_empty() {
                 called = true;
                 break;
@@ -1322,7 +1323,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
             )
         });
     let usage = read_json(&usage_path);
-    let problems = zero_use_problems(&embedded, &usage);
+    let problems = zero_use_problems(embedded, &usage);
     assert!(
         problems.is_empty(),
         "{}: {}",
@@ -1336,7 +1337,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
         .as_array_mut()
         .expect("rows")
         .retain(|row| row["toolkit"] != "webscraper");
-    let missing = zero_use_problems(&embedded, &incomplete);
+    let missing = zero_use_problems(embedded, &incomplete);
     assert!(
         missing.iter().any(|problem| problem.contains("webscraper")),
         "a missing published toolkit must be named: {missing:?}"
@@ -1348,7 +1349,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
         .first_mut()
         .expect("row");
     let _ = row.as_object_mut().expect("row").remove("owner");
-    let malformed_problems = zero_use_problems(&embedded, &malformed);
+    let malformed_problems = zero_use_problems(embedded, &malformed);
     assert!(
         malformed_problems
             .iter()
@@ -1363,7 +1364,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
         .find(|row| row["calls"].as_i64() == Some(0))
         .expect("a zero-use row");
     zero_row["zero_use"] = json!(false);
-    let inconsistent_problems = zero_use_problems(&embedded, &inconsistent);
+    let inconsistent_problems = zero_use_problems(embedded, &inconsistent);
     assert!(
         inconsistent_problems
             .iter()
@@ -1375,7 +1376,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
         .as_object_mut()
         .expect("report")
         .remove("window_days");
-    let no_window_problems = zero_use_problems(&embedded, &no_window);
+    let no_window_problems = zero_use_problems(embedded, &no_window);
     assert!(
         no_window_problems
             .iter()
@@ -1396,7 +1397,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
             )
         });
     let outage = read_json(&outage_path);
-    let outage_problems = outage_call_problems(&embedded, &outage, &probe);
+    let outage_problems = outage_call_problems(embedded, &outage, &probe);
     assert!(
         outage_problems.is_empty(),
         "{}: {}",
@@ -1405,13 +1406,13 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
     );
 
     // Negative fixtures: empty, plain non-structured, wrong toolkit/tool and no-409 are refused.
-    let empty = outage_call_problems(&embedded, &Value::Null, &probe);
+    let empty = outage_call_problems(embedded, &Value::Null, &probe);
     assert!(
         empty.iter().any(|problem| problem.contains("clause-4")),
         "an empty outage receipt must name clause-4 evidence: {empty:?}"
     );
     let plain_problems = outage_call_problems(
-        &embedded,
+        embedded,
         &json!({"plain": "error: tools.call refused (409)"}),
         &probe,
     );
@@ -1424,7 +1425,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
     let mut wrong_tool = outage.clone();
     wrong_tool["toolkit"] = json!("coding");
     wrong_tool["tool"] = json!("coding.jobs_get");
-    let wrong = outage_call_problems(&embedded, &wrong_tool, &probe);
+    let wrong = outage_call_problems(embedded, &wrong_tool, &probe);
     assert!(
         wrong
             .iter()
@@ -1433,7 +1434,7 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
     );
     let mut no_409 = outage.clone();
     no_409["status"] = json!(500);
-    let no_409_problems = outage_call_problems(&embedded, &no_409, &probe);
+    let no_409_problems = outage_call_problems(embedded, &no_409, &probe);
     assert!(
         no_409_problems
             .iter()
