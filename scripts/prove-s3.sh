@@ -42,26 +42,26 @@ NAME="conveyor-s3-proof-$$"
 PORT="${S3_PROOF_PORT:-9000}"
 IMAGE="${RUSTFS_IMAGE:-mirror.gcr.io/rustfs/rustfs:1.1.0}"
 BUCKET=conveyor-documents
-DATA=$(mktemp -d "${TMPDIR:-/tmp}/conveyor-s3-proof.XXXXXX")
 # A throwaway 32-byte base64 key for the proof server only; it is not a deployed credential.
 SSE_S3_MASTER_KEY="$(python3 -I -c 'import base64; print(base64.b64encode(b"0123456789abcdef0123456789abcdef").decode())')"
 
 cleanup() {
   docker rm -f "$NAME" >/dev/null 2>&1 || true
-  rm -rf "$DATA"
 }
 trap cleanup EXIT
 
+# No host bind mount: the image's `/data` is already owned by its `rustfs` user. A host
+# `mktemp` directory mounted over it is owned by the runner and the server exits with
+# "File access denied". The container layer is discarded with `docker rm -f` on exit.
 docker run -d --name "$NAME" -p "127.0.0.1:$PORT:9000" \
   -e RUSTFS_ACCESS_KEY=conveyor \
   -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
   -e RUSTFS_SSE_S3_MASTER_KEY="$SSE_S3_MASTER_KEY" \
-  -v "$DATA:/data" \
   "$IMAGE" >/dev/null
 
 ready=0
 for _ in $(seq 1 120); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/health"; then
+  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/health" 2>/dev/null; then
     ready=1
     break
   fi
