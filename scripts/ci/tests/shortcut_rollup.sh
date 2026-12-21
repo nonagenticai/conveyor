@@ -78,7 +78,7 @@ case_1() {
   expect_exit "no_timers_gate.sh passes on the tree" 0 bash scripts/ci/tests/no_timers_gate.sh
   expect_exit "no_timers_gate.sh --self-test rejects a planted setInterval (negative control)" 0 bash scripts/ci/tests/no_timers_gate.sh --self-test
   expect_exit "gate_text.sh shares the no-timers scan" 0 bash scripts/ci/tests/gate_text.sh
-  compiled "domain inference_report test" cargo nextest run -p conveyor-domain --test inference_report
+  compiled "domain inference_report test" cargo nextest run -p conveyor-domain --test integration inference_report::
 }
 
 case_2() {
@@ -109,20 +109,20 @@ case_3() {
   static_checks
   compiled "action-layer headful typed refusal" cargo nextest run -p conveyor-actions --lib headful_and_headless_false_are_refused_with_the_typed_code
   compiled "executor headful typed refusal" cargo nextest run -p conveyor-media --lib headful_and_headless_false_are_refused_with_the_typed_code
-  compiled "browser_record capture_options_apply" cargo nextest run -p conveyor-media --test browser_record capture_options_apply
+  compiled "browser_record capture_options_apply" cargo nextest run -p conveyor-media --test integration browser_record::capture_options_apply
 }
 
 case_4() {
   static_checks
-  compiled "remote scroll through live CDP" cargo nextest run -p conveyor-media --test browser_record remote_scroll_config_is_applied_live
-  compiled "remote interaction steps through live CDP" cargo nextest run -p conveyor-media --test browser_record remote_interaction_steps_are_applied_live
+  compiled "remote scroll through live CDP" cargo nextest run -p conveyor-media --test integration browser_record::remote_scroll_config_is_applied_live
+  compiled "remote interaction steps through live CDP" cargo nextest run -p conveyor-media --test integration browser_record::remote_interaction_steps_are_applied_live
 }
 
 case_5() {
   static_checks
-  compiled "delayed selector timeout" cargo nextest run -p conveyor-media --test browser_record delayed_selector_is_polled_within_timeout
-  compiled "missing selector warning" cargo nextest run -p conveyor-media --test browser_record missing_selector_warns_and_later_step_still_applies
-  compiled "capture failure warning" cargo nextest run -p conveyor-media --test browser_record screen_capture_failures_warn_and_screenshot_still_lands
+  compiled "delayed selector timeout" cargo nextest run -p conveyor-media --test integration browser_record::delayed_selector_is_polled_within_timeout
+  compiled "missing selector warning" cargo nextest run -p conveyor-media --test integration browser_record::missing_selector_warns_and_later_step_still_applies
+  compiled "capture failure warning" cargo nextest run -p conveyor-media --test integration browser_record::screen_capture_failures_warn_and_screenshot_still_lands
 }
 
 case_6() {
@@ -176,9 +176,9 @@ case_7() {
 
 case_8() {
   static_checks
-  compiled "media real-browser record tests (Chrome/ffmpeg present in checks-shard)" cargo nextest run -p conveyor-media --test browser_record
-  compiled "media real-browser produce tests" cargo nextest run -p conveyor-media --test browser_produce
-  compiled "media real-browser e2e tests" cargo nextest run -p conveyor-media --test browser_e2e
+  compiled "media real-browser record tests (Chrome/ffmpeg present in checks-shard)" cargo nextest run -p conveyor-media --test integration browser_record::
+  compiled "media real-browser produce tests" cargo nextest run -p conveyor-media --test integration browser_produce::
+  compiled "media real-browser e2e tests" cargo nextest run -p conveyor-media --test integration browser_e2e::
 }
 
 case_9() {
@@ -221,19 +221,19 @@ case_11() {
 
 case_12() {
   static_checks
-  compiled "eval_runner outbox fault injection" cargo nextest run -p conveyor-server --test eval_runner an_outbox_failure_rolls_back_the_slot_and_returns_a_retryable_failure
+  compiled "eval_runner outbox fault injection" cargo nextest run -p conveyor-server --test integration eval_runner::an_outbox_failure_rolls_back_the_slot_and_returns_a_retryable_failure
   printf 'note %s: cockpit refused-start Playwright test executes in the required web-gate (web.yml)\n' "$CASE"
 }
 
 case_13() {
   static_checks
-  compiled "eval_audit failure recording + reconciler" cargo nextest run -p conveyor-server --test eval_audit
-  compiled "prompt_audit_run failure recording + reconciler" cargo nextest run -p conveyor-server --test prompt_audit_run
+  compiled "eval_audit failure recording + reconciler" cargo nextest run -p conveyor-server --test integration eval_audit::
+  compiled "prompt_audit_run failure recording + reconciler" cargo nextest run -p conveyor-server --test integration prompt_audit_run::
 }
 
 case_14() {
   static_checks
-  compiled "animation theme pixels/assets/title card/contract" cargo nextest run -p conveyor-media --test browser_produce animation_theme
+  compiled "animation theme pixels/assets/title card/contract" cargo nextest run -p conveyor-media --test integration browser_produce::animation_theme
   compiled "animation contract in actions" cargo nextest run -p conveyor-actions --lib produce_video_exposes_theme_name_and_animation
   compiled "animation theme unit parts" cargo nextest run -p conveyor-media --lib animation_theme_parts_apply_fonts_logo_and_background
 }

@@ -111,7 +111,7 @@ tests = [
     ("checks-shard is no longer excluded from merge_group",
      "github.event_name != 'merge_group'" not in shard_code),
     ("checks-build archives the workspace once",
-     "cargo nextest archive --locked" in build
+     "nextest archive --locked --profile ci" in build
      and "--archive-file nextest-archive.tar.zst" in build
      and "name: nextest-archive" in build),
     ("checks-shard downloads the archive and partitions count:N/8",
@@ -181,7 +181,7 @@ failures = []
 checks = [
     ("the pinned nextest is installed in the archive build job", pin in build and sum_ in build),
     ("the pinned nextest is installed in the shard job", pin in shard and sum_ in shard),
-    ("the archive job builds and uploads the archive", "cargo nextest archive --locked" in build
+    ("the archive job builds and uploads the archive", "nextest archive --locked --profile ci" in build
      and "name: nextest-archive" in build and "retention-days: 1" in build),
     ("the shard job downloads the archive and partitions count:N/8",
      "--archive-file" in shard and '--partition "count:${SHARD}/8"' in shard
@@ -194,6 +194,8 @@ checks = [
     ("the queue route keeps the no-tests refusal", "--no-tests=fail" in body),
     ("the queue route is locked", "--locked" in body),
     ("the queue route is gated on the merge variable", "MERGE_GATE_NEXTEST" in body),
+    ("the local nextest route is gated on the host opt-in",
+     "GATE_LOCAL_NEXTEST" in body and "NEXTEST_BIN" in body),
     ("the fallback keeps the package-scoped target set", "--lib --tests" in body),
     ("no test-dropping flag appears", "--skip" not in gate),
 ]
@@ -245,6 +247,19 @@ if diff -u "$expected2" "$tmp/guard.argv2" >"$tmp/guard.diff"; then
 else
   cat "$tmp/guard.diff"
   bad "the local route's argv changed"
+fi
+
+NEXTEST_LOG="$tmp/nextest.argv3" GUARD_LOG="$tmp/guard.argv3" \
+  MERGE_GATE_NEXTEST=0 GATE_LOCAL_NEXTEST=1 NEXTEST_BIN="$tmp/nextest-stub" \
+  bash -c 'source "$1"; shift; run_package_tests "conveyor-api conveyor-pack"' _ "$tmp/helper.sh"
+
+expected3="$tmp/guard.expected3"
+printf '%s\n' nextest run -p conveyor-api -p conveyor-pack --no-tests=fail --color never --locked >"$expected3"
+if diff -u "$expected3" "$tmp/guard.argv3" >"$tmp/guard3.diff"; then
+  ok "the local nextest route's argv uses -p with --no-tests=fail --locked"
+else
+  cat "$tmp/guard3.diff"
+  bad "the local nextest route's argv changed"
 fi
 
 exit "$fail"

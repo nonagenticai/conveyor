@@ -24,7 +24,7 @@ grep -Fq -- '--no-tests=fail' .github/workflows/ci-public.yml \
   || err "ci-public.yml no longer runs nextest with --no-tests=fail"
 grep -Fq -- '--partition "count:${SHARD}/8"' .github/workflows/ci-public.yml \
   || err "ci-public.yml no longer partitions the archive into eight shards"
-grep -Fq 'cargo nextest archive --locked' .github/workflows/ci-public.yml \
+grep -Fq 'nextest archive --locked --profile ci' .github/workflows/ci-public.yml \
   || err "ci-public.yml no longer builds the nextest archive in checks-build"
 grep -Fq 'perf-budgets.py --check --evidence docs/evidence/platform-perf.json' scripts/ci/gate-affected.sh \
   || err "gate-affected.sh does not run the perf ledger check"

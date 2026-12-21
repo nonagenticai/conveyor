@@ -130,6 +130,7 @@ run_gate() { # $1 = the affected closure the stub returns
   rm -f "$SB/test-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
+      GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
@@ -140,6 +141,7 @@ run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   rm -f "$SB/test-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
+      GATE_LOCAL_NEXTEST=0 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }

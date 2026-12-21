@@ -313,7 +313,17 @@ _run_check() {
   # scoping would bind it to this local, deleting the capture before it is re-emitted.
   local _check_log="$CHECK_TMP/check-${CHECK_N}.log"
   mkdir -p "$CHECK_TMP"
-  if "$@" >"$_check_log" 2>&1; then
+  # Run in a subshell so run_guarded's `exit 75` (the build queue is busy) returns here instead
+  # of terminating the whole gate with the GATE BUSY text trapped in the removed capture. The
+  # busy line and guard message are re-emitted and 75 is propagated, never recorded as a failure.
+  local rc=0
+  ( "$@" ) >"$_check_log" 2>&1 || rc=$?
+  if [ "$rc" -eq 75 ]; then
+    cat "$_check_log"
+    rm -f "$_check_log"
+    exit 75
+  fi
+  if [ "$rc" -eq 0 ]; then
     CHECK_RC=0
     if [ "$show" -eq 1 ]; then cat "$_check_log"; fi
     rm -f "$_check_log"

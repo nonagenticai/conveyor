@@ -985,6 +985,16 @@ run_case 1 "a merge_group whose attestation ran and failed is red" "scenario-att
 run_case 0 "a push whose shards were skipped is green (the merge queue proved them)" \
   "push: checks-shard skipped" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
+run_case 0 "a push whose build and doctest jobs were skipped is green" \
+  "push: checks-shard skipped" \
+  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped \
+  BUILD_RESULT=skipped DOC_RESULT=skipped
+run_case 0 "a workflow_dispatch with scenario-attest skipped is green" "" \
+  "${BASE[@]}" EVENT_NAME=workflow_dispatch SHARD_RESULT=success \
+  PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
+run_case 1 "a workflow_dispatch with a failed scenario-attest is red" "scenario-attest" \
+  "${BASE[@]}" EVENT_NAME=workflow_dispatch SHARD_RESULT=success \
+  PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
 run_case 0 "a generated-only push whose shards were skipped is green" \
   "push: checks-shard skipped" \
   "${BASE[@]}" EVENT_NAME=push GENERATED_ONLY=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
@@ -1175,6 +1185,7 @@ if "unknown shard plan" not in plan_code:
 # checks-build: one archive, pinned nextest, upload once with one-day retention.
 for needle in (
     "cargo nextest archive --locked",
+    "nextest archive --locked --profile ci",
     "--archive-file nextest-archive.tar.zst",
     "--profile ci",
     "CARGO_PROFILE_TEST_DEBUG",
@@ -1212,6 +1223,8 @@ if shard_code.count("name: nextest-archive") != 1:
 for needle in (
     '--archive-file "$RUNNER_TEMP/nextest-archive.tar.zst"',
     '--workspace-remap "$GITHUB_WORKSPACE"',
+    'mkdir -p "$RUNNER_TEMP/nextest-archive-extract"',
+    'ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"',
     '--extract-to "$RUNNER_TEMP/nextest-archive-extract"',
     '--partition "count:${SHARD}/8"',
     "--no-tests=fail",
@@ -1318,12 +1331,16 @@ def violations(text: str) -> list[str]:
     out = []
     if '--partition "count:${SHARD}/8"' not in text:
         out.append("partition")
-    if "cargo nextest archive --locked" not in text:
+    if "nextest archive --locked --profile ci" not in text:
         out.append("archive")
     if "retention-days: 1" not in text:
         out.append("retention")
     if "cargo test --doc --locked" not in text:
         out.append("doctest")
+    if 'mkdir -p "$RUNNER_TEMP/nextest-archive-extract"' not in text:
+        out.append("extract-dir")
+    if 'ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"' not in text:
+        out.append("target-link")
     return out
 
 
@@ -1337,6 +1354,13 @@ mutants = {
     "archive retention drifted": workflow.replace("retention-days: 1", "retention-days: 7"),
     "doctest job command removed": workflow.replace(
         "cargo test --doc --locked", "cargo test --doc"
+    ),
+    "extract destination directory not created": workflow.replace(
+        '          mkdir -p "$RUNNER_TEMP/nextest-archive-extract"\n', ""
+    ),
+    "compile-time target path not linked": workflow.replace(
+        '          ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"\n',
+        "",
     ),
 }
 for name, mutant in mutants.items():

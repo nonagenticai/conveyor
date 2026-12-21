@@ -258,6 +258,10 @@ def self_test() -> int:
          siblings, sha, False, "checks-doc"),
         ("a skipped checks-fast outside generated-only is not proven",
          _replace_job(ok, "checks-fast", "skipped"), siblings, sha, False, "checks-fast"),
+        ("a skipped checks-build outside generated-only is not proven",
+         _replace_job(ok, "checks-build", "skipped"), siblings, sha, False, "checks-build"),
+        ("a skipped checks-doc outside generated-only is not proven",
+         _replace_job(ok, "checks-doc", "skipped"), siblings, sha, False, "checks-doc"),
         ("a red policy is not proven", _replace_job(ok, "policy", "failure"),
          siblings, sha, False, "policy"),
         ("a failed shard is not proven",
@@ -321,7 +325,8 @@ def self_test() -> int:
     skipped = "skipped"
     generated = {**ok, "jobs": [
         {**j, "conclusion": skipped}
-        if (j["name"] == "checks-fast" or j["name"].startswith("checks-shard")) else j
+        if (j["name"] in ("checks-fast", "checks-build", "checks-doc")
+            or j["name"].startswith("checks-shard")) else j
         for j in ok["jobs"]]}
     got, reasons = evaluate_proof(generated, sha, siblings)
     if not got:

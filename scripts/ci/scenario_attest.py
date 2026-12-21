@@ -265,22 +265,43 @@ def run_script(command: str, timeout: int) -> tuple[bool, str]:
     return False, f"the script exited {code}" + (f": {note}" if note else "")
 
 
+def _cargo_package(command: str) -> str:
+    """The `-p`/`--package` value a cargo test command names, or '' when it names none."""
+    match = re.search(
+        r"(?:^|\s)(?:-p|--package)(?:\s+|=)([A-Za-z0-9_.-]+)", command
+    )
+    return match.group(1) if match else ""
+
+
+def _classname_package(classname: str) -> str:
+    """The package part of a nextest JUnit classname (`<pkg>::<target>` or lib `<pkg>`)."""
+    return classname.split("::", 1)[0].replace("-", "_")
+
+
 def attest_cargo(command: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
     """Resolve `cargo [guard.py] test … --test <target> [filter]` against the JUnit corpus.
 
     The command names a test target; the shard already ran it, so the proof is the JUnit node —
-    present, not skipped, not failed — never a second compile.
+    present, not skipped, not failed — never a second compile. Nextest writes the binary id as
+    `<package>::<target>` in the JUnit classname (`conveyor-actions::integration` for the merged
+    #1893 target) and the test path in the node (`<module>::<test>`); a `-p`/`--package` in the
+    command scopes the match to that package so a same-named node in another crate's merged
+    `integration` binary cannot attest it.
     """
     target = re.search(r"--test[\s=]+(?P<target>[A-Za-z0-9_.-]+)", command)
     if not target:
         return False, "the command names no `--test <target>`; cite `path::test` instead"
     name = target.group("target")
+    package = _cargo_package(command)
     tail = command.split(name, 1)[1].split() if name in command else []
     filters = [token for token in tail if not token.startswith("-") and token not in {"--", "and"}]
     found: list[dict] = []
     for node, hits in cases.items():
         for case in hits:
-            where = f"{case.get('classname', '')}::{node}"
+            classname = str(case.get("classname", ""))
+            if package and _classname_package(classname) != package.replace("-", "_"):
+                continue
+            where = f"{classname}::{node}"
             if name not in where:
                 continue
             # Cargo's positional filter is a substring, not an exact node name.
@@ -689,6 +710,35 @@ def self_test() -> int:
         "a failed web case is refused",
         not main_web_record["scenarios"][0]["passed"],
         repr(main_web_record["scenarios"][0]),
+    )
+
+    # #1893: nextest's merged integration target writes classname `<package>::integration` and
+    # the node `<module>::<test>`; the package named by `-p` must scope the match.
+    merged_dir = Path(__import__("tempfile").mkdtemp(prefix="attest-merged-"))
+    merged_junit = merged_dir / "junit.xml"
+    merged_junit.write_text(
+        "<testsuites><testsuite name=\"conveyor-actions::integration\">"
+        "<testcase classname=\"conveyor-actions::integration\" "
+        "name=\"positions::the_chain_and_the_chart_read_the_same_graph\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    merged_cases = junit_cases([merged_junit])
+    check(
+        "a merged integration classname matches the package and node",
+        attest_cargo(
+            "cargo test -p conveyor-actions --test integration "
+            "positions::the_chain_and_the_chart_read_the_same_graph",
+            merged_cases,
+        )[0],
+    )
+    check(
+        "a same-named node in another package's integration binary is refused",
+        not attest_cargo(
+            "cargo test -p conveyor-store --test integration "
+            "positions::the_chain_and_the_chart_read_the_same_graph",
+            merged_cases,
+        )[0],
     )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0

@@ -1582,12 +1582,27 @@ jobs:
           # keeps the extracted binaries under RUNNER_TEMP. `--profile ci` adds the JUnit file
           # the scenario attestation reads (#2472); it inherits `default`, so the serial test
           # groups apply unchanged.
+          #
+          # `--extract-to` requires the destination directory to exist (nextest canonicalises it
+          # before unpacking). The checked-out tests also bake compile-time target paths from
+          # Cargo (`env!("CARGO_BIN_EXE_...")`, `env!("OUT_DIR")`), so link the workspace's usual
+          # `<workspace>/target` to the extracted target while the tests run; the runtime
+          # `CARGO_BIN_EXE_*` nextest exports does not rewrite an `env!()` value.
+          mkdir -p "$RUNNER_TEMP/nextest-archive-extract"
+          if [ -e "$GITHUB_WORKSPACE/target" ] || [ -L "$GITHUB_WORKSPACE/target" ]; then
+            echo "::error::$GITHUB_WORKSPACE/target already exists; the shard must not compile"
+            exit 1
+          fi
+          ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"
           rc=0
           "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never \
             --archive-file "$RUNNER_TEMP/nextest-archive.tar.zst" \
             --workspace-remap "$GITHUB_WORKSPACE" \
             --extract-to "$RUNNER_TEMP/nextest-archive-extract" \
             --partition "count:${SHARD}/8" || rc=$?
+          # Remove the link before collecting JUnit: the uploaded report must be a real file
+          # under the workspace target, never a symlink target.
+          if [ -L "$GITHUB_WORKSPACE/target" ]; then rm -f "$GITHUB_WORKSPACE/target"; fi
           # With an archive nextest resolves the JUnit file under the extracted target dir (or
           # the workspace target dir depending on the version); collect it either way.
           junit=$(find target/nextest "$RUNNER_TEMP/nextest-archive-extract" -name junit.xml \
@@ -1622,7 +1637,9 @@ jobs:
 
       - name: clean up the extracted archive
         if: always()
-        run: rm -rf "$RUNNER_TEMP/nextest-archive-extract" "$RUNNER_TEMP/nextest-archive.tar.zst"
+        run: |
+          if [ -L "$GITHUB_WORKSPACE/target" ]; then rm -f "$GITHUB_WORKSPACE/target"; fi
+          rm -rf "$RUNNER_TEMP/nextest-archive-extract" "$RUNNER_TEMP/nextest-archive.tar.zst"
 
   # THE DOCTESTS (#1893 shard8.2). Doctests are invisible to nextest and cannot be partitioned
   # from the archive, so they run in their own job against the same Postgres 19 and Redis
@@ -2352,10 +2369,11 @@ jobs:
               exit 1
             fi
           fi
-          # The attestation is a pull_request gate; a push to main has no PR body to attest.
-          if [ "${EVENT_NAME}" = "push" ]; then
+          # The attestation is a pull_request gate; a push to main or a manual dispatch has no
+          # PR body to attest, so skipped is legitimate there.
+          if [ "${EVENT_NAME}" != "pull_request" ]; then
             if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
-              echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on a push; expected skipped"
+              echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on ${EVENT_NAME}; expected skipped"
               exit 1
             fi
           elif [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then

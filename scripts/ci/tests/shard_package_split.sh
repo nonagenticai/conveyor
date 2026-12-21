@@ -62,8 +62,8 @@ def gaps(build_text: str, shard_text: str, shard_exec_text: str, doc_text: str,
     out: list[str] = []
     if "shard_packages.py" in workflow_text or "shard_packages" in workflow_text:
         out.append("the workflow still invokes the retired package-partitioned shard splitter")
-    if "cargo nextest archive --locked" not in build_text:
-        out.append("checks-build does not run `cargo nextest archive --locked`")
+    if "nextest archive --locked --profile ci" not in build_text:
+        out.append("checks-build does not run `cargo nextest archive --locked --profile ci`")
     if "--archive-file nextest-archive.tar.zst" not in build_text:
         out.append("checks-build does not write the nextest archive")
     if "name: nextest-archive" not in build_text or "retention-days: 1" not in build_text:
@@ -72,6 +72,10 @@ def gaps(build_text: str, shard_text: str, shard_exec_text: str, doc_text: str,
         out.append("checks-shard does not download the nextest archive")
     if "--archive-file" not in shard_text:
         out.append("checks-shard does not run nextest against the archive")
+    if 'mkdir -p "$RUNNER_TEMP/nextest-archive-extract"' not in shard_text:
+        out.append("checks-shard does not create its archive extraction directory")
+    if 'ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"' not in shard_text:
+        out.append("checks-shard does not link the workspace target to the extracted target")
     if '--partition "count:${SHARD}/8"' not in shard_text:
         out.append("checks-shard does not partition --partition count:N/8")
     if '--partition "count:${SHARD}/4"' in shard_text or "count:N/4" in shard_text:
@@ -123,6 +127,13 @@ mutants = {
         "      - name: cargo test --doc\n        run: cargo test --doc --locked\n\n"
         "      - name: upload this shard's JUnit results",
         1,
+    ),
+    "the archive extraction directory removed": workflow.replace(
+        '          mkdir -p "$RUNNER_TEMP/nextest-archive-extract"\n', ""
+    ),
+    "the compile-time target link removed": workflow.replace(
+        '          ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"\n',
+        "",
     ),
 }
 for name, mutant in mutants.items():

@@ -1321,15 +1321,23 @@ def _module_file(root: pathlib.Path, current: pathlib.Path, alias: str, parsed: 
     for candidate in (base.with_suffix(".rs"), base / "mod.rs"):
         if candidate.is_file() and _within(root, candidate):
             return candidate.resolve()
-    crate_root = current.parent / "all.rs"
-    if crate_root.is_file() and crate_root.resolve() != current.resolve():
+    crate_root = None
+    for ancestor in current.parents:
+        if not _within(root, ancestor):
+            break
+        candidate = ancestor / "all.rs"
+        if ancestor.name == "tests" and candidate.is_file():
+            crate_root = candidate
+            break
+    if crate_root is not None and crate_root.resolve() != current.resolve():
         root_parsed = _rust_parse(crate_root)
         declared = root_parsed["mods"].get(alias)
         if declared:
             candidate = (crate_root.parent / declared).resolve()
             if candidate.is_file() and _within(root, candidate):
                 return candidate
-        for candidate in (base.with_suffix(".rs"), base / "mod.rs"):
+        crate_base = crate_root.parent / alias
+        for candidate in (crate_base.with_suffix(".rs"), crate_base / "mod.rs"):
             if candidate.is_file() and _within(root, candidate):
                 return candidate.resolve()
     return None

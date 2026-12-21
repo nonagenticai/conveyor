@@ -105,6 +105,8 @@ write("generated.json", with_jobs(green, [
         or j["name"].startswith("checks-shard")) else j
     for j in green["jobs"]
 ]))
+write("skipped-build.json", replace_job(green, "checks-build", "skipped"))
+write("skipped-doc.json", replace_job(green, "checks-doc", "skipped"))
 
 web_red_gate = write("web-red-gate.json", replace_job(web_green, "web-gate", "failure"))
 web_other_sha = write("web-other-sha.json", {**web_green, "head_sha": other_sha})
@@ -156,6 +158,10 @@ negative = [
     ("red ci run conclusion", (tmp / "red.json", web_green_path, walk_green_path), 0),
     ("ci run at another SHA", (tmp / "other.json", web_green_path, walk_green_path), 0),
     ("red checks-fast", (tmp / "badfast.json", web_green_path, walk_green_path), 0),
+    ("skipped checks-build outside generated-only",
+     (tmp / "skipped-build.json", web_green_path, walk_green_path), 0),
+    ("skipped checks-doc outside generated-only",
+     (tmp / "skipped-doc.json", web_green_path, walk_green_path), 0),
     ("red image", (tmp / "badimage.json", web_green_path, walk_green_path), 0),
     ("red service-image", (tmp / "badservice.json", web_green_path, walk_green_path), 0),
     ("cancelled image", (tmp / "cancelledimage.json", web_green_path, walk_green_path), 0),
