@@ -50,7 +50,7 @@ U4 is "claimed" and U7 "sequenced"; both merged on 2026-12-02. The table below i
 | **U2** | the resolver at `precheck`; `positions.escalate_for`; `implementer_id` reframed | #1136, PR #1164, `793e7c9e4` | — | `crates/actions/tests/positions.rs` asserts `409 authority_escalation_denied` :824–825 and `a_vacant_seat_cannot_decide_on_the_escalation_path` :842; resolver documented in `crates/actions/src/authority.rs` | recorded at the action surface; the §9 "through HTTP" clause to record |
 | **U3** | `raci_assignment`, `raci.matrix` | #1141, merged in integration PR #1150, `20262412a` (the branch carried RACI with two other units) | `0121_organisation_raci.sql`; ledger `(121, "organisation raci")` at `crates/store/src/migrate.rs:505–509` | `crates/actions/tests/raci.rs` (`a_second_accountable_is_refused` :274, `a_responsible_without_an_accountable_is_refused` :288, `one_holder_as_accountable_and_responsible_is_refused` :299, `the_implementer_cannot_be_the_accountable` :429); `crates/store/tests/raci_graph.rs` :183, :214, :274, :304 | recorded (three separate refusal scenarios); pass to record |
 | **U4** | `0122`: `collaboration_request`, `message_thread`, the `message` seat-addressing columns; the three queues | #1169, PR #1294, `04bb6f531` (2026-12-02) | `0122_collaboration.sql`; ledger `(122, "collaboration")` at `crates/store/src/migrate.rs:510–511` | `crates/actions/tests/collaboration.rs::a_request_to_a_vacant_seat_is_refused_and_writes_nothing` :279; `crates/actions/tests/messages.rs` (`messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution` :321; "No note moved the card: same lane, same assignee, same version" :309); `crates/store/tests/collaboration_graph.rs` :277, :338 | recorded; pass to record |
-| **U5** | the three `apps/web` destinations and the walk's Organisation routes | #1182, PR #1323, `577580027` (2026-12-03) | — | `apps/web/e2e/org-chart.spec.ts`, `apps/web/e2e/organisation.spec.ts`, `apps/web/e2e/positions.spec.ts`, `apps/web/e2e/raci.spec.ts` | specs recorded; Playwright run and walk-route parity to record |
+| **U5** | the three `apps/web` destinations and the walk's Organisation routes | #1182, PR #1323, `577580027` (2026-12-03) | — | `apps/web/e2e/org-chart.spec.ts`, `apps/web/e2e/organisation.spec.ts`, `apps/web/e2e/positions.spec.ts`, `apps/web/e2e/raci.spec.ts`; walk: `apps/walk/e2e/portfolio-organisation/org-chart.spec.ts` (4 tests), `apps/walk/e2e/portfolio-organisation/raci.spec.ts` (3 tests), `apps/walk/e2e/portfolio-organisation/seat.spec.ts` (2 tests) | walk proof recorded in `docs/evidence/t20/walk/receipt.json` (9/9 passed at `f40b53d513`); `apps/web` specs recorded, Playwright run to record (#3142) |
 | **U6** | registration and the acceptance | #1183, PR #1353, `c9f052929` (2026-12-03) | — | `apps/server/tests/organisation_loop.rs` (new, 231 lines); `docs/plans/T12/evidence.md` §"T20 re-run — the loop's benefits name their accountable seat" :41; seed row asserted by `scripts/ci/tests/t20_model_source.sh` | recorded (T12's evidence carries the re-run); the tranche review's copy to record |
 | **U7** | the sole-holder seat rule; `benefits.accountable_seat` | #1194, PR #1309, `86adde91b` (2026-12-02) | — | `crates/actions/tests/benefits_accountability.rs` (`the_raci_accountable_wins` :229, `the_programmes_accountable_serves_a_project_with_none` :267, `a_resolved_vacant_accountable_seat_is_refused` :440, `a_resolved_vacant_chain_seat_is_refused` :455); `crates/actions/tests/approval_policies.rs::the_sole_holder_waiver_round_trip` :971; `crates/actions/tests/development_project.rs::the_sole_holder_implementer_decides_its_own_merge_gate` :822; `crates/api/tests/pm_self_approval.rs::the_sole_holder_decides_its_own_charter_gate` :331 | recorded; pass to record |
 
@@ -101,7 +101,7 @@ T20-A5 row says.
 | U2's refusal proved through HTTP, not a unit call | U2 | `409 authority_escalation_denied` at the HTTP surface | assertion at `crates/actions/tests/positions.rs:824–825`; transport not confirmed | to record |
 | U3's three refusals are three separate scenarios | U3 | `accountable_exists`, `responsible_required`, `dual_control_same_holder` each its own scenario | three test functions in `crates/actions/tests/raci.rs` (:274, :288, :299) and `crates/store/tests/raci_graph.rs` | recorded as scenarios; pass to record |
 | U4 proves a note cannot move a card | U4 | the card's lane, assignee and version are unchanged after the note | `crates/actions/tests/messages.rs:309` ("No note moved the card") | recorded; pass to record |
-| U5 proves the destinations with Playwright | U5 | four specs assert empty, error, happy and one refusal | `apps/web/e2e/{org-chart,organisation,positions,raci}.spec.ts` | specs recorded; run to record |
+| U5 proves the destinations with Playwright | U5 | the walk executes `/organisation/chart`, `/organisation/raci`, `/organisation/positions/:id` and the view-preset rule (9 tests; seat empty/error are exact NOT-RUN gaps in the receipt) | walk: `docs/evidence/t20/walk/receipt.json` — `apps/walk/e2e/portfolio-organisation/org-chart.spec.ts` (4 tests), `apps/walk/e2e/portfolio-organisation/raci.spec.ts` (3 tests), `apps/walk/e2e/portfolio-organisation/seat.spec.ts` (2 tests), 9/9 passed at `f40b53d513`; web: `apps/web/e2e/{org-chart,organisation,positions,raci}.spec.ts` | walk proof recorded; `apps/web` specs recorded, run to record (#3142) |
 | U6 records T12's re-run in the tranche review | U6 | the re-run names the accountable seat per benefit | `docs/plans/T12/evidence.md` §T20 re-run :41, merged in #1353 | recorded in T12's evidence; tranche-review copy to record |
 
 U7's own acceptance (plan §8) is likewise recorded only as scenario locations: the sole-holder
@@ -112,17 +112,21 @@ pass is to record.
 
 ## What evidence is still missing for closure
 
-1. **No T20 evidence tree and no live gate.** `docs/evidence/t20/` does not exist; there is no
+1. **No live gate.** `docs/evidence/t20/walk/receipt.json` carries the walk proof, but there is no
    equivalent of T19's `scripts/t19-live-gate-check.py`, and no deployed-build probe or live record
    read-back was taken.
-2. **No executed result anywhere in the repository.** No cargo suite, Playwright run or CI conclusion
-   was captured by this preparation; every "pass" in this register is to record.
+2. **Other executed results.** The walk proof is recorded; no cargo suite or CI conclusion was
+   captured by this preparation, and every other "pass" in this register is to record.
 3. **No live-Postgres evidence** that 0119, 0121 and 0122 were applied forward-only on the deployed
    database.
 4. **U2's HTTP clause** is unconfirmed: the refusal is asserted at the action surface, not verified
    as an HTTP-transport proof.
-5. **U5's Playwright execution** and the `apps/walk` Organisation routes are unproven; only the four
-   `apps/web` specs exist.
+5. **U5's `apps/web` Playwright execution.** The walk half is recorded in
+   `docs/evidence/t20/walk/receipt.json`: 9/9 passed at `f40b53d513` for
+   `apps/walk/e2e/portfolio-organisation/org-chart.spec.ts` (4 tests),
+   `apps/walk/e2e/portfolio-organisation/raci.spec.ts` (3 tests) and
+   `apps/walk/e2e/portfolio-organisation/seat.spec.ts` (2 tests), including the view-preset
+   assertion; the four `apps/web` specs are recorded and their run is to record (#3142).
 6. **U6's tranche-review copy** of the T12 re-run is missing although the re-run itself is recorded
    in `docs/plans/T12/evidence.md`.
 7. **The rest of the T20 artefact set** named in `docs/plans/T20/artifact-register.md` — the BDD pack
