@@ -134,7 +134,7 @@ pub async fn tick(
                 sqlx::query(
                     "UPDATE programme_cadence
                         SET state = 'materialised', version = version + 1, updated_at = now()
-                      WHERE tenant_id = $1 AND id = $2 AND state <> 'materialised'",
+                      WHERE tenant_id = $1 AND id = $2 AND state = 'planned'",
                 )
                 .bind(tenant.as_uuid())
                 .bind(cadence)
