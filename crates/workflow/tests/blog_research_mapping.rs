@@ -175,6 +175,8 @@ fn compose_maps_live_joined_candidate_source_ids() {
             "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream".to_owned(),
         ],
         sources: "https://www.lean.org/lexicon-terms/visual-management/, imai-gemba-kaizen, nonagenticai/conveyor docs/SPEC_V2.md §4.7 computed queues, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let loop_outputs = vec![json!({"output": live})];
     let composed =
@@ -220,6 +222,8 @@ fn compose_refuses_invalid_joined_and_ambiguous_source_ids() {
             "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
         ],
         sources: "https://www.lean.org/lexicon-terms/visual-management/, imai-gemba-kaizen, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let sources = vec!["imai-gemba-kaizen".to_owned()];
     let output = |source_id: &str| {
@@ -258,6 +262,8 @@ fn compose_refuses_invalid_joined_and_ambiguous_source_ids() {
             "https://example.test/a".to_owned(),
         ],
         sources: "imai-gemba-kaizen, goldratt-goal, https://example.test/a".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let ambiguous = compose_research_with_plan(
         &output("https://example.test/a, imai-gemba-kaizen"),
@@ -281,6 +287,8 @@ fn compose_refuses_invalid_joined_and_ambiguous_source_ids() {
             "https://example.test/b".to_owned(),
         ],
         sources: "https://example.test/a, https://example.test/b".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let no_brief = compose_research_with_plan(
         &output("https://example.test/a, https://example.test/b"),
