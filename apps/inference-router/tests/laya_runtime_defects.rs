@@ -520,9 +520,8 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
         "the updater pass runs under the lease and releases it"
     );
 
-    // (b) Shadow rows are sufficient to derive thresholds from shadow observations alone; the
-    // direct quality summary has fewer than 20 candidate samples, so the floor is not evaluated
-    // and no breach is declared.
+    // (b) Shadow rows and an unjudged sample are not judged evidence: the updater preserves the
+    // seeded policy, stores no version and keeps the audit trail and cache untouched.
     let unjudged_sha = format!("0000{:060x}", 0x11);
     ledger::insert_shadow(
         &db.pool,
@@ -548,33 +547,26 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
     let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
         .await
         .expect("updater pass with shadow-only evidence");
-    assert_eq!(stored, 1, "shadow rows alone derive a threshold version");
+    assert_eq!(stored, 0, "shadow rows alone must not rewrite thresholds");
     let derived = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
         .await
-        .expect("load derived policy")
-        .expect("derived policy exists");
-    assert_eq!(derived.version, seeded.version + 1);
-    assert_eq!(derived.mode, PolicyMode::Enforce);
-    assert!(derived.enabled);
-    assert!(!derived.same_routing_as(&seeded));
-    assert_eq!(derived.evidence["backoff"], json!(false));
-    assert_eq!(derived.evidence["reason"], "threshold_update");
-    assert_eq!(derived.evidence["shadow_samples"], json!(1));
+        .expect("load preserved policy")
+        .expect("policy exists");
     assert_eq!(
-        derived.evidence["quality"]["outcome"],
-        "insufficient_candidate_samples"
+        derived, seeded,
+        "shadow-only evidence preserves the stored policy"
     );
+    assert_eq!(derived.version, seeded.version);
     assert_eq!(
         cache
             .get(tenant(), TrafficClass::ToolFreeShort)
             .expect("cached policy"),
-        derived
+        seeded
     );
-    assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 2);
+    assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 1);
 
-    // (c) A full judged candidate/control set with floor_ok does not churn the identical
-    // thresholds; the quality evidence is consumed from the quality table directly (the sample
-    // hashes are deliberately unrelated to the shadow row hash).
+    // (c) A full judged candidate/control set with floor_ok is not a breach: automatic updates
+    // back off only, so the stored policy and thresholds stay unchanged with no new version.
     for index in 0..20u64 {
         judged_sample_arm(
             &db.pool,
@@ -598,16 +590,17 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
     let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
         .await
         .expect("updater pass with judged evidence");
-    assert_eq!(stored, 0, "hysteresis: same routing stores no new version");
+    assert_eq!(stored, 0, "floor_ok judged evidence stores no new version");
     let still = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
         .await
         .expect("load policy")
         .expect("policy exists");
-    assert_eq!(still.version, derived.version);
     assert_eq!(
-        still.evidence["quality"]["outcome"],
-        "insufficient_candidate_samples"
+        still, seeded,
+        "floor_ok must not rewrite calibrated thresholds"
     );
+    assert_eq!(still.version, seeded.version);
+    assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 1);
 
     // (d) Low judged quality under an enabled enforce policy backs off to Off/disabled, bumps
     // the version, records the backoff evidence and counts the quality-floor breach.
@@ -678,7 +671,8 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
         .await
         .expect("load policy a")
         .expect("policy a exists");
-    assert_eq!(still_a.version, derived.version);
+    assert_eq!(still_a, seeded);
+    assert_eq!(still_a.version, seeded.version);
     let body = scrape_metrics().await;
     assert!(
         metric_value(
@@ -1054,4 +1048,96 @@ async fn pinned_and_policy_routed_beat_holdout_and_judge_skips_without_token() {
         1,
         "the pending sample stays unsent without a token"
     );
+}
+
+/// @verify=LAYAGR-3.2
+#[tokio::test]
+async fn updater_preserves_calibrated_tenant_thresholds_without_judged_evidence() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let config = test_config(&[("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60")]);
+    let cache = Arc::new(LayaPolicyCache::new());
+
+    let mut calibrated = enforce_policy(tenant(), TrafficClass::ToolFreeShort, 5);
+    calibrated.small_safe_min_probability = 0.72;
+    calibrated.corroborating_min_probability = 0.68;
+    calibrated.min_margin = 0.12;
+    store_policy(&db.pool, &calibrated)
+        .await
+        .expect("store calibrated policy");
+    let shadow_sha = format!("0000{:060x}", 0x44);
+    ledger::insert_shadow(
+        &db.pool,
+        &evidence_shadow(
+            tenant(),
+            TrafficClass::ToolFreeShort,
+            &shadow_sha,
+            0.95,
+            0.95,
+            0.9,
+        ),
+    )
+    .await
+    .expect("shadow row");
+
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("shadow-only updater pass");
+    assert_eq!(stored, 0, "no judged evidence must store no new version");
+    let loaded = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
+        .await
+        .expect("load policy")
+        .expect("policy exists");
+    assert_eq!(
+        loaded, calibrated,
+        "shadow-only evidence must leave calibrated thresholds untouched"
+    );
+    assert_eq!(loaded.small_safe_min_probability, 0.72);
+    assert_eq!(loaded.corroborating_min_probability, 0.68);
+    assert_eq!(loaded.min_margin, 0.12);
+    assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 1);
+    assert_eq!(
+        cache
+            .get(tenant(), TrafficClass::ToolFreeShort)
+            .expect("cached policy"),
+        calibrated
+    );
+
+    for index in 0..20u64 {
+        judged_sample_arm(
+            &db.pool,
+            tenant(),
+            TrafficClass::ToolFreeShort,
+            &format!("0002{:060x}", index),
+            QualityArm::Candidate,
+            0.95,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            tenant(),
+            TrafficClass::ToolFreeShort,
+            &format!("0003{:060x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("floor-ok updater pass");
+    assert_eq!(
+        stored, 0,
+        "floor_ok evidence must not lower calibrated thresholds"
+    );
+    let still = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
+        .await
+        .expect("load policy")
+        .expect("policy exists");
+    assert_eq!(
+        still, calibrated,
+        "calibrated thresholds must not be zeroed"
+    );
+    assert_eq!(still.version, 5);
+    assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 1);
 }

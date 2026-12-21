@@ -30,8 +30,9 @@ use conveyor_inference_router::laya::{
     LayaClient, LayaError, PROMPT_VERSION, RUBRIC_VERSION, TrafficClass, request_sha,
 };
 use conveyor_inference_router::laya_policy::{
-    EvidenceSample, LayaPolicy, LayaPolicyCache, PolicyEvidence, PolicyMode, QualitySummary,
-    derive_policy, load_policy, store_policy,
+    EvidenceSample, LayaPolicy, LayaPolicyCache, PolicyActor, PolicyEvidence, PolicyMode,
+    PolicyUpdate, QualitySummary, admin_put_default_policy, derive_policy, load_default_policy,
+    load_default_policy_history, load_policy, store_policy,
 };
 use conveyor_inference_router::laya_worker::{JUDGE_RUBRIC_VERSION, run_policy_updater_once};
 use conveyor_inference_router::ledger::{self, ShadowRow};
@@ -616,6 +617,57 @@ async fn judged_sample(
         .expect("record judge result");
 }
 
+async fn judged_sample_arm(
+    pool: &sqlx::PgPool,
+    tenant_id: Uuid,
+    class: TrafficClass,
+    request_sha256: &str,
+    arm: QualityArm,
+    score: f64,
+) {
+    let mut sample = QualitySample::new(tenant_id, class, request_sha256.to_owned(), arm);
+    sample.response_text = Some("evidence answer".to_owned());
+    sample.request_excerpt = Some("QUESTION:\nevidence question".to_owned());
+    let id = quality::insert_quality_sample(pool, &sample)
+        .await
+        .expect("insert quality sample");
+    quality::record_judge_result(pool, id, "judge-model", JUDGE_RUBRIC_VERSION, Ok(score))
+        .await
+        .expect("record judge result");
+}
+
+async fn seed_enabled_default(pool: &sqlx::PgPool, class: TrafficClass) -> LayaPolicy {
+    let update = PolicyUpdate {
+        mode: PolicyMode::Enforce,
+        enabled: true,
+        small_safe_min_probability: 0.7,
+        corroborating_min_probability: 0.7,
+        min_margin: 0.1,
+        holdout_percent: 0.0,
+        quality_floor: 0.8,
+        max_routed_share_percent: 100.0,
+        min_net_saving_ms: 0.0,
+        allow_truncated: false,
+        max_prompt_tokens: None,
+        max_completion_tokens: None,
+        max_laya_latency_ms: None,
+        expected_version: 0,
+        note: Some("seed default policy".to_owned()),
+    };
+    let ref_hash = "d".repeat(64);
+    let actor = PolicyActor::admin("super_admin", &ref_hash);
+    admin_put_default_policy(pool, class, &update, &actor)
+        .await
+        .expect("seed default policy")
+}
+
+async fn policy_epoch(pool: &sqlx::PgPool) -> i64 {
+    sqlx::query_scalar("SELECT epoch FROM policy_epoch WHERE id = 1")
+        .fetch_one(pool)
+        .await
+        .expect("policy epoch")
+}
+
 async fn history_rows(pool: &sqlx::PgPool, tenant_id: Uuid, class: &str) -> i64 {
     sqlx::query_scalar(
         "SELECT count(*) FROM inference_laya_policy_history
@@ -831,5 +883,269 @@ fn laya_client_exposes_only_classify_within_for_gate_entry() {
     assert!(
         !gate.contains("classify_permit"),
         "laya_gate.rs must not call the removed classify_permit"
+    );
+}
+
+/// @verify=LAYAGR-2.1
+#[tokio::test]
+async fn default_policy_updater_backs_off_on_quality_floor_breach() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let config = test_config(&[("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60")]);
+    let cache = Arc::new(LayaPolicyCache::new());
+    let class = TrafficClass::ToolBearing;
+
+    let seeded = seed_enabled_default(&db.pool, class).await;
+    assert_eq!(seeded.version, 1);
+    assert_eq!(seeded.mode, PolicyMode::Enforce);
+    assert!(seeded.enabled);
+    let epoch_before = policy_epoch(&db.pool).await;
+    let metric_before = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_quality_floor_breaches_total",
+        &[("traffic_class", "tool_bearing")],
+    );
+
+    let tenant_a = tenant();
+    let tenant_b = Uuid::parse_str("018f3d5e-0000-7000-8000-000000000002").expect("tenant b");
+    for index in 0..20u64 {
+        let sample_tenant = if index < 12 { tenant_a } else { tenant_b };
+        judged_sample_arm(
+            &db.pool,
+            sample_tenant,
+            class,
+            &format!("a{:063x}", index),
+            QualityArm::Candidate,
+            0.2,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            sample_tenant,
+            class,
+            &format!("b{:063x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
+
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("default breach updater pass");
+    assert_eq!(stored, 1, "the default backoff must store one new version");
+    let backed_off = load_default_policy(&db.pool, class)
+        .await
+        .expect("load default policy")
+        .expect("default policy exists");
+    assert_eq!(backed_off.version, 2);
+    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert!(!backed_off.enabled);
+    assert_eq!(backed_off.evidence["backoff"], json!(true));
+    assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
+    assert_eq!(backed_off.evidence["scope"], "default");
+    assert_eq!(backed_off.evidence["candidate_samples"], 20);
+    assert_eq!(backed_off.evidence["control_samples"], 20);
+    assert!((backed_off.evidence["candidate_avg"].as_f64().unwrap() - 0.2).abs() < 1e-9);
+    assert!((backed_off.evidence["control_avg"].as_f64().unwrap() - 0.9).abs() < 1e-9);
+    assert_eq!(backed_off.evidence["quality_floor"], 0.8);
+    assert_eq!(backed_off.evidence["epsilon"], 0.05);
+    assert_eq!(backed_off.evidence["outcome"], "quality_floor_breach");
+    assert_eq!(backed_off.evidence["breached_by"], "absolute_and_relative");
+
+    let history = load_default_policy_history(&db.pool, class)
+        .await
+        .expect("default history");
+    assert_eq!(
+        history.len(),
+        2,
+        "admin seed plus updater backoff are audited"
+    );
+    assert_eq!(history[0]["version"], 2);
+    assert_eq!(history[0]["mode"], "off");
+    assert_eq!(history[0]["enabled"], json!(false));
+    assert_eq!(history[0]["actor_kind"], "policy_updater");
+    assert!(history[0]["actor_ref_hash"].is_null());
+    assert_eq!(history[0]["evidence"]["reason"], "quality_floor_breach");
+    assert_eq!(history[0]["evidence"]["candidate_samples"], 20);
+    assert_eq!(history[0]["evidence"]["control_samples"], 20);
+    assert_eq!(history[0]["evidence"]["quality_floor"], 0.8);
+    assert_eq!(history[0]["evidence"]["epsilon"], 0.05);
+
+    assert_eq!(
+        policy_epoch(&db.pool).await,
+        epoch_before + 1,
+        "the default backoff bumps policy_epoch once"
+    );
+    assert_eq!(
+        cache.get_default(class).expect("cached default"),
+        backed_off
+    );
+    let metric_after = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_quality_floor_breaches_total",
+        &[("traffic_class", "tool_bearing")],
+    );
+    assert!(
+        metric_after - metric_before >= 1.0,
+        "the quality-floor breach metric must increment: {metric_before} -> {metric_after}"
+    );
+
+    // A second pass sees an off default policy and stores/changes nothing.
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("second default updater pass");
+    assert_eq!(stored, 0, "the backed-off default must not churn");
+    let still = load_default_policy(&db.pool, class)
+        .await
+        .expect("load default policy")
+        .expect("default policy exists");
+    assert_eq!(still, backed_off);
+    assert_eq!(still.version, 2);
+    assert_eq!(
+        load_default_policy_history(&db.pool, class)
+            .await
+            .expect("default history")
+            .len(),
+        2
+    );
+    assert_eq!(policy_epoch(&db.pool).await, epoch_before + 1);
+}
+
+/// @verify=LAYAGR-2.2
+#[tokio::test]
+async fn default_policy_updater_excludes_overrides_and_does_not_churn() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let config = test_config(&[("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60")]);
+    let cache = Arc::new(LayaPolicyCache::new());
+    let class = TrafficClass::ToolFreeLong;
+
+    let seeded = seed_enabled_default(&db.pool, class).await;
+    assert_eq!(seeded.version, 1);
+
+    // A per-class tenant override (mode=off kill switch) must exclude all its samples from the
+    // default quality summary even though its judged scores are poor.
+    let overridden = tenant();
+    let mut override_policy = LayaPolicy::shadow_default(overridden, class);
+    override_policy.mode = PolicyMode::Off;
+    override_policy.enabled = false;
+    store_policy(&db.pool, &override_policy)
+        .await
+        .expect("store override row");
+    for index in 0..20u64 {
+        judged_sample_arm(
+            &db.pool,
+            overridden,
+            class,
+            &format!("c{:063x}", index),
+            QualityArm::Candidate,
+            0.1,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            overridden,
+            class,
+            &format!("d{:063x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
+
+    // The non-overridden tenant has only 10 judged candidate samples: insufficient to breach.
+    let non_overridden =
+        Uuid::parse_str("018f3d5e-0000-7000-8000-000000000003").expect("non-overridden tenant");
+    for index in 0..10u64 {
+        judged_sample_arm(
+            &db.pool,
+            non_overridden,
+            class,
+            &format!("e{:063x}", index),
+            QualityArm::Candidate,
+            0.9,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            non_overridden,
+            class,
+            &format!("f{:063x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
+
+    let epoch_before = policy_epoch(&db.pool).await;
+    let metric_before = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_quality_floor_breaches_total",
+        &[("traffic_class", "tool_free_long")],
+    );
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("insufficient-samples default updater pass");
+    assert_eq!(
+        stored, 0,
+        "excluded override + 10 candidate samples must not breach the default"
+    );
+
+    // Another 10 floor_ok samples bring the non-overridden tenant to 20; the aggregate is still
+    // floor_ok once the overridden tenant is excluded, so nothing churns.
+    for index in 10..20u64 {
+        judged_sample_arm(
+            &db.pool,
+            non_overridden,
+            class,
+            &format!("e{:063x}", index),
+            QualityArm::Candidate,
+            0.9,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            non_overridden,
+            class,
+            &format!("f{:063x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("floor-ok default updater pass");
+    assert_eq!(stored, 0, "floor_ok default must not churn");
+
+    let maintained = load_default_policy(&db.pool, class)
+        .await
+        .expect("load default policy")
+        .expect("default policy exists");
+    assert_eq!(
+        maintained, seeded,
+        "the default row must be unchanged by excluded/insufficient/floor_ok evidence"
+    );
+    assert_eq!(maintained.version, 1);
+    assert_eq!(maintained.mode, PolicyMode::Enforce);
+    assert!(maintained.enabled);
+    assert_eq!(
+        load_default_policy_history(&db.pool, class)
+            .await
+            .expect("default history")
+            .len(),
+        1
+    );
+    assert_eq!(policy_epoch(&db.pool).await, epoch_before);
+    assert_eq!(cache.get_default(class).expect("cached default"), seeded);
+    let metric_after = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_quality_floor_breaches_total",
+        &[("traffic_class", "tool_free_long")],
+    );
+    assert!(
+        (metric_after - metric_before).abs() < 1e-9,
+        "no breach metric for excluded/floor_ok evidence: {metric_before} -> {metric_after}"
     );
 }
