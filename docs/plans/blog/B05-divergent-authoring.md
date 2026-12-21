@@ -103,7 +103,11 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
    slice, beat 5 from the evidence slice, beat 7 from the audience/action row, then the closing
    `questions` block. When an optional slice (classical, evidence or action) is absent, the
    prompt still requires that beat in the fixed seven-beat order, derived from the merge plan and
-   winning core without inventing a claim marker or citation.
+   winning core without inventing a claim marker or citation. Both the argument writer and the
+   synthesiser require every `[[source]]` id named in the slices to appear at least once as a
+   proper `{{cite:<source-id>, § <heading>}}` or `{{cite:<source-id>, <capture URL>}}` marker for
+   a secondary source (or `ch. N, pp. X–Y` for a primary source); a `{{claim:…}}` marker is not a
+   citation, and a path-prefixed slice locator is cited as its `§` heading without the file path.
 6. `shape.guard` — tool `blog.check_shape`. Asserts the seven `<section id>`s in fixed order:
    `claim`, `classical`, `transfer`, `mechanism`, `evidence`, `frontier`, `action`; then a
    `questions` section of 3–5 Q&A pairs, each answer ≤60 words; and that `claim` is verbatim the

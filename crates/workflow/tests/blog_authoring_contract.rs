@@ -184,3 +184,70 @@ fn authoring_prompts_carry_slice_text_and_citation_contract() {
         .clone();
     assert_resolved_contract(&seeded, "seed");
 }
+
+/// `@verify=B023C.3` — the writer and synthesiser prompts require every `[[source]]` id in the
+/// slices to be cited as a proper marker, with the live `§2 The stream` locator example, in both
+/// the Rust builder and the seeded catalogue after template resolution.
+#[test]
+fn authoring_prompts_require_every_listed_source_cited() {
+    for marker in [
+        "Every `[[source]]` id named in the slices MUST appear at least once",
+        "a \\{{claim:...}} marker is NOT a citation",
+        "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
+        "Copy the locator from the slice without a file path",
+    ] {
+        assert!(
+            WRITER_SYSTEM.contains(marker),
+            "WRITER_SYSTEM is missing {marker:?}: {WRITER_SYSTEM}"
+        );
+        assert!(
+            SYNTHESISER_SYSTEM.contains(marker),
+            "SYNTHESISER_SYSTEM is missing {marker:?}: {SYNTHESISER_SYSTEM}"
+        );
+    }
+
+    let definition = divergent_authoring_definition();
+    let assert_resolved = |definition: &Definition, label: &str| {
+        let ctx = template_ctx();
+        for node in ["core", "synthesise"] {
+            let (system, _) = resolved_messages(definition, node, &ctx);
+            for marker in [
+                "Every `[[source]]` id named in the slices MUST appear at least once",
+                "a {{claim:...}} marker is NOT a citation",
+                "write {{cite:imai-gemba-kaizen, §2 The stream}}",
+            ] {
+                assert!(
+                    system.contains(marker),
+                    "{label} {node} resolved system is missing {marker:?}: {system}"
+                );
+            }
+            assert!(
+                !system.contains("\\{{claim:"),
+                "{label} {node} system keeps the template escape: {system}"
+            );
+        }
+    };
+    assert_resolved(&definition, "builder");
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == "blog.divergent_authoring")
+        .expect("blog.divergent_authoring is seeded")
+        .definition
+        .clone();
+    assert_resolved(&seeded, "seed");
+}

@@ -75,6 +75,15 @@ words). A verdict without a quote is refused. The editor, verifier and fixer pro
 (`row`, `verdict`, `quote`, `reason`), the verifier verdict (`sentence`, `verdict`, `reason`,
 `artefact`) and `FixerRequest` (`failing_beat`, `replacement`, `slice_claim_ids`).
 
+The editor also enforces the manifest citation parity rule: every id listed in `sources:` must
+appear in the body as a rendered `<span class="cite">` citation made by a `{{cite:<source-id>,
+<locator>}}` marker — a `{{claim:…}}` marker is internal metadata, not a citation — and an
+uncited declared source returns `fail` at row `evidence`. The fixer carries the matching
+citation repair rule: on a `sources.declared_not_cited` (or `sources.cited_not_declared` /
+`sources.citation_outside_span`) finding it adds a proper citation marker for the exact source id,
+copied from the dossier slice (`§ <heading>` or the recorded capture URL), rather than merely
+rewording prose.
+
 **Row 5 — join, then verify.** `blog.claim_map` splits the body into sentences, classifies the
 conveyor assertions, and joins each to dossier claims and their artefacts. A resolved sentence
 names a claim id and a dated artefact. Each unresolved sentence is handed to a fresh

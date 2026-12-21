@@ -1377,3 +1377,124 @@ fn split_plan_still_refuses_without_fixer() {
         "no verifier or fixer runs on a split: {emitted:?}"
     );
 }
+
+/// `@verify=B023C.2` — the review editor and fixer prompts carry the citation rule and the
+/// template-escaped marker contract, and the seeded `blog.review` definition mirrors the Rust
+/// builder for every editor and fixer node.
+#[test]
+fn review_prompts_require_declared_source_citation_and_fixer_repair() {
+    for marker in [
+        "every source id listed in the front-matter `sources:` line",
+        "MUST appear as a proper citation in the article body",
+        "A \\{{claim:...}} marker is NOT a citation",
+        "return verdict `fail`, row `evidence` (row 6)",
+    ] {
+        assert!(
+            EDITOR_SYSTEM.contains(marker),
+            "EDITOR_SYSTEM is missing {marker:?}: {EDITOR_SYSTEM}"
+        );
+    }
+    for marker in [
+        "CITATION FIX RULE",
+        "sources.declared_not_cited",
+        "you MUST put a proper citation marker for that exact source id in the `replacement` text",
+        "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream",
+        "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
+        "A \\{{claim:...}} marker is NOT a citation",
+        "Before returning, check that each `[[source]]` id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement.",
+    ] {
+        assert!(
+            FIXER_SYSTEM.contains(marker),
+            "FIXER_SYSTEM is missing {marker:?}: {FIXER_SYSTEM}"
+        );
+    }
+    assert!(
+        FIXER_SYSTEM.contains(r"\{{cite:<source-id>, § <heading>}}"),
+        "the template-escaped citation marker stays escaped: {FIXER_SYSTEM}"
+    );
+
+    let definition = review_definition();
+    let system_of = |id: &str| {
+        definition
+            .node(id)
+            .unwrap_or_else(|| panic!("review node {id}"))
+            .input_template
+            .as_ref()
+            .expect("input template")["messages"][0]["content"]
+            .as_str()
+            .expect("system content")
+            .to_owned()
+    };
+    for id in ["editor", "editor1", "editor2", "editor3"] {
+        assert_eq!(system_of(id), EDITOR_SYSTEM, "{id} carries EDITOR_SYSTEM");
+    }
+    for id in ["fix1", "fix2", "fix3"] {
+        assert_eq!(system_of(id), FIXER_SYSTEM, "{id} carries FIXER_SYSTEM");
+        let user = definition
+            .node(id)
+            .expect("fixer node")
+            .input_template
+            .as_ref()
+            .expect("fixer template")["messages"][1]["content"]
+            .as_str()
+            .expect("fixer user content");
+        assert!(
+            user.contains("When the failure is a citation finding, add the required citation marker from the dossier slice to the failing beat"),
+            "{id} user prompt tells the fixer to add the citation marker: {user}"
+        );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == "blog.review")
+        .expect("blog.review is seeded")
+        .definition
+        .clone();
+    assert_eq!(
+        seeded, definition,
+        "the seeded blog.review mirrors the builder"
+    );
+    for id in ["editor", "editor1", "editor2", "editor3"] {
+        let system = seeded
+            .node(id)
+            .expect("seeded editor")
+            .input_template
+            .as_ref()
+            .expect("seeded editor input")["messages"][0]["content"]
+            .as_str()
+            .expect("seeded editor system content");
+        assert!(
+            system.contains("A \\{{claim:...}} marker is NOT a citation"),
+            "the seeded {id} carries the citation rule: {system}"
+        );
+    }
+    for id in ["fix1", "fix2", "fix3"] {
+        let system = seeded
+            .node(id)
+            .expect("seeded fixer")
+            .input_template
+            .as_ref()
+            .expect("seeded fixer input")["messages"][0]["content"]
+            .as_str()
+            .expect("seeded fixer system content");
+        assert!(
+            system.contains("CITATION FIX RULE")
+                && system.contains("write \\{{cite:imai-gemba-kaizen, §2 The stream}}"),
+            "the seeded {id} carries the citation fix rule: {system}"
+        );
+    }
+}
