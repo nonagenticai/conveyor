@@ -322,8 +322,14 @@ pub async fn create_chat_completion(
             &eval.request_sha256,
             state.config().laya_quality_sample_percent,
         )
-        && let Some(sample) =
-            completion_quality_sample(tenant_uuid, eval, &outcome, pre_dispatch_started)
+        && let Some(sample) = completion_quality_sample(
+            tenant_uuid,
+            eval,
+            &outcome,
+            pre_dispatch_started,
+            &request,
+            state.config().laya_small_provider.as_str(),
+        )
     {
         spawn_quality_sample(&state, sample);
     }
@@ -844,6 +850,8 @@ struct StreamSampleContext {
     request_sha256: String,
     policy_version: Option<i64>,
     arm: crate::quality::QualityArm,
+    small_provider: String,
+    request_excerpt: Option<String>,
     laya_reason: &'static str,
     laya_decision: &'static str,
     truncated: bool,
@@ -881,15 +889,101 @@ fn spawn_quality_sample(state: &AppState, sample: crate::quality::QualitySample)
     });
 }
 
+fn content_text(content: &serde_json::Value) -> Option<String> {
+    let text = match content {
+        serde_json::Value::String(text) => text.clone(),
+        serde_json::Value::Array(parts) => parts
+            .iter()
+            .filter_map(|part| part.get("text").and_then(serde_json::Value::as_str))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => return None,
+    };
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| text.clone())
+}
+
+fn tool_calls_summary(tool_calls: &[crate::contract::schemas::ToolCall]) -> Option<String> {
+    if tool_calls.is_empty() {
+        return None;
+    }
+    let rendered = tool_calls
+        .iter()
+        .map(|call| format!("{}({})", call.function.name, call.function.arguments))
+        .collect::<Vec<_>>()
+        .join("; ");
+    Some(format!("tool_calls: {rendered}"))
+}
+
+fn response_summary(
+    content: Option<&str>,
+    tool_calls: Option<&[crate::contract::schemas::ToolCall]>,
+) -> Option<String> {
+    if let Some(content) = content.filter(|text| !text.trim().is_empty()) {
+        return Some(content.to_owned());
+    }
+    tool_calls.and_then(tool_calls_summary)
+}
+
+/// The provider that actually served a non-streaming outcome. Requires a successful, non-blank
+/// response AND a provider that truly served it: an HTTP 200 blank from the small route keeps
+/// `failure = None` (its outcome is `OUTCOME_EMPTY`), and if the fallback then fails nothing was
+/// served, so no provider may be attributed.
+fn served_provider_for_outcome(outcome: &CompletionOutcome) -> Option<String> {
+    let response = outcome.response.as_ref().ok()?;
+    if crate::empty::completion_reason(response).is_some() {
+        return None;
+    }
+    if let Some(provider) = &response.served_provider {
+        return Some(provider.clone());
+    }
+    outcome
+        .attempts
+        .iter()
+        .rev()
+        .find(|attempt| attempt.failure.is_none() && attempt.outcome == OUTCOME_OK)
+        .map(|attempt| attempt.provider.clone())
+}
+
+/// A route_small decision is a candidate sample only when the small provider itself served it.
+/// If the base provider served as a fallback the sample is control; if nothing served there is
+/// no sample for either arm. Holdout is control when served; stay_normal/guards never reach this
+/// helper (arm None).
+fn final_quality_arm(
+    planned: crate::quality::QualityArm,
+    served_provider: Option<&str>,
+    small_provider: &str,
+) -> Option<crate::quality::QualityArm> {
+    let served_provider = served_provider?;
+    match planned {
+        crate::quality::QualityArm::Control => Some(crate::quality::QualityArm::Control),
+        crate::quality::QualityArm::Candidate if served_provider == small_provider => {
+            Some(crate::quality::QualityArm::Candidate)
+        }
+        crate::quality::QualityArm::Candidate => Some(crate::quality::QualityArm::Control),
+    }
+}
+
 /// Build the non-streaming quality sample from the gate evaluation and the dispatch outcome.
 fn completion_quality_sample(
     tenant_id: uuid::Uuid,
     eval: &crate::laya_gate::GateEvaluation,
     outcome: &CompletionOutcome,
     started: Instant,
+    request: &ChatCompletionRequest,
+    small_provider: &str,
 ) -> Option<crate::quality::QualitySample> {
-    let arm = eval.arm?;
-    let attempt = outcome.attempts.last();
+    let planned = eval.arm?;
+    let served_provider = served_provider_for_outcome(outcome)?;
+    let arm = final_quality_arm(planned, Some(served_provider.as_str()), small_provider)?;
+    let attempt = outcome
+        .attempts
+        .iter()
+        .rev()
+        .find(|attempt| {
+            attempt.failure.is_none() && attempt.provider.as_str() == served_provider.as_str()
+        })
+        .or_else(|| outcome.attempts.last());
     let mut sample = crate::quality::QualitySample::new(
         tenant_id,
         eval.traffic_class,
@@ -897,25 +991,35 @@ fn completion_quality_sample(
         arm,
     );
     sample.policy_version = Some(eval.decision.policy_version);
-    sample.provider = attempt.map(|attempt| attempt.provider.clone());
+    sample.provider = Some(served_provider);
     sample.model = attempt.and_then(|attempt| {
         attempt
             .served_model
             .clone()
             .or_else(|| attempt.model_override.clone())
     });
+    sample.request_excerpt = crate::quality::request_excerpt(request);
     sample.latency_ms = Some(attempt.map_or_else(
         || millis_i32(started.elapsed()),
         |attempt| millis_i32(attempt.latency),
     ));
     sample.ttft_ms = None;
+    let mut finish_reason: Option<String> = None;
+    let mut has_tool_calls = false;
     let status = match &outcome.response {
         Ok(response) => {
-            sample.response_text = response
-                .choices
-                .first()
-                .and_then(|choice| choice.message.content.as_str())
-                .map(truncate_response);
+            if let Some(choice) = response.choices.first() {
+                finish_reason = Some(choice.finish_reason.clone());
+                has_tool_calls = choice
+                    .message
+                    .tool_calls
+                    .as_ref()
+                    .is_some_and(|calls| !calls.is_empty());
+                let content = content_text(&choice.message.content);
+                sample.response_text =
+                    response_summary(content.as_deref(), choice.message.tool_calls.as_deref())
+                        .map(|text| truncate_response(&text));
+            }
             sample.prompt_tokens = Some(tokens_i32(response.usage.prompt_tokens));
             sample.completion_tokens = Some(tokens_i32(response.usage.completion_tokens));
             200_u16
@@ -925,6 +1029,8 @@ fn completion_quality_sample(
     sample.outcome_flags = serde_json::json!({
         "streamed": false,
         "status": status,
+        "finish_reason": finish_reason,
+        "has_tool_calls": has_tool_calls,
         "laya_reason": eval.decision.reason,
         "laya_decision": laya_decision_label(eval.decision.route_small),
         "truncated": eval.truncated,
@@ -932,7 +1038,19 @@ fn completion_quality_sample(
     Some(sample)
 }
 
-/// Spawn the sample for a finished (or disconnected) stream from its capture.
+fn stream_served_provider(attempts: &[ProviderAttempt], capture: &StreamCapture) -> Option<String> {
+    capture.served_provider.clone().or_else(|| {
+        attempts
+            .iter()
+            .rev()
+            .find(|attempt| attempt.failure.is_none() && attempt.outcome == OUTCOME_OK)
+            .map(|attempt| attempt.provider.clone())
+    })
+}
+
+/// Spawn the sample for a finished stream from its capture. Only a completed, non-blank stream
+/// with a provider that truly served it can produce a quality sample; an aborted/blank stream or
+/// a stream that never opened produces none.
 fn spawn_stream_quality_sample(
     state: &AppState,
     context: StreamSampleContext,
@@ -942,23 +1060,39 @@ fn spawn_stream_quality_sample(
     started: Instant,
     ttft_ms: Option<i32>,
 ) {
-    let attempt = attempts.last();
+    if stream_outcome(status, capture) != OUTCOME_OK {
+        return;
+    }
+    let served_provider = stream_served_provider(attempts, capture);
+    let Some(arm) = final_quality_arm(
+        context.arm,
+        served_provider.as_deref(),
+        &context.small_provider,
+    ) else {
+        return;
+    };
+    let attempt = served_provider.as_deref().and_then(|served| {
+        attempts
+            .iter()
+            .rev()
+            .find(|attempt| attempt.failure.is_none() && attempt.provider.as_str() == served)
+    });
     let mut sample = crate::quality::QualitySample::new(
         context.tenant_id,
         context.traffic_class,
         context.request_sha256,
-        context.arm,
+        arm,
     );
     sample.policy_version = context.policy_version;
-    sample.provider = capture
-        .served_provider
-        .clone()
-        .or_else(|| attempt.map(|attempt| attempt.provider.clone()));
+    sample.provider = served_provider;
     sample.model = capture
         .served_model
         .clone()
         .or_else(|| attempt.and_then(|attempt| attempt.model_override.clone()));
-    sample.response_text = capture.content().map(truncate_response);
+    sample.request_excerpt = context.request_excerpt;
+    sample.response_text = capture
+        .response_text_summary()
+        .map(|text| truncate_response(&text));
     sample.prompt_tokens = capture
         .usage
         .as_ref()
@@ -973,43 +1107,7 @@ fn spawn_stream_quality_sample(
         "streamed": true,
         "status": status,
         "finish_reason": capture.finish_reason(),
-        "laya_reason": context.laya_reason,
-        "laya_decision": context.laya_decision,
-        "truncated": context.truncated,
-    });
-    spawn_quality_sample(state, sample);
-}
-
-/// Spawn the sample for a stream that never opened.
-fn spawn_unopened_quality_sample(
-    state: &AppState,
-    context: StreamSampleContext,
-    attempts: &[ProviderAttempt],
-    status: StatusCode,
-    started: Instant,
-) {
-    let attempt = attempts.last();
-    let mut sample = crate::quality::QualitySample::new(
-        context.tenant_id,
-        context.traffic_class,
-        context.request_sha256,
-        context.arm,
-    );
-    sample.policy_version = context.policy_version;
-    sample.provider = attempt.map(|attempt| attempt.provider.clone());
-    sample.model = attempt.and_then(|attempt| {
-        attempt
-            .served_model
-            .clone()
-            .or_else(|| attempt.model_override.clone())
-    });
-    sample.response_text = None;
-    sample.ttft_ms = None;
-    sample.latency_ms = Some(millis_i32(started.elapsed()));
-    sample.outcome_flags = serde_json::json!({
-        "streamed": true,
-        "unopened": true,
-        "status": status.as_u16(),
+        "has_tool_calls": capture.saw_tool_call(),
         "laya_reason": context.laya_reason,
         "laya_decision": context.laya_decision,
         "truncated": context.truncated,
@@ -1022,7 +1120,6 @@ fn spawn_unopened_quality_sample(
 struct UnopenedStreamMeta {
     reservation_id: Option<String>,
     started: Instant,
-    sample: Option<StreamSampleContext>,
 }
 
 // ── streaming ─────────────────────────────────────────────────────────────────────────────────
@@ -1134,6 +1231,7 @@ async fn stream_completion(
         })
     });
     // The sample context rides the stream to its finaliser; a detached insert is spawned there.
+    let request_excerpt = crate::quality::request_excerpt(&request);
     let mut sample_context = None;
     if let Some(eval) = laya_eval.as_ref()
         && let Some(arm) = eval.arm
@@ -1153,6 +1251,8 @@ async fn stream_completion(
             request_sha256: eval.request_sha256.clone(),
             policy_version: Some(eval.decision.policy_version),
             arm,
+            small_provider: state.config().laya_small_provider.clone(),
+            request_excerpt: request_excerpt.clone(),
             laya_reason: eval.decision.reason,
             laya_decision: laya_decision_label(eval.decision.route_small),
             truncated: eval.truncated,
@@ -1225,7 +1325,6 @@ async fn stream_completion(
                         UnopenedStreamMeta {
                             reservation_id: gate.reservation_id.clone(),
                             started,
-                            sample: sample_context,
                         },
                     )
                     .await;
@@ -1408,7 +1507,6 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
             let request = this.request.clone();
             let reservation_id = this.gate.reservation_id.clone();
             let started = this.started;
-            let sample = this.sample.take();
             if !tasks.spawn(async move {
                 record_unopened_stream(
                     &state,
@@ -1419,7 +1517,6 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
                     UnopenedStreamMeta {
                         reservation_id,
                         started,
-                        sample,
                     },
                 )
                 .await;
@@ -1753,7 +1850,6 @@ async fn record_unopened_stream(
     let UnopenedStreamMeta {
         reservation_id,
         started,
-        sample,
     } = meta;
     if context.credential_id.is_none() {
         context.credential_id = attempts
@@ -1805,9 +1901,6 @@ async fn record_unopened_stream(
             state.router().catalog().provider(&attempt.provider),
         );
         emit_cost(state, &event).await;
-    }
-    if let Some(sample) = sample {
-        spawn_unopened_quality_sample(state, sample, attempts, status, started);
     }
 }
 
