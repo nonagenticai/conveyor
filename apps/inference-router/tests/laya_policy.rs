@@ -10,7 +10,7 @@ use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
-use conveyor_inference_router::config::LicenceToken;
+use conveyor_inference_router::config::{Config, ConfigError, LicenceToken};
 use conveyor_inference_router::laya::{
     LayaAnswer, LayaClient, LayaError, TrafficClass, parse_answer,
 };
@@ -127,23 +127,26 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
             control_avg: Some(0.85),
         }),
     };
+    assert_eq!(
+        evidence.quality.as_ref().expect("summary").outcome(0.8),
+        "floor_ok"
+    );
     let next = derive_policy(tenant(), TrafficClass::ToolFreeShort, &evidence);
-    assert_eq!(next.version, previous.version + 1);
-    assert_eq!(next.mode, PolicyMode::Enforce);
-    assert!(next.enabled);
-    assert_eq!(next.evidence["backoff"], false);
-    assert_eq!(next.evidence["quality"]["outcome"], "floor_ok");
-    store_policy(&db.pool, &next)
+    assert_eq!(
+        next, previous,
+        "floor_ok judged evidence must not rewrite calibrated thresholds automatically"
+    );
+    store_policy(&db.pool, &previous)
         .await
         .expect("store first policy version");
     let loaded = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
         .await
         .expect("load policy")
         .expect("policy exists");
-    assert_eq!(loaded.version, next.version);
+    assert_eq!(loaded.version, previous.version);
     assert_eq!(
         loaded.small_safe_min_probability,
-        next.small_safe_min_probability
+        previous.small_safe_min_probability
     );
 
     let backoff_evidence = PolicyEvidence {
@@ -169,12 +172,19 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
         }),
     };
     let backed_off = derive_policy(tenant(), TrafficClass::ToolFreeShort, &backoff_evidence);
+    assert_eq!(backed_off.version, loaded.version + 1);
     assert_eq!(backed_off.mode, PolicyMode::Off);
     assert!(!backed_off.enabled);
     assert!(backed_off.evidence["backoff"].as_bool().unwrap());
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
     assert_eq!(backed_off.evidence["candidate_samples"], 20);
     assert_eq!(backed_off.evidence["control_samples"], 20);
+    assert_eq!(backed_off.evidence["quality_floor"], 0.8);
+    assert_eq!(backed_off.evidence["epsilon"], 0.05);
+    assert_eq!(backed_off.evidence["outcome"], "quality_floor_breach");
+    assert_eq!(backed_off.evidence["absolute_floor_breach"], json!(true));
+    assert_eq!(backed_off.evidence["relative_control_breach"], json!(true));
+    assert_eq!(backed_off.evidence["breached_by"], "absolute_and_relative");
     store_policy(&db.pool, &backed_off)
         .await
         .expect("store backoff");
@@ -650,5 +660,220 @@ async fn gate_breaker_policy_truncation_and_judge_metrics_are_exposed() {
                 && !line.ends_with(" 0")
         }),
         "the recorded judge error must be visible:\n{exposition}"
+    );
+}
+
+fn parse_config(pairs: &[(&str, &str)]) -> Result<Config, ConfigError> {
+    let map: std::collections::HashMap<String, String> = pairs
+        .iter()
+        .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+        .collect();
+    Config::from_lookup(|key| map.get(key).cloned())
+}
+
+/// @verify=LAYAGR-1.1
+#[test]
+fn quality_floor_evaluates_absolute_floor_without_control_samples() {
+    let floor = 0.8;
+    let passing = QualitySummary {
+        candidate_samples: 20,
+        control_samples: 0,
+        candidate_avg: Some(0.82),
+        control_avg: None,
+    };
+    assert_eq!(passing.outcome(floor), "floor_ok");
+    assert_eq!(passing.outcome(0.82), "floor_ok");
+    let failing = QualitySummary {
+        candidate_samples: 20,
+        control_samples: 0,
+        candidate_avg: Some(0.79),
+        control_avg: None,
+    };
+    assert_eq!(failing.outcome(floor), "quality_floor_breach");
+    assert_eq!(
+        failing.evidence_json(floor)["absolute_floor_breach"],
+        json!(true)
+    );
+    assert_eq!(
+        failing.evidence_json(floor)["relative_control_evaluated"],
+        json!(false)
+    );
+    assert_eq!(
+        failing.evidence_json(floor)["breached_by"],
+        "absolute_floor"
+    );
+    let insufficient = QualitySummary {
+        candidate_samples: 19,
+        control_samples: 0,
+        candidate_avg: Some(0.1),
+        control_avg: None,
+    };
+    assert_eq!(
+        insufficient.outcome(floor),
+        "insufficient_candidate_samples"
+    );
+
+    // The absolute floor still backs off a policy when no control arm exists.
+    let previous = enabled_policy();
+    let derived = derive_policy(
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        &PolicyEvidence {
+            samples: vec![],
+            previous: Some(previous.clone()),
+            holdout_percent: previous.holdout_percent,
+            quality_floor: 0.8,
+            max_routed_share_percent: previous.max_routed_share_percent,
+            min_net_saving_ms: previous.min_net_saving_ms,
+            quality: Some(failing),
+        },
+    );
+    assert_eq!(derived.mode, PolicyMode::Off);
+    assert!(!derived.enabled);
+    assert_eq!(derived.evidence["reason"], "quality_floor_breach");
+    assert_eq!(derived.evidence["breached_by"], "absolute_floor");
+    assert_eq!(derived.evidence["quality_floor"], 0.8);
+    assert_eq!(derived.evidence["epsilon"], 0.05);
+}
+
+/// @verify=LAYAGR-1.2
+#[test]
+fn quality_floor_evaluates_relative_control_delta_with_evidence() {
+    let floor = 0.8;
+    let relative_breach = QualitySummary {
+        candidate_samples: 20,
+        control_samples: 20,
+        candidate_avg: Some(0.85),
+        control_avg: Some(0.95),
+    };
+    assert_eq!(relative_breach.outcome(floor), "quality_floor_breach");
+    let evidence = relative_breach.evidence_json(floor);
+    assert_eq!(evidence["outcome"], "quality_floor_breach");
+    assert_eq!(evidence["absolute_floor_breach"], json!(false));
+    assert_eq!(evidence["relative_control_evaluated"], json!(true));
+    assert_eq!(evidence["relative_control_breach"], json!(true));
+    assert_eq!(evidence["breached_by"], "relative_control");
+    assert_eq!(evidence["quality_floor"], 0.8);
+    assert_eq!(evidence["epsilon"], 0.05);
+    assert_eq!(evidence["candidate_samples"], 20);
+    assert_eq!(evidence["control_samples"], 20);
+    assert!((evidence["candidate_avg"].as_f64().unwrap() - 0.85).abs() < 1e-9);
+    assert!((evidence["control_avg"].as_f64().unwrap() - 0.95).abs() < 1e-9);
+    let within_epsilon = QualitySummary {
+        candidate_samples: 20,
+        control_samples: 20,
+        candidate_avg: Some(0.86),
+        control_avg: Some(0.90),
+    };
+    assert_eq!(within_epsilon.outcome(floor), "floor_ok");
+
+    let previous = enabled_policy();
+    let derived = derive_policy(
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        &PolicyEvidence {
+            samples: vec![],
+            previous: Some(previous.clone()),
+            holdout_percent: previous.holdout_percent,
+            quality_floor: 0.8,
+            max_routed_share_percent: previous.max_routed_share_percent,
+            min_net_saving_ms: previous.min_net_saving_ms,
+            quality: Some(relative_breach),
+        },
+    );
+    assert_eq!(derived.mode, PolicyMode::Off);
+    assert!(!derived.enabled);
+    assert_eq!(derived.evidence["reason"], "quality_floor_breach");
+    assert_eq!(derived.evidence["breached_by"], "relative_control");
+}
+
+/// @verify=LAYAGR-3.1
+#[test]
+fn derive_policy_preserves_calibrated_thresholds_without_judged_evidence() {
+    let mut previous = enabled_policy();
+    previous.small_safe_min_probability = 0.72;
+    previous.corroborating_min_probability = 0.68;
+    previous.min_margin = 0.12;
+    let shadow_sample = EvidenceSample {
+        small_safe_probability: 0.99,
+        corroborating_probability: 0.99,
+        margin: 0.98,
+        agrees: true,
+        truncated: false,
+        expected_saving_ms: 1500.0,
+        laya_latency_ms: 10.0,
+    };
+    let base_evidence = PolicyEvidence {
+        samples: vec![shadow_sample],
+        previous: Some(previous.clone()),
+        holdout_percent: previous.holdout_percent,
+        quality_floor: previous.quality_floor,
+        max_routed_share_percent: previous.max_routed_share_percent,
+        min_net_saving_ms: previous.min_net_saving_ms,
+        quality: None,
+    };
+    assert_eq!(
+        derive_policy(tenant(), TrafficClass::ToolFreeShort, &base_evidence),
+        previous,
+        "shadow-only evidence must never rewrite calibrated thresholds"
+    );
+    let mut insufficient = base_evidence.clone();
+    insufficient.quality = Some(QualitySummary {
+        candidate_samples: 19,
+        control_samples: 20,
+        candidate_avg: Some(0.95),
+        control_avg: Some(0.90),
+    });
+    assert_eq!(
+        derive_policy(tenant(), TrafficClass::ToolFreeShort, &insufficient),
+        previous
+    );
+    let mut floor_ok = base_evidence;
+    floor_ok.quality = Some(QualitySummary {
+        candidate_samples: 20,
+        control_samples: 20,
+        candidate_avg: Some(0.95),
+        control_avg: Some(0.90),
+    });
+    let derived = derive_policy(tenant(), TrafficClass::ToolFreeShort, &floor_ok);
+    assert_eq!(
+        derived.small_safe_min_probability, 0.72,
+        "automatic updates must not lower a calibrated threshold"
+    );
+    assert_eq!(derived.corroborating_min_probability, 0.68);
+    assert_eq!(derived.min_margin, 0.12);
+    assert_eq!(
+        derived, previous,
+        "automatic updates only back off; they never rewrite calibrated thresholds"
+    );
+}
+
+/// @verify=LAYAGR-4.1
+#[test]
+fn config_laya_small_timeout_defaults_and_validation() {
+    let defaults = parse_config(&[]).expect("defaults parse");
+    assert_eq!(defaults.laya_timeout_ms, 5000);
+    assert_eq!(defaults.laya_small_timeout_ms, 15000);
+
+    let explicit = parse_config(&[
+        ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "5000"),
+        ("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS", "18000"),
+    ])
+    .expect("explicit values parse");
+    assert_eq!(explicit.laya_timeout_ms, 5000);
+    assert_eq!(explicit.laya_small_timeout_ms, 18000);
+
+    let classify_only = parse_config(&[("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "1200")])
+        .expect("classify timeout parses independently");
+    assert_eq!(classify_only.laya_timeout_ms, 1200);
+    assert_eq!(classify_only.laya_small_timeout_ms, 15000);
+
+    assert_eq!(
+        parse_config(&[("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS", "0")]),
+        Err(ConfigError::InvalidLayaSmallTimeout("0".to_owned()))
+    );
+    assert_eq!(
+        parse_config(&[("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS", "soon")]),
+        Err(ConfigError::InvalidLayaSmallTimeout("soon".to_owned()))
     );
 }
