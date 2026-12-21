@@ -972,3 +972,130 @@ async fn coa_join_reads_only_published_course_of_action_edges() {
         "{fetched}"
     );
 }
+
+async fn insert_lead_qualification(
+    pg: &support::Pg,
+    tenant: Uuid,
+    card_id: Uuid,
+    band: &str,
+    minutes_ago: i32,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO lead_qualification
+             (tenant_id, card_id, score, threshold, band, criteria, evidence, address,
+              source, consent_to_contact, created_at)
+         VALUES ($1, $2, CASE WHEN $3 = 'qualified' THEN 80 ELSE 20 END, 60, $3,
+                 '{}'::jsonb, '{}'::jsonb, 'latest@example.test', 'join-test', true,
+                 now() - make_interval(mins => $4::int4))
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(card_id)
+    .bind(band)
+    .bind(minutes_ago)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert lead_qualification")
+}
+
+/// @verify=CU4.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn qualified_count_uses_latest_lead_qualification_row() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let (status, created) = running
+        .invoke(
+            "campaign.create",
+            TOKEN,
+            campaign_create_input(
+                &seeded,
+                &board_id,
+                &intake_id,
+                &anchors,
+                "Latest qualification campaign",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "campaign.create: {created}");
+    let campaign_id = text(output(&created), "campaign_id");
+
+    let (status, intake) = running
+        .invoke(
+            "lead.intake",
+            TOKEN,
+            json!({
+                "name": "Two qualification lead",
+                "email": "latest@example.test",
+                "board_id": board_id,
+                "list_id": intake_id,
+                "campaign_id": campaign_id,
+                "accountable_seat": seeded.user_id,
+                "consent_to_contact": true,
+                "source": "join-test"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.intake: {intake}");
+    let card_id = Uuid::parse_str(&text(output(&intake), "card_id")).expect("card id");
+
+    // Two qualified rows for one lead card: the lead still counts once.
+    let older = insert_lead_qualification(&pg, seeded.tenant_id, card_id, "qualified", 3).await;
+    let newer = insert_lead_qualification(&pg, seeded.tenant_id, card_id, "qualified", 2).await;
+    assert_ne!(older, newer);
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    assert_eq!(output(&fetched)["lead_counts"]["captured"], json!(2));
+    assert_eq!(
+        output(&fetched)["lead_counts"]["qualified"],
+        json!(1),
+        "one lead with two qualified rows counts once"
+    );
+
+    // A newer unqualified row wins over the earlier qualified rows.
+    let latest = insert_lead_qualification(&pg, seeded.tenant_id, card_id, "unqualified", 1).await;
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM lead_qualification WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(card_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count lead_qualification");
+    assert_eq!(
+        rows, 3,
+        "three snapshots recorded (older {older}, newer {newer}, latest {latest})"
+    );
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    assert_eq!(
+        output(&fetched)["lead_counts"]["qualified"],
+        json!(0),
+        "the latest qualification row (created_at DESC, id DESC) wins"
+    );
+}

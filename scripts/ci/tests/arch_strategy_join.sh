@@ -658,6 +658,10 @@ def cu47_errors(action_src, store_src, test_src, migration_sql, actions_text, re
     ):
         if needle not in store_norm:
             errs.append(f"store campaign join lacks {needle!r}")
+    if not re.search(
+        r"ORDER BY lq\.created_at DESC, lq\.id DESC.{0,80}LIMIT 1", store_src, re.S
+    ):
+        errs.append("latest-qualification subquery lacks LIMIT 1")
     if re.search(r"qualification\s*->>\s*'qualified'", store_src):
         errs.append(
             "qualified count reads the intake qualification JSON instead of lead_qualification"
@@ -695,6 +699,7 @@ def cu47_errors(action_src, store_src, test_src, migration_sql, actions_text, re
         "lead_qualification",
         "trace_links.create",
         "qualified_count_reads_lead_qualification_not_intake_json",
+        "qualified_count_uses_latest_lead_qualification_row",
         "coa_join_reads_only_published_course_of_action_edges",
         "information_schema",
     ):
@@ -1010,6 +1015,27 @@ elif tag == "CU4.7":
         error(
             "negative fixture: cu47_errors accepted a qualified count not reading "
             "lead_qualification"
+        )
+    latest_without_limit = re.sub(
+        r"(ORDER BY lq\.created_at DESC, lq\.id DESC.{0,120}?)LIMIT 1",
+        r"\1",
+        store_src,
+        count=1,
+        flags=re.S,
+    )
+    if latest_without_limit == store_src:
+        error("negative fixture could not remove LIMIT 1 from the latest-qualification subquery")
+    elif not cu47_errors(
+        action_src,
+        latest_without_limit,
+        test_src,
+        migration_sql,
+        actions_text,
+        registry_src,
+    ):
+        error(
+            "negative fixture: cu47_errors accepted a latest-qualification subquery without "
+            "LIMIT 1"
         )
     if not cu47_errors(
         action_src,
