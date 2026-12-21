@@ -1047,7 +1047,8 @@ pub struct InFlightProgrammeOut {
     pub version: i64,
 }
 
-/// `portfolio.in_flight`'s output: the project page plus the in-flight programmes.
+/// `portfolio.in_flight`'s output: the project page plus the in-flight programmes, the derived
+/// `work.progress` document and each project's observed activity window.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct InFlightPageOut {
     /// The in-flight projects — the page envelope's rows, unchanged.
@@ -1057,6 +1058,15 @@ pub struct InFlightPageOut {
     /// The cursor for the next page, if there is one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_cursor: Option<String>,
+    /// The tenant's derived `work.progress` (SPEC_V2 §10.5.9): `portfolio`, and maps keyed by id
+    /// for `programme`, `tranche`, `project` and `card`. Computed by the same store read the
+    /// snapshot publishes; no client authors a percentage or derives these counts.
+    #[serde(default)]
+    pub progress: Value,
+    /// Each project's observed activity window (`work.project_activity`): `started_at` and
+    /// `last_activity_at` over its cards and runs. A project with no event is absent.
+    #[serde(default)]
+    pub project_activity: Value,
 }
 
 /// `portfolio.in_flight` — the shared page envelope and the portfolio to read.
@@ -3583,6 +3593,20 @@ async fn portfolio_in_flight(
     let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, input.portfolio_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
+    // The delivery view's derived counts and activity windows (SPEC_V2 §10.5.9): the same store
+    // read the public snapshot publishes, exposed here for the signed-in tenant's own rows.
+    let progress = store::progress::work_progress_tenant_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "portfolio.in_flight: derive work.progress");
+            ActionError::internal()
+        })?;
+    let project_activity = store::progress::project_activity_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "portfolio.in_flight: read project activity");
+            ActionError::internal()
+        })?;
     Ok(InFlightPageOut {
         items: in_flight
             .projects
@@ -3607,6 +3631,8 @@ async fn portfolio_in_flight(
             })
             .collect(),
         next_cursor: None,
+        progress,
+        project_activity,
     })
 }
 

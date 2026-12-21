@@ -448,6 +448,160 @@ fn uuid_field(row: &Value, key: &str) -> Option<Uuid> {
         .and_then(|text| Uuid::parse_str(text).ok())
 }
 
+/// The tenant's derived `work.progress` document, read live from the tenant's own rows.
+///
+/// The snapshot derives the same document (`snapshot.rs`) from the already-filtered public
+/// rows; the signed-in app reads its tenant's rows through the owning read action
+/// (`portfolio.in_flight`), so the counts it renders are the server's, never re-derived here.
+/// Every level — portfolio, programme, tranche, project, card — is the shape [`work_progress`]
+/// builds: integer `done`/`total`/`state`, `execution`, `scenarios`, `specs`, `unproven` and
+/// `inconsistent`.
+pub async fn work_progress_tenant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Value, sqlx::Error> {
+    let tenant_id = tenant.as_uuid();
+    let programmes = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT id, status FROM programme WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let projects = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT id, programme_id, status, meta FROM project WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let boards = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT id, project_id FROM board WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let lists = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT id, kind FROM list WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let cards = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT id, board_id, list_id, card_type_id, parent_card_id, archived_at
+               FROM card WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let card_types = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT id, code FROM card_type WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let runs = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
+             SELECT card_id, status FROM run WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let tranches = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT id, programme_id, number FROM programme_tranche WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let wbs_nodes = tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
+             SELECT kind, card_id FROM wbs_node WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    work_progress(
+        &mut *conn,
+        tenant,
+        &programmes,
+        &projects,
+        &boards,
+        &lists,
+        &cards,
+        &card_types,
+        &runs,
+        &tranches,
+        &wbs_nodes,
+    )
+    .await
+}
+
+/// Each project's observed activity window — the actuals a Gantt bar is drawn from: min/max over
+/// its cards' create/list-change/archive events and its runs' create/start/finish events. A
+/// project with no event is absent from the array (the row says "no dated activity", never a bar
+/// invented from `project.created_at`). Same query as the snapshot's `project_activity`.
+pub async fn project_activity_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Value, sqlx::Error> {
+    tenant_rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id), '[]'::jsonb) FROM (
+             SELECT project_id, min(ts) AS started_at, max(ts) AS last_activity_at
+               FROM (
+                    SELECT b.project_id, c.created_at AS ts
+                      FROM board b JOIN card c ON c.board_id = b.id AND c.tenant_id = b.tenant_id
+                     WHERE b.tenant_id = $1
+                    UNION ALL
+                    SELECT b.project_id, c.list_changed_at
+                      FROM board b JOIN card c ON c.board_id = b.id AND c.tenant_id = b.tenant_id
+                     WHERE b.tenant_id = $1
+                    UNION ALL
+                    SELECT b.project_id, c.archived_at
+                      FROM board b JOIN card c ON c.board_id = b.id AND c.tenant_id = b.tenant_id
+                     WHERE b.tenant_id = $1 AND c.archived_at IS NOT NULL
+                    UNION ALL
+                    SELECT r.project_id, r.created_at FROM run r WHERE r.tenant_id = $1
+                    UNION ALL
+                    SELECT r.project_id, r.started_at
+                      FROM run r WHERE r.tenant_id = $1 AND r.started_at IS NOT NULL
+                    UNION ALL
+                    SELECT r.project_id, r.finished_at
+                      FROM run r WHERE r.tenant_id = $1 AND r.finished_at IS NOT NULL
+               ) events
+              WHERE project_id IS NOT NULL
+              GROUP BY project_id
+         ) t",
+        tenant.as_uuid(),
+    )
+    .await
+}
+
+async fn tenant_rows(
+    conn: &mut PgConnection,
+    sql: &'static str,
+    tenant_id: Uuid,
+) -> Result<Value, sqlx::Error> {
+    sqlx::query_scalar::<_, Value>(sql)
+        .bind(tenant_id)
+        .fetch_one(&mut *conn)
+        .await
+}
+
 fn status(row: &Value) -> &str {
     row.get("status").and_then(Value::as_str).unwrap_or("")
 }

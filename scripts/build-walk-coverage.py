@@ -190,6 +190,12 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/risks": ("portfolio", "T9", "e2e/portfolio/risks.spec.ts"),
     "/projects": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
     "/projects/:project_id": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
+    # conveyor#3141 — the L4 work-package board route (SPEC_V2 §10.5.9).
+    "/projects/:project_id/wp/:card_id": (
+        "portfolio",
+        "T18",
+        "e2e/portfolio/projects.spec.ts",
+    ),
 }
 
 ATTR_RE = re.compile(r"#\[crate::action\((.*?)\)\]", re.S)

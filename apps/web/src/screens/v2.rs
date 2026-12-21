@@ -9,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
 use leptos_router::components::A;
@@ -17,16 +17,17 @@ use leptos_router::hooks::{use_navigate, use_params_map, use_query_map};
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
-use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int};
+use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int, short_id};
 use crate::models::{
-    BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport,
+    BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, RunOut, UsageReport,
 };
 use crate::screens::capability_scope::CapabilityScopeTab;
 use crate::screens::org_chart::{refusal, select_value};
 use crate::screens::outputs::ProgrammeDeliverables;
 use crate::screens::scope::ScopeHeader;
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{ProgressLevel, WorkProgress, int, progress_text, read_rows, text};
 use crate::screens::walk_reads::WalkReads;
+use crate::screens::work_package::WorkPackagePanel;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
@@ -80,11 +81,16 @@ struct BacklogRow {
     wsjf: f64,
 }
 
-/// `portfolio.in_flight`'s rows, as the screen renders them.
+/// `portfolio.in_flight`'s rows, as the screen renders them — plus the derived `work.progress`
+/// and the observed activity windows the delivery Gantt reads.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 struct InFlightView {
     #[serde(default)]
     items: Vec<InFlightItem>,
+    #[serde(default)]
+    progress: Option<WorkProgress>,
+    #[serde(default)]
+    project_activity: Vec<ProjectActivity>,
 }
 
 /// One in-flight project row.
@@ -95,12 +101,163 @@ struct InFlightItem {
     status: String,
 }
 
+/// One project's observed activity window (`work.project_activity`): the first and last card or
+/// run event. A project with no event has no row here and says "no dated activity".
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+struct ProjectActivity {
+    #[serde(default)]
+    project_id: String,
+    #[serde(default)]
+    started_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    last_activity_at: Option<DateTime<Utc>>,
+}
+
 /// The selected project's board and cards: L3 and L4 of the delivery view.
 #[derive(Clone, Debug)]
 struct DeliveryDetail {
     project: ProjectOut,
     board: Option<BoardView>,
     cards: Vec<CardOut>,
+    /// The project's runs (first observed card or run activity for the L3 Gantt).
+    runs: Vec<RunOut>,
+}
+
+/// One row of a delivery Gantt (L1 portfolio or L3 project): a real actuals span from observed
+/// activity, a planned window only when both dates are recorded, or `None` for "no dated
+/// activity" — never an invented bar.
+#[derive(Clone, Debug)]
+struct GanttRow {
+    id: String,
+    kind: &'static str,
+    name: String,
+    sub: String,
+    start: Option<DateTime<Utc>>,
+    end: Option<DateTime<Utc>>,
+    plan_start: Option<DateTime<Utc>>,
+    plan_end: Option<DateTime<Utc>>,
+    completed: bool,
+    progress: Option<ProgressLevel>,
+}
+
+/// Parse a plan date: `YYYY-MM-DD` (the stored meta form) or an RFC 3339 instant.
+fn parse_date(value: Option<&str>) -> Option<DateTime<Utc>> {
+    let raw = value?.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    if let Ok(parsed) = DateTime::parse_from_rfc3339(raw) {
+        return Some(parsed.with_timezone(&Utc));
+    }
+    let date = NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()?;
+    Some(date.and_hms_opt(0, 0, 0)?.and_utc())
+}
+
+/// Both recorded plan dates, or no planned track at all.
+fn plan_window(meta: &Value) -> (Option<DateTime<Utc>>, Option<DateTime<Utc>>) {
+    let start = parse_date(meta.get("plan_start").and_then(Value::as_str));
+    let end = parse_date(meta.get("plan_end").and_then(Value::as_str));
+    match (start, end) {
+        (Some(start), Some(end)) => (Some(start), Some(end)),
+        _ => (None, None),
+    }
+}
+
+/// The inline bar position for one span within a domain; the width never collapses below a
+/// visible sliver, and the bar stays inside its track.
+fn bar_style(
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> String {
+    let span = (to - from).num_milliseconds().max(1) as f64;
+    let left = ((start - from).num_milliseconds() as f64 / span * 100.0).clamp(0.0, 100.0);
+    let raw = ((end - start).num_milliseconds() as f64 / span * 100.0).max(0.8);
+    let width = raw.min(100.0 - left).max(0.8);
+    format!("left:{left:.3}%;width:{width:.3}%")
+}
+
+/// The domain of a set of Gantt rows: every dated row's observed span and recorded plan window.
+fn gantt_domain(rows: &[GanttRow]) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
+    let mut from: Option<DateTime<Utc>> = None;
+    let mut to: Option<DateTime<Utc>> = None;
+    let mut touch = |at: DateTime<Utc>| {
+        from = Some(from.map_or(at, |current| current.min(at)));
+        to = Some(to.map_or(at, |current| current.max(at)));
+    };
+    let mut any = false;
+    for row in rows {
+        if let Some(start) = row.start {
+            any = true;
+            touch(start);
+            touch(row.end.unwrap_or(start));
+        }
+        if let (Some(plan_start), Some(plan_end)) = (row.plan_start, row.plan_end)
+            && row.start.is_some()
+        {
+            any = true;
+            touch(plan_start);
+            touch(plan_end);
+        }
+    }
+    if !any {
+        return None;
+    }
+    let (mut from, mut to) = (from?, to?);
+    // A same-instant span keeps a one-day minimum so the bar is legible.
+    if (to - from).num_seconds() < 86_400 {
+        to = from + Duration::days(1);
+    }
+    Some((from, to))
+}
+
+/// What a Gantt row's track draws: the actuals bar with an optional dashed planned track, or
+/// the honest "no dated activity" copy.
+fn gantt_track(row: &GanttRow, domain: Option<(DateTime<Utc>, DateTime<Utc>)>) -> impl IntoView {
+    match (row.start, domain) {
+        (Some(start), Some((from, to))) => {
+            let end = row.end.unwrap_or(start).max(start);
+            let style = bar_style(start, end, from, to);
+            let actual_title = if row.completed {
+                format!("completed · {} → {}", start.date_naive(), end.date_naive())
+            } else {
+                format!("activity observed to the read clock · {} → {}", start.date_naive(), end.date_naive())
+            };
+            let planned = match (row.plan_start, row.plan_end) {
+                (Some(plan_start), Some(plan_end)) if plan_end > plan_start => {
+                    let plan_style = bar_style(plan_start, plan_end.max(plan_start), from, to);
+                    Some(view! {
+                        <span
+                            class="gantt-plan"
+                            data-testid="gantt-plan"
+                            style=plan_style
+                            title=format!("planned {} → {}", plan_start.date_naive(), plan_end.date_naive())
+                        ></span>
+                    })
+                }
+                _ => None,
+            };
+            view! {
+                <div class="gantt-track">
+                    {planned}
+                    <span
+                        class="gantt-actual"
+                        data-testid="gantt-actual"
+                        style=style
+                        title=actual_title
+                    ></span>
+                </div>
+            }
+            .into_any()
+        }
+        _ => view! {
+            <div class="gantt-track">
+                <span class="gantt-nodate muted" data-testid="gantt-nodate">"no dated activity"</span>
+            </div>
+        }
+        .into_any(),
+    }
 }
 
 /// The Programme read: the programmes and the projects that roll up to them.
@@ -333,10 +490,39 @@ async fn load_delivery(ctx: AppCtx, id: &str) -> Result<DeliveryDetail, ApiError
             .await?;
         cards = page::<CardOut>(value, "cards")?.items;
     }
+    // The project's card runs: the L3 Gantt's first observed card or run activity, and the L4
+    // board's execution evidence. A role without `runs:read` still renders the delivery view
+    // from the cards' own timestamps.
+    let mut runs: Vec<RunOut> = Vec::new();
+    if ctx.has_action("runs.list") && !cards.is_empty() {
+        let card_ids: Vec<String> = cards.iter().map(|card| card.id.clone()).collect();
+        let reads = card_ids.into_iter().map(|card_id| {
+            let client = client.clone();
+            async move {
+                match client
+                    .invoke(
+                        "runs.list",
+                        json!({ "card_id": card_id, "limit": 50 }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => serde_json::from_value::<Page<RunOut>>(invocation.output)
+                        .map(|page| page.items)
+                        .unwrap_or_default(),
+                    Err(_) => Vec::new(),
+                }
+            }
+        });
+        for batch in futures_util::future::join_all(reads).await {
+            runs.extend(batch);
+        }
+    }
     Ok(DeliveryDetail {
         project: view.project,
         board: board_view,
         cards,
+        runs,
     })
 }
 
@@ -1007,6 +1193,7 @@ fn PortfolioBody(
                     programmes=programmes.get_value()
                     portfolios=portfolios.get_value()
                     spend=spend.get_value()
+                    in_flight=in_flight.get_value()
                     selected=selected
                     detail=detail
                     detail_retry=detail_retry
@@ -1443,16 +1630,90 @@ fn PortfolioDependencies(
 }
 
 #[component]
+pub(crate) fn WorkProgressLine(level: ProgressLevel, testid: String) -> impl IntoView {
+    let text = progress_text(&level);
+    let execution = level.execution.clone();
+    let scenarios = level.scenarios.clone();
+    let specs = level.specs.clone();
+    let done = level.done;
+    let total = level.total;
+    let state = level.state.clone();
+    let unproven = level.unproven;
+    let inconsistent = level.inconsistent;
+    view! {
+        <span
+            class="work-progress"
+            data-testid=testid
+            data-done=done.to_string()
+            data-total=total.to_string()
+            data-state=state
+            data-scenarios-evidenced=scenarios.evidenced.to_string()
+            data-scenarios-total=scenarios.total.to_string()
+            data-unproven=unproven.to_string()
+            data-inconsistent=inconsistent.to_string()
+            data-exec-queued=execution.queued.to_string()
+            data-exec-running=execution.running.to_string()
+            data-exec-succeeded=execution.succeeded.to_string()
+            data-exec-failed=execution.failed.to_string()
+            data-exec-cancelled=execution.cancelled.to_string()
+            data-specs-authored=specs.authored.to_string()
+            data-specs-total=specs.total.to_string()
+        >
+            {text}
+        </span>
+    }
+}
+
+/// The project rows the delivery level narrows to.
+fn filter_projects(
+    all: Vec<ProjectOut>,
+    level: &str,
+    programme: &str,
+    project: &str,
+) -> Vec<ProjectOut> {
+    match level {
+        "programme" => all
+            .into_iter()
+            .filter(|row| programme.is_empty() || row.programme_id.as_deref() == Some(programme))
+            .collect(),
+        "project" => all
+            .into_iter()
+            .filter(|row| {
+                if !project.is_empty() {
+                    row.id == project
+                } else {
+                    programme.is_empty() || row.programme_id.as_deref() == Some(programme)
+                }
+            })
+            .collect(),
+        _ => all,
+    }
+}
+
+/// The programme rows the delivery level narrows to.
+fn filter_programmes(all: Vec<ProgrammeOut>, level: &str, programme: &str) -> Vec<ProgrammeOut> {
+    if level == "portfolio" {
+        all
+    } else {
+        all.into_iter()
+            .filter(|row| programme.is_empty() || row.id == programme)
+            .collect()
+    }
+}
+
+#[component]
 fn PortfolioDeliveryTab(
     projects: Vec<ProjectOut>,
     programmes: Vec<ProgrammeOut>,
     portfolios: Vec<PortfolioOut>,
     spend: HashMap<String, Spend>,
+    in_flight: Option<InFlightView>,
     selected: RwSignal<Option<String>>,
     detail: LocalResource<Result<Option<DeliveryDetail>, ApiError>>,
     detail_retry: Callback<()>,
     scope: Option<String>,
 ) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let programme_options: Vec<(String, String)> = match scope.as_deref() {
         Some(id) => programmes
             .iter()
@@ -1482,56 +1743,66 @@ fn PortfolioDeliveryTab(
         .into_iter()
         .map(|portfolio| (portfolio.id, portfolio.name))
         .collect();
+    let progress: Option<WorkProgress> = in_flight.as_ref().and_then(|view| view.progress.clone());
+    let activity: HashMap<String, ProjectActivity> = in_flight
+        .as_ref()
+        .map(|view| {
+            view.project_activity
+                .iter()
+                .cloned()
+                .map(|row| (row.project_id.clone(), row))
+                .collect()
+        })
+        .unwrap_or_default();
     let programmes_store = StoredValue::new(programmes);
     let programme_options = StoredValue::new(programme_options);
     let programme_names = StoredValue::new(programme_names);
     let portfolio_names = StoredValue::new(portfolio_names);
     let projects_store = StoredValue::new(projects);
     let spend_store = StoredValue::new(spend);
-    let visible_projects = move || -> Vec<ProjectOut> {
-        let level_now = level.get();
-        let programme_now = delivery_programme.get();
-        let project_now = delivery_project.get();
-        let all = projects_store.get_value();
-        match level_now.as_str() {
-            "programme" => all
-                .into_iter()
-                .filter(|project| {
-                    programme_now.is_empty()
-                        || project.programme_id.as_deref() == Some(programme_now.as_str())
-                })
-                .collect(),
-            "project" => all
-                .into_iter()
-                .filter(|project| {
-                    if !project_now.is_empty() {
-                        project.id == project_now
-                    } else {
-                        programme_now.is_empty()
-                            || project.programme_id.as_deref() == Some(programme_now.as_str())
-                    }
-                })
-                .collect(),
-            _ => all,
+    let progress_store = StoredValue::new(progress);
+    let activity_store = StoredValue::new(activity);
+    let scope_store = StoredValue::new(scope);
+
+    // The tranches of the selected programme and their server-derived progress (L2).
+    let tranches = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = delivery_programme.get();
+        async move {
+            if programme.is_empty() || !ctx.has_action("tranches.list") {
+                return Ok(Vec::new());
+            }
+            let invocation = ctx
+                .invoke(
+                    "tranches.list",
+                    json!({ "programme_id": programme }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            let page: Page<Value> = serde_json::from_value(invocation.output)
+                .map_err(|error| ApiError::Network(format!("tranches: {error}")))?;
+            Ok::<Vec<Value>, ApiError>(page.items)
         }
-    };
-    let visible_programmes = move || -> Vec<ProgrammeOut> {
-        let level_now = level.get();
-        if level_now == "portfolio" {
-            programmes_store.get_value()
-        } else {
-            let programme_now = delivery_programme.get();
-            programmes_store
-                .get_value()
-                .into_iter()
-                .filter(|programme| programme_now.is_empty() || programme.id == programme_now)
-                .collect()
-        }
-    };
+    });
+    let tranches_retry = Callback::new(move |_| tranches.refetch());
+
     view! {
         <div data-testid="portfolio-delivery">
             <div class="panel-head">
                 <h2 id="delivery">"Delivery"</h2>
+            </div>
+            <div class="delivery-progress" data-testid="delivery-progress">
+                <span class="rail-label">"Derived progress · work.progress"</span>
+                {match progress_store.get_value() {
+                    Some(work) => view! {
+                        <WorkProgressLine level=work.portfolio.clone() testid="progress-portfolio".to_owned()/>
+                    }.into_any(),
+                    None => view! {
+                        <p class="muted" data-testid="progress-absent">
+                            "No server-derived work.progress is available; no progress is invented."
+                        </p>
+                    }.into_any(),
+                }}
             </div>
             <label class="field">
                 <span>"Level"</span>
@@ -1599,10 +1870,198 @@ fn PortfolioDeliveryTab(
                 }
             })}
             <h2 id="l1">"L1 · Portfolio"</h2>
+            <section
+                class="panel"
+                id="l1-gantt"
+                data-testid="l1-gantt"
+                data-gantt="l1"
+                aria-labelledby="l1-gantt-title"
+            >
+                <div class="panel-head">
+                    <h3 id="l1-gantt-title">"Portfolio Gantt · programmes and standalone initiatives"</h3>
+                    <p class="muted">
+                        "A bar is actuals — first observed card or run activity to completion, or to the read clock while in flight. A dashed track is planned only when the project records both plan dates; an undated row says no dated activity."
+                    </p>
+                </div>
+                {move || {
+                    let clock = Utc::now();
+                    let level_now = level.get();
+                    let programme_now = delivery_programme.get();
+                    let project_now = delivery_project.get();
+                    let scoped = scope_store.get_value();
+                    let all_projects = filter_projects(
+                        projects_store.get_value(),
+                        &level_now,
+                        &programme_now,
+                        &project_now,
+                    );
+                    let all_programmes =
+                        filter_programmes(programmes_store.get_value(), &level_now, &programme_now);
+                    let prog = progress_store.get_value();
+                    let activity_now = activity_store.get_value();
+                    let mut rows: Vec<GanttRow> = Vec::new();
+                    for programme in &all_programmes {
+                        if matches!(programme.status.as_str(), "closed" | "archived") {
+                            continue;
+                        }
+                        if let Some(id) = scoped.as_deref()
+                            && programme.id.as_str() != id
+                        {
+                            continue;
+                        }
+                        let members: Vec<&ProjectOut> = all_projects
+                            .iter()
+                            .filter(|project| {
+                                project.programme_id.as_deref() == Some(programme.id.as_str())
+                            })
+                            .collect();
+                        let started = members
+                            .iter()
+                            .filter_map(|project| {
+                                activity_now
+                                    .get(&project.id)
+                                    .and_then(|window| window.started_at)
+                            })
+                            .min();
+                        let last = members
+                            .iter()
+                            .filter_map(|project| {
+                                activity_now
+                                    .get(&project.id)
+                                    .and_then(|window| window.last_activity_at)
+                            })
+                            .max();
+                        let completed = !members.is_empty()
+                            && members.iter().all(|project| {
+                                project.status == "closed"
+                                    || prog
+                                        .as_ref()
+                                        .and_then(|work| work.project.get(&project.id))
+                                        .is_some_and(|row| row.state == "completed")
+                            });
+                        let end = started.map(|at| {
+                            if completed {
+                                last.unwrap_or(at).max(at)
+                            } else {
+                                clock.max(at)
+                            }
+                        });
+                        rows.push(GanttRow {
+                            id: programme.id.clone(),
+                            kind: "programme",
+                            name: programme.name.clone(),
+                            sub: format!(
+                                "{} project{}",
+                                members.len(),
+                                if members.len() == 1 { "" } else { "s" }
+                            ),
+                            start: started,
+                            end,
+                            plan_start: None,
+                            plan_end: None,
+                            completed,
+                            progress: prog
+                                .as_ref()
+                                .and_then(|work| work.programme.get(&programme.id).cloned()),
+                        });
+                    }
+                    for project in &all_projects {
+                        if project.programme_id.is_some() {
+                            continue;
+                        }
+                        if matches!(project.status.as_str(), "draft" | "archived") {
+                            continue;
+                        }
+                        let window = activity_now.get(&project.id);
+                        let started = window.and_then(|row| row.started_at);
+                        let last = window.and_then(|row| row.last_activity_at);
+                        let completed = project.status == "closed"
+                            || prog
+                                .as_ref()
+                                .and_then(|work| work.project.get(&project.id))
+                                .is_some_and(|row| row.state == "completed");
+                        let end = started.map(|at| {
+                            if completed {
+                                last.unwrap_or(at).max(at)
+                            } else {
+                                clock.max(at)
+                            }
+                        });
+                        let (plan_start, plan_end) = plan_window(&project.meta);
+                        rows.push(GanttRow {
+                            id: project.id.clone(),
+                            kind: "project",
+                            name: project.name.clone(),
+                            sub: format!("{} · {}", project.key, project.status),
+                            start: started,
+                            end,
+                            plan_start,
+                            plan_end,
+                            completed,
+                            progress: prog
+                                .as_ref()
+                                .and_then(|work| work.project.get(&project.id).cloned()),
+                        });
+                    }
+                    if rows.is_empty() {
+                        return view! {
+                            <p class="muted" data-testid="l1-gantt-empty">
+                                "No in-flight programme or standalone initiative is readable yet."
+                            </p>
+                        }
+                        .into_any();
+                    }
+                    let domain = gantt_domain(&rows);
+                    view! {
+                        <div class="gantt" data-testid="gantt-rows">
+                            {rows.into_iter().map(|row| {
+                                let track = gantt_track(&row, domain);
+                                let row_id = row.id.clone();
+                                let row_kind = row.kind;
+                                let row_name = row.name.clone();
+                                let row_sub = row.sub.clone();
+                                let completed = row.completed;
+                                let programme_progress = if row_kind == "programme" {
+                                    row.progress.clone()
+                                } else {
+                                    None
+                                };
+                                let progress_testid = format!("progress-programme-{row_id}");
+                                view! {
+                                    <div
+                                        class="gantt-row"
+                                        data-testid="gantt-row"
+                                        data-row-kind=row_kind
+                                        data-row-id=row_id
+                                    >
+                                        <div class="gantt-label">
+                                            <strong>{row_name}</strong>
+                                            <small class="muted">" " {row_sub}</small>
+                                            {completed.then(|| view! {
+                                                <span class="gantt-state completed">"completed"</span>
+                                            })}
+                                            {programme_progress.map(|level| view! {
+                                                <WorkProgressLine level=level testid=progress_testid/>
+                                            })}
+                                        </div>
+                                        {track}
+                                    </div>
+                                }
+                            }).collect_view()}
+                        </div>
+                    }.into_any()
+                }}
+            </section>
             {move || {
-                let rows = visible_projects();
+                let rows = filter_projects(
+                    projects_store.get_value(),
+                    &level.get(),
+                    &delivery_programme.get(),
+                    &delivery_project.get(),
+                );
                 if rows.is_empty() {
-                    let scoped_now = scope.is_some() || level.get() != "portfolio";
+                    let scoped_now =
+                        scope_store.get_value().is_some() || level.get() != "portfolio";
                     let message = if scoped_now {
                         "No projects in this programme yet."
                     } else {
@@ -1613,12 +2072,13 @@ fn PortfolioDeliveryTab(
                     let names = programme_names.get_value();
                     let portfolios_now = portfolio_names.get_value();
                     let spend_now = spend_store.get_value();
+                    let prog = progress_store.get_value();
                     view! {
                         <table class="table" id="l1-projects">
                             <thead>
                                 <tr>
                                     <th>"Key"</th><th>"Project"</th><th>"Status"</th><th>"Programme"</th>
-                                    <th>"Portfolio"</th><th>"Plan"</th><th>"Spend (30d)"</th><th></th>
+                                    <th>"Portfolio"</th><th>"Plan"</th><th>"Progress"</th><th>"Spend (30d)"</th><th></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1639,6 +2099,11 @@ fn PortfolioDeliveryTab(
                                         .and_then(|portfolio_id| portfolios_now.get(portfolio_id).cloned())
                                         .unwrap_or_else(|| "—".to_owned());
                                     let open_id = id.clone();
+                                    let progress_level = prog
+                                        .as_ref()
+                                        .and_then(|work| work.project.get(&project.id))
+                                        .cloned();
+                                    let progress_testid = format!("progress-project-{id}");
                                     view! {
                                         <tr data-project-id=project.id.clone()>
                                             <td class="mono">{project.key.clone()}</td>
@@ -1647,6 +2112,11 @@ fn PortfolioDeliveryTab(
                                             <td>{programme}</td>
                                             <td>{portfolio}</td>
                                             <td>{plan}</td>
+                                            <td>
+                                                {progress_level.map(|level| view! {
+                                                    <WorkProgressLine level=level testid=progress_testid/>
+                                                })}
+                                            </td>
                                             <td>
                                                 <span class="mono">{amount}</span>
                                                 <span class="muted">" · "</span>
@@ -1673,7 +2143,11 @@ fn PortfolioDeliveryTab(
             }}
             <h2 id="l2">"L2 · Programme"</h2>
             {move || {
-                let rows = visible_programmes();
+                let rows = filter_programmes(
+                    programmes_store.get_value(),
+                    &level.get(),
+                    &delivery_programme.get(),
+                );
                 if rows.is_empty() {
                     view! {
                         <NotYetLive
@@ -1683,9 +2157,10 @@ fn PortfolioDeliveryTab(
                     }.into_any()
                 } else {
                     let all_projects = projects_store.get_value();
+                    let prog = progress_store.get_value();
                     view! {
                         <table class="table">
-                            <thead><tr><th>"Programme"</th><th>"Status"</th><th>"Projects"</th><th>"Owner"</th></tr></thead>
+                            <thead><tr><th>"Programme"</th><th>"Status"</th><th>"Projects"</th><th>"Owner"</th><th>"Progress"</th></tr></thead>
                             <tbody>
                                 {rows.into_iter().map(|programme| {
                                     let count = all_projects
@@ -1698,18 +2173,81 @@ fn PortfolioDeliveryTab(
                                         .owner_user_id
                                         .clone()
                                         .unwrap_or_else(|| "—".to_owned());
+                                    let progress_summary = prog
+                                        .as_ref()
+                                        .and_then(|work| work.programme.get(&programme.id))
+                                        .map(progress_text)
+                                        .unwrap_or_else(|| "—".to_owned());
                                     view! {
                                         <tr>
                                             <td>{programme.name.clone()}</td>
                                             <td><StatusPill status=programme.status.clone()/></td>
                                             <td>{fmt_int(count as i64)}</td>
                                             <td class="mono">{owner}</td>
+                                            <td class="muted">{progress_summary}</td>
                                         </tr>
                                     }
                                 }).collect_view()}
                             </tbody>
                         </table>
                     }.into_any()
+                }
+            }}
+            <h3 id="l2-tranches">"Tranches"</h3>
+            {move || {
+                let programme_now = delivery_programme.get();
+                if programme_now.is_empty() {
+                    return view! {
+                        <p class="muted">"Choose a programme to read its tranches."</p>
+                    }
+                    .into_any();
+                }
+                match tranches.get() {
+                    None => view! { <p class="muted">"Reading tranches…"</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <ErrorPanel error=error on_retry=tranches_retry/>
+                    }
+                    .into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No tranche is recorded for this programme yet.".to_owned()/>
+                    }
+                    .into_any(),
+                    Some(Ok(rows)) => {
+                        let prog = progress_store.get_value();
+                        view! {
+                            <table class="table" data-testid="delivery-tranches">
+                                <thead>
+                                    <tr><th>"Tranche"</th><th>"State"</th><th>"Derived progress"</th></tr>
+                                </thead>
+                                <tbody>
+                                    {rows.into_iter().map(|row| {
+                                        let id = text(&row, "id");
+                                        let label = format!(
+                                            "#{} · {}",
+                                            int(&row, "number"),
+                                            text(&row, "name")
+                                        );
+                                        let level = prog
+                                            .as_ref()
+                                            .and_then(|work| work.tranche.get(&id).cloned());
+                                        let progress_testid = format!("progress-tranche-{id}");
+                                        view! {
+                                            <tr data-tranche-id=id.clone()>
+                                                <td>{label}</td>
+                                                <td>{text(&row, "state")}</td>
+                                                <td>
+                                                    {level.map(|level| view! {
+                                                        <WorkProgressLine level=level testid=progress_testid/>
+                                                    })}
+                                                </td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }
+                        .into_any()
+                    }
                 }
             }}
             {move || match detail.get() {
@@ -1723,7 +2261,7 @@ fn PortfolioDeliveryTab(
                     <p class="muted">"Choose a project's Open to load its board and work packages."</p>
                 }.into_any(),
                 Some(Ok(Some(detail))) => view! {
-                    <DeliveryLevels detail=detail/>
+                    <DeliveryLevels detail=detail progress=progress_store.get_value()/>
                 }.into_any(),
             }}
         </div>
@@ -1731,7 +2269,7 @@ fn PortfolioDeliveryTab(
 }
 
 #[component]
-fn DeliveryLevels(detail: DeliveryDetail) -> impl IntoView {
+fn DeliveryLevels(detail: DeliveryDetail, progress: Option<WorkProgress>) -> impl IntoView {
     let board_name = detail
         .board
         .as_ref()
@@ -1748,6 +2286,10 @@ fn DeliveryLevels(detail: DeliveryDetail) -> impl IntoView {
         .iter()
         .map(|lane| (lane.list.id.clone(), lane.list.name.clone()))
         .collect();
+    let lane_kinds: HashMap<String, String> = lists
+        .iter()
+        .map(|lane| (lane.list.id.clone(), lane.list.kind.clone()))
+        .collect();
     let card_lane = |list_id: &str| -> String {
         lane_names
             .get(list_id)
@@ -1757,11 +2299,118 @@ fn DeliveryLevels(detail: DeliveryDetail) -> impl IntoView {
     let project = detail.project.clone();
     let card_rows = cards.clone();
 
+    // The L3 project Gantt: one actuals bar per ROOT work package (the server's work.progress
+    // card map decides which cards are work packages; a card whose parent is also one is not a
+    // root). A dashed planned track appears only when the project records both plan dates.
+    let work_package_ids: HashSet<String> = match &progress {
+        Some(work) => cards
+            .iter()
+            .filter(|card| work.card.contains_key(&card.id))
+            .map(|card| card.id.clone())
+            .collect(),
+        None => cards
+            .iter()
+            .filter(|card| card.card_type_code == "delivery")
+            .map(|card| card.id.clone())
+            .collect(),
+    };
+    let (project_plan_start, project_plan_end) = plan_window(&detail.project.meta);
+    let clock = Utc::now();
+    let mut l3_rows: Vec<GanttRow> = cards
+        .iter()
+        .filter(|card| {
+            work_package_ids.contains(&card.id)
+                && card
+                    .parent_card_id
+                    .as_ref()
+                    .is_none_or(|parent| !work_package_ids.contains(parent))
+        })
+        .map(|card| {
+            let mut times: Vec<DateTime<Utc>> = Vec::new();
+            if let Some(at) = card.created_at {
+                times.push(at);
+            }
+            if let Some(at) = card.list_changed_at {
+                times.push(at);
+            }
+            if let Some(at) = card.updated_at {
+                times.push(at);
+            }
+            if let Some(at) = card.archived_at {
+                times.push(at);
+            }
+            for run in detail
+                .runs
+                .iter()
+                .filter(|run| run.card_id.as_deref() == Some(card.id.as_str()))
+            {
+                if let Some(at) = run.created_at {
+                    times.push(at);
+                }
+                if let Some(at) = run.started_at {
+                    times.push(at);
+                }
+                if let Some(at) = run.finished_at {
+                    times.push(at);
+                }
+            }
+            let start = times.iter().copied().min();
+            let last = times.iter().copied().max();
+            let entry = progress.as_ref().and_then(|work| work.card.get(&card.id));
+            let lane_done = card.archived_at.is_some()
+                || lane_kinds
+                    .get(&card.list_id)
+                    .is_some_and(|kind| kind == "done" || kind == "archive");
+            let completed = entry
+                .map(|row| row.state == "completed")
+                .unwrap_or(lane_done);
+            let end = start.map(|at| {
+                if completed {
+                    last.unwrap_or(at).max(at)
+                } else {
+                    clock.max(at)
+                }
+            });
+            let (plan_start, plan_end) = if start.is_some() {
+                (project_plan_start, project_plan_end)
+            } else {
+                (None, None)
+            };
+            GanttRow {
+                id: card.id.clone(),
+                kind: "card",
+                name: card.name.clone(),
+                sub: lane_names
+                    .get(&card.list_id)
+                    .cloned()
+                    .unwrap_or_else(|| card.card_type_code.clone()),
+                start,
+                end,
+                plan_start,
+                plan_end,
+                completed,
+                progress: entry.cloned(),
+            }
+        })
+        .collect();
+    l3_rows.sort_by(|left, right| left.start.cmp(&right.start));
+    let project_progress = progress
+        .as_ref()
+        .and_then(|work| work.project.get(&detail.project.id).cloned());
+
     view! {
         <h2 id="l3">"L3 · Project"</h2>
         <section class="panel" aria-labelledby="l3-board">
             <h3 id="l3-board">{format!("{} · {}", project.key, project.name)}</h3>
             <p class="muted">{format!("Board: {board_name}")}</p>
+            {match project_progress {
+                Some(level) => view! {
+                    <p class="muted" data-testid="l3-project-progress">
+                        {format!("project work.progress: {}", progress_text(&level))}
+                    </p>
+                }.into_any(),
+                None => ().into_any(),
+            }}
             {if no_board {
                 view! { <Empty message="This project has no board.".to_owned()/> }.into_any()
             } else {
@@ -1786,6 +2435,45 @@ fn DeliveryLevels(detail: DeliveryDetail) -> impl IntoView {
                 }.into_any()
             }}
         </section>
+        <section class="panel" data-testid="l3-gantt" aria-labelledby="l3-gantt-title">
+            <h3 id="l3-gantt-title">"Project Gantt · root work packages"</h3>
+            {if l3_rows.is_empty() {
+                view! {
+                    <p class="muted" data-testid="l3-gantt-empty">
+                        "This project has no dated activity: no root work package is recorded, so no bar is drawn."
+                    </p>
+                }.into_any()
+            } else {
+                let domain = gantt_domain(&l3_rows);
+                view! {
+                    <div class="gantt" data-testid="l3-gantt-rows">
+                        {l3_rows.into_iter().map(|row| {
+                            let track = gantt_track(&row, domain);
+                            let row_id = row.id.clone();
+                            let row_name = row.name.clone();
+                            let row_sub = row.sub.clone();
+                            let completed = row.completed;
+                            view! {
+                                <div
+                                    class="gantt-row"
+                                    data-testid="l3-gantt-row"
+                                    data-row-id=row_id
+                                >
+                                    <div class="gantt-label">
+                                        <strong>{row_name}</strong>
+                                        <small class="muted">" " {row_sub}</small>
+                                        {completed.then(|| view! {
+                                            <span class="gantt-state completed">"completed"</span>
+                                        })}
+                                    </div>
+                                    {track}
+                                </div>
+                            }
+                        }).collect_view()}
+                    </div>
+                }.into_any()
+            }}
+        </section>
         <h2 id="l4">"L4 · Work package"</h2>
         <section class="panel" aria-labelledby="l4-cards">
             <h3 id="l4-cards">"Work packages"</h3>
@@ -1794,18 +2482,38 @@ fn DeliveryLevels(detail: DeliveryDetail) -> impl IntoView {
             } else {
                 view! {
                     <table class="table">
-                        <thead><tr><th>"Work package"</th><th>"Lane"</th><th>"Updated"</th><th></th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th>"Work package"</th><th>"Lane"</th><th>"Progress"</th>
+                                <th>"Updated"</th><th></th>
+                            </tr>
+                        </thead>
                         <tbody>
                             {card_rows.into_iter().map(|card| {
                                 let lane = card_lane(&card.list_id);
                                 let updated = age(card.updated_at);
-                                let href = format!("/card/{}", card.id);
+                                let execution_href = format!("/card/{}", card.id);
+                                let wp_href = format!("/projects/{}/wp/{}", project.id, card.id);
+                                let card_level = progress
+                                    .as_ref()
+                                    .and_then(|work| work.card.get(&card.id))
+                                    .cloned();
+                                let progress_testid = format!("progress-card-{}", card.id);
                                 view! {
-                                    <tr>
+                                    <tr data-card-id=card.id.clone()>
                                         <td>{card.name.clone()}</td>
                                         <td>{lane}</td>
+                                        <td>
+                                            {card_level.map(|level| view! {
+                                                <WorkProgressLine level=level testid=progress_testid/>
+                                            })}
+                                        </td>
                                         <td>{updated}</td>
-                                        <td><A href=href>"Open execution"</A></td>
+                                        <td>
+                                            <A href=wp_href>"Open work package"</A>
+                                            " · "
+                                            <A href=execution_href>"Open execution"</A>
+                                        </td>
                                     </tr>
                                 }
                             }).collect_view()}
@@ -3331,5 +4039,331 @@ fn publishable_label(row: &Value) -> String {
         Some(true) => "publishable".to_owned(),
         Some(false) => "not publishable".to_owned(),
         None => "—".to_owned(),
+    }
+}
+
+// ── L4: the work-package board route (/projects/:project_id/wp/:card_id) ────────────────────
+
+/// What `/projects/:project_id/wp/:card_id` renders: the L4 board from the tenant's own reads,
+/// or the honest missing / refusal / non-work-package state. No fixture, ever.
+#[derive(Clone, Debug)]
+enum BoardState {
+    Missing(String),
+    Refused(String),
+    NotWorkPackage {
+        card: CardOut,
+        project: ProjectOut,
+    },
+    Board {
+        project: ProjectOut,
+        card: CardOut,
+        lanes: HashMap<String, String>,
+        children: Vec<CardOut>,
+        runs: Vec<RunOut>,
+        progress: Option<WorkProgress>,
+    },
+}
+
+async fn load_work_package_board(
+    ctx: AppCtx,
+    project_id: &str,
+    card_id: &str,
+) -> Result<BoardState, ApiError> {
+    if project_id.trim().is_empty() || card_id.trim().is_empty() {
+        return Ok(BoardState::Missing(
+            "No project or card id is present in the route.".to_owned(),
+        ));
+    }
+    let client = ctx.client();
+    let view: ProjectView = match client.get(&format!("/api/projects/{project_id}")).await {
+        Ok(value) => serde_json::from_value(value)
+            .map_err(|error| ApiError::Network(format!("project: {error}")))?,
+        Err(ApiError::NotFound(_)) => {
+            return Ok(BoardState::Missing(
+                "No such project in this tenant.".to_owned(),
+            ));
+        }
+        Err(error) => return Err(error),
+    };
+    let project = view.project;
+    let mut cards: Vec<CardOut> = Vec::new();
+    let mut lanes: HashMap<String, String> = HashMap::new();
+    for board in &view.boards {
+        let board_view: BoardView =
+            serde_json::from_value(client.get(&format!("/api/boards/{}", board.id)).await?)
+                .map_err(|error| ApiError::Network(format!("board: {error}")))?;
+        for lane in &board_view.lists {
+            lanes.insert(lane.list.id.clone(), lane.list.name.clone());
+        }
+        let cards_page: Page<CardOut> = page(
+            client
+                .get(&format!("/api/boards/{}/cards?limit=200", board.id))
+                .await?,
+            "cards",
+        )?;
+        cards.extend(cards_page.items);
+    }
+    let Some(card) = cards.iter().find(|card| card.id == card_id).cloned() else {
+        return Ok(BoardState::Refused(format!(
+            "Card {card_id} is not on project {}'s boards; the work-package board is refused rather than rendered.",
+            project.key
+        )));
+    };
+
+    // The server-derived work.progress is the owning read; its card map decides work-package
+    // membership too, with the delivery card type and the WBS work-package link as fallbacks.
+    let mut progress: Option<WorkProgress> = None;
+    if ctx.has_action("portfolio.in_flight") {
+        match ctx
+            .invoke("portfolio.in_flight", json!({}), InvokeOptions::default())
+            .await
+        {
+            Ok(invocation) => {
+                progress = serde_json::from_value::<InFlightView>(invocation.output)
+                    .ok()
+                    .and_then(|view| view.progress);
+            }
+            Err(ApiError::NotFound(_)) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    let mut linked = card.card_type_code == "delivery"
+        || progress
+            .as_ref()
+            .is_some_and(|work| work.card.contains_key(&card.id));
+    if !linked && ctx.has_action("wbs.list") {
+        let rows = read_rows(&client, "wbs.list", json!({ "project_id": project_id }))
+            .await
+            .unwrap_or_default();
+        linked = rows.iter().any(|row| {
+            text(row, "kind") == "work_package"
+                && row.get("card_id").and_then(Value::as_str) == Some(card.id.as_str())
+        });
+    }
+    if !linked {
+        return Ok(BoardState::NotWorkPackage { card, project });
+    }
+
+    let children: Vec<CardOut> = cards
+        .iter()
+        .filter(|other| other.parent_card_id.as_deref() == Some(card.id.as_str()))
+        .cloned()
+        .collect();
+    let mut runs: Vec<RunOut> = Vec::new();
+    if ctx.has_action("runs.list") {
+        runs = match client
+            .invoke(
+                "runs.list",
+                json!({ "card_id": card.id, "limit": 50 }),
+                InvokeOptions::default(),
+            )
+            .await
+        {
+            Ok(invocation) => serde_json::from_value::<Page<RunOut>>(invocation.output)
+                .map(|page| page.items)
+                .unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+    }
+    Ok(BoardState::Board {
+        project,
+        card,
+        lanes,
+        children,
+        runs,
+        progress,
+    })
+}
+
+/// `/projects/:project_id/wp/:card_id` — the L4 work-package board from the tenant's own reads:
+/// the §5.8 spec panel (story, Gherkin scenarios, INVEST rows, derived DoD, architecture
+/// artefacts), the card's derived progress, its execution and its child cards.
+#[component]
+pub fn WorkPackageBoardScreen() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let params = use_params_map();
+    let data = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let project_id = params.get().get("project_id").unwrap_or_default();
+        let card_id = params.get().get("card_id").unwrap_or_default();
+        async move { load_work_package_board(ctx, &project_id, &card_id).await }
+    });
+    let retry = Callback::new(move |_| data.refetch());
+
+    view! {
+        <section
+            class="screen"
+            data-testid="work-package-board"
+            aria-labelledby="work-package-board-title"
+        >
+            {move || match data.get() {
+                None => view! { <p class="muted">"Reading the work-package board…"</p> }.into_any(),
+                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                Some(Ok(BoardState::Missing(reason))) => view! {
+                    <div class="panel" data-testid="wp-missing">
+                        <h1 id="work-package-board-title">"Work package"</h1>
+                        <p class="muted">{reason}</p>
+                        <A href="/portfolio?tab=delivery">"← Delivery view"</A>
+                    </div>
+                }.into_any(),
+                Some(Ok(BoardState::Refused(reason))) => view! {
+                    <div class="panel" data-testid="wp-refused" role="alert">
+                        <h1 id="work-package-board-title">"Work package refused"</h1>
+                        <p>{reason}</p>
+                        <A href="/portfolio?tab=delivery">"← Delivery view"</A>
+                    </div>
+                }.into_any(),
+                Some(Ok(BoardState::NotWorkPackage { card, project })) => view! {
+                    <div class="panel" data-testid="wp-not-work-package">
+                        <h1 id="work-package-board-title">{card.name.clone()}</h1>
+                        <p class="muted">
+                            {format!(
+                                "Card {} ({}) on project {} is not a work package: it is neither a delivery card nor linked to a WBS work-package node, so the L4 board is not rendered.",
+                                short_id(Some(&card.id)),
+                                card.card_type_code,
+                                project.key,
+                            )}
+                        </p>
+                        <A href=format!("/projects/{}", project.id)>"← Project"</A>
+                    </div>
+                }.into_any(),
+                Some(Ok(BoardState::Board { project, card, lanes, children, runs, progress })) => {
+                    let project_id = project.id.clone();
+                    let card_id = card.id.clone();
+                    let card_meta = card.meta.clone();
+                    let card_level = progress
+                        .as_ref()
+                        .and_then(|work| work.card.get(&card_id))
+                        .cloned();
+                    let project_level = progress
+                        .as_ref()
+                        .and_then(|work| work.project.get(&project_id))
+                        .cloned();
+                    let run_count = runs.len();
+                    let child_count = children.len();
+                    let card_progress_testid = format!("progress-card-{card_id}");
+                    view! {
+                        <div class="page" data-ds="studio">
+                            <div class="page-head">
+                                <div>
+                                    <span class="eyebrow">
+                                        {format!("L4 · Work package · {} · {}", project.key, card.card_type_code)}
+                                    </span>
+                                    <h1 id="work-package-board-title">{card.name.clone()}</h1>
+                                    <p class="muted">
+                                        {format!(
+                                            "Project {} · /projects/{}/wp/{}",
+                                            project.name, project_id, card_id
+                                        )}
+                                    </p>
+                                </div>
+                                <div class="row">
+                                    <A href=format!("/projects/{}", project_id)>"← Project"</A>
+                                    <A href="/portfolio?tab=delivery">"← Delivery view"</A>
+                                </div>
+                            </div>
+                            <section class="panel" data-testid="wp-progress">
+                                <div class="panel-head">
+                                    <h2>"Derived progress · work.progress.card"</h2>
+                                </div>
+                                {card_level.map(|level| view! {
+                                    <WorkProgressLine level=level testid=card_progress_testid/>
+                                })}
+                                {project_level.map(|level| view! {
+                                    <p class="muted" data-testid="wp-project-progress">
+                                        {format!("project work.progress: {}", progress_text(&level))}
+                                    </p>
+                                })}
+                            </section>
+                            <WorkPackagePanel
+                                card_id=card_id.clone()
+                                applicable=Signal::derive(|| true)
+                                initial=None
+                                project_id=Some(project_id.clone())
+                                card_meta=Some(card_meta)
+                            />
+                            <section class="panel" data-testid="wp-execution">
+                                <div class="panel-head">
+                                    <h2>"Execution"</h2>
+                                    <span class="count">{run_count}</span>
+                                </div>
+                                {if runs.is_empty() {
+                                    view! {
+                                        <Empty message="No run is recorded for this card yet.".to_owned()/>
+                                    }.into_any()
+                                } else {
+                                    view! {
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th>"Run"</th><th>"Status"</th>
+                                                    <th>"Started"</th><th>"Finished"</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {runs.into_iter().map(|run| {
+                                                    let href = format!("/runs/{}", run.id);
+                                                    let label: String = run.id.chars().take(8).collect();
+                                                    let started = run
+                                                        .started_at
+                                                        .map(|at| at.to_rfc3339())
+                                                        .unwrap_or_else(|| "—".to_owned());
+                                                    let finished = run
+                                                        .finished_at
+                                                        .map(|at| at.to_rfc3339())
+                                                        .unwrap_or_else(|| "—".to_owned());
+                                                    view! {
+                                                        <tr data-testid="wp-run-row">
+                                                            <td class="mono"><A href=href>{label}</A></td>
+                                                            <td><StatusPill status=run.status.clone()/></td>
+                                                            <td class="muted">{started}</td>
+                                                            <td class="muted">{finished}</td>
+                                                        </tr>
+                                                    }
+                                                }).collect_view()}
+                                            </tbody>
+                                        </table>
+                                    }.into_any()
+                                }}
+                            </section>
+                            <section class="panel" data-testid="wp-children">
+                                <div class="panel-head">
+                                    <h2>"Child cards"</h2>
+                                    <span class="count">{child_count}</span>
+                                </div>
+                                {if children.is_empty() {
+                                    view! {
+                                        <Empty message="No child cards. This work package's execution is above.".to_owned()/>
+                                    }.into_any()
+                                } else {
+                                    view! {
+                                        <table class="table" data-testid="wp-children-table">
+                                            <thead>
+                                                <tr><th>"Card"</th><th>"Lane"</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                {children.into_iter().map(|child| {
+                                                    let lane = lanes
+                                                        .get(&child.list_id)
+                                                        .cloned()
+                                                        .unwrap_or_else(|| "—".to_owned());
+                                                    let href = format!("/projects/{}/wp/{}", project_id, child.id);
+                                                    view! {
+                                                        <tr data-child-id=child.id.clone()>
+                                                            <td><A href=href>{child.name.clone()}</A></td>
+                                                            <td>{lane}</td>
+                                                        </tr>
+                                                    }
+                                                }).collect_view()}
+                                            </tbody>
+                                        </table>
+                                    }.into_any()
+                                }}
+                            </section>
+                        </div>
+                    }.into_any()
+                }
+            }}
+        </section>
     }
 }

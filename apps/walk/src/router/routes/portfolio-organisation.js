@@ -150,6 +150,13 @@ export default [
     load: () => import("../../destinations/projects.js"),
   },
   {
+    walk: "/projects/:project_id/wp/:card_id",
+    app: "/projects/:project_id/wp/:card_id",
+    room: "portfolio",
+    spec: "e2e/portfolio/projects.spec.ts",
+    load: () => import("../../destinations/projects.js"),
+  },
+  {
     walk: "/board/:board_id",
     app: "/board/:board_id",
     room: "portfolio",

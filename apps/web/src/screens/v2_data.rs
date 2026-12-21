@@ -3,9 +3,122 @@
 //! An action output is either a bare array or a `{items: [...]}` page. The screens read both
 //! through one pair of helpers, so a list and a page cannot drift into two renderers.
 
+use std::collections::HashMap;
+
 use serde_json::Value;
 
 use crate::api::{ApiError, Client, InvokeOptions};
+
+// ── the server-derived work.progress (SPEC_V2 §10.5.9) ───────────────────────────────────────
+
+/// One level of the snapshot-derived `work.progress`: the server's exact integer counts. The
+/// client renders them as returned; it never derives a completion count or a percentage.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub struct ProgressLevel {
+    #[serde(default)]
+    pub done: i64,
+    #[serde(default)]
+    pub total: i64,
+    #[serde(default)]
+    pub state: String,
+    #[serde(default)]
+    pub execution: ProgressExecution,
+    #[serde(default)]
+    pub scenarios: ProgressScenarios,
+    #[serde(default)]
+    pub specs: ProgressSpecs,
+    #[serde(default)]
+    pub unproven: i64,
+    #[serde(default)]
+    pub inconsistent: i64,
+}
+
+/// The run counts at a level: execution evidence, never completion.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub struct ProgressExecution {
+    #[serde(default)]
+    pub queued: i64,
+    #[serde(default)]
+    pub running: i64,
+    #[serde(default)]
+    pub succeeded: i64,
+    #[serde(default)]
+    pub failed: i64,
+    #[serde(default)]
+    pub cancelled: i64,
+}
+
+/// The §5.8 acceptance scenarios evidenced at a level.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub struct ProgressScenarios {
+    #[serde(default)]
+    pub evidenced: i64,
+    #[serde(default)]
+    pub total: i64,
+}
+
+/// The work packages carrying a valid §5.8 spec at a level.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub struct ProgressSpecs {
+    #[serde(default)]
+    pub authored: i64,
+    #[serde(default)]
+    pub total: i64,
+}
+
+/// The whole `work.progress` document: the portfolio entry and a map keyed by id per level.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub struct WorkProgress {
+    #[serde(default)]
+    pub portfolio: ProgressLevel,
+    #[serde(default)]
+    pub programme: HashMap<String, ProgressLevel>,
+    #[serde(default)]
+    pub tranche: HashMap<String, ProgressLevel>,
+    #[serde(default)]
+    pub project: HashMap<String, ProgressLevel>,
+    #[serde(default)]
+    pub card: HashMap<String, ProgressLevel>,
+}
+
+impl WorkProgress {
+    /// One level's entry by id; `portfolio` always returns its single entry.
+    pub fn level(&self, level: &str, id: &str) -> Option<&ProgressLevel> {
+        match level {
+            "portfolio" => Some(&self.portfolio),
+            "programme" => self.programme.get(id),
+            "tranche" => self.tranche.get(id),
+            "project" => self.project.get(id),
+            "card" => self.card.get(id),
+            _ => None,
+        }
+    }
+}
+
+/// The one text a progress line renders: the server's exact integers and no percentage. A level
+/// with no root work package says "no work packages", never 0% or 100%.
+pub fn progress_text(level: &ProgressLevel) -> String {
+    if level.state == "empty" || level.total == 0 {
+        return "no work packages".to_owned();
+    }
+    format!(
+        "{}/{} work packages · state {} · scenarios {}/{} · execution queued {} running {} succeeded {} failed {} cancelled {} · {} done_unproven · {} inconsistent · specs {}/{}",
+        level.done,
+        level.total,
+        level.state,
+        level.scenarios.evidenced,
+        level.scenarios.total,
+        level.execution.queued,
+        level.execution.running,
+        level.execution.succeeded,
+        level.execution.failed,
+        level.execution.cancelled,
+        level.unproven,
+        level.inconsistent,
+        level.specs.authored,
+        level.specs.total,
+    )
+}
 
 /// The rows of an action output: `{items: [...]}` (a page) or a bare array.
 pub fn rows(value: &Value) -> Vec<Value> {
