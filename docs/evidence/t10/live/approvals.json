@@ -139448,7 +139448,7 @@
     "card_id": null,
     "created_at": "2026-11-17T20:21:12.733266Z",
     "decisions": [],
-    "description": "conveyor#172 live proof: restart the probe unit on mini2",
+    "description": "conveyor#172 live proof: restart the probe unit on probe-host",
     "expires_at": null,
     "gate": "ops.host_restart_unit",
     "id": "01a1eb2b-b59f-73ff-bde8-115be35a6a55",
@@ -139460,7 +139460,7 @@
     "requires_answer": false,
     "run_id": null,
     "status": "approved",
-    "target": "host/mini2/unit/com.nonagentic.conveyor-probe/restart",
+    "target": "host/probe-host/unit/com.nonagentic.conveyor-probe/restart",
     "version": 1
   },
   {

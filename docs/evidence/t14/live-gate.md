@@ -158,13 +158,13 @@ with the scale-down moving to zero and the scale-up/restore moving back above ze
 hollow one-line `deployment.apps/scientific-processor scaled` receipt is refused, naming the
 missing replica counts and command (`OPSP1.2`).
 
-### Live-window regeneration commands (serialised window; cluster target `strato-server`)
+### Live-window regeneration commands (serialised window; cluster target `cluster control node`)
 
 The scientific processor is Deployment `scientific-processor` in namespace `scientific-processor`.
-Reach it from m4 over the strato SSH key:
+Reach it from the workstation over the control node's SSH key:
 
 ```bash
-SSH=(ssh -i ~/.ssh/strato-vps -o ConnectTimeout=10 admin@100.81.177.99)
+SSH=(ssh -i <ssh-key> -o ConnectTimeout=10 <admin>@<cluster-control-host>)
 K="sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n scientific-processor"
 
 # scale-down (23-scale-zero.log): before > 0, after 0

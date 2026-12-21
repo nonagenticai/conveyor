@@ -3,7 +3,7 @@
 - Captured: 2026-12-21T05:44:48Z
 - Delivery head: `2aaaf2dd37a1053a04ed87af047cb2b6f2887920` (slice `slice/spec-v2-wave2/3142-t20`, base lane head `214200a300`)
 - Channel: sanctioned SSH tunnel from this workstation to the control-plane host's Postgres
-  (`ssh -i ~/.ssh/strato-vps -N -L 55480:127.0.0.1:5432 admin@100.81.177.99`), read-only SELECTs
+  (`ssh -i <ssh-key> -N -L <local-port>:127.0.0.1:5432 <admin>@<control-host>`), read-only SELECTs
   only. Writes: none.
 - Tenant GUC: `set app.current_tenant='01a1cf6d-23af-7e0e-8b07-89c8f06bafb4'` (tenant
   `nonagentic`) — FORCE RLS applies to the runtime role, so every schema/table query ran with the
