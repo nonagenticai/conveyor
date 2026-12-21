@@ -31005,7 +31005,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Eval case row.",
           "glossary_term": "id",
@@ -31019,6 +31020,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "unique (tenant_id, id)",
             "unique (tenant_id, version_id, ordinal)"
           ],
           "definition": "Tenant that owns the Eval case row; defaults to the caller's tenant scope.",
@@ -35085,7 +35087,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID"
+            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role = 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID"
           ],
           "definition": "Text value Prompt ref recorded on the Inference call row.",
           "glossary_term": "prompt_ref",
@@ -35351,7 +35353,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID",
+            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role = 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID",
             "check: (call_role IS NULL OR call_role IN ('subject','judge','audit','attempt'))"
           ],
           "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt (NULL on legacy rows).",
@@ -54292,6 +54294,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "eval_case",
+          "kind": "foreign_key"
+        },
+        {
           "to": "run_context_manifest",
           "kind": "foreign_key"
         },
@@ -54325,6 +54331,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references eval_case(tenant_id, id)",
             "references tenant(id)"
           ],
           "definition": "Tenant that owns the Run context call row; defaults to the caller's tenant scope.",
@@ -54559,13 +54566,14 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ( (eval_case_id IS NULL AND eval_rep IS NULL AND eval_attempt IS NULL) OR (eval_case_id IS NOT NULL AND eval_rep IS NOT NULL AND eval_attempt IS NOT NULL) )"
+            "check: ( (eval_case_id IS NULL AND eval_rep IS NULL AND eval_attempt IS NULL) OR (eval_case_id IS NOT NULL AND eval_rep IS NOT NULL AND eval_attempt IS NOT NULL) )",
+            "references eval_case(tenant_id, id)"
           ],
           "definition": "Identifier of the Eval case this compiled prompt subject call belongs to.",
           "glossary_term": "eval_case_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
-          "retention_class": "tenant-lifetime"
+          "retention_class": "permanent"
         },
         {
           "name": "eval_rep",
@@ -54580,7 +54588,7 @@
           "glossary_term": "eval_rep",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
-          "retention_class": "tenant-lifetime"
+          "retention_class": "permanent"
         },
         {
           "name": "eval_attempt",
@@ -54595,7 +54603,7 @@
           "glossary_term": "eval_attempt",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
-          "retention_class": "tenant-lifetime"
+          "retention_class": "permanent"
         }
       ]
     },
