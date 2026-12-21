@@ -957,6 +957,12 @@ mod tests {
                 // renumbered from 0234 over main's 0234_authoring_materialisation.sql at the
                 // 2026-12-21 merge).
                 (235, "slot sync outbox".to_owned()),
+                // T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues,
+                // branches, pull requests, check runs, merges and their append-only history
+                // (0236_github_channel.sql; renumbered from 0234 over main's
+                // 0234_authoring_materialisation.sql and again to 0236 over main's
+                // 0235_slot_sync_outbox.sql at the readiness-batch merge).
+                (236, "github channel".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
