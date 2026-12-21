@@ -1574,11 +1574,35 @@ jobs:
           done
           docker exec ci-redis-private redis-cli ping
 
-      # T13 P1: the un-ignored S3 wire tests (`s3_wire` on shard 4, `tool_job_storage` on
-      # shard 1) run against a real S3-compatible endpoint (RustFS) that accepts SSE-S3 AES256,
-      # never the in-memory backend. Shards without those targets keep the memory backend.
+      # T13 P1: the un-ignored S3 wire tests (`s3_wire`, `tool_job_storage`) run against a real
+      # S3-compatible endpoint (RustFS) that accepts SSE-S3 AES256, never the in-memory backend.
+      # The shard assignment is a pure function of `cargo metadata` and the classify plan, so
+      # ask `shard_s3_profile.py` which shards actually select those targets (full plan: shards
+      # 2 and 3; an affected plan may differ) instead of hard-coding shard numbers. Shards
+      # without those targets keep the memory backend.
+      - name: does this shard run the S3 wire proof?
+        id: s3-proof
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_OF: ${{ needs.classify.outputs.shard_of }}
+          SHARD_PACKAGES: ${{ needs.classify.outputs.shard_packages }}
+        run: |
+          set -euo pipefail
+          shard_args="$RUNNER_TEMP/shard-args-s3.txt"
+          if [ -n "${SHARD_PACKAGES}" ]; then
+            python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of "$SHARD_OF" \
+              --packages "$SHARD_PACKAGES" > "$shard_args"
+          else
+            python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of "$SHARD_OF" > "$shard_args"
+          fi
+          if python3 -I scripts/ci/shard_s3_profile.py < "$shard_args"; then
+            echo "needs_s3=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_s3=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: start RustFS (SSE-S3 AES256) for the real S3 wire proof
-        if: matrix.shard == 1 || matrix.shard == 4
+        if: steps.s3-proof.outputs.needs_s3 == 'true'
         run: |
           set -euo pipefail
           bash scripts/ci/docker-pull-retry.sh "$RUSTFS_IMAGE"

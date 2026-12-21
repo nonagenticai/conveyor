@@ -156,6 +156,12 @@ if runs T13P1.1; then
     "ci-public configures SSE-S3 for the proof server"
   have_text .github/workflows/ci-public.yml 'CONVEYOR_S3_ENDPOINT' \
     "ci-public exports the real S3 endpoint for the wire tests"
+  have_text .github/workflows/ci-public.yml 'scripts/ci/shard_s3_profile.py' \
+    "ci-public selects the RustFS shards from the shard plan helper"
+  have_text .github/workflows/ci-public.yml "needs_s3 == 'true'" \
+    "ci-public gates the RustFS step on the shard's wire selection"
+  forbid_text .github/workflows/ci-public.yml "matrix.shard == 1 || matrix.shard == 4" \
+    "ci-public does not hard-code the wrong RustFS shard numbers"
 fi
 
 # ── T13P1.2 — the gate rejects ignored mapped tests and binds the wire proof receipt ─────

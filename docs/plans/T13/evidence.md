@@ -34,8 +34,10 @@ over the window.
   through the parent re-exec), `::every_sealed_write_requests_sse_s3_aes256`.
 - `scripts/prove-s3.sh` starts RustFS with `RUSTFS_SSE_S3_MASTER_KEY`, creates the bucket,
   refuses `CONVEYOR_S3_BACKEND=memory`, runs `s3_wire` and `tool_job_storage` un-ignored and
-  prints `S3_WIRE_PROVEN`; `.github/workflows/ci-public.yml` starts the same RustFS endpoint for
-  the shards carrying those targets. The executed receipt is
+  prints `S3_WIRE_PROVEN`; `.github/workflows/ci-public.yml` asks
+  `scripts/ci/shard_s3_profile.py` which shards' nextest plan selects `s3_wire` or
+  `tool_job_storage` (full four-shard plan: shards 2 and 3; affected plans are followed too) and
+  starts the same RustFS endpoint only there. The executed receipt is
   `docs/evidence/rework/T13/s3-wire-proof.json`, bound by the gate's content binding and by
   `docs/evidence/rework/T13.json`.
 - Broker-only coding path: `crates/actions/src/integrations/external.rs::is_coding_destination`
