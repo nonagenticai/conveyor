@@ -385,9 +385,11 @@ pub fn RepositoriesScreen() -> impl IntoView {
                                             let id_update = id.clone();
                                             let id_delete = id.clone();
                                             let id_unlink = id.clone();
+                                            let id_attr = id.clone();
+                                            let repo_url_attr = repo_url.clone();
                                             let project_for_unlink = selected_project.clone();
                                             view! {
-                                                <tr data-testid="repository-row" data-repository=id.clone() data-url=repo_url.clone()>
+                                                <tr data-testid="repository-row" data-repository=id_attr data-url=repo_url_attr>
                                                     <td class="mono">{repo_url}</td>
                                                     <td>{provider}</td>
                                                     <td>{default_branch}</td>

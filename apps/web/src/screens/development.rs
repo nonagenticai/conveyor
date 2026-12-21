@@ -713,11 +713,14 @@ pub fn DevelopmentScreen() -> impl IntoView {
                                                 .unwrap_or_default();
                                             let approve_id = approval_id.clone();
                                             let reject_id = approval_id.clone();
+                                            let gate_name_attr = gate_name.clone();
+                                            let gate_status_attr = gate_status.clone();
+                                            let gate_status_pill = gate_status.clone();
                                             let pending = gate_status == "pending";
                                             view! {
-                                                <tr data-testid="development-gate" data-gate=gate_name.clone() data-status=gate_status.clone()>
+                                                <tr data-testid="development-gate" data-gate=gate_name_attr data-status=gate_status_attr>
                                                     <td><strong>{gate_name}</strong></td>
-                                                    <td><StatusPill status=gate_status.clone()/></td>
+                                                    <td><StatusPill status=gate_status_pill/></td>
                                                     <td>{format!("{approvals}/{required}")}</td>
                                                     <td>{text(&gate, "approver_kind")}</td>
                                                     <td class="mono">{text(&gate, "target")}</td>
