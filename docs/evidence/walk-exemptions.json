@@ -3044,6 +3044,97 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "surface": "workers.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.charter"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.close"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.deploy_gate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.merge_gate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.record_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.review_gate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.rollback"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.delete"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.link"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.unlink"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.update"
     }
   ],
   "schema": 1

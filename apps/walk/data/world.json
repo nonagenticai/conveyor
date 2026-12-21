@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-20",
-    "git_sha": "840579c5556990f2d0f236703ba60a3d1560d47d",
+    "date": "2026-12-21",
+    "git_sha": "7b40d9798ccee6e3c0e86fea402c7cf9eb5d09ab",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -192,6 +192,13 @@
       "owner": "S2"
     },
     {
+      "route": "/development",
+      "walk": "/development",
+      "room": "portfolio",
+      "view": "DevelopmentScreen",
+      "owner": "T18"
+    },
+    {
       "route": "/documents",
       "walk": "/documents",
       "room": "governance",
@@ -274,6 +281,13 @@
       "room": "measure",
       "view": "Improve",
       "owner": "S3"
+    },
+    {
+      "route": "/issues",
+      "walk": "/issues",
+      "room": "portfolio",
+      "view": "IssuesScreen",
+      "owner": "T18"
     },
     {
       "route": "/jobs",
@@ -470,6 +484,13 @@
       "room": "measure",
       "view": "RecipesScreen",
       "owner": "S3"
+    },
+    {
+      "route": "/repositories",
+      "walk": "/repositories",
+      "room": "portfolio",
+      "view": "RepositoriesScreen",
+      "owner": "T18"
     },
     {
       "route": "/review",

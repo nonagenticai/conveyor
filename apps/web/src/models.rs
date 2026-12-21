@@ -266,10 +266,32 @@ pub struct BoardOut {
     pub version: i64,
 }
 
+/// One repository linked to a project, as `GET /api/projects/{id}` returns it (#3179).
+#[derive(Clone, Debug, Deserialize)]
+pub struct RepositoryLinkOut {
+    pub id: String,
+    #[serde(default)]
+    pub provider: String,
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub default_branch: String,
+    #[serde(default)]
+    pub installation_ref: Option<String>,
+    #[serde(default)]
+    pub credential_secret_id: Option<String>,
+    #[serde(default)]
+    pub version: i64,
+    #[serde(default)]
+    pub role: String,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct ProjectView {
     pub project: ProjectOut,
     pub boards: Vec<BoardOut>,
+    #[serde(default)]
+    pub repositories: Vec<RepositoryLinkOut>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

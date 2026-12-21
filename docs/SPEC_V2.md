@@ -2056,11 +2056,15 @@ destinations below and rehomes the operator navigation around them.
 | **Architecture** | `/design/adm` | Preliminary capability, ADM phases A–H with their artefact sets and contracts, the artefact repository, compliance reviews and waivers, the Statement of Architecture Work and the Request for Architecture Work | T9 | `adm.spec.ts` |
 | **Documents** | `/documents` | the tenant's documents and outputs: the filterable list, compose and upload, the detail with its Markdown body, the revision history and the publish window | S09 | `documents.spec.ts` |
 | **Plan** | `/plan` (V1: `/boards`) | WBS, baseline vs forecast, registers, change control, each work package's §5.8 spec; the Boards tab joins the project's GitHub issues | T1 | `plan.spec.ts` |
+| **Execution** | `/execution` | the tenant's runs and the run inspector (provenance, executor kind, job binding and release pin, steps, gates, inputs and run tree) at `apps/web/src/screens/execution.rs`; the tool-call ledger panel stays owned by T13 | T18 | `execution.spec.ts` |
 | **Improve** | `/improve` (V1: `/evals/improvement`) | coach triage, the kata queue and six Gets, lessons, adoption | T4, T5 | `improve.spec.ts` |
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
 | **Tools** | `/tools` | toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO, authoring, the MinIO adapter, credential profiles | T13–T15 | `tools.spec.ts` |
 | **Content studio** | `/studio` | the content tool bench: speech, transcription, unauthenticated browser recording, site redesign (when the M5T estate lands), deck rendering and the media executor monitor, each with its real artefact | T15 | `studio.spec.ts` |
 | **Canvas and chat rail** | `/copilot` | the shell: the middle canvas renders the current destination, or the active conversation's hydrating A2UI surface with a "back to destination" control (`/copilot` is the canvas home); the persistent right chat rail carries the subject-bound conversation (list, recipient, turns, composer, proposals), a drawer at ≤1100px | T18 | `surface.spec.ts` |
+| **Repository connect** | `/repositories` | repository connect and manage, the project link and the repository's probe state (`apps/web/src/screens/repositories.rs`) | T18 (#3179) | `repositories.spec.ts` |
+| **Development project** | `/development` | development-project charter, ordered steps, review/merge/deploy gates, close and rollback (`apps/web/src/screens/development.rs`) | T18 (#3179) | `development.spec.ts` |
+| **Issue backlog** | `/issues` | the live issue registry backlog joined to its project and development unit (`apps/web/src/screens/issues.rs`) | T18 (#3179) | `issues.spec.ts` |
 
 The route cell is the measurement contract: the first path is the V2 route, a `V1:` path is the
 ancestor it extends. `scripts/build-v2-coverage.py` reads this table, `apps/web/src/app.rs` and

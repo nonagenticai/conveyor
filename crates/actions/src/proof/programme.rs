@@ -83,8 +83,10 @@ use super::render;
 /// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
 /// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
 /// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
-/// is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "0d3390adc937d4988b6d0b187c3da8e1e0f11def52b0a780c5437a02a6a54e8e";
+/// is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #3188: §10.5
+/// now declares Execution and the #3179 development surfaces (Repository connect, Development
+/// project, Issue backlog); the model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "b9548cc41b25fa15128ba0d732cd069bfe73762955c1e63ee813809fc5819758";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

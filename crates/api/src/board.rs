@@ -187,12 +187,49 @@ pub async fn project(
         .await?
         .ok_or_else(|| ApiError::not_found("no such project in this tenant"))?;
     let boards = store::board::list_boards_tx(&mut tx, caller.tenant, project.id).await?;
+    // #3179: the project's linked repositories, read from the existing `project_repository` join
+    // so the project page can show the link without a new action. Additive to the response; the
+    // shared `ProjectView` document the actions return is unchanged.
+    let repositories =
+        store::repository::list_project_repositories_tx(&mut tx, caller.tenant, project.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "project repositories");
+                ApiError::internal("the project's repositories could not be read")
+            })?;
     tx.commit().await?;
     let document = ProjectView {
         project: project_out(&project),
         boards: boards.iter().map(board_out).collect(),
     };
-    Ok(Json(serde_json::to_value(document).unwrap_or(Value::Null)))
+    let mut document = serde_json::to_value(document).unwrap_or(Value::Null);
+    if let Some(object) = document.as_object_mut() {
+        object.insert(
+            "repositories".to_owned(),
+            serde_json::json!(
+                repositories
+                    .into_iter()
+                    .map(|(record, role)| {
+                        serde_json::json!({
+                            "id": record.id.to_string(),
+                            "provider": record.provider,
+                            "url": record.url,
+                            "default_branch": record.default_branch,
+                            "installation_ref": record.installation_ref,
+                            "credential_secret_id": record
+                                .credential_secret_id
+                                .map(|id| id.to_string()),
+                            "version": i64::try_from(record.version.get()).unwrap_or(i64::MAX),
+                            "created_at": record.created_at,
+                            "updated_at": record.updated_at,
+                            "role": role,
+                        })
+                    })
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    Ok(Json(document))
 }
 
 /// The board, its lanes with live-card counts, labels, fields and members. No cards.
