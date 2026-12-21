@@ -177,6 +177,11 @@ CONTEXT_OVERRIDES = {
     # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
     # not a work item; no prefix rule names it.
     "worker_heartbeat": "spine",
+    # #3138 (T17): the design's two aggregate owners released by `authoring.publish` are
+    # authored content like the authoring tables beside them (`tool_request` starts with `tool`
+    # so the inference prefix rule would otherwise claim it).
+    "asset_template": "knowledge",
+    "tool_request": "knowledge",
     # #2987 (from #2441 P3): signup intake/approval rows are platform-scoped like `invite`
     # and `approval`, outside tenant RLS; no prefix rule names the table.
     "signup_approvals": "spine",

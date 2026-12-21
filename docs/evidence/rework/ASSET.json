@@ -1,0 +1,164 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "ASSET's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green",
+      "detail": "project ASSET is active",
+      "id": "ASSET-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/asset-authoring-synthesis.md\")\nassert p.is_file(), \"missing asset-authoring synthesis\"\nt = p.read_text(encoding=\"utf-8\")\nfor needle in (\"## Current state\", \"## Options considered\", \"## Risks\", \"## Decisions\", \"## Artefacts\"):\n    assert needle in t, \"asset-authoring synthesis lacks \" + repr(needle)\nprint(\"ASSET-plan: the asset-authoring synthesis carries the measured current state, options, risks, decisions and artefacts\")\n'",
+      "description": "docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "ASSET-plan",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ASSET-plan: the asset-authoring synthesis carries the measured current state, options, risks, decisions and artefacts\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -I scripts/model-artefacts.py --check --project ASSET",
+      "description": "every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check",
+      "detail": "exit 1: FAIL: no source at docs/architecture/asset/ (to create)",
+      "exit": 1,
+      "id": "ASSET-source",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "FAIL: no source at docs/architecture/asset/ (to create)\n",
+      "stdout": ""
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "ASSET-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "ASSET-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "ASSET-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "ASSET-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "ASSET-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "no WBS deliverable carries the plan",
+      "id": "ASSET-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "ASSET-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "ASSET-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "7 mandatory artefact package(s) open: unpublished_declared_output:ASSET, backlog_refinement_missing:tranche-15, pi_cadence_missing:tranche-15, pi_objectives_missing:tranche-15, mandatory_artefacts:ASSET, project_class_outputs:ASSET, project_decision_record:ASSET",
+      "id": "ASSET-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "5 unresolved P0/P1 package(s): unpublished_declared_output:ASSET (P1), backlog_refinement_missing:tranche-15 (P1), pi_cadence_missing:tranche-15 (P1), pi_objectives_missing:tranche-15 (P1), mandatory_artefacts:ASSET (P1)",
+      "id": "ASSET-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'ASSET-source' did not pass; the gate check 'ASSET-baseline' did not pass; the gate check 'ASSET-contract' did not pass; the gate check 'ASSET-review' did not pass; the gate check 'ASSET-pi-cadence' did not pass; the gate check 'ASSET-wsjf' did not pass; the gate check 'ASSET-demo-credits' did not pass; the gate check 'ASSET-artefact-standard' did not pass; the gate check 'ASSET-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "ASSET-source (P0): exit 1: FAIL: no source at docs/architecture/asset/ (to create)",
+    "ASSET-baseline (P0): no project baseline",
+    "ASSET-contract (P0): no live board-approved delivery contract",
+    "ASSET-review (P0): no Phase-G compliance review for the project's live contract",
+    "ASSET-pi-cadence (P0): no PI cadence row for tranche-15",
+    "ASSET-wsjf (P0): no WBS deliverable carries the plan",
+    "ASSET-demo-credits (P0): no accepted deliverable to demo",
+    "ASSET-artefact-standard (P1): 7 mandatory artefact package(s) open: unpublished_declared_output:ASSET, backlog_refinement_missing:tranche-15, pi_cadence_missing:tranche-15, pi_objectives_missing:tranche-15, mandatory_artefacts:ASSET, project_class_outputs:ASSET, project_decision_record:ASSET",
+    "ASSET-rework (P0): 5 unresolved P0/P1 package(s): unpublished_declared_output:ASSET (P1), backlog_refinement_missing:tranche-15 (P1), pi_cadence_missing:tranche-15 (P1), pi_objectives_missing:tranche-15 (P1), mandatory_artefacts:ASSET (P1)",
+    "gate (P0): the gate check 'ASSET-source' did not pass; the gate check 'ASSET-baseline' did not pass; the gate check 'ASSET-contract' did not pass; the gate check 'ASSET-review' did not pass; the gate check 'ASSET-pi-cadence' did not pass; the gate check 'ASSET-wsjf' did not pass; the gate check 'ASSET-demo-credits' did not pass; the gate check 'ASSET-artefact-standard' did not pass; the gate check 'ASSET-rework' did not pass"
+  ],
+  "gate": "every register row resolves to governed outputs and no asset publishes itself",
+  "generated_at": "2026-12-20T17:33:32.336114+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/ASSET.toml",
+  "name": "Asset-authoring register",
+  "project": "ASSET",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

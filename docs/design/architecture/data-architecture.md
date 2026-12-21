@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-303 tables in 13 bounded contexts; 3740 columns; 28 core entities.
+299 tables in 13 bounded contexts; 3708 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -331,12 +331,6 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |
 | `epic` | delivery | force | mutable | 16 | `0145_safe_work_items.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
-| `github_branch_fact` | delivery | force | mutable | 6 | `0234_github_channel.sql` |
-| `github_check_run_fact` | delivery | force | mutable | 10 | `0234_github_channel.sql` |
-| `github_fact_history` | delivery | force | append-only | 8 | `0234_github_channel.sql` |
-| `github_issue_fact` | delivery | force | mutable | 9 | `0234_github_channel.sql` |
-| `github_merge_fact` | delivery | force | mutable | 9 | `0234_github_channel.sql` |
-| `github_pull_request_fact` | delivery | force | mutable | 16 | `0234_github_channel.sql` |
 | `lesson` | delivery | force | mutable | 22 | `0056_cadence_tranche.sql` |
 | `nonfunctional_requirement` | delivery | force | mutable | 16 | `0148_safe_runway.sql` |
 | `pi_confidence_vote` | delivery | force | mutable | 9 | `0146_safe_cadence.sql` |
@@ -421,7 +415,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `kata_propagation` | kata | force | mutable | 9 | `0094_kata_union.sql` |
 | `kata_revert` | kata | force | append-only | 10 | `0067_kata_gate.sql` |
 | `app_capture` | knowledge | force | mutable | 9 | `0165_app_review.sql` |
-| `authoring_asset` | knowledge | force | mutable | 15 | `0064_authoring.sql` |
+| `asset_template` | knowledge | force | mutable | 11 | `0234_authoring_materialisation.sql` |
+| `authoring_asset` | knowledge | force | mutable | 17 | `0064_authoring.sql` |
 | `authoring_intake` | knowledge | force | mutable | 9 | `0064_authoring.sql` |
 | `blog_artefact` | knowledge | force | append-only | 8 | `0167_blog_evidence.sql` |
 | `blog_article_evidence` | knowledge | force | append-only | 6 | `0167_blog_evidence.sql` |
@@ -458,6 +453,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
 | `strategy_set` | knowledge | force | mutable | 14 | `0200_strategy_capability.sql` |
+| `tool_request` | knowledge | force | mutable | 13 | `0234_authoring_materialisation.sql` |
 | `app_licence` | licensing | force | mutable | 9 | `0001_platform.sql` |
 | `commercial_price` | licensing | none | configuration | 8 | `0045_commercial_price.sql` |
 | `usage_event` | licensing | force | mutable | 7 | `0179_usage_event.sql` |

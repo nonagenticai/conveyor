@@ -5,8 +5,8 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 77 |
-| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 3 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 79 |
+| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 1 |
 | `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
 ## Rows
@@ -65,10 +65,10 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:queues` | §10.4 | actions | queues | `exists` | actions: queues.* found (queues.position) |
 | `actions:procedures` | §10.4 | actions | procedures | `exists` | actions: capabilities.* found (capabilities.design, capabilities.publish)<br>actions: procedures.* found (procedures.create, procedures.update, procedures.publish…) |
 | `actions:authoring` | §10.4 | actions | authoring | `exists` | actions: authoring.* found (authoring.intake, authoring.draft, authoring.review…) |
-| `actions:approvals` | §10.4 | actions | approvals | `extend` | actions: approval_policies.* found (approval_policies.list, approval_policies.get, approval_policies.set)<br>actions: approvals.* found (approvals.request, approvals.decide)<br>actions: approvals.* missing (approvals.escalate) |
+| `actions:approvals` | §10.4 | actions | approvals | `exists` | actions: approval_policies.* found (approval_policies.list, approval_policies.get, approval_policies.set)<br>actions: approvals.* found (approvals.request, approvals.decide, approvals.escalate) |
 | `actions:meetings` | §10.4 | actions | meetings | `exists` | actions: architecture.* found (architecture.board_open, architecture.board_get, architecture.board_decide)<br>actions: meetings.* found (meetings.schedule, meetings.open, meetings.invite…) |
 | `actions:decision` | §10.4 | actions | decision | `exists` | actions: decision_options.* found (decision_options.create, decision_options.get, decision_options.publish…)<br>actions: decision_policies.* found (decision_policies.create, decision_policies.list, decision_policies.update)<br>actions: laya_configs.* found (laya_configs.create, laya_configs.list)<br>actions: decisions.* found (decisions.create, decisions.get, decisions.list…)<br>actions: approvals.* found (approvals.decide)<br>actions: ladder.* found (ladder.record, ladder.evaluate, ladder.list…)<br>actions: refinements.* found (refinements.publish, refinements.list) |
-| `actions:PM` | §10.4 | actions | PM | `extend` | actions: pm.* found (pm.charter, pm.plan, pm.close)<br>actions: pm.* missing (pm.baseline) |
+| `actions:PM` | §10.4 | actions | PM | `exists` | actions: pm.* found (pm.charter, pm.plan, pm.baseline…) |
 | `actions:coach` | §10.4 | actions | coach | `exists` | actions: coach.* found (coach.interrupt, coach.triage, coach.remedy…) |
 | `actions:kata` | §10.4 | actions | kata | `exists` | actions: kata.* found (kata.open, kata.observe, kata.analyse…) |
 | `actions:development` | §10.4 | actions | development | `exists` | actions: dev.* found (dev.open, dev.implement, dev.verify…) |

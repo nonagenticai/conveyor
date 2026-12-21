@@ -1,0 +1,220 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "M8's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green",
+      "detail": "project M8 is active",
+      "id": "M8-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/merqi/M8/strategy-capability.md\")\nassert p.is_file(), \"missing M8 strategy capability plan\"\nt = p.read_text(encoding=\"utf-8\")\nassert \"## Measures (acceptance scenarios)\" in t, \"plan lacks the Measures (acceptance scenarios) section\"\nfor ident in (\"M8-SET\", \"M8-CLAIM-EVIDENCE\", \"M8-CLAIM-APPROVAL\", \"M8-BRAND-IDENTITY\", \"M8-TENANT\"):\n    assert (\"@verify=\" + ident) in t, \"plan lacks @verify=\" + ident\nfor test in (\"strategy_set_carries_elements\", \"claim_requires_cited_source\", \"claim_person_approval_gates_use\", \"brand_identity_grounded_and_approved\", \"strategy_tenant_isolation\"):\n    assert test in t, \"plan lacks its acceptance test \" + test\nprint(\"M8-plan: the strategy capability plan carries all five acceptance scenarios and their test bindings\")\n'",
+      "description": "docs/plans/merqi/M8/strategy-capability.md carries the five M8 acceptance scenarios and their named tests",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "M8-plan",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M8-plan: the strategy capability plan carries all five acceptance scenarios and their test bindings\n"
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability strategy_set_carries_elements",
+      "description": "a strategy set carries positioning, ICP, personas, claims, messaging and brand identity as governed versioned documents: crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
+      "detail": "exit 1: M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "exit": 1,
+      "id": "M8-SET",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability claim_requires_cited_source",
+      "description": "a claim without a cited source is refused and a claim citing an approved source resolves it: crates/actions/tests/strategy_capability.rs::claim_requires_cited_source",
+      "detail": "exit 1: M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "exit": 1,
+      "id": "M8-CLAIM-EVIDENCE",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability claim_person_approval_gates_use",
+      "description": "an unapproved claim and identity are refused at publish or use and an agent cannot self-approve: crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use",
+      "detail": "exit 1: M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "exit": 1,
+      "id": "M8-CLAIM-APPROVAL",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability brand_identity_grounded_and_approved",
+      "description": "the brand identity is grounded in brand facts or recorded provenance and person-approved: crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved",
+      "detail": "exit 1: M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "exit": 1,
+      "id": "M8-BRAND-IDENTITY",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability strategy_tenant_isolation",
+      "description": "tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both: crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation",
+      "detail": "exit 1: M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "exit": 1,
+      "id": "M8-TENANT",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8\n"
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "M8-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "M8-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "M8-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "M8-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "M8-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a27f48-1fe0-7f72-ada6-4fbbc2057600: every value input is zero, 01a27f48-670e-7591-997c-a53b8ae85c30: every value input is zero",
+      "id": "M8-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "M8-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "M8-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:M8, mandatory_artefacts:M8, project_class_outputs:M8, project_decision_record:M8",
+      "id": "M8-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:M8 (P1), mandatory_artefacts:M8 (P1)",
+      "id": "M8-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-baseline' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-pi-cadence' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "M8-SET (P0): exit 1: M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+    "M8-CLAIM-EVIDENCE (P0): exit 1: M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+    "M8-CLAIM-APPROVAL (P0): exit 1: M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+    "M8-BRAND-IDENTITY (P0): exit 1: M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+    "M8-TENANT (P0): exit 1: M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+    "M8-baseline (P0): no project baseline",
+    "M8-contract (P0): no live board-approved delivery contract",
+    "M8-review (P0): no Phase-G compliance review for the project's live contract",
+    "M8-pi-cadence (P0): no PI cadence row for tranche-15",
+    "M8-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-1fe0-7f72-ada6-4fbbc2057600: every value input is zero, 01a27f48-670e-7591-997c-a53b8ae85c30: every value input is zero",
+    "M8-demo-credits (P0): no accepted deliverable to demo",
+    "M8-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:M8, mandatory_artefacts:M8, project_class_outputs:M8, project_decision_record:M8",
+    "M8-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:M8 (P1), mandatory_artefacts:M8 (P1)",
+    "gate (P0): the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-baseline' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-pi-cadence' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass"
+  ],
+  "gate": "a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity",
+  "generated_at": "2026-12-20T17:33:28.502313+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/M8.toml",
+  "name": "Strategy capability \u2014 the strategy and brand set",
+  "project": "M8",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

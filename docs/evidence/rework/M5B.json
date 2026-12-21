@@ -1,0 +1,220 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "M5B's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green",
+      "detail": "project M5B is active",
+      "id": "M5B-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/merqi/M0/briefs/M5B-content-analysis.md\")\nassert p.is_file(), \"brief absent: docs/plans/merqi/M0/briefs/M5B-content-analysis.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert \"## Acceptance\" in t, \"brief lacks ## Acceptance\"\nfor ident in [\"M5B.1\", \"M5B.2\", \"M5B.3\", \"M5B.4\", \"M5B.5\"]:\n    assert (\"@verify=\" + ident) in t, \"brief lacks @verify=\" + ident\nassert len(re.findall(\"^Verify:\", t, re.M)) >= 5, \"brief carries fewer Verify lines than scenarios\"\nprint(\"brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M5B-content-analysis.md\")\n'",
+      "description": "docs/plans/merqi/M0/briefs/M5B-content-analysis.md carries its Gherkin acceptance scenarios and Verify lines",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "M5B-brief",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M5B-content-analysis.md\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M5B/acceptance/qc.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M5B/acceptance/qc.md\"\nprint(\"acceptance target present: docs/plans/merqi/M5B/acceptance/qc.md\")\n'",
+      "description": "the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md",
+      "exit": 1,
+      "id": "M5B.1",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-produce",
+      "description": "an analysis procedure runs end to end: crates/produce/tests/ (every phase resolves and the analysis document is stored with its evidence)",
+      "detail": "exit 1: M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B",
+      "exit": 1,
+      "id": "M5B.2",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M5B/acceptance/performance.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M5B/acceptance/performance.md\"\nprint(\"acceptance target present: docs/plans/merqi/M5B/acceptance/performance.md\")\n'",
+      "description": "campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md",
+      "exit": 1,
+      "id": "M5B.3",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M5B/acceptance/research.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M5B/acceptance/research.md\"\nprint(\"acceptance target present: docs/plans/merqi/M5B/acceptance/research.md\")\n'",
+      "description": "audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md",
+      "exit": 1,
+      "id": "M5B.4",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M5B/procedure-conversion.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M5B/procedure-conversion.md\"\nprint(\"acceptance target present: docs/plans/merqi/M5B/procedure-conversion.md\")\n'",
+      "description": "the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md",
+      "exit": 1,
+      "id": "M5B.5",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md\n",
+      "stdout": ""
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "M5B-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "M5B-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "M5B-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "M5B-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "M5B-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a27f48-286e-79aa-9540-d41408104228: every value input is zero, 01a27f48-485c-731e-8171-5709464c24a4: every value input is zero, 01a27f48-a2a6-7298-ae2a-962cadb9cca1: every value input is zero",
+      "id": "M5B-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "M5B-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "M5B-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:M5B, mandatory_artefacts:M5B, project_class_outputs:M5B, project_decision_record:M5B",
+      "id": "M5B-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:M5B (P1), mandatory_artefacts:M5B (P1)",
+      "id": "M5B-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'M5B.1' did not pass; the gate check 'M5B.2' did not pass; the gate check 'M5B.3' did not pass; the gate check 'M5B.4' did not pass; the gate check 'M5B.5' did not pass; the gate check 'M5B-baseline' did not pass; the gate check 'M5B-contract' did not pass; the gate check 'M5B-review' did not pass; the gate check 'M5B-pi-cadence' did not pass; the gate check 'M5B-wsjf' did not pass; the gate check 'M5B-demo-credits' did not pass; the gate check 'M5B-artefact-standard' did not pass; the gate check 'M5B-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "M5B.1 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md",
+    "M5B.2 (P0): exit 1: M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B",
+    "M5B.3 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md",
+    "M5B.4 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md",
+    "M5B.5 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md",
+    "M5B-baseline (P0): no project baseline",
+    "M5B-contract (P0): no live board-approved delivery contract",
+    "M5B-review (P0): no Phase-G compliance review for the project's live contract",
+    "M5B-pi-cadence (P0): no PI cadence row for tranche-15",
+    "M5B-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-286e-79aa-9540-d41408104228: every value input is zero, 01a27f48-485c-731e-8171-5709464c24a4: every value input is zero, 01a27f48-a2a6-7298-ae2a-962cadb9cca1: every value input is zero",
+    "M5B-demo-credits (P0): no accepted deliverable to demo",
+    "M5B-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:M5B, mandatory_artefacts:M5B, project_class_outputs:M5B, project_decision_record:M5B",
+    "M5B-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:M5B (P1), mandatory_artefacts:M5B (P1)",
+    "gate (P0): the gate check 'M5B.1' did not pass; the gate check 'M5B.2' did not pass; the gate check 'M5B.3' did not pass; the gate check 'M5B.4' did not pass; the gate check 'M5B.5' did not pass; the gate check 'M5B-baseline' did not pass; the gate check 'M5B-contract' did not pass; the gate check 'M5B-review' did not pass; the gate check 'M5B-pi-cadence' did not pass; the gate check 'M5B-wsjf' did not pass; the gate check 'M5B-demo-credits' did not pass; the gate check 'M5B-artefact-standard' did not pass; the gate check 'M5B-rework' did not pass"
+  ],
+  "gate": "production QC, campaign performance and market/audience analysis report as governed documents",
+  "generated_at": "2026-12-20T17:33:59.842626+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/M5B.toml",
+  "name": "Content analysis",
+  "project": "M5B",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}
