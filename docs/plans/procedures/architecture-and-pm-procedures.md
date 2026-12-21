@@ -716,7 +716,7 @@ with a recorded reason, counted in the override metric, and never edits a scenar
   it is a design target, not a callable claim.
 - **No new table, no second engine.** The procedures write only rows the spec names (`procedure`,
   `procedure_step`, `architecture_artifact*`, `approval`, `proof`, `card`, `document`); no second
-  store and no second procedure engine are introduced (`docs/SPEC_V2.md` §3, P1/P10).
+  store and no second procedure engine are introduced (`docs/SPEC_V2.md` §3, AP-11/AP-09).
 - **Not delivery status.** A capability's presence, a project key and a plateau are the envelope;
   built state is `docs/design/data/coverage.json` and `seed/programme.json` (§0.2, §0.7).
 - **No private reference.** No tenant slug, host, credential or email appears; the cited paths are

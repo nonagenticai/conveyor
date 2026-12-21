@@ -1093,7 +1093,9 @@ async fn oversized_or_mismatched_archive_is_refused_honestly() {
         .await;
     assert_eq!(status, 415, "mismatched zip magic is refused: {body}");
 
-    // A package whose archive exceeds the 10 MiB document upload cap is refused by name.
+    // #3059 P4: the package archive cap is aligned with the 256 MiB media artefact cap, so a
+    // >10 MiB package (two 5.3 MB files) is accepted now; the ceiling itself is checked purely
+    // at the boundary without allocating 256 MiB in the test.
     let big_a = upload_document(
         &fixture.running,
         "Huge A",
@@ -1114,29 +1116,28 @@ async fn oversized_or_mismatched_archive_is_refused_honestly() {
         {"path": "huge/b.txt", "document_id": big_b}
     ]);
     input["shared_files"] = json!([]);
-    let before = fixture.document_count().await;
     let (status, body) = fixture.invoke_package(input).await;
-    assert_eq!(status, 413, "{body}");
-    assert_eq!(body["type"], json!("payload_too_large"), "{body}");
-    assert_eq!(first_error(&body)["field"], json!("archive"));
-    assert_eq!(first_error(&body)["code"], json!("payload_too_large"));
-    assert!(
-        first_error(&body)["detail"]
-            .as_str()
-            .expect("detail")
-            .contains("10485760"),
-        "{body}"
-    );
     assert_eq!(
-        fixture.document_count().await,
-        before,
-        "an oversized refusal writes no document"
+        status, 200,
+        "a >10 MiB package is under the aligned cap: {body}"
+    );
+    assert!(
+        body["output"]["zip_size_bytes"]
+            .as_i64()
+            .is_some_and(|size| size > 10 * 1024 * 1024),
+        "the archive is larger than the old 10 MiB document cap: {body}"
     );
     assert_eq!(
         fixture.package_document_count().await,
-        0,
-        "no partial archive, manifest or delivery manifest is left behind"
+        4,
+        "manifest, index, archive and delivery manifest were written"
     );
+    assert!(!conveyor_produce::package::archive_too_large(
+        conveyor_produce::package::MAX_PACKAGE_BYTES
+    ));
+    assert!(conveyor_produce::package::archive_too_large(
+        conveyor_produce::package::MAX_PACKAGE_BYTES + 1
+    ));
 }
 
 // @verify=PKG.7

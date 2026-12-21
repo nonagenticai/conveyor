@@ -9,7 +9,7 @@
 #   - bash -n over scripts/ci/*.sh
 #   - ast.parse over scripts/ci/**/*.py (no __pycache__ written)
 #   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise)
-#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh and board.sh
+#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh and principles (check-principles)
 #
 # Prints ok: <check>, FAIL: <check> and SKIP: <check> (missing optional tool, exit 0).
 # Exit 0 = every enabled check passed; 1 = a check ran and failed; 2 = bad usage.
@@ -67,6 +67,11 @@ set -euo pipefail
 echo "ok: fixture stub"
 SH
     done
+    cat >"$tmp/scripts/ci/tests/check-principles.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "ok: fixture stub"
+SH
   }
   write_ok_sh
   write_ok_py
@@ -89,7 +94,8 @@ YML
      && has "$out" "ok: python syntax" \
      && has "$out" "ok: fixture merge_proven" \
      && has "$out" "ok: fixture commit_msg_signoff" \
-     && has "$out" "ok: fixture board"; then
+     && has "$out" "ok: fixture board" \
+     && has "$out" "ok: fixture principles"; then
     st_ok "clean fixture passes"
   else
     st_bad "clean fixture passes (rc=$rc)"
@@ -165,7 +171,7 @@ SH
   # 6. actionlint absent from PATH is SKIP and exit 0 (fail-open on an optional tool).
   bin="$tmp/bin"
   mkdir -p "$bin"
-  for tool in bash python3 git find sort wc tr tail sed cat grep; do
+  for tool in bash python3 git find sort wc tr tail sed cat grep env; do
     target="$(command -v "$tool" 2>/dev/null || true)"
     if [ -n "$target" ]; then
       printf '#!/bin/sh\nexec "%s" "$@"\n' "$target" >"$bin/$tool"
@@ -303,6 +309,7 @@ check_fixture() {
 check_fixture merge_proven scripts/ci/tests/merge_proven.sh
 check_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh
 check_fixture board scripts/ci/tests/board.sh
+check_fixture principles scripts/ci/tests/check-principles.sh
 
 if [ "$fail" -eq 0 ]; then
   printf 'early-gate: OK\n'

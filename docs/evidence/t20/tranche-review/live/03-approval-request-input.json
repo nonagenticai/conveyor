@@ -1,0 +1,10 @@
+{
+  "gate": "documents.publish",
+  "kind": "gate",
+  "target": "document/01a29783-8ccc-722c-acdf-0780c3a02efe",
+  "description": "Publish T20 U6's T12 re-run tranche-review copy (conveyor#3193): tranche-10 addendum naming T20's tranche-10 membership and the B-LOOP/B-LOOP-SOLE accountable seats, citing CI run 50740124212; records no tranche decision and changes no review row.",
+  "proposed_input": {
+    "id": "01a29783-8ccc-722c-acdf-0780c3a02efe",
+    "publish": true
+  }
+}

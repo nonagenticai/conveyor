@@ -68,7 +68,7 @@ The target does not grow the seeded catalogue; it **binds** it. The as-is catalo
 (`current-state.md` §2.1). The target is that catalogue with:
 
 - at least one published immutable `job_release` and a live `job_binding` per active job, pinned by
-  `release_hash` (P1, §4.4, §10.3);
+  `release_hash` (AP-11, §4.4, §10.3);
 - the human seats R-H01–R-H12 of `capability-model.md` §3.4 recorded as `position`,
   `position_authority` and `raci_assignment` rows through T20 (§4.7, §10.3);
 - one accountable seat (`raci_assignment` role `A`) per capability, with the specific role named in
@@ -176,7 +176,7 @@ application service and BS-10 has only the blog. Two options were named in
    unless it composes the existing card actions.
 
 **Recommendation (not the decision).** Adopt option 1 — the typed-card substitution — for AS-31 and
-AS-33. It respects P1 (one record per fact) and P10 (no speculative aggregates), it builds on
+AS-33. It respects AP-11 (one record per fact) and AP-09 (no speculative aggregates), it builds on
 families the census already serves, and M3's own deliverable D1 and M4's D1/D3 are written as typed
 cards (`docs/plans/merqi/M0/briefs/M3-sales-capability.md`,
 `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`). If the M3/M4 design gate finds verbs the
@@ -238,7 +238,7 @@ the execution references governed and traceable. Four capabilities, ordered in
 | Data lineage and provenance | an end-to-end lineage read model and provenance query over the ledgers and reference tables of the review §2.7, pinned references, hashes, snapshots/pages, documents, MinIO objects and strata pins; gaps are named, never guessed | H1 |
 | Master data | a master entity register, a source-of-truth matrix as rows, and a cross-system identity crosswalk (pinned references, deterministic merge only, no copies) | H2 |
 
-The measured as-is landscape, the principles P7–P13 and the findings `DA-R01`–`DA-R10` are in
+The measured as-is landscape, the principles AP-27…AP-33 and the findings `DA-R01`–`DA-R10` are in
 [`data-architecture-review.md`](data-architecture-review.md); the current-state counts are
 corrected in [`current-state.md`](current-state.md) §4.
 
@@ -381,7 +381,7 @@ The tranche state is the review state; a project row may be closed before its tr
 4. **`laya` stays optional if the BDD does not name it.** The target's serving edge is only real
    when each per-service fail-closed scenario names the laya dependency.
 5. **A second engine can re-enter.** The retained workflow engine is classified as the tool-sequence
-   executor; a future project that adds a second procedure engine violates P10. T0's gate is the
+   executor; a future project that adds a second procedure engine violates AP-09. T0's gate is the
    control, not a prose promise.
 6. **Proof lags build.** Tranches 14–15 add a broad surface while the proof rule (G-13) is closed
    only at each review; a tranche that accepts a project without a live probe keeps the baseline
@@ -423,7 +423,7 @@ cross-cutting statement in §5.2: they read or write conveyor rows and therefore
 - **Not the owner's private fleet.** It is reference input only
   (`docs/plans/reuse/fleet-reference-inputs.md`).
 - **No second store and no second procedure engine.** One record per fact, one procedure engine; the
-  retained workflow engine is the tool-sequence executor (§2.13; P1, P10).
+  retained workflow engine is the tool-sequence executor (§2.13; AP-11, AP-09).
 - **No invented names.** Every table, action family and project key cited is named in
   `docs/SPEC_V2.md` §10.3/§10.4/§11.8, `docs/design/data/actions.json` or `seed/programme.json`.
 - **Not a maturity score.** The capability-model maturity column is a 0–5 target, not a measured

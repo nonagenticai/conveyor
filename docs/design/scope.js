@@ -97,7 +97,7 @@ window.ScopePack = (function () {
         name: "future tenants",
         role: "any application",
         scope: "the same projects, per tenant",
-        note: "tenant configuration, not code (P11)",
+        note: "tenant configuration, not code (AP-10)",
       },
     ],
     domains: [

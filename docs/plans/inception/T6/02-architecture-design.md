@@ -27,13 +27,13 @@ T6 owns the development project type and the actions that land a change on conve
 
 **Invariants.**
 I1 one lane, at most one live PR.
-I2 the implementing binding never merges (P4).
+I2 the implementing binding never merges (AP-03).
 I3 red CI is a refusal, never a retry.
 I4 a file intersecting `dev_gate_set` needs a `gate_set_change` approval.
-I5 an absent gate set refuses the merge (P8).
+I5 an absent gate set refuses the merge (AP-07).
 I6 a deploy without a tested rollback is refused; a rollback names its predecessor.
 I7 a release is immutable.
-I8 the token is opened only inside the action, by secret id (P9).
+I8 the token is opened only inside the action, by secret id (AP-08).
 I9 a dev job performs no cluster write.
 
 **Actions — existing:** `pm.charter|plan|route_gate|close`, `process_runs.start`, `repositories.create|get|list|link`, `job_releases.publish`, `job_bindings.create`, `coding_jobs.create|get`, `ops.ci_status|deployments|rollback`, `publish.start`, `registers.create` — all resolve in `docs/design/data/actions.json`.
@@ -44,7 +44,7 @@ I9 a dev job performs no cluster write.
 
 ## Decisions
 
-D1 **A project type and process on existing aggregates.** Alternative: a `dev_project` table. Consequence: charter, WBS and closure come from T1/T3; no fact is stored twice (P1, P10).
+D1 **A project type and process on existing aggregates.** Alternative: a `dev_project` table. Consequence: charter, WBS and closure come from T1/T3; no fact is stored twice (AP-11, AP-09).
 
 D2 **Implementation is a coding tool call through the T13 broker.** Alternative: the conveyor drives git. Consequence: every call is a `tool_call` with a ceiling; `409 tool_not_ready` without the binding; `coding_jobs.*` is not a dev path.
 
@@ -56,7 +56,7 @@ D5 **`dev_release` records deploy, live check and rollback.** Alternative: evide
 
 D6 **The project proposes a deploy; it does not apply one.** Alternative: `dev.release` writes the manifest. Consequence: the shared-infrastructure rule holds; T7 keeps cluster writes.
 
-D7 **The reviewer job produces evidence; a person decides.** Alternative: the reviewer's verdict is the approval. Consequence: P4 holds; independence compares `job_binding_id`.
+D7 **The reviewer job produces evidence; a person decides.** Alternative: the reviewer's verdict is the approval. Consequence: AP-03 holds; independence compares `job_binding_id`.
 
 D8 **Gate-set changes need their own approver set.** `dev.gate_set.set` refuses a decision from the governed project's binding. Alternative: the PM decides. Consequence: separation of duties is a row check.
 
@@ -74,7 +74,7 @@ Gate, verbatim (§12 T6): "a real feature lands: lane → PR → CI → review �
 
 ## Architecture artefacts
 
-**PSA set at inception.** Principles applied (SPEC §3): P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11. Requirements R1–R10, the stakeholder matrix, driver/goal/objective map and solution concept follow.
+**PSA set at inception.** Principles applied (SPEC §3): AP-01…AP-11. Requirements R1–R10, the stakeholder matrix, driver/goal/objective map and solution concept follow.
 
 Common metadata for PSA-1 to PSA-5: owner the T6 delivery lead; reviewer this review, recorded on #347; review date 2026-11-18; version 1; project T6 (#80); published document this document, to publish on T6; links per artefact; stakeholders default to PSA-1's rows; purpose and scope are stated once here and per artefact only where they differ.
 
@@ -124,7 +124,7 @@ Common metadata for PSA-1 to PSA-5: owner the T6 delivery lead; reviewer this re
 | `crates/actions/src/pm/**` | gate routing and typed evidence |
 | `crates/actions/src/dev/**` | the dev family itself (to create at #80) |
 | `migrations/0050_approval_policies.sql` | the approval-policy store |
-| `seed/benchmark/**`, `crates/actions/tests/*gate*.rs` | the instrument (P5) |
+| `seed/benchmark/**`, `crates/actions/tests/*gate*.rs` | the instrument (AP-04) |
 | `docs/design/data/actions.json` | the served-spec lock |
 
 HLD and SD follow the first dependency-repo contract.
@@ -137,6 +137,6 @@ The next free migration number at implementation (to create at #80) adds `dev_ga
 
 - Project brief: https://conveyor.nonagentic.ai/design/docs/output-01a1e008-8640-73e4-a90a-6bf8c250a0af.html
 - Issue #80: https://github.com/nonagenticai/conveyor/issues/80
-- SPEC_V2 §12 T6 (gate), §9.1 (procedure), §9.3 (guardrails), §5.2 (types), §5.4 (gates), §10.3, §10.4 (actions), §10.6, §3 (P1–P11).
+- SPEC_V2 §12 T6 (gate), §9.1 (procedure), §9.3 (guardrails), §5.2 (types), §5.4 (gates), §10.3, §10.4 (actions), §10.6, §3 (AP-01…AP-11).
 - P0 artefact standard: https://conveyor.nonagentic.ai/design/docs/output-01a1e9d1-2720-776c-9741-a5deb322086e.html
 - P0 blueprint: https://conveyor.nonagentic.ai/design/docs/output-01a1e006-dacb-76e0-a45b-4f94de2bde4c.html

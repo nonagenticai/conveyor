@@ -7,7 +7,7 @@
   "plateau": "psa",
   "authoring_key": "p0-archimate-preliminary-psa-v1",
   "title": "P0 — Principles (Preliminary / PSA)",
-  "description": "The PF-1 principles P1–P10 derive from the programme's driver, assessment, goal and outcome, and are realized by P0's own governance components. Source: docs/plans/T9-architecture-capability.md (the PF-1 architecture-principles document), docs/plans/P0-programme-definition.md § 6 (B1 auditable decisions), and the live PF-1 catalogue's entries (row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0).",
+  "description": "The PF-1 v5 principles AP-01–AP-33 derive from the programme's driver, assessment, goal and outcome, and are realized by P0's own governance components. Source: docs/plans/T9-architecture-capability.md (the architecture-principles plan), docs/plans/P0-programme-definition.md § 6 (B1 auditable decisions), and the committed PF-1 v5 snapshot docs/architecture/principles/catalogue.v5.json (artifact 01a29265-dc42-7a32-9421-fda93f18518e).",
   "elements": [
     {
       "key": "drv-benefits",
@@ -19,7 +19,7 @@
       "key": "asm-record",
       "kind": "assessment",
       "name": "The record is the programme's evidence",
-      "documentation": "Every decision, output and gate result is evidence in one record, computed rather than hand-written (the PF-1 catalogue's rationale)."
+      "documentation": "Every decision, output and gate result is evidence in one record, computed rather than hand-written (the PF-1 v5 catalogue's rationale)."
     },
     {
       "key": "goal-audit",
@@ -32,66 +32,6 @@
       "kind": "outcome",
       "name": "A decision can be reviewed after the fact",
       "documentation": "The evidence survives the decision, so a later review reads what was decided and why (P0 § 6)."
-    },
-    {
-      "key": "p1",
-      "kind": "principle",
-      "name": "P1 One model, one store, one action registry",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P1)."
-    },
-    {
-      "key": "p2",
-      "kind": "principle",
-      "name": "P2 Every mutation is an action; the database is not the API",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P2)."
-    },
-    {
-      "key": "p3",
-      "kind": "principle",
-      "name": "P3 Tenant isolation is structural, not a filter",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P3)."
-    },
-    {
-      "key": "p4",
-      "kind": "principle",
-      "name": "P4 Publication is a decision, never a side effect",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P4)."
-    },
-    {
-      "key": "p5",
-      "kind": "principle",
-      "name": "P5 Every output is versioned, attributable and reversible",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P5)."
-    },
-    {
-      "key": "p6",
-      "kind": "principle",
-      "name": "P6 Programme truth is computed, never hand-written",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P6)."
-    },
-    {
-      "key": "p7",
-      "kind": "principle",
-      "name": "P7 Gates refuse; a gate that never refuses is broken",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P7)."
-    },
-    {
-      "key": "p8",
-      "kind": "principle",
-      "name": "P8 Typed dependencies, explicit gates",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P8)."
-    },
-    {
-      "key": "p9",
-      "kind": "principle",
-      "name": "P9 Secrets never leave their boundary",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P9)."
-    },
-    {
-      "key": "p10",
-      "kind": "principle",
-      "name": "P10 The estate is one deployable service per concept, absorbed not duplicated",
-      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P10)."
     },
     {
       "key": "sw-conveyor",
@@ -122,6 +62,336 @@
       "kind": "business_service",
       "name": "Architecture assurance",
       "documentation": "The architecture contract and the board's review that each delivery project's architecture must satisfy (P0 § 5)."
+    },
+    {
+      "key": "ap-01",
+      "kind": "principle",
+      "name": "AP-01 Decision ladder",
+      "documentation": "PF-1 v5 AP-01 — Decision ladder. Entry uid 01a29265-dc7a-7d71-873b-baf82b5c2f69. Rule → laya → generation → human: an LLM never selects, routes, classifies or approves.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dc7a-7d71-873b-baf82b5c2f69",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-02",
+      "kind": "principle",
+      "name": "AP-02 Card, action and evidence",
+      "documentation": "PF-1 v5 AP-02 — Card, action and evidence. Entry uid 01a29265-dc97-7bba-b273-1a43e8e7318c. No work without a card; no transition without an action; no completion without evidence.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dc97-7bba-b273-1a43e8e7318c",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-03",
+      "kind": "principle",
+      "name": "AP-03 Independent approval (dual control)",
+      "documentation": "PF-1 v5 AP-03 — Independent approval (dual control). Entry uid 01a29265-dcb1-7cf4-845e-3fc534b104bc. The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dcb1-7cf4-845e-3fc534b104bc",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-04",
+      "kind": "principle",
+      "name": "AP-04 Measurement before adoption",
+      "documentation": "PF-1 v5 AP-04 — Measurement before adoption. Entry uid 01a29265-dccb-7723-aeeb-e7473b598161. A change to a procedure, prompt, job or code path needs a frozen instrument, a version pin and a noise band before adoption.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dccb-7723-aeeb-e7473b598161",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-05",
+      "kind": "principle",
+      "name": "AP-05 Meta-jobs are ordinary jobs",
+      "documentation": "PF-1 v5 AP-05 — Meta-jobs are ordinary jobs. Entry uid 01a29265-dce5-7992-8e9c-4a8aecbc6fe3. PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives; no role is hard-coded.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dce5-7992-8e9c-4a8aecbc6fe3",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-06",
+      "kind": "principle",
+      "name": "AP-06 Builds itself under its own gates",
+      "documentation": "PF-1 v5 AP-06 — Builds itself under its own gates. Entry uid 01a29265-dcff-7186-ab82-6b6691706826. Development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dcff-7186-ab82-6b6691706826",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-07",
+      "kind": "principle",
+      "name": "AP-07 Fail closed on missing configuration",
+      "documentation": "PF-1 v5 AP-07 — Fail closed on missing configuration. Entry uid 01a29265-dd18-7ef1-9306-d5f82b519b40. An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dd18-7ef1-9306-d5f82b519b40",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-08",
+      "kind": "principle",
+      "name": "AP-08 Model calls ledgered and budgeted",
+      "documentation": "PF-1 v5 AP-08 — Model calls ledgered and budgeted. Entry uid 01a29265-dd33-764d-be82-eeda21195260. Every inference call writes an `inference_call` row and is bounded by a per-run and per-tenant budget.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dd33-764d-be82-eeda21195260",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-09",
+      "kind": "principle",
+      "name": "AP-09 No speculative aggregates",
+      "documentation": "PF-1 v5 AP-09 — No speculative aggregates. Entry uid 01a29265-dd4c-7cba-9a8d-050dda40eb46. A table or aggregate exists only when a named procedure uses it and a metric reads it; zero-use is retired.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dd4c-7cba-9a8d-050dda40eb46",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-10",
+      "kind": "principle",
+      "name": "AP-10 Tenant configuration over code",
+      "documentation": "PF-1 v5 AP-10 — Tenant configuration over code. Entry uid 01a29265-dd66-7c04-986a-26ca25544f20. Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dd66-7c04-986a-26ca25544f20",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-11",
+      "kind": "principle",
+      "name": "AP-11 One record per fact; one model, store, registry",
+      "documentation": "PF-1 v5 AP-11 — One record per fact; one model, store, registry. Entry uid 01a29265-dd80-76fb-a7ee-c5b9ffbb7477. No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dd80-76fb-a7ee-c5b9ffbb7477",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-12",
+      "kind": "principle",
+      "name": "AP-12 Every mutation is an action",
+      "documentation": "PF-1 v5 AP-12 — Every mutation is an action. Entry uid 01a29265-dd9a-7168-b706-1b9e50b938ac. Every write goes through an action with scope, tenant, precondition and event; no handler, UI or script writes SQL.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dd9a-7168-b706-1b9e50b938ac",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-13",
+      "kind": "principle",
+      "name": "AP-13 Structural tenant isolation",
+      "documentation": "PF-1 v5 AP-13 — Structural tenant isolation. Entry uid 01a29265-ddb4-7ead-ba1c-0d23cbe8e607. Every tenant-owned table enables and forces row-level security; every query runs under the tenant scope, and a cross-tenant id resolves to 404.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-ddb4-7ead-ba1c-0d23cbe8e607",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-14",
+      "kind": "principle",
+      "name": "AP-14 Publication is a decision",
+      "documentation": "PF-1 v5 AP-14 — Publication is a decision. Entry uid 01a29265-ddce-7b4d-9e87-0f7f40b707d6. A row is public only when an admin's publish decision makes it public; author writes never publish and author markup is never executable.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-ddce-7b4d-9e87-0f7f40b707d6",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-15",
+      "kind": "principle",
+      "name": "AP-15 Versioned, attributable, reversible outputs",
+      "documentation": "PF-1 v5 AP-15 — Versioned, attributable, reversible outputs. Entry uid 01a29265-dde8-7efa-b0c3-4e5a99d9eb35. Every text output carries author, content hash and revision history; every edit is versioned and restore copies a version forward.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dde8-7efa-b0c3-4e5a99d9eb35",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-16",
+      "kind": "principle",
+      "name": "AP-16 Programme truth is computed",
+      "documentation": "PF-1 v5 AP-16 — Programme truth is computed. Entry uid 01a29265-de02-7c1c-b082-d09f6502abb3. Project status, units, dependencies and expected outputs come from measured sources and are regenerated by scripts, never hand-written.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-de02-7c1c-b082-d09f6502abb3",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-17",
+      "kind": "principle",
+      "name": "AP-17 Gates refuse",
+      "documentation": "PF-1 v5 AP-17 — Gates refuse. Entry uid 01a29265-de1c-76b0-9fd4-ad1a6cecdcb6. A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is broken.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-de1c-76b0-9fd4-ad1a6cecdcb6",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-18",
+      "kind": "principle",
+      "name": "AP-18 Typed dependencies, explicit gates",
+      "documentation": "PF-1 v5 AP-18 — Typed dependencies, explicit gates. Entry uid 01a29265-de39-7705-8c35-e82512ae9ac1. A project dependency is typed and the programme gate enforces its blocking kind; a tranche review is a programme decision on evidence.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-de39-7705-8c35-e82512ae9ac1",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-19",
+      "kind": "principle",
+      "name": "AP-19 Secrets never leave their boundary",
+      "documentation": "PF-1 v5 AP-19 — Secrets never leave their boundary. Entry uid 01a29265-de53-708d-a79d-0b9d6808a967. A secret is write-only: no action returns its value, and no secret, token or private host enters the public repository or a published output.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-de53-708d-a79d-0b9d6808a967",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-20",
+      "kind": "principle",
+      "name": "AP-20 One deployable service per concept",
+      "documentation": "PF-1 v5 AP-20 — One deployable service per concept. Entry uid 01a29265-de6d-721a-9722-a00cad3c3ff2. A service the organisation depends on is this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-de6d-721a-9722-a00cad3c3ff2",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-21",
+      "kind": "principle",
+      "name": "AP-21 One record database, born-locked",
+      "documentation": "PF-1 v5 AP-21 — One record database, born-locked. Entry uid 01a29265-de86-7a67-bc19-f5a062044347. Every service owns exactly one database and one user; exchange is by typed action, not by join.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-de86-7a67-bc19-f5a062044347",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-22",
+      "kind": "principle",
+      "name": "AP-22 Tenant isolation is a database policy",
+      "documentation": "PF-1 v5 AP-22 — Tenant isolation is a database policy. Entry uid 01a29265-dea0-7fed-ad67-942f6321bbd1. Every tenant-scoped table enables and forces row-level security with a `tenant_isolation` policy keyed on `app_current_tenant()`; a table without a tenant column is a deliberate global named in the catalogue's `tenancy_allowlist` with its reason.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dea0-7fed-ad67-942f6321bbd1",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-23",
+      "kind": "principle",
+      "name": "AP-23 Identity and concurrency are explicit",
+      "documentation": "PF-1 v5 AP-23 — Identity and concurrency are explicit. Entry uid 01a29265-debb-70ae-8afa-fd57b3b97738. Rows carry `uuidv7()` primary keys, natural keys where the domain has one, and a `version` column on mutable aggregates for `If-Match`; an append-only fact carries `created_at` and no `version`.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-debb-70ae-8afa-fd57b3b97738",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-24",
+      "kind": "principle",
+      "name": "AP-24 The outbox is the only fan-out source",
+      "documentation": "PF-1 v5 AP-24 — The outbox is the only fan-out source. Entry uid 01a29265-ded5-7594-bfb2-f3588c4c0335. `event` is the transactional outbox: a state change and its event commit together, and every consumer reads the outbox rather than another domain's tables.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-ded5-7594-bfb2-f3588c4c0335",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-25",
+      "kind": "principle",
+      "name": "AP-25 Append-only facts vs mutable aggregates",
+      "documentation": "PF-1 v5 AP-25 — Append-only facts vs mutable aggregates. Entry uid 01a29265-deee-7cd3-9c15-25179ff8e494. Every table declares its `lifecycle_class` (`append-only`, `mutable`, `soft-delete`, `configuration`), and the catalogue check verifies the declaration against the derived columns: append-only carries no `updated_at` or `deleted_at` without an authored exception and reason, soft-delete carries `deleted_at`, and mutable or configuration carries no `deleted_at`.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-deee-7cd3-9c15-25179ff8e494",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-26",
+      "kind": "principle",
+      "name": "AP-26 Generated artefacts are never hand-edited",
+      "documentation": "PF-1 v5 AP-26 — Generated artefacts are never hand-edited. Entry uid 01a29265-df08-7593-b010-b18066b9fc40. Generated artefacts — the physical catalogue, the canonical ERD and the published design snapshot — are written only by their generator; a hand edit fails the check.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-df08-7593-b010-b18066b9fc40",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-27",
+      "kind": "principle",
+      "name": "AP-27 Metadata is data, generated and annotated",
+      "documentation": "PF-1 v5 AP-27 — Metadata is data, generated and annotated. Entry uid 01a29265-df22-7288-a84c-1f4fa5563851. The catalogue derives the physical facts from the migrations and authors only what SQL cannot say; a field is described before it can be used: a column with no definition, owner and classification is a gate failure, not an omission.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-df22-7288-a84c-1f4fa5563851",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-28",
+      "kind": "principle",
+      "name": "AP-28 Lineage is a derived read model",
+      "documentation": "PF-1 v5 AP-28 — Lineage is a derived read model. Entry uid 01a29265-df3c-7657-aedb-7d072cfa7747. Lineage edges are computed from recorded ledgers, stored references, hashes and declared schema or model links; the record does not add a write path only to please a lineage graph.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-df3c-7657-aedb-7d072cfa7747",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-29",
+      "kind": "principle",
+      "name": "AP-29 Governance is rows",
+      "documentation": "PF-1 v5 AP-29 — Governance is rows. Entry uid 01a29265-df56-7f6d-b841-ff60a087a967. Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate; measures are computed at read time from rows (D37), never stored as opinions.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-df56-7f6d-b841-ff60a087a967",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-30",
+      "kind": "principle",
+      "name": "AP-30 Master data once",
+      "documentation": "PF-1 v5 AP-30 — Master data once. Entry uid 01a29265-df72-749e-aa51-f34a47fd9dac. Every master fact has one canonical key and one system of record; a cross-system identity is a pinned crosswalk entry, and the record never copies another system's row to resolve identity.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-df72-749e-aa51-f34a47fd9dac",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-31",
+      "kind": "principle",
+      "name": "AP-31 Lifecycle is declared and verified",
+      "documentation": "PF-1 v5 AP-31 — Lifecycle is declared and verified. Entry uid 01a29265-df8d-704d-a934-e7467cfcf90f. Append-only facts, mutable aggregates, soft-delete rows and retention classes are declared; the catalogue check verifies the declaration against the columns; retention is a policy with an enforcing test, not a constant in a prune function.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-df8d-704d-a934-e7467cfcf90f",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-32",
+      "kind": "principle",
+      "name": "AP-32 Dissemination is evidenced",
+      "documentation": "PF-1 v5 AP-32 — Dissemination is evidenced. Entry uid 01a29265-dfa7-7844-957a-c2b97ffa500a. Every served page or published output carries a recorded reference (id, hash, version) to the document rows and record rows it was produced from.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dfa7-7844-957a-c2b97ffa500a",
+        "pf1_version": "v5"
+      }
+    },
+    {
+      "key": "ap-33",
+      "kind": "principle",
+      "name": "AP-33 External stores are in the inventory",
+      "documentation": "PF-1 v5 AP-33 — External stores are in the inventory. Entry uid 01a29265-dfc1-789c-8be7-66a5f447836e. Every persistent store is named with its owner, boundary, retention class and access path; a persistent store that appears in no inventory is drift.",
+      "meta": {
+        "pf1_entry_uid": "01a29265-dfc1-789c-8be7-66a5f447836e",
+        "pf1_version": "v5"
+      }
     }
   ],
   "relationships": [
@@ -146,122 +416,398 @@
     {
       "key": "d4",
       "kind": "influence",
-      "source": "p1",
+      "source": "ap-01",
       "target": "goal-audit"
     },
     {
       "key": "d5",
       "kind": "influence",
-      "source": "p2",
+      "source": "ap-02",
       "target": "goal-audit"
     },
     {
       "key": "d6",
       "kind": "influence",
-      "source": "p3",
+      "source": "ap-03",
       "target": "goal-audit"
     },
     {
       "key": "d7",
       "kind": "influence",
-      "source": "p4",
+      "source": "ap-04",
       "target": "goal-audit"
     },
     {
       "key": "d8",
       "kind": "influence",
-      "source": "p5",
+      "source": "ap-05",
       "target": "goal-audit"
     },
     {
       "key": "d9",
       "kind": "influence",
-      "source": "p6",
-      "target": "out-reviewed"
+      "source": "ap-06",
+      "target": "goal-audit"
     },
     {
       "key": "d10",
       "kind": "influence",
-      "source": "p7",
-      "target": "out-reviewed"
+      "source": "ap-07",
+      "target": "goal-audit"
     },
     {
       "key": "d11",
       "kind": "influence",
-      "source": "p8",
-      "target": "out-reviewed"
+      "source": "ap-08",
+      "target": "goal-audit"
     },
     {
       "key": "d12",
       "kind": "influence",
-      "source": "p9",
-      "target": "out-reviewed"
+      "source": "ap-09",
+      "target": "goal-audit"
     },
     {
       "key": "d13",
       "kind": "influence",
-      "source": "p10",
+      "source": "ap-10",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d14",
+      "kind": "influence",
+      "source": "ap-11",
       "target": "out-reviewed"
+    },
+    {
+      "key": "d15",
+      "kind": "influence",
+      "source": "ap-12",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d16",
+      "kind": "influence",
+      "source": "ap-13",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d17",
+      "kind": "influence",
+      "source": "ap-14",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d18",
+      "kind": "influence",
+      "source": "ap-15",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d19",
+      "kind": "influence",
+      "source": "ap-16",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d20",
+      "kind": "influence",
+      "source": "ap-17",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d21",
+      "kind": "influence",
+      "source": "ap-18",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d22",
+      "kind": "influence",
+      "source": "ap-19",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d23",
+      "kind": "influence",
+      "source": "ap-20",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d24",
+      "kind": "influence",
+      "source": "ap-21",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d25",
+      "kind": "influence",
+      "source": "ap-22",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d26",
+      "kind": "influence",
+      "source": "ap-23",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d27",
+      "kind": "influence",
+      "source": "ap-24",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d28",
+      "kind": "influence",
+      "source": "ap-25",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d29",
+      "kind": "influence",
+      "source": "ap-26",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d30",
+      "kind": "influence",
+      "source": "ap-27",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d31",
+      "kind": "influence",
+      "source": "ap-28",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d32",
+      "kind": "influence",
+      "source": "ap-29",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d33",
+      "kind": "influence",
+      "source": "ap-30",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d34",
+      "kind": "influence",
+      "source": "ap-31",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d35",
+      "kind": "influence",
+      "source": "ap-32",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d36",
+      "kind": "influence",
+      "source": "ap-33",
+      "target": "goal-audit"
     },
     {
       "key": "r1",
       "kind": "realization",
       "source": "sw-conveyor",
-      "target": "p1"
+      "target": "ap-01"
     },
     {
       "key": "r2",
       "kind": "realization",
-      "source": "sw-conveyor",
-      "target": "p2"
+      "source": "ac-ledger",
+      "target": "ap-02"
     },
     {
       "key": "r3",
       "kind": "realization",
-      "source": "sw-conveyor",
-      "target": "p3"
+      "source": "ac-govrecord",
+      "target": "ap-03"
     },
     {
       "key": "r4",
       "kind": "realization",
-      "source": "ac-govrecord",
-      "target": "p4"
+      "source": "ac-defset",
+      "target": "ap-04"
     },
     {
       "key": "r5",
       "kind": "realization",
-      "source": "ac-defset",
-      "target": "p5"
+      "source": "ac-ledger",
+      "target": "ap-05"
     },
     {
       "key": "r6",
       "kind": "realization",
-      "source": "ac-ledger",
-      "target": "p6"
+      "source": "sw-conveyor",
+      "target": "ap-06"
     },
     {
       "key": "r7",
       "kind": "realization",
       "source": "sw-conveyor",
-      "target": "p7"
+      "target": "ap-07"
     },
     {
       "key": "r8",
       "kind": "realization",
-      "source": "bs-assure",
-      "target": "p8"
+      "source": "ac-ledger",
+      "target": "ap-08"
     },
     {
       "key": "r9",
       "kind": "realization",
-      "source": "sw-conveyor",
-      "target": "p9"
+      "source": "ac-govrecord",
+      "target": "ap-09"
     },
     {
       "key": "r10",
       "kind": "realization",
+      "source": "ac-govrecord",
+      "target": "ap-10"
+    },
+    {
+      "key": "r11",
+      "kind": "realization",
+      "source": "ac-govrecord",
+      "target": "ap-11"
+    },
+    {
+      "key": "r12",
+      "kind": "realization",
       "source": "sw-conveyor",
-      "target": "p10"
+      "target": "ap-12"
+    },
+    {
+      "key": "r13",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-13"
+    },
+    {
+      "key": "r14",
+      "kind": "realization",
+      "source": "ac-govrecord",
+      "target": "ap-14"
+    },
+    {
+      "key": "r15",
+      "kind": "realization",
+      "source": "ac-defset",
+      "target": "ap-15"
+    },
+    {
+      "key": "r16",
+      "kind": "realization",
+      "source": "ac-ledger",
+      "target": "ap-16"
+    },
+    {
+      "key": "r17",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-17"
+    },
+    {
+      "key": "r18",
+      "kind": "realization",
+      "source": "bs-assure",
+      "target": "ap-18"
+    },
+    {
+      "key": "r19",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-19"
+    },
+    {
+      "key": "r20",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-20"
+    },
+    {
+      "key": "r21",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-21"
+    },
+    {
+      "key": "r22",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-22"
+    },
+    {
+      "key": "r23",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-23"
+    },
+    {
+      "key": "r24",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-24"
+    },
+    {
+      "key": "r25",
+      "kind": "realization",
+      "source": "ac-defset",
+      "target": "ap-25"
+    },
+    {
+      "key": "r26",
+      "kind": "realization",
+      "source": "ac-defset",
+      "target": "ap-26"
+    },
+    {
+      "key": "r27",
+      "kind": "realization",
+      "source": "ac-defset",
+      "target": "ap-27"
+    },
+    {
+      "key": "r28",
+      "kind": "realization",
+      "source": "ac-ledger",
+      "target": "ap-28"
+    },
+    {
+      "key": "r29",
+      "kind": "realization",
+      "source": "ac-govrecord",
+      "target": "ap-29"
+    },
+    {
+      "key": "r30",
+      "kind": "realization",
+      "source": "ac-govrecord",
+      "target": "ap-30"
+    },
+    {
+      "key": "r31",
+      "kind": "realization",
+      "source": "ac-defset",
+      "target": "ap-31"
+    },
+    {
+      "key": "r32",
+      "kind": "realization",
+      "source": "ac-defset",
+      "target": "ap-32"
+    },
+    {
+      "key": "r33",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ap-33"
     }
   ],
   "views": [
@@ -316,19 +862,19 @@
           "position": 3
         },
         {
-          "element": "p1",
+          "element": "ap-01",
           "bounds": {
-            "x": 1160,
-            "y": 40,
+            "x": 40,
+            "y": 200,
             "w": 220,
             "h": 80
           },
           "position": 4
         },
         {
-          "element": "p2",
+          "element": "ap-02",
           "bounds": {
-            "x": 40,
+            "x": 320,
             "y": 200,
             "w": 220,
             "h": 80
@@ -336,9 +882,9 @@
           "position": 5
         },
         {
-          "element": "p3",
+          "element": "ap-03",
           "bounds": {
-            "x": 320,
+            "x": 600,
             "y": 200,
             "w": 220,
             "h": 80
@@ -346,9 +892,9 @@
           "position": 6
         },
         {
-          "element": "p4",
+          "element": "ap-04",
           "bounds": {
-            "x": 600,
+            "x": 880,
             "y": 200,
             "w": 220,
             "h": 80
@@ -356,9 +902,9 @@
           "position": 7
         },
         {
-          "element": "p5",
+          "element": "ap-05",
           "bounds": {
-            "x": 880,
+            "x": 1160,
             "y": 200,
             "w": 220,
             "h": 80
@@ -366,9 +912,9 @@
           "position": 8
         },
         {
-          "element": "p6",
+          "element": "ap-06",
           "bounds": {
-            "x": 1160,
+            "x": 1440,
             "y": 200,
             "w": 220,
             "h": 80
@@ -376,7 +922,7 @@
           "position": 9
         },
         {
-          "element": "p7",
+          "element": "ap-07",
           "bounds": {
             "x": 40,
             "y": 360,
@@ -386,7 +932,7 @@
           "position": 10
         },
         {
-          "element": "p8",
+          "element": "ap-08",
           "bounds": {
             "x": 320,
             "y": 360,
@@ -396,7 +942,7 @@
           "position": 11
         },
         {
-          "element": "p9",
+          "element": "ap-09",
           "bounds": {
             "x": 600,
             "y": 360,
@@ -406,7 +952,7 @@
           "position": 12
         },
         {
-          "element": "p10",
+          "element": "ap-10",
           "bounds": {
             "x": 880,
             "y": 360,
@@ -414,6 +960,236 @@
             "h": 80
           },
           "position": 13
+        },
+        {
+          "element": "ap-11",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "ap-12",
+          "bounds": {
+            "x": 1440,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "ap-13",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "ap-14",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "ap-15",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "ap-16",
+          "bounds": {
+            "x": 880,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "ap-17",
+          "bounds": {
+            "x": 1160,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "ap-18",
+          "bounds": {
+            "x": 1440,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        },
+        {
+          "element": "ap-19",
+          "bounds": {
+            "x": 40,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 22
+        },
+        {
+          "element": "ap-20",
+          "bounds": {
+            "x": 320,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 23
+        },
+        {
+          "element": "ap-21",
+          "bounds": {
+            "x": 600,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 24
+        },
+        {
+          "element": "ap-22",
+          "bounds": {
+            "x": 880,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 25
+        },
+        {
+          "element": "ap-23",
+          "bounds": {
+            "x": 1160,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 26
+        },
+        {
+          "element": "ap-24",
+          "bounds": {
+            "x": 1440,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 27
+        },
+        {
+          "element": "ap-25",
+          "bounds": {
+            "x": 40,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 28
+        },
+        {
+          "element": "ap-26",
+          "bounds": {
+            "x": 320,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 29
+        },
+        {
+          "element": "ap-27",
+          "bounds": {
+            "x": 600,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 30
+        },
+        {
+          "element": "ap-28",
+          "bounds": {
+            "x": 880,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 31
+        },
+        {
+          "element": "ap-29",
+          "bounds": {
+            "x": 1160,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 32
+        },
+        {
+          "element": "ap-30",
+          "bounds": {
+            "x": 1440,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 33
+        },
+        {
+          "element": "ap-31",
+          "bounds": {
+            "x": 40,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 34
+        },
+        {
+          "element": "ap-32",
+          "bounds": {
+            "x": 320,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 35
+        },
+        {
+          "element": "ap-33",
+          "bounds": {
+            "x": 600,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 36
         }
       ],
       "connections": [
@@ -429,7 +1205,30 @@
         "d10",
         "d11",
         "d12",
-        "d13"
+        "d13",
+        "d14",
+        "d15",
+        "d16",
+        "d17",
+        "d18",
+        "d19",
+        "d20",
+        "d21",
+        "d22",
+        "d23",
+        "d24",
+        "d25",
+        "d26",
+        "d27",
+        "d28",
+        "d29",
+        "d30",
+        "d31",
+        "d32",
+        "d33",
+        "d34",
+        "d35",
+        "d36"
       ]
     },
     {
@@ -443,7 +1242,7 @@
       },
       "objects": [
         {
-          "element": "p1",
+          "element": "ap-01",
           "bounds": {
             "x": 40,
             "y": 40,
@@ -453,7 +1252,7 @@
           "position": 0
         },
         {
-          "element": "p2",
+          "element": "ap-02",
           "bounds": {
             "x": 320,
             "y": 40,
@@ -463,7 +1262,7 @@
           "position": 1
         },
         {
-          "element": "p3",
+          "element": "ap-03",
           "bounds": {
             "x": 600,
             "y": 40,
@@ -473,7 +1272,7 @@
           "position": 2
         },
         {
-          "element": "p4",
+          "element": "ap-04",
           "bounds": {
             "x": 880,
             "y": 40,
@@ -483,7 +1282,7 @@
           "position": 3
         },
         {
-          "element": "p5",
+          "element": "ap-05",
           "bounds": {
             "x": 1160,
             "y": 40,
@@ -493,19 +1292,19 @@
           "position": 4
         },
         {
-          "element": "p6",
+          "element": "ap-06",
           "bounds": {
-            "x": 40,
-            "y": 200,
+            "x": 1440,
+            "y": 40,
             "w": 220,
             "h": 80
           },
           "position": 5
         },
         {
-          "element": "p7",
+          "element": "ap-07",
           "bounds": {
-            "x": 320,
+            "x": 40,
             "y": 200,
             "w": 220,
             "h": 80
@@ -513,9 +1312,9 @@
           "position": 6
         },
         {
-          "element": "p8",
+          "element": "ap-08",
           "bounds": {
-            "x": 600,
+            "x": 320,
             "y": 200,
             "w": 220,
             "h": 80
@@ -523,9 +1322,9 @@
           "position": 7
         },
         {
-          "element": "p9",
+          "element": "ap-09",
           "bounds": {
-            "x": 880,
+            "x": 600,
             "y": 200,
             "w": 220,
             "h": 80
@@ -533,9 +1332,9 @@
           "position": 8
         },
         {
-          "element": "p10",
+          "element": "ap-10",
           "bounds": {
-            "x": 1160,
+            "x": 880,
             "y": 200,
             "w": 220,
             "h": 80
@@ -543,54 +1342,284 @@
           "position": 9
         },
         {
-          "element": "bs-assure",
+          "element": "ap-11",
           "bounds": {
-            "x": 40,
-            "y": 360,
+            "x": 1160,
+            "y": 200,
             "w": 220,
             "h": 80
           },
           "position": 10
         },
         {
-          "element": "ac-govrecord",
+          "element": "ap-12",
           "bounds": {
-            "x": 40,
-            "y": 520,
+            "x": 1440,
+            "y": 200,
             "w": 220,
             "h": 80
           },
           "position": 11
         },
         {
-          "element": "ac-defset",
+          "element": "ap-13",
           "bounds": {
-            "x": 320,
-            "y": 520,
+            "x": 40,
+            "y": 360,
             "w": 220,
             "h": 80
           },
           "position": 12
         },
         {
-          "element": "ac-ledger",
+          "element": "ap-14",
           "bounds": {
-            "x": 600,
-            "y": 520,
+            "x": 320,
+            "y": 360,
             "w": 220,
             "h": 80
           },
           "position": 13
         },
         {
-          "element": "sw-conveyor",
+          "element": "ap-15",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "ap-16",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "ap-17",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "ap-18",
+          "bounds": {
+            "x": 1440,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "ap-19",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "ap-20",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "ap-21",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "ap-22",
+          "bounds": {
+            "x": 880,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        },
+        {
+          "element": "ap-23",
+          "bounds": {
+            "x": 1160,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 22
+        },
+        {
+          "element": "ap-24",
+          "bounds": {
+            "x": 1440,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 23
+        },
+        {
+          "element": "ap-25",
           "bounds": {
             "x": 40,
             "y": 680,
             "w": 220,
             "h": 80
           },
-          "position": 14
+          "position": 24
+        },
+        {
+          "element": "ap-26",
+          "bounds": {
+            "x": 320,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 25
+        },
+        {
+          "element": "ap-27",
+          "bounds": {
+            "x": 600,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 26
+        },
+        {
+          "element": "ap-28",
+          "bounds": {
+            "x": 880,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 27
+        },
+        {
+          "element": "ap-29",
+          "bounds": {
+            "x": 1160,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 28
+        },
+        {
+          "element": "ap-30",
+          "bounds": {
+            "x": 1440,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 29
+        },
+        {
+          "element": "ap-31",
+          "bounds": {
+            "x": 40,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 30
+        },
+        {
+          "element": "ap-32",
+          "bounds": {
+            "x": 320,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 31
+        },
+        {
+          "element": "ap-33",
+          "bounds": {
+            "x": 600,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 32
+        },
+        {
+          "element": "bs-assure",
+          "bounds": {
+            "x": 40,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 33
+        },
+        {
+          "element": "ac-govrecord",
+          "bounds": {
+            "x": 40,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 34
+        },
+        {
+          "element": "ac-defset",
+          "bounds": {
+            "x": 320,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 35
+        },
+        {
+          "element": "ac-ledger",
+          "bounds": {
+            "x": 600,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 36
+        },
+        {
+          "element": "sw-conveyor",
+          "bounds": {
+            "x": 40,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 37
         }
       ],
       "connections": [
@@ -603,7 +1632,30 @@
         "r7",
         "r8",
         "r9",
-        "r10"
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "r16",
+        "r17",
+        "r18",
+        "r19",
+        "r20",
+        "r21",
+        "r22",
+        "r23",
+        "r24",
+        "r25",
+        "r26",
+        "r27",
+        "r28",
+        "r29",
+        "r30",
+        "r31",
+        "r32",
+        "r33"
       ]
     }
   ]

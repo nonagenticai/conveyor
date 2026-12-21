@@ -4773,7 +4773,27 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         // and no provider call is made: the enqueue only reads the envelope.
         "youtube.upload" => {
             let tenant = ctx.tenant;
+            let tenant_id = ctx.tenant_id;
             scoped(pg, ctx, async move |conn| {
+                // The enqueue validates the document is active and video/mp4. Seed it before
+                // the secret: on Round B the secret INSERT hits the unique name and PostgreSQL
+                // aborts the transaction, so any statement after it would fail with 25P02.
+                let document_key =
+                    format!("tenant/{tenant_id}/018f3f7c-0000-7000-8000-000000000001/s");
+                sqlx::query(
+                    "INSERT INTO document
+                         (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+                     VALUES ('018f3f7c-0000-7000-8000-000000000001', $1, 'document',
+                             'Parity video', 'active', $2, $3,
+                             '{\"content_type\":\"video/mp4\",\"size_bytes\":64}'::jsonb)
+                     ON CONFLICT (id) DO NOTHING",
+                )
+                .bind(tenant_id)
+                .bind(document_key)
+                .bind("a".repeat(64))
+                .execute(&mut *conn)
+                .await
+                .expect("seed the parity video document");
                 let envelope = serde_json::to_vec(&json!({
                     "refresh_token": "parity-refresh-token",
                     "expires_at": "2027-01-01T00:00:00Z",
@@ -5397,8 +5417,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.update", json!({}), None),
         plain("webdesign.redesign", json!({}), None),
         plain("webdesign.refine", json!({}), None),
+        plain("youtube.caption", json!({}), None),
         plain("youtube.consent_url", json!({}), None),
+        plain("youtube.playlist_add", json!({}), None),
+        plain("youtube.thumbnail", json!({}), None),
         plain("youtube.token_import", json!({}), None),
+        plain("youtube.video_status", json!({}), None),
+        plain("youtube.video_update", json!({}), None),
         // END registry-gen
         // The four lifecycle/read-by-id memory verbs carry required fields, so an empty input
         // is a 422 on both transports; the list verb has no required filter and returns a page.

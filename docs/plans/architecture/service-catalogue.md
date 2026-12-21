@@ -238,7 +238,7 @@ The 30 deferred ids in §3.2 are grouped into four BDD passes, each one issue:
 ## 8. What this catalogue does not claim
 
 - **Not a new store or model.** It is a view over the capability model and `actions.json`; no
-  table, endpoint or action is added (P1, P10).
+  table, endpoint or action is added (AP-11, AP-09).
 - **Not delivery status.** Built state is `coverage.json`; a project key is a mapping.
 - **Not a full BDD corpus.** Fourteen services carry a BDD here; the other 30 are listed with the
   exact path their BDD will land at, and the split is §7.3.

@@ -83,7 +83,7 @@ required department is an O7 risk, not a T19 build failure.
 | Owner / sponsoring group | the decision and dissent are the record; can join any forum | high | high | high | high | support | seat in the room and the async queue; decides items |
 | Chair | the agenda is adopted and minutes publish behind its gate | high | high | high | medium | support | chair seat and minutes gate |
 | Operations | its position is not outvoted silently; conditions are visible | high | high | high | high | support | required department on operational items |
-| Security | evidence and P4 conflict rules are not waived | high | high | high | high | support | required department on security items |
+| Security | evidence and AP-03 conflict rules are not waived | high | high | high | high | support | required department on security items |
 | Delivery | commitments have owners and dates | high | medium | high | medium | support | required department on delivery items |
 | Job bindings | their position and evidence are typed | medium | medium | high | medium | support | member/presenter seats |
 | Observers | recorded but never counted | low | low | medium | low | neutral | observer seat |

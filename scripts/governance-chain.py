@@ -145,7 +145,7 @@ T19_ARTEFACTS: dict[str, dict] = {
         "entries": [
             ("R1", "condition", "A meeting is a card with a chair and a DoD; it is not a fifth unit."),
             ("R2", "condition", "A deciding item names exactly one pre-opened approval with evidence."),
-            ("R3", "constraint", "A meeting cannot lower dual control, waive evidence or bypass P4."),
+            ("R3", "constraint", "A meeting cannot lower dual control, waive evidence or bypass AP-03."),
             ("R4", "constraint", "A required department's absence defers the item inquorate."),
             ("R5", "constraint", "One live position per participant per item; immutable after close."),
             ("R6", "condition", "A commitment needs an owner and a date; an action becomes a card."),
@@ -430,7 +430,7 @@ T20_ARTEFACTS: dict[str, dict] = {
     "driver_goal_objective": {
         "title": "T20 — Drivers, goals and objectives",
         "purpose": "Why the command structure exists and what it is measured against.",
-        "scope": "The context boundary, principles P1–P5 and the acceptance of the T20 architecture design.",
+        "scope": "The context boundary, principles AP-11, AP-01, AP-02, AP-03, AP-04 and the acceptance of the T20 architecture design.",
         "entries": [
             ("DR1", "driver",
              "The organisation is a placement (industry → department → job): authority is quoted in "

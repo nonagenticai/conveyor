@@ -41,7 +41,7 @@ architecture work starts.
 
 | Foundation | Conveyor repo (instruments) | Claude Code harness | Conveyor runtime agent layer |
 |---|---|---|---|
-| **1. Principles catalogue** | BUILT: `architecture_artifact(type='principles_catalog')`, entries, Board approval. PF-1 v5 `AP-01…AP-20` decided 2026-12-19 (R-01/R-02); P0 model still carries `p1…p10` (`docs/architecture/p0/models/preliminary_psa.archimate.json`) — 20-entry v5 model/views/receipts not authored | no principles-authoring skill; `programme-architect` and `standards-author` cite principles | no runtime role owns principles; no seeded grant names `principles_catalog` |
+| **1. Principles catalogue** | BUILT: `architecture_artifact(type='principles_catalog')`, entries, Board approval. PF-1 v5 `AP-01…AP-33` (20 core + 13 data) adopted 2026-12-19 (R-01/R-02) and re-authored by #3146: snapshot `docs/architecture/principles/catalogue.v5.json`, checked SPEC §3 projection, v5 receipt and the `ap-01…ap-33` P0 model/views | no principles-authoring skill; `programme-architect` and `standards-author` cite principles | no runtime role owns principles; no seeded grant names `principles_catalog` |
 | **2. Tailored ADM profile** | BUILT: `adm_profile` (`migrations/0054_architecture.sql:48-72`), `architecture.profile_get`/`profile_tailor`; live adopted profile `conveyor-software-delivery` v3, adopted 2026-11-19, board decision `01a1f2c8-…`, phase set preliminary–h, contract kinds a→SoAW, f→delivery_contract, g→statement_of_intent, h→request_for_architecture (`docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` profile_get) | no profile skill | no runtime role owns profile tailoring |
 | **3. Artefact standard + repository** | BUILT: `artifact_type` (38 seeded rows `crates/store/src/architecture.rs` `seed_standard_tx`), `architecture_artifact*` tables, 11 `architecture.artifacts_*` actions + `types_create` + `repository_search` (44 `architecture.*` actions in all); tests `crates/api/tests/architecture_artifacts.rs`. **Taxonomy + mandatory metadata standard ABSENT** (Table B #6 → #3114) | `archimate-modeller`, `uml-modeller`, `bpmn-modeller`, `standards-author` author to the standard; no taxonomy/metadata owner skill | `architect` and `solution_architect` carry artefact/contract grants |
 | **4. Architecture Board** | BUILT: `governance_body(kind='architecture_board')` (`migrations/0054_architecture.sql:75-101`), `architecture.board_open\|get\|list\|decide\|sit_open\|sit_decide`. Live row `conveyor-architecture-board` active v2 with charter, commissioning authority, decision limits, members (`docs/evidence/audit-2904/t4-board-decide.out`) | no Board-operation skill; `programme-architect` names the Board as approver | Board is a `governance_body` row, **not a runtime role or binding**; the only board-named job is governance-only `board` (Programme Board, `seed/programme-definition.json`) with no link. **Design Board ABSENT** (schema kind only) |
@@ -58,7 +58,7 @@ claimed on `issue/3113-arch-maturity-skills`, `issue/3118-governance-integration
 ## 3. The enterprise — as-is and decided baseline
 
 **Owner decisions 2026-12-19 (signed, decision and adoption date 2026-12-19):** R-01…R-17
-(principles PF-1 v5 `AP-01…AP-20`; capability catalogue `C-01…C-22` — 22 defined, 21 active, C-11
+(principles PF-1 v5 `AP-01…AP-33`; capability catalogue `C-01…C-22` — 22 defined, 21 active, C-11
 deferred; data architecture `0226`–`0228`; no seed import (R-14); trace meta column (R-17));
 P-BA-01…P-BA-08 (Business layer; RACI seats; KPI set; Board charter/Design Board/compliance
 categories/waiver cycle/contract chain; RCDA; 3 `artifact_type` rows via DB/migration); Table B #1–#10
@@ -80,10 +80,9 @@ compliance review, measured 2026-12-16); H Partial (one table row only).
 
 **Open gaps carried (not resolved here):** G-01…G-07 in the package (`ARCHITECTURE-VISION.md` §3),
 G-01…G-13 in the programme gap closure (`docs/plans/architecture/future-state.md:34,313-325`; also
-`plateau-plan.md:131`), and GAP-01…GAP-14 (`TRACEABILITY.md`); P0 model still `p1…p10` with stale row id (v5 20-entry model
-absent); the 14 canonical delivery units (P-U1, P-U2, P-U3, C-U0…C-U9, DU4) are unsplit into
+`plateau-plan.md:131`), and GAP-01…GAP-14 (`TRACEABILITY.md`); P0 model re-keyed to `ap-01…ap-33` and the v5 artefact id by #3146; the 14 canonical delivery units (P-U1, P-U2, P-U3, C-U0…C-U9, DU4) are unsplit into
 issue contracts; Phase D and E are thin; no live `models.*` publish; the programme-architecture page
-still cites PF-1 as SPEC §3 P1–P11 "adopted unchanged".
+cited PF-1 as the old SPEC §3 P-series "adopted unchanged" before #3146 re-keyed it to the one PF-1 v5 catalogue AP-01…AP-33.
 
 ## 4. Work coming next — the sequenced plan
 
@@ -109,7 +108,7 @@ re-check `migrations/README.md` at pickup (main ends `0225`). File conflicts: C-
 `migrate.rs`; #3114/#3111 share `crates/store/src/architecture.rs`; #3115/#3111 share
 `crates/domain/src/profile/archimate.rs`.
 
-**Residual programme work (tracked, not units):** P0 model `p1…p10` → `ap-01…ap-20` (P-U1/P-U2/P-U3);
+**Residual programme work (tracked, not units):** P0 model `p1…p10` → `ap-01…ap-33` landed by #3146 (P-U1/P-U2); the derivation/realization refresh and phase-gate hardening remain P-U3;
 OUT catalogue and the GAP-01…11/14 disconnected families (#3119); Phase D/GAP thin and Phase E
 COA reconciliation; closure debt 327 items over 117 reviews (303 carried by 41 issues, owners
 #3042/#3064–#3069); claims ledger at `docs/evidence/claims.json` (3,565 rows: 3,120 PROVEN,

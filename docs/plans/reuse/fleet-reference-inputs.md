@@ -43,7 +43,7 @@ reference artefact by role, and the conveyor project that should cite it.
 | Merge and live verification | merge-verification and red-main scripts | T7/T12 — release receipt and live probe |
 
 Each row is a **model to re-implement as rows and gates**, not a script to port: the conveyor's
-version is an action, a policy row or a gate in its own registry (D80, P11).
+version is an action, a policy row or a gate in its own registry (D80, AP-10).
 
 ## 2. Blog authoring — the reference pipeline
 

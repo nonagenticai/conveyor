@@ -34,7 +34,7 @@ This review covers the **full scope of conveyor data**: every store the conveyor
 
 ### 2.1 The record database
 
-The record DB is one Postgres schema born-locked to the conveyor service (P1). At the baseline it holds **239 tables in 13 bounded contexts**, 28 of them core entities in the generated ERD.
+The record DB is one Postgres schema born-locked to the conveyor service (AP-21). At the baseline it holds **239 tables in 13 bounded contexts**, 28 of them core entities in the generated ERD.
 
 | Context | Tables | What it owns |
 |---|---:|---|
@@ -56,7 +56,7 @@ The record DB is one Postgres schema born-locked to the conveyor service (P1). A
 
 What the catalogue does **not** carry: columns, types, nullability, defaults, business definitions, an owner or steward, a classification, a retention class, quality rules, or a glossary term. Notes are non-empty on 3 of 239 tables (`portfolio`, `tenant_service_endpoint`, `worker_heartbeat`). `COMMENT ON` covers 33 objects (6 tables, 27 columns) across 19 migrations. The lifecycle class is derived from a column-name regex (`deleted_at` → soft delete, `updated_at` → mutable in place, `created_at` → append-only, none → mutable), not from a declared class, and `--check` does not compare the stored lifecycle with the derived flags.
 
-The **append-only evidence ledgers** are in the record DB; §2.7 lists them. `event` is the transactional outbox (P4). The **served record** tables (`record_snapshot`, `record_state`, `record_refresh`, `record_page`) are described in §2.5. The **tenancy boundary** is force-RLS on 231 tables with 8 deliberately global tables named in `tenancy_allowlist` with reasons: `app_user`, `commercial_price`, `dependency_registry`, `gate_kind`, `host_registry`, `platform_admin`, `tenant`, `worker_heartbeat`.
+The **append-only evidence ledgers** are in the record DB; §2.7 lists them. `event` is the transactional outbox (AP-24). The **served record** tables (`record_snapshot`, `record_state`, `record_refresh`, `record_page`) are described in §2.5. The **tenancy boundary** is force-RLS on 231 tables with 8 deliberately global tables named in `tenancy_allowlist` with reasons: `app_user`, `commercial_price`, `dependency_registry`, `gate_kind`, `host_registry`, `platform_admin`, `tenant`, `worker_heartbeat`.
 
 ### 2.2 External service databases
 
@@ -143,15 +143,15 @@ References are mixed: `decision`, `tool_call`, `runner_*`, `approval_decision`, 
 
 The target adds **no second store**: it makes the existing stores catalogued, governed and queryable, and it adds governance, lineage, master-data and metadata as rows and read models over what is already recorded. The data-management capabilities are ordered by [`data-maturity-roadmap.md`](data-maturity-roadmap.md).
 
-### 3.1 Principles (extends P1–P6 of the Phase C document)
+### 3.1 Principles (AP-27…AP-33; extends AP-21…AP-26 of the Phase C document)
 
-- **P7 — Metadata is data, generated and annotated.** The catalogue derives the physical facts from the migrations and authors only what SQL cannot say. A field is described before it can be used: a column with no definition, owner and classification is a gate failure, not an omission.
-- **P8 — Lineage is a derived read model, not a second history.** Lineage edges are computed from recorded ledgers, stored references, hashes and declared schema/model links. The record does not add a write path only to please a lineage graph.
-- **P9 — Governance is rows.** Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate. Measures are computed at read time from rows (D37), never stored as opinions.
-- **P10 — Master data once.** Every master fact has one canonical key and one system of record. A cross-system identity is a pinned crosswalk entry; the record never copies another system's row to resolve identity.
-- **P11 — Lifecycle is declared and verified.** Append-only facts, mutable aggregates, soft-delete rows and retention classes are declared; the catalogue check verifies the declaration against the columns; retention is a policy with an enforcing test, not a constant in a prune function.
-- **P12 — Dissemination is evidenced.** Every served page or published output carries a recorded reference (id, hash, version) to the document rows and record rows it was produced from.
-- **P13 — External stores are in the inventory.** Every persistent store is named with its owner, boundary, retention class and access path. A persistent store that appears in no inventory is drift.
+- **AP-27 — Metadata is data, generated and annotated.** The catalogue derives the physical facts from the migrations and authors only what SQL cannot say. A field is described before it can be used: a column with no definition, owner and classification is a gate failure, not an omission.
+- **AP-28 — Lineage is a derived read model, not a second history.** Lineage edges are computed from recorded ledgers, stored references, hashes and declared schema/model links. The record does not add a write path only to please a lineage graph.
+- **AP-29 — Governance is rows.** Owner, steward, classification, retention class, quality rule and threshold are rows or catalogue fields with an evidence gate. Measures are computed at read time from rows (D37), never stored as opinions.
+- **AP-30 — Master data once.** Every master fact has one canonical key and one system of record. A cross-system identity is a pinned crosswalk entry; the record never copies another system's row to resolve identity.
+- **AP-31 — Lifecycle is declared and verified.** Append-only facts, mutable aggregates, soft-delete rows and retention classes are declared; the catalogue check verifies the declaration against the columns; retention is a policy with an enforcing test, not a constant in a prune function.
+- **AP-32 — Dissemination is evidenced.** Every served page or published output carries a recorded reference (id, hash, version) to the document rows and record rows it was produced from.
+- **AP-33 — External stores are in the inventory.** Every persistent store is named with its owner, boundary, retention class and access path. A persistent store that appears in no inventory is drift.
 
 ### 3.2 Domain map and ownership registry
 
@@ -217,7 +217,7 @@ The **master entity register (H2)** holds one row per master entity and system o
 
 ### 3.8 Integration and dissemination
 
-One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (P1, P4). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's **dissemination view** and must record provenance (§3.5, P12). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner.
+One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (AP-21, AP-24). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's **dissemination view** and must record provenance (§3.5, AP-32). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner.
 
 ### 3.9 Measurement
 

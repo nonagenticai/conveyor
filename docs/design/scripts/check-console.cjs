@@ -249,7 +249,7 @@ const LIVE_ADM = (() => {
         {
           id: "e-live-1",
           artifact_id: "art-live-1",
-          axis_a: "P-01",
+          axis_a: "AP-11",
           axis_b: "",
           value: { statement: "One record per fact" },
           position: 1,
@@ -1796,7 +1796,7 @@ const SNAPSHOT = {
           {
             id: "e-pub-1",
             artifact_id: "art-pub-1",
-            axis_a: "P-01",
+            axis_a: "AP-11",
             axis_b: "",
             value: { statement: "One record per fact" },
             position: 1,

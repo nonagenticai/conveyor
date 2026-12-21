@@ -15,7 +15,7 @@
 #                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;
 #                              ADR 0040 records D88–D94, keeping 63 spec rows; D95–D97 (session 5
 #                              coordinator decisions) add 3 spec rows; D98–D99 (session 6
-#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec));
+#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec); D100 (PF-1 v5, #3146) adds 1 spec row — 40 sources, 109 rows (40 adr + 69 spec));
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
@@ -47,7 +47,7 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
 printf '%s\n' "$check" | grep -q "ADR sources: 40 "
-printf '%s\n' "$check" | grep -q "rows: 108 (40 adr + 68 spec)"
+printf '%s\n' "$check" | grep -q "rows: 109 (40 adr + 69 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"

@@ -310,14 +310,14 @@ scenario that carries the exception.
 
 | ID | Invariant | Source |
 |---|---|---|
-| INV-SVC-1 | One record per fact; joined by pinned reference, never copied | P1, §3 |
-| INV-SVC-2 | No state transition without a typed action; no mutation bypasses the registry | P3, §10.4 |
+| INV-SVC-1 | One record per fact; joined by pinned reference, never copied | AP-11, §3 |
+| INV-SVC-2 | No state transition without a typed action; no mutation bypasses the registry | AP-02, §10.4 |
 | INV-SVC-3 | Every read and write is tenant-scoped (RLS) | §10.3 |
-| INV-SVC-4 | Fail closed on missing configuration, before the first model call or action | P8, §3 |
-| INV-SVC-5 | No second store and no second workflow engine | P1, P10, §5.8 |
-| INV-SVC-6 | No completion without evidence | P3, §5.4 |
-| INV-SVC-7 | The executor never approves its own work (the D77 sole-holder exception only) | P4, §5.4 |
-| INV-SVC-8 | Every model call is ledgered and budgeted | P9, §7.5 |
+| INV-SVC-4 | Fail closed on missing configuration, before the first model call or action | AP-07, §3 |
+| INV-SVC-5 | No second store and no second workflow engine | AP-11, AP-09, §5.8 |
+| INV-SVC-6 | No completion without evidence | AP-02, §5.4 |
+| INV-SVC-7 | The executor never approves its own work (the D77 sole-holder exception only) | AP-03, §5.4 |
+| INV-SVC-8 | Every model call is ledgered and budgeted | AP-08, §7.5 |
 
 **Services that need a BDD description first** — because they have no action family to build
 against, or they carry a registered open unit and no service-level BDD yet:
@@ -339,7 +339,7 @@ against, or they carry a registered open unit and no service-level BDD yet:
 - **Not delivery status.** A capability's presence and a project key are the envelope; the built
   state is the coverage record, never this page (§0.2, §0.7).
 - **Not a second store.** The catalogue, matrix and service map are views over the cited rows; no
-  table is added by this document (P1, P10).
+  table is added by this document (AP-11, AP-09).
 - **Not the product runtimes, the harness or the agent platform.** The conveyor authors and
   publishes content and serves MCP; it owns none of those runtimes (§0.4, §0.6, D81, D82).
 - **Not a maturity claim.** The column is a 0–5 target on the §8.1 scale, not a measured score; the

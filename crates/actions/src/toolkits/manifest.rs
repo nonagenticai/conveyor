@@ -92,6 +92,12 @@ const RAW: &[(&str, &str)] = &[
         "media_production",
         include_str!("../../../../seed/toolkits/media_production.json"),
     ),
+    // #3059 P4: the tenant's YouTube channel surface (`youtube.*`) plus the named publish verb.
+    // Draft until deployment records a dated live serve-route receipt, like media_production.
+    (
+        "youtube",
+        include_str!("../../../../seed/toolkits/youtube.json"),
+    ),
     // #1746: the SVG host's one action, published beside the image host's.
     (
         "unlimited_svg",
@@ -111,7 +117,7 @@ const RAW: &[(&str, &str)] = &[
 /// production family (#2935): its tools must be in-process handlers ([`HandlerRef::Internal`] or
 /// [`HandlerRef::Detached`]) the broker calls directly. Every other manifest is an external
 /// estate service reached over HTTP.
-pub const INTERNAL_TOOLKITS: &[&str] = &[crate::ops::SERVICE, "media_production"];
+pub const INTERNAL_TOOLKITS: &[&str] = &[crate::ops::SERVICE, "media_production", "youtube"];
 
 /// True when `key` is one of the explicitly declared internal toolkits.
 pub fn is_internal_toolkit(key: &str) -> bool {

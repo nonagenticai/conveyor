@@ -84,7 +84,10 @@ use super::render;
 /// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
 /// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
 /// is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "0d3390adc937d4988b6d0b187c3da8e1e0f11def52b0a780c5437a02a6a54e8e";
+/// Re-pinned for the C-U2/PF-1 lanes: §3 is the checked projection of the re-authored principles
+/// catalogue AP-01…AP-33 (PF-1 v5, D100) and the §7.7/§15.1 text is current; the model is unchanged,
+/// so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "ba82aa1dd7112eecdb1c2ebec59ceb8db65f1aa4e87ac6f8a491750e6bce98a2";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
