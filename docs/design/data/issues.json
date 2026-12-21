@@ -3,15 +3,174 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T06:23:00Z"
+    "generated_at": "2026-12-21T07:28:07Z"
   },
   "issues": [
+    {
+      "number": 3238,
+      "title": "evidence: refresh LIVE.2 pin and prove the duplication artifact action claims",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3238",
+      "updatedAt": "2026-12-21T06:56:36Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme reviewer, I want the committed live-proof record and claims ledger to carry the measured LIVE.2/CI evidence for the duplication artifact actions, so that the studio and gates show proven behavior instead of stale unproven gaps.",
+        "scenarios": [
+          {
+            "key": "EVIDPINS.1",
+            "name": "the committed live proof is the fresh passing LIVE.2 record",
+            "part": "P1",
+            "given": [
+              "the 2026-12-19 LIVE.2 evidence record saved from the deployed conveyor run"
+            ],
+            "when": [
+              "the evidence checker validates docs/evidence/coding-live-proof.json"
+            ],
+            "then": [
+              "it exits 0 with 116 tool_call rows and 13 succeeded jobs and the duplication block present"
+            ]
+          },
+          {
+            "key": "EVIDPINS.2",
+            "name": "the coding_jobs.artifacts read claim is proven by a live 2xx probe",
+            "part": "P1",
+            "given": [
+              "the live sweep resolves a real stored-artifact duplication job id for coding_jobs.artifacts"
+            ],
+            "when": [
+              "the sweep probes the deployed action with kind duplication_report"
+            ],
+            "then": [
+              "action:coding_jobs.artifacts is PROVEN with a 2xx output-conforming receipt and the ledger check exits 0"
+            ]
+          },
+          {
+            "key": "EVIDPINS.3",
+            "name": "the documents.store_artifact write claim is proven by its bound test run",
+            "part": "P1",
+            "given": [
+              "the recorded write run 50657822260 at revision 8a7d8d5ecd whose log shows the bound test PASS"
+            ],
+            "when": [
+              "the write-run receipt is recorded and the write bindings are checked"
+            ],
+            "then": [
+              "action:documents.store_artifact is PROVEN and the write gate exits 0 with unbound 0"
+            ]
+          },
+          {
+            "key": "EVIDPINS.4",
+            "name": "the residual set drops the now-proven read row",
+            "part": "P1",
+            "given": [
+              "the generated residual set is regenerated after the claim proofs"
+            ],
+            "when": [
+              "the residual checker runs"
+            ],
+            "then": [
+              "it exits 0 and coding_jobs.artifacts is no longer a residual"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only the live-proof evidence record, `verify-claims.py`, the claims ledger/write-runs/action-residuals files; no Rust crate, migration or cluster manifest.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (fresh pin, two PROVEN rows, clean residual set) is fixed; the job fixture and run-log mechanics are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the stale 2026-12-17 live-proof pin and two unproven action rows from the claims feed.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@aff2f9e58d`; four files and the live proof evidence record are named, and every scenario has a command.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "five named files on `issue/<n>-evidence-refresh`, delivered as a single non-draft PR with no crate or migration changes.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify` id and a repository `Verify:` command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "EVIDPINS.1",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: `coding_live_proof.py --check-evidence` exit 0 \u2014 `ok: LIVE.2 ... 116 tool_call rows ... 13 jobs succeeded`",
+            "evidenced": true,
+            "verify": "python3 -I scripts/ci/tests/coding_live_proof.py --check-evidence --evidence docs/evidence/coding-live-proof.json"
+          },
+          {
+            "scenario": "EVIDPINS.2",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: live sweep `verify-claims.py --actions --live --token-file <0600> --domain coding_jobs` exit 0, `action:coding_jobs.artifacts` PROVEN (200, `conforms: true`); `verify-claims.py --check` exit 0 (3575 observations, 0 false)",
+            "evidenced": true,
+            "verify": "python3 -I scripts/verify-claims.py --check"
+          },
+          {
+            "scenario": "EVIDPINS.3",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: recorded `mismatched_artifact_bytes_are_refused` at run `50657822260` / `8a7d8d5ecd`, `action:documents.store_artifact` PROVEN; `verify-claims.py --writes` exit 0 (unbound 0)",
+            "evidenced": true,
+            "verify": "python3 -I scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json"
+          },
+          {
+            "scenario": "EVIDPINS.4",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: `action-residuals.py --check` exit 0 \u2014 155 residuals exact and complete, `coding_jobs.artifacts` removed",
+            "evidenced": true,
+            "verify": "python3 -I scripts/claims/action-residuals.py --check"
+          }
+        ],
+        "routes": [
+          {
+            "id": "EVIDPINS.1",
+            "route": "script"
+          },
+          {
+            "id": "EVIDPINS.2",
+            "route": "script"
+          },
+          {
+            "id": "EVIDPINS.3",
+            "route": "script"
+          },
+          {
+            "id": "EVIDPINS.4",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3234,
       "title": "fix: Laya all-tenant go-live runtime, judge, state, default policy and route-small dispatch",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3234",
-      "updatedAt": "2026-12-21T06:03:11Z",
+      "updatedAt": "2026-12-21T06:38:42Z",
       "labels": [
         {
           "name": "unit",
@@ -216,63 +375,63 @@
         "dod": [
           {
             "scenario": "layagolive.judge",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::judge_v2_uses_question_excerpt_and_bounded_retries` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::judge_v2_uses_question_excerpt_and_bounded_retries"
           },
           {
             "scenario": "layagolive.quality",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::quality_floor_uses_disjoint_bucket_samples_and_min_n` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::quality_floor_uses_disjoint_bucket_samples_and_min_n"
           },
           {
             "scenario": "layagolive.arms",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::quality_arms_require_route_small_on_small_provider` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::quality_arms_require_route_small_on_small_provider"
           },
           {
             "scenario": "layagolive.lifecycle",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::workers_cancel_and_release_leases` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::workers_cancel_and_release_leases"
           },
           {
             "scenario": "layagolive.metrics",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::metrics_report_backlog_updater_and_shadow_modes` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::metrics_report_backlog_updater_and_shadow_modes"
           },
           {
             "scenario": "layagolive.state",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_shadow.rs::state_v3_class_budgets_and_honest_accounting` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_shadow.rs::state_v3_class_budgets_and_honest_accounting"
           },
           {
             "scenario": "layagolive.default",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_admin.rs::default_policy_cache_admin_and_metrics_snapshot` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_admin.rs::default_policy_cache_admin_and_metrics_snapshot"
           },
           {
             "scenario": "layagolive.routesmall",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::laya_small_and_hint_canary_use_provider_model_mapping` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::laya_small_and_hint_canary_use_provider_model_mapping"
           },
           {
             "scenario": "layagolive.calibration",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/migrations.rs::migration_0026_and_calibration_report` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/migrations.rs::migration_0026_and_calibration_report"
           },
           {
             "scenario": "layagolive.lock",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`apps/inference-router/tests/migrations.rs::default_policy_routes_match_the_openapi_lock` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/migrations.rs::default_policy_routes_match_the_openapi_lock"
           }
         ],
         "routes": [
@@ -319,19 +478,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `layagolive.judge` has no evidence",
-          "the DoD row for `layagolive.quality` has no evidence",
-          "the DoD row for `layagolive.arms` has no evidence",
-          "the DoD row for `layagolive.lifecycle` has no evidence",
-          "the DoD row for `layagolive.metrics` has no evidence",
-          "the DoD row for `layagolive.state` has no evidence",
-          "the DoD row for `layagolive.default` has no evidence",
-          "the DoD row for `layagolive.routesmall` has no evidence",
-          "the DoD row for `layagolive.calibration` has no evidence",
-          "the DoD row for `layagolive.lock` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -453,9 +601,9 @@
     {
       "number": 3220,
       "title": "fix: B-023 review fact-gate failure feeds the bounded fixer and re-verifies",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3220",
-      "updatedAt": "2026-12-21T05:11:09Z",
+      "updatedAt": "2026-12-21T06:47:01Z",
       "labels": [
         {
           "name": "unit",
@@ -2909,15 +3057,15 @@
       "title": "T20: record U6's tranche-review copy of the T12 re-run \u2014 the accountable seat per benefit in the tranche-review record and the T20 pack",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3193",
-      "updatedAt": "2026-12-20T09:34:22Z",
+      "updatedAt": "2026-12-21T07:25:47Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T20",
@@ -3748,15 +3896,15 @@
       "title": "T18: the destination registry and capability check cover Execution, the development surfaces and the new T18 harnesses",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3188",
-      "updatedAt": "2026-12-20T09:34:08Z",
+      "updatedAt": "2026-12-21T07:25:53Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T18",
@@ -5156,7 +5304,7 @@
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-21T05:28:02Z",
+      "updatedAt": "2026-12-21T07:01:51Z",
       "labels": [
         {
           "name": "unit",
@@ -5303,37 +5451,37 @@
         "dod": [
           {
             "scenario": "REPOSP1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP1.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.1"
           },
           {
             "scenario": "REPOSP1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP1.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.2"
           },
           {
             "scenario": "REPOSP2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP2.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.1"
           },
           {
             "scenario": "REPOSP2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP2.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.2"
           },
           {
             "scenario": "REPOSP3.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP3.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.1"
           },
           {
             "scenario": "REPOSP3.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP3.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.2"
           }
@@ -5753,7 +5901,7 @@
       "title": "T6: the GitHub channel \u2014 sync issue, branch, PR, check and merge facts into conveyor rows",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3177",
-      "updatedAt": "2026-12-21T06:09:59Z",
+      "updatedAt": "2026-12-21T07:13:12Z",
       "labels": [
         {
           "name": "unit",
@@ -5878,31 +6026,31 @@
         "dod": [
           {
             "scenario": "GHCHP1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.1` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.1` exit 0 (`ok: GHCHP1.1`); Rust `crates/actions/tests/github_channel.rs::ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP1.1"
           },
           {
             "scenario": "GHCHP1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.2` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.2` exit 0 (`ok: GHCHP1.2`); Rust `crates/actions/tests/github_channel.rs::ghchp1_2_repeated_sync_is_idempotent_and_retains_history` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP1.2"
           },
           {
             "scenario": "GHCHP2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.1` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.1` exit 0 (`ok: GHCHP2.1`); Rust `crates/actions/tests/github_channel.rs::ghchp2_1_ci_passing_claim_refused_when_synced_check_failed` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP2.1"
           },
           {
             "scenario": "GHCHP2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.2` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.2` exit 0 (`ok: GHCHP2.2`); Rust `crates/actions/tests/github_channel.rs::ghchp2_2_merge_step_accepted_only_for_synced_merge_sha` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP2.2"
           },
           {
             "scenario": "GHCHP3.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP3.1` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP3.1` exit 0 (`ok: GHCHP3.1`); Rust `crates/actions/tests/github_channel.rs::ghchp3_1_unit_state_read_from_synced_rows_without_github` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP3.1"
           }
@@ -8603,7 +8751,7 @@
       "title": "arch: give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3156",
-      "updatedAt": "2026-12-21T05:36:07Z",
+      "updatedAt": "2026-12-21T06:51:52Z",
       "labels": [
         {
           "name": "unit",
@@ -14045,15 +14193,15 @@
       "title": "arch: author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3121",
-      "updatedAt": "2026-12-20T13:02:48Z",
+      "updatedAt": "2026-12-21T06:28:01Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -14110,7 +14258,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, open); once it lands this unit authors the KPI/measure set, capability heat-map criteria and Goal/Objective/Service view as content artefacts/views with no schema change; coordinate goal ids with #3119; no new migration planned (next free \u2265 `0234` at pickup if needed).",
+            "evidence": "one typed `blocked-by` row (#3100 closed 2026-12-20; PR #3123 merged); this unit authors the KPI/measure set, capability heat-map criteria and Goal/Objective/Service view as content artefacts/views with no schema change; coordinate goal ids with #3119; no new migration planned (next free \u2265 `0234` at pickup if needed).",
             "met": true
           },
           {
