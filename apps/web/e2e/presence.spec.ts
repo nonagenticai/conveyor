@@ -43,9 +43,17 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
 
     await page.goto(`/runs/${live.runId}`);
 
+    // Barrier: wait for the shell stream to be live and for the run's first read to settle
+    // before driving the form. The presence stream replays history on connect; the screen now
+    // ignores those pointers until `stream.live` and keeps an open form across any refresh.
+    const stream = page.getByTestId("stream-state");
+    await expect(stream).toHaveAttribute("data-stream", "live", { timeout: 20_000 });
+
     // P5.1: the HUD shows the run as working.
     const presenceLine = page.getByTestId("run-presence");
     await expect(presenceLine).toContainText("working");
+    await expect(page.getByTestId("run-context")).toBeVisible();
+    await expect(page.getByText("Reading the run…")).toHaveCount(0);
 
     // P5.1: stop and nudge are offered on the live run.
     const stop = page.getByRole("button", { name: "Cancel", exact: true });
@@ -63,11 +71,9 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
     await form
       .locator("textarea")
       .fill(`too long ${"x".repeat(2001)}`);
-    // `force`: the presence stream re-renders the run screen while events arrive, so the button
-    // is rarely "stable" for Playwright's default actionability wait. Enabled is still asserted.
     const submit = form.getByRole("button", { name: "Nudge run" });
     await expect(submit).toBeEnabled();
-    await submit.click({ force: true });
+    await submit.click();
     const notice = page.locator('div.callout.warn[role="status"]');
     await expect(notice).toContainText(
       "a nudge is at most 2000 characters; one message per call",
@@ -75,7 +81,7 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
 
     // An accepted nudge leaves the run live and closes the form.
     await form.locator("textarea").fill("e2e steering message: keep the run on the delivery lane");
-    await submit.click({ force: true });
+    await submit.click();
     await expect(notice).toContainText(
       "Nudge accepted; it reaches the executor at its next step or tool boundary.",
     );
@@ -83,7 +89,7 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
 
     // Stop is `runs.cancel`: the run moves only when the server's state says so, and the
     // controls disappear with liveness.
-    await stop.click({ force: true });
+    await stop.click();
     await expect(presenceLine).toContainText("Presence: not live", { timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Nudge", exact: true })).toHaveCount(0);
