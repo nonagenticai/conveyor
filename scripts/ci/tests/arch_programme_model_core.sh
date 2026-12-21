@@ -96,8 +96,9 @@ REQUIRED_VIEW_MINIMUMS = {
     "view-value-stream-stages": (21, 28),
     "view-principles-requirements": (59, 54),
 }
-# Split Business-layer model the meta.business_layer reference points at (current floor 162).
-BUSINESS_LAYER_MIN_ELEMENTS = 162
+# Split Business-layer model the meta.business_layer reference points at (current floor 164:
+# 162 baseline + br-39/br-40 added in WP-8 BA1.2).
+BUSINESS_LAYER_MIN_ELEMENTS = 164
 
 MOTIVATION_KINDS = (
     "stakeholder", "driver", "assessment", "goal", "outcome", "requirement", "principle",

@@ -833,7 +833,10 @@ def citation_errors(root, source):
                 if ident not in text:
                     errs.append(f"citation id {ident} does not appear in {rp}")
             for sec in sorted(set(re.findall(r"§\s*([0-9]+(?:\.[0-9]+)?[a-z]?)", seg))):
-                if sec not in text:
+                # Token-boundary section match: "§3.2" must not be satisfied by "§13.2" or "3.20";
+                # a markdown heading ("## 2.2 ...") in the cited file is also a section reference.
+                pat = r"(?:§\s*|^#{1,6}\s+)" + re.escape(sec) + r"(?![0-9]|\.[0-9]|[A-Za-z])"
+                if not re.search(pat, text, re.MULTILINE):
                     errs.append(f"citation section §{sec} does not appear in {rp}")
     if resolved_paths == 0:
         errs.append("new role source resolves to no existing committed file path")
