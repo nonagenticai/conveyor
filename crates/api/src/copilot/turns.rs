@@ -1245,7 +1245,7 @@ async fn run(
         };
         let recorded: Result<(), String> = match begin_with(&ctx.pool, tenant).await {
             Ok(mut tx) => match record_anchor_call_tx(
-                &mut *tx,
+                &mut tx,
                 tenant,
                 ContextAnchor::ConversationTurn(turn_id),
                 &call,
