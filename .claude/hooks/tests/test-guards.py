@@ -1122,6 +1122,173 @@ def main() -> int:
     if not pin_audited:
         failures += 1
 
+    # ---- DoR guard: regressions for the silent-bypass defects (F1/F2/F3/F5) ----------------
+    # These cases fail on the pre-fix hook and pass on the fixed one; each pins one defect the
+    # suite above did not catch (reverting any fix turns the matching case red):
+    #  - F1: verdict() returned a bare None on the broken-instrument and timeout paths, so
+    #    `record, pinned = verdict(...)` raised TypeError and main()'s catch allowed silently.
+    #  - F2: a non-list `gaps` made deny_reason raise, turning a not-ready refusal into an allow.
+    #  - F3: a type-confused `ready` ("false", 0, absent) was admitted as "is ready".
+    #  - F5: an oversized DOR_VERDICT_JSON broke every subprocess and failed open with the wrong
+    #    reason; it is now bounded and the discard is audited.
+    # @verify=DORF1.1 the broken-instrument and timeout paths keep the (record, pinned) contract
+    # @verify=DORF1.2 an unreadable verdict admits visibly and writes one DOR_UNREADABLE audit line
+    # @verify=DORF2.1 a non-list `gaps` still refuses instead of crashing into an allow
+    # @verify=DORF3.1 a type-confused or missing `ready` is never admitted as "is ready"
+    # @verify=DORF5.1 an oversized pin is discarded, audited, and board.py stays the authority
+
+    # The fake rebinds the hook module's OWN `subprocess` name — not the shared module object —
+    # so the cap parser's git calls (cap.subprocess) are untouched and only verdict()'s board.py
+    # call is faked. It carries the real exception types so `except (OSError, subprocess.-
+    # SubprocessError)` inside verdict() binds correctly.
+    class _FakeCP:
+        def __init__(self, returncode, stdout=""):
+            self.returncode = returncode
+            self.stdout = stdout
+            self.stderr = ""
+
+    class _FakeSubprocess:
+        SubprocessError = subprocess.SubprocessError
+        TimeoutExpired = subprocess.TimeoutExpired
+
+        def __init__(self, run_impl):
+            self._run_impl = run_impl
+
+        def run(self, *args, **kwargs):
+            return self._run_impl(*args, **kwargs)
+
+    dor_fail_log = os.path.join(tempfile.mkdtemp(prefix="dor-fail-"), "audit.log")
+    saved_env = {key: os.environ.get(key) for key in ("DOR_VERDICT_JSON", "DOR_OVERRIDE_LOG")}
+    saved_subprocess = unready_guard.subprocess
+
+    def dor_fail_lines():
+        if not os.path.exists(dor_fail_log):
+            return []
+        with open(dor_fail_log, encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+
+    def dor_f1_verdict(run_impl):
+        """verdict() on a forced subprocess path, with the hook's subprocess replaced."""
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        unready_guard.subprocess = _FakeSubprocess(run_impl)
+        try:
+            return unready_guard.verdict(1927)
+        finally:
+            unready_guard.subprocess = saved_subprocess
+
+    def dor_pin_decide(record):
+        """decide() on a pinned verdict, auditing to this block's own log."""
+        if record is None:
+            os.environ.pop("DOR_VERDICT_JSON", None)
+        else:
+            os.environ["DOR_VERDICT_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        return unready_guard.decide("git switch -c issue/1927-x", ROOT)
+
+    try:
+        # F1 — the exit-2 (instrument broken) path keeps the tuple contract. Pre-fix: bare None.
+        rec = dor_f1_verdict(lambda *a, **k: _FakeCP(2))
+        f1_exit2 = isinstance(rec, tuple) and rec == (None, False)
+        dor_total += 1
+        print(f"{'PASS' if f1_exit2 else 'FAIL':4} {'dor-F1-exit2-tuple':34} verdict={rec!r}")
+        if not f1_exit2:
+            failures += 1
+
+        # F1 — the timeout path keeps the tuple contract. Pre-fix: bare None.
+        def _timeout(*a, **k):
+            raise subprocess.TimeoutExpired(cmd="board.py", timeout=20)
+
+        rec = dor_f1_verdict(_timeout)
+        f1_timeout = isinstance(rec, tuple) and rec == (None, False)
+        dor_total += 1
+        print(f"{'PASS' if f1_timeout else 'FAIL':4} {'dor-F1-timeout-tuple':34} verdict={rec!r}")
+        if not f1_timeout:
+            failures += 1
+
+        # F1 — end to end: an unreadable verdict admits the claim, prints a reason, and writes
+        # one DOR_UNREADABLE audit line. Pre-fix, decide() raised TypeError (a silent allow).
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        unready_guard.subprocess = _FakeSubprocess(lambda *a, **k: _FakeCP(2))
+        try:
+            try:
+                ok, reason = unready_guard.decide("git switch -c issue/1927-x", ROOT)
+                f1_e2e = ok and "unreadable" in reason and "fail open" in reason
+            except Exception:
+                f1_e2e = False
+        finally:
+            unready_guard.subprocess = saved_subprocess
+        f1_audited = any(line.get("source") == "DOR_UNREADABLE" for line in dor_fail_lines())
+        dor_total += 1
+        print(
+            f"{'PASS' if (f1_e2e and f1_audited) else 'FAIL':4} "
+            f"{'dor-F1-unreadable-visible+audited':34} allow={f1_e2e} audited={f1_audited}"
+        )
+        if not (f1_e2e and f1_audited):
+            failures += 1
+
+        # F2 — a non-list `gaps` still refuses. Pre-fix deny_reason raised TypeError, which
+        # main()'s catch swallowed into an allow: a not-ready pin admitting the claim.
+        try:
+            ok, _ = dor_pin_decide({"ready": False, "gaps": 5})
+            f2 = not ok
+        except Exception:
+            f2 = False
+        dor_total += 1
+        print(f"{'PASS' if f2 else 'FAIL':4} {'dor-F2-scalar-gaps-deny':34} denied={f2}")
+        if not f2:
+            failures += 1
+
+        # F3 — a type-confused or missing `ready` is never admitted as "is ready"; it fails open
+        # visibly as unreadable. Pre-fix: allow + "is ready — allowed".
+        f3_ok = f3_shapes = 0
+        for record in ({"ready": "false"}, {"ready": 0}, {"gaps": []}):
+            try:
+                allow, reason = dor_pin_decide(record)
+                good = allow and "unreadable" in reason and "is ready" not in reason
+            except Exception:
+                good = False
+            f3_shapes += 1
+            f3_ok += 1 if good else 0
+        dor_total += f3_shapes
+        f3 = f3_ok == f3_shapes
+        print(f"{'PASS' if f3 else 'FAIL':4} {'dor-F3-ready-typeconfusion':34} "
+              f"{f3_ok}/{f3_shapes} shapes fail open visibly")
+        if not f3:
+            failures += 1
+
+        # F5 — an oversized pin is discarded and audited; board.py stays the authority, so the
+        # wrong "cannot resolve this hook's repo" fail-open never appears. Pre-fix at this size
+        # the pin is used as the verdict and the audit says "pinned the verdict", not "discarded".
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        big = {"ready": False, "gaps": ["g" * 60] * 1500}  # serialises well past the bound
+        _, reason = dor_pin_decide(big)
+        discarded = any(
+            line.get("source") == "DOR_VERDICT_JSON" and "discarded" in line.get("reason", "")
+            for line in dor_fail_lines()
+        )
+        f5 = discarded and "cannot resolve this hook's repo" not in reason
+        dor_total += 1
+        print(
+            f"{'PASS' if f5 else 'FAIL':4} {'dor-F5-oversized-pin-discarded':34} "
+            f"audited={discarded}"
+        )
+        if not f5:
+            failures += 1
+    finally:
+        unready_guard.subprocess = saved_subprocess
+        for key, value in saved_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        import shutil as _dor_shutil
+
+        _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)

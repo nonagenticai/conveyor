@@ -28,7 +28,11 @@ and emergencies, so no case touches GitHub — but the pin is no longer silent: 
 creation that decides on a pinned verdict writes one line to the same audit trail
 `DOR_OVERRIDE` uses (`~/.claude/dor-overrides.log`, or `DOR_OVERRIDE_LOG`), tagged
 `"source": "DOR_VERDICT_JSON"`. An exported pin therefore leaves a record instead of quietly
-replacing the instrument for the rest of the session.
+replacing the instrument for the rest of the session. A pin over `DOR_PIN_MAX_BYTES` is not a
+verdict at all: it is discarded before any subprocess runs (it would otherwise fail every child
+with E2BIG) and the discard is audited the same way. A fail-open is never invisible either — an
+unreadable verdict admits the claim with a printed reason and one `"source": "DOR_UNREADABLE"`
+audit line, exactly like the other admitted bypasses.
 """
 
 from __future__ import annotations
@@ -48,6 +52,18 @@ REPO_ROOT = HOOK_DIR.parents[1]
 REPO = "nonagenticai/conveyor"
 BRANCH_PREFIX = "issue/"
 ISSUE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
+
+# A `DOR_VERDICT_JSON` pin larger than this is not a verdict. A `unit-contract/v1` record is
+# schema/issue/ready/gaps/at — a few hundred bytes at most — while a pin this large makes every
+# subprocess the hook spawns fail with E2BIG (macOS ARG_MAX ~1 MiB; a 2 MB pin was measured to
+# raise `OSError: [Errno 7] Argument list too long`), so even repo resolution would die and
+# report a wrong fail-open reason. The bound is checked before the first subprocess; see
+# `decide()`.
+DOR_PIN_MAX_BYTES = 64 * 1024
+
+# Set by `decide()` (top-level call only) when an oversized pin is discarded, so the verdict
+# decision can audit the discard exactly once. Reset on every top-level entry.
+_discarded_pin_bytes: int | None = None
 
 
 def _load_cap_parser():
@@ -127,7 +143,13 @@ def verdict(number: int) -> tuple[dict | None, bool]:
             parsed = json.loads(pinned)
         except json.JSONDecodeError:
             return None, True
-        return (parsed if isinstance(parsed, dict) else None), True
+        # A pin is a verdict only if it is an object with a boolean `ready`: the instrument
+        # emits `ready: not gaps`, a JSON boolean. A pin whose `ready` is a string, number or
+        # absent is a malformed verdict — reported unreadable (the caller fails open visibly),
+        # never admitted as "is ready" on a type confusion.
+        if not isinstance(parsed, dict) or not isinstance(parsed.get("ready"), bool):
+            return None, True
+        return parsed, True
     script = REPO_ROOT / "scripts" / "ci" / "board.py"
     try:
         out = subprocess.run(
@@ -136,14 +158,19 @@ def verdict(number: int) -> tuple[dict | None, bool]:
             capture_output=True, text=True, timeout=20, cwd=REPO_ROOT, check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        return None
+        # The tuple contract, not a bare None: a bare None made `decide()`'s
+        # `record, pinned = verdict(...)` raise TypeError, which `main()` swallowed into a
+        # silent allow — the fail-open became invisible.
+        return None, False
     if out.returncode not in (0, 1):
-        return None
+        return None, False  # same tuple contract on the broken-instrument path
     try:
         record = json.loads(out.stdout.strip().splitlines()[-1] if out.stdout.strip() else "")
     except (json.JSONDecodeError, IndexError):
         return None, False
-    return (record if isinstance(record, dict) and "ready" in record else None), False
+    if not isinstance(record, dict) or not isinstance(record.get("ready"), bool):
+        return None, False  # a record whose `ready` is not a boolean is unreadable
+    return record, False
 
 
 def log_override(
@@ -184,7 +211,15 @@ def log_override(
 
 
 def deny_reason(lane: str, number: int, record: dict) -> str:
-    gaps = record.get("gaps") or ["the content contract is incomplete"]
+    # `ready: false` IS the refusal; `gaps` only decorates it. A verdict carrying a non-list
+    # `gaps` (5, true, a bare string, …) must still deny — but the decoration must not raise
+    # `TypeError: 'int' object is not iterable`, which `main()` would swallow into an allow: a
+    # not-ready pin admitting the claim through a crash. Render what the verdict carried, or
+    # fall back to the generic line.
+    gaps = record.get("gaps")
+    if not isinstance(gaps, list):
+        gaps = [gaps] if gaps else []
+    gaps = gaps or ["the content contract is incomplete"]
     lines = [
         f"REFUSED: `{lane}` claims conveyor#{number}, which is not ready "
         "(`board.py --contract` refuses it).",
@@ -208,6 +243,20 @@ def deny_reason(lane: str, number: int, record: dict) -> str:
 
 def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
     """(allow, reason). An empty reason means no lane creation was seen (silent)."""
+    global _discarded_pin_bytes
+    # An oversized `DOR_VERDICT_JSON` is discarded before any subprocess runs. Past the bound it
+    # makes every child process fail with E2BIG, so repo resolution — the first subprocess —
+    # would die and report the wrong fail-open reason ("cannot resolve this hook's repo").
+    # Popping it here keeps board.py the authority; the discard is audited at the verdict below.
+    # Top-level only: a recursive `bash -c` / `eval` call must not reset the flag its caller is
+    # about to audit, and a top-level entry with no oversized pin clears any stale flag.
+    if _depth == 0:
+        pin = os.environ.get("DOR_VERDICT_JSON")
+        if pin is not None and len(pin.encode("utf-8")) > DOR_PIN_MAX_BYTES:
+            del os.environ["DOR_VERDICT_JSON"]
+            _discarded_pin_bytes = len(pin.encode("utf-8"))
+        else:
+            _discarded_pin_bytes = None
     try:
         parts = cap.split_simple(cap.strip_heredocs(command))
     except ValueError:
@@ -280,7 +329,32 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 "DOR_VERDICT_JSON pinned the verdict; board.py --contract was not consulted",
                 source="DOR_VERDICT_JSON",
             )
+        if _discarded_pin_bytes is not None:
+            # The oversized pin was discarded at the top of this call; record that board.py,
+            # not the pin, decided. Consumed once so a later lane in the same command is not
+            # re-audited against a pin that no longer exists.
+            log_override(
+                lane,
+                number,
+                record,
+                f"DOR_VERDICT_JSON of {_discarded_pin_bytes} bytes exceeded the "
+                f"{DOR_PIN_MAX_BYTES}-byte bound and was discarded; "
+                "board.py --contract was consulted instead",
+                source="DOR_VERDICT_JSON",
+            )
+            _discarded_pin_bytes = None
         if record is None:
+            if not pinned:
+                # A fail-open must never be invisible: an unreadable verdict admits the claim,
+                # so it leaves a record like every other admitted bypass. (When pinned, the
+                # DOR_VERDICT_JSON line above already records the bypass.)
+                log_override(
+                    lane,
+                    number,
+                    None,
+                    "readiness verdict unreadable — allowed (fail open)",
+                    source="DOR_UNREADABLE",
+                )
             return True, f"`{lane}`: readiness verdict unreadable — allowed (fail open)"
         if record.get("ready") is not False:
             return True, f"`{lane}`: #{number} is ready — allowed"
@@ -304,7 +378,14 @@ def main() -> None:
     cwd = payload.get("cwd") or os.getcwd()
     try:
         ok, reason = decide(command, cwd)
-    except Exception:  # noqa: BLE001 — a guard never blocks on its own defect
+    except Exception as exc:  # noqa: BLE001 — a guard never blocks on its own defect
+        # The guard still fails open, but never invisibly: a silent allow is the one outcome
+        # this module exists to eliminate. Print the reason so a defect here is visible.
+        print(
+            f"block-unready-claim: internal error in the guard "
+            f"({exc.__class__.__name__}: {exc}) — allowed (fail open)",
+            file=sys.stderr,
+        )
         allow()
     if reason:
         print(f"block-unready-claim: {reason}", file=sys.stderr)
