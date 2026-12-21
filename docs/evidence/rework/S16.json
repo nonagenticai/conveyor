@@ -124,10 +124,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-s16:S16",
       "id": "S16-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
@@ -142,6 +142,61 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-s16-ledger-gate.py --self-test",
+      "content": {
+        "check_id": "S16-ledger-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/inference_capture.rs::a_real_external_call_records_the_router_usage_field_for_field",
+          "crates/actions/tests/inference_capture.rs::a_call_without_a_usage_context_writes_no_row",
+          "crates/api/tests/inference_capture_http.rs::http_and_mcp_calls_each_write_one_ledger_row",
+          "crates/store/tests/s16_schema.rs::three_tables_rls_forced_0024_applied_and_cache_check_refuses_a_bad_hit",
+          "crates/actions/tests/inference_capture.rs::the_committed_live_capture_receipt_names_a_derived_cache_class",
+          "crates/actions/tests/prompt_identity.rs::the_compiled_hash_is_the_prompt_identity_not_the_full_request",
+          "crates/domain/src/inference.rs::usage_parses_the_router_fields_and_derives_a_missing_total",
+          "crates/domain/src/inference.rs::cache_class_is_exhaustive",
+          "crates/domain/src/inference.rs::the_prompt_hash_is_stable_across_key_order",
+          "crates/store/tests/inference_.rs::the_cache_check_refuses_a_hit_with_no_read_tokens",
+          "crates/store/tests/inference_.rs::insert_list_and_aggregate",
+          "crates/actions/tests/inference.rs::the_list_filters_and_the_report_groups_on_the_served_model",
+          "crates/actions/tests/inference.rs::a_refused_rows_status_and_cause_are_listed",
+          "crates/store/tests/inference_.rs::usage_cost_is_derived_at_read_time_and_projects_are_visible",
+          "crates/store/tests/inference_.rs::the_extended_dimensions_group_by_programme_job_and_run"
+        ],
+        "output_digest": "sha256:20eeb2ee9b0e6271133c97898349dbebb7eeacd8302fb5cb55685d6b46be5747",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s16-ledger-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-20T12:31:54.326933+00:00",
+          "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/inference.rs": "sha256:4013dfd09c93c8a902b6004ac98758bdcbddf60f75d5543ad514190afd289fa5",
+          "crates/actions/tests/inference_capture.rs": "sha256:d40e909dba76dff2a3cf43a643d4f71aa10f3befbd6242bc4140da09ee326c45",
+          "crates/actions/tests/prompt_identity.rs": "sha256:4c96898ef3f981b442d62e51ff7ac78951253a5bfd122970ab9627e6c3560d1b",
+          "crates/api/tests/inference_capture_http.rs": "sha256:d5ded988880351dbcf6bd9fe5fc351cf70c30e77511e0159e0779d772b3a3df0",
+          "crates/domain/src/inference.rs": "sha256:c69686af79e10f3361339a86acb5d3bc255604de6eb0b4d9cfa0d639ddb3dbd5",
+          "crates/store/tests/inference_.rs": "sha256:0a63313abc1114cf2a268b4af3d3b805c98dbac9548a9d05bd70ba25ffa17706",
+          "crates/store/tests/s16_schema.rs": "sha256:59014dfc86906b7e85633f70a4730ff910760dc6d8fa06129ff50623832d7081"
+        },
+        "tests_passed": [
+          "crates/actions/tests/inference_capture.rs::a_real_external_call_records_the_router_usage_field_for_field",
+          "crates/actions/tests/inference_capture.rs::a_call_without_a_usage_context_writes_no_row",
+          "crates/api/tests/inference_capture_http.rs::http_and_mcp_calls_each_write_one_ledger_row",
+          "crates/store/tests/s16_schema.rs::three_tables_rls_forced_0024_applied_and_cache_check_refuses_a_bad_hit",
+          "crates/actions/tests/inference_capture.rs::the_committed_live_capture_receipt_names_a_derived_cache_class",
+          "crates/actions/tests/prompt_identity.rs::the_compiled_hash_is_the_prompt_identity_not_the_full_request",
+          "crates/domain/src/inference.rs::usage_parses_the_router_fields_and_derives_a_missing_total",
+          "crates/domain/src/inference.rs::cache_class_is_exhaustive",
+          "crates/domain/src/inference.rs::the_prompt_hash_is_stable_across_key_order",
+          "crates/store/tests/inference_.rs::the_cache_check_refuses_a_hit_with_no_read_tokens",
+          "crates/store/tests/inference_.rs::insert_list_and_aggregate",
+          "crates/actions/tests/inference.rs::the_list_filters_and_the_report_groups_on_the_served_model",
+          "crates/actions/tests/inference.rs::a_refused_rows_status_and_cause_are_listed",
+          "crates/store/tests/inference_.rs::usage_cost_is_derived_at_read_time_and_projects_are_visible",
+          "crates/store/tests/inference_.rs::the_extended_dimensions_group_by_programme_job_and_run"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: every model call the conveyor makes becomes a durable, tenant-scoped row; carrying the prompt's identity, the token counts and the provider's prompt-cache classes; so \"what did this cost and was it cached\" is a query rather than a guess",
       "detail": "exit 0",
       "exit": 0,
@@ -150,31 +205,34 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "s16-ledger-gate: 3 clauses and 16 tests are mapped and bound\n"
+      "stdout": "s16-ledger-gate: 3 clauses and 15 tests are mapped and bound\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S16-project, S16-baseline, S16-charter, S16-contract, S16-review, S16-waivers, S16-pi-cadence, S16-pi-plan, S16-pi-objectives, S16-wsjf, S16-demo-credits, S16-lessons, S16-product, S16-artefact-standard, S16-rework, S16-ledger-gate",
+      "detail": "the gate check 'S16-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S16-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-s16:S16",
+    "gate (P0): the gate check 'S16-artefact-standard' did not pass"
+  ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-16T22:32:02.407112+00:00",
+  "generated_at": "2026-12-21T12:15:14.483227+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
   "project": "S16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

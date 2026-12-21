@@ -128,6 +128,7 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
     struct LedgerRow {
         model: String,
         served_model: Option<String>,
+        outcome: String,
         prompt_tokens: i32,
         completion_tokens: i32,
         total_tokens: i32,
@@ -140,8 +141,13 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
         prompt_sha256: Option<String>,
         action_invocation_id: Option<Uuid>,
     }
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_call")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count");
+    assert_eq!(rows, 1, "one model call writes exactly one ledger row");
     let row: LedgerRow = sqlx::query_as(
-        "SELECT model, served_model, prompt_tokens, completion_tokens, total_tokens,
+        "SELECT model, served_model, outcome, prompt_tokens, completion_tokens, total_tokens,
                 cache_read_input_tokens, cache_status, caller_kind, correlation_id, prompt_ref,
                 prompt_version, prompt_sha256, action_invocation_id
            FROM inference_call",
@@ -155,6 +161,7 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
         Some("served-model"),
         "the provider's answer"
     );
+    assert_eq!(row.outcome, "ok", "a served call is ledgered as ok");
     assert_eq!(
         (
             row.prompt_tokens,
