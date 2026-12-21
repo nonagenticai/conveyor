@@ -71,7 +71,12 @@ JSON-only object with no prose or code fences: the writer returns `ArgumentCore`
 `sections`, `boundary`, `falsifier`); the judge returns `Judgement` (`ranking`, `scores`,
 `disqualifications`, `merge_plan` with all seven beats, `reconciliation_notes`); the synthesiser
 returns `ArticleDraft` (`sections` in beat order and `questions`). The drift test keeps the seeded
-prompts equal to the Rust builders.
+prompts equal to the Rust builders. The writer echoes the exact plan seed identifiers (`slot` is
+the single capital letter and `framing` is the hyphenated framing id); `blog.cores_compose` and
+`blog.check_merge_plan` also repair each collected core's identity from the planned seed of its
+writer invocation when a local model echoes the article slug as `slot` or the slot letter as
+`framing`, refusing a seed count mismatch (`core_plan_mismatch`) or a core naming another planned
+seed (`core_identity_conflict`) without weakening the boundary/falsifier validation.
 
 ### Node chain
 
@@ -96,7 +101,9 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
 5. `synthesise` — one `agent.run` (`blog-synthesiser`). Writes the single
    `blog.article_draft`: beats 1/3/4/6 from the merge plan's slots, beat 2 from the classical
    slice, beat 5 from the evidence slice, beat 7 from the audience/action row, then the closing
-   `questions` block.
+   `questions` block. When an optional slice (classical, evidence or action) is absent, the
+   prompt still requires that beat in the fixed seven-beat order, derived from the merge plan and
+   winning core without inventing a claim marker or citation.
 6. `shape.guard` — tool `blog.check_shape`. Asserts the seven `<section id>`s in fixed order:
    `claim`, `classical`, `transfer`, `mechanism`, `evidence`, `frontier`, `action`; then a
    `questions` section of 3–5 Q&A pairs, each answer ≤60 words; and that `claim` is verbatim the
@@ -118,8 +125,9 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
   back to a single unframed writer.
 - **Context is sliced.** A writer's prompt is the outline plus one `blog.dossier_slice` per beat it
   writes. It never receives the whole dossier. The judge gets the cores, not the dossier. The
-  synthesiser gets the merge plan, the winning core and the three remaining slices. Slice
-  granularity is B04's contract.
+  synthesiser gets the merge plan, the winning core and the three remaining slices when the
+  dossier supplies them; an absent optional slice still requires its beat from the merge plan and
+  winning core. Slice granularity is B04's contract.
 - **Over budget refuses.** `crates/actions/src/prompt/mod.rs` (`PromptError::BudgetExceeded`,
   `prompt_over_budget`) refuses, never truncates. A slice that does not fit fails the run; the
   remedy is a narrower slice in B04, not a larger budget or a shortened prompt.

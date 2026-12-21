@@ -16,7 +16,7 @@ pub mod replay;
 pub mod whoami;
 
 use axum::Router;
-use axum::routing::{get, patch, post};
+use axum::routing::{get, patch, post, put};
 
 use crate::metrics;
 use crate::state::AppState;
@@ -64,6 +64,18 @@ pub const ROUTES: &[(&str, &str)] = &[
         "POST",
         "/api/admin/tenants/{tenant_id}/providers/{name}/test",
     ),
+    ("GET", "/api/admin/laya-policies"),
+    ("GET", "/api/admin/laya/calibration"),
+    ("GET", "/api/admin/laya/quality"),
+    ("GET", "/api/admin/tenants/{tenant_id}/laya-policies"),
+    (
+        "PUT",
+        "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}",
+    ),
+    (
+        "GET",
+        "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}/history",
+    ),
 ];
 
 #[derive(utoipa::OpenApi)]
@@ -106,7 +118,13 @@ pub const ROUTES: &[(&str, &str)] = &[
         admin::get_tenant_provider,
         admin::put_tenant_provider,
         admin::delete_tenant_provider,
-        admin::test_tenant_provider
+        admin::test_tenant_provider,
+        admin::list_laya_policies,
+        admin::list_tenant_laya_policies,
+        admin::put_tenant_laya_policy,
+        admin::get_tenant_laya_policy_history,
+        admin::get_laya_calibration_summary,
+        admin::get_laya_quality_summary
     ),
     components(schemas(
         crate::contract::schemas::Body_activate_inference_policy_api_admin_tenants__tenant_id__inference_policy_activate_post,
@@ -271,6 +289,27 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/api/admin/tenants/{tenant_id}/providers/{name}/test",
             post(admin::test_tenant_provider),
+        )
+        .route("/api/admin/laya-policies", get(admin::list_laya_policies))
+        .route(
+            "/api/admin/laya/calibration",
+            get(admin::get_laya_calibration_summary),
+        )
+        .route(
+            "/api/admin/laya/quality",
+            get(admin::get_laya_quality_summary),
+        )
+        .route(
+            "/api/admin/tenants/{tenant_id}/laya-policies",
+            get(admin::list_tenant_laya_policies),
+        )
+        .route(
+            "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}",
+            put(admin::put_tenant_laya_policy),
+        )
+        .route(
+            "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}/history",
+            get(admin::get_tenant_laya_policy_history),
         )
         .with_state(state)
 }

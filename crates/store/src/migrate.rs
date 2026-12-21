@@ -945,9 +945,13 @@ mod tests {
                 // strata destination, and the legacy inference/laya row + credential copy
                 // (0232_tenant_service_endpoint_v2.sql).
                 (232, "tenant service endpoint v2".to_owned()),
+                // C-U2 (R-17, owner decision 2026-12-20): the optional trace_link.meta JSONB
+                // citation metadata column, added with the eight new trace end types
+                // (0233_trace_link_meta.sql).
+                (233, "trace link meta".to_owned()),
                 // conveyor#3209 P2: the provider-slot sync outbox, last-pushed state and the
-                // endpoint trigger that enqueues a pending update (0233_slot_sync_outbox.sql).
-                (233, "slot sync outbox".to_owned()),
+                // endpoint trigger that enqueues a pending update (0234_slot_sync_outbox.sql).
+                (234, "slot sync outbox".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

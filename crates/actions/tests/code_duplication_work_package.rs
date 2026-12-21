@@ -615,7 +615,16 @@ fn terminal_success(resolved_commit: Value, commit_provenance: &str) -> Value {
                         "delivery": complete_delivery(),
                         "clusters": 2,
                         "clusters_retained": 2,
+                        "complete": true,
                         "truncated": false,
+                        "duplicated_lines": 12,
+                        "removable_lines": 6,
+                        "ratio_bp": 1200,
+                        "exact_normalized_duplicated_lines": 8,
+                        "exact_normalized_ratio_bp": 800,
+                        "by_kind_detail": [
+                            {"kind": "exact", "granularity": "symbol", "role": "production", "clusters": 1, "locations": 2, "files": 2, "duplicated_lines": 8, "removable_lines": 4, "ratio_bp": 800}
+                        ],
                         "truncation_reasons": [],
                         "truncation_details": [],
                         "by_kind": [
@@ -1075,22 +1084,68 @@ async fn creates_exhaustive_v6_duplication_job() {
             && context.contains("artifact_summary"),
         "the agent context carries the terminal provenance summary and artifact summary: {context}"
     );
+    let mut prompt_text = String::new();
+    for request in &inference {
+        let Some(messages) = request.get("messages").and_then(Value::as_array) else {
+            continue;
+        };
+        for message in messages {
+            if let Some(content) = message.get("content").and_then(Value::as_str) {
+                prompt_text.push_str(content);
+                prompt_text.push('\n');
+            }
+        }
+    }
+    for field in [
+        "engine",
+        "coverage",
+        "by_kind",
+        "delivery",
+        "truncated",
+        "resolved_commit",
+        "commit_provenance",
+        "artifact_format",
+    ] {
+        let key = format!("\"{field}\":");
+        assert!(
+            prompt_text.contains(&key),
+            "the agent context carries the terminal summary field {field:?}: {prompt_text}"
+        );
+    }
     assert!(
         !context.contains("artifact-only-cluster") && !context.contains("artifact_only_path.py"),
         "the full artifact cluster list never enters the agent context: {context}"
     );
+    // The report-only writer has no cluster list by design, so a semantic Laya judge cannot
+    // inspect the location-level criteria; the DOING SOP accepts the non-empty report through
+    // the deterministic checker and still records the criterion names on the verdict.
     let laya = laya_seen.lock().expect("laya requests").clone();
-    assert!(!laya.is_empty(), "the SOP judge ran for the agent step");
-    let judged = serde_json::to_string(&laya).expect("serialize the laya request");
-    let judged_lower = judged.to_lowercase();
+    assert!(
+        laya.is_empty(),
+        "the DOING SOP uses the non-empty checker, not the semantic judge: {laya:?}"
+    );
+    assert_eq!(judge["decision"], json!("accept"), "{judge}");
+    assert_eq!(judge["reason"], json!("checker `non_empty`"), "{judge}");
+    assert_eq!(
+        judge["raw"],
+        json!({"rule": "non_empty", "accepted": true}),
+        "{judge}"
+    );
+    let criteria = judge["criteria"].as_array().expect("criterion names");
     for criterion in [
-        "cluster-shaped finding",
-        "self-overlap",
-        "comparable_to_jscpd",
+        "cluster_shaped_findings",
+        "every_location_exists",
+        "self_overlap_excluded",
+        "coverage_and_truncation_disclosed",
+        "discovery_and_budget_disclosed",
+        "gate_comparability_stated",
+        "engine_identity_recorded",
+        "coding_job_recorded",
+        "artifact_sha_recorded",
     ] {
         assert!(
-            judged_lower.contains(criterion),
-            "the DOING SOP criterion {criterion:?} reached the judge: {judged}"
+            criteria.iter().any(|name| name == criterion),
+            "the DOING SOP criterion {criterion:?} is recorded on the verdict: {judge}"
         );
     }
 
@@ -1596,22 +1651,33 @@ async fn budget_exhausted_result_is_incomplete() {
     );
     assert_eq!(meta["mode"], json!("exhaustive"), "{meta}");
 
-    // The QA/DOING SOP surface tells the judge not to call a budget-exhausted partial complete or
-    // exhaustive and to record its cursor.
-    let laya = laya_seen.lock().expect("laya requests").clone();
-    let judged = serde_json::to_string(&laya)
-        .expect("serialize laya")
-        .to_lowercase();
-    for phrase in [
-        "budget-exhausted",
-        "discovery.cursor",
-        "never as complete or exhaustive",
+    // The DOING SOP still records the budget and truncation disclosure criteria on the verdict,
+    // while accepting the non-empty report through the deterministic checker (the stored
+    // artifact and evidence meta assertions above verify the budget-exhausted facts).
+    let (_, _, _, _, judge) = step_row(pg, seeded, &run, 3).await;
+    assert_eq!(judge["decision"], json!("accept"), "{judge}");
+    assert_eq!(judge["reason"], json!("checker `non_empty`"), "{judge}");
+    assert_eq!(
+        judge["raw"],
+        json!({"rule": "non_empty", "accepted": true}),
+        "{judge}"
+    );
+    let criteria = judge["criteria"].as_array().expect("criterion names");
+    for criterion in [
+        "coverage_and_truncation_disclosed",
+        "discovery_and_budget_disclosed",
+        "gate_comparability_stated",
     ] {
         assert!(
-            judged.contains(phrase),
-            "the SOP judge carries the budget disclosure criterion {phrase:?}: {judged}"
+            criteria.iter().any(|name| name == criterion),
+            "the DOING SOP criterion {criterion:?} is recorded on the verdict: {judge}"
         );
     }
+    let laya = laya_seen.lock().expect("laya requests").clone();
+    assert!(
+        laya.is_empty(),
+        "the DOING SOP uses the non-empty checker, not the semantic judge: {laya:?}"
+    );
 }
 
 /// @verify=COD-DUP5-SEED
@@ -1628,6 +1694,11 @@ async fn the_seeded_duplication_type_wires_the_coding_grant_and_publishes_a_wait
         .find(|file| file.card_type == CARD_TYPE)
         .expect("code_duplication_analysis is embedded");
     let agent = &file.agents[0];
+    assert!(
+        agent.allowed_actions.is_empty(),
+        "the report-only duplication writer declares no actions (allowed_actions must be []): {:?}",
+        agent.allowed_actions
+    );
     assert!(
         !agent
             .allowed_actions

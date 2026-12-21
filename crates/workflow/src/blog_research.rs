@@ -72,9 +72,9 @@ pub const RESEARCH_TOOLS: [&str; 7] = [
 ];
 
 /// The researcher's system instruction.
-pub const RESEARCHER_SYSTEM: &str = r#"You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source's capture; never query a retired book shelf. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The "source_id" MUST be exactly one of the candidate source ids listed in the user message, never the research item id (such as "research-1"). The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source's claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question."#;
+pub const RESEARCHER_SYSTEM: &str = r#"You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source's capture; never query a retired book shelf. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The "source_id" MUST be exactly one of the candidate source ids listed in the user message, never the research item id (such as "research-1"). The capture records the document_id research.web_capture returned and the url it captured. The capture.document_id MUST be the exact 36-character UUID string returned by research.web_capture (for example 393493aa-0172-50ec-915b-77ebe9bb40f6); NEVER put a git blob SHA (a repo_read or repo_snapshot blob_sha), a content_sha256 or text_sha256 hash, a commit SHA or a repository path in capture.document_id. For every claim taken from a repository document, if you have no stored document_id returned by research.web_capture for that document, capture that repository document with research.web_capture before returning and use the document_id it returns; never reuse a repo_read blob_sha, a content hash, a commit SHA or a repository path as document_id; if the capture is unavailable, record an open question. Never fabricate a document_id. An artefact names one of this source's claims by exact text and records a dated conveyor output. For EVERY claim whose locator names a conveyor repository path (for example docs/...md § heading or crates/... section), you MUST include a matching entry in artefacts with kind "repo_path", ref set to that repository path without the section suffix, date the observation date YYYY-MM-DD, and claim equal to the claim's exact text; never omit the artefact for a claim taken from a repository file. A claim drawn only from an external source (a chapter/page locator or a captured URL) is a secondary citation and needs no conveyor artefact. A missing capture or a typed unavailable becomes an open question."#;
 /// The researcher's user prompt: it binds exactly this iteration's item.
-pub const RESEARCHER_USER: &str = r#"Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources; set `source_id` to one of these candidate source ids exactly, never the item id. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({"document_id", "url"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions` (include every gap)."#;
+pub const RESEARCHER_USER: &str = r#"Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources; set `source_id` to one of these candidate source ids exactly, never the item id. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({"document_id": the exact 36-character UUID returned by research.web_capture, "url"}), `kind`, `claims`, `artefacts` (for EVERY claim whose locator names a conveyor repository path, include a matching kind "repo_path" artefact with ref = that path without the section suffix, date YYYY-MM-DD and claim = the claim's exact text) and `open_questions` (include every gap). Never put a git blob SHA, content hash, commit SHA or repository path in capture.document_id; if a claim comes from a repository document with no stored capture, capture that repository document with research.web_capture first and use the UUID it returns."#;
 
 /// The researcher's cap profile: 24 turns, 50 tool calls, 600 s (the live v6 working profile after
 /// the prompt stopped local-llm repetition loops at 5 turns / 7 calls).
@@ -375,19 +375,68 @@ fn checked_research_source(
     offset: Option<usize>,
     entry: Value,
 ) -> Result<Value, Refusal> {
+    let location = match offset {
+        Some(offset) => format!("research item {index} entry {offset}"),
+        None => format!("research item {index}"),
+    };
     if let Some(source_id) = entry.get("source_id").and_then(Value::as_str)
         && is_research_item_id(source_id)
     {
-        let location = match offset {
-            Some(offset) => format!("research item {index} entry {offset}"),
-            None => format!("research item {index}"),
-        };
         return Err(refuse(
             index,
             format!(
                 "{location} names loop item id {source_id:?} as source_id; use one of the candidate source ids"
             ),
         ));
+    }
+    if let Some(capture) = entry.get("capture")
+        && !capture.is_null()
+    {
+        let Some(object) = capture.as_object() else {
+            return Err(refuse(
+                index,
+                format!("{location} capture must be an object with document_id and optional url"),
+            ));
+        };
+        if let Some(unknown) = object
+            .keys()
+            .find(|key| !matches!(key.as_str(), "document_id" | "url"))
+        {
+            return Err(refuse(
+                index,
+                format!(
+                    "{location} capture has unknown field {unknown:?}; only document_id and url are accepted"
+                ),
+            ));
+        }
+        match object.get("document_id") {
+            Some(Value::String(id)) if !id.trim().is_empty() => {}
+            Some(_) => {
+                return Err(refuse(
+                    index,
+                    format!(
+                        "{location} capture.document_id must be a non-empty string: the exact 36-character UUID returned by research.web_capture, never a hash or repository path"
+                    ),
+                ));
+            }
+            None => {
+                return Err(refuse(
+                    index,
+                    format!(
+                        "{location} capture.document_id is required: the exact 36-character UUID returned by research.web_capture"
+                    ),
+                ));
+            }
+        }
+        if let Some(url) = object.get("url")
+            && !url.is_null()
+            && !url.is_string()
+        {
+            return Err(refuse(
+                index,
+                format!("{location} capture.url must be a string when supplied"),
+            ));
+        }
     }
     Ok(entry)
 }
