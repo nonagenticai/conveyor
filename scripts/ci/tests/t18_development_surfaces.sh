@@ -82,6 +82,10 @@ no_fixture() { # id file
 
 runs() { [ -z "$only" ] || [ "$1" = "$only" ]; }
 
+# The literal tag is built from the id, never written as a bare token here: the PR contract's
+# binding scan must resolve each @verify id to its Playwright spec uniquely.
+tag_for() { printf '@verify=%s' "$1"; }
+
 scenario_devuip1_1() {
   local before=$fail
   need DEVUIP1.1 "$APP" '<Route path=path!("/repositories") view=RepositoriesScreen/>' "the /repositories route"
@@ -96,7 +100,7 @@ scenario_devuip1_1() {
   need DEVUIP1.1 "$REPOS" 'data-testid="repository-project"' "the connect form links to a project"
   need DEVUIP1.1 "$REPOS" 'data-testid="repository-probe-state"' "the row renders the repository's probe state"
   need DEVUIP1.1 "$PROJECTS" 'data-testid="project-repositories"' "the project page renders its linked repositories"
-  need DEVUIP1.1 "$REPO_SPEC" '@verify=DEVUIP1.1' "the scenario tag in the Playwright spec"
+  need DEVUIP1.1 "$REPO_SPEC" "$(tag_for DEVUIP1.1)" "the scenario tag in the Playwright spec"
   need DEVUIP1.1 "$REPO_SPEC" 'connecting and linking a repository from the app' "the exercising test title"
   need DEVUIP1.1 "$REPO_SPEC" '"/repositories"' "the spec visits /repositories"
   need DEVUIP1.1 "$REPO_SPEC" '/projects/' "the spec asserts the project page shows the repository"
@@ -109,7 +113,7 @@ scenario_devuip1_2() {
   need DEVUIP1.2 "$REPOS" 'repositories.create refused:' "the action's refusal is shown in the screen"
   need DEVUIP1.2 "$REPOS" 'notice_error.set(true)' "the refusal is surfaced as an error"
   need DEVUIP1.2 "$REPOS" 'A connect without a credential alias is refused' "the screen states the alias refusal contract"
-  need DEVUIP1.2 "$REPO_SPEC" '@verify=DEVUIP1.2' "the scenario tag in the Playwright spec"
+  need DEVUIP1.2 "$REPO_SPEC" "$(tag_for DEVUIP1.2)" "the scenario tag in the Playwright spec"
   need DEVUIP1.2 "$REPO_SPEC" 'a connect without a credential alias is refused' "the exercising test title"
   need DEVUIP1.2 "$REPO_SPEC" 'repositories.create refused' "the spec asserts the refusal message"
   need DEVUIP1.2 "$REPO_SPEC" 'repositories.list' "the spec verifies no repository was created"
@@ -132,7 +136,7 @@ scenario_devuip2_1() {
   need DEVUIP2.1 "$DEV" 'data-state="pending"' "an unrecorded step renders pending"
   need DEVUIP2.1 "$DEV" 'data-testid="development-charter"' "the charter form control"
   need DEVUIP2.1 "$DEV" 'data-testid="development-record-step"' "the record-step control"
-  need DEVUIP2.1 "$DEV_SPEC" '@verify=DEVUIP2.1' "the scenario tag in the Playwright spec"
+  need DEVUIP2.1 "$DEV_SPEC" "$(tag_for DEVUIP2.1)" "the scenario tag in the Playwright spec"
   need DEVUIP2.1 "$DEV_SPEC" 'chartering a unit shows its ordered steps from the record' "the exercising test title"
   need DEVUIP2.1 "$DEV_SPEC" '"/development"' "the spec visits /development"
   no_fixture DEVUIP2.1 "$DEV"
@@ -150,7 +154,7 @@ scenario_devuip2_2() {
   need DEVUIP2.2 "$DEV" 'cannot decide' "the screen states the implementer separation rule"
   need DEVUIP2.2 "$DEV" '"development_projects.close"' "the close action"
   need DEVUIP2.2 "$DEV" '"development_projects.rollback"' "the rollback action"
-  need DEVUIP2.2 "$DEV_SPEC" '@verify=DEVUIP2.2' "the scenario tag in the Playwright spec"
+  need DEVUIP2.2 "$DEV_SPEC" "$(tag_for DEVUIP2.2)" "the scenario tag in the Playwright spec"
   need DEVUIP2.2 "$DEV_SPEC" 'the implementer cannot decide its own gate and the approver records the decision' "the exercising test title"
   need DEVUIP2.2 "$DEV_SPEC" 'approvals.decide refused' "the spec asserts the implementer refusal"
   need DEVUIP2.2 "$DEV_SPEC" 'cannot decide' "the spec asserts the separation-of-duties message"
@@ -165,7 +169,7 @@ scenario_devuip3_1() {
   need DEVUIP3.1 "$ISSUES" 'data-testid="issues-table"' "the backlog table"
   need DEVUIP3.1 "$ISSUES" 'data-testid="issues-row"' "the backlog row renders number, title and state"
   need DEVUIP3.1 "$ISSUES" 'No issue is reported by the live registry.' "the honest empty state"
-  need DEVUIP3.1 "$ISSUE_SPEC" '@verify=DEVUIP3.1' "the scenario tag in the Playwright spec"
+  need DEVUIP3.1 "$ISSUE_SPEC" "$(tag_for DEVUIP3.1)" "the scenario tag in the Playwright spec"
   need DEVUIP3.1 "$ISSUE_SPEC" 'the backlog lists live issues for the repository' "the exercising test title"
   need DEVUIP3.1 "$ISSUE_SPEC" '"/issues"' "the spec visits /issues"
   need DEVUIP3.1 "$ISSUE_SPEC" 'No issue is reported by the live registry.' "the spec asserts the empty state"
@@ -184,7 +188,7 @@ scenario_devuip3_2() {
   need DEVUIP3.2 "$ISSUES" 'committed-file fallback' "the stale fallback banner"
   absent DEVUIP3.2 "$ISSUES" 'issues.json' "the committed pack is not read or presented"
   absent DEVUIP3.2 "$ISSUES" '/design/data/issues' "the committed pack path is not read"
-  need DEVUIP3.2 "$ISSUE_SPEC" '@verify=DEVUIP3.2' "the scenario tag in the Playwright spec"
+  need DEVUIP3.2 "$ISSUE_SPEC" "$(tag_for DEVUIP3.2)" "the scenario tag in the Playwright spec"
   need DEVUIP3.2 "$ISSUE_SPEC" 'selecting an issue opens its linked unit and a committed-file fallback is not shown as live' "the exercising test title"
   need DEVUIP3.2 "$ISSUE_SPEC" 'committed-file fallback' "the spec asserts the stale banner"
   need DEVUIP3.2 "$ISSUE_SPEC" '/development?unit=' "the spec asserts the unit link"
