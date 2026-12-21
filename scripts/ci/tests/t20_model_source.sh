@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# @verify=T20MODEL.1 — T20's model-source determination matches the record: the seed carries T20 as
-#   an active project (tranche 10) whose expected outputs name model-backed artefacts, the live
-#   programme carries no T20 row (measured at claim; the pack is a build output, absent at HEAD),
-#   and the T20 plan records the determination with the condition that creates the manifest.
+# @verify=T20MODEL.1 — T20's model-source record matches the delivered state: the seed carries T20
+#   as an active project (tranche 10) whose expected outputs name model-backed artefacts; the
+#   manifest exists at docs/architecture/t20/manifest.json (model-artefacts/v1, project_key T20,
+#   project_id 01a249bc-6380-7de8-bf09-8367397aa880) with its two models and two artefacts; and
+#   plan §12 records the live project row and the manifest.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -11,6 +12,21 @@ cd "$(git rev-parse --show-toplevel)"
 jq -e '.projects[] | select(.key=="T20") | .meta.expected_outputs
        | (index("architecture-artifact") != null) and (index("architecture-design") != null)' \
     seed/programme.json > /dev/null
-grep -q '## 12. Model source — the determination' docs/plans/T20-org-charts-and-chain-of-command.md
-grep -q 'select(.key=="T20")' docs/plans/T20-org-charts-and-chain-of-command.md
+
+manifest=docs/architecture/t20/manifest.json
+[ -f "$manifest" ]
+[ "$(jq -r '.schema' "$manifest")" = "model-artefacts/v1" ]
+[ "$(jq -r '.project_key' "$manifest")" = "T20" ]
+[ "$(jq -r '.project_id' "$manifest")" = "01a249bc-6380-7de8-bf09-8367397aa880" ]
+for rel in models/a_psa.archimate.json models/b_hld.archimate.json \
+           artefacts/solution_concept.json artefacts/business_capability_map.json; do
+  [ -f "docs/architecture/t20/$rel" ]
+done
+
+plan=docs/plans/T20-org-charts-and-chain-of-command.md
+grep -q '## 12. Model source — the determination' "$plan"
+grep -q 'select(.key=="T20")' "$plan"
+section12="$(awk '/^## 12\. /{found=1} found' "$plan")"
+printf '%s\n' "$section12" | grep -q 'docs/architecture/t20/manifest.json'
+printf '%s\n' "$section12" | grep -q '01a249bc-6380-7de8-bf09-8367397aa880'
 echo "t20 model source: seed row active (tranche 10, model-backed outputs); the determination is recorded"

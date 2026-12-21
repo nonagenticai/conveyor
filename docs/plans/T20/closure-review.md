@@ -77,7 +77,7 @@ record, never from the presence of a pack file.
 | T20-A2 | inception-analysis | `docs/plans/T20/inception-analysis.md` | to record | to record |
 | T20-A3 | architecture-analysis | `docs/plans/T20/architecture-design.md` (PSA/analysis half; split at delivery if the live category is read alone) | to record | to record |
 | T20-A4 | architecture-design | `docs/plans/T20/architecture-design.md` | to record | to record |
-| T20-A5 | architecture-artifact | live T9 `architecture_artifact` rows and links, entries drawn from `architecture-design.md`; no manifest asserted until plan §12's inventory names T20 | to record | to record |
+| T20-A5 | architecture-artifact | `docs/architecture/t20/manifest.json` (`model-artefacts/v1`, `project_key` T20, `project_id` `01a249bc-6380-7de8-bf09-8367397aa880`) and the seven live approved T9 rows traced in `docs/plans/T20/architecture-design.md:85-94` | to record | to record |
 | T20-A6 | statement-of-architecture-work | `docs/plans/T20/statement-of-architecture-work.md`; live contract and board decision to record | to record | to record |
 | T20-A7 | delivery-contract | `docs/plans/T20/delivery-contract.md`; live contract and board decision to record | to record | to record |
 | T20-A8 | compliance-review | `docs/plans/T20/compliance-review.md`; live Phase-G verdict to record | to record | to record |

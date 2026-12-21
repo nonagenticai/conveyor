@@ -41,8 +41,8 @@ nothing, so there is no T20 evidence tree under `docs/evidence/`.
 
 ## Unit evidence
 
-The plan's §8 build-order text lags the record. It was measured 2026-11-30 (`main@831e63929`) and says
-U4 is "claimed" and U7 "sequenced"; both merged on 2026-12-02. The table below is the measured state.
+The plan's §8 build-order text lagged the record; it was reconciled against the table below by
+#3192 (2026-12-21). The table below is the measured state.
 
 | Unit | Scope (plan §8) | Issue / PR / merged commit | Migration | Scenario evidence in the tree | Status |
 |---|---|---|---|---|---|
@@ -52,7 +52,7 @@ U4 is "claimed" and U7 "sequenced"; both merged on 2026-12-02. The table below i
 | **U4** | `0122`: `collaboration_request`, `message_thread`, the `message` seat-addressing columns; the three queues | #1169, PR #1294, `04bb6f531` (2026-12-02) | `0122_collaboration.sql`; ledger `(122, "collaboration")` at `crates/store/src/migrate.rs:510–511` | `crates/actions/tests/collaboration.rs::a_request_to_a_vacant_seat_is_refused_and_writes_nothing` :279; `crates/actions/tests/messages.rs` (`messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution` :321; "No note moved the card: same lane, same assignee, same version" :309); `crates/store/tests/collaboration_graph.rs` :277, :338 | recorded; pass to record |
 | **U5** | the three `apps/web` destinations and the walk's Organisation routes | #1182, PR #1323, `577580027` (2026-12-03) | — | `apps/web/e2e/org-chart.spec.ts`, `apps/web/e2e/organisation.spec.ts`, `apps/web/e2e/positions.spec.ts`, `apps/web/e2e/raci.spec.ts` | specs recorded; Playwright run and walk-route parity to record |
 | **U6** | registration and the acceptance | #1183, PR #1353, `c9f052929` (2026-12-03) | — | `apps/server/tests/organisation_loop.rs` (new, 231 lines); `docs/plans/T12/evidence.md` §"T20 re-run — the loop's benefits name their accountable seat" :41; seed row asserted by `scripts/ci/tests/t20_model_source.sh` | recorded (T12's evidence carries the re-run); the tranche review's copy to record |
-| **U7** | the sole-holder seat rule; `benefits.accountable_seat` | #1194, PR #1309, `86adde91b` (2026-12-02) | — | `crates/actions/tests/benefits_accountability.rs` (`the_raci_accountable_wins` :229, `the_programmes_accountable_serves_a_project_with_none` :267, `a_resolved_vacant_accountable_seat_is_refused` :440, `a_resolved_vacant_chain_seat_is_refused` :455); `crates/actions/tests/approval_policies.rs::the_sole_holder_waiver_round_trip` :971; `crates/actions/tests/development_project.rs::the_sole_holder_implementer_decides_its_own_merge_gate` :822; `crates/api/tests/pm_self_approval.rs::the_sole_holder_decides_its_own_charter_gate` :331 | recorded; pass to record |
+| **U7** | the sole-holder seat rule; `benefits.accountable_seat` | #1194, PR #1309, `86adde91bf` (2026-12-02) | — | `crates/actions/tests/benefits_accountability.rs` (`the_raci_accountable_wins` :229, `the_programmes_accountable_serves_a_project_with_none` :267, `a_resolved_vacant_accountable_seat_is_refused` :440, `a_resolved_vacant_chain_seat_is_refused` :455); `crates/actions/tests/approval_policies.rs::the_sole_holder_waiver_round_trip` :971; `crates/actions/tests/development_project.rs::the_sole_holder_implementer_decides_its_own_merge_gate` :822; `crates/api/tests/pm_self_approval.rs::the_sole_holder_decides_its_own_charter_gate` :331 | recorded; pass to record |
 
 ## Migration evidence
 
@@ -81,17 +81,19 @@ and `068d549be`:
   `architecture-design` among its expected outputs, and asserts the plan carries §12.
 - `068d549be` wired the citation checks into `.github/workflows/ci-public.yml`.
 
-What #1576 recorded is a **determination, not a manifest**. Plan §12 (origin/main lines 190–207)
-states that T20 owes model-backed architecture artefacts and gates the manifest on the live project
-row; that precondition is **superseded** — the live T20 row
-`01a249bc-6380-7de8-bf09-8367397aa880` exists, `active`, programme stage `capability`, ADM phase G.
-The real gap is narrower: no typed `architecture_artifact` rows exist for T20 and there is no
-`docs/architecture/t20/` manifest. Measured 2026-12-07: `docs/architecture/t20/` is absent and
-`git log --all -- docs/architecture/t20` is empty. The artefact rows and the manifest are
-**to create** in the delivery session, whose model-artefacts apply names the approved keys. So the
-claim "T20 has its manifest" is not what landed; the determination and the source-resolution check
-landed, and the rows and manifest are **to create** — which is also what the artifact register's
-T20-A5 row says.
+What #1576 recorded was a **determination**; the manifest and the live rows have since landed. The
+live T20 row `01a249bc-6380-7de8-bf09-8367397aa880` exists, `active`, programme stage `capability`,
+ADM phase G (created 2026-12-06T05:03:21Z), and `docs/architecture/t20/` carries the manifest and
+pack since commit `2ac7cc9dfb` (#1838, 2026-12-07): `manifest.json` (`model-artefacts/v1`,
+`project_key` T20, `project_id` `01a249bc-6380-7de8-bf09-8367397aa880`),
+`models/a_psa.archimate.json`, `models/b_hld.archimate.json`,
+`artefacts/solution_concept.json` and `artefacts/business_capability_map.json`. The live record
+carries seven approved T20 `architecture_artifact` rows, traced in
+`docs/plans/T20/architecture-design.md:85-94`, with current approved heads
+`01a25c4c-6bc8-726a-97b5-b61a04d6fee3` (T20 — Command structure solution concept) and
+`01a25c4f-b1ca-7c89-9b89-19137b4afb59` (T20 — Command structure capability map). The artefact rows
+and the manifest exist; `scripts/ci/tests/t20_model_source.sh` asserts the manifest's `project_key`
+T20 and `project_id`, and plan §12 records the live row and the manifest.
 
 ## Gate evidence per plan §9
 
@@ -129,8 +131,6 @@ pass is to record.
    (stories, Gherkin, DoR, DoD), the Phase-G compliance review, the closure review, the live
    contracts and board decisions, and the typed artefact ids and links — is to author or to record in
    the delivery session. This document fills T20-A1 only.
-8. **The plan's §8 text is stale** (U4 "claimed", U7 "sequenced"); the delivery session should
-   reconcile it against the record above. This register does not edit the plan.
 
 ## Verification
 

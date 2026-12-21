@@ -174,9 +174,11 @@ on `origin/main` — U1 #1130 (PR #1133, 2026-12-01), U2 #1136 (PR #1164, 2026-1
 - The 16 sibling outputs (analysis, architecture set, SoAW, delivery contract, compliance review,
   WBS, baseline, registers, change control, stories, criteria, DoR, DoD) are to record; this brief
   does not stand in for them.
-- The model-backed architecture artefacts' register and `docs/architecture/t20/` manifest are to
-  record; the live project row now exists, so `scripts/model-artefacts.py --inventory` can name
-  the project when the analysis lands.
+- The model-backed architecture artefacts' manifest exists at `docs/architecture/t20/manifest.json`
+  (`model-artefacts/v1`, `project_key` T20, `project_id` `01a249bc-6380-7de8-bf09-8367397aa880`)
+  with two models and two artefacts, and the live record carries seven approved rows traced in
+  `docs/plans/T20/architecture-design.md:85-94` (the live project row exists, so
+  `scripts/model-artefacts.py --inventory` names the project).
 
 ## Links
 

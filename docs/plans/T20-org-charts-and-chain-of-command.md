@@ -16,7 +16,8 @@ parity_ids: []
 Owner direction: 2026-11-30 (issue #1070) · Approved: 2026-11-30 (owner, recorded from the owner's
 instruction delegating the approval of this lane to the session) · Spec: `docs/SPEC_V2.md` §4.7, amended at
 §4.2, §6.6, §6.7, §10.3–10.5, §12 and §15.1 · Migrations applied: `0119` (positions), `0121`
-(RACI); reserved: `0122` (collaboration)
+(RACI), `0122` (collaboration) — ledger rows `(119, "organisation position")`,
+`(121, "organisation raci")` and `(122, "collaboration")` in `crates/store/src/migrate.rs`
 
 This plan is a SPEC_V2 §12 `T##` slice **and** a project in `seed/programme.json`; the two are registered in the same
 unit so the spec and the programme record cannot disagree. The seed is frozen (`crates/store/src/seed_programme.rs`:
@@ -149,10 +150,20 @@ production screen renders a fixture.
 
 ## 8. Build order
 
-Each unit is one issue (`issue-create`) and one PR. U1–U3 are delivered (#1130, #1136, #1141); U4
-(#1169) is claimed and in progress on the shared registry/mirror sequencing after U2; U7 (#1194)
-follows U4's sequencing and lands before U5, which consumes its `sole_holder` mode and its
-`benefits.accountable_seat` read; U5 needs U1–U4; U6 closes.
+Each unit is one issue (`issue-create`) and one PR. All seven units are delivered on `origin/main`;
+the measured record agrees with `docs/plans/T20/evidence.md` §Unit evidence and
+`docs/plans/T20/project-wbs-baseline-registers.md`:
+
+- **U1** #1130 — PR #1133, `83651b379`, 2026-12-01
+- **U2** #1136 — PR #1164, `793e7c9e4`, 2026-12-01
+- **U3** #1141 — PR #1150, `20262412a`, 2026-12-01
+- **U4** #1169 — PR #1294, `04bb6f531`, 2026-12-02
+- **U5** #1182 — PR #1323, `577580027`, 2026-12-03
+- **U6** #1183 — PR #1353, `c9f052929`, 2026-12-03
+- **U7** #1194 — PR #1309, `86adde91bf`, 2026-12-02
+
+U5 consumes U7's `sole_holder` mode and its `benefits.accountable_seat` read; U5 needs U1–U4; U6
+closes.
 
 | Unit | Content | Its own acceptance |
 |---|---|---|
@@ -190,17 +201,24 @@ Playwright; U6 records T12's re-run in the tranche review.
 ## 12. Model source — the determination
 
 T20 owes model-backed architecture artefacts — its seed row's `expected_outputs` names
-`architecture-artifact` and `architecture-design` — but its live project row does not exist, so the
-register cannot name the approved keys and no `docs/architecture/t20/` manifest can be authored
-honestly yet. The determination is recorded here because an audit of the manifests sees the absent
-directory and cannot tell an omission from a deferral.
+`architecture-artifact` and `architecture-design`. The live project row exists
+(`01a249bc-6380-7de8-bf09-8367397aa880`, `active`, programme stage `capability`, ADM phase `G`,
+created 2026-12-06T05:03:21Z), and the register and the manifest are delivered.
 
 - `seed/programme.json` carries T20: `status: active`, `tranche: 10`, `meta.plan` this document,
   `meta.expected_outputs` including `architecture-artifact` and `architecture-design`
   (`jq -c '.projects[]|select(.key=="T20")|{status,tranche:.meta.tranche}' seed/programme.json`).
-- The live programme carries 52 projects and none is T20
-  (`git show origin/design-pack-live:docs/design/data/programme.json | jq '[.projects[]|select(.key=="T20")]|length'`
-  → 0); the six registered `seed_live_drift` packages cover closed projects' statuses, not this row.
-- The manifest is created when the live T20 project row exists and `scripts/model-artefacts.py
-  --inventory` names it: the register then supplies the approved keys and
+- The live programme carries 76 projects including T20
+  (`git show origin/design-pack-data:docs/design/data/programme.json | jq '[.projects[]|select(.key=="T20")]|length'`
+  → 1), and the live T20 row is `01a249bc-6380-7de8-bf09-8367397aa880`.
+- The manifest exists at `docs/architecture/t20/manifest.json` (`schema` `model-artefacts/v1`,
+  `project_key` T20, `project_id` `01a249bc-6380-7de8-bf09-8367397aa880`), with
+  `models/a_psa.archimate.json`, `models/b_hld.archimate.json`,
+  `artefacts/solution_concept.json` and `artefacts/business_capability_map.json` (commit
+  `2ac7cc9dfb`, #1838, 2026-12-07). The record carries seven live approved rows
+  (`docs/plans/T20/architecture-design.md:85-94`), with approved heads
+  `01a25c4c-6bc8-726a-97b5-b61a04d6fee3` (T20 — Command structure solution concept) and
+  `01a25c4f-b1ca-7c89-9b89-19137b4afb59` (T20 — Command structure capability map).
+- `scripts/ci/tests/t20_model_source.sh` asserts the manifest (`model-artefacts/v1`, `project_key`
+  T20, `project_id` `01a249bc-6380-7de8-bf09-8367397aa880`) and the plan's live-row record;
   `python3 scripts/model-artefacts.py --check --project t20` is the acceptance.
