@@ -102,7 +102,11 @@ TOC: `outline.kind ∈ ('ltp','toc')`; `outline_node.edge_kind ∈ ('necessity',
 
 All carry `tenant_id NOT NULL`, `FORCE` RLS, `created_at`/`updated_at`.
 
-### 5.4 ArchiMate profile — `conveyor-archimate-3.2-v1` (30 element kinds, 11 relationship kinds)
+### 5.4 ArchiMate profile — `conveyor-archimate-3.2-v1` (32 element kinds, 11 relationship kinds)
+
+Extended 2026-12-19 by owner decision (Table B #7, `DECISION-REGISTER.md` §2b, #3115):
+`implementation_event` and `plateau` complete the Implementation & Migration layer (5 of 5); the
+permissive same-layer stance is unchanged.
 
 | layer | kinds |
 |---|---|
@@ -111,11 +115,11 @@ All carry `tenant_id NOT NULL`, `FORCE` RLS, `created_at`/`updated_at`.
 | Technology (4) | `node`, `system_software`, `technology_service`, `artifact` |
 | Strategy (4) | `resource`, `capability`, `course_of_action`, `value_stream` |
 | Motivation (7) | `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle` |
-| Implementation & Migration (3) | `work_package`, `deliverable`, `gap` |
+| Implementation & Migration (5) | `work_package`, `deliverable`, `implementation_event`, `plateau`, `gap` |
 | Composite (2) | `grouping`, `location` |
 | Relationships (11) | `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association` |
 
-**OUT:** physical layer (`equipment`, `facility`, `distribution_network`, `material`, `path`), collaborations, unused behaviour/event kinds (`business_interaction`, `application_process`, `technology_function`, `technology_interaction`, `communication_network`, …), `product`, `contract`, `representation`, `meaning`, `value`, `implementation_event`, `plateau`, junctions, and every 3.2 kind not listed.
+**OUT:** physical layer (`equipment`, `facility`, `distribution_network`, `material`, `path`), collaborations, unused behaviour/event kinds (`business_interaction`, `application_process`, `technology_function`, `technology_interaction`, `communication_network`, …), `product`, `contract`, `representation`, `meaning`, `value`, junctions, and every 3.2 kind not listed.
 
 **Validated against three consumers** — RM's live `architecture_elements`/`uml_elements` kinds, fr's
 kind→icon switch, n8n's `requirements` operations (actions, never elements).

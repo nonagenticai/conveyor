@@ -53,7 +53,7 @@ diagram artefact with `meta.building_block`, `meta.viewpoint`, `meta.model_id`, 
 | Artefact standard (catalog / matrix / diagram; a diagram names its building block and viewpoint) | `docs/SPEC_V2.md` §8.1 |
 | Artefact standard and phase gates | `docs/plans/T9-architecture-capability.md` §4.1, §4.3 |
 | ArchiMate profile, renderer, XMI and the model actions | `docs/plans/slices/S08-governance-modelling.md` §5.4–§5.9 |
-| The 30 kinds and 11 relationships | `crates/domain/src/profile/archimate.rs` |
+| The 32 kinds and 11 relationships | `crates/domain/src/profile/archimate.rs` |
 | The action surface | `crates/actions/src/model/`, `crates/actions/src/architecture.rs` |
 | The render contract | `crates/render/src/lib.rs` — deterministic SVG/PNG/PDF |
 | The tenant's standard and profile | `architecture.profile_get` (never a hardcoded type id) |
@@ -79,7 +79,7 @@ diagram artefact with `meta.building_block`, `meta.viewpoint`, `meta.model_id`, 
 | Technology (4) | `node`, `system_software`, `technology_service`, `artifact` |
 | Strategy (4) | `resource`, `capability`, `course_of_action`, `value_stream` |
 | Motivation (7) | `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle` |
-| Implementation & Migration (3) | `work_package`, `deliverable`, `gap` |
+| Implementation & Migration (5) | `work_package`, `deliverable`, `implementation_event`, `plateau`, `gap` |
 | Composite (2) | `grouping`, `location` |
 
 ### Relationships
@@ -128,7 +128,7 @@ The motivation keys draw these edges; kinds are the profile's, direction semanti
 
 ### Deferred
 
-The other 31 of the registry's 61 concepts are out; add one only as a profile data change, never
+The other 29 of the registry's 61 concepts are out; add one only as a profile data change, never
 as a free text kind.
 
 ## Procedure
@@ -202,7 +202,7 @@ path back to a modelling tool.
 
 ## Refusals
 
-- **Refused: element or relationship kind `<kind>` is out-of-profile; only the 30/11 kinds of
+- **Refused: element or relationship kind `<kind>` is out-of-profile; only the 32/11 kinds of
   `conveyor-archimate-3.2-v1` exist here.**
 - **Refused: the same-layer relationship `<kind>` spans `<a>` and `<b>`; the profile requires one
   layer.**

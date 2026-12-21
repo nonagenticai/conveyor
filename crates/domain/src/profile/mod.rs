@@ -13,7 +13,7 @@
 //!
 //! # Legality is layer-level for ArchiMate, kind-level for UML
 //!
-//! The full ArchiMate 3.2 relationship table is 30 × 11 × 30 cells. Only the parts that can
+//! The full ArchiMate 3.2 relationship table is 32 × 11 × 32 cells. Only the parts that can
 //! be stated without inventing data are enforced: composition, aggregation, association and
 //! specialization must join two elements of the **same layer**; every other ArchiMate
 //! relationship is unrestricted. UML relationships that genuinely restrict their endpoints
@@ -233,11 +233,33 @@ mod tests {
     }
 
     #[test]
-    fn archimate_profile_has_30_element_kinds_and_11_relationships() {
+    fn archimate_profile_has_32_element_kinds_and_11_relationships() {
         let profile = for_language("archimate", "3.2").expect("archimate 3.2 is curated");
-        assert_eq!(profile.element_kinds.len(), 30);
+        assert_eq!(profile.element_kinds.len(), 32);
         assert_eq!(profile.relationship_kinds.len(), 11);
         assert_eq!(profile.ruleset, "conveyor-archimate-3.2-v1");
+    }
+
+    #[test]
+    fn archimate_profile_carries_the_implementation_and_migration_layer() {
+        let profile = for_language("archimate", "3.2").expect("archimate 3.2 is curated");
+        let implementation: Vec<&str> = profile
+            .element_kinds
+            .iter()
+            .filter(|element| element.layer == Some(Layer::Implementation))
+            .map(|element| element.kind)
+            .collect();
+        assert_eq!(
+            implementation,
+            vec![
+                "work_package",
+                "deliverable",
+                "implementation_event",
+                "plateau",
+                "gap"
+            ],
+            "owner decision 2026-12-19 (Table B #7) completes the Implementation & Migration layer"
+        );
     }
 
     #[test]
@@ -300,8 +322,6 @@ mod tests {
             "facility",
             "product",
             "contract",
-            "implementation_event",
-            "plateau",
             "value",
             "meaning",
             "representation",

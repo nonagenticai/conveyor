@@ -1,0 +1,2243 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-PLATEAU",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "f",
+  "plateau": "hld",
+  "authoring_key": "conveyor-plateau-archimate-f-hld-v1",
+  "title": "CONVEYOR-PLATEAU \u2014 DRAFT programme plateau and transition roadmap (Phase F / HLD)",
+  "description": "DRAFT ArchiMate 3.2 Phase F / HLD model of the programme plateaus, transition events, work packages, deliverables and gaps read from docs/plans/architecture/plateau-plan.md \u00a72\u2013\u00a73. It exercises the conveyor-archimate-3.2-v1 profile extended by owner decision 2026-12-19 (Table B #7, DECISION-REGISTER.md \u00a72b): the plateau kind and the Implementation & Migration transition element implementation_event. Seven programme plateaus aggregate 17 tranche sub-plateaus, each moved by a tranche-exit implementation event; the D1-spine work packages are the worked project slice (16 seed projects); six gaps mark the difference to the next plateau. Offline draft \u2014 not published, no content_hash, no model_id, no live models.* apply.",
+  "elements": [
+    {
+      "key": "p-programme-2026",
+      "kind": "plateau",
+      "name": "P-programme-2026 \u2014 as-is baseline",
+      "documentation": "The as-is baseline every seed row is read against: business, application, data and technology as measured (current-state.md \u00a72\u2013\u00a75) and gaps G-01\u2026G-13 (\u00a76). DoD: the as-is claims resolve and the coverage record is committed (71 rows).",
+      "meta": {
+        "key": "p-programme-2026",
+        "tranches": [],
+        "kind_decision": "Table B #7 owner decision 2026-12-19",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "p-programme-d1-spine",
+      "kind": "plateau",
+      "name": "P-programme-D1-spine \u2014 after tranches 0\u20133",
+      "documentation": "After tranches 0\u20133: the organisation spine, plan spine, decision ledger, action registry, tool platform and PM job. DoD: seed exits T0\u2013T3 record continue/pause/stop with published evidence and the coverage record is regenerated.",
+      "meta": {
+        "key": "p-programme-d1-spine",
+        "tranches": [
+          "00",
+          "01",
+          "02",
+          "03"
+        ],
+        "kind_decision": "Table B #7 owner decision 2026-12-19",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "p-programme-d2-governance",
+      "kind": "plateau",
+      "name": "P-programme-D2-governance \u2014 after tranches 4\u20136",
+      "documentation": "After tranches 4\u20136: ADM and typed artefacts, forums, cadence, board/card, requirements, documents, operations including ops.host_*, agent direct interface and procedures. DoD: T4\u2013T6 exits and coverage regenerated.",
+      "meta": {
+        "key": "p-programme-d2-governance",
+        "tranches": [
+          "04",
+          "05",
+          "06"
+        ],
+        "kind_decision": "Table B #7 owner decision 2026-12-19",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "p-programme-d3-knowledge",
+      "kind": "plateau",
+      "name": "P-programme-D3-knowledge \u2014 after tranches 7\u20139",
+      "documentation": "After tranches 7\u20139: knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb and compiled prompt. DoD: T7\u2013T9 exits, coverage regenerated and the T0 one-run-path gate holds.",
+      "meta": {
+        "key": "p-programme-d3-knowledge",
+        "tranches": [
+          "07",
+          "08",
+          "09"
+        ],
+        "kind_decision": "Table B #7 owner decision 2026-12-19",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "p-programme-d4-loop",
+      "kind": "plateau",
+      "name": "P-programme-D4-loop \u2014 after tranches 10\u201313",
+      "documentation": "After tranches 10\u201313: accountability/RACI, kata, development project, organisational memory, tool authoring/BYO, the one-organisation loop and the agent layer record. DoD: T10\u2013T13 exits and T12 acceptance (G-03) with one baselined and measured benefit.",
+      "meta": {
+        "key": "p-programme-d4-loop",
+        "tranches": [
+          "10",
+          "11",
+          "12",
+          "13"
+        ],
+        "kind_decision": "Table B #7 owner decision 2026-12-19",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "p-programme-d5-product",
+      "kind": "plateau",
+      "name": "P-programme-D5-product \u2014 after tranches 14\u201315",
+      "documentation": "After tranches 14\u201315: merqi definition/audit/design, web presence, sales/marketing services, content production/analysis/redesign, content tool estate and video, CMMI-5 loop, blog and asset registers. DoD: the T14 and T15 exits and coverage regenerated.",
+      "meta": {
+        "key": "p-programme-d5-product",
+        "tranches": [
+          "14",
+          "15"
+        ],
+        "kind_decision": "Table B #7 owner decision 2026-12-19",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "p-programme-target",
+      "kind": "plateau",
+      "name": "P-programme-TARGET \u2014 after tranche 16",
+      "documentation": "After tranche 16: the remaining w2v services retire with measured parity; the four product applications are untouched (D4). DoD: seed exit T16 with parity evidence per service, a signed drop register and passing live probes.",
+      "meta": {
+        "key": "p-programme-target",
+        "tranches": [
+          "16"
+        ],
+        "kind_decision": "Table B #7 owner decision 2026-12-19",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "p-tranche-00",
+      "kind": "plateau",
+      "name": "P-tranche-00 \u2014 tranche 0 exit plateau",
+      "documentation": "Tranche 0 plateau at its exit: envelope, ownership matrix, plan-spine contract and one-executor rule exist; coverage instrument and seed agree; most rows code-present, proof-thin. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-00",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-00",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 0 exit",
+      "documentation": "Implementation event: the tranche-00 exit review moves the estate into P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-00",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-01",
+      "kind": "plateau",
+      "name": "P-tranche-01 \u2014 tranche 1 exit plateau",
+      "documentation": "Tranche 1 plateau at its exit: plan-spine rows (WBS, baseline, register, dependency, tranche, benefits) and first metrics; the portfolio view reads them. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-01",
+        "tranche": "01",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-01",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 1 exit",
+      "documentation": "Implementation event: the tranche-01 exit review moves the estate into P-tranche-01 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-01",
+        "tranche": "01",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-02",
+      "kind": "plateau",
+      "name": "P-tranche-02 \u2014 tranche 2 exit plateau",
+      "documentation": "Tranche 2 plateau at its exit: decision ladder live: rule, laya and human decisions share one audit shape. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-02",
+        "tranche": "02",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-02",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 2 exit",
+      "documentation": "Implementation event: the tranche-02 exit review moves the estate into P-tranche-02 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-02",
+        "tranche": "02",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-03",
+      "kind": "plateau",
+      "name": "P-tranche-03 \u2014 tranche 3 exit plateau",
+      "documentation": "Tranche 3 plateau at its exit: tool platform (broker, effect classes, credential profiles, MinIO adapter) and the PM job exist. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-03",
+        "tranche": "03",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-03",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 3 exit",
+      "documentation": "Implementation event: the tranche-03 exit review moves the estate into P-tranche-03 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-03",
+        "tranche": "03",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-04",
+      "kind": "plateau",
+      "name": "P-tranche-04 \u2014 tranche 4 exit plateau",
+      "documentation": "Tranche 4 plateau at its exit: ADM capability and typed artefacts, SAFe/MSP cadence, forums, estate toolkits and the real UI exist; ops.host_* still absent. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-04",
+        "tranche": "04",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-04",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 4 exit",
+      "documentation": "Implementation event: the tranche-04 exit review moves the estate into P-tranche-04 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-04",
+        "tranche": "04",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-05",
+      "kind": "plateau",
+      "name": "P-tranche-05 \u2014 tranche 5 exit plateau",
+      "documentation": "Tranche 5 plateau at its exit: operations complete, including the host mechanism; tenant asset authoring exists. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-05",
+        "tranche": "05",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-05",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 5 exit",
+      "documentation": "Implementation event: the tranche-05 exit review moves the estate into P-tranche-05 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-05",
+        "tranche": "05",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-06",
+      "kind": "plateau",
+      "name": "P-tranche-06 \u2014 tranche 6 exit plateau",
+      "documentation": "Tranche 6 plateau at its exit: agent direct interface exists; forum governance is versioned. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-06",
+        "tranche": "06",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-06",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 6 exit",
+      "documentation": "Implementation event: the tranche-06 exit review moves the estate into P-tranche-06 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-06",
+        "tranche": "06",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-07",
+      "kind": "plateau",
+      "name": "P-tranche-07 \u2014 tranche 7 exit plateau",
+      "documentation": "Tranche 7 plateau at its exit: MCP task surface and knowledge/memory are live. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-07",
+        "tranche": "07",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-07",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 7 exit",
+      "documentation": "Implementation event: the tranche-07 exit review moves the estate into P-tranche-07 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-07",
+        "tranche": "07",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-08",
+      "kind": "plateau",
+      "name": "P-tranche-08 \u2014 tranche 8 exit plateau",
+      "documentation": "Tranche 8 plateau at its exit: interaction connector, retained tool-sequence engine and output-grade instrument exist. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-08",
+        "tranche": "08",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-08",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 8 exit",
+      "documentation": "Implementation event: the tranche-08 exit review moves the estate into P-tranche-08 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-08",
+        "tranche": "08",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-09",
+      "kind": "plateau",
+      "name": "P-tranche-09 \u2014 tranche 9 exit plateau",
+      "documentation": "Tranche 9 plateau at its exit: eval, benchmark and hillclimb instruments exist. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-09",
+        "tranche": "09",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-09",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 9 exit",
+      "documentation": "Implementation event: the tranche-09 exit review moves the estate into P-tranche-09 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-09",
+        "tranche": "09",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-10",
+      "kind": "plateau",
+      "name": "P-tranche-10 \u2014 tranche 10 exit plateau",
+      "documentation": "Tranche 10 plateau at its exit: second UI wave, kata and org charts/RACI exist; the accountable seat resolves through the chain of command. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-10",
+        "tranche": "10",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-10",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 10 exit",
+      "documentation": "Implementation event: the tranche-10 exit review moves the estate into P-tranche-10 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-10",
+        "tranche": "10",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-11",
+      "kind": "plateau",
+      "name": "P-tranche-11 \u2014 tranche 11 exit plateau",
+      "documentation": "Tranche 11 plateau at its exit: development project (self-development with rollback) and organisational memory exist. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-11",
+        "tranche": "11",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-11",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 11 exit",
+      "documentation": "Implementation event: the tranche-11 exit review moves the estate into P-tranche-11 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-11",
+        "tranche": "11",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-12",
+      "kind": "plateau",
+      "name": "P-tranche-12 \u2014 tranche 12 exit plateau",
+      "documentation": "Tranche 12 plateau at its exit: tool authoring and BYO are governed. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-12",
+        "tranche": "12",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-12",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 12 exit",
+      "documentation": "Implementation event: the tranche-12 exit review moves the estate into P-tranche-12 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-12",
+        "tranche": "12",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-13",
+      "kind": "plateau",
+      "name": "P-tranche-13 \u2014 tranche 13 exit plateau",
+      "documentation": "Tranche 13 plateau at its exit: one-organisation loop accepted: strategy \u2192 delivery \u2192 operations \u2192 lesson, audited and within budget. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-13",
+        "tranche": "13",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-13",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 13 exit",
+      "documentation": "Implementation event: the tranche-13 exit review moves the estate into P-tranche-13 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-13",
+        "tranche": "13",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-14",
+      "kind": "plateau",
+      "name": "P-tranche-14 \u2014 tranche 14 exit plateau",
+      "documentation": "Tranche 14 plateau at its exit: as-is audit, target design and the publication seam's boundary are defined. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-14",
+        "tranche": "14",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-14",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 14 exit",
+      "documentation": "Implementation event: the tranche-14 exit review moves the estate into P-tranche-14 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-14",
+        "tranche": "14",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-15",
+      "kind": "plateau",
+      "name": "P-tranche-15 \u2014 tranche 15 exit plateau",
+      "documentation": "Tranche 15 plateau at its exit: Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is catalogued, governed, traceable and identity-resolved; web content publishes into the harness. Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-15",
+        "tranche": "15",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-15",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 15 exit",
+      "documentation": "Implementation event: the tranche-15 exit review moves the estate into P-tranche-15 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-15",
+        "tranche": "15",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "p-tranche-16",
+      "kind": "plateau",
+      "name": "P-tranche-16 \u2014 tranche 16 exit plateau",
+      "documentation": "Tranche 16 plateau at its exit: the remaining w2v services retire with measured parity; the old applications are untouched (D4). Exit criteria are the seed tranche exit plus the declared artefact set (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "p-tranche-16",
+        "tranche": "16",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "ev-tranche-16",
+      "kind": "implementation_event",
+      "name": "Transition \u2014 tranche 16 exit",
+      "documentation": "Implementation event: the tranche-16 exit review moves the estate into P-tranche-16 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "ev-tranche-16",
+        "tranche": "16",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-design-publish",
+      "kind": "work_package",
+      "name": "Work package \u2014 DESIGN-PUBLISH",
+      "documentation": "Seed project key DESIGN-PUBLISH (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-design-publish",
+        "project_key": "DESIGN-PUBLISH",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-gemba-walk",
+      "kind": "work_package",
+      "name": "Work package \u2014 GEMBA-WALK",
+      "documentation": "Seed project key GEMBA-WALK (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-gemba-walk",
+        "project_key": "GEMBA-WALK",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-p0",
+      "kind": "work_package",
+      "name": "Work package \u2014 P0",
+      "documentation": "Seed project key P0 (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-p0",
+        "project_key": "P0",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-platform",
+      "kind": "work_package",
+      "name": "Work package \u2014 PLATFORM",
+      "documentation": "Seed project key PLATFORM (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-platform",
+        "project_key": "PLATFORM",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-s00",
+      "kind": "work_package",
+      "name": "Work package \u2014 S00",
+      "documentation": "Seed project key S00 (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-s00",
+        "project_key": "S00",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-s01",
+      "kind": "work_package",
+      "name": "Work package \u2014 S01",
+      "documentation": "Seed project key S01 (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-s01",
+        "project_key": "S01",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-spec-v2",
+      "kind": "work_package",
+      "name": "Work package \u2014 SPEC-V2",
+      "documentation": "Seed project key SPEC-V2 (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-spec-v2",
+        "project_key": "SPEC-V2",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-t0",
+      "kind": "work_package",
+      "name": "Work package \u2014 T0",
+      "documentation": "Seed project key T0 (tranche 0), one of the projects that delivers P-programme-D1-spine via P-tranche-00 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-t0",
+        "project_key": "T0",
+        "tranche": "00",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-s02",
+      "kind": "work_package",
+      "name": "Work package \u2014 S02",
+      "documentation": "Seed project key S02 (tranche 1), one of the projects that delivers P-programme-D1-spine via P-tranche-01 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-s02",
+        "project_key": "S02",
+        "tranche": "01",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-t1",
+      "kind": "work_package",
+      "name": "Work package \u2014 T1",
+      "documentation": "Seed project key T1 (tranche 1), one of the projects that delivers P-programme-D1-spine via P-tranche-01 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-t1",
+        "project_key": "T1",
+        "tranche": "01",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-t11",
+      "kind": "work_package",
+      "name": "Work package \u2014 T11",
+      "documentation": "Seed project key T11 (tranche 1), one of the projects that delivers P-programme-D1-spine via P-tranche-01 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-t11",
+        "project_key": "T11",
+        "tranche": "01",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-s03",
+      "kind": "work_package",
+      "name": "Work package \u2014 S03",
+      "documentation": "Seed project key S03 (tranche 2), one of the projects that delivers P-programme-D1-spine via P-tranche-02 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-s03",
+        "project_key": "S03",
+        "tranche": "02",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-t2",
+      "kind": "work_package",
+      "name": "Work package \u2014 T2",
+      "documentation": "Seed project key T2 (tranche 2), one of the projects that delivers P-programme-D1-spine via P-tranche-02 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-t2",
+        "project_key": "T2",
+        "tranche": "02",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-s04",
+      "kind": "work_package",
+      "name": "Work package \u2014 S04",
+      "documentation": "Seed project key S04 (tranche 3), one of the projects that delivers P-programme-D1-spine via P-tranche-03 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-s04",
+        "project_key": "S04",
+        "tranche": "03",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-t13",
+      "kind": "work_package",
+      "name": "Work package \u2014 T13",
+      "documentation": "Seed project key T13 (tranche 3), one of the projects that delivers P-programme-D1-spine via P-tranche-03 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-t13",
+        "project_key": "T13",
+        "tranche": "03",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "wp-t3",
+      "kind": "work_package",
+      "name": "Work package \u2014 T3",
+      "documentation": "Seed project key T3 (tranche 3), one of the projects that delivers P-programme-D1-spine via P-tranche-03 (plateau-plan.md \u00a73).",
+      "meta": {
+        "key": "wp-t3",
+        "project_key": "T3",
+        "tranche": "03",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "del-programme-2026",
+      "kind": "deliverable",
+      "name": "Deliverable \u2014 as-is baseline description and coverage record",
+      "documentation": "The as-is architecture description resolves and the coverage record is committed (71 rows).",
+      "meta": {
+        "key": "del-programme-2026",
+        "plateau": "p-programme-2026",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "del-d1-spine",
+      "kind": "deliverable",
+      "name": "Deliverable \u2014 D1 organisation spine, plan spine, decision ledger, action registry, tool platform and PM job",
+      "documentation": "The D1-spine views fixed by P-programme-D1-spine, with seed exits T0\u2013T3 recorded.",
+      "meta": {
+        "key": "del-d1-spine",
+        "plateau": "p-programme-d1-spine",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "del-d2-governance",
+      "kind": "deliverable",
+      "name": "Deliverable \u2014 D2 governance, forums, cadence, operations and agent interface",
+      "documentation": "The D2-governance views fixed by P-programme-D2-governance, with seed exits T4\u2013T6 recorded.",
+      "meta": {
+        "key": "del-d2-governance",
+        "plateau": "p-programme-d2-governance",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "del-d3-knowledge",
+      "kind": "deliverable",
+      "name": "Deliverable \u2014 D3 knowledge, memory, procedure engine and instruments",
+      "documentation": "The D3-knowledge views fixed by P-programme-D3-knowledge, with seed exits T7\u2013T9 recorded.",
+      "meta": {
+        "key": "del-d3-knowledge",
+        "plateau": "p-programme-d3-knowledge",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "del-d4-loop",
+      "kind": "deliverable",
+      "name": "Deliverable \u2014 D4 accountability, kata, development project and the one-organisation loop",
+      "documentation": "The D4-loop views fixed by P-programme-D4-loop, with seed exits T10\u2013T13 and T12 acceptance recorded.",
+      "meta": {
+        "key": "del-d4-loop",
+        "plateau": "p-programme-d4-loop",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "del-d5-product",
+      "kind": "deliverable",
+      "name": "Deliverable \u2014 D5 product services, content estate and registers",
+      "documentation": "The D5-product views fixed by P-programme-D5-product, with the T14 and T15 exits recorded.",
+      "meta": {
+        "key": "del-d5-product",
+        "plateau": "p-programme-d5-product",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "del-target-retirement",
+      "kind": "deliverable",
+      "name": "Deliverable \u2014 TARGET parity-checked w2v retirement",
+      "documentation": "A signed drop register and passing live probes for the remaining w2v services, with the old applications untouched.",
+      "meta": {
+        "key": "del-target-retirement",
+        "plateau": "p-programme-target",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "gap-2026-to-d1",
+      "kind": "gap",
+      "name": "Gap \u2014 tranche-0 outputs are not yet baselined",
+      "documentation": "Gap to the next plateau: the tranche-0 outputs are not yet baselined against P-programme-2026 (plateau-plan.md \u00a72).",
+      "meta": {
+        "key": "gap-2026-to-d1",
+        "from": "p-programme-2026",
+        "to": "p-programme-d1-spine",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "gap-d1-to-d2",
+      "kind": "gap",
+      "name": "Gap \u2014 governance, forums, cadence, operations, UI and agent interface absent",
+      "documentation": "Gap to the next plateau: governance, forums, cadence, operations, UI and the agent interface are absent after D1-spine (plateau-plan.md \u00a72).",
+      "meta": {
+        "key": "gap-d1-to-d2",
+        "from": "p-programme-d1-spine",
+        "to": "p-programme-d2-governance",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "gap-d2-to-d3",
+      "kind": "gap",
+      "name": "Gap \u2014 knowledge, memory, MCP tasks, connectors, process engine and instruments absent",
+      "documentation": "Gap to the next plateau: knowledge/memory, MCP tasks, connectors, the process engine and instruments are absent after D2-governance (plateau-plan.md \u00a72).",
+      "meta": {
+        "key": "gap-d2-to-d3",
+        "from": "p-programme-d2-governance",
+        "to": "p-programme-d3-knowledge",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "gap-d3-to-d4",
+      "kind": "gap",
+      "name": "Gap \u2014 RACI, UI build-out, self-development, tool authoring/BYO and the one loop absent",
+      "documentation": "Gap to the next plateau: RACI, UI build-out, self-development, tool authoring/BYO and the one loop are absent after D3-knowledge (plateau-plan.md \u00a72).",
+      "meta": {
+        "key": "gap-d3-to-d4",
+        "from": "p-programme-d3-knowledge",
+        "to": "p-programme-d4-loop",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "gap-d4-to-d5",
+      "kind": "gap",
+      "name": "Gap \u2014 marketing, sales, content, web, maturity and product services absent",
+      "documentation": "Gap to the next plateau: marketing, sales, content, web, maturity and the product services are absent after D4-loop (plateau-plan.md \u00a72).",
+      "meta": {
+        "key": "gap-d4-to-d5",
+        "from": "p-programme-d4-loop",
+        "to": "p-programme-d5-product",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "gap-d5-to-target",
+      "kind": "gap",
+      "name": "Gap \u2014 the w2v estate is still running",
+      "documentation": "Gap to the next plateau: the w2v estate is still running after D5-product (plateau-plan.md \u00a72).",
+      "meta": {
+        "key": "gap-d5-to-target",
+        "from": "p-programme-d5-product",
+        "to": "p-programme-target",
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "key": "rel-ev-00",
+      "kind": "triggering",
+      "source": "ev-tranche-00",
+      "target": "p-tranche-00",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-01",
+      "kind": "triggering",
+      "source": "ev-tranche-01",
+      "target": "p-tranche-01",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-02",
+      "kind": "triggering",
+      "source": "ev-tranche-02",
+      "target": "p-tranche-02",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-03",
+      "kind": "triggering",
+      "source": "ev-tranche-03",
+      "target": "p-tranche-03",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-04",
+      "kind": "triggering",
+      "source": "ev-tranche-04",
+      "target": "p-tranche-04",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-05",
+      "kind": "triggering",
+      "source": "ev-tranche-05",
+      "target": "p-tranche-05",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-06",
+      "kind": "triggering",
+      "source": "ev-tranche-06",
+      "target": "p-tranche-06",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-07",
+      "kind": "triggering",
+      "source": "ev-tranche-07",
+      "target": "p-tranche-07",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-08",
+      "kind": "triggering",
+      "source": "ev-tranche-08",
+      "target": "p-tranche-08",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-09",
+      "kind": "triggering",
+      "source": "ev-tranche-09",
+      "target": "p-tranche-09",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-10",
+      "kind": "triggering",
+      "source": "ev-tranche-10",
+      "target": "p-tranche-10",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-11",
+      "kind": "triggering",
+      "source": "ev-tranche-11",
+      "target": "p-tranche-11",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-12",
+      "kind": "triggering",
+      "source": "ev-tranche-12",
+      "target": "p-tranche-12",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-13",
+      "kind": "triggering",
+      "source": "ev-tranche-13",
+      "target": "p-tranche-13",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-14",
+      "kind": "triggering",
+      "source": "ev-tranche-14",
+      "target": "p-tranche-14",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-15",
+      "kind": "triggering",
+      "source": "ev-tranche-15",
+      "target": "p-tranche-15",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-ev-16",
+      "kind": "triggering",
+      "source": "ev-tranche-16",
+      "target": "p-tranche-16",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-programme-2026-del-programme-2026",
+      "kind": "aggregation",
+      "source": "p-programme-2026",
+      "target": "del-programme-2026",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d1-spine-del-d1-spine",
+      "kind": "aggregation",
+      "source": "p-programme-d1-spine",
+      "target": "del-d1-spine",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d2-governance-del-d2-governance",
+      "kind": "aggregation",
+      "source": "p-programme-d2-governance",
+      "target": "del-d2-governance",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d3-knowledge-del-d3-knowledge",
+      "kind": "aggregation",
+      "source": "p-programme-d3-knowledge",
+      "target": "del-d3-knowledge",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d4-loop-del-d4-loop",
+      "kind": "aggregation",
+      "source": "p-programme-d4-loop",
+      "target": "del-d4-loop",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d5-product-del-d5-product",
+      "kind": "aggregation",
+      "source": "p-programme-d5-product",
+      "target": "del-d5-product",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-target-del-target-retirement",
+      "kind": "aggregation",
+      "source": "p-programme-target",
+      "target": "del-target-retirement",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-2026-to-d1-from",
+      "kind": "association",
+      "source": "gap-2026-to-d1",
+      "target": "p-programme-2026",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-2026-to-d1-to",
+      "kind": "association",
+      "source": "gap-2026-to-d1",
+      "target": "p-programme-d1-spine",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d1-to-d2-from",
+      "kind": "association",
+      "source": "gap-d1-to-d2",
+      "target": "p-programme-d1-spine",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d1-to-d2-to",
+      "kind": "association",
+      "source": "gap-d1-to-d2",
+      "target": "p-programme-d2-governance",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d2-to-d3-from",
+      "kind": "association",
+      "source": "gap-d2-to-d3",
+      "target": "p-programme-d2-governance",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d2-to-d3-to",
+      "kind": "association",
+      "source": "gap-d2-to-d3",
+      "target": "p-programme-d3-knowledge",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d3-to-d4-from",
+      "kind": "association",
+      "source": "gap-d3-to-d4",
+      "target": "p-programme-d3-knowledge",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d3-to-d4-to",
+      "kind": "association",
+      "source": "gap-d3-to-d4",
+      "target": "p-programme-d4-loop",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d4-to-d5-from",
+      "kind": "association",
+      "source": "gap-d4-to-d5",
+      "target": "p-programme-d4-loop",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d4-to-d5-to",
+      "kind": "association",
+      "source": "gap-d4-to-d5",
+      "target": "p-programme-d5-product",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d5-to-target-from",
+      "kind": "association",
+      "source": "gap-d5-to-target",
+      "target": "p-programme-d5-product",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-gap-d5-to-target-to",
+      "kind": "association",
+      "source": "gap-d5-to-target",
+      "target": "p-programme-target",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d1-spine-p-tranche-00",
+      "kind": "aggregation",
+      "source": "p-programme-d1-spine",
+      "target": "p-tranche-00",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d1-spine-p-tranche-01",
+      "kind": "aggregation",
+      "source": "p-programme-d1-spine",
+      "target": "p-tranche-01",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d1-spine-p-tranche-02",
+      "kind": "aggregation",
+      "source": "p-programme-d1-spine",
+      "target": "p-tranche-02",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d1-spine-p-tranche-03",
+      "kind": "aggregation",
+      "source": "p-programme-d1-spine",
+      "target": "p-tranche-03",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d2-governance-p-tranche-04",
+      "kind": "aggregation",
+      "source": "p-programme-d2-governance",
+      "target": "p-tranche-04",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d2-governance-p-tranche-05",
+      "kind": "aggregation",
+      "source": "p-programme-d2-governance",
+      "target": "p-tranche-05",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d2-governance-p-tranche-06",
+      "kind": "aggregation",
+      "source": "p-programme-d2-governance",
+      "target": "p-tranche-06",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d3-knowledge-p-tranche-07",
+      "kind": "aggregation",
+      "source": "p-programme-d3-knowledge",
+      "target": "p-tranche-07",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d3-knowledge-p-tranche-08",
+      "kind": "aggregation",
+      "source": "p-programme-d3-knowledge",
+      "target": "p-tranche-08",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d3-knowledge-p-tranche-09",
+      "kind": "aggregation",
+      "source": "p-programme-d3-knowledge",
+      "target": "p-tranche-09",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d4-loop-p-tranche-10",
+      "kind": "aggregation",
+      "source": "p-programme-d4-loop",
+      "target": "p-tranche-10",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d4-loop-p-tranche-11",
+      "kind": "aggregation",
+      "source": "p-programme-d4-loop",
+      "target": "p-tranche-11",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d4-loop-p-tranche-12",
+      "kind": "aggregation",
+      "source": "p-programme-d4-loop",
+      "target": "p-tranche-12",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d4-loop-p-tranche-13",
+      "kind": "aggregation",
+      "source": "p-programme-d4-loop",
+      "target": "p-tranche-13",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d5-product-p-tranche-14",
+      "kind": "aggregation",
+      "source": "p-programme-d5-product",
+      "target": "p-tranche-14",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-d5-product-p-tranche-15",
+      "kind": "aggregation",
+      "source": "p-programme-d5-product",
+      "target": "p-tranche-15",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-programme-target-p-tranche-16",
+      "kind": "aggregation",
+      "source": "p-programme-target",
+      "target": "p-tranche-16",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a72"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-design-publish",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-design-publish",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-gemba-walk",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-gemba-walk",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-p0",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-p0",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-platform",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-platform",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-s00",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-s00",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-s01",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-s01",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-spec-v2",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-spec-v2",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-00-wp-t0",
+      "kind": "aggregation",
+      "source": "p-tranche-00",
+      "target": "wp-t0",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-01-wp-s02",
+      "kind": "aggregation",
+      "source": "p-tranche-01",
+      "target": "wp-s02",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-01-wp-t1",
+      "kind": "aggregation",
+      "source": "p-tranche-01",
+      "target": "wp-t1",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-01-wp-t11",
+      "kind": "aggregation",
+      "source": "p-tranche-01",
+      "target": "wp-t11",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-02-wp-s03",
+      "kind": "aggregation",
+      "source": "p-tranche-02",
+      "target": "wp-s03",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-02-wp-t2",
+      "kind": "aggregation",
+      "source": "p-tranche-02",
+      "target": "wp-t2",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-03-wp-s04",
+      "kind": "aggregation",
+      "source": "p-tranche-03",
+      "target": "wp-s04",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-03-wp-t13",
+      "kind": "aggregation",
+      "source": "p-tranche-03",
+      "target": "wp-t13",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    },
+    {
+      "key": "rel-p-tranche-03-wp-t3",
+      "kind": "aggregation",
+      "source": "p-tranche-03",
+      "target": "wp-t3",
+      "meta": {
+        "source": "docs/plans/architecture/plateau-plan.md \u00a73"
+      }
+    }
+  ],
+  "views": [
+    {
+      "key": "view-programme-plateau-roadmap",
+      "artifact_type_key": "application_migration",
+      "kind": "archimate_view",
+      "name": "Conveyor \u2014 programme plateau and transition roadmap",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Migration",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "p-programme-2026",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "p-programme-d1-spine",
+          "bounds": {
+            "x": 360,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "p-programme-d2-governance",
+          "bounds": {
+            "x": 680,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "p-programme-d3-knowledge",
+          "bounds": {
+            "x": 1000,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "p-programme-d4-loop",
+          "bounds": {
+            "x": 1320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "p-programme-d5-product",
+          "bounds": {
+            "x": 1640,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "p-programme-target",
+          "bounds": {
+            "x": 1960,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "del-programme-2026",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "del-d1-spine",
+          "bounds": {
+            "x": 360,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "del-d2-governance",
+          "bounds": {
+            "x": 680,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "del-d3-knowledge",
+          "bounds": {
+            "x": 1000,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "del-d4-loop",
+          "bounds": {
+            "x": 1320,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "del-d5-product",
+          "bounds": {
+            "x": 1640,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "del-target-retirement",
+          "bounds": {
+            "x": 1960,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "p-tranche-00",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "p-tranche-01",
+          "bounds": {
+            "x": 290,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "p-tranche-02",
+          "bounds": {
+            "x": 540,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "p-tranche-03",
+          "bounds": {
+            "x": 790,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "p-tranche-04",
+          "bounds": {
+            "x": 1040,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "p-tranche-05",
+          "bounds": {
+            "x": 1290,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "p-tranche-06",
+          "bounds": {
+            "x": 1540,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "p-tranche-07",
+          "bounds": {
+            "x": 1790,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        },
+        {
+          "element": "p-tranche-08",
+          "bounds": {
+            "x": 40,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 22
+        },
+        {
+          "element": "p-tranche-09",
+          "bounds": {
+            "x": 290,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 23
+        },
+        {
+          "element": "p-tranche-10",
+          "bounds": {
+            "x": 540,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 24
+        },
+        {
+          "element": "p-tranche-11",
+          "bounds": {
+            "x": 790,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 25
+        },
+        {
+          "element": "p-tranche-12",
+          "bounds": {
+            "x": 1040,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 26
+        },
+        {
+          "element": "p-tranche-13",
+          "bounds": {
+            "x": 1290,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 27
+        },
+        {
+          "element": "p-tranche-14",
+          "bounds": {
+            "x": 1540,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 28
+        },
+        {
+          "element": "p-tranche-15",
+          "bounds": {
+            "x": 1790,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 29
+        },
+        {
+          "element": "p-tranche-16",
+          "bounds": {
+            "x": 40,
+            "y": 480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 30
+        },
+        {
+          "element": "ev-tranche-00",
+          "bounds": {
+            "x": 40,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 31
+        },
+        {
+          "element": "ev-tranche-01",
+          "bounds": {
+            "x": 290,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 32
+        },
+        {
+          "element": "ev-tranche-02",
+          "bounds": {
+            "x": 540,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 33
+        },
+        {
+          "element": "ev-tranche-03",
+          "bounds": {
+            "x": 790,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 34
+        },
+        {
+          "element": "ev-tranche-04",
+          "bounds": {
+            "x": 1040,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 35
+        },
+        {
+          "element": "ev-tranche-05",
+          "bounds": {
+            "x": 1290,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 36
+        },
+        {
+          "element": "ev-tranche-06",
+          "bounds": {
+            "x": 1540,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 37
+        },
+        {
+          "element": "ev-tranche-07",
+          "bounds": {
+            "x": 1790,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 38
+        },
+        {
+          "element": "ev-tranche-08",
+          "bounds": {
+            "x": 40,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 39
+        },
+        {
+          "element": "ev-tranche-09",
+          "bounds": {
+            "x": 290,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 40
+        },
+        {
+          "element": "ev-tranche-10",
+          "bounds": {
+            "x": 540,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 41
+        },
+        {
+          "element": "ev-tranche-11",
+          "bounds": {
+            "x": 790,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 42
+        },
+        {
+          "element": "ev-tranche-12",
+          "bounds": {
+            "x": 1040,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 43
+        },
+        {
+          "element": "ev-tranche-13",
+          "bounds": {
+            "x": 1290,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 44
+        },
+        {
+          "element": "ev-tranche-14",
+          "bounds": {
+            "x": 1540,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 45
+        },
+        {
+          "element": "ev-tranche-15",
+          "bounds": {
+            "x": 1790,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 46
+        },
+        {
+          "element": "ev-tranche-16",
+          "bounds": {
+            "x": 40,
+            "y": 660,
+            "w": 220,
+            "h": 80
+          },
+          "position": 47
+        },
+        {
+          "element": "gap-2026-to-d1",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 48
+        },
+        {
+          "element": "gap-d1-to-d2",
+          "bounds": {
+            "x": 340,
+            "y": 640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 49
+        },
+        {
+          "element": "gap-d2-to-d3",
+          "bounds": {
+            "x": 640,
+            "y": 640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 50
+        },
+        {
+          "element": "gap-d3-to-d4",
+          "bounds": {
+            "x": 940,
+            "y": 640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 51
+        },
+        {
+          "element": "gap-d4-to-d5",
+          "bounds": {
+            "x": 1240,
+            "y": 640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 52
+        },
+        {
+          "element": "gap-d5-to-target",
+          "bounds": {
+            "x": 1540,
+            "y": 640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 53
+        },
+        {
+          "element": "wp-design-publish",
+          "bounds": {
+            "x": 40,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 54
+        },
+        {
+          "element": "wp-gemba-walk",
+          "bounds": {
+            "x": 290,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 55
+        },
+        {
+          "element": "wp-p0",
+          "bounds": {
+            "x": 540,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 56
+        },
+        {
+          "element": "wp-platform",
+          "bounds": {
+            "x": 790,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 57
+        },
+        {
+          "element": "wp-s00",
+          "bounds": {
+            "x": 1040,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 58
+        },
+        {
+          "element": "wp-s01",
+          "bounds": {
+            "x": 1290,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 59
+        },
+        {
+          "element": "wp-spec-v2",
+          "bounds": {
+            "x": 1540,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 60
+        },
+        {
+          "element": "wp-t0",
+          "bounds": {
+            "x": 1790,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 61
+        },
+        {
+          "element": "wp-s02",
+          "bounds": {
+            "x": 40,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 62
+        },
+        {
+          "element": "wp-t1",
+          "bounds": {
+            "x": 290,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 63
+        },
+        {
+          "element": "wp-t11",
+          "bounds": {
+            "x": 540,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 64
+        },
+        {
+          "element": "wp-s03",
+          "bounds": {
+            "x": 790,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 65
+        },
+        {
+          "element": "wp-t2",
+          "bounds": {
+            "x": 1040,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 66
+        },
+        {
+          "element": "wp-s04",
+          "bounds": {
+            "x": 1290,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 67
+        },
+        {
+          "element": "wp-t13",
+          "bounds": {
+            "x": 1540,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 68
+        },
+        {
+          "element": "wp-t3",
+          "bounds": {
+            "x": 1790,
+            "y": 920,
+            "w": 220,
+            "h": 80
+          },
+          "position": 69
+        }
+      ],
+      "connections": [
+        "rel-ev-00",
+        "rel-ev-01",
+        "rel-ev-02",
+        "rel-ev-03",
+        "rel-ev-04",
+        "rel-ev-05",
+        "rel-ev-06",
+        "rel-ev-07",
+        "rel-ev-08",
+        "rel-ev-09",
+        "rel-ev-10",
+        "rel-ev-11",
+        "rel-ev-12",
+        "rel-ev-13",
+        "rel-ev-14",
+        "rel-ev-15",
+        "rel-ev-16",
+        "rel-p-programme-2026-del-programme-2026",
+        "rel-p-programme-d1-spine-del-d1-spine",
+        "rel-p-programme-d2-governance-del-d2-governance",
+        "rel-p-programme-d3-knowledge-del-d3-knowledge",
+        "rel-p-programme-d4-loop-del-d4-loop",
+        "rel-p-programme-d5-product-del-d5-product",
+        "rel-p-programme-target-del-target-retirement",
+        "rel-gap-2026-to-d1-from",
+        "rel-gap-2026-to-d1-to",
+        "rel-gap-d1-to-d2-from",
+        "rel-gap-d1-to-d2-to",
+        "rel-gap-d2-to-d3-from",
+        "rel-gap-d2-to-d3-to",
+        "rel-gap-d3-to-d4-from",
+        "rel-gap-d3-to-d4-to",
+        "rel-gap-d4-to-d5-from",
+        "rel-gap-d4-to-d5-to",
+        "rel-gap-d5-to-target-from",
+        "rel-gap-d5-to-target-to",
+        "rel-p-programme-d1-spine-p-tranche-00",
+        "rel-p-programme-d1-spine-p-tranche-01",
+        "rel-p-programme-d1-spine-p-tranche-02",
+        "rel-p-programme-d1-spine-p-tranche-03",
+        "rel-p-programme-d2-governance-p-tranche-04",
+        "rel-p-programme-d2-governance-p-tranche-05",
+        "rel-p-programme-d2-governance-p-tranche-06",
+        "rel-p-programme-d3-knowledge-p-tranche-07",
+        "rel-p-programme-d3-knowledge-p-tranche-08",
+        "rel-p-programme-d3-knowledge-p-tranche-09",
+        "rel-p-programme-d4-loop-p-tranche-10",
+        "rel-p-programme-d4-loop-p-tranche-11",
+        "rel-p-programme-d4-loop-p-tranche-12",
+        "rel-p-programme-d4-loop-p-tranche-13",
+        "rel-p-programme-d5-product-p-tranche-14",
+        "rel-p-programme-d5-product-p-tranche-15",
+        "rel-p-programme-target-p-tranche-16",
+        "rel-p-tranche-00-wp-design-publish",
+        "rel-p-tranche-00-wp-gemba-walk",
+        "rel-p-tranche-00-wp-p0",
+        "rel-p-tranche-00-wp-platform",
+        "rel-p-tranche-00-wp-s00",
+        "rel-p-tranche-00-wp-s01",
+        "rel-p-tranche-00-wp-spec-v2",
+        "rel-p-tranche-00-wp-t0",
+        "rel-p-tranche-01-wp-s02",
+        "rel-p-tranche-01-wp-t1",
+        "rel-p-tranche-01-wp-t11",
+        "rel-p-tranche-02-wp-s03",
+        "rel-p-tranche-02-wp-t2",
+        "rel-p-tranche-03-wp-s04",
+        "rel-p-tranche-03-wp-t13",
+        "rel-p-tranche-03-wp-t3"
+      ]
+    }
+  ]
+}

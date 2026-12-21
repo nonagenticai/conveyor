@@ -26,7 +26,7 @@ would have no type row; creating the `business_footprint` / `functional_decompos
 (owner-decided 2026-12-19). The manifest names only the declared binding; the four views are listed here and in
 the model, not as artefacts.
 
-**Rules applied.** Profile `conveyor-archimate-3.2-v1` (30 element kinds / 11 relationship kinds;
+**Rules applied.** Profile `conveyor-archimate-3.2-v1` (32 element kinds / 11 relationship kinds;
 Business kinds: `business_actor`, `business_role`, `business_process`, `business_function`,
 `business_service`, `business_object`). `C-11` Sales is DEFERRED and absent; `ST-14` is deferred
 and no active process realizes it. Structural relationships (`composition`, `flow` from the

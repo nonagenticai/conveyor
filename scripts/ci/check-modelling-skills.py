@@ -342,7 +342,7 @@ def check_skill(name: str, root: Path = ROOT) -> None:
         rel_sec = subsection(notation, "Relationships")
         require(
             table_tokens(element_sec) == elements,
-            f"{path.name}: element table must equal the 30 ArchiMate kinds "
+            f"{path.name}: element table must equal the {len(elements)} ArchiMate kinds "
             f"(missing {sorted(elements - table_tokens(element_sec))}, "
             f"extra {sorted(table_tokens(element_sec) - elements)})",
         )

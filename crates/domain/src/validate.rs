@@ -872,6 +872,48 @@ mod tests {
     }
 
     #[test]
+    fn a_plateau_aggregates_implementation_layer_elements() {
+        let mut snapshot = snapshot(vec![
+            element("plateau", Uuid::now_v7(), "Target plateau"),
+            element("implementation_event", Uuid::now_v7(), "Go-live transition"),
+            element("work_package", Uuid::now_v7(), "Work package"),
+            element("deliverable", Uuid::now_v7(), "Deliverable"),
+            element("gap", Uuid::now_v7(), "Gap"),
+        ]);
+        let plateau = snapshot.elements[0].id;
+        let target_ids: Vec<Uuid> = snapshot.elements[1..].iter().map(|e| e.id).collect();
+        for target_id in target_ids {
+            snapshot.relationships.push(SnapshotRelationship {
+                id: Uuid::now_v7(),
+                kind: "aggregation".to_owned(),
+                source_id: plateau,
+                target_id,
+                meta: json!({}),
+            });
+        }
+        let findings = check(&snapshot, &archimate::PROFILE, &HashMap::new());
+        assert!(findings.is_empty(), "unexpected findings: {findings:?}");
+    }
+
+    #[test]
+    fn a_plateau_aggregation_across_layers_stays_illegal() {
+        let mut snapshot = snapshot(vec![
+            element("plateau", Uuid::now_v7(), "Target plateau"),
+            element("capability", Uuid::now_v7(), "Capability"),
+        ]);
+        let (a, b) = (snapshot.elements[0].id, snapshot.elements[1].id);
+        snapshot.relationships.push(SnapshotRelationship {
+            id: Uuid::now_v7(),
+            kind: "aggregation".to_owned(),
+            source_id: a,
+            target_id: b,
+            meta: json!({}),
+        });
+        let findings = check(&snapshot, &archimate::PROFILE, &HashMap::new());
+        assert_eq!(codes(&findings), vec!["illegal_relationship_endpoints"]);
+    }
+
+    #[test]
     fn an_unrestricted_relationship_across_layers_is_legal() {
         let mut snapshot = snapshot(vec![
             element("business_service", Uuid::now_v7(), "Quote"),

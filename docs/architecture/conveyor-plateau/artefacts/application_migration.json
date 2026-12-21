@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-PLATEAU",
+  "artifact_type_key": "application_migration",
+  "authoring_key": "conveyor-plateau-application_migration-v1",
+  "model": "models/plateau_hld.archimate.json",
+  "view": "view-programme-plateau-roadmap",
+  "title": "Conveyor \u2014 programme plateau and transition roadmap",
+  "purpose": "Phase F plateau and migration roadmap: the seven programme plateaus, 17 tranche sub-plateaus, tranche-exit implementation events, D1-spine work packages, deliverables and gaps from plateau-plan.md \u00a72\u2013\u00a73, modelled with the conveyor-archimate-3.2-v1 plateau and implementation_event kinds (Table B #7).",
+  "scope": "CONVEYOR-PLATEAU Phase F / HLD offline draft (owner decision 2026-12-19 Table B #7); not published",
+  "stakeholders": [
+    "Architecture Board",
+    "programme architect",
+    "programme manager"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Migration",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "entries_from_view": true,
+  "links": []
+}

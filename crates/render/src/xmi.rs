@@ -111,6 +111,8 @@ const ARCHIMATE_ELEMENT_TYPES: &[(&str, &str)] = &[
     ("principle", "Principle"),
     ("work_package", "WorkPackage"),
     ("deliverable", "Deliverable"),
+    ("implementation_event", "ImplementationEvent"),
+    ("plateau", "Plateau"),
     ("gap", "Gap"),
     ("grouping", "Grouping"),
     ("location", "Location"),

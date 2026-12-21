@@ -1,17 +1,23 @@
-//! `conveyor-archimate-3.2-v1` — the 30 element kinds and 11 relationship kinds this
+//! `conveyor-archimate-3.2-v1` — the 32 element kinds and 11 relationship kinds this
 //! application accepts from ArchiMate 3.2.
 //!
 //! The registry at `requirements_management/src/data/archimate/3.2/registry.json` holds
-//! **61 concepts** across eight layers. This profile takes 30 and defers 31: the whole
+//! **61 concepts** across eight layers. This profile takes 32 and defers 29: the whole
 //! physical layer (4), seven more business kinds, five more application kinds, nine more
-//! technology kinds, three more motivation kinds, two more implementation kinds and one more
-//! `other` kind. Every kind below was checked against the registry by name — none was
-//! invented, and none is spelled differently.
+//! technology kinds, three more motivation kinds and one more `other` kind. Every kind below
+//! was checked against the registry by name — none was invented, and none is spelled
+//! differently.
 //!
 //! Deferred for a stated reason, not an oversight: collaborations, every event/interaction
-//! kind, `product`, `contract`, `representation`, `meaning`, `value`, `implementation_event`,
-//! `plateau` and junctions are either unused by fr's render map or model constructs the
-//! exchange format cannot round-trip. Adding one later is a data change, not a code change.
+//! kind, `product`, `contract`, `representation`, `meaning`, `value` and junctions are either
+//! unused by fr's render map or model constructs the exchange format cannot round-trip.
+//! Adding one later is a data change, not a code change.
+//!
+//! Owner decision 2026-12-19 (Table B #7, `DECISION-REGISTER.md` §2b): the profile is
+//! extended with the `plateau` kind and the Implementation & Migration transition element
+//! `implementation_event`, completing that layer (5 of 5). The permissive relationship stance
+//! stands: the four structural relationships stay same-layer, and no full 32×11×32 matrix is
+//! transcribed.
 
 use super::{ElementKind, Language, Layer, Profile, RelationshipKind, RelationshipRule};
 
@@ -122,13 +128,21 @@ pub static ELEMENT_KINDS: &[ElementKind] = &[
         kind: "principle",
         layer: Some(Layer::Motivation),
     },
-    // Implementation and migration (3 of 5).
+    // Implementation and migration (5 of 5; table B #7, owner decision 2026-12-19).
     ElementKind {
         kind: "work_package",
         layer: Some(Layer::Implementation),
     },
     ElementKind {
         kind: "deliverable",
+        layer: Some(Layer::Implementation),
+    },
+    ElementKind {
+        kind: "implementation_event",
+        layer: Some(Layer::Implementation),
+    },
+    ElementKind {
+        kind: "plateau",
         layer: Some(Layer::Implementation),
     },
     ElementKind {
@@ -150,7 +164,7 @@ pub static ELEMENT_KINDS: &[ElementKind] = &[
 ///
 /// Four are structural and must join two elements of the same layer; the other seven are
 /// unrestricted. See the module header: a rule that rejects a legal model is worse than one
-/// that misses an illegal edge, and the 30 × 11 × 30 standard table is not transcribed here.
+/// that misses an illegal edge, and the 32 × 11 × 32 standard table is not transcribed here.
 pub static RELATIONSHIP_KINDS: &[RelationshipKind] = &[
     RelationshipKind {
         kind: "composition",

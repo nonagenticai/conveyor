@@ -6,8 +6,8 @@ Checks:
     phase_code a, DRAFT title/description, elements/relationships/views lists)
   * unique element / relationship / view keys
   * element and relationship kinds are in the repo profile
-    (crates/domain/src/profile/archimate.rs: 30 element kinds, 11 relationship kinds;
-    parsed from that file where present, otherwise the exact 30/11 embedded below)
+    (crates/domain/src/profile/archimate.rs: 32 element kinds, 11 relationship kinds;
+    parsed from that file where present, otherwise the exact 32/11 embedded below)
   * forbidden kind strings rejected: constraint, stage, restricts, serves
   * ID bounds: AP 1-20, C 1-22 excluding C-11 (DEFERRED, not active), VS 1-3, ST 1-14,
     COA 1-7; plus the inventory families SH 1-8, DR 1-10, AS 1-8, GO 1-12, RQ 1-14,
@@ -23,7 +23,7 @@ Checks:
 
 Scope: profile + reference legality only; not ArchiMate certification, render, hash,
 DB or publish. The profile is deliberately permissive (only four structural kinds have
-a layer rule; the 30x11x30 standard table is not enforced).
+a layer rule; the 32x11x32 standard table is not enforced).
 """
 from __future__ import annotations
 
@@ -57,6 +57,7 @@ ELEMENT_KINDS_FALLBACK = {
     "goal": "Motivation", "outcome": "Motivation", "requirement": "Motivation",
     "principle": "Motivation",
     "work_package": "Implementation", "deliverable": "Implementation",
+    "implementation_event": "Implementation", "plateau": "Implementation",
     "gap": "Implementation", "grouping": "Composite", "location": "Composite",
 }
 RELATIONSHIP_KINDS_FALLBACK = {
@@ -68,7 +69,7 @@ RELATIONSHIP_KINDS_FALLBACK = {
 
 ELEMENT_KINDS = dict(ELEMENT_KINDS_FALLBACK)
 RELATIONSHIP_KINDS = dict(RELATIONSHIP_KINDS_FALLBACK)
-PROFILE_SOURCE = "embedded exact copy of crates/domain/src/profile/archimate.rs (30/11)"
+PROFILE_SOURCE = "embedded exact copy of crates/domain/src/profile/archimate.rs (32/11)"
 
 
 def load_profile() -> None:
@@ -86,10 +87,10 @@ def load_profile() -> None:
             rels = re.findall(
                 r'kind:\s*"([a-z_]+)",\s*rule:\s*RelationshipRule::([A-Za-z]+)', rel_block
             )
-            if len(els) == 30 and len(rels) == 11:
+            if len(els) == 32 and len(rels) == 11:
                 ELEMENT_KINDS = {k: layer for k, layer in els}
                 RELATIONSHIP_KINDS = {k: rule for k, rule in rels}
-                PROFILE_SOURCE = f"parsed from {candidate} (30 element kinds / 11 relationship kinds)"
+                PROFILE_SOURCE = f"parsed from {candidate} (32 element kinds / 11 relationship kinds)"
                 return
         except (IndexError, ValueError):
             continue

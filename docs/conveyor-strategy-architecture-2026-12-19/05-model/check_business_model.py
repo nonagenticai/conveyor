@@ -27,7 +27,8 @@ KINDS = {
  "course_of_action":"Strategy","value_stream":"Strategy","stakeholder":"Motivation",
  "driver":"Motivation","assessment":"Motivation","goal":"Motivation","outcome":"Motivation",
  "requirement":"Motivation","principle":"Motivation","work_package":"Implementation",
- "deliverable":"Implementation","gap":"Implementation","grouping":"Composite","location":"Composite",
+ "deliverable":"Implementation","implementation_event":"Implementation","plateau":"Implementation",
+ "gap":"Implementation","grouping":"Composite","location":"Composite",
 }
 RELS = {
  "composition":"SameLayer","aggregation":"SameLayer","assignment":"Any","realization":"Any",
@@ -78,7 +79,7 @@ def main() -> int:
         if k in els: errors.append(f"duplicate element key {k}")
         els[k] = e
         if e.get("kind") not in KINDS:
-            errors.append(f"{k}: kind {e.get('kind')!r} out of 30-kind profile")
+            errors.append(f"{k}: kind {e.get('kind')!r} out of 32-kind profile")
         meta = e.get("meta") or {}
         if meta.get("key") != k:
             errors.append(f"{k}: meta.key != key")
