@@ -111,13 +111,23 @@ def verdict(number: int) -> tuple[dict | None, bool]:
     the verdict for every later branch creation in the session, so — exactly as `DOR_OVERRIDE`
     is — the bypass has to remain visible after the fact. It is reported even when the pinned
     JSON does not parse, because a malformed pin is still a bypass of the real instrument.
+
+    A pin that parses to something other than a JSON object counts as malformed too, and is
+    reported the same way. The `board.py` branch below has always filtered on `isinstance`; the
+    pinned branch did not, so `DOR_VERDICT_JSON='[1,2,3]'` handed a list straight through to
+    `log_override`, whose `(record or {}).get("gaps", [])` raised `AttributeError` (a non-empty
+    list is truthy, so `record or {}` returns it unchanged) *before* the audit line was written.
+    The exception was then swallowed by `main()`'s fail-open catch: the DoR gate was bypassed
+    with no message and no record — the opposite of this module's promise that an exported pin
+    "leaves a record instead of quietly replacing the instrument".
     """
     pinned = os.environ.get("DOR_VERDICT_JSON", "").strip()
     if pinned:
         try:
-            return json.loads(pinned), True
+            parsed = json.loads(pinned)
         except json.JSONDecodeError:
             return None, True
+        return (parsed if isinstance(parsed, dict) else None), True
     script = REPO_ROOT / "scripts" / "ci" / "board.py"
     try:
         out = subprocess.run(
@@ -144,6 +154,13 @@ def log_override(
     One writer for both bypasses on purpose: `source` says which instrument was bypassed, so an
     auditor can tell a reasoned `DOR_OVERRIDE` from a verdict the environment supplied. The log
     path and the line shape are the same for both.
+
+    "Never able to fail" is now true rather than intended. Two things carry it: the record is
+    read through `isinstance` instead of `record or {}`, so a record that is not an object still
+    yields a line (with `gaps: []`) instead of raising before the write; and the catch is broad,
+    because the failure this function must not have is a bypass reaching the developer with no
+    audit trail behind it. A shape that reaches here unrecognised is still logged — an incomplete
+    line is evidence, a missing one is not.
     """
     path = os.environ.get("DOR_OVERRIDE_LOG") or os.path.expanduser("~/.claude/dor-overrides.log")
     try:
@@ -156,13 +173,13 @@ def log_override(
                         "lane": lane,
                         "issue": number,
                         "source": source,
-                        "gaps": (record or {}).get("gaps", []),
+                        "gaps": record.get("gaps", []) if isinstance(record, dict) else [],
                         "reason": reason,
                     }
                 )
                 + "\n"
             )
-    except OSError:
+    except Exception:  # the audit line must never decide the command's outcome
         pass
 
 
