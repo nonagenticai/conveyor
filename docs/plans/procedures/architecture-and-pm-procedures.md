@@ -12,15 +12,16 @@ rationale: turn the architecture and programme/project-management work performed
 
 # Architecture and programme-management procedures — drafts
 
-Twelve procedure drafts for the architecture and programme/project-management capabilities
+Fourteen procedure drafts for the architecture and programme/project-management capabilities
 (`C-01`, `C-02`, `C-04`, `C-15`, `C-19`) defined in
 [`../architecture/capability-model.md`](../architecture/capability-model.md) §2: `PR-ARCH-01…PR-ARCH-08`
-(the architecture and PM procedure set) and the four governance procedure drafts `PR-ARCH-11…PR-ARCH-14`
-(compliance review, waiver and PDCA review calendar, phase advance, Board lifecycle). `PR-ARCH-09`
-and `PR-ARCH-10` are the RCDA procedure map in
-[`../architecture/preliminary/rcda-practice.md`](../architecture/preliminary/rcda-practice.md).
-Each is an ordinary procedure: an ordered step list, gates, declared outputs and failure branches,
-with a Gherkin acceptance. None is published by this document.
+(the architecture and PM procedure set), the two RCDA procedure drafts `PR-ARCH-09` (RCDA decision
+cycle) and `PR-ARCH-10` (architecture runway) from the adopted RCDA map in
+[`../architecture/preliminary/rcda-practice.md`](../architecture/preliminary/rcda-practice.md), and
+the four governance procedure drafts `PR-ARCH-11…PR-ARCH-14` (compliance review, waiver and PDCA
+review calendar, phase advance, Board lifecycle). Each is an ordinary procedure: an ordered step
+list, gates, declared outputs and failure branches, with a Gherkin acceptance. None is published
+by this document.
 
 ## 1. Purpose and boundary
 
@@ -60,12 +61,14 @@ unit creates.
 | **PR-ARCH-06** | Plateau planning | C-01, C-02 | a tranche boundary or programme grouping is due | programme manager + programme architect (R-H03/R-H04) | 7 | Board ratification; programme baseline approval | plateau artefact, roadmap, programme baseline |
 | **PR-ARCH-07** | Service catalogue and service BDD | C-02, C-04 | a capability has no service contract, or a service needs a BDD | programme architect (R-H04) | 7 | Definition of Ready; contract approval; artefact approval | catalogue artefact, service spec, delivery card, contract |
 | **PR-ARCH-08** | Studio publication and verification | C-02, C-15 | an approved artefact or procedure must be published and served | programme architect (R-H04) | 7 | publication approval; live read-back by a fresh verifier | published documents, publish status, proof id |
+| **PR-ARCH-09** | RCDA decision cycle | C-02, C-19 | an architectural concern is raised or prioritised from delivery, an incident, a review, risk or cost | programme architect (R-H04) / solution architect | 6 | risk-and-cost priority order; researched options and evidence; Board decision when the decision changes a contract, a principle or a deviation; compliance review where a deviation is accepted | architectural-concerns backlog item, options analysis, architectural decision (ADR), typed artefact, trace_link, Board decision where required |
+| **PR-ARCH-10** | Architecture runway | C-02, C-19 | a concern needs a runway improvement delivered beside user features | programme architect (R-H04) / solution architect | 6 | enabler feature accepted into the product/sprint backlog; NFR measurable (ISO/IEC 25010 attribute, non-blank target and measurement, one scope); trace_link to the architecture_artifact; distinct approver where the artefact is approved | enabler `feature` row (`enabler_kind` set), `nonfunctional_requirement` row, `trace_link` to the `architecture_artifact`, read-back, card |
 | **PR-ARCH-11** | Compliance review | C-19 | a project with a live delivery contract reaches its Phase-G design gate, or a deviation from the architecture specification is found | programme architect (R-H04) | 7 | one compliance level; distinct reviewer (not the contract requester); Phase-G live delivery contract, review, live statement_of_intent and waiver | compliance review row, waiver where applicable, finding/CAPA, Phase-G gate result |
 | **PR-ARCH-12** | Waiver and PDCA review calendar | C-19 | a compliance review records a deviation, a waiver reaches `reassessment_at`, or the review calendar is due | programme architect (R-H04) | 7 | accepting owner, reason, cost/risk and reassessment date; owner distinct from the reviewer; the waiving actor is not the requester; high/unknown risk Board decision; owner-only renew/close | waiver row, reassessment calendar dates, Board decision where required, renew/close receipt |
 | **PR-ARCH-13** | Phase advance | C-19, C-02 | a project is ready to close its open ADM phase and open the next | programme architect (R-H04) | 7 | adopted profile; open phase order; one plateau's mandatory approved artefacts; live contract; Phase-G live statement_of_intent, review and waiver; Phase-H one outcome | accepted phase node with evidence, next phase open, phase/plateau recorded |
 | **PR-ARCH-14** | Board lifecycle | C-19 | a governance body must be chartered/opened, convened, seated in a sitting, or retired; a draft board is claimed to govern | programme architect (R-H04) | 7 | draft cannot govern; own approved board decision convenes; non-empty charter, authority and members; active-body edit refusal; delegation_ref input | governance_body row (draft/active/retired), approval and decision rows, sitting decisions |
 
-Total: 12 procedures, 84 steps, 47 scenarios.
+Total: 14 procedures, 96 steps, 55 scenarios.
 
 **Separation of duties applies to every procedure.** The seat that drafts is never the seat that
 approves; `architecture.artifacts_approve`, `architecture.contracts_approve`,
@@ -656,6 +659,188 @@ Feature: PR-ARCH-08 studio publication and verification
 
 ---
 
+### PR-ARCH-09 — RCDA decision cycle
+
+**Trigger.** An architectural concern is raised or prioritised from delivery, an incident, a
+review, risk or cost.
+
+**Inputs.** The architectural-concerns backlog; the risk register (`risks.dashboard`); the
+delivery and review evidence of the concern; the existing architecture artefacts and decisions;
+the Architecture Board and its decisions; the adopted RCDA practice
+([`../architecture/preliminary/rcda-practice.md`](../architecture/preliminary/rcda-practice.md)
+§1–§2); the standing delegation the decision cites.
+
+**Steps.**
+
+1. Open the RCDA decision card, collect the architectural concern into the one
+   architectural-concerns backlog and order the backlog by risk and cost so the most expensive or
+   riskiest aspect is worked next — `cards.create`, `cards.comment`, `risks.dashboard`.
+2. Read the existing architecture artefacts, governed assets and Board decisions that bear on the
+   concern — `architecture.artifacts_list`, `architecture.artifacts_get`, `governed_assets.list`,
+   `architecture.board_list`.
+3. Research possible solutions for the prioritised concern, recording candidate options and their
+   trade-offs as evidence — `governed_assets.compose`, `architecture.artifacts_create`,
+   `architecture.artifacts_link`.
+4. Decide the best-fitting solution and record the architectural decision (ADR) with its concern
+   and evidence as a `governed_asset(kind='adr')` and a typed `architecture_artifact` —
+   `governed_assets.submit`, `trace_links.create`.
+5. Where the decision changes a contract, a principle or a deviation, request the architecture
+   governance gate and record the Board's decision — the author requests and never signs —
+   `approvals.request`, `approvals.decide`, `architecture.board_decide`,
+   `architecture.reviews_record`.
+6. Read the decision back with its evidence, close the card, and carry any runway increment to
+   PR-ARCH-10 beside user features — `governed_assets.get`, `trace_links.list`, `features.create`,
+   `cards.move`.
+
+**Gates and approvals.** Step 1 orders the backlog by risk and cost; a concern with no risk-and-cost
+priority is not worked. Step 4 requires researched options and evidence; a decision with no options
+is refused. Step 5 is the architecture governance gate: a decision that changes a contract, a
+principle or a deviation is decided through `architecture.board_decide` (the Board is a
+`governance_body` row, not a seat) and `approvals.decide` by a distinct holder; the author requests
+(`approvals.request`) and never approves its own decision. A compliance review where a deviation is
+accepted follows PR-ARCH-11 and PR-ARCH-12.
+
+**Outputs and evidence.** One architectural-concerns backlog item (card), the options analysis and
+its evidence, one architectural decision (ADR) recorded as `governed_asset(kind='adr')` and a typed
+`architecture_artifact`, its `trace_link` to the concern, the Board decision and approval row where
+the decision changes a contract, a principle or a deviation, and the card.
+
+**Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
+`retrieval.query`. Sources: `docs/plans/architecture/preliminary/rcda-practice.md` §1–§2;
+`docs/SPEC_V2.md` §8.1.
+
+**Failure branches.**
+- A concern has no risk-and-cost priority: return to step 1; RCDA works the most expensive or
+  riskiest aspect first.
+- A decision has no researched options or evidence: the decision is refused; return to step 3.
+- The author tries to approve or decide its own decision: refused; the Board or a distinct holder
+  decides at step 5.
+- A decision changes a contract, a principle or a deviation without the Board's decision: the gate
+  stays closed; record the Board decision before the decision is relied on.
+
+```gherkin
+Feature: PR-ARCH-09 RCDA decision cycle
+  # source: docs/plans/architecture/preliminary/rcda-practice.md §1–§2
+
+  @verify=proc-PR-ARCH-09-1
+  Scenario: an architectural concern is collected and ordered by risk and cost
+    Given an architectural concern is raised from delivery, an incident, a review, risk or cost
+    When the concern is collected into the architectural-concerns backlog
+    Then one backlog item exists and the backlog is ordered by risk and cost with the most expensive or riskiest aspect first
+
+  @verify=proc-PR-ARCH-09-2
+  Scenario: possible solutions are researched and recorded with their trade-offs
+    Given a prioritised concern
+    When candidate solutions are researched
+    Then the options and trade-offs are recorded as evidence and no decision exists without them
+
+  @verify=proc-PR-ARCH-09-3
+  Scenario: the architectural decision is recorded with its concern and evidence
+    Given the prioritised concern and its researched options
+    When the best-fitting solution is decided and recorded
+    Then one architectural decision (ADR) and typed architecture_artifact exist with the concern and evidence, and the trace reads back
+
+  @verify=proc-PR-ARCH-09-4
+  Scenario: a decision that changes a contract, principle or deviation passes the Board gate
+    Given the decision changes a contract, a principle or a deviation and the author is not the approver
+    When the governance gate is requested and decided
+    Then the Board decision and approval name a distinct holder and an author decision is refused
+```
+
+`Verify: to create at tests/pr-arch-09.rs::concern_prioritised`,
+`...::solutions_and_tradeoffs`, `...::decision_with_evidence`, `...::board_gate`.
+
+---
+
+### PR-ARCH-10 — Architecture runway
+
+**Trigger.** A concern needs a runway improvement delivered beside user features.
+
+**Inputs.** The architectural decision from PR-ARCH-09; the adopted runway practice
+([`../architecture/preliminary/rcda-practice.md`](../architecture/preliminary/rcda-practice.md)
+§3); the product backlog (the tranche) and the sprint backlog; the typed `architecture_artifact`
+the enabler builds; the ISO/IEC 25010 quality attributes.
+
+**Steps.**
+
+1. Open the runway card and read the architectural decision and the typed `architecture_artifact`
+   the runway enabler builds — `cards.create`, `architecture.artifacts_get`,
+   `architecture.artifacts_list`.
+2. Create the architecture-runway enabler as a `feature` row with `enabler_kind: "architecture"` in
+   the tranche product backlog, carried beside user features — `features.create`, `features.list`.
+3. Make the requirement measurable: create the `nonfunctional_requirement` scoped to the enabler
+   feature with an ISO/IEC 25010 `quality_attribute`, a non-blank `target` and `measurement` —
+   `nonfunctional_requirements.create`, `nonfunctional_requirements.list`.
+4. Trace the enabler feature to the typed `architecture_artifact` it builds and read the chain
+   back from both ends — `trace_links.create`, `trace_links.list`.
+5. Carry the enabler into the sprint backlog beside the user features (the same backlog, never a
+   shadow backlog) and read the features back — `features.get`, `features.list`.
+6. Where the artefact is not yet approved, approve it by a distinct approver, then read the
+   enabler, requirement and trace back and close the card — `architecture.artifacts_approve`,
+   `architecture.artifacts_get`, `cards.move`.
+
+**Gates and approvals.** Step 2 accepts the enabler into the product backlog beside user features;
+a separate shadow backlog is refused. Step 3 requires a measurable NFR: a non-blank `target` and
+`measurement`, an ISO/IEC 25010 `quality_attribute`, and exactly one scope (programme, project or
+the enabler feature); a blank target or measurement and a multi-scope requirement are refused. Step
+4 requires both trace ends (`feature` and `architecture_artifact`) to resolve in the tenant. Step 6
+approves the artefact by a distinct holder; the author does not approve.
+
+**Outputs and evidence.** One enabler `feature` row with `enabler_kind: "architecture"` in the
+tranche, one measurable `nonfunctional_requirement` row scoped to the enabler feature, one
+`trace_link` from the enabler `feature` to the `architecture_artifact`, the read-back of the
+enabler, NFR and trace, the approval where required, and the card.
+
+**Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
+`retrieval.query`. Sources: `docs/plans/architecture/preliminary/rcda-practice.md` §3;
+`migrations/0145_safe_work_items.sql`; `migrations/0148_safe_runway.sql`.
+
+**Failure branches.**
+- The NFR has a blank `target` or `measurement`: `nonfunctional_requirements.create` refuses
+  `422` naming the field; no row is written; return to step 3.
+- The NFR names more than one scope (or no scope): refused `422` naming `scope`; name exactly one
+  of programme, project or the enabler feature.
+- The trace points at an unknown or foreign `architecture_artifact`: `trace_links.create` refuses
+  `404 not_found`; no edge is written; resolve the artefact first.
+- The enabler is placed in a separate shadow backlog: refused; the enabler is a `feature` row
+  carried beside user features in the product and sprint backlog.
+- The enabler has no `trace_link` to its `architecture_artifact`: the increment is incomplete;
+  return to step 4.
+
+```gherkin
+Feature: PR-ARCH-10 architecture runway
+  # source: docs/plans/architecture/preliminary/rcda-practice.md §3
+
+  @verify=proc-PR-ARCH-10-1
+  Scenario: an architecture-runway enabler is carried beside user features in the product backlog
+    Given an architectural decision needs a runway improvement delivered beside user features
+    When the enabler feature is created with enabler_kind architecture in the tranche
+    Then one architecture enabler feature exists beside the user features in the same product backlog
+
+  @verify=proc-PR-ARCH-10-2
+  Scenario: the enabler carries a measurable nonfunctional requirement scoped to it
+    Given the architecture enabler feature exists
+    When the nonfunctional requirement is created with a quality attribute, target and measurement
+    Then one measurable nonfunctional_requirement row is scoped to the enabler feature and reads back
+
+  @verify=proc-PR-ARCH-10-3
+  Scenario: the enabler traces to its typed architecture artefact
+    Given the enabler feature and the typed architecture_artifact exist
+    When the trace link is created from the feature to the architecture_artifact
+    Then one trace_link joins the enabler feature to the architecture_artifact and reads back from both ends
+
+  @verify=proc-PR-ARCH-10-4
+  Scenario: unmeasurable, multi-scope and unknown-artefact runway writes are refused
+    Given the enabler feature exists
+    When a nonfunctional requirement with a blank target or measurement or more than one scope, or a trace to an unknown architecture_artifact, is written
+    Then each write is refused with no row stored and the enabler stays a feature beside user features, never a shadow backlog
+```
+
+`Verify: to create at tests/pr-arch-10.rs::enabler_beside_user_features`,
+`...::measurable_nfr`, `...::trace_to_artefact`, `...::refusals`.
+
+---
+
 ### PR-ARCH-11 — Compliance review
 
 **Trigger.** A project with a live `delivery_contract` reaches its Phase-G design gate, or a
@@ -1114,10 +1299,14 @@ with a recorded reason, counted in the override metric, and never edits a scenar
 - **No procedure row is published by this lane.** Every procedure here is a draft; the T16/T17
   route's review and `procedures.publish` are what create a row.
 - **The first unit per procedure authors it.** One delivery issue per procedure (PR-ARCH-01 …
-  PR-ARCH-08 and the governance procedures PR-ARCH-11 … PR-ARCH-14) carries its story, the
+  PR-ARCH-10 and the governance procedures PR-ARCH-11 … PR-ARCH-14) carries its story, the
   Gherkin below, the INVEST rows and the per-scenario DoD; it publishes the procedure and lands
-  the `tests/<id>.rs` it names. PR-ARCH-09 … PR-ARCH-10 are the RCDA procedure map
-  (`docs/plans/architecture/preliminary/rcda-practice.md`).
+  the `tests/<id>.rs` it names. PR-ARCH-09 and PR-ARCH-10 are the RCDA procedure drafts from the
+  RCDA procedure map (`docs/plans/architecture/preliminary/rcda-practice.md`).
+- **The RCDA procedures are drafted, not published.** PR-ARCH-09 and PR-ARCH-10 are drafts; their
+  publication route and human review gate are prepared in
+  `docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md` (status
+  pending), and no procedure row exists.
 - **The governance procedures are drafted, not published.** PR-ARCH-11 … PR-ARCH-14 are drafts;
   their publication route and human review gate are prepared in
   `docs/evidence/governance-baseline/procedures-publication-prepared.md` (status pending), and no
