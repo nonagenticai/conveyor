@@ -81,6 +81,206 @@ pub struct RunContextGetOut {
     pub calls: Vec<RunContextCallOut>,
 }
 
+/// The anchor kind a compiled context manifest is stored against.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ContextAnchorKind {
+    /// A run (`run_context_manifest.run_id`).
+    Run,
+    /// A copilot conversation turn (`run_context_manifest.conversation_turn_id`).
+    ConversationTurn,
+    /// An eval run (`run_context_manifest.eval_run_id`).
+    EvalRun,
+    /// A prompt audit (`run_context_manifest.prompt_audit_id`).
+    PromptAudit,
+}
+
+/// `context.manifest_get`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ContextManifestGetIn {
+    /// The anchor kind: `run`, `conversation_turn`, `eval_run` or `prompt_audit`.
+    #[serde(alias = "kind")]
+    pub anchor_kind: ContextAnchorKind,
+    /// The anchor row id (alias `id` accepted for callers that name it that way).
+    #[serde(alias = "id")]
+    pub anchor_id: Uuid,
+}
+
+/// One compiled call's context manifest (`context.manifest_get`).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ContextManifestCallOut {
+    /// Call row id.
+    pub id: Uuid,
+    /// 1-based call order within the anchor's manifest.
+    pub call_index: i32,
+    /// The run step, when any (run anchors only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_step_id: Option<Uuid>,
+    /// The action that compiled the call.
+    pub action: String,
+    /// `<key>@<version>`.
+    pub prompt_ref: String,
+    /// The resolved recipe version.
+    pub prompt_version: String,
+    /// SHA-256 of the compiled prompt text.
+    pub prompt_sha256: String,
+    /// The model ref, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_ref: Option<String>,
+    /// Eligible source pins.
+    pub eligible_sources: Value,
+    /// Eligible memory selection policies.
+    pub eligible_memory: Value,
+    /// Every included, excluded or truncated entry with reason and budget.
+    pub entries: Value,
+    /// Governing policy versions.
+    pub policy: Value,
+    /// Budget accounting.
+    pub budget: Value,
+    /// Whether exact reconstruction from retained inputs is possible.
+    pub reconstructable: bool,
+    /// What is missing when reconstruction is not possible.
+    pub missing: Vec<String>,
+    /// The eval case id, when this call is an eval prompt subject.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eval_case_id: Option<Uuid>,
+    /// The eval repetition, when this call is an eval prompt subject.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eval_rep: Option<i32>,
+    /// The eval attempt, when this call is an eval prompt subject.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eval_attempt: Option<i32>,
+    /// When the call was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `context.manifest_get`'s output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ContextManifestGetOut {
+    /// The anchor kind read.
+    pub anchor_kind: ContextAnchorKind,
+    /// The anchor row id read.
+    pub anchor_id: Uuid,
+    /// Whether a manifest was recorded for the anchor.
+    pub has_manifest: bool,
+    /// Whether exact reconstruction from retained inputs is possible for every call.
+    pub reconstructable: bool,
+    /// The union of what is missing, when reconstruction is not possible.
+    pub missing: Vec<String>,
+    /// The compiled calls, in call order.
+    pub calls: Vec<ContextManifestCallOut>,
+}
+
+/// Read any anchor's compiled context manifest (`run`, `conversation_turn`, `eval_run` or
+/// `prompt_audit`), including per-call eval slot attribution.
+#[crate::action(
+    name = "context.manifest_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn context_manifest_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ContextManifestGetIn,
+) -> Result<HandlerOutput<ContextManifestGetOut>, ActionError> {
+    const ACTION: &str = "context.manifest_get";
+    let anchor = match input.anchor_kind {
+        ContextAnchorKind::Run => store::context_manifest::ContextAnchor::Run(input.anchor_id),
+        ContextAnchorKind::ConversationTurn => {
+            store::context_manifest::ContextAnchor::ConversationTurn(input.anchor_id)
+        }
+        ContextAnchorKind::EvalRun => {
+            store::context_manifest::ContextAnchor::EvalRun(input.anchor_id)
+        }
+        ContextAnchorKind::PromptAudit => {
+            store::context_manifest::ContextAnchor::PromptAudit(input.anchor_id)
+        }
+    };
+    let exists = store::context_manifest::anchor_exists_tx(&mut *tx, ctx.tenant, anchor)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = ACTION, "context.manifest_get: check the anchor");
+            ActionError::internal()
+        })?;
+    if !exists {
+        return Err(ActionError::resource_not_found(anchor.kind()));
+    }
+    let manifest = store::context_manifest::get_for_anchor_tx(&mut *tx, ctx.tenant, anchor)
+        .await
+        .map_err(|error| {
+            tracing::error!(
+                %error,
+                action = ACTION,
+                "context.manifest_get: read the context manifest"
+            );
+            ActionError::internal()
+        })?;
+    let Some(manifest) = manifest else {
+        return Ok(HandlerOutput::ok(ContextManifestGetOut {
+            anchor_kind: input.anchor_kind,
+            anchor_id: input.anchor_id,
+            has_manifest: false,
+            reconstructable: false,
+            missing: vec!["no_context_manifest_recorded".to_owned()],
+            calls: Vec::new(),
+        }));
+    };
+    let calls: Vec<ContextManifestCallOut> = manifest
+        .calls
+        .into_iter()
+        .map(|call| {
+            let missing: Vec<String> = serde_json::from_value(call.missing).unwrap_or_default();
+            ContextManifestCallOut {
+                id: call.id,
+                call_index: call.call_index,
+                run_step_id: call.run_step_id,
+                action: call.action,
+                prompt_ref: call.prompt_ref,
+                prompt_version: call.prompt_version,
+                prompt_sha256: call.prompt_sha256,
+                model_ref: call.model_ref,
+                eligible_sources: call.eligible_sources,
+                eligible_memory: call.eligible_memory,
+                entries: call.entries,
+                policy: call.policy,
+                budget: call.budget,
+                reconstructable: call.reconstructable,
+                missing,
+                eval_case_id: call.eval_case_id,
+                eval_rep: call.eval_rep,
+                eval_attempt: call.eval_attempt,
+                created_at: call.created_at,
+            }
+        })
+        .collect();
+    let mut missing: Vec<String> = Vec::new();
+    for call in &calls {
+        for item in &call.missing {
+            if !missing.contains(item) {
+                missing.push(item.clone());
+            }
+        }
+    }
+    if calls.is_empty() {
+        missing.push("no_context_calls_recorded".to_owned());
+    }
+    let reconstructable = !calls.is_empty() && calls.iter().all(|call| call.reconstructable);
+    Ok(HandlerOutput::ok(ContextManifestGetOut {
+        anchor_kind: input.anchor_kind,
+        anchor_id: input.anchor_id,
+        has_manifest: true,
+        reconstructable,
+        missing,
+        calls,
+    }))
+}
+
 /// Read a run's compiled context manifest.
 #[crate::action(
     name = "runs.context_get",

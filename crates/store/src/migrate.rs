@@ -953,6 +953,11 @@ mod tests {
                 // schema-valid while new rows must name `<key>@<version>` or NULL
                 // (0235_inference_call_prompt_ref_shape.sql).
                 (235, "inference call prompt ref shape".to_owned()),
+                // Prompt-management follow-up: context manifests anchored to a conversation turn,
+                // an eval run or a prompt audit beside the run anchor, with tenant-composite
+                // anchor FKs and per-case eval slot attribution on the call rows
+                // (0236_context_manifest_anchors.sql).
+                (236, "context manifest anchors".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

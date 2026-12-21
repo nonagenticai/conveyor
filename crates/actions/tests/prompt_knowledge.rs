@@ -680,3 +680,188 @@ async fn a_recipe_without_a_memory_section_compiles_no_memory_or_prior_steps_thr
         compiled.manifest.eligible_memory
     );
 }
+
+fn sqlstate(error: &sqlx::Error) -> Option<String> {
+    match error {
+        sqlx::Error::Database(database) => database.code().map(|code| code.into_owned()),
+        _ => None,
+    }
+}
+
+/// Context manifests beyond `agent.run`: the database one-anchor CHECK refuses zero/two anchors,
+/// a conversation turn anchor is recorded and read through `context.manifest_get`, and
+/// `prompt_budgets.report` includes the non-run anchor's calls and tokens.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_manifest_anchors_are_enforced_read_and_reported_for_non_run_callers() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    let conversation: Uuid = sqlx::query_scalar(
+        "INSERT INTO conversation (tenant_id, user_id, project_id)
+         VALUES ($1, $2, NULL) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("conversation");
+    let turn: Uuid = sqlx::query_scalar(
+        "INSERT INTO conversation_turn (tenant_id, conversation_id, seq, role, body)
+         VALUES ($1, $2, 1, 'assistant', '') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(conversation)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("conversation turn");
+    let audit: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt_audit (tenant_id, scope, target_model, prompt_ref, status)
+         VALUES ($1, '{}'::jsonb, 'probe-model', 'prompt_audit@1', 'queued') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("prompt audit");
+
+    // One-anchor CHECK: zero anchors and two anchors are refused by the database.
+    let zero = sqlx::query("INSERT INTO run_context_manifest (tenant_id) VALUES ($1)")
+        .bind(seeded.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect_err("an unanchored manifest must be refused");
+    assert_eq!(sqlstate(&zero).as_deref(), Some("23514"), "{zero}");
+    let two = sqlx::query(
+        "INSERT INTO run_context_manifest (tenant_id, conversation_turn_id, prompt_audit_id)
+         VALUES ($1, $2, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(turn)
+    .bind(audit)
+    .execute(&pg.super_pool)
+    .await
+    .expect_err("a doubly-anchored manifest must be refused");
+    assert_eq!(sqlstate(&two).as_deref(), Some("23514"), "{two}");
+
+    let sha = "d".repeat(64);
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let call = conveyor_store::context_manifest::NewContextCall {
+        run_step_id: None,
+        action: "copilot.turn",
+        prompt_ref: "turn_probe@1",
+        prompt_version: "1",
+        prompt_sha256: &sha,
+        model_ref: Some("m"),
+        eligible_sources: json!([]),
+        eligible_memory: json!([]),
+        entries: json!([]),
+        policy: json!({"prompt_ref": "turn_probe@1"}),
+        budget: json!({"prompt_budget_chars": 1000, "rendered_chars": 100}),
+        reconstructable: true,
+        missing: Vec::new(),
+        eval_case_id: None,
+        eval_rep: None,
+        eval_attempt: None,
+    };
+    let call_id = conveyor_store::context_manifest::record_anchor_call_tx(
+        &mut tx,
+        seeded.tenant,
+        conveyor_store::context_manifest::ContextAnchor::ConversationTurn(turn),
+        &call,
+    )
+    .await
+    .expect("record the turn-anchored call");
+    tx.commit().await.expect("commit the manifest");
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            TOKEN,
+            json!({"anchor_kind": "conversation_turn", "anchor_id": turn}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let manifest = output(&body);
+    assert_eq!(manifest["anchor_kind"], "conversation_turn");
+    assert_eq!(manifest["anchor_id"], turn.to_string());
+    assert_eq!(manifest["has_manifest"], true, "{manifest}");
+    assert_eq!(manifest["reconstructable"], true, "{manifest}");
+    let calls = manifest["calls"].as_array().expect("calls");
+    assert_eq!(calls.len(), 1, "{manifest}");
+    assert_eq!(calls[0]["id"], call_id.to_string(), "{manifest}");
+    assert_eq!(calls[0]["action"], "copilot.turn");
+    assert_eq!(calls[0]["prompt_ref"], "turn_probe@1");
+
+    // An anchor with no manifest reports has_manifest=false; a foreign/absent anchor is 404.
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            TOKEN,
+            json!({"anchor_kind": "prompt_audit", "anchor_id": audit}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["has_manifest"], false, "{body}");
+    let (status, _) = running
+        .invoke(
+            "context.manifest_get",
+            TOKEN,
+            json!({"anchor_kind": "conversation_turn", "anchor_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 404,
+        "an absent anchor is a 404, not an empty manifest"
+    );
+
+    // The budget report joins the conversation turn's model call.
+    sqlx::query(
+        "INSERT INTO inference_call
+             (tenant_id, caller_kind, conversation_turn_id, prompt_ref, prompt_version,
+              prompt_sha256, call_role, model, prompt_tokens, completion_tokens, total_tokens,
+              cache_read_input_tokens, outcome)
+         VALUES ($1, 'copilot', $2, 'turn_probe@1', '1', $3, 'subject', 'm', 120, 10, 130,
+                 30, 'ok')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(turn)
+    .bind(&sha)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the turn model call");
+    let (status, body) = running
+        .invoke(
+            "prompt_budgets.report",
+            TOKEN,
+            json!({"prompt_ref": "turn_probe@1"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let rows = output(&body)["rows"].as_array().expect("rows");
+    assert_eq!(rows.len(), 1, "{body}");
+    let row = &rows[0];
+    assert_eq!(row["calls"], 1, "{row}");
+    assert_eq!(row["turn_count"], 1, "{row}");
+    assert_eq!(row["first_turn_prompt_tokens"], 120, "{row}");
+    let ratio = row["cache_ratio"].as_f64().expect("cache ratio");
+    assert!((ratio - 0.25).abs() < 1e-9, "30/120: {row}");
+
+    running.shutdown().await;
+}

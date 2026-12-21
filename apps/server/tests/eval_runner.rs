@@ -644,6 +644,41 @@ async fn a_literal_prompt_subject_compiles_the_environment_prompt_and_calls() {
     assert_eq!(call_role.as_deref(), Some("subject"));
     assert_eq!(caller_kind, "eval");
 
+    // The prompt call is recorded in an eval-run anchored context manifest with its eval slot.
+    let mut tx = begin_scoped(&db.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    let manifest_calls: Vec<(
+        String,
+        String,
+        String,
+        Option<Uuid>,
+        Option<i32>,
+        Option<i32>,
+    )> = sqlx::query_as(
+        "SELECT c.action, c.prompt_ref, c.prompt_sha256, c.eval_case_id, c.eval_rep,
+                c.eval_attempt
+           FROM run_context_manifest m
+           JOIN run_context_call c
+             ON c.manifest_id = m.id AND c.tenant_id = m.tenant_id
+          WHERE m.tenant_id = $1 AND m.eval_run_id = $2 AND m.run_id IS NULL
+          ORDER BY c.call_index",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_all(&mut *tx)
+    .await
+    .expect("read the eval context manifest");
+    tx.commit().await.expect("commit");
+    assert_eq!(manifest_calls.len(), 1, "{manifest_calls:?}");
+    let (action, prompt_ref, prompt_sha256, case_id, rep, attempt) = &manifest_calls[0];
+    assert_eq!(action, "eval.prompt_subject");
+    assert_eq!(prompt_ref, "prompt_audit@1");
+    assert_eq!(prompt_sha256, &compiled.sha256);
+    assert_eq!(*case_id, Some(fixture.cases[0]));
+    assert_eq!(*rep, Some(0));
+    assert_eq!(*attempt, Some(1));
+
     // The transcript's first turn is the compiled system prompt.
     let mut tx = begin_scoped(&db.owner, fixture.tenant)
         .await
@@ -733,6 +768,18 @@ async fn a_fact_bearing_prompt_subject_is_refused_before_any_call() {
     .await
     .expect("count ledger rows");
     assert_eq!(calls, 0, "no model call was made for a refused recipe");
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest WHERE tenant_id = $1 AND eval_run_id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count manifests");
+    assert_eq!(
+        manifests, 0,
+        "a fact-bearing refusal records no context manifest"
+    );
 }
 
 /// A recipe whose only non-`System` section is OPTIONAL (no required Process/Capability) is still

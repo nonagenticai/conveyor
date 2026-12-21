@@ -132,6 +132,50 @@ async fn the_run_persists_findings_and_marks_the_audit_succeeded() {
             .expect("count events");
     assert_eq!(events, 1, "the completion is announced");
 
+    // Both compiled prompts are recorded in the audit's context manifest before the model call:
+    // the copilot recipe inventoried for the surface and the audit's own instruction.
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest
+          WHERE tenant_id = $1 AND prompt_audit_id = $2 AND run_id IS NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count manifest rows");
+    assert_eq!(manifests, 1, "one manifest anchored to the prompt audit");
+    let manifest_calls: Vec<(String, String, Option<String>, String)> = sqlx::query_as(
+        "SELECT c.action, c.prompt_ref, c.model_ref, c.prompt_sha256
+           FROM run_context_manifest m
+           JOIN run_context_call c
+             ON c.manifest_id = m.id AND c.tenant_id = m.tenant_id
+          WHERE m.tenant_id = $1 AND m.prompt_audit_id = $2
+          ORDER BY c.call_index",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the audit manifest calls");
+    assert_eq!(manifest_calls.len(), 2, "{manifest_calls:?}");
+    assert_eq!(manifest_calls[0].0, "prompt_audit.copilot");
+    assert_eq!(manifest_calls[0].1, "copilot_system@1");
+    assert_eq!(
+        manifest_calls[0].2, None,
+        "inventory compile is not a model call"
+    );
+    assert_eq!(manifest_calls[1].0, "prompt_audit.run");
+    assert_eq!(manifest_calls[1].1, "prompt_audit@1");
+    assert_eq!(
+        manifest_calls[1].2.as_deref(),
+        Some("audit-model"),
+        "the instruction call names the audit's target model"
+    );
+    assert!(
+        manifest_calls.iter().all(|(_, _, _, sha)| sha.len() == 64),
+        "{manifest_calls:?}"
+    );
+
     // A terminal audit is a no-op on retry.
     prompt_audit_run::run(
         &db.runtime,

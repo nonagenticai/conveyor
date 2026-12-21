@@ -1404,6 +1404,9 @@ async fn resolve_bound(
             budget: manifest.budget,
             reconstructable: manifest.reconstructable,
             missing: manifest.missing,
+            eval_case_id: None,
+            eval_rep: None,
+            eval_attempt: None,
         };
         context_call_id = Some(
             store::context_manifest::record_call_tx(&mut manifest_tx, tenant, run_id, &call)
