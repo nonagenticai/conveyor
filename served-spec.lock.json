@@ -763,7 +763,7 @@
     "POST /api/actions/notifications.list/invocations": "45cb80145a55cfd0d14dd21c84b745eb3606e86ea9e08c6ea8f60e231fcd59ee",
     "POST /api/actions/notifications.update/invocations": "d6adc43f64b29aa55127698c2aed65c39f390c36bb8d5b22b4ab6770ee5416ef",
     "POST /api/actions/ops.dependency_health/invocations": "96485fe3e3f408b9169e3b3b87c9a5707d21e68a70c166ef10cdb23f470fcec3",
-    "POST /api/actions/ops.git_ci_status/invocations": "6d596c853313bc8c8dacdecd44b995fc25001feb3c44f04589ed3f92deb7c794",
+    "POST /api/actions/ops.git_ci_status/invocations": "5d7c886c3fa10861f7018c8576b49f8f34814d4a3e83a2171e12631609f09432",
     "POST /api/actions/ops.host_logs/invocations": "833b0520550f1e97656f307c3bb9c1f509c1f5016b661831507912a0585de902",
     "POST /api/actions/ops.host_metrics/invocations": "81bb573844d102af8a376d047693b36d5cc102da0f3dfe54cc458d4733828aaa",
     "POST /api/actions/ops.host_restart_unit/invocations": "fb7570e6b528a6d8f2ea94456a9576c229969d89f5cf213f6f133fc72eebef13",
