@@ -29,7 +29,7 @@ const GITHUB_TOKEN_VALUE: &str = "fixture-github-3178";
 const LICENCE_TOKEN_VALUE: &str = "fixture-licence-3178";
 const TENANT_BINDINGS: &str = include_str!("../../../seed/tenant-tool-bindings.json");
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Seen {
     method: String,
     path: String,
