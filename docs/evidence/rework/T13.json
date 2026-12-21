@@ -142,7 +142,77 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t13-tool-platform-gate.py --self-test",
-      "description": "the named executable tests and code exercise the declared gate clause by clause: a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
+      "content": {
+        "check_id": "T13-tool-platform-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/tool_job_path.rs::the_job_path_decision_is_recorded",
+          "crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly",
+          "crates/actions/tests/tool_platform.rs::one_call_is_one_ledger_row",
+          "crates/actions/tests/tool_ledger.rs::the_ledger_names_the_version_alias_and_evidence",
+          "crates/actions/tests/tool_platform.rs::a_destructive_call_without_approvals_is_refused",
+          "crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate",
+          "crates/actions/tests/tool_platform.rs::a_closed_schema_refuses_before_the_call",
+          "crates/actions/tests/tool_input_schema.rs::a_schema_invalid_call_is_refused_and_writes_no_tool_call_row",
+          "crates/actions/tests/tool_input_schema.rs::an_extra_input_field_is_refused",
+          "crates/actions/tests/tool_platform.rs::a_job_round_trips_a_tenant_prefixed_object",
+          "crates/actions/tests/tool_platform.rs::the_compiled_prompt_carries_no_s3_key",
+          "crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process",
+          "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
+          "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
+        ],
+        "output_digest": "sha256:874ea21b6e2a2b117b53b3ab429b42c18548250073cdf9108240f2bfe3d5ae14",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t13-tool-platform-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-20T12:31:54.326933+00:00",
+          "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699"
+        },
+        "source_files": {
+          "crates/actions/src/broker.rs": "sha256:04b9dfec1f2acb2239c3dc53f1f8308cff7c1650ae954ab2676765be1c989450",
+          "crates/actions/src/integrations/external.rs": "sha256:30cfe2a68ec26934b85f71b3291a9cbcde1a759f7b5fcbfa7cb27068e84cdf1b",
+          "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
+          "crates/actions/src/invoke.rs": "sha256:d099192bb287b3f972ad6ccfb763d3dddb0dfa927e26312db6064804bb1b63d1",
+          "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
+          "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
+          "crates/actions/src/toolkits/usage.rs": "sha256:402e084aa3ba78dbaebfd4c14fa3c93aca37c7dff5b3db9af1ec164b2665ce56",
+          "crates/store/src/tool.rs": "sha256:dc98ea8e6a4c89284eaa134eda9b1a841d9df4496987bb6d9f170cb1e4f3518d",
+          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:ed25e2defb88f75e14710788bdc9177a0f22bd15275658f84b20f8658610200f",
+          "scripts/prove-s3.sh": "sha256:d3d8107ffe35097c0ec44a20d581cb2023d2e31d70f9a43267629c38c8aecf36"
+        },
+        "test_files": {
+          "crates/actions/tests/coding_jobs.rs": "sha256:dd289ddcbf1f82f0cd9b99470d40cc09b8e09953314ad90d68a8754626d57663",
+          "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31",
+          "crates/actions/tests/tool_execution_destructive.rs": "sha256:8e99a29aa920a426a4d3b12eaea9272626e3a7e2d8f11bcaaf88672fe103d6d8",
+          "crates/actions/tests/tool_input_schema.rs": "sha256:838661e15de909f76a186b211a7135175c2bdbaa0ce810d1eeb069f4151604b8",
+          "crates/actions/tests/tool_job_path.rs": "sha256:07b6f537bf45b5661b2d3ab5b220e82539dab3a2f71b9f2745e12bb6f0615b11",
+          "crates/actions/tests/tool_job_storage.rs": "sha256:d524319b529efe443eff26d7683045b501de111a1854aad272d59c993381a074",
+          "crates/actions/tests/tool_ledger.rs": "sha256:a8cf786e0cff731e8f0cafe8c0948592e1f614ac7eb5afeec2a624b5bb2bfec6",
+          "crates/actions/tests/tool_platform.rs": "sha256:61334bac83d8c1139b2fcd5f1bf1dbb50170da709eebf9b72966814006eb3a39",
+          "crates/api/tests/externals_declared.rs": "sha256:37b070ce47e161b74080a9ba4c9c2ff968c1a64ebdc577636a332a3add2aff6d"
+        },
+        "tests_passed": [
+          "crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker",
+          "crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker",
+          "crates/actions/tests/tool_job_path.rs::the_job_path_decision_is_recorded",
+          "crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly",
+          "crates/actions/tests/tool_platform.rs::one_call_is_one_ledger_row",
+          "crates/actions/tests/tool_ledger.rs::the_ledger_names_the_version_alias_and_evidence",
+          "crates/actions/tests/tool_platform.rs::a_destructive_call_without_approvals_is_refused",
+          "crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate",
+          "crates/actions/tests/tool_platform.rs::a_closed_schema_refuses_before_the_call",
+          "crates/actions/tests/tool_input_schema.rs::a_schema_invalid_call_is_refused_and_writes_no_tool_call_row",
+          "crates/actions/tests/tool_input_schema.rs::an_extra_input_field_is_refused",
+          "crates/actions/tests/tool_platform.rs::a_job_round_trips_a_tenant_prefixed_object",
+          "crates/actions/tests/tool_platform.rs::the_compiled_prompt_carries_no_s3_key",
+          "crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process",
+          "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
+          "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
+        ]
+      },
+      "description": "the named executable tests and code exercise the declared gate clause by clause \u2014 a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt \u2014 and the gate refuses any #[ignore] on a mapped test and binds the executed real-S3 wire proof receipt (S3_WIRE_PROVEN, SSE-S3 AES256) at the head",
       "detail": "exit 0",
       "exit": 0,
       "id": "T13-tool-platform-gate",
@@ -150,7 +220,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t13-tool-platform-gate: 5 clauses and 15 tests are mapped and bound\n"
+      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; wire proof S3_WIRE_PROVEN AES256 sha256:ed25e2defb88f75e14710788bdc9177a0f22bd15275658f84b20f8658610200f\n"
     },
     {
       "check": null,
@@ -164,15 +234,15 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-16T22:32:18.897428+00:00",
+  "generated_at": "2026-12-21T06:00:00+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
     "path": "docs/design/data"
   },
   "verdict": "green",

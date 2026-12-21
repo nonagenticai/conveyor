@@ -883,7 +883,7 @@ pub async fn release_snapshot_for_binding(
 
 /// One row of the per-tool usage report (§11.9): a published tool version and its metrics in a
 /// window, computed from the `tool_call` ledger (never from a process counter).
-#[derive(Clone, Debug, sqlx::FromRow)]
+#[derive(Clone, Debug)]
 pub struct ToolUsageRow {
     /// The toolkit key.
     pub toolkit_key: String,
@@ -908,6 +908,20 @@ pub struct ToolUsageRow {
     pub error_classes: std::collections::BTreeMap<String, i64>,
 }
 
+/// The SQL row behind [`ToolUsageRow`] before the error-class breakdown is joined in.
+#[derive(Clone, Debug, sqlx::FromRow)]
+struct ToolUsageBaseRow {
+    toolkit_key: String,
+    tool_key: String,
+    owner: String,
+    toolkit_version: i64,
+    calls: i64,
+    last_call_at: Option<chrono::DateTime<chrono::Utc>>,
+    ok_calls: i64,
+    p95_latency_ms: Option<f64>,
+    total_cost: f64,
+}
+
 /// One tool's error-class count in the window.
 #[derive(Clone, Debug, sqlx::FromRow)]
 struct ToolErrorClassRow {
@@ -927,7 +941,7 @@ pub async fn usage_since(
     tenant: TenantId,
     since: chrono::DateTime<chrono::Utc>,
 ) -> Result<Vec<ToolUsageRow>, ToolStoreError> {
-    let mut rows: Vec<ToolUsageRow> = sqlx::query_as(
+    let base: Vec<ToolUsageBaseRow> = sqlx::query_as(
         "SELECT k.key AS toolkit_key, t.key AS tool_key, k.owner, k.toolkit_version,
                 count(c.id)::bigint AS calls,
                 max(c.created_at) AS last_call_at,
@@ -949,6 +963,21 @@ pub async fn usage_since(
     .bind(since)
     .fetch_all(&mut *conn)
     .await?;
+    let mut rows: Vec<ToolUsageRow> = base
+        .into_iter()
+        .map(|row| ToolUsageRow {
+            toolkit_key: row.toolkit_key,
+            tool_key: row.tool_key,
+            owner: row.owner,
+            toolkit_version: row.toolkit_version,
+            calls: row.calls,
+            last_call_at: row.last_call_at,
+            ok_calls: row.ok_calls,
+            p95_latency_ms: row.p95_latency_ms,
+            total_cost: row.total_cost,
+            error_classes: std::collections::BTreeMap::new(),
+        })
+        .collect();
     let classes: Vec<ToolErrorClassRow> = sqlx::query_as(
         "SELECT k.key AS toolkit_key, t.key AS tool_key, k.toolkit_version,
                 c.error_class AS error_class, count(*)::bigint AS calls

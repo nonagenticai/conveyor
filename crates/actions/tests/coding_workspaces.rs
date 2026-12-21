@@ -262,10 +262,11 @@ async fn every_workspace_action_dispatches_to_its_coding_route_with_the_tenant()
         "one ledger row per workspace tool call: {ledger:?}"
     );
     assert!(
-        ledger.iter().all(|(tool_key, toolkit_key, status)| tool_key
-            .starts_with("coding.workspace_")
-            && toolkit_key == "coding"
-            && status == "ok"),
+        ledger.iter().all(|(tool_key, toolkit_key, status)| {
+            tool_key.starts_with("coding.workspace_")
+                && toolkit_key.as_str() == "coding"
+                && status.as_str() == "ok"
+        }),
         "{ledger:?}"
     );
 
