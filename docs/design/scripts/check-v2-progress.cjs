@@ -299,8 +299,14 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       measurements: document.querySelectorAll('[data-progress="measurement-row"]').length,
       loop: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"]')?.innerText || "",
       b4: document.querySelector('[data-progress="realisation-row"][data-ref="B4"]')?.innerText || "",
-      loopClass: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"] .badge')?.className || "",
-      transitionedClass: document.querySelector('[data-progress="realisation-row"][data-ref="B1"] .badge')?.className || "",
+      badges: [...document.querySelectorAll('[data-progress="realisation-row"]')].map((row) => {
+        const badge = row.querySelector(".badge");
+        return {
+          ref: row.getAttribute("data-ref") || "",
+          state: (badge?.textContent || "").trim(),
+          green: /green/.test(badge?.className || ""),
+        };
+      }),
     }));
     check(
       realState.rows === mspData.benefit_realisation.length,
@@ -316,8 +322,14 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     );
     check(/not measured/.test(realState.b4), "a benefit without a post reading reads not measured (B4)");
     check(
-      /green/.test(realState.loopClass) && !/green/.test(realState.transitionedClass),
-      "realised is green while transitioned is not shown as realised",
+      realState.badges.some((row) => row.state === "realised" && row.green),
+      "a realised benefit is shown as realised (green)",
+    );
+    check(
+      realState.badges
+        .filter((row) => row.state === "transitioned" || row.state === "baselined")
+        .every((row) => !row.green),
+      "baselined and transitioned benefits are not shown as realised",
     );
 
     // 3. Tranches: truthful tones, authorised_at, project counts, reconciliation flags.
