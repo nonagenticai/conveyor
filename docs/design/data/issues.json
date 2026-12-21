@@ -3,15 +3,156 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T07:28:07Z"
+    "generated_at": "2026-12-21T08:25:20Z"
   },
   "issues": [
     {
+      "number": 3241,
+      "title": "fix: B-023 blog.render treats plain angle-bracket prose as raw HTML",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3241",
+      "updatedAt": "2026-12-21T08:24:21Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "BLOG-PROGRAMME",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the B-023 blog pilot operator, I want `blog.render` to accept plain angle-bracket prose such as the topic identifier `presence:<tenant>` and escape it while still refusing genuine raw HTML markup, so that the divergent authoring child completes `render` and hands off a rendered article instead of stopping the pilot on `raw_html_in_prose`.",
+        "scenarios": [
+          {
+            "key": "BRH.1",
+            "name": "Plain angle-bracket prose passes validation and is escaped",
+            "part": "P1",
+            "given": [
+              "a valid article draft whose beat prose carries the topic identifier presence:<tenant>, comparisons such as 60s < 90s and 90s > 60s, and an angle-bracket URL or email"
+            ],
+            "when": [
+              "blog.render renders the draft"
+            ],
+            "then": [
+              "the render succeeds and the article HTML carries presence:&lt;tenant&gt; and the escaped comparison characters",
+              "no unescaped angle-bracket text reaches the HTML body"
+            ]
+          },
+          {
+            "key": "BRH.2",
+            "name": "The live B-023 synthesise draft completes blog.render",
+            "part": "P1",
+            "given": [
+              "the live child 01a2977a-2597-7c26-bd73-04e9e4fcbc02 synthesise output with presence:<tenant> in the mechanism, evidence and action beats"
+            ],
+            "when": [
+              "blog.render runs on that draft with its contract"
+            ],
+            "then": [
+              "the action stores the article HTML instead of refusing raw_html_in_prose",
+              "the stored HTML carries presence:&lt;tenant&gt;"
+            ]
+          },
+          {
+            "key": "BRH.3",
+            "name": "HTML elements, comments and declarations are refused as raw_html_in_prose",
+            "part": "P2",
+            "given": [
+              "drafts whose prose carries standard HTML start or end tags such as <b>bold</b>, <em>x</em>, <a href=\"https://example.com\">x</a>, <table>, <br>, <script>, <img src=\"x\">, a closing </div>, an HTML comment and a doctype declaration"
+            ],
+            "when": [
+              "blog.render renders each draft"
+            ],
+            "then": [
+              "each is refused 422 raw_html_in_prose and no HTML document is stored"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; this diff touches `crates/blog/src/render.rs`, `crates/blog/tests/render.rs` and `crates/actions/tests/blog_render.rs`; no other open lane is editing those files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (plain angle-bracket prose passes and escapes; genuine raw HTML stays refused); the detector helper shape and test fixtures are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the live B-023 divergent authoring failure `01a2977a-2597-7c26-bd73-04e9e4fcbc02` at `render` with `raw_html_in_prose` on `presence:<tenant>`, letting the child complete its hand-off.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@b9ee2213ef9939abe435d34547a056d0290d1b14`, measured 2026-12-21; the live draft and exact offending prose are recorded and every touched file is named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-slug`, one PR; one detector in `validate_prose` plus focused unit and action tests.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify` id and a repository test target: BRH.1 `crates/blog/tests/render.rs::plain_angle_bracket_prose_is_escaped_not_refused`, BRH.2 `crates/actions/tests/blog_render.rs::live_presence_topic_draft_renders`, BRH.3 `crates/blog/tests/render.rs::genuine_raw_html_markup_is_still_refused`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "BRH.1",
+            "evidence": "passed at d813174dd2: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-blog --test render --locked --config 'profile.test.package.conveyor-blog.opt-level=1'` (38 passed; 0 failed, exit 0)",
+            "evidenced": true,
+            "verify": "crates/blog/tests/render.rs::plain_angle_bracket_prose_is_escaped_not_refused"
+          },
+          {
+            "scenario": "BRH.2",
+            "evidence": "passed at 555b17e509: `TEST_DATABASE_URL=postgres://postgres:postgres@[redacted-ip]:54516/postgres CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-actions --test blog_render --test blog_pipeline --test blog_review --locked --config 'profile.test.package.conveyor-blog.opt-level=1' --config 'profile.test.package.conveyor-domain.opt-level=1' --config 'profile.test.package.conveyor-store.opt-level=1' --config 'profile.test.package.conveyor-actions.opt-level=1' --config 'profile.test.package.conveyor-actions-derive.opt-level=1'` (60 passed: blog_pipeline 38 + blog_render 12 + blog_review 10; exit 0)",
+            "evidenced": true,
+            "verify": "crates/actions/tests/blog_render.rs::live_presence_topic_draft_renders"
+          },
+          {
+            "scenario": "BRH.3",
+            "evidence": "passed at d813174dd2: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-blog --test render --locked --config 'profile.test.package.conveyor-blog.opt-level=1'` (38 passed; 0 failed, exit 0)",
+            "evidenced": true,
+            "verify": "crates/blog/tests/render.rs::genuine_raw_html_markup_is_still_refused"
+          }
+        ],
+        "routes": [
+          {
+            "id": "BRH.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "BRH.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "BRH.3",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
       "number": 3238,
       "title": "evidence: refresh LIVE.2 pin and prove the duplication artifact action claims",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3238",
-      "updatedAt": "2026-12-21T06:56:36Z",
+      "updatedAt": "2026-12-21T08:24:50Z",
       "labels": [
         {
           "name": "unit",
@@ -485,9 +626,9 @@
     {
       "number": 3229,
       "title": "ci: accept the generated-only unnumbered skipped checks-shard in the merge verdict",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3229",
-      "updatedAt": "2026-12-21T05:12:08Z",
+      "updatedAt": "2026-12-21T07:39:37Z",
       "labels": [
         {
           "name": "unit",
@@ -3057,7 +3198,7 @@
       "title": "T20: record U6's tranche-review copy of the T12 re-run \u2014 the accountable seat per benefit in the tranche-review record and the T20 pack",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3193",
-      "updatedAt": "2026-12-21T07:25:47Z",
+      "updatedAt": "2026-12-21T07:50:10Z",
       "labels": [
         {
           "name": "unit",
@@ -3154,19 +3295,19 @@
         "dod": [
           {
             "scenario": "T20TRC.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.1` exit 0 at the PR head (T12 re-run executed/read at the head; copy names B-LOOP and B-LOOP-SOLE with seat and resolution; receipt recorded)",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.1` \u2192 exit 0, `ok: T20TRC.1`; `docs/evidence/t20/tranche-review/tranche-review-copy.md` and `t12-rerun-receipt.json` name B-LOOP (`raci`, `dev:alice`) and B-LOOP-SOLE (`chain`, depth 0) and cite both `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` tests PASS in CI run 50740124212 at `ae6c9ae6f5`; live half not exercised (owner ruling 2026-11-24); B7 unmeasured \u2014 `641fd6d028d9d36ae9ead6a5e370517d0c29f1f4`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.1"
           },
           {
             "scenario": "T20TRC.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.2` exit 0 at the PR head (T20 pack rows cite the copy/receipt; no to-record or missing wording remains)",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.2` \u2192 exit 0, `ok: T20TRC.2`; the five T20 pack files cite the copy, receipt, live document and CI run 50740124212 result; no to-record/missing wording remains; live-half caveat and B7 unmeasured stated \u2014 `641fd6d028d9d36ae9ead6a5e370517d0c29f1f4`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.2"
           },
           {
             "scenario": "T20TRC.3",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.3` exit 0 at the PR head (live read-back shows the published tranche-review copy and T20 evidence citation; review row unchanged; no forged decision)",
+            "evidence": "pass \u2014 `bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.3` \u2192 exit 0, `ok: T20TRC.3`; live read-back `01a29783-8ccc-722c-acdf-0780c3a02efe` active/published `tranche-review` on P0 with T20 membership and the B-LOOP/B-LOOP-SOLE table, cited by T20 evidence; tranche-10 row and 2026-11-30 review row unchanged; only the `documents.publish` gate `01a29783-daca-7f58-8443-c2f6a30c669a` approved by `conveyor-approver` \u2014 `641fd6d028d9d36ae9ead6a5e370517d0c29f1f4`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.3"
           }
@@ -3196,15 +3337,15 @@
       "title": "T20: reconcile the plan, seed and manifest record with the delivered units \u2014 plan \u00a78/\u00a712 and migration line, seed meta.issues, the T20\u2192B7 link and stale model-manifest wording",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3192",
-      "updatedAt": "2026-12-20T09:34:19Z",
+      "updatedAt": "2026-12-21T08:18:49Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T20",
@@ -3307,25 +3448,25 @@
         "dod": [
           {
             "scenario": "T20REC.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.1` exit 0 at the PR head (plan header and \u00a78 read delivered; no stale claimed/sequenced wording)",
+            "evidence": "exit 0 at the PR head `7ba377f44a31e581bf7dd0e72e3a96eacbdb288e` \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.1` (plan header 0119/0121/0122 applied and \u00a78 seven units delivered; no stale claimed/sequenced wording)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_record_reconcile.sh T20REC.1"
           },
           {
             "scenario": "T20REC.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.2` exit 0 at the PR head (pack/plan manifest wording corrected; model-source check green)",
+            "evidence": "exit 0 at the PR head `7ba377f44a31e581bf7dd0e72e3a96eacbdb288e` \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.2` (plan \u00a712 and pack cite the existing manifest and seven live approved rows; t20_model_source.sh exits 0)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_record_reconcile.sh T20REC.2"
           },
           {
             "scenario": "T20REC.3",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.3` exit 0 at the PR head (seed T20 issues + T20\u2192B7 link recorded; msp-profile updated)",
+            "evidence": "exit 0 at the PR head `7ba377f44a31e581bf7dd0e72e3a96eacbdb288e` \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.3` (seed T20 issues + T20\u2192B7 link recorded; msp-profile updated; t20_delivery.sh exits 0)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_record_reconcile.sh T20REC.3"
           },
           {
             "scenario": "T20REC.4",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.4` exit 0 at the PR head (live read-back shows T20 meta.issues and the T20\u2192B7 benefit link)",
+            "evidence": "exit 0 at the PR head `7ba377f44a31e581bf7dd0e72e3a96eacbdb288e` \u2014 `bash scripts/ci/tests/t20_record_reconcile.sh T20REC.4` (live read-back: T20 meta.issues eight issues; one T20\u2192B7 benefit_link `01a297a1-0b10-7bd8-8fc6-832ec75682c4`)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_record_reconcile.sh T20REC.4"
           }
@@ -3359,15 +3500,15 @@
       "title": "T20: prove the apps/walk Organisation destinations and the view-preset rule \u2014 the three walk specs, the missing view-preset assertion and the recorded result",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3191",
-      "updatedAt": "2026-12-20T09:34:16Z",
+      "updatedAt": "2026-12-21T08:20:31Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T20",
@@ -3470,25 +3611,25 @@
         "dod": [
           {
             "scenario": "T20W1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W1.1` exit 0 at the PR head (three walk specs executed and passing; receipt under `docs/evidence/t20/walk/`; route parity recorded)",
+            "evidence": "passed \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W1.1` exit 0 at `e61e6a03cf`; three walk specs executed 9/9 at `f40b53d513`; receipt `docs/evidence/t20/walk/receipt.json`; route parity recorded",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_walk_proof.sh T20W1.1"
           },
           {
             "scenario": "T20W1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W1.2` exit 0 at the PR head (per-destination state map recorded from executed test names; gaps exact)",
+            "evidence": "passed \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W1.2` exit 0 at `e61e6a03cf`; per-destination state map recorded from executed test names; seat empty/error exact NOT-RUN gaps",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_walk_proof.sh T20W1.2"
           },
           {
             "scenario": "T20W2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W2.1` exit 0 at the PR head (view-preset assertion passes; no privilege change observed)",
+            "evidence": "passed \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W2.1` exit 0 at `e61e6a03cf`; view-preset assertion passed in the executed run; principal/tenant/manifest/authority unchanged",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_walk_proof.sh T20W2.1"
           },
           {
             "scenario": "T20W2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W2.2` exit 0 at the PR head (evidence.md and bdd-pack.md walk rows cite the receipt; no unproven/to-create claim remains)",
+            "evidence": "passed \u2014 `bash scripts/ci/tests/t20_walk_proof.sh T20W2.2` exit 0 at `e61e6a03cf`; evidence.md and bdd-pack.md walk rows cite the receipt; no unproven/to-create claim remains",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t20_walk_proof.sh T20W2.2"
           }
@@ -3522,15 +3663,15 @@
       "title": "T18: reconcile the T18 project record \u2014 seed row, closure-review open items and closure open-items ledger",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3190",
-      "updatedAt": "2026-12-20T09:34:14Z",
+      "updatedAt": "2026-12-21T07:59:11Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T18",
@@ -3896,7 +4037,7 @@
       "title": "T18: the destination registry and capability check cover Execution, the development surfaces and the new T18 harnesses",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3188",
-      "updatedAt": "2026-12-21T07:25:53Z",
+      "updatedAt": "2026-12-21T07:57:06Z",
       "labels": [
         {
           "name": "unit",
@@ -4035,37 +4176,37 @@
         "dod": [
           {
             "scenario": "SURFP1.1",
-            "evidence": "pending delivery \u2014 the harness records the \u00a710.5 Execution row, the coverage `destination:Execution` verdict and `build-v2-coverage --check` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t18_surface_gate.sh SURFP1.1` \u2192 exit 0 (`ok: SURFP1.1 Execution row, destination:Execution exists and build-v2-coverage --check exit 0`) at `7e36158721` (PR #3243)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_surface_gate.sh SURFP1.1"
           },
           {
             "scenario": "SURFP1.2",
-            "evidence": "pending delivery \u2014 the harness records execution.spec.ts's four state markers and `t18_capability.py`'s no-gap result for Execution at the PR head",
+            "evidence": "`bash scripts/ci/tests/t18_surface_gate.sh SURFP1.2` \u2192 exit 0 (`ok: SURFP1.2 execution.spec.ts four-state cases present, no Execution four-state gap, no screen fixture`) at `7e36158721` (PR #3243)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_surface_gate.sh SURFP1.2"
           },
           {
             "scenario": "SURFP2.1",
-            "evidence": "pending delivery \u2014 the harness records `t18_capability.py` naming the three missing development-surface destinations at the PR head",
+            "evidence": "`bash scripts/ci/tests/t18_surface_gate.sh SURFP2.1` \u2192 exit 0 (`ok: SURFP2.1 t18_capability.py exits non-zero naming the missing repository-connect, development-project and issue-backlog routes/specs`) at `7e36158721` (PR #3243)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_surface_gate.sh SURFP2.1"
           },
           {
             "scenario": "SURFP2.2",
-            "evidence": "pending delivery \u2014 the harness records the complete fixture's no-gap and incomplete fixture's named missing route/spec/state at the PR head",
+            "evidence": "`bash scripts/ci/tests/t18_surface_gate.sh SURFP2.2` \u2192 exit 0 (`ok: SURFP2.2 complete fixture clean; missing /repositories, issues.spec.ts and [refusal] each named`) at `7e36158721` (PR #3243)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_surface_gate.sh SURFP2.2"
           },
           {
             "scenario": "SURFP3.1",
-            "evidence": "pending delivery \u2014 the harness records `t18_capability.py` naming the three missing harnesses and the manifest description naming them at the PR head",
+            "evidence": "`bash scripts/ci/tests/t18_surface_gate.sh SURFP3.1` \u2192 exit 0 (`ok: SURFP3.1 t18_capability.py names the three missing harnesses and T18.toml requires them`) at `7e36158721` (PR #3243)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_surface_gate.sh SURFP3.1"
           },
           {
             "scenario": "SURFP3.2",
-            "evidence": "pending delivery \u2014 the harness records the positive and negative harness-clause fixtures and `test_audit_t18.py` green at the PR head",
+            "evidence": "`bash scripts/ci/tests/t18_surface_gate.sh SURFP3.2` \u2192 exit 0 (`ok: SURFP3.2 harness clause holds in both directions and test_audit_t18.py is green`) at `7e36158721` (PR #3243)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t18_surface_gate.sh SURFP3.2"
           }
@@ -5304,7 +5445,7 @@
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-21T07:01:51Z",
+      "updatedAt": "2026-12-21T07:53:28Z",
       "labels": [
         {
           "name": "unit",
@@ -5451,37 +5592,37 @@
         "dod": [
           {
             "scenario": "REPOSP1.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `1dfa99fdc4812cf8286b4e05c136c71bd1b012a0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.1"
           },
           {
             "scenario": "REPOSP1.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `1dfa99fdc4812cf8286b4e05c136c71bd1b012a0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.2"
           },
           {
             "scenario": "REPOSP2.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `1dfa99fdc4812cf8286b4e05c136c71bd1b012a0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.1"
           },
           {
             "scenario": "REPOSP2.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `1dfa99fdc4812cf8286b4e05c136c71bd1b012a0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.2"
           },
           {
             "scenario": "REPOSP3.1",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `1dfa99fdc4812cf8286b4e05c136c71bd1b012a0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.1"
           },
           {
             "scenario": "REPOSP3.2",
-            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `1dfa99fdc4812cf8286b4e05c136c71bd1b012a0`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.2"
           }
@@ -5734,7 +5875,7 @@
       "title": "T14/T13: publish and bind the GitHub gateway and coding toolkits for the conveyor tenant",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3178",
-      "updatedAt": "2026-12-21T06:18:16Z",
+      "updatedAt": "2026-12-21T08:22:34Z",
       "labels": [
         {
           "name": "unit",
@@ -5849,25 +5990,25 @@
         "dod": [
           {
             "scenario": "TOOLBINDP1.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `65967de363f1dded21eff162f413c67073637389` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1"
           },
           {
             "scenario": "TOOLBINDP1.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `65967de363f1dded21eff162f413c67073637389` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2"
           },
           {
             "scenario": "TOOLBINDP2.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `65967de363f1dded21eff162f413c67073637389` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1"
           },
           {
             "scenario": "TOOLBINDP2.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `65967de363f1dded21eff162f413c67073637389` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2"
           }
