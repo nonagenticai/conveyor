@@ -100,7 +100,7 @@ configuration table or action for the cadence: the policy rides `tenant.settings
 `migrations/00NN_s16_inference_audit.sql` (next free number at start; `0024` at time of writing), DDL exactly as
 `02-DATA-ARCHITECTURE §2.17`. Modules: `crates/domain/src/{inference,prompt_audit}.rs`,
 `crates/store/src/{inference,prompt_audit}.rs`, `crates/actions/src/inference/{calls,usage}.rs`,
-`crates/actions/src/prompt_audit/{audits,findings,scan}.rs`, `crates/actions/src/prompts/prompt_audit_v1.md`
+`crates/actions/src/prompt_audit/{audits,findings,scan}.rs`, `crates/store/src/prompts/prompt_audit_v1.md`
 (`include_str!`, the built-in `prompt_audit@1`). Plus `crates/actions/src/spec.rs` (`captures_usage` field and two new
 scopes — **`inference:read` and `inference:write`**; the slice added `Scope::ALL` 52 → 54, since grown by later slices to the current assertion of 84 — and `crates/actions/src/channel/mod.rs`'s `MCP_DEFAULT_ACTIONS`, whose four prompt entries are `prompt_audits.get`, `prompt_audits.list`, `prompt_audits.start` and `prompt_findings.list`; the human `prompt_findings.decide`, the recipe-apply `prompt_findings.apply` and the publish-time `prompt_audits.check` stay out of the default),
 `crates/actions-derive/src/lib.rs` (the attribute + scope table),

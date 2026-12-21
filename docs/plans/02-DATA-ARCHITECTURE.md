@@ -1360,9 +1360,10 @@ CREATE TABLE prompt_section (
 (stored as a process) and its step, the capability/agent row, the role, the project and card, the
 capability's bound packs with their selected hits, and the card's memory. A `required` section with
 no source is a readiness refusal, not an empty section. The built-in recipes are seeded per tenant by
-`seed::prompts_for_tenant`: `copilot_system@1`, `prompt_audit@1` and `agent@1` are `active`, while
-`agent@2` is seeded as `draft` with `budget_chars = 60000` (an existing `(key, version)` is never
-rewritten by a seed).
+`seed::prompts_for_tenant`: `copilot_system@1`, `prompt_audit@1` and `agent@1` are `active` (the
+`agent@1` row takes the 60,000-character ceiling from `seeded_prompt_budget`), while `agent@2` is
+seeded as `draft` with `budget_chars = 60000` (an existing `(key, version)` is never rewritten by a
+seed).
 
 **Recipe lifecycle (0062, ADR 0009; lineage 0220).** A version is immutable per
 `(tenant, key, version)`, and every recipe carries at least one section: `create` and
