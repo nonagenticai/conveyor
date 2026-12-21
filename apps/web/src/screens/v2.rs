@@ -9,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
 use leptos_router::components::A;
@@ -1442,6 +1442,999 @@ fn PortfolioDependencies(
     }
 }
 
+// L2 PROGRAMME DELIVERY — conveyor#3189 (T18): the selected programme's projects grouped by
+// `meta.tranche` in ascending order, with a timeline drawn from observed card activity and the
+// benefit and capability rails read from the tenant's existing rows. No percentage is authored
+// here and an absent action is named, never rendered as a zero or a fixture.
+
+/// One project's observed card activity window, read from the tenant's existing board/card
+/// reads. A project with no dated card has `None` for both bounds and says "no dated activity".
+#[derive(Clone, Debug, Default)]
+struct L2Activity {
+    started_at: Option<DateTime<Utc>>,
+    last_activity_at: Option<DateTime<Utc>>,
+}
+
+/// The L2 programme delivery reads. An action absent from this role's manifest is `None`,
+/// never an empty zero; an action present with zero rows is `Some(vec![])`.
+#[derive(Clone, Debug, Default)]
+struct L2ProgrammeReads {
+    tranches: Option<Vec<Value>>,
+    tranche_reviews: Option<Vec<Value>>,
+    benefits: Option<Vec<Value>>,
+    links: Option<Vec<Value>>,
+    transitions: Option<Vec<Value>>,
+    measurements: Option<Vec<Value>>,
+    stakeholders: Option<Vec<Value>>,
+    profile: Option<Value>,
+    standard_count: usize,
+    has_profile_read: bool,
+    boards: Option<Vec<Value>>,
+    contracts: Option<Vec<Value>>,
+    reviews: Option<Vec<Value>>,
+}
+
+/// One read action, or `None` when the action is absent from this role's manifest.
+async fn l2_optional_rows(
+    ctx: AppCtx,
+    action: &str,
+    input: Value,
+) -> Result<Option<Vec<Value>>, ApiError> {
+    if !ctx.has_action(action) {
+        return Ok(None);
+    }
+    read_rows(&ctx.client(), action, input).await.map(Some)
+}
+
+async fn load_l2_reads(
+    ctx: AppCtx,
+    programme: &str,
+    project_ids: &HashSet<String>,
+) -> Result<L2ProgrammeReads, ApiError> {
+    let input = json!({ "programme_id": programme });
+    let tranches = l2_optional_rows(ctx, "tranches.list", input.clone()).await?;
+    let tranche_reviews = l2_optional_rows(ctx, "tranches.review_list", input.clone()).await?;
+    let benefits = l2_optional_rows(ctx, "benefits.list", input.clone()).await?;
+    let links = l2_optional_rows(ctx, "benefits.link_list", input.clone()).await?;
+    let transitions = l2_optional_rows(ctx, "benefits.transition_list", input.clone()).await?;
+    let measurements = l2_optional_rows(ctx, "benefits.measurement_list", input.clone()).await?;
+    let stakeholders = l2_optional_rows(ctx, "stakeholders.profile_list", input).await?;
+
+    let client = ctx.client();
+    let mut profile = None;
+    let mut standard_count = 0usize;
+    let has_profile_read = ctx.has_action("architecture.profile_get");
+    if has_profile_read {
+        let invocation = client
+            .invoke(
+                "architecture.profile_get",
+                json!({}),
+                InvokeOptions::default(),
+            )
+            .await?;
+        profile = invocation
+            .output
+            .get("profile")
+            .filter(|value| !value.is_null())
+            .cloned();
+        standard_count = invocation
+            .output
+            .get("standard")
+            .and_then(Value::as_array)
+            .map(Vec::len)
+            .unwrap_or(0);
+    }
+    let boards = l2_optional_rows(
+        ctx,
+        "architecture.board_list",
+        json!({ "kind": "architecture_board" }),
+    )
+    .await?;
+    let contracts = l2_optional_rows(ctx, "architecture.contracts_list", json!({}))
+        .await?
+        .map(|rows| {
+            rows.into_iter()
+                .filter(|row| project_ids.contains(&text(row, "project_id")))
+                .collect::<Vec<_>>()
+        });
+    let reviews = l2_optional_rows(ctx, "architecture.reviews_list", json!({}))
+        .await?
+        .map(|rows| {
+            rows.into_iter()
+                .filter(|row| project_ids.contains(&text(row, "project_id")))
+                .collect::<Vec<_>>()
+        });
+
+    Ok(L2ProgrammeReads {
+        tranches,
+        tranche_reviews,
+        benefits,
+        links,
+        transitions,
+        measurements,
+        stakeholders,
+        profile,
+        standard_count,
+        has_profile_read,
+        boards,
+        contracts,
+        reviews,
+    })
+}
+
+/// Each member project's observed card activity window from the existing project/board/card
+/// reads. A project with no board (a chartered development project) or no dated card has no
+/// window and is reported "no dated activity" rather than given an invented bar.
+async fn load_l2_activity(
+    ctx: AppCtx,
+    projects: Vec<ProjectOut>,
+) -> Result<HashMap<String, L2Activity>, ApiError> {
+    let client = ctx.client();
+    let mut out: HashMap<String, L2Activity> = HashMap::new();
+    for chunk in projects.chunks(4) {
+        let reads = chunk.iter().map(|project| {
+            let client = client.clone();
+            let id = project.id.clone();
+            async move {
+                let mut times: Vec<DateTime<Utc>> = Vec::new();
+                let value = client.get(&format!("/api/projects/{id}")).await?;
+                let view = serde_json::from_value::<ProjectView>(value)
+                    .map_err(|error| ApiError::Network(format!("project: {error}")))?;
+                for board in view.boards {
+                    let value = client
+                        .get(&format!("/api/boards/{}/cards?limit=200", board.id))
+                        .await?;
+                    let cards = page::<CardOut>(value, "cards")?.items;
+                    for card in cards {
+                        for at in [
+                            card.created_at,
+                            card.list_changed_at,
+                            card.updated_at,
+                            card.archived_at,
+                        ] {
+                            if let Some(at) = at {
+                                times.push(at);
+                            }
+                        }
+                    }
+                }
+                let started_at = times.iter().copied().min();
+                let last_activity_at = times.iter().copied().max();
+                Ok::<(String, L2Activity), ApiError>((
+                    id,
+                    L2Activity {
+                        started_at,
+                        last_activity_at,
+                    },
+                ))
+            }
+        });
+        for result in futures_util::future::join_all(reads).await {
+            let (id, activity) = result?;
+            out.insert(id, activity);
+        }
+    }
+    Ok(out)
+}
+
+fn l2_parse_date(raw: &str) -> Option<DateTime<Utc>> {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    if let Ok(parsed) = DateTime::parse_from_rfc3339(raw) {
+        return Some(parsed.with_timezone(&Utc));
+    }
+    let date = NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()?;
+    Some(date.and_hms_opt(0, 0, 0)?.and_utc())
+}
+
+/// Both recorded plan dates, or no planned track at all — the same honesty as plan_label.
+fn l2_plan_window(meta: &Value) -> (Option<DateTime<Utc>>, Option<DateTime<Utc>>) {
+    let start = meta
+        .get("plan_start")
+        .and_then(Value::as_str)
+        .and_then(l2_parse_date);
+    let end = meta
+        .get("plan_end")
+        .and_then(Value::as_str)
+        .and_then(l2_parse_date);
+    match (start, end) {
+        (Some(start), Some(end)) => (Some(start), Some(end)),
+        _ => (None, None),
+    }
+}
+
+fn l2_bar_style(
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+) -> String {
+    let span = (to - from).num_milliseconds().max(1) as f64;
+    let left = ((start - from).num_milliseconds() as f64 / span * 100.0).clamp(0.0, 100.0);
+    let raw = ((end - start).num_milliseconds() as f64 / span * 100.0).max(0.8);
+    let width = raw.min(100.0 - left).max(0.8);
+    format!("left:{left:.3}%;width:{width:.3}%")
+}
+
+#[derive(Clone, Debug)]
+struct L2TimelineRow {
+    project_id: String,
+    key: String,
+    name: String,
+    status: String,
+    start: Option<DateTime<Utc>>,
+    end: Option<DateTime<Utc>>,
+    plan_start: Option<DateTime<Utc>>,
+    plan_end: Option<DateTime<Utc>>,
+    completed: bool,
+}
+
+fn l2_domain(rows: &[L2TimelineRow]) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
+    let mut from: Option<DateTime<Utc>> = None;
+    let mut to: Option<DateTime<Utc>> = None;
+    let mut touch = |at: DateTime<Utc>| {
+        from = Some(from.map_or(at, |current| current.min(at)));
+        to = Some(to.map_or(at, |current| current.max(at)));
+    };
+    let mut any = false;
+    for row in rows {
+        if let Some(start) = row.start {
+            any = true;
+            touch(start);
+            touch(row.end.unwrap_or(start).max(start));
+        }
+        if let (Some(plan_start), Some(plan_end)) = (row.plan_start, row.plan_end) {
+            any = true;
+            touch(plan_start);
+            touch(plan_end.max(plan_start));
+        }
+    }
+    if !any {
+        return None;
+    }
+    let (from, mut to) = (from?, to?);
+    if (to - from).num_seconds() < 86_400 {
+        to = from + Duration::days(1);
+    }
+    Some((from, to))
+}
+
+fn l2_timeline_track(
+    row: &L2TimelineRow,
+    domain: Option<(DateTime<Utc>, DateTime<Utc>)>,
+) -> AnyView {
+    let planned = match (row.plan_start, row.plan_end, domain) {
+        (Some(plan_start), Some(plan_end), Some((from, to))) => {
+            let plan_style = l2_bar_style(plan_start, plan_end.max(plan_start), from, to);
+            Some(view! {
+                <span
+                    class="l2-plan"
+                    data-testid="l2-plan"
+                    style=plan_style
+                    title=format!("planned {} → {}", plan_start.date_naive(), plan_end.date_naive())
+                ></span>
+            })
+        }
+        _ => None,
+    };
+    let actual = match (row.start, domain) {
+        (Some(start), Some((from, to))) => {
+            let end = row.end.unwrap_or(start).max(start);
+            let style = l2_bar_style(start, end, from, to);
+            let title = if row.completed {
+                format!(
+                    "observed {} → {} (completed)",
+                    start.date_naive(),
+                    end.date_naive()
+                )
+            } else {
+                format!(
+                    "observed {} → {} (to the read clock)",
+                    start.date_naive(),
+                    end.date_naive()
+                )
+            };
+            Some(view! {
+                <span
+                    class="l2-actual"
+                    data-testid="l2-actual"
+                    style=style
+                    title=title
+                ></span>
+            })
+        }
+        _ => None,
+    };
+    if actual.is_none() && planned.is_none() {
+        return view! {
+            <div class="l2-timeline-track">
+                <span class="l2-nodate muted" data-testid="l2-nodate">"no dated activity"</span>
+            </div>
+        }
+        .into_any();
+    }
+    view! {
+        <div class="l2-timeline-track">
+            {planned}
+            {actual}
+        </div>
+    }
+    .into_any()
+}
+
+fn l2_tranche_number(project: &ProjectOut) -> Option<i64> {
+    match project.meta.get("tranche") {
+        Some(Value::Number(number)) => number
+            .as_i64()
+            .or_else(|| number.as_f64().map(|value| value as i64)),
+        Some(Value::String(raw)) => raw.trim().parse::<i64>().ok(),
+        _ => None,
+    }
+}
+
+fn l2_latest_review<'a>(reviews: &'a Option<Vec<Value>>, tranche_id: &str) -> Option<&'a Value> {
+    let rows = reviews.as_ref()?;
+    rows.iter()
+        .filter(|row| text(row, "tranche_id") == tranche_id)
+        .max_by(|left, right| {
+            let left_at = left
+                .get("reviewed_at")
+                .and_then(Value::as_str)
+                .or_else(|| left.get("created_at").and_then(Value::as_str))
+                .unwrap_or("");
+            let right_at = right
+                .get("reviewed_at")
+                .and_then(Value::as_str)
+                .or_else(|| right.get("created_at").and_then(Value::as_str))
+                .unwrap_or("");
+            left_at.cmp(right_at)
+        })
+}
+
+fn l2_number(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(number) => number.as_f64(),
+        Value::String(raw) => raw.trim().parse::<f64>().ok(),
+        Value::Object(map) => map.get("value").and_then(l2_number),
+        _ => None,
+    }
+}
+
+fn l2_number_text(value: f64) -> String {
+    if value.fract() == 0.0 {
+        format!("{value:.0}")
+    } else {
+        let formatted = format!("{value:.4}");
+        formatted
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_owned()
+    }
+}
+
+fn l2_value_text(value: &Value) -> String {
+    match value {
+        Value::Null => "—".to_owned(),
+        Value::String(raw) if raw.trim().is_empty() => "—".to_owned(),
+        Value::String(raw) => raw.trim().to_owned(),
+        Value::Number(number) => number.to_string(),
+        Value::Bool(flag) => flag.to_string(),
+        Value::Object(map) => match map.get("value") {
+            Some(value) => l2_value_text(value),
+            None => "—".to_owned(),
+        },
+        Value::Array(items) => items
+            .iter()
+            .map(l2_value_text)
+            .filter(|item| item != "—")
+            .collect::<Vec<_>>()
+            .join(", "),
+    }
+}
+
+#[derive(Clone, Debug)]
+struct L2BenefitRow {
+    reference: String,
+    description: String,
+    state: String,
+    baseline: String,
+    delta: String,
+    target: String,
+}
+
+fn l2_benefit_rows(
+    benefits: &[Value],
+    transitions: &Option<Vec<Value>>,
+    measurements: &Option<Vec<Value>>,
+) -> Vec<L2BenefitRow> {
+    let transition_rows: &[Value] = transitions
+        .as_deref()
+        .map(|rows| rows.as_slice())
+        .unwrap_or(&[]);
+    let measurement_rows: &[Value] = measurements
+        .as_deref()
+        .map(|rows| rows.as_slice())
+        .unwrap_or(&[]);
+    let mut rows: Vec<L2BenefitRow> = benefits
+        .iter()
+        .map(|benefit| {
+            let id = text(benefit, "id");
+            let own_transitions: Vec<&Value> = transition_rows
+                .iter()
+                .filter(|row| text(row, "benefit_id") == id)
+                .collect();
+            let own_measurements: Vec<&Value> = measurement_rows
+                .iter()
+                .filter(|row| text(row, "benefit_id") == id)
+                .collect();
+            let baseline_json = benefit.get("baseline").filter(|value| !value.is_null());
+            let explicit_placeholder = baseline_json
+                .and_then(|value| value.get("placeholder"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let raw_baseline = baseline_json
+                .and_then(l2_number)
+                .or_else(|| {
+                    own_transitions.iter().find_map(|row| {
+                        row.get("evidence")
+                            .and_then(|evidence| evidence.get("baseline_value"))
+                            .and_then(l2_number)
+                    })
+                })
+                .or_else(|| {
+                    own_measurements.iter().find_map(|row| {
+                        if text(row, "kind") == "baseline" {
+                            row.get("actual_value").and_then(Value::as_f64)
+                        } else {
+                            None
+                        }
+                    })
+                });
+            let baseline_value = if explicit_placeholder {
+                None
+            } else {
+                raw_baseline
+            };
+            let baseline_measured = baseline_json
+                .and_then(|value| value.get("measured_at"))
+                .and_then(Value::as_str)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+                .or_else(|| {
+                    own_transitions.iter().find_map(|row| {
+                        row.get("baseline_measured_at")
+                            .and_then(Value::as_str)
+                            .filter(|value| !value.is_empty())
+                            .map(str::to_owned)
+                    })
+                });
+            let post_transition_value = own_transitions.iter().rev().find_map(|row| {
+                row.get("evidence")
+                    .and_then(|evidence| evidence.get("post_value"))
+                    .and_then(l2_number)
+            });
+            let post_measurement_value = own_measurements.iter().find_map(|row| {
+                if text(row, "kind") == "post" {
+                    row.get("actual_value").and_then(Value::as_f64)
+                } else {
+                    None
+                }
+            });
+            let post_value = post_transition_value.or(post_measurement_value);
+            let has_post_reading = own_transitions.iter().any(|row| {
+                row.get("post_measured_at")
+                    .is_some_and(|value| !value.is_null())
+            });
+            let realised = has_post_reading && post_value.is_some();
+            let retired = own_transitions
+                .iter()
+                .any(|row| row.get("retired_at").is_some_and(|value| !value.is_null()));
+            let enacted = own_transitions
+                .iter()
+                .any(|row| row.get("enacted_at").is_some_and(|value| !value.is_null()));
+            let state = if realised {
+                "realised"
+            } else if retired {
+                "retired"
+            } else if enacted {
+                "transitioned"
+            } else if baseline_value.is_some() {
+                "baselined"
+            } else {
+                "unbaselined"
+            };
+            let baseline_text = match baseline_value {
+                Some(value) => match baseline_measured {
+                    Some(when) => format!("baseline {} ({when})", l2_number_text(value)),
+                    None => format!("baseline {}", l2_number_text(value)),
+                },
+                None => match (baseline_json, raw_baseline) {
+                    (Some(json), _) => format!("baseline {} (placeholder)", l2_value_text(json)),
+                    (None, Some(value)) => {
+                        format!("baseline {} (placeholder)", l2_number_text(value))
+                    }
+                    (None, None) => "baseline —".to_owned(),
+                },
+            };
+            let delta_text = match (baseline_value, post_value) {
+                (Some(baseline), Some(post)) => {
+                    let delta = post - baseline;
+                    let sign = if delta > 0.0 { "+" } else { "" };
+                    format!("Δ {sign}{}", l2_number_text(delta))
+                }
+                _ => "Δ —".to_owned(),
+            };
+            let target_raw = benefit
+                .get("target")
+                .map(l2_value_text)
+                .unwrap_or_else(|| "—".to_owned());
+            let observable = text(benefit, "observable_outcome");
+            let target = if target_raw != "—" {
+                target_raw
+            } else if observable != "—" {
+                observable
+            } else {
+                "—".to_owned()
+            };
+            L2BenefitRow {
+                reference: text(benefit, "reference"),
+                description: text(benefit, "description"),
+                state: state.to_owned(),
+                baseline: baseline_text,
+                delta: delta_text,
+                target,
+            }
+        })
+        .collect();
+    rows.sort_by(|left, right| left.reference.cmp(&right.reference));
+    rows
+}
+
+fn l2_tranche_rail(reads: &L2ProgrammeReads) -> AnyView {
+    match &reads.tranches {
+        None => view! {
+            <div class="delivery-rail" data-testid="l2-tranche-rail">
+                <span class="rail-label">"MSP tranches"</span>
+                <div class="rail-chips">
+                    <span class="rail-chip" data-testid="l2-tranche-rail-absent">
+                        "tranches.list is not in this role's manifest, so no tranche row is shown (owner: T10)."
+                    </span>
+                </div>
+            </div>
+        }
+        .into_any(),
+        Some(rows) if rows.is_empty() => view! {
+            <div class="delivery-rail" data-testid="l2-tranche-rail">
+                <span class="rail-label">"MSP tranches"</span>
+                <div class="rail-chips">
+                    <span class="rail-chip" data-testid="l2-tranche-rail-empty">"no tranche row published"</span>
+                </div>
+            </div>
+        }
+        .into_any(),
+        Some(rows) => {
+            let mut sorted = rows.clone();
+            sorted.sort_by_key(|row| int(row, "number"));
+            let mut chips: Vec<AnyView> = Vec::new();
+            for row in sorted {
+                let number = int(&row, "number");
+                let id = text(&row, "id");
+                let state = text(&row, "state");
+                let mut detail = state;
+                if let Some(review) = l2_latest_review(&reads.tranche_reviews, &id) {
+                    let decision = text(review, "decision");
+                    if decision != "—" {
+                        detail.push_str(&format!(" · {decision}"));
+                    }
+                }
+                let when = row
+                    .get("review_at")
+                    .and_then(Value::as_str)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+                    .or_else(|| {
+                        l2_latest_review(&reads.tranche_reviews, &id).and_then(|review| {
+                            review
+                                .get("reviewed_at")
+                                .and_then(Value::as_str)
+                                .or_else(|| review.get("created_at").and_then(Value::as_str))
+                                .filter(|value| !value.is_empty())
+                                .map(str::to_owned)
+                        })
+                    });
+                if let Some(when) = when {
+                    detail.push_str(&format!(" · {when}"));
+                }
+                let baseline_title = row
+                    .get("baseline_ref")
+                    .and_then(Value::as_str)
+                    .filter(|value| !value.is_empty())
+                    .map(|value| format!("baseline {value}"))
+                    .unwrap_or_default();
+                let chip_text = format!("T{number} {detail}");
+                chips.push(
+                    view! {
+                        <span
+                            class="rail-chip"
+                            data-testid="l2-tranche-chip"
+                            data-tranche-number=number.to_string()
+                            title=baseline_title
+                        >
+                            <b>{chip_text}</b>
+                        </span>
+                    }
+                    .into_any(),
+                );
+            }
+            view! {
+                <div class="delivery-rail" data-testid="l2-tranche-rail">
+                    <span class="rail-label">"MSP tranches"</span>
+                    <div class="rail-chips">{chips.into_iter().collect_view()}</div>
+                </div>
+            }
+            .into_any()
+        }
+    }
+}
+
+fn l2_benefit_rail(reads: &L2ProgrammeReads) -> AnyView {
+    match &reads.benefits {
+        None => view! {
+            <div class="delivery-rail" data-testid="l2-benefit-rail">
+                <span class="rail-label">"MSP benefits"</span>
+                <div class="rail-chips">
+                    <span class="rail-chip" data-testid="l2-benefit-rail-absent">
+                        "benefits.list is not in this role's manifest, so no benefit row is shown (owner: T10)."
+                    </span>
+                </div>
+            </div>
+        }
+        .into_any(),
+        Some(rows) if rows.is_empty() => view! {
+            <div class="delivery-rail" data-testid="l2-benefit-rail">
+                <span class="rail-label">"MSP benefits"</span>
+                <div class="rail-chips">
+                    <span class="rail-chip" data-testid="l2-benefit-rail-empty">"no benefit profile published"</span>
+                </div>
+            </div>
+        }
+        .into_any(),
+        Some(rows) => {
+            let computed = l2_benefit_rows(rows, &reads.transitions, &reads.measurements);
+            let mut chips: Vec<AnyView> = Vec::new();
+            for row in computed {
+                let reference = row.reference.clone();
+                let chip_text = format!(
+                    "{} · {} · {} · {} · target {}",
+                    row.description, row.state, row.baseline, row.delta, row.target
+                );
+                chips.push(
+                    view! {
+                        <span
+                            class="rail-chip"
+                            data-testid="l2-benefit-row"
+                            data-benefit-reference=reference
+                        >
+                            {chip_text}
+                        </span>
+                    }
+                    .into_any(),
+                );
+            }
+            view! {
+                <div class="delivery-rail" data-testid="l2-benefit-rail">
+                    <span class="rail-label">"MSP benefits"</span>
+                    <div class="rail-chips">{chips.into_iter().collect_view()}</div>
+                </div>
+            }
+            .into_any()
+        }
+    }
+}
+
+fn l2_capability_rail(reads: &L2ProgrammeReads) -> AnyView {
+    if !reads.has_profile_read {
+        return view! {
+            <div class="delivery-rail" data-testid="l2-capability-rail">
+                <span class="rail-label">"TOGAF capability"</span>
+                <div class="rail-chips">
+                    <span class="rail-chip" data-testid="l2-capability-absent">
+                        "capability read not yet live for this role: architecture.profile_get is absent from this role's manifest (owner: T9 · Architecture capability)."
+                    </span>
+                </div>
+            </div>
+        }
+        .into_any();
+    }
+    let profile_text = match &reads.profile {
+        Some(profile) => {
+            let key = text(profile, "key");
+            let name = text(profile, "name");
+            let label = if key == "—" { name } else { key };
+            format!("ADM profile {label} {}", text(profile, "status"))
+        }
+        None => "no ADM profile published".to_owned(),
+    };
+    let board_text = match &reads.boards {
+        None => "board status unavailable: architecture.board_list is absent from this role's manifest (owner: T9)".to_owned(),
+        Some(rows) => match rows.first() {
+            Some(board) => format!("board {}", text(board, "status")),
+            None => "no board published".to_owned(),
+        },
+    };
+    let contract_text = match &reads.contracts {
+        None => "contract count unavailable: architecture.contracts_list is absent from this role's manifest (owner: T9)".to_owned(),
+        Some(rows) if rows.is_empty() => "no contract".to_owned(),
+        Some(rows) => format!(
+            "{} contract{}",
+            rows.len(),
+            if rows.len() == 1 { "" } else { "s" }
+        ),
+    };
+    let plural = |count: usize| if count == 1 { "" } else { "s" };
+    let mut counts: Vec<String> = Vec::new();
+    counts.push(match &reads.stakeholders {
+        None => "stakeholder profiles unavailable (stakeholders.profile_list absent; owner: T10)"
+            .to_owned(),
+        Some(rows) => format!("{} stakeholder profile{}", rows.len(), plural(rows.len())),
+    });
+    counts.push(match &reads.links {
+        None => "benefit-map edges unavailable (benefits.link_list absent; owner: T10)".to_owned(),
+        Some(rows) => format!("{} benefit-map edge{}", rows.len(), plural(rows.len())),
+    });
+    counts.push(match &reads.reviews {
+        None => "compliance reviews unavailable (architecture.reviews_list absent; owner: T9)"
+            .to_owned(),
+        Some(rows) => format!("{} compliance review{}", rows.len(), plural(rows.len())),
+    });
+    counts.push(format!(
+        "{} standard artefact type{}",
+        reads.standard_count,
+        plural(reads.standard_count)
+    ));
+    let counts_text = counts.join(" · ");
+    let summary_text = format!("{profile_text} · {board_text} · {contract_text}");
+    view! {
+        <div class="delivery-rail" data-testid="l2-capability-rail">
+            <span class="rail-label">"TOGAF capability"</span>
+            <div class="rail-chips">
+                <span class="rail-chip" data-testid="l2-capability-summary">{summary_text}</span>
+                <span class="rail-chip" data-testid="l2-capability-counts">{counts_text}</span>
+            </div>
+        </div>
+    }
+    .into_any()
+}
+
+fn l2_tranche_groups(
+    members: &[ProjectOut],
+    activity: &HashMap<String, L2Activity>,
+    reads: &L2ProgrammeReads,
+) -> AnyView {
+    if members.is_empty() {
+        return view! {
+            <p class="empty" data-testid="l2-no-projects">"No projects in this programme yet."</p>
+        }
+        .into_any();
+    }
+    let clock = Utc::now();
+    let state_by_number: HashMap<i64, String> = reads
+        .tranches
+        .as_ref()
+        .map(|rows| {
+            rows.iter()
+                .map(|row| (int(row, "number"), text(row, "state")))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut grouped: HashMap<String, Vec<L2TimelineRow>> = HashMap::new();
+    for project in members {
+        let window = activity.get(&project.id).cloned().unwrap_or_default();
+        let start = window.started_at;
+        let last = window.last_activity_at;
+        let completed = project.status == "closed" || project.status == "archived";
+        let end = start.map(|at| {
+            if completed {
+                last.unwrap_or(at).max(at)
+            } else {
+                clock.max(at)
+            }
+        });
+        let (plan_start, plan_end) = l2_plan_window(&project.meta);
+        let key = match l2_tranche_number(project) {
+            Some(number) => number.to_string(),
+            None => project
+                .meta
+                .get("tranche")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|raw| !raw.is_empty())
+                .map(str::to_owned)
+                .unwrap_or_else(|| "unrecorded".to_owned()),
+        };
+        grouped.entry(key).or_default().push(L2TimelineRow {
+            project_id: project.id.clone(),
+            key: project.key.clone(),
+            name: project.name.clone(),
+            status: project.status.clone(),
+            start,
+            end,
+            plan_start,
+            plan_end,
+            completed,
+        });
+    }
+    let all_rows: Vec<L2TimelineRow> = grouped.values().flatten().cloned().collect();
+    let domain = l2_domain(&all_rows);
+    let mut keys: Vec<String> = grouped.keys().cloned().collect();
+    keys.sort_by(|left, right| {
+        let left_number = left.parse::<i64>().ok();
+        let right_number = right.parse::<i64>().ok();
+        match (left_number, right_number) {
+            (Some(a), Some(b)) => a.cmp(&b),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => {
+                let left_unrecorded = left == "unrecorded";
+                let right_unrecorded = right == "unrecorded";
+                match (left_unrecorded, right_unrecorded) {
+                    (true, false) => std::cmp::Ordering::Greater,
+                    (false, true) => std::cmp::Ordering::Less,
+                    _ => left.cmp(right),
+                }
+            }
+        }
+    });
+    let mut views: Vec<AnyView> = Vec::new();
+    for key in keys {
+        let mut rows = grouped.remove(&key).unwrap_or_default();
+        rows.sort_by(|left, right| {
+            left.key
+                .cmp(&right.key)
+                .then_with(|| left.name.cmp(&right.name))
+        });
+        let count = rows.len();
+        let number = key.parse::<i64>().ok();
+        let label = if key == "unrecorded" {
+            "Tranche not recorded".to_owned()
+        } else if let Some(number) = number {
+            format!("Tranche {number}")
+        } else {
+            format!("Tranche {key}")
+        };
+        let state = number.and_then(|number| state_by_number.get(&number).cloned());
+        let count_text = format!("{count} project{}", if count == 1 { "" } else { "s" });
+        let mut row_views: Vec<AnyView> = Vec::new();
+        for row in rows {
+            let track = l2_timeline_track(&row, domain);
+            let project_id = row.project_id.clone();
+            let name = row.name.clone();
+            let key_text = row.key.clone();
+            let status = row.status.clone();
+            row_views.push(
+                view! {
+                    <div
+                        class="l2-project-row"
+                        data-testid="l2-project-row"
+                        data-project-id=project_id
+                    >
+                        <div class="l2-project-label">
+                            <strong>{name}</strong>
+                            <span class="mono muted">{key_text}</span>
+                            <StatusPill status=status/>
+                        </div>
+                        {track}
+                    </div>
+                }
+                .into_any(),
+            );
+        }
+        let state_view = state.map(|state| {
+            let state_text = format!(" · {state}");
+            view! {
+                <span class="muted" data-testid="l2-tranche-group-state">{state_text}</span>
+            }
+            .into_any()
+        });
+        views.push(
+            view! {
+                <section
+                    class="l2-tranche-group"
+                    data-testid="l2-tranche-group"
+                    data-tranche=key.clone()
+                >
+                    <div class="l2-group-head">
+                        <h4 data-testid="l2-tranche-group-label">{label}</h4>
+                        <span class="muted" data-testid="l2-tranche-group-count">{count_text}</span>
+                        {state_view}
+                    </div>
+                    {row_views.into_iter().collect_view()}
+                </section>
+            }
+            .into_any(),
+        );
+    }
+    view! { <div data-testid="l2-tranche-groups">{views.into_iter().collect_view()}</div> }
+        .into_any()
+}
+
+#[component]
+fn L2ProgrammeView(programme_id: String, members: Vec<ProjectOut>) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let programme = StoredValue::new(programme_id);
+    let members_store = StoredValue::new(members);
+    let reads = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = programme.get_value();
+        let members = members_store.get_value();
+        async move {
+            let project_ids: HashSet<String> =
+                members.iter().map(|project| project.id.clone()).collect();
+            load_l2_reads(ctx, &programme, &project_ids).await
+        }
+    });
+    let activity = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let members = members_store.get_value();
+        async move {
+            if members.is_empty() {
+                return Ok(HashMap::<String, L2Activity>::new());
+            }
+            load_l2_activity(ctx, members).await
+        }
+    });
+    let retry_reads = Callback::new(move |_| reads.refetch());
+    let retry_activity = Callback::new(move |_| activity.refetch());
+    let empty_members = members_store.get_value().is_empty();
+    view! {
+        <section class="panel" id="l2-programme" data-testid="l2-programme">
+            <div class="panel-head">
+                <h3>"L2 programme delivery"</h3>
+                <p class="muted">
+                    "Projects grouped by meta.tranche in ascending tranche order, with a timeline drawn from observed card activity and the benefit and capability rails read from the tenant's existing rows; no percentage is authored here."
+                </p>
+            </div>
+            {move || match reads.get() {
+                None => view! { <p class="muted">"Loading the programme reads…"</p> }.into_any(),
+                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_reads/> }.into_any(),
+                Some(Ok(data)) => {
+                    let tranche_rail = l2_tranche_rail(&data);
+                    let benefit_rail = l2_benefit_rail(&data);
+                    let capability_rail = l2_capability_rail(&data);
+                    let groups = if empty_members {
+                        view! {
+                            <p class="empty" data-testid="l2-no-projects">"No projects in this programme yet."</p>
+                        }
+                        .into_any()
+                    } else {
+                        match activity.get() {
+                            None => view! { <p class="muted">"Reading observed activity…"</p> }.into_any(),
+                            Some(Err(error)) => view! {
+                                <ErrorPanel error=error on_retry=retry_activity/>
+                            }
+                            .into_any(),
+                            Some(Ok(map)) => l2_tranche_groups(
+                                &members_store.get_value(),
+                                &map,
+                                &data,
+                            ),
+                        }
+                    };
+                    view! {
+                        {tranche_rail}
+                        {benefit_rail}
+                        {capability_rail}
+                        {groups}
+                    }
+                    .into_any()
+                }
+            }}
+        </section>
+    }
+}
+
 #[component]
 fn PortfolioDeliveryTab(
     projects: Vec<ProjectOut>,
@@ -1488,6 +2481,7 @@ fn PortfolioDeliveryTab(
     let portfolio_names = StoredValue::new(portfolio_names);
     let projects_store = StoredValue::new(projects);
     let spend_store = StoredValue::new(spend);
+    let scope_store = StoredValue::new(scope.clone());
     let visible_projects = move || -> Vec<ProjectOut> {
         let level_now = level.get();
         let programme_now = delivery_programme.get();
@@ -1711,6 +2705,23 @@ fn PortfolioDeliveryTab(
                         </table>
                     }.into_any()
                 }
+            }}
+            {move || {
+                if level.get() != "programme" && scope_store.get_value().is_none() {
+                    return ().into_any();
+                }
+                let programme_now = delivery_programme.get();
+                if programme_now.is_empty() {
+                    return ().into_any();
+                }
+                let members: Vec<ProjectOut> = projects_store
+                    .get_value()
+                    .into_iter()
+                    .filter(|project| {
+                        project.programme_id.as_deref() == Some(programme_now.as_str())
+                    })
+                    .collect();
+                view! { <L2ProgrammeView programme_id=programme_now members=members/> }.into_any()
             }}
             {move || match detail.get() {
                 None => view! {

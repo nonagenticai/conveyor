@@ -716,3 +716,395 @@ test("@verify=portfolio-tabs-8 the existing empty error and refusal states remai
   });
   expect(response.status()).toBe(404);
 });
+
+// ── T18 #3189 — the L2 programme delivery view: tranche grouping, timeline, benefit and
+// capability rails. Every fixture is created through the real actions; no assertion is
+// weakened and no fixture row is rendered.
+
+/** Serve the action manifest without one action so ctx.has_action sees it absent. */
+async function withoutAction(page: Page, name: string) {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions: { name: string }[] };
+    body.actions = body.actions.filter((action) => action.name !== name);
+    await route.fulfill({ response, json: body });
+  });
+}
+
+/** A programme member carrying meta.tranche and optionally both plan dates. */
+async function l2Project(
+  request: Parameters<typeof invoke>[0],
+  programmeId: string,
+  title: string,
+  opts: { tranche?: number; plan?: { start: string; end: string } } = {},
+): Promise<{ id: string; key: string; name: string; version: number }> {
+  const project = await invoke<{ id: string; key: string; name: string; version: number }>(
+    request,
+    "projects.create",
+    { title, project_type_code: "delivery", programme_id: programmeId, test_row: true },
+  );
+  if (opts.plan) {
+    await invoke(
+      request,
+      "projects.update",
+      { id: project.id, meta: { plan_start: opts.plan.start, plan_end: opts.plan.end } },
+      project.version,
+    );
+  }
+  if (opts.tranche !== undefined) {
+    const view = await getJson<{ project: { version: number } }>(
+      request,
+      `/api/projects/${project.id}`,
+    );
+    await invoke(
+      request,
+      "projects.programme_meta",
+      { id: project.id, meta: { tranche: opts.tranche } },
+      view.project.version,
+    );
+  }
+  return project;
+}
+
+/** A programme member with no observed activity: a chartered development project has no board. */
+async function l2UndatedProject(
+  request: Parameters<typeof invoke>[0],
+  programmeId: string,
+  title: string,
+  tranche: number,
+): Promise<string> {
+  const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
+  const chartered = await invoke<{ project_id: string }>(
+    request,
+    "development_projects.charter",
+    {
+      title,
+      repo: "nonagenticai/conveyor",
+      lane: `lane/l2-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+      implementer_id: me.principal.id,
+      acceptance_command: "true",
+    },
+  );
+  const view = await getJson<{ project: { version: number } }>(
+    request,
+    `/api/projects/${chartered.project_id}`,
+  );
+  await invoke(
+    request,
+    "projects.programme_meta",
+    { id: chartered.project_id, programme_id: programmeId, meta: { tranche } },
+    view.project.version,
+  );
+  return chartered.project_id;
+}
+
+/** Add one card to a project's intake lane so its observed activity window is dated. */
+async function l2AddCard(
+  request: Parameters<typeof invoke>[0],
+  projectId: string,
+  title: string,
+) {
+  const view = await getJson<{ boards: { id: string }[] }>(request, `/api/projects/${projectId}`);
+  const boardId = view.boards[0].id;
+  const board = await getJson<{
+    board: { id: string };
+    lists: { list: { id: string; kind: string } }[];
+  }>(request, `/api/boards/${boardId}`);
+  const lane = board.lists.find((row) => row.list.kind === "intake") ?? board.lists[0];
+  await invoke(request, "cards.create", {
+    board_id: board.board.id,
+    list_id: lane.list.id,
+    name: title,
+    card_type_code: "bug",
+  });
+}
+
+/**
+ * A benefit profile needs its owner job; create the catalogue chain the action validates.
+ * Mirrors programme.spec.ts's ownerJob for the same store validation.
+ */
+async function l2OwnerJob(request: Parameters<typeof invoke>[0]): Promise<string> {
+  const stamp = `${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const industry = await invoke<{ id: string }>(request, "industries.create", {
+    key: `l2_benefit_${stamp}`,
+    name: `L2 benefit industry ${stamp}`,
+  });
+  const department = await invoke<{ id: string }>(request, "departments.create", {
+    name: `L2 benefit department ${stamp}`,
+    industry_id: industry.id,
+    ordinal: 1,
+    is_primary: true,
+  });
+  const job = await invoke<{ id: string }>(request, "job_catalogue.create", {
+    job_key: `l2_benefit_${stamp}`,
+    industry_id: industry.id,
+    family: "engineering",
+    title: `L2 benefit owner ${stamp}`,
+    departments: [{ department_id: department.id, ordinal: 1, is_primary: true }],
+  });
+  return job.id;
+}
+
+// @verify=L2P1.1 — the selected programme's projects group by meta.tranche in ascending order
+// with an explicit "Tranche not recorded" group, and an empty programme says so honestly.
+test("@verify=L2P1.1 the L2 programme groups its projects by tranche with an unrecorded group", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: `L2 grouping programme ${tag}`,
+  });
+  const emptyProgramme = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: `L2 empty programme ${tag}`,
+  });
+  const t2 = await l2Project(request, programme.id, `L2 tranche two ${tag}`, { tranche: 2 });
+  const t1 = await l2Project(request, programme.id, `L2 tranche one ${tag}`, { tranche: 1 });
+  const untranched = await l2Project(request, programme.id, `L2 untranched ${tag}`);
+
+  await page.goto("/portfolio?tab=delivery");
+  await page.getByTestId("delivery-level").selectOption("programme");
+  await page.getByTestId("delivery-programme").selectOption({ label: programme.name });
+
+  const l2 = page.getByTestId("l2-programme");
+  await expect(l2).toBeVisible();
+  const groups = l2.locator('[data-testid="l2-tranche-group"]');
+  await expect(groups).toHaveCount(3);
+  await expect(groups.nth(0)).toHaveAttribute("data-tranche", "1");
+  await expect(groups.nth(0).getByTestId("l2-tranche-group-label")).toHaveText("Tranche 1");
+  await expect(groups.nth(0)).toContainText(t1.name);
+  await expect(groups.nth(0).getByTestId("l2-tranche-group-count")).toHaveText("1 project");
+  await expect(groups.nth(1)).toHaveAttribute("data-tranche", "2");
+  await expect(groups.nth(1).getByTestId("l2-tranche-group-label")).toHaveText("Tranche 2");
+  await expect(groups.nth(1)).toContainText(t2.name);
+  await expect(groups.nth(1)).not.toContainText(t1.name);
+  await expect(groups.nth(1).getByTestId("l2-tranche-group-count")).toHaveText("1 project");
+  await expect(groups.nth(2)).toHaveAttribute("data-tranche", "unrecorded");
+  await expect(groups.nth(2).getByTestId("l2-tranche-group-label")).toHaveText(
+    "Tranche not recorded",
+  );
+  await expect(groups.nth(2)).toContainText(untranched.name);
+
+  // The empty programme says it has no projects, with no invented bar or percentage.
+  await page.getByTestId("delivery-programme").selectOption({ label: emptyProgramme.name });
+  await expect(l2.getByTestId("l2-no-projects")).toContainText("No projects in this programme");
+  await expect(l2.locator('[data-testid="l2-actual"]')).toHaveCount(0);
+  await expect(l2.locator('[data-testid="l2-plan"]')).toHaveCount(0);
+  await expect(l2).not.toContainText(/\d\s*%/);
+});
+
+// @verify=L2P1.2 — bars run from first observed activity to close or the read clock, a dashed
+// planned track appears only with both plan dates, and an undated row says "no dated activity".
+test("@verify=L2P1.2 the L2 programme timeline draws actuals, planned tracks only with both dates, and undated rows honestly", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: `L2 timeline programme ${tag}`,
+  });
+  const observed = await l2Project(request, programme.id, `L2 observed ${tag}`, { tranche: 1 });
+  await l2AddCard(request, observed.id, `L2 observed card ${tag}`);
+  const planned = await l2Project(request, programme.id, `L2 planned ${tag}`, {
+    tranche: 1,
+    plan: { start: "2027-01-04", end: "2027-02-12" },
+  });
+  const undatedTitle = `L2 undated ${tag}`;
+  const undatedId = await l2UndatedProject(request, programme.id, undatedTitle, 1);
+
+  await page.goto(`/portfolio/${programme.id}?tab=delivery`);
+  const l2 = page.getByTestId("l2-programme");
+  await expect(l2).toBeVisible();
+
+  const observedRow = l2.locator(`[data-testid="l2-project-row"][data-project-id="${observed.id}"]`);
+  await expect(observedRow.locator('[data-testid="l2-actual"]')).toBeVisible();
+  await expect(observedRow.locator('[data-testid="l2-plan"]')).toHaveCount(0);
+
+  const plannedRow = l2.locator(`[data-testid="l2-project-row"][data-project-id="${planned.id}"]`);
+  await expect(plannedRow.locator('[data-testid="l2-actual"]')).toBeVisible();
+  await expect(plannedRow.locator('[data-testid="l2-plan"]')).toBeVisible();
+  await expect(plannedRow.locator('[data-testid="l2-plan"]')).toHaveAttribute(
+    "title",
+    /planned 2027-01-04 → 2027-02-12/,
+  );
+
+  const undatedRow = l2.locator(`[data-testid="l2-project-row"][data-project-id="${undatedId}"]`);
+  await expect(undatedRow.getByTestId("l2-nodate")).toHaveText("no dated activity");
+  await expect(undatedRow.locator('[data-testid="l2-actual"]')).toHaveCount(0);
+  await expect(undatedRow.locator('[data-testid="l2-plan"]')).toHaveCount(0);
+  await expect(l2.locator('[data-testid="l2-plan"]')).toHaveCount(1);
+});
+
+// @verify=L2P2.1 — the benefit and capability rails render each row from the existing reads
+// (tranches, benefits, links, transitions, measurements, architecture profile/board/contracts)
+// and author no percentage.
+test("@verify=L2P2.1 the L2 benefit and capability rails render rows from existing reads", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: `L2 rails programme ${tag}`,
+  });
+  await invoke<{ id: string }>(request, "tranches.create", {
+    programme_id: programme.id,
+    number: 3,
+  });
+  const programmeTranches = await invoke<{ items: { number: number; state: string }[] }>(
+    request,
+    "tranches.list",
+    { programme_id: programme.id },
+  );
+  const trancheState =
+    programmeTranches.items.find((row) => row.number === 3)?.state ?? "planned";
+  const project = await l2Project(request, programme.id, `L2 rails project ${tag}`, {
+    tranche: 3,
+  });
+  const owner = await l2OwnerJob(request);
+  const reference = `L2B-${tag}`;
+  const benefit = await invoke<{ id: string }>(request, "benefits.create", {
+    programme_id: programme.id,
+    reference,
+    description: `fewer L2 handoffs ${tag}`,
+    baseline: { value: 14, measured_at: "2026-11-01" },
+    target: { value: 8 },
+    measurement_method: "card and run timestamps, weekly",
+    benefit_owner_job_id: owner,
+    capabilities: ["delivery"],
+    operational_area: "delivery",
+  });
+  await invoke(request, "benefits.transition_upsert", {
+    benefit_id: benefit.id,
+    baseline_measured_at: "2026-11-01T00:00:00Z",
+    enacted_at: "2026-11-02T00:00:00Z",
+    post_measured_at: "2026-12-01T00:00:00Z",
+    evidence: { baseline_value: 14, post_value: 18 },
+  });
+  await invoke(request, "benefits.measure", {
+    benefit_id: benefit.id,
+    kind: "post",
+    measured_at: "2026-12-01T00:00:00Z",
+    actual_value: 18,
+    target_value: 8,
+    unit: "handoffs",
+    method: "weekly log",
+    evidence: { source: "e2e" },
+  });
+
+  await invoke(request, "architecture.profile_tailor", {
+    key: `l2_profile_${tag}`,
+    name: `L2 profile ${tag}`,
+    phase_set: ["a"],
+    artifact_requirements: {
+      a: ["stakeholder_map", "driver_goal_objective", "requirements_catalog", "solution_concept"],
+    },
+    contract_kinds: { a: "delivery_contract" },
+  });
+  await invoke(request, "architecture.board_open", {
+    kind: "architecture_board",
+    key: "architecture_board",
+    name: "Architecture Board",
+    charter: "Approve the principles and the contracts.",
+    commissioning_authority: "the programme board",
+  });
+  await invoke(request, "architecture.contracts_request", {
+    project_id: project.id,
+    kind: "delivery_contract",
+    phase_code: "a",
+    title: `L2 contract ${tag}`,
+    purpose: "prove the capability rail counts contracts",
+    scope: "the L2 programme delivery view",
+    review_date: "2027-01-01",
+    body: {},
+  });
+
+  const profileOutput = await invoke<{ profile: { key: string; status: string } | null }>(
+    request,
+    "architecture.profile_get",
+    {},
+  );
+  expect(profileOutput.profile).toBeTruthy();
+  const boards = await invoke<{ items: { status: string }[] }>(
+    request,
+    "architecture.board_list",
+    { kind: "architecture_board" },
+  );
+  const contracts = await invoke<{ items: { project_id: string }[] }>(
+    request,
+    "architecture.contracts_list",
+    {},
+  );
+  const projectContracts = contracts.items.filter((row) => row.project_id === project.id);
+  expect(projectContracts.length).toBeGreaterThanOrEqual(1);
+
+  await page.goto(`/portfolio/${programme.id}?tab=delivery`);
+  const l2 = page.getByTestId("l2-programme");
+  await expect(l2).toBeVisible();
+
+  // Tranche rail: the programme's tranche row with its state.
+  await expect(l2.getByTestId("l2-tranche-chip")).toContainText("T3");
+  await expect(l2.getByTestId("l2-tranche-chip")).toContainText(trancheState);
+  await expect(l2.getByTestId("l2-tranche-rail")).not.toContainText("no tranche row published");
+
+  // Benefit rail: reference, description, state, baseline/delta and target from the reads.
+  const benefitRow = l2.locator(
+    `[data-testid="l2-benefit-row"][data-benefit-reference="${reference}"]`,
+  );
+  await expect(benefitRow).toBeVisible();
+  await expect(benefitRow).toContainText(reference);
+  await expect(benefitRow).toContainText(`fewer L2 handoffs ${tag}`);
+  await expect(benefitRow).toContainText("realised");
+  await expect(benefitRow).toContainText("baseline 14");
+  await expect(benefitRow).toContainText("Δ +4");
+  await expect(benefitRow).toContainText("target 8");
+
+  // Capability rail: profile status, board status, contract count and related counts from reads.
+  await expect(l2.getByTestId("l2-capability-rail")).toBeVisible();
+  await expect(l2.getByTestId("l2-benefit-rail")).toBeVisible();
+  await expect(l2.getByTestId("l2-tranche-rail")).toBeVisible();
+  const summary = l2.getByTestId("l2-capability-summary");
+  await expect(summary).toContainText("ADM profile ");
+  await expect(summary).toContainText(profileOutput.profile!.status);
+  if (boards.items.length > 0) {
+    await expect(summary).toContainText(`board ${boards.items[0].status}`);
+  }
+  await expect(summary).toContainText(`${projectContracts.length} contract`);
+  const counts = l2.getByTestId("l2-capability-counts");
+  await expect(counts).toContainText("benefit-map edge");
+  await expect(counts).toContainText("stakeholder profile");
+  await expect(counts).toContainText("standard artefact type");
+
+  for (const value of await l2.allInnerTexts()) {
+    expect(value, "no client-authored percentage").not.toMatch(/\d\s*%/);
+  }
+});
+
+// @verify=L2P2.2 — absent reads and empty rail sets are named honestly, never zero or a fixture.
+test("@verify=L2P2.2 the L2 rails name absent reads and empty sets honestly", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: `L2 empty rails programme ${tag}`,
+  });
+  await l2Project(request, programme.id, `L2 empty rails project ${tag}`, { tranche: 1 });
+
+  await page.goto(`/portfolio/${programme.id}?tab=delivery`);
+  const l2 = page.getByTestId("l2-programme");
+  await expect(l2).toBeVisible();
+  await expect(l2.getByTestId("l2-tranche-rail-empty")).toHaveText("no tranche row published");
+  await expect(l2.getByTestId("l2-benefit-rail-empty")).toHaveText("no benefit profile published");
+
+  // A role without the architecture profile read is named as not yet live with its owning slice,
+  // never rendered as a zero or a fixture.
+  await withoutAction(page, "architecture.profile_get");
+  await page.reload();
+  await expect(l2).toBeVisible();
+  const absent = l2.getByTestId("l2-capability-absent");
+  await expect(absent).toBeVisible();
+  await expect(absent).toContainText("not yet live");
+  await expect(absent).toContainText("T9");
+  await expect(l2.getByTestId("l2-capability-summary")).toHaveCount(0);
+  await expect(l2.getByTestId("l2-capability-counts")).toHaveCount(0);
+});
