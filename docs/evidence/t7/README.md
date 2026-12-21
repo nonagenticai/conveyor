@@ -51,37 +51,43 @@ receipt. `scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP3.1` asserts the receipt
 
 ## Live drill commands (serialised live window)
 
-Prerequisites: operator transport (`CONVEYOR_SSH_KEY=~/.ssh/strato-vps`,
-`CONVEYOR_HOST=admin@100.81.177.99`), a board/list (`BOARD_ID`, `LIST_ID`) and a published
+Prerequisites: operator transport (`CONVEYOR_SSH_KEY=<operator key>`,
+`CONVEYOR_HOST=<user>@<operator-host>`), a board/list (`BOARD_ID`, `LIST_ID`) and a published
 crash-loop runbook (`RUNBOOK_ID`, a PUBLISHED procedure id; publish one with
 `procedures.create` + `procedures.publish` if none exists), state file under a unique temp path.
 
 ```bash
 export TENANT=nonagentic NAMESPACE=nonagentic-ops DEPLOYMENT=ops-proof \
        STATE=/tmp/ops-live-proof-3136.state \
-       CONVEYOR_SSH_KEY="$HOME/.ssh/strato-vps" CONVEYOR_HOST=admin@100.81.177.99 \
+       CONVEYOR_SSH_KEY="<operator key>" CONVEYOR_HOST="<user>@<operator-host>" \
        BOARD_ID=<board> LIST_ID=<list> RUNBOOK_ID=<published runbook>
 scripts/ops-live-proof.sh inject
 scripts/ops-live-proof.sh open
 scripts/ops-live-proof.sh triage
-scripts/ops-live-proof.sh request        # prints APPROVAL_ID (requested by the service actor)
+scripts/ops-live-proof.sh request        # prints DRY_RUN_APPROVAL_ID and APPROVAL_ID (service actor)
 ```
 
-Decide the mitigation as the designated human approver (`conveyor-gate-approval` skill): mint the
-`conveyor-approver` token from SOPS `conveyor-secrets` keys `CONVEYOR_APPROVER_PASSWORD` and
-`CONVEYOR_AGENT_APPROVER_CLIENT_SECRET` in a 0700 temp dir, never printing it:
+`request` poses two gates: the §6.5 dry-run gate for `ops.k8s_restart` on the fixture, and the
+`ops.mitigate` gate for the incident. Decide both as the designated human approver
+(`conveyor-gate-approval` skill): mint the `conveyor-approver` token from SOPS
+`conveyor-secrets` keys `CONVEYOR_APPROVER_PASSWORD` and
+`CONVEYOR_AGENT_APPROVER_CLIENT_SECRET` in a 0700 temp dir, never printing it. Omit
+`delegation_ref` so `decided_by_kind` is `human`:
 
 ```bash
 TOKEN=$(curl -sS -X POST https://auth.nonagentic.ai/realms/conveyor/protocol/openid-connect/token \
   -d grant_type=password -d client_id=conveyor-agent-approver -d username=conveyor-approver \
   --data-urlencode client_secret@/dev/shm/client.secret --data-urlencode password@/dev/shm/approver.pw \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
-curl -sS -X POST https://conveyor.nonagentic.ai/api/actions/approvals.decide/invocations \
-  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"input":{"approval_id":"<APPROVAL_ID>","decision":"approve","note":"T7 injected pod-failure drill approval"}}'
+for ID in <DRY_RUN_APPROVAL_ID> <APPROVAL_ID>; do
+  curl -sS -X POST https://conveyor.nonagentic.ai/api/actions/approvals.decide/invocations \
+    -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+    -d "{\"input\":{\"approval_id\":\"$ID\",\"decision\":\"approve\",\"note\":\"T7 injected pod-failure drill approval\"}}"
+done
 ```
 
-Then finish the lifecycle and read back:
+Then finish the lifecycle and read back (`mitigate` records the approved `ops.k8s_restart` dry run
+before invoking `ops.mitigate` under its approval):
 
 ```bash
 scripts/ops-live-proof.sh wait

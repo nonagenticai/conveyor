@@ -54,6 +54,9 @@ CONVEYOR_NAMESPACE=${CONVEYOR_NAMESPACE:-conveyor}
 # The ops writes need the service-account token; the serve container mounts none and the
 # worker container does (measured 2026-12-15: `ops.k8s_restart` 503 on serve, success in worker).
 CONVEYOR_DEPLOY=${CONVEYOR_DEPLOY:-deploy/conveyor-worker}
+# Optional operator override: a local conveyor binary (with the live DB environment already
+# loaded) instead of the pod's admin CLI. Kubectl inject/cleanup still go through SSH.
+CONVEYOR_LOCAL_BIN=${CONVEYOR_LOCAL_BIN:-}
 KUBECTL_SSH=(ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST")
 KUBECTL=(sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl)
 
@@ -80,6 +83,10 @@ ctl() { # action [document] — the document defaults to stdin
     doc=$(cat)
   fi
   input=$(printf '%s' "$doc" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"input": d.get("input", d)}))')
+  if [ -n "$CONVEYOR_LOCAL_BIN" ]; then
+    "$CONVEYOR_LOCAL_BIN" admin action invoke --tenant "$TENANT" --name "$action" --input /dev/stdin <<<"$input"
+    return $?
+  fi
   "${KUBECTL_SSH[@]}" \
     "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n ${CONVEYOR_NAMESPACE:-conveyor} exec -i ${CONVEYOR_DEPLOY:-deploy/conveyor} -- conveyor admin action invoke --tenant $TENANT --name $action --input /dev/stdin" \
     <<<"$input"
@@ -91,6 +98,11 @@ invoke_gated() {
   local action="$1" approval="$2" input="$3"
   local wrapped
   wrapped=$(printf '%s' "$input" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"input": d}))')
+  if [ -n "$CONVEYOR_LOCAL_BIN" ]; then
+    "$CONVEYOR_LOCAL_BIN" admin action invoke --tenant "$TENANT" --name "$action" \
+      --input /dev/stdin --approval-id "$approval" <<<"$wrapped"
+    return $?
+  fi
   ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST" \
     sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n "${CONVEYOR_NAMESPACE:-conveyor}" \
     exec -i "${CONVEYOR_DEPLOY:-deploy/conveyor}" -- \
@@ -644,7 +656,7 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
-          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { cpu: 50m, memory: 32Mi } }
+          resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 50m, memory: 32Mi } }
 EOF
   say "== wait for the pod to fail (the runbook's trigger)"
   for _ in $(seq 1 30); do
@@ -696,8 +708,22 @@ PY
 
 cmd_request() {
   load_state; [ -n "${INCIDENT_ID:-}" ] || die "run open first"
-  say "== approvals.request for ops.mitigate"
+  # §6.5: an ops write must follow a recorded dry run of the same inner verb/input. The dry run
+  # itself is gated, so it needs its own approved gate before `ops.mitigate` can be invoked.
+  say "== approvals.request for ops.k8s_restart dry run"
   local doc; doc=$(mktemp)
+  python3 - "$doc" "$INCIDENT_ID" "$NAMESPACE" "$DEPLOYMENT" <<'PY'
+import json,sys
+json.dump({"input": {"gate": "ops.k8s_restart", "kind": "action", "card_id": sys.argv[2],
+                     "description": "Dry-run the restart of the injected crash-loop fixture before the mitigation",
+                     "action": "ops.k8s_restart",
+                     "input": {"namespace": sys.argv[3], "deployment": sys.argv[4]},
+                     "evidence_waiver_reason": "ops drill on the injected disposable fixture in nonagentic-ops: dry run of the restart verb for the triaged incident; no governed baseline asset applies"}}, open(sys.argv[1],"w"))
+PY
+  local out; out=$(ctl approvals.request "$(cat "$doc")") || die "approvals.request refused for the dry run"
+  DRY_RUN_APPROVAL_ID=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+  save DRY_RUN_APPROVAL_ID "$DRY_RUN_APPROVAL_ID"
+  say "== approvals.request for ops.mitigate"
   python3 - "$doc" "$INCIDENT_ID" "$NAMESPACE" "$DEPLOYMENT" <<'PY'
 import json,sys
 mitigation = {"incident_id": sys.argv[2], "action": "ops.k8s_restart",
@@ -708,20 +734,23 @@ json.dump({"input": {"gate": "ops.mitigate", "kind": "ops", "card_id": sys.argv[
                      "action": "ops.mitigate", "input": mitigation,
                      "evidence_waiver_reason": "ops drill on the injected disposable fixture in nonagentic-ops: the crash-loop runbook is the evidence and no governed baseline asset applies"}}, open(sys.argv[1],"w"))
 PY
-  local out; out=$(ctl approvals.request "$(cat "$doc")") || die "approvals.request refused"
+  out=$(ctl approvals.request "$(cat "$doc")") || die "approvals.request refused"
   APPROVAL_ID=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
   save APPROVAL_ID "$APPROVAL_ID"
-  say "== approval $APPROVAL_ID requested — a HUMAN must decide it; then run: $0 wait && $0 mitigate"
+  say "== approvals $DRY_RUN_APPROVAL_ID (ops.k8s_restart dry run) and $APPROVAL_ID (ops.mitigate) requested — a HUMAN must decide both; then run: $0 wait && $0 mitigate"
 }
 
 cmd_wait() {
   load_state; [ -n "${APPROVAL_ID:-}" ] || die "run request first"
-  say "== waiting for a human decision on $APPROVAL_ID (never decided by the requesting actor)"
+  say "== waiting for human decisions on $APPROVAL_ID${DRY_RUN_APPROVAL_ID:+ and $DRY_RUN_APPROVAL_ID} (never decided by the requesting actor)"
   for _ in $(seq 1 120); do
-    status=$(printf '{"id":"%s"}' "$APPROVAL_ID" | ctl approvals.get 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("status") or d.get("approval",{}).get("status",""))' 2>/dev/null || true)
-    case "$status" in
-      approved) say "== approved"; return 0;;
-      rejected|cancelled) die "the approval is $status";;
+    statuses=$(printf '{"card_id":"%s","limit":50}' "${INCIDENT_ID:-}" | ctl approvals.list 2>/dev/null \
+      | python3 -c 'import json,sys; d=json.load(sys.stdin); items=d.get("items",[]) if isinstance(d,dict) else d; by={a.get("id"):a.get("status","") for a in items}; print(" ".join(by.get(x,"") for x in sys.argv[1:]))' "$APPROVAL_ID" "${DRY_RUN_APPROVAL_ID:-}" 2>/dev/null || true)
+    read -r main_status dry_status <<<"$statuses"
+    if [ -z "${DRY_RUN_APPROVAL_ID:-}" ]; then dry_status=approved; fi
+    case "$main_status $dry_status" in
+      "approved approved") say "== approved"; return 0;;
+      *rejected*|*cancelled*) die "an approval is rejected or cancelled: $statuses";;
     esac
     sleep 5
   done
@@ -730,6 +759,16 @@ cmd_wait() {
 
 cmd_mitigate() {
   load_state; [ -n "${INCIDENT_ID:-}" ] || die "run open first"; [ -n "${APPROVAL_ID:-}" ] || die "run request first"
+  if [ -n "${DRY_RUN_APPROVAL_ID:-}" ]; then
+    say "== ops.k8s_restart dry run under $DRY_RUN_APPROVAL_ID"
+    local dry; dry=$(python3 - "$NAMESPACE" "$DEPLOYMENT" <<'PY'
+import json,sys
+print(json.dumps({"namespace": sys.argv[1], "deployment": sys.argv[2], "dry_run": True}))
+PY
+)
+    invoke_gated ops.k8s_restart "$DRY_RUN_APPROVAL_ID" "$dry" >/dev/null || die "the ops.k8s_restart dry run was refused"
+    say "== dry run recorded"
+  fi
   say "== ops.mitigate under $APPROVAL_ID"
   local doc; doc=$(mktemp); mitigation_input > "$doc"
   invoke_gated ops.mitigate "$APPROVAL_ID" "$(cat "$doc")" >/dev/null || die "ops.mitigate refused"

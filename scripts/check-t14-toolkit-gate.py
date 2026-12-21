@@ -426,10 +426,14 @@ def receipt_problems() -> list[str]:
                     continue
                 if not isinstance(receipt, dict) or not isinstance(request, dict):
                     continue
-                actions = {
-                    str(tool.get("action"))
+                # `tools.call` addresses a tool by `<toolkit>.<tool key>`; the action it
+                # dispatches can be a different family name (e.g. ops.pods -> ops.k8s_pods).
+                tool_names = {
+                    f"{key}.{tool.get('key')}"
                     for tool in toolkit.get("tools") or []
                     if isinstance(tool, dict)
+                    and isinstance(tool.get("key"), str)
+                    and bool(tool.get("key"))
                 }
                 envelope = (
                     receipt.get("route") == "serve"
@@ -441,7 +445,7 @@ def receipt_problems() -> list[str]:
                     and bool(receipt.get("output"))
                 )
                 asked = (
-                    str(request.get("input", {}).get("tool")) in actions
+                    str(request.get("input", {}).get("tool")) in tool_names
                     and isinstance(request.get("input", {}).get("run_id"), str)
                     and bool(request.get("input", {}).get("run_id"))
                 )

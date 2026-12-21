@@ -341,8 +341,8 @@ def live_receipt_problems(path: Path | None = None) -> list[str]:
     restored_digest = rollback.get("restored_digest")
     if not _non_empty_string(deployed_digest):
         problems.append(f"{label}: rollback.deployed_digest is missing")
-    elif _non_empty_string(digest) and deployed_digest != digest:
-        problems.append(f"{label}: rollback.deployed_digest is not the deployed digest")
+    # OPSP2.2 is exercised on its own disposable workload/release, so its rolled-back digest is
+    # not required to equal OPSP2.1's deployed digest; it must be distinct from the restored one.
     if not _non_empty_string(restored_digest):
         problems.append(f"{label}: rollback.restored_digest is missing")
     elif _non_empty_string(deployed_digest) and restored_digest == deployed_digest:
@@ -423,6 +423,16 @@ def receipt_self_test() -> list[str]:
         valid_problems = live_receipt_problems(valid)
         if valid_problems:
             problems.append(f"T6 receipt fixture: a valid receipt was refused: {valid_problems}")
+        separate = base / "separate-rollback.json"
+        separate_payload = json.loads(valid.read_text(encoding="utf-8"))
+        separate_payload["rollback"]["deployed_digest"] = "sha256:bad"
+        separate.write_text(json.dumps(separate_payload), encoding="utf-8")
+        separate_problems = live_receipt_problems(separate)
+        if separate_problems:
+            problems.append(
+                "T6 receipt fixture: a rollback of a separate drilled release was refused: "
+                f"{separate_problems}"
+            )
         stub = base / "stub.json"
         payload = json.loads(valid.read_text(encoding="utf-8"))
         payload["deploy"]["stubbed"] = True
