@@ -163,7 +163,7 @@
           "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
           "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix"
         ],
-        "output_digest": "sha256:874ea21b6e2a2b117b53b3ab429b42c18548250073cdf9108240f2bfe3d5ae14",
+        "output_digest": "sha256:7d727187e973802e0b40b249068cf2a1c357f7324a643ec34017d182cc9cd3ab",
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
@@ -179,8 +179,8 @@
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
           "crates/actions/src/toolkits/usage.rs": "sha256:402e084aa3ba78dbaebfd4c14fa3c93aca37c7dff5b3db9af1ec164b2665ce56",
           "crates/store/src/tool.rs": "sha256:dc98ea8e6a4c89284eaa134eda9b1a841d9df4496987bb6d9f170cb1e4f3518d",
-          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:ed25e2defb88f75e14710788bdc9177a0f22bd15275658f84b20f8658610200f",
-          "scripts/prove-s3.sh": "sha256:d3d8107ffe35097c0ec44a20d581cb2023d2e31d70f9a43267629c38c8aecf36"
+          "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:e5bd1e163d14131fd47bb80193a721858b435eb307cefe7f457802fe200d6a8c",
+          "scripts/prove-s3.sh": "sha256:959ec410a40777611fa285dfa8529dac850d0ffac6ceb59a1a8fa7c8063c8ff0"
         },
         "test_files": {
           "crates/actions/tests/coding_jobs.rs": "sha256:dd289ddcbf1f82f0cd9b99470d40cc09b8e09953314ad90d68a8754626d57663",
@@ -220,7 +220,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; wire proof S3_WIRE_PROVEN AES256 sha256:ed25e2defb88f75e14710788bdc9177a0f22bd15275658f84b20f8658610200f\n"
+      "stdout": "t13-tool-platform-gate: 5 clauses and 16 tests are mapped and bound; wire proof S3_WIRE_PROVEN AES256 sha256:e5bd1e163d14131fd47bb80193a721858b435eb307cefe7f457802fe200d6a8c\n"
     },
     {
       "check": null,
