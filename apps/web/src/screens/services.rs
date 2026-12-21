@@ -549,7 +549,7 @@ pub fn Services() -> impl IntoView {
     let retry = Callback::new(move |_| data.refetch());
     let refresh = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
-    let catalogue = std::rc::Rc::new(Catalogue::load());
+    let catalogue = std::sync::Arc::new(Catalogue::load());
 
     view! {
         <section class="screen">
