@@ -465,7 +465,7 @@ fn a_missing_video_provider_is_a_typed_refusal() {
     let error = conveyor_actions::integrations::video::resolve_destination(None)
         .expect_err("no video_gen registration must refuse");
     assert_eq!(error.status, 503, "{}", error.detail);
-    assert_eq!(error.code, "action-service-unconfigured");
+    assert_eq!(error.code, "unconfigured");
     assert!(
         error.detail.contains("video_gen"),
         "the refusal names the service: {}",
