@@ -48,6 +48,14 @@ max-threads = 1
 filter = 'package(conveyor-media) & test(/browser|gherkin_refusals|steps_poll|selector_probe|inspect/)'
 test-group = 'serial-browser-cdp'
 
+# Chrome is a machine-wide resource, not a package-local one: two `conveyor-actions` modules also
+# launch it on a host with a browser (`browser_auth`'s live TOTP record and `media_selectors`'
+# real selector probe). They must share the same group so nextest does not put them beside the
+# media Chrome tests in one run.
+[[profile.default.overrides]]
+filter = 'package(conveyor-actions) & test(/^(browser_auth|media_selectors)::/)'
+test-group = 'serial-browser-cdp'
+
 # The scenario attestation (#2472). `checks-shard` runs this profile so each of the four shards
 # writes a JUnit file beside its normal output; `scenario-attest` reads the four files and proves
 # every DoD row's `@verify` id against the test that actually ran at the PR head. The profile

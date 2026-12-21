@@ -318,8 +318,6 @@ mod documents_compose_gate;
 mod documents_html;
 #[path = "draft_apply.rs"]
 mod draft_apply;
-#[path = "duplicate.rs"]
-mod duplicate;
 #[path = "email_send.rs"]
 mod email_send;
 #[path = "estate_toolkit_drafts.rs"]

@@ -122,9 +122,12 @@ tokio-stream = { workspace = true }
 name = "integration"
 path = "tests/all.rs"
 
-# These two test files register test-only actions through `inventory`, which collects per final
-# binary; keeping them as their own targets stops their probe actions leaking into every other
-# test of the merged `integration` binary (issue #1893).
+# Three test files cannot share the merged `integration` binary (issue #1893):
+# - `detached_handler` and `inspection_action` register test-only actions through `inventory`,
+#   which collects per final binary; keeping them as their own targets stops their probe actions
+#   leaking into every other test of the merged binary.
+# - `duplicate` sets `CONVEYOR_TEST_DUPLICATE`, which the process-wide registry reads once when
+#   first built; it must be its own binary so the environment is set before any registry access.
 [[test]]
 name = "detached_handler"
 path = "tests/detached_handler.rs"
@@ -132,3 +135,7 @@ path = "tests/detached_handler.rs"
 [[test]]
 name = "inspection_action"
 path = "tests/inspection_action.rs"
+
+[[test]]
+name = "duplicate"
+path = "tests/duplicate.rs"
