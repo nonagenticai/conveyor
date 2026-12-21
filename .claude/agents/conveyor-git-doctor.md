@@ -30,7 +30,7 @@ Two measured shapes have their own route:
 - **early-gate pre-commit refusal** — stderr carries `FAIL: shell syntax`, `FAIL: python syntax` or
   `FAIL: fixture <name>` from `.githooks/pre-commit` -> `scripts/ci/early-gate.sh`. The next
   command is `bash scripts/ci/early-gate.sh` to see the named check, fix that defect, then retry
-  the same commit; never `--no-verify`. Install the hooks with `python3 scripts/install-hooks.sh`.
+  the same commit; never `--no-verify`. Install the hooks with `bash scripts/install-hooks.sh`.
 - **push rejected because the branch is in the merge queue** — the remote refuses updates to a
   branch with a queue entry. Order is dequeue -> push -> re-enqueue: dequeue with the GraphQL
   `dequeuePullRequest` mutation, then push the fixed commit on the same branch, then

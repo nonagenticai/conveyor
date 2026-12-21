@@ -87,9 +87,10 @@ can run over tailnet with `GATE_AFFECTED_REMOTE=<ssh-host>` / `GATE_FULL_REMOTE=
 The compile/lint verdict stays `preflight.yml`.
 
 The checked-in git hooks are optional for a contribution; install them once per clone with
-`python3 scripts/install-hooks.sh` (`core.hooksPath=.githooks`): `.githooks/pre-commit` runs
-`scripts/ci/early-gate.sh` (~2–3 s of offline static checks), `.githooks/commit-msg` requires the
-`Signed-off-by:` trailer, and `.githooks/pre-push` chains any shared pre-push hook.
+`bash scripts/install-hooks.sh` (`core.hooksPath=.githooks`): `.githooks/pre-commit` runs
+`scripts/ci/early-gate.sh` (offline static checks that take several seconds; the wall time varies
+with machine load), `.githooks/commit-msg` requires the `Signed-off-by:` trailer, and
+`.githooks/pre-push` chains any shared pre-push hook.
 
 CI (`.github/workflows/ci-public.yml`, running on `pull_request`, `merge_group` and `push: main`)
 is tiered: `classify` computes the path gates; `checks-fast` runs the cheap static checks on PR
