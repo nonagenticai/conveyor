@@ -33,10 +33,11 @@ const REPO_URL: &str = "https://github.com/nonagenticai/template-rust-service";
 const SOURCE_COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const JOB_ID: &str = "job-dup-1";
 const REPORT: &str = "Code duplication analysis job job-dup-1 (analyze) succeeded on source commit \
-0123456789abcdef0123456789abcdef01234567. Engine: coding-duplication 6.0.0 (contract \
-coding.duplication/6), mode exhaustive, discovery complete, delivery complete, not truncated. \
-One actionable exact cross-file production cluster (src/lib.rs lines 1-12); same-file overlap \
-excluded from actionable totals; coverage complete.";
+0123456789abcdef0123456789abcdef01234567. Engine identity as reported by the terminal result: \
+coding-duplication 6.0.0 (contract coding.duplication/6; a future contract/version reported by \
+the job is accepted and recorded), mode exhaustive, discovery complete, delivery complete, not \
+truncated. One actionable exact cross-file production cluster (src/lib.rs lines 1-12); \
+same-file overlap excluded from actionable totals; coverage complete.";
 
 static SERIAL: AsyncMutex<()> = AsyncMutex::const_new(());
 
@@ -390,18 +391,20 @@ fn duplication_scope() -> Value {
     })
 }
 
+fn git_source(git_ref: &str) -> Value {
+    json!({"kind": "git", "url": REPO_URL, "ref": git_ref})
+}
+
 fn duplication_meta() -> Value {
     json!({
-        "repository_url": REPO_URL,
-        "git_ref": SOURCE_COMMIT,
+        "source": git_source(SOURCE_COMMIT),
         "scope": duplication_scope(),
     })
 }
 
 fn branch_meta() -> Value {
     json!({
-        "repository_url": REPO_URL,
-        "git_ref": "release/not-a-sha",
+        "source": git_source("release/not-a-sha"),
         "scope": duplication_scope(),
     })
 }
@@ -997,10 +1000,16 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert_eq!(creates.len(), 1, "one coding_jobs.create body: {creates:?}");
     let body = &creates[0];
     assert_eq!(body["kind"], json!("analyze"), "{body}");
+    assert_eq!(body["timeout_seconds"], json!(3600), "{body}");
     assert_eq!(
         body["input"]["source"],
         json!({"kind": "git", "url": REPO_URL, "ref": SOURCE_COMMIT}),
-        "{body}"
+        "the job carries the card's single source object unchanged: {body}"
+    );
+    assert_eq!(
+        body["input"]["source"],
+        duplication_meta()["source"],
+        "input.source equals card.meta.source: {body}"
     );
     assert_eq!(
         body["input"]["analyze"],
@@ -1079,8 +1088,9 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert!(
         context.contains("coding-duplication")
             && context.contains(SOURCE_COMMIT)
+            && context.contains("\"source\":")
             && context.contains("artifact_summary"),
-        "the agent context carries the terminal provenance summary and artifact summary: {context}"
+        "the agent context carries the source, terminal provenance summary and artifact summary: {context}"
     );
     let mut prompt_text = String::new();
     for request in &inference {
@@ -1203,7 +1213,11 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert_eq!(meta["job_status"], json!("succeeded"), "{document}");
     assert_eq!(meta["resolved_commit"], json!(SOURCE_COMMIT), "{document}");
     assert_eq!(meta["commit_provenance"], json!("job_result"), "{document}");
-    assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT), "{document}");
+    assert_eq!(
+        meta["source"],
+        duplication_meta()["source"],
+        "the evidence meta records the card's source object: {document}"
+    );
     assert_eq!(
         meta["engine"]["name"],
         json!("coding-duplication"),
@@ -1394,8 +1408,11 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     assert_eq!(meta["job_status"], json!("succeeded"));
     assert_eq!(meta["resolved_commit"], json!(SOURCE_COMMIT));
     assert_eq!(meta["commit_provenance"], json!("job_result"));
-    assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT));
-    assert_eq!(meta["repository_url"], json!(REPO_URL));
+    assert_eq!(
+        meta["source"],
+        duplication_meta()["source"],
+        "the evidence meta records the card's source object"
+    );
     assert_eq!(meta["source_scope"], duplication_scope());
     assert_eq!(meta["engine"]["name"], json!("coding-duplication"));
     assert_eq!(meta["engine"]["version"], json!("6.0.0"));
@@ -1567,9 +1584,9 @@ async fn a_non_sha_ref_is_not_recorded_as_the_resolved_commit() {
     );
     assert_eq!(meta["commit_provenance"], json!("client_head"), "{meta}");
     assert_eq!(
-        meta["requested_ref"],
-        json!("release/not-a-sha"),
-        "the requested ref is recorded as a ref: {meta}"
+        meta["source"],
+        branch_meta()["source"],
+        "the source object records the requested ref, not a resolved commit: {meta}"
     );
     assert_ne!(
         meta["resolved_commit"],
@@ -1869,6 +1886,7 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
                 "jscpd",
                 "coding-duplication 6.0.0",
                 "coding.duplication/6",
+                "a future contract/version reported by the job is accepted and recorded",
                 "pinned commit",
                 "discovery.complete",
                 "budget_exhausted",
@@ -1896,6 +1914,7 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
                 "jscpd",
                 "coding-duplication 6.0.0",
                 "coding.duplication/6",
+                "a future contract/version reported by the job is accepted and recorded",
                 "pinned commit",
                 "discovery.complete",
                 "budget_exhausted",
@@ -1941,10 +1960,16 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
         .filter_map(Value::as_str)
         .map(str::to_owned)
         .collect();
-    for input in ["repository_url", "git_ref", "scope"] {
+    for input in ["source", "scope"] {
         assert!(
             inputs.contains(input),
             "catalogue inputs name {input}: {inputs:?}"
+        );
+    }
+    for removed in ["repository_url", "git_ref"] {
+        assert!(
+            !inputs.contains(removed),
+            "catalogue inputs no longer name {removed}: {inputs:?}"
         );
     }
     let outputs: Vec<&str> = entry["definition"]["outputs"]

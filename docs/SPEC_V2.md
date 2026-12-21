@@ -2404,10 +2404,14 @@ truncating), stores the unchanged JSON as an `application/json` document attache
 and returns `document_id`/`sha256`/`bytes` plus normalised provenance (`resolved_commit` recorded only for a full
 commit SHA, otherwise null with `commit_provenance: "client_head"`), truncation details, and `/6` discovery
 (`discovery_complete`/`discovery_budget_exhausted`/`discovery_cursor`); a budget-exhausted partial is normalised
-`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches `mode: "exhaustive"`,
-uses this verified store at step 4, and writes the verified document id/sha/bytes and discovery disclosure into the
-composed evidence meta; its report-only writer agent holds no `tools.call`, `jobs_get` or `jobs_artifacts` grant, so
-the full cluster list never enters its inference request. Non-symbol granularity and block thresholds are refused pre-Pod with
+`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches `mode: "exhaustive"` with
+`timeout_seconds: 3600` and the single `source` card meta object (the coding `Source` shape: git `url`/`ref`,
+workspace `id`/`revision`, or upload `id`) beside `scope`, uses this verified store at step 4, and writes the
+verified document id/sha/bytes and discovery disclosure into the composed evidence meta; its acceptance records the
+engine identity the terminal result reports (current engine `coding-duplication` 6.0.0, contract
+`coding.duplication/6`; a future contract/version reported by the job is accepted and recorded); its report-only
+writer agent holds no `tools.call`, `jobs_get` or `jobs_artifacts` grant, so the full cluster list never enters its
+inference request. Non-symbol granularity and block thresholds are refused pre-Pod with
 `sandbox_not_configured` unless the worker enables `CODING_RUNNER_ANALYZE_BLOCKS=1`; the analyze options require
 `CODING_RUNNER_ANALYZE_OPTIONS=1`.
 `coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), including

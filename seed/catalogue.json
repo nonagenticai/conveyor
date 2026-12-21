@@ -484,8 +484,7 @@
       "definition": {
         "rules": [],
         "inputs": [
-          "repository_url",
-          "git_ref",
+          "source",
           "scope"
         ],
         "outputs": [

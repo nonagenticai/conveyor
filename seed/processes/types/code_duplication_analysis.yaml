@@ -7,9 +7,10 @@
 # default). The card reports duplication clusters and creates no cards; refactors are planned from
 # the report later.
 #
-# DOING dispatches the Rust coding service (coding_jobs.create with kind analyze and a git source
-# pinned by card.meta.repository_url/git_ref, sending the reviewed input.analyze duplication
-# profile with `mode: exhaustive` and scope from card.meta.scope), waits durably for the terminal
+# DOING dispatches the Rust coding service (coding_jobs.create with kind analyze, timeout_seconds
+# 3600 and the single card.meta.source object — the coding Source shape: git url/ref, workspace
+# id/revision or upload id — sending the reviewed input.analyze duplication profile with
+# `mode: exhaustive` and scope from card.meta.scope), waits durably for the terminal
 # result with the `wait` step polling coding_jobs.get, has the report-only writer agent write the
 # evidence report from that terminal summary (the full cluster list never enters its context and
 # the agent holds no coding tools), then calls the process-level `documents.store_artifact`
@@ -21,8 +22,8 @@
 # composes the prose evidence document with that verified metadata. Conveyor stores evidence; it
 # adds no scanning or detection logic.
 #
-# The scope contract is explicit in seed/catalogue.json's definition.inputs: repository_url,
-# git_ref and scope (a CodingAnalyzeScope object: path_prefix, include, exclude, languages). The
+# The scope contract is explicit in seed/catalogue.json's definition.inputs: source and scope (a
+# CodingAnalyzeScope object: path_prefix, include, exclude, languages). The
 # template language has no conditionals or defaults, so a required key is a whole-value reference
 # and a missing key fails the step closed. The near threshold is left at the engine default
 # (min_similarity_bp 6500; never lowered) and no gate threshold_bp is fixed: when the repo's
@@ -53,7 +54,7 @@ sops:
     definition_of_ready: {checks: [scope_paths_exist]}
     definition_of_done: {checks: [draft_artifact_id]}
     acceptance_criteria:
-      - {name: scope_paths_exist, text: "Every file or directory the card's title, description and scope meta (path_prefix and include globs) name exists in the workspace, and the card meta carries repository_url, git_ref and scope."}
+      - {name: scope_paths_exist, text: "Every file or directory the card's title, description and scope meta (path_prefix and include globs) name exists in the workspace, and the card meta carries source and scope."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [draft_artifact_id]
 
@@ -68,7 +69,7 @@ sops:
       - {name: coverage_and_truncation_disclosed, text: "The report states the coverage partition (files_walked, files_eligible, files_outside_scope, files_analyzed and files_skipped), whether coverage.complete is true, the sampling object with exhaustive and the seeds totals, and the truncation disclosure: truncated, complete, every truncation_reasons entry and every typed truncation_details entry (scope discovery or delivery). A report that hides a coverage gap, sampling or a truncation fails."}
       - {name: discovery_and_budget_disclosed, text: "The report states the duplication discovery object: discovery.complete, discovery.budget_exhausted and discovery.cursor (plus the delivery retention block when present). A budget-exhausted or incomplete discovery is reported as incomplete with its resume cursor, never as complete or exhaustive."}
       - {name: gate_comparability_stated, text: "When the terminal result carries a gate verdict, the report reads it on its stated metric and kinds (the exact+normalized primary metric, with near advisory) and states comparable_to_jscpd: false and enforced: false; it never calls the verdict the repository's jscpd gate."}
-      - {name: engine_identity_recorded, text: "The report names the engine identity the terminal result reports: coding-duplication 6.0.0, contract coding.duplication/6 (or the identity the terminal result reports for a legacy run)."}
+      - {name: engine_identity_recorded, text: "The report names the engine identity the terminal result reports (current: coding-duplication 6.0.0, contract coding.duplication/6; a future contract/version reported by the job is accepted and recorded)."}
       - {name: coding_job_recorded, text: "The report names the coding job id, the terminal job status, the resolved source commit from the result's provenance (only a full commit SHA; otherwise null with commit_provenance client_head) and the complete report artifact's sha256; it never records a branch or tag ref as a resolved commit."}
       - {name: artifact_sha_recorded, text: "The report names the complete report artifact's sha256, clusters and locations from the terminal result's artifact manifest and states that the complete report JSON was stored as a verified application/json evidence document outside the agent context."}
     # The writer has no cluster list by design, so a semantic judge cannot verify location-level
@@ -83,13 +84,13 @@ sops:
     acceptance_criteria:
       - {name: every_confirmed_location_exists, text: "Every location of every confirmed cluster still exists at the pinned commit the terminal result resolved when QA runs."}
       - {name: capability_acceptance_met, text: "Every acceptance statement the code_duplication_analysis card type carries is true of the report."}
-      - {name: evidence_fields_present, text: "The report names the coding job id, the resolved source commit (only a full commit SHA or client_head/null), the engine name/version/contract (coding-duplication 6.0.0, coding.duplication/6), the terminal status, the artifact sha256 and the stored artifact document id from the coding job result and verified store action."}
+      - {name: evidence_fields_present, text: "The report names the coding job id, the resolved source commit (only a full commit SHA or client_head/null), the engine name/version/contract reported by the terminal result (current: coding-duplication 6.0.0, coding.duplication/6; a future contract/version reported by the job is accepted and recorded), the terminal status, the artifact sha256 and the stored artifact document id from the coding job result and verified store action."}
       - {name: cluster_shaped_findings, text: "Every confirmed finding is a cluster-shaped finding with its kind (exact, normalized or near), its granularity (symbol or block), and all locations with file, function (null at module level) and line span."}
       - {name: self_overlap_excluded, text: "No confirmed actionable finding is a self-overlap or same-file cluster; same-file clusters are disclosed separately and excluded from the actionable totals."}
       - {name: coverage_and_truncation_disclosed, text: "The confirmed report discloses the coverage partition, coverage.complete, the sampling object, every truncation reason and every truncation_details entry; it never calls a truncated or budget-exhausted report complete or exhaustive."}
       - {name: discovery_and_budget_disclosed, text: "The confirmed report discloses discovery.complete, discovery.budget_exhausted and discovery.cursor; a budget-exhausted partial is never published as complete or exhaustive and its cursor is recorded."}
       - {name: gate_comparability_stated, text: "Any gate verdict is read on its stated metric and kinds with comparable_to_jscpd: false and enforced: false and is never described as the repository's jscpd gate."}
-      - {name: engine_identity_recorded, text: "The confirmed report carries the engine identity coding-duplication 6.0.0 and contract coding.duplication/6 (or the terminal result's legacy identity)."}
+      - {name: engine_identity_recorded, text: "The confirmed report carries the engine identity the terminal result reports (current: coding-duplication 6.0.0, contract coding.duplication/6; a future contract/version reported by the job is accepted and recorded)."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
 
@@ -141,7 +142,7 @@ processes:
     list: doing
     title: Code duplication analysis — doing
     description: >
-      Submit the card's pinned git source to coding_jobs.create as kind analyze with the reviewed
+      Submit the card's source to coding_jobs.create as kind analyze with the reviewed
       duplication profile (families ["duplication"], scope from card.meta.scope, duplication
       config repo, mode exhaustive, granularity both, report artifact, kinds
       exact/normalized/near; near threshold left at the engine default). Wait for the terminal
@@ -164,12 +165,10 @@ processes:
         max_attempts: 1
         outputs: [id, status]
         input_template:
+          timeout_seconds: 3600
           kind: analyze
           input:
-            source:
-              kind: git
-              url: "{{card.meta.repository_url}}"
-              ref: "{{card.meta.git_ref}}"
+            source: "{{card.meta.source}}"
             analyze:
               families: [duplication]
               scope: "{{card.meta.scope}}"
@@ -202,8 +201,7 @@ processes:
         input_template:
           stage: doing
           phase: writing_report
-          repository_url: "{{card.meta.repository_url}}"
-          git_ref: "{{card.meta.git_ref}}"
+          source: "{{card.meta.source}}"
           scope: "{{card.meta.scope}}"
           job_id: "{{steps.2.output.id}}"
           job_status: "{{steps.2.output.status}}"
@@ -268,8 +266,7 @@ processes:
             job_status: "{{steps.2.output.status}}"
             resolved_commit: "{{steps.4.output.resolved_commit}}"
             commit_provenance: "{{steps.4.output.commit_provenance}}"
-            requested_ref: "{{card.meta.git_ref}}"
-            repository_url: "{{card.meta.repository_url}}"
+            source: "{{card.meta.source}}"
             source_scope: "{{card.meta.scope}}"
             engine: "{{steps.4.output.engine}}"
             artifact_format: "{{steps.4.output.format}}"

@@ -35,10 +35,11 @@ const REPO_URL: &str = "https://github.com/nonagenticai/template-rust-service";
 const SOURCE_COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const JOB_ID: &str = "job-dup-evidence-1";
 const REPORT: &str = "Code duplication analysis job job-dup-evidence-1 (analyze) succeeded on source \
-commit 0123456789abcdef0123456789abcdef01234567. Engine: coding-duplication 6.0.0 (contract \
-coding.duplication/6), mode exhaustive, discovery complete, delivery complete, not truncated. \
-One actionable exact cross-file production cluster (src/lib.rs lines 1-12); same-file overlap \
-excluded from actionable totals; coverage complete.";
+commit 0123456789abcdef0123456789abcdef01234567. Engine identity as reported by the terminal \
+result: coding-duplication 6.0.0 (contract coding.duplication/6; a future contract/version \
+reported by the job is accepted and recorded), mode exhaustive, discovery complete, delivery \
+complete, not truncated. One actionable exact cross-file production cluster (src/lib.rs lines \
+1-12); same-file overlap excluded from actionable totals; coverage complete.";
 
 static SERIAL: AsyncMutex<()> = AsyncMutex::const_new(());
 
@@ -318,18 +319,20 @@ fn duplication_scope() -> Value {
     })
 }
 
+fn git_source(git_ref: &str) -> Value {
+    json!({"kind": "git", "url": REPO_URL, "ref": git_ref})
+}
+
 fn duplication_meta() -> Value {
     json!({
-        "repository_url": REPO_URL,
-        "git_ref": SOURCE_COMMIT,
+        "source": git_source(SOURCE_COMMIT),
         "scope": duplication_scope(),
     })
 }
 
 fn branch_meta() -> Value {
     json!({
-        "repository_url": REPO_URL,
-        "git_ref": "release/not-a-sha",
+        "source": git_source("release/not-a-sha"),
         "scope": duplication_scope(),
     })
 }
@@ -1185,6 +1188,13 @@ async fn non_sha_resolved_commit_is_not_recorded() {
     }
 
     let creates = harness.coding.creates();
+    assert_eq!(creates[0]["timeout_seconds"], json!(3600), "{}", creates[0]);
+    assert_eq!(
+        creates[0]["input"]["source"],
+        branch_meta()["source"],
+        "the job carries the card's single source object unchanged: {}",
+        creates[0]
+    );
     assert_eq!(
         creates[0]["input"]["source"]["ref"],
         json!("release/not-a-sha")
@@ -1209,7 +1219,11 @@ async fn non_sha_resolved_commit_is_not_recorded() {
     let meta = &document["meta"];
     assert!(meta["resolved_commit"].is_null(), "{meta}");
     assert_eq!(meta["commit_provenance"], json!("client_head"), "{meta}");
-    assert_eq!(meta["requested_ref"], json!("release/not-a-sha"), "{meta}");
+    assert_eq!(
+        meta["source"],
+        branch_meta()["source"],
+        "the evidence meta records the source object with its requested ref: {meta}"
+    );
     assert_ne!(
         meta["resolved_commit"],
         json!("release/not-a-sha"),
