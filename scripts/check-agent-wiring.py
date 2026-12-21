@@ -18,7 +18,10 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      manifest. A grant marked `pending_live: true` is the one explicit exception: it names a
      `draft` internal toolkit (e.g. `media_production`, #2935) whose live serve-route receipt can
      only follow deployment; the binding refuses it until the toolkit publishes, and the flag
-     must be removed once the manifest is `published`.
+     must be removed once the manifest is `published`. While the published internal toolkit
+     carries its dated serve-route receipt (#3286) the flag may stay on until the live binding
+     is recorded (`media_production` receipt 2026-12-21); a published toolkit without that
+     receipt still refuses the flag.
   R4 role text — every bound role's `bound_roles` agents carry `role_text` (ADR 0028).
   R5 models — every declared agent names a non-empty model/model_ref drawn from the served
      alias list in `seed/model-aliases.json`. This is an offline check: the document mirrors the
@@ -220,6 +223,53 @@ def declared_agents(root: Path) -> dict[str, dict]:
     return declared
 
 
+def serve_route_receipt(root: Path, toolkit: str, manifest: dict) -> bool:
+    """Whether a dated internal serve-route receipt exists for `toolkit` (#3286).
+
+    The pair is the T14 live gate's shape: the served route's own `tools.call` answer (route
+    serve, an engine request id, a duration and a non-empty output) and the request carrying a
+    run id and a tool of the toolkit (its action or its canonical `<toolkit>.<tool_key>` name).
+    """
+    live = root / "docs" / "evidence" / "t14" / "live"
+    if not live.is_dir():
+        return False
+    tools = [tool for tool in manifest.get("tools") or [] if isinstance(tool, dict)]
+    allowed = {str(tool.get("action")) for tool in tools if tool.get("action")}
+    allowed |= {f"{toolkit}.{tool.get('key')}" for tool in tools if tool.get("key")}
+    for day in sorted(live.iterdir()):
+        if not day.is_dir():
+            continue
+        receipt_path = day / f"14-call-{toolkit}.json"
+        input_path = day / f"14-call-{toolkit}-input.json"
+        if not receipt_path.is_file() or not input_path.is_file():
+            continue
+        try:
+            receipt = load_json(receipt_path)
+            request = load_json(input_path)
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(receipt, dict) or not isinstance(request, dict):
+            continue
+        envelope = (
+            receipt.get("route") == "serve"
+            and receipt.get("action") == "tools.call"
+            and isinstance(receipt.get("request_id"), str)
+            and bool(receipt.get("request_id"))
+            and isinstance(receipt.get("duration_ms"), int)
+            and isinstance(receipt.get("output"), dict)
+            and bool(receipt.get("output"))
+        )
+        asked = (
+            isinstance(request.get("input"), dict)
+            and str(request["input"].get("tool")) in allowed
+            and isinstance(request["input"].get("run_id"), str)
+            and bool(request["input"].get("run_id"))
+        )
+        if envelope and asked:
+            return True
+    return False
+
+
 def check(root: Path) -> list[str]:
     errors: list[str] = []
     organisation = load_json(root / "seed" / "organisation.json")
@@ -292,21 +342,31 @@ def check(root: Path) -> list[str]:
         if manifest is None:
             errors.append(f"R3 grant: {key} names toolkit {toolkit!r} with no seed manifest")
             continue
-        if manifest.get("status") != "published":
+        status = manifest.get("status")
+        pending_flag = grant.get("pending_live") is True
+        if status != "published":
             pending_live = (
-                grant.get("pending_live") is True
-                and manifest.get("status") == "draft"
+                pending_flag
+                and status == "draft"
                 and manifest.get("destination") == "internal"
             )
             if not pending_live:
                 errors.append(
                     f"R3 grant: {key} names toolkit {toolkit}, whose manifest is "
-                    f"{manifest.get('status')!r}, not published"
+                    f"{status!r}, not published"
                 )
-        elif grant.get("pending_live") is True:
-            errors.append(
-                f"R3 grant: {key} is marked pending_live but toolkit {toolkit} is published"
+        elif pending_flag:
+            # #3286: a published internal toolkit may still carry a pending_live grant only
+            # while its dated serve-route receipt is committed and the live binding is not yet
+            # recorded; the flag is removed once the live binding exists.
+            transitional = manifest.get("destination") == "internal" and serve_route_receipt(
+                root, toolkit, manifest
             )
+            if not transitional:
+                errors.append(
+                    f"R3 grant: {key} is marked pending_live but toolkit {toolkit} is "
+                    "published without a dated serve-route receipt"
+                )
         tools = {tool.get("key") for tool in manifest.get("tools", [])}
         expected = grant.get("expected_tools") or []
         if not expected:
@@ -544,6 +604,9 @@ def fixture(root: Path) -> Path:
     shutil.copytree(ROOT / "seed" / "processes" / "types", copy / "processes" / "types")
     for path in sorted((ROOT / "seed" / "toolkits").glob("*.json")):
         shutil.copyfile(path, copy / "toolkits" / path.name)
+    live = ROOT / "docs" / "evidence" / "t14" / "live"
+    if live.is_dir():
+        shutil.copytree(live, root / "docs" / "evidence" / "t14" / "live")
     return root
 
 
@@ -615,16 +678,14 @@ def self_test() -> int:
             "agent-grants.json",
             "json",
             lambda doc: next(
-                grant for grant in doc["grants"] if grant["agent_key"] == "media_producer"
-            ).pop("pending_live"),
+                grant for grant in doc["grants"] if grant["agent_key"] == "sre"
+            ).update({"pending_live": True, "toolkit_key": "coding"}),
         ),
         (
             "R3 grant",
-            "agent-grants.json",
-            "json",
-            lambda doc: next(
-                grant for grant in doc["grants"] if grant["agent_key"] == "sre"
-            ).update({"pending_live": True}),
+            "../docs/evidence/t14/live/2026-12-21/14-call-media_production.json",
+            "delete",
+            None,
         ),
         (
             "R4 role text",
@@ -705,7 +766,12 @@ def self_test() -> int:
             case_root = Path(tmp) / f"case-{index}-{rule.split()[0].lower()}"
             shutil.copytree(base, case_root)
             path = case_root / "seed" / name
-            if kind == "json":
+            if kind == "delete":
+                if not path.is_file():
+                    failures.append(f"self-test: {rule} fixture cannot delete missing {name}")
+                    continue
+                path.unlink()
+            elif kind == "json":
                 doc = load_json(path)
                 mutate(doc)
                 path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

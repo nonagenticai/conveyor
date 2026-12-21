@@ -85,9 +85,8 @@ const RAW: &[(&str, &str)] = &[
     ("ops", include_str!("../../../../seed/toolkits/ops.json")),
     // #2935 P1: the media/production toolkit. Its tools are the engine's own in-process
     // `media.*`, `decks.*`, `produce.*`, `analyse.*` and `studio.*` actions (plus the read-back
-    // tools writes verify through), so it declares `destination: internal` too. Draft until a
-    // deployment serves the toolkit and a dated live serve-route receipt exists — the T14 gate
-    // names published toolkits only, so no receipt is invented here.
+    // tools writes verify through), so it declares `destination: internal` too. Published with
+    // its dated serve-route receipt (#3286): docs/evidence/t14/live/2026-12-21/14-call-media_production.json.
     (
         "media_production",
         include_str!("../../../../seed/toolkits/media_production.json"),

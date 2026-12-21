@@ -389,10 +389,12 @@ fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
                             .pointer("/input/run_id")
                             .and_then(serde_json::Value::as_str)
                             .is_some_and(|id| !id.is_empty());
-                        run && manifest
-                            .tools
-                            .iter()
-                            .any(|candidate| tool == Some(candidate.action.as_str()))
+                        run && manifest.tools.iter().any(|candidate| {
+                            tool.is_some_and(|name| {
+                                name == candidate.action
+                                    || name == format!("{}.{}", manifest.key, candidate.key)
+                            })
+                        })
                     });
             serve_route && envelope && request
         });
