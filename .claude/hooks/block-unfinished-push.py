@@ -5,19 +5,33 @@ A push is not a checkpoint. The lane protocol pushes the claim branch BEFORE the
 pushes finished slices — so a `wip:`/`fixup!` subject in the outgoing range means a half-built
 slice is being published, and the override log is the only honest way to say "I meant that".
 
-DENIED: a `git push` whose outgoing commits (upstream..HEAD, else origin/main..HEAD) include a
-subject matching `^(wip|tmp|temp|partial|checkpoint)\\b` or `^(fixup!|amend!)`, or whose index
-holds unmerged paths.
+DENIED: a `git push` whose outgoing commits (the branch's upstream, else the resolved default
+branch of one of its remotes) include a subject matching `^(wip|tmp|temp|partial|checkpoint)\\b`
+or `^(fixup!|amend!)`, or whose index holds unmerged paths. Also denied — with a distinct
+"cannot verify" verdict that never claims the push is bad — every push whose outgoing range
+cannot be determined: no upstream, no git remote at all, or no remote default branch
+resolvable from the fetched refs. A pass in that state would certify a push this gate never
+looked at; allowing it here was the defect (validated 2026-12-20).
 
 ALLOWED:
-  * a range where EVERY outgoing commit is empty or is a `claim`/`lane: start` marker;
+  * a resolved range where EVERY outgoing commit is empty or is a `claim`/`lane: start` marker;
   * a command whose text carries a non-empty `PUSH_OVERRIDE="<reason>"` (logged, best effort);
   * every other git subcommand, other repositories, and anything unparseable.
 
-The denial strings and the subject regex mirror `scripts/ci/push-check.sh`. FAILS OPEN on anything
-it cannot resolve. Never touches the network — it reads local refs only.
+Relation to `scripts/ci/push-check.sh` — the manual offline gate the denials cite — is shared
+rules, NOT mirrored resolution: the subject regex and the unfinished-commit denial strings are
+the same, but this hook discovers the base (clone records it in `refs/remotes/<remote>/HEAD`;
+a hand-added remote falls back to the fetched `main`/`master` refs) while push-check.sh reads
+only `@{u}` or a hard-coded `origin/main`. This hook is the live PreToolUse enforcement;
+push-check.sh is wired into neither early-gate, gate.sh nor .githooks.
 
-Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
+FAILS OPEN on an unparseable command, an unresolvable target repository, or a git error reading
+a resolved range — never on a state it can name: an unbounded push is refused, not waved
+through. Never touches the network — it reads local refs only.
+
+Tested by `.claude/hooks/tests/test-unfinished-push-range.py` (range resolution, the
+cannot-verify verdicts, the repair pins) and `.claude/hooks/tests/test-guards.py` (the
+resolved-range denials, markers, override, fail-open).
 """
 
 from __future__ import annotations
@@ -197,6 +211,54 @@ def _is_empty(target: str, sha: str) -> bool:
     return changed is None or not changed
 
 
+def _remotes(target: str) -> list[str]:
+    """The configured remote names; empty when the repository has none."""
+    lines = _git(["remote"], target)
+    return [line.strip() for line in lines or [] if line.strip()]
+
+
+def _rev_ok(target: str, rev: str) -> bool:
+    return _git(["rev-parse", "--verify", "--quiet", rev], target) is not None
+
+
+def _default_base(target: str, remote: str) -> str | None:
+    """A fetched remote-tracking ref for `remote`'s default branch, else None.
+
+    `git clone` records the default in `refs/remotes/<remote>/HEAD`. A remote added by hand
+    has no such record, so the two common default names are tried among the fetched refs —
+    a bounded guess over local refs, never a network call.
+    """
+    lines = _git(["symbolic-ref", "--quiet", f"refs/remotes/{remote}/HEAD"], target)
+    if lines:
+        ref = lines[0].strip()
+        if _rev_ok(target, ref):
+            return ref
+    for candidate in ("main", "master"):
+        ref = f"refs/remotes/{remote}/{candidate}"
+        if _rev_ok(target, ref):
+            return ref
+    return None
+
+
+def _resolve_range(target: str) -> str | None:
+    """The outgoing range, or None when it cannot be determined.
+
+    HEAD-based like `scripts/ci/push-check.sh`: the range ends at HEAD because a PreToolUse
+    push runs in the shell's cwd, on the branch being pushed. The base is the branch's own
+    upstream when it has one, else the default branch of a configured remote — `origin`
+    first when several exist, then alphabetical. The base is never hard-coded to
+    `origin/main`: a `master`-default repo, an `--origin upstream` clone and a hand-added
+    remote each resolve, or report unresolvable honestly.
+    """
+    if _rev_ok(target, "@{u}"):
+        return "@{u}..HEAD"
+    for remote in sorted(_remotes(target), key=lambda r: (r != "origin", r)):
+        base = _default_base(target, remote)
+        if base:
+            return f"{base}..HEAD"
+    return None
+
+
 def _override_reason(command: str) -> str | None:
     match = OVERRIDE_RE.search(command)
     if not match:
@@ -227,12 +289,28 @@ def _evaluate(target: str, common: str, command: str) -> tuple[bool, str]:
             "Refused: the index has unmerged paths — resolve the merge before pushing."
         )
 
-    if _git(["rev-parse", "--verify", "@{u}"], target):
-        rng = "@{u}..HEAD"
-    elif _git(["rev-parse", "--verify", "origin/main"], target):
-        rng = "origin/main..HEAD"
-    else:
-        return True, "no upstream or origin/main bounds the push"
+    rng = _resolve_range(target)
+    if rng is None:
+        # No range means this gate checked nothing, so it must not report a pass — but the
+        # refusal has to be honest about which state it is in and name a repair that exists.
+        # A repo with no remote is never told to "fetch origin"; a repo whose remotes are
+        # all there is told to fetch one of them.
+        remotes = _remotes(target)
+        if not remotes:
+            return False, (
+                "Refused: cannot verify this push — this repository has no git remote, so "
+                "no outgoing range can be resolved and this gate checked nothing. A push to "
+                "a configured remote fails without one, and a push to an explicit URL cannot "
+                "be verified offline. Repair: git remote add origin <url> && git fetch "
+                'origin, then re-run. Override if deliberate: PUSH_OVERRIDE="why"'
+            )
+        return False, (
+            "Refused: cannot verify this push — the branch has no upstream and no remote "
+            "default branch resolves from the fetched refs (remotes: "
+            f"{', '.join(remotes)}), so this gate checked nothing. Repair: git fetch "
+            "<remote>, or git remote set-head -a <remote> when its default is unknown, then "
+            're-run. Override if deliberate: PUSH_OVERRIDE="why"'
+        )
 
     raw = _git(["log", "--reverse", "--format=%H%x00%s", rng], target)
     if raw is None:
