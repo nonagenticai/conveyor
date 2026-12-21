@@ -105,10 +105,11 @@ The actors, the product applications and the external systems are drawn together
 ## 4. Business layer — capability map
 
 The authoritative capability catalogue is the `capability` aggregate: **22 defined**
-(`C-01…C-22`), **21 active in the database** (`C-01…C-10`, `C-12…C-22`), with **`C-11` DEFERRED**
-until M3 opens (`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
-§3). It is grouped into seven **L1 capability domains**, seeded as per-tenant platform defaults that
-tenants may relabel and extend:
+(`C-01…C-22`), of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once C-U1
+(#3147) lands, with **`C-11` DEFERRED** until M3 opens
+(`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
+§3; the migrations seed no C-01…C-22 rows at this head). It is grouped into seven **L1 capability
+domains**, seeded as per-tenant platform defaults that tenants may relabel and extend:
 
 | L1 default capability domain | Capabilities (L2) |
 |---|---|

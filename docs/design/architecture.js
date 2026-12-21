@@ -1015,31 +1015,54 @@ flowchart LR
   classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
   classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
   classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
-    "capability-resource-map": `%% Capability → resource map — docs/plans/architecture/capability-model.md §2–§4
+    "capability-resource-map": `%% Capability → resource map — docs/plans/architecture/capability-model.md §2–§4;
+%% catalogue C-01…C-22 and seven L1 default domains from
+%% docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3.
 %% Layers are subgraphs; an edge runs capability → enabling resource. Solid = realization/access;
 %% dotted = assignment or serving (human seats, technology nodes, external systems).
 %% Palette matches docs/design/architecture/diagrams/context.mmd:
 %%   v1 = mechanism present in the live framework, v2 = registered / in-flight target, ext = external.
 %% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
+%% C-18…C-22 are projected in capability-model.md §2; their resource realisation is not mapped yet
+%% (capability-model.md §4 covers the base envelope C-01…C-17).
 flowchart LR
-  subgraph STR["Strategy — business capabilities (SPEC_V2 §0.2)"]
-    C01["C-01 Portfolio and programme"]:::v2
-    C02["C-02 Architecture management (ADM)"]:::v2
-    C03["C-03 Project delivery"]:::v2
-    C04["C-04 Work-package completion"]:::v2
-    C05["C-05 Decision forums"]:::v2
-    C06["C-06 Accountability assignment (RACI)"]:::v2
-    C07["C-07 Measurement and improvement"]:::v2
-    C08["C-08 Tool governance"]:::v2
-    C09["C-09 Software delivery"]:::v2
-    C10["C-10 Marketing"]:::v2
-    C11["C-11 Sales"]:::v2
-    C12["C-12 Content production"]:::v2
-    C13["C-13 Content analysis"]:::v2
-    C14["C-14 Website review and redesign"]:::v2
-    C15["C-15 Web presence"]:::v2
-    C16["C-16 Knowledge and memory"]:::v2
-    C17["C-17 Agent integration"]:::v2
+  subgraph STR["Strategy — capability catalogue C-01…C-22 in seven L1 default domains (tenant-editable)"]
+    subgraph D_SA["strategy_architecture"]
+      C18["C-18 Strategy and motivation modelling"]:::v2
+      C02["C-02 Enterprise architecture design (ADM)"]:::v2
+      C19["C-19 Architecture governance and compliance"]:::v2
+      C20["C-20 Capability-based planning"]:::v2
+    end
+    subgraph D_PB["programme_benefits"]
+      C01["C-01 Portfolio and programme management"]:::v2
+      C21["C-21 Benefits realisation management"]:::v2
+    end
+    subgraph D_OG["organisation_governance"]
+      C05["C-05 Decision forums"]:::v2
+      C06["C-06 Accountability assignment (RACI)"]:::v2
+    end
+    subgraph D_DO["delivery_operations"]
+      C03["C-03 Project delivery"]:::v2
+      C04["C-04 Work-package completion"]:::v2
+      C09["C-09 Software delivery"]:::v2
+    end
+    subgraph D_MC["market_content"]
+      C10["C-10 Marketing"]:::v2
+      C11["C-11 Sales — DEFERRED"]:::v2
+      C12["C-12 Content production"]:::v2
+      C13["C-13 Content analysis"]:::v2
+      C14["C-14 Website review and redesign"]:::v2
+      C15["C-15 Web presence"]:::v2
+    end
+    subgraph D_MD["measurement_data"]
+      C07["C-07 Measurement and improvement"]:::v2
+      C16["C-16 Knowledge and memory"]:::v2
+      C22["C-22 Data architecture and ownership"]:::v2
+    end
+    subgraph D_PT["platform_tools"]
+      C08["C-08 Tool governance"]:::v2
+      C17["C-17 Agent integration"]:::v2
+    end
   end
 
   subgraph BUS["Business — human seats and jobs"]
@@ -1387,7 +1410,10 @@ flowchart TB
   classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
   classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
   classDef gap fill:#fdf0ee,stroke:#c98b7f,stroke-dasharray:4 3,color:#1f2a24`,
-    "capability-envelope": `flowchart LR
+    "capability-envelope": `%% Capability envelope — surfaces, outcome chain, capability catalogue and programme delivery areas.
+%% Sources: SPEC_V2 §0.1–§0.2, D80–D86; capability-model.md §2; decision 02 §3 (seven L1 domains,
+%% C-01…C-22; C-11 DEFERRED).
+flowchart LR
   subgraph SURF["Three interaction surfaces"]
     WEB["Leptos web UI - apps/web"]:::v2
     WALK["Bevy Gemba Walk - apps/walk"]:::v2
@@ -1399,7 +1425,16 @@ flowchart TB
     EXE["Operational project execution - charter, WBS, gates"]:::v1
     WP["Work-package completion - story, card, run, proof"]:::v1
   end
-  subgraph DOMAIN["Capability domains"]
+  subgraph DOMAIN["Seven L1 capability domains — seeded per-tenant platform defaults (C-01…C-22)"]
+    D_SA["strategy_architecture<br/>C-18 · C-02 · C-19 · C-20"]:::v2
+    D_PB["programme_benefits<br/>C-01 · C-21"]:::v2
+    D_OG["organisation_governance<br/>C-05 · C-06"]:::v2
+    D_DO["delivery_operations<br/>C-03 · C-04 · C-09"]:::v2
+    D_MC["market_content<br/>C-10…C-15 (C-11 DEFERRED)"]:::v2
+    D_MD["measurement_data<br/>C-07 · C-16 · C-22"]:::v2
+    D_PT["platform_tools<br/>C-08 · C-17"]:::v2
+  end
+  subgraph AREA["Five programme delivery areas — SPEC_V2 §0.2 project groupings (not capability domains)"]
     ORG["Organisational management"]:::v1
     SOFT["Software delivery"]:::v2
     MKT["Marketing and sales M1-M7"]:::v2

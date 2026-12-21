@@ -13,9 +13,9 @@ rationale: an ArchiMate 3.2 capability model that relates each business capabili
 # Capability model — ArchiMate 3.2
 
 This page is a **projection of the live capability catalogue** — the `capability` aggregate rows in
-the database — not the source of truth. The catalogue is **22 defined** capabilities
-`C-01…C-22`, of which **21 active in the database** (`C-01…C-10`, `C-12…C-22`), with **`C-11`
-DEFERRED** (defined, not seeded active until M3 opens). The seven L1 capability domains
+the database — not the source of truth. The catalogue is **22 defined** capabilities `C-01…C-22`,
+of which **21 are the active catalogue** (`C-01…C-10`, `C-12…C-22`) once C-U1 (#3147) lands,
+with **`C-11` DEFERRED** (defined, not seeded active until M3 opens). The seven L1 capability domains
 (`strategy_architecture`, `programme_benefits`, `organisation_governance`, `delivery_operations`,
 `market_content`, `measurement_data`, `platform_tools`) are seeded per-tenant platform defaults
 that tenants may relabel and extend; the authoritative decision is
@@ -36,7 +36,7 @@ is the derivation it will be checked against. The two diagrams are
 and architecture management → operational project execution → work-package completion, for its own
 estate and the product applications its tenants own (`docs/SPEC_V2.md` §0.1, §0.2, D80). The model
 stops at that envelope: it projects the live capability catalogue (`C-01…C-22`; 22 defined, 21
-active, `C-11` DEFERRED), not capabilities the organisation might one day want.
+active once C-U1 (#3147) lands, `C-11` DEFERRED), not capabilities the organisation might one day want.
 
 **Layers used.**
 
@@ -69,9 +69,9 @@ mapping, not a claim that the project is built.
 
 ## 2. Capability catalogue (projection)
 
-The projection of the live catalogue: **22 defined** (`C-01…C-22`), **21 active in the database**
-(`C-01…C-10`, `C-12…C-22`), and **`C-11` DEFERRED** (defined in the catalogue, not seeded active
-until M3 opens). The catalogue is authoritative in the `capability` rows; this table is its checked
+The projection of the live catalogue: **22 defined** (`C-01…C-22`), **21 active**
+(`C-01…C-10`, `C-12…C-22`) once C-U1 (#3147) lands, and **`C-11` DEFERRED** (defined in the
+catalogue, not seeded active until M3 opens; the migrations seed no C-01…C-22 rows at this head). The catalogue is authoritative in the `capability` rows; this table is its checked
 projection. Maturity is the §8.1 0–5 scale (none, initial, under development, defined, managed,
 measured).
 
@@ -87,7 +87,7 @@ measured).
 | **C-08** | Tool governance | Owns the tool estate — toolkit versions, bindings, credential profiles, effect classes and the `tool_call` ledger — through one broker. | toolkit owner per service (§11.2, §11.3) | T13, T14, T15 | 4 — managed |
 | **C-09** | Software delivery | Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback; operates incidents, runbooks and postmortems. | development job; release gate (§6.4, §5.2) | T6, T13, T16 | 4 — managed |
 | **C-10** | Marketing | Turns a tenant brief into pull-based campaign and content work whose leads are typed cards. | M4/M6 accountable seat (§0.2) | M4, M6, BLOG-PROGRAMME | 3 — defined |
-| **C-11** | Sales — **DEFERRED** (defined; not active in the database until M3 opens) | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | M3/M6 accountable seat (§0.2) | M3, M6 | 3 — defined |
+| **C-11** | Sales — **DEFERRED** (defined; not active until M3 opens) | Turns a qualified lead into a governed typed sales card and runs the sales procedure. | M3/M6 accountable seat (§0.2) | M3, M6 | 3 — defined |
 | **C-12** | Content production | Produces text, documents, stills, audio and website content, and the asset and editing studio around them. | M5A/M5T/M5V/ASSET accountable seat (§0.2) | M5A, M5T, M5V, ASSET, BLOG-PROGRAMME | 4 — managed |
 | **C-13** | Content analysis | Analyses the content it was asked to look at — QC, performance and research — as evidence for a gate. | M5B accountable seat (§0.2; §10.4.1) | M5B | 4 — managed |
 | **C-14** | Website review and redesign | Reviews an existing site or application and produces a redesign, without owning the runtime. | M5C accountable seat (§0.2, D82) | M5C, W1 | 3 — defined |

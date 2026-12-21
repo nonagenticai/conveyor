@@ -15,18 +15,22 @@
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
 # @verify=CU0.1 SPEC §8.2 and D79 state one definition (`capability`) and two usages, and no
-#                 `business_capability` table claim remains in either.
+#                 claim that `business_capability` is the capability catalogue remains; the
+#                 legacy table may be named only as awaiting its DU4 #3165 drop.
 # @verify=CU0.2 capability-model.md is marked a projection of the live catalogue, carries
-#                 C-01…C-22 (22 defined; 21 active in the database, C-11 DEFERRED) and no
-#                 `business_capabilities.*` reference.
-# @verify=CU0.3 the capability catalogue decision record carries C-01…C-22, the two re-scopes,
-#                 the five new capabilities, seven default domains (tenant-editable) and the
-#                 corrected 9→7 mapping (`operations` → `organisation_governance`).
+#                 C-01…C-22 in its catalogue section (22 defined; 21 active once C-U1 #3147
+#                 lands, C-11 DEFERRED) and no `business_capabilities.*` reference.
+# @verify=CU0.3 guard over the unchanged capability-catalogue decision record: it carries
+#                 C-01…C-22, the two re-scopes, the five new capabilities, seven default domains
+#                 (tenant-editable) and the corrected 9→7 mapping (`operations` →
+#                 `organisation_governance`).
 # @verify=CU0.4 programme-architecture.md §4 and SPEC §0.2 name the seven L1 capability domains
 #                 as seeded platform defaults and the five §0.2 items as programme delivery areas.
 # @verify=CU0.5 the framework map, its test and the data-architecture check re-point to
-#                 `capability`; no test or script still requires the dropped `business_capability`
-#                 table (Rust source checked statically; compile/runtime pending preflight).
+#                 `capability`; `context_for` resolves each documented table and the legacy
+#                 `business_capability` rollback table without KeyError; no test or script still
+#                 requires the dropped table (Rust source checked statically; compile/runtime
+#                 pending preflight).
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -93,10 +97,22 @@ def spec_errors(text):
             errs.append(f"{label} does not state one definition (`capability`)")
         if "two usages" not in low:
             errs.append(f"{label} does not state two usages")
-        if "business_capability" in block:
-            errs.append(f"{label} still makes a business_capability table claim")
         if "two capabilities, two tables" in low:
             errs.append(f"{label} still claims two capabilities, two tables")
+        for pattern, message in (
+            (r"`?business_capabilit(?:y|ies)`?\s+is\s+the\s+capability\s+catalogue", "claims business_capability is the capability catalogue"),
+            (r"`?business_capabilit(?:y|ies)`?\s+is\s+(?:a\s+)?separate\s+table", "claims a separate capability table"),
+            (r"the\s+business\s+capability\s+is\s+`?business_capability`?", "names business_capability as the business capability"),
+            (r"business_capabilities\.", "references the retired business_capabilities.* actions"),
+        ):
+            if re.search(pattern, low):
+                errs.append(f"{label} {message}")
+        if "business_capability" in block:
+            # Permitted only as the legacy rollback table awaiting DU4 #3165; it is not a catalogue.
+            if not ("du4" in low and "#3165" in block):
+                errs.append(f"{label} names business_capability without the DU4 (#3165) drop context")
+            if not re.search(r"not\s+(?:a|the)\s+capability\s+catalogue", low):
+                errs.append(f"{label} names business_capability without saying it is not a capability catalogue")
     table_rows = [line for line in s82.splitlines() if re.match(r"\|\s*Business capability\s*\|", line)]
     if not table_rows:
         errs.append("§8.2 has no Business capability concept row")
@@ -119,20 +135,23 @@ def capability_model_errors(text):
     low = text.lower()
     if "projection of the live capability catalogue" not in low:
         errs.append("capability-model.md is not marked a projection of the live capability catalogue")
-    rows = set(re.findall(r"^\|\s*\*\*(C-\d\d)\*\*\s*\|", text, re.M))
+    catalogue = section(text, "## 2. ", "## 3. ")
+    rows = set(re.findall(r"^\|\s*\*\*(C-\d\d)\*\*\s*\|", catalogue, re.M))
     missing = sorted(ALL_C - rows)
     extra = sorted(rows - ALL_C)
     if missing:
-        errs.append(f"capability-model.md omits catalogue ids: {missing}")
+        errs.append(f"capability-model.md §2 catalogue omits ids: {missing}")
     if extra:
-        errs.append(f"capability-model.md carries unknown catalogue ids: {extra}")
+        errs.append(f"capability-model.md §2 catalogue carries unknown ids: {extra}")
     if "22 defined" not in low:
         errs.append("capability-model.md does not state 22 defined")
-    if "21 active in the database" not in low:
-        errs.append("capability-model.md does not state 21 active in the database")
+    if "21 active" not in low or "#3147" not in low:
+        errs.append("capability-model.md does not state the 21 active target (once C-U1 #3147 lands)")
+    if re.search(r"21\s+active\s+in\s+the\s+database", low):
+        errs.append("capability-model.md states 21 active in the database as present live state")
     if "c-11" not in low or "deferred" not in low:
         errs.append("capability-model.md does not record C-11 DEFERRED")
-    c11_rows = [line for line in text.splitlines() if re.match(r"^\|\s*\*\*C-11\*\*\s*\|", line)]
+    c11_rows = [line for line in catalogue.splitlines() if re.match(r"^\|\s*\*\*C-11\*\*\s*\|", line)]
     if not c11_rows or "DEFERRED" not in c11_rows[0]:
         errs.append("the C-11 catalogue row does not carry DEFERRED")
     if "business_capabilit" in text:
@@ -220,6 +239,10 @@ def delivery_area_errors(spec_text, programme_text):
             errs.append(f"{label} does not name the seven domains as seeded platform defaults")
         if "programme delivery areas" not in low:
             errs.append(f"{label} does not name the five items as programme delivery areas")
+        if re.search(r"21\s+active\s+in\s+the\s+database", low):
+            errs.append(f"{label} states 21 active in the database as present live state")
+        if "#3147" not in block:
+            errs.append(f"{label} does not scope the 21-active catalogue to C-U1 (#3147)")
         for area in DELIVERY_AREAS:
             if area not in block:
                 errs.append(f"{label} does not name the delivery area {area!r}")
@@ -311,26 +334,70 @@ def safe_work_items_errors(text):
     return errs
 
 
+def context_behaviour_errors(source):
+    errs = []
+    namespace = {
+        "__name__": "check_data_architecture_probe",
+        "__file__": str(ROOT / "scripts/check-data-architecture.py"),
+    }
+    try:
+        exec(compile(source, "check-data-architecture.py", "exec"), namespace)
+        context_for = namespace["context_for"]
+        contexts = namespace["CONTEXTS"]
+    except Exception as exc:
+        return [f"check-data-architecture.py cannot be evaluated: {exc!r}"]
+    expected = {
+        "capability": "inference",
+        "capability_agent": "inference",
+        "capability_domain": "inference",
+        "capability_relation": "inference",
+        "business_capability": "delivery",
+        "value_stream": "delivery",
+        "team": "delivery",
+        "tranche_team": "delivery",
+        "epic": "delivery",
+        "feature": "delivery",
+        "pi_objective": "delivery",
+        "pi_risk": "delivery",
+        "pi_confidence_vote": "delivery",
+        "strategic_theme": "delivery",
+        "value_stream_budget": "delivery",
+        "nonfunctional_requirement": "delivery",
+        "card": "work",
+        "document": "knowledge",
+        "tool": "inference",
+    }
+    try:
+        catalogue = json.loads(
+            (ROOT / "docs/design/architecture/data-entities.json").read_text(encoding="utf-8")
+        )
+        by_table = {entity["table"]: entity["context"] for entity in catalogue.get("entities", [])}
+    except Exception:
+        by_table = {}
+    for table, want in expected.items():
+        try:
+            got = context_for(table)
+        except Exception as exc:
+            errs.append(f"context_for({table!r}) raises {exc!r}")
+            continue
+        if got not in contexts:
+            errs.append(f"context_for({table!r}) returned unknown context {got!r}")
+        if got != want:
+            errs.append(f"context_for({table!r}) is {got!r}, expected {want!r}")
+        if table in by_table and got != by_table[table]:
+            errs.append(
+                f"context_for({table!r}) is {got!r}, catalogue context is {by_table[table]!r}"
+            )
+    return errs
+
+
 def data_arch_errors(text):
     errs = []
-    if "^business_capability$" in text or "business_capability" in text:
-        errs.append("check-data-architecture.py still names/matches business_capability")
-    if not re.search(r"\^capability", text):
-        errs.append("check-data-architecture.py no longer matches the capability table")
-    for token in (
-        "value_stream",
-        "tranche_team",
-        "epic",
-        "feature",
-        "pi_objective",
-        "pi_risk",
-        "pi_confidence_vote",
-        "strategic_theme",
-        "value_stream_budget",
-        "nonfunctional_requirement",
-    ):
-        if token not in text:
-            errs.append(f"check-data-architecture.py lost the {token} context rule")
+    if "^business_capability$" in text:
+        errs.append("check-data-architecture.py still matches ^business_capability$ as a capability rule")
+    if re.search(r"business_capabilities\.", text):
+        errs.append("check-data-architecture.py references business_capabilities.*")
+    errs.extend(context_behaviour_errors(text))
     return errs
 
 
@@ -347,6 +414,18 @@ if tag == "CU0.1":
         error("negative fixture could not seed the old two-tables claim into §8.2")
     elif not spec_errors(mutated):
         error("negative fixture: spec_errors accepted the old business_capability table claim")
+    mutated = spec.replace(
+        "**One capability definition, two usages.**",
+        "**One capability definition, two usages.** `business_capability` is the capability catalogue.",
+        1,
+    )
+    if mutated == spec:
+        error("negative fixture could not seed the business_capability-is-catalogue claim")
+    elif not spec_errors(mutated):
+        error("negative fixture: spec_errors accepted a claim that business_capability is the capability catalogue")
+    mutated = spec.replace("; it is not a capability catalogue", "", 1)
+    if mutated != spec and not spec_errors(mutated):
+        error("negative fixture: spec_errors accepted a legacy business_capability mention without the disclaimer")
 
 elif tag == "CU0.2":
     model = read("docs/plans/architecture/capability-model.md")
@@ -357,6 +436,11 @@ elif tag == "CU0.2":
         error("negative fixture could not remove C-22 from capability-model.md")
     elif not capability_model_errors(mutated):
         error("negative fixture: capability_model_errors accepted a model missing C-22")
+    mutated = re.sub(r"(?m)^\| \*\*C-03\*\* \| Project delivery \|.*\n", "", model, count=1)
+    if mutated == model:
+        error("negative fixture could not drop the C-03 base row from the §2 catalogue")
+    elif not capability_model_errors(mutated):
+        error("negative fixture: capability_model_errors accepted a §2 catalogue missing the base row C-03")
     mutated = model + "\n`business_capabilities.list`\n"
     if not capability_model_errors(mutated):
         error("negative fixture: capability_model_errors accepted a business_capabilities.* reference")
@@ -432,6 +516,14 @@ elif tag == "CU0.5":
         error("negative fixture: safe_work_items_errors accepted a business_capability table query")
     if not data_arch_errors(check_script + "\n# ^business_capability$\n"):
         error("negative fixture: data_arch_errors accepted the old business_capability rule")
+    broken = check_script.replace('    "business_capability": "delivery",\n', "", 1)
+    if broken == check_script:
+        error("negative fixture could not remove the legacy business_capability override")
+    elif not data_arch_errors(broken):
+        error("negative fixture: data_arch_errors accepted a script where business_capability raises KeyError")
+    broken = check_script.replace("^capability|^work_package_memory$", "^work_package_memory$", 1)
+    if broken != check_script and not data_arch_errors(broken):
+        error("negative fixture: data_arch_errors accepted a script where capability matches no rule")
 
 else:
     print(f"FAIL: {tag} unknown scenario")
@@ -445,17 +537,19 @@ if ERRORS:
 if tag == "CU0.1":
     print(
         "ok: CU0.1 SPEC §8.2 and D79 state one capability definition with two usages; "
-        "no business_capability table claim remains"
+        "the legacy business_capability table is named only as awaiting its DU4 #3165 drop"
     )
 elif tag == "CU0.2":
     print(
-        "ok: CU0.2 capability-model.md is a projection of the live catalogue, carries C-01…C-22 "
-        "(22 defined; 21 active in the database, C-11 DEFERRED) and no business_capabilities.* reference"
+        "ok: CU0.2 capability-model.md is a projection of the live catalogue, its §2 carries "
+        "C-01…C-22 (22 defined; 21 active once C-U1 #3147 lands, C-11 DEFERRED) and no "
+        "business_capabilities.* reference"
     )
 elif tag == "CU0.3":
     print(
-        "ok: CU0.3 the decision record carries C-01…C-22, the two re-scopes, the five new "
-        "capabilities, seven tenant-editable default domains and the corrected 9→7 mapping"
+        "ok: CU0.3 guard over the unchanged decision record: it carries C-01…C-22, the two "
+        "re-scopes, the five new capabilities, seven tenant-editable default domains and the "
+        "corrected 9→7 mapping"
     )
 elif tag == "CU0.4":
     print(
@@ -465,7 +559,8 @@ elif tag == "CU0.4":
 else:
     print(
         "ok: CU0.5 the framework map, its test and the data-architecture check re-point to capability; "
-        "no test or script still requires the business_capability table "
+        "context_for resolves every documented table and the legacy business_capability table; "
+        "no test or script still requires the dropped table "
         "(Rust source checked statically; compile/runtime pending preflight)"
     )
 PY

@@ -109,7 +109,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
      r"^run_nudge$|^process|^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
     (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
-     r"^value_stream$|^team$|^tranche_team$|^capability$|^epic$|^feature$|"
+     r"^value_stream$|^team$|^tranche_team$|^epic$|^feature$|"
      r"^pi_objective$|^pi_risk$|^pi_confidence_vote$|^strategic_theme$|^value_stream_budget$|"
      r"^nonfunctional_requirement$",
      "delivery"),
@@ -149,6 +149,11 @@ CONTEXT_RULES: list[tuple[str, str]] = [
 
 # A name whose owning context the prefix rules cannot see (the rule list stays declarative).
 CONTEXT_OVERRIDES = {
+    # C-U0: the legacy `business_capability` rollback table (0145/0187) keeps its prior
+    # delivery context until DU4 (#3165) drops it after one release with no reader. The merged
+    # `capability` aggregate is classified by the inference `^capability` rule above and keeps
+    # its inference context/owner (decision 03 §8 D-2; data-entities.json).
+    "business_capability": "delivery",
     # #2359 P4: the per-step gate verdict is a run's work record; the work prefix rule names
     # `run`, `run_step` and `run_annotation` exactly, so this sibling needs the override.
     "run_step_gate": "work",

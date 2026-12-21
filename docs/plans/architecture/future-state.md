@@ -202,7 +202,7 @@ aggregates and closes G-07/G-08 by recording the served family per aggregate, no
 | Decision forums | `meeting_type`, `meeting`, `meeting_agenda_item`, `meeting_attendance`, `meeting_position` | conveyor |
 | Positions / authority | `position`, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread` | conveyor |
 | Decision ledger | `decision`, `decision_option`, `decision_policy`, `decision_policy_refinement`, `laya_inference_config` | conveyor |
-| Procedure / capability | `procedure`, `procedure_step`, `capability` | conveyor |
+| Procedure / capability | `procedure`, `procedure_step`, `capability` (the one capability definition, two usages; legacy `business_capability` dropped by DU4 #3165) | conveyor |
 | Memory | `lesson` | conveyor |
 | Tool estate (§11.8) | `tool`, `toolkit`, `tool_binding`, `tool_call` | conveyor |
 | Documents and bytes | `document` + one MinIO object | conveyor |
