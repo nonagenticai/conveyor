@@ -1367,12 +1367,18 @@ def make_repo(name: str, fake_cargo: bool = False, no_selection: bool = False):
         encoding="utf-8",
     )
     (server / "src" / "lib.rs").write_text("pub fn y() {}\n", encoding="utf-8")
+    # Mirror the outer repository's pinned toolchain: a temp workspace without rust-toolchain.toml
+    # and without the toolchain home env fails `cargo metadata` in scenario_attest's stripped env.
+    shutil.copy2("rust-toolchain.toml", work / "rust-toolchain.toml")
     env = {
         "PATH": os.environ.get("PATH", ""),
         "HOME": os.environ.get("HOME", ""),
         "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
     }
+    for key in ("RUSTUP_HOME", "CARGO_HOME", "RUSTUP_TOOLCHAIN"):
+        if os.environ.get(key):
+            env[key] = os.environ[key]
     subprocess.run(["git", "init", "-q"], cwd=work, env=env, check=True)
     subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
     subprocess.run(["git", "commit", "-qm", "base"], cwd=work, env=env, check=True)

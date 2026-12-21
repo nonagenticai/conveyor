@@ -37,6 +37,12 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 fail=0
+# Minimal-env classify fixtures still need the Rust toolchain homes (cargo metadata for
+# affected.py/shard_packages.py); preserve them when the caller has them.
+clean_env=(PATH="$PATH" HOME="$HOME")
+if [ -n "${RUSTUP_HOME:-}" ]; then clean_env+=("RUSTUP_HOME=$RUSTUP_HOME"); fi
+if [ -n "${CARGO_HOME:-}" ]; then clean_env+=("CARGO_HOME=$CARGO_HOME"); fi
+if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN"); fi
 # #2636: checks-fast runs this script, so the design-pack-publish main-only guard fixture is
 # wired into CI through it (ci-public.yml job bodies are owned by #2635).
 bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
@@ -476,7 +482,7 @@ classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained
     C2="$(git rev-parse HEAD)"
     git update-ref refs/remotes/origin/main "$M"
     : > "$dir/out.txt"
-    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+    env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
       MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
       bash "$dir/classify.sh"
   ) || return 1
@@ -515,6 +521,8 @@ mq_docs_fixture() { # <dir> <case> -> GITHUB_OUTPUT lines
   mkdir -p "$dir/repo/scripts/ci"
   cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py \
      scripts/ci/affected.py scripts/ci/shard_packages.py "$dir/repo/scripts/ci/"
+  # Match the outer repository's pinned toolchain so cargo metadata works in the minimal env.
+  cp rust-toolchain.toml "$dir/repo/rust-toolchain.toml"
   cat > "$dir/repo/Cargo.toml" <<'TOML'
 [workspace]
 members = ["crates/foo", "crates/bar", "crates/baz", "crates/qux"]
@@ -579,11 +587,11 @@ TOML
     : > "$dir/out.txt"
     C1="${C1:-$M}"; C2="${C2:-$M}"
     if [ "$case_name" = "empty-range" ]; then
-      env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+      env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
         MQ_BASE_REF=refs/heads/no-such-base GITHUB_OUTPUT="$dir/out.txt" \
         bash "$dir/classify.sh"
     else
-      env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+      env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
         MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
         bash "$dir/classify.sh"
     fi
@@ -665,7 +673,7 @@ gate_fixture() { # <workflow> <dir> <code-path> <out-key>
     C2="$(git rev-parse HEAD)"
     git update-ref refs/remotes/origin/main "$M"
     : > "$dir/out.txt"
-    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+    env -i "${clean_env[@]}" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
       MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
       bash "$dir/classify.sh"
   ) || return 1
