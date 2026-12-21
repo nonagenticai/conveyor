@@ -2195,7 +2195,7 @@ async fn recall_with_a_digest_of_another_source_id_does_not_report_not_ingested(
 #[tokio::test]
 async fn recall_without_a_strata_token_degrades_to_hot_rows_with_a_warning() {
     let _guard = STUBS.lock().await;
-    let (_pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (_project, _board, _lane, card) = board_lane_card(&running).await;
     let (status, body) = running
         .invoke(
@@ -2209,6 +2209,11 @@ async fn recall_without_a_strata_token_degrades_to_hot_rows_with_a_warning() {
         .await;
     assert_eq!(status, 201, "{body}");
     let fact_id = text(output(&body), "id");
+
+    // A tenant destination URL without the tenant's own sealed token is refused under the
+    // token-scope rule; recall degrades to the hot rows and names the missing credential.
+    let strata = recall_query_stub(json!([])).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_rag", &strata, None).await;
 
     let (status, body) = running
         .invoke(
