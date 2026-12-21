@@ -42,6 +42,9 @@ SPLIT_PACKAGE = "conveyor-actions"
 
 _spec = importlib.util.spec_from_file_location("shard_packages", "scripts/ci/shard_packages.py")
 sp = importlib.util.module_from_spec(_spec)
+# Python 3.14 dataclasses resolve annotations through sys.modules[cls.__module__]; register the
+# dynamically loaded module before executing its body.
+sys.modules["shard_packages"] = sp
 _spec.loader.exec_module(sp)
 ACTION_TARGET_WEIGHTS = sp.CONVEYOR_ACTIONS_TARGET_SECONDS
 MEASURED_PACKAGE_WEIGHTS = sp.MEASURED_PACKAGE_SECONDS

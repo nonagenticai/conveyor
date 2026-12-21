@@ -111,9 +111,7 @@ def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str
     if not match:
         return None, None, marker, [f"unknown shard-plan marker {name!r}"]
     label = match.group(1)
-    if label == "docs-only":
-        expected = {1, 2, 3, 4}
-    elif label == "full":
+    if label in ("docs-only", "full"):
         expected = {1, 2, 3, 4}
     else:
         expected = set(range(1, int(match.group(2)) + 1))
@@ -208,9 +206,7 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
     # stays red through parse_plan/_shard_set_reasons; partial skips stay red below.
     docs_only_plan = is_docs_only_plan(label)
     reasons.extend(
-        _shard_set_reasons(
-            mq_shards, label, expected, mq_origin, allow_missing=collapsed_skip
-        )
+        _shard_set_reasons(mq_shards, label, expected, mq_origin, allow_missing=collapsed_skip)
     )
     if mq_shards:
         # The docs-only/generated-only queue path skips every planned shard; checks-merge itself
@@ -247,7 +243,9 @@ def evaluate(
     if docs_only:
         # A push to main skips the plan marker by design, so absence is allowed here; a marker
         # that is present must still be valid so the docs-only shortcut cannot mask a bad plan.
-        marker_present = any(str(job.get("name", "")).strip().startswith("shard-plan") for job in jobs)
+        marker_present = any(
+            str(job.get("name", "")).strip().startswith("shard-plan") for job in jobs
+        )
         if marker_present:
             _label, _expected, _marker, plan_reasons = parse_plan(jobs)
             reasons.extend(plan_reasons)
