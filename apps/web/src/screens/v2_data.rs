@@ -81,20 +81,6 @@ pub struct WorkProgress {
     pub card: HashMap<String, ProgressLevel>,
 }
 
-impl WorkProgress {
-    /// One level's entry by id; `portfolio` always returns its single entry.
-    pub fn level(&self, level: &str, id: &str) -> Option<&ProgressLevel> {
-        match level {
-            "portfolio" => Some(&self.portfolio),
-            "programme" => self.programme.get(id),
-            "tranche" => self.tranche.get(id),
-            "project" => self.project.get(id),
-            "card" => self.card.get(id),
-            _ => None,
-        }
-    }
-}
-
 /// The one text a progress line renders: the server's exact integers and no percentage. A level
 /// with no root work package says "no work packages", never 0% or 100%.
 pub fn progress_text(level: &ProgressLevel) -> String {

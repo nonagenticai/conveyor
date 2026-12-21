@@ -708,9 +708,10 @@ async fn load_artefacts(ctx: AppCtx, project_id: &str) -> Result<ArtefactData, A
 fn WorkPackageArtefacts(project_id: String, artefact_key: String) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let repo_open = RwSignal::new(false);
+    let project_for_load = project_id.clone();
     let data = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
-        let project_id = project_id.clone();
+        let project_id = project_for_load.clone();
         async move { load_artefacts(ctx, &project_id).await }
     });
     let retry = Callback::new(move |_| data.refetch());
@@ -987,20 +988,24 @@ fn WorkPackageArtefacts(project_id: String, artefact_key: String) -> impl IntoVi
                                 {if standard_present {
                                     view! {
                                         <div class="diagram-gallery" data-testid="diagram-type-gallery">
-                                            {counts.into_iter().map(|(_id, name, key, meta, count)| view! {
-                                                <article
-                                                    class="diagram-type-card"
-                                                    data-testid="diagram-type-card"
-                                                    data-type=key.clone()
-                                                >
-                                                    <h4>{name}</h4>
-                                                    <p class="mono">{key}</p>
-                                                    <p class="muted">{meta}</p>
-                                                    <p>
-                                                        <strong>{count.to_string()}</strong>
-                                                        {if count == 1 { " artefact" } else { " artefacts" }}
-                                                    </p>
-                                                </article>
+                                            {counts.into_iter().map(|(_id, name, type_key, meta, count)| {
+                                                let type_attr = type_key.clone();
+                                                let noun = if count == 1 { " artefact" } else { " artefacts" };
+                                                view! {
+                                                    <article
+                                                        class="diagram-type-card"
+                                                        data-testid="diagram-type-card"
+                                                        data-type=type_attr
+                                                    >
+                                                        <h4>{name}</h4>
+                                                        <p class="mono">{type_key}</p>
+                                                        <p class="muted">{meta}</p>
+                                                        <p>
+                                                            <strong>{count.to_string()}</strong>
+                                                            {noun}
+                                                        </p>
+                                                    </article>
+                                                }
                                             }).collect_view()}
                                             <article
                                                 class="diagram-type-card untyped"

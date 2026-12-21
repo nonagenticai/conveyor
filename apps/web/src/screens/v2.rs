@@ -204,7 +204,7 @@ fn gantt_domain(rows: &[GanttRow]) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
     if !any {
         return None;
     }
-    let (mut from, mut to) = (from?, to?);
+    let (from, mut to) = (from?, to?);
     // A same-instant span keeps a one-day minimum so the bar is legible.
     if (to - from).num_seconds() < 86_400 {
         to = from + Duration::days(1);
@@ -214,7 +214,10 @@ fn gantt_domain(rows: &[GanttRow]) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
 
 /// What a Gantt row's track draws: the actuals bar with an optional dashed planned track, or
 /// the honest "no dated activity" copy.
-fn gantt_track(row: &GanttRow, domain: Option<(DateTime<Utc>, DateTime<Utc>)>) -> impl IntoView {
+fn gantt_track(
+    row: &GanttRow,
+    domain: Option<(DateTime<Utc>, DateTime<Utc>)>,
+) -> impl IntoView + use<> {
     match (row.start, domain) {
         (Some(start), Some((from, to))) => {
             let end = row.end.unwrap_or(start).max(start);
@@ -4279,8 +4282,8 @@ pub fn WorkPackageBoardScreen() -> impl IntoView {
                                 card_id=card_id.clone()
                                 applicable=Signal::derive(|| true)
                                 initial=None
-                                project_id=Some(project_id.clone())
-                                card_meta=Some(card_meta)
+                                project_id=project_id.clone()
+                                card_meta=card_meta
                             />
                             <section class="panel" data-testid="wp-execution">
                                 <div class="panel-head">
