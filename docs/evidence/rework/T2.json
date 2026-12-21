@@ -3,10 +3,10 @@
     {
       "check": "project",
       "description": "T2 is closed",
-      "detail": "project T2 is closed",
+      "detail": "the published closure review lists an open item: `v1-t2-3` (P1) \u2014 `refinements.publish` is ungated although \u00a77.2 calls a refinement change a gated policy change. Owned by T2, package scheduled behind this tranche.",
       "id": "T2-project",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -142,10 +142,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "2 mandatory artefact package(s) open: std-pmp-project-registers-t2:T2, std-togaf-compliance-review-t2:T2",
       "id": "T2-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
@@ -159,40 +159,119 @@
     },
     {
       "check": null,
-      "command": "python3 -I scripts/check-t2-decision-ladder-gate.py --self-test",
+      "command": "python3 -I scripts/check-t2-decision-ladder-gate.py --check",
+      "content": {
+        "check_id": "",
+        "exit": 1,
+        "filters": [
+          "crates/actions/tests/decision_ladder.rs::a_rule_a_laya_and_a_human_decision_share_one_audit_shape",
+          "crates/actions/tests/decision_ladder.rs::a_laya_decision_derives_its_fields_latency_and_provenance_from_the_response",
+          "crates/actions/tests/decision_ladder.rs::a_refinement_changes_a_threshold_without_a_code_change",
+          "crates/actions/tests/decision_ladder.rs::a_refinement_cannot_publish_without_its_gate",
+          "crates/actions/tests/decision_ladder.rs::a_refinement_gate_for_another_policy_cannot_authorise_this_one",
+          "crates/actions/tests/decision_ladder.rs::a_human_approved_refinement_gate_publishes",
+          "crates/actions/tests/refinement_gate.rs::refinements_publish_requires_a_decision",
+          "crates/actions/tests/decision_ladder.rs::every_decision_pins_the_refinement_and_laya_config_versions",
+          "crates/actions/tests/decision_ladder.rs::a_decision_pins_the_option_set_version_it_read",
+          "crates/actions/tests/decision_ladder.rs::a_refinement_whose_base_changed_is_refused",
+          "crates/actions/tests/decision_ladder.rs::a_policy_refinement_whose_base_changed_is_refused",
+          "crates/actions/tests/t1_t2_declared_rules.rs::mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladder",
+          "crates/actions/tests/t1_t2_declared_rules.rs::a_low_confidence_or_unavailable_decision_applies_the_fail_policy",
+          "crates/actions/tests/internal_agent_runtime.rs::a_configured_gate_precheck_records_a_laya_decision_with_its_pins",
+          "crates/actions/tests/decision_ladder.rs::a_generated_draft_cannot_transition_a_card",
+          "crates/actions/tests/ladder_human_gate.rs::only_a_human_draft_apply_decision_can_gate_a_draft",
+          "crates/actions/tests/ladder_human_gate.rs::a_human_draft_apply_decision_and_approval_applies_the_draft",
+          "crates/actions/tests/ladder_human_gate.rs::a_pending_approval_cannot_gate_a_draft",
+          "crates/actions/tests/documents_compose_gate.rs::a_model_context_compose_cannot_attach_a_card",
+          "crates/actions/tests/documents_compose_gate.rs::a_model_draft_without_the_flag_is_recognised",
+          "crates/actions/tests/documents_compose_gate.rs::a_declared_generated_draft_cannot_attach_a_card",
+          "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
+        ],
+        "output_digest": "sha256:840894c374ef4e9b6ddef319d7e4cafd2b3a507b1a3cbd37e8f954e5a1a63ef9",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t2-decision-ladder-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-21T08:18:20Z",
+          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
+        },
+        "source_files": {
+          "crates/actions/src/board/projects.rs": "sha256:0419d4d55812713a536c4e3726826b4a28de76b8537a0084bb0c191d0239fe99",
+          "crates/actions/src/coach.rs": "sha256:e93b8c4d859f9a80ebfadc05f5e4c57411831b1bea81476f4bf1c9c5249902c5",
+          "crates/actions/src/control/approvals.rs": "sha256:927e690f4478d6b44a8b84f3d3d35d557bcaf8a74ee99808a8fedb5228f22e68",
+          "crates/actions/src/control/run_create.rs": "sha256:75db9708aafe801ca7f81fa6596532ac4709a12a333fc04e4ec087acd6b5ff29",
+          "crates/actions/src/decision_case.rs": "sha256:001a086808d586e23095da2303d52f1f9263bbbc0f5ccdcd64e5e6cd809887fd",
+          "crates/actions/src/documents/actions.rs": "sha256:f5d49d83a1deda38801bc8c0349d559dd6db87334a496a0073dae89e5c254b59",
+          "crates/actions/src/documents/mod.rs": "sha256:0beb498386e3fe656be1dabdbeb5a6c1bc6a6a9318709171d29137eb187013bd",
+          "crates/actions/src/executor/internal_agent.rs": "sha256:9715b2aa36f5ee2d53c81f336f7b257418da00b42cf05e0118963dac4034e4a1",
+          "crates/actions/src/governance/requests.rs": "sha256:f8c66653570b74ce99e353d5eb5cafda961806d774ca4a08d34a246b4089aeef",
+          "crates/actions/src/invoke.rs": "sha256:d099192bb287b3f972ad6ccfb763d3dddb0dfa927e26312db6064804bb1b63d1",
+          "crates/actions/src/kata.rs": "sha256:0aa825b5caa2956da61dbb0c895edca472d2587a5517e73e38f2bd5fcf1ed78a",
+          "crates/actions/src/ladder/laya.rs": "sha256:433c628c0289f65cf782fd84b81cf96878e847ab611f9b739be536e7083447a7",
+          "crates/actions/src/ladder/mod.rs": "sha256:7b26a692565fb1cf2f476d52f03093481d8619bc252c1387622b3f87bbf10608",
+          "crates/actions/src/ops/incidents.rs": "sha256:cbf61e360e9bf975bb8fa1de5a567437b492982f7ffe3f86d6f49da7605b4c18",
+          "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
+          "crates/store/src/ladder.rs": "sha256:1231b5f6e5de6f20bcf92567da90ac320c07cb21c01bcfe14e44a2b627671eaf",
+          "crates/store/src/seed_ladder.rs": "sha256:5bffc845032b73f60c87dc7c59f7a5bf3e2d2d1209366dbfb3e1efb97f2e9fc0"
+        },
+        "test_files": {
+          "crates/actions/tests/decision_ladder.rs": "sha256:b47cb4785b85a9c82b1d7399de9d6d22e0e3061408b788ff1be2f9473e9fd97a",
+          "crates/actions/tests/documents_compose_gate.rs": "sha256:7b0fbfd17e746f46ebbc10887c2fd028b646b1faf514a3ca5bf590de47305fae",
+          "crates/actions/tests/internal_agent_runtime.rs": "sha256:021c65d817ee41391b7906617ae2b692a53ad26befe81e43ceb6427a62973448",
+          "crates/actions/tests/ladder_human_gate.rs": "sha256:483710bbc70aba3d708b535131a686f0c48de9d24f4cfadfc950a4f2466b0dfb",
+          "crates/actions/tests/refinement_gate.rs": "sha256:009a19f75d07eea3c217e3b45d73517cafc9fe8fd5bb6c63d3f09ba5eb00ba0a",
+          "crates/actions/tests/support/mod.rs": "sha256:892e7a5eea3381e5ce17fe65b3aaec2ab88f3966d199f2477eff4f2f5a924d14",
+          "crates/actions/tests/t1_t2_declared_rules.rs": "sha256:e5f0269ed6bb71028ef97535832fd97ce1f2ecdbb4cabac23a6a87ce58698d02"
+        },
+        "tests_passed": []
+      },
       "description": "the named decision-ladder tests exercise the declared gate: a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: t2-decision-ladder-gate: the evidence's filters are not the gate's named tests\nt2-decision-ladder-gate: the recorded run did not pass every named test\nt2-decision-ladder-gate: a test file has changed since the recorded run\nt2-decision-ladder-gate: a tested source file has changed since the recorded run",
+      "exit": 1,
       "id": "T2-decision-ladder-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "t2-decision-ladder-gate: 4 clauses and 19 tests are mapped\n"
+      "stderr": "t2-decision-ladder-gate: the evidence's filters are not the gate's named tests\nt2-decision-ladder-gate: the recorded run did not pass every named test\nt2-decision-ladder-gate: a test file has changed since the recorded run\nt2-decision-ladder-gate: a tested source file has changed since the recorded run\n",
+      "stdout": ""
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T2-project, T2-baseline, T2-charter, T2-closure-outputs, T2-contract, T2-review, T2-closure-gate, T2-waivers, T2-pi-cadence, T2-pi-plan, T2-pi-objectives, T2-wsjf, T2-demo-credits, T2-lessons, T2-product, T2-artefact-standard, T2-rework, T2-decision-ladder-gate",
+      "detail": "the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-decision-ladder-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T2-project (P0): the published closure review lists an open item: `v1-t2-3` (P1) \u2014 `refinements.publish` is ungated although \u00a77.2 calls a refinement change a gated policy change. Owned by T2, package scheduled behind this tranche.",
+    "T2-artefact-standard (P1): 2 mandatory artefact package(s) open: std-pmp-project-registers-t2:T2, std-togaf-compliance-review-t2:T2",
+    "T2-decision-ladder-gate (P0): exit 1: t2-decision-ladder-gate: the evidence's filters are not the gate's named tests\nt2-decision-ladder-gate: the recorded run did not pass every named test\nt2-decision-ladder-gate: a test file has changed since the recorded run\nt2-decision-ladder-gate: a tested source file has changed since the recorded run",
+    "gate (P0): the gate check 'T2-project' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-decision-ladder-gate' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-16T16:03:10.210334+00:00",
+  "generated_at": "2026-12-21T08:31:13.448590+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",
   "project": "T2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "d2427cfadfd09471e5fc1ba86c11361bb6c0cb8e",
+    "generated_at": "2026-12-21T08:18:20Z",
+    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

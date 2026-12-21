@@ -124,10 +124,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-t14:T14",
       "id": "T14-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
@@ -142,6 +142,52 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t14-toolkit-gate.py --self-test",
+      "content": {
+        "check_id": "T14-toolkit-gate",
+        "exit": 0,
+        "filters": [
+          "crates/actions/tests/t14_live_receipts.rs::every_published_toolkit_carries_a_live_probe_and_one_live_call",
+          "crates/actions/tests/t14_live_receipts.rs::every_internal_published_toolkit_carries_a_serve_route_receipt",
+          "crates/actions/tests/t14_live_receipts.rs::the_lean4_toolkit_carries_its_2026_12_07_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_discovery_toolkit_is_published_with_its_dated_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_recorded_ops_receipt_is_the_serve_routes_own_answer",
+          "crates/actions/tests/estate_toolkits.rs::the_scientific_toolkit_publishes_published_and_calls",
+          "crates/actions/tests/estate_toolkits.rs::a_probe_green_toolkit_is_callable",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_zero_use_and_outage_receipts_exist",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_receipt_checker_refuses_a_hollow_one_line_receipt",
+          "crates/actions/tests/estate_toolkits.rs::the_zero_use_report_flags_only_uncalled_tools",
+          "crates/actions/tests/estate_toolkits.rs::a_failed_probe_unbinds_and_the_call_is_409",
+          "crates/actions/tests/estate_toolkits.rs::an_in_flight_run_finishes_after_the_unbind"
+        ],
+        "output_digest": "sha256:37700d3f947b58d0ec5be41495c0be35f5b32a7a37a8409b146be7f236b2cbfc",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t14-toolkit-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-21T08:18:20Z",
+          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/estate_toolkits.rs": "sha256:6d72ca0455f48db3aa6b7094733f3590dd303481da0f50c2a803d36680025104",
+          "crates/actions/tests/t14_live_receipts.rs": "sha256:62ddb9fdcd54df358c155ca980b3e4b2d80df7a27ba15d263084c73adce78512"
+        },
+        "tests_passed": [
+          "crates/actions/tests/t14_live_receipts.rs::every_published_toolkit_carries_a_live_probe_and_one_live_call",
+          "crates/actions/tests/t14_live_receipts.rs::every_internal_published_toolkit_carries_a_serve_route_receipt",
+          "crates/actions/tests/t14_live_receipts.rs::the_lean4_toolkit_carries_its_2026_12_07_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_discovery_toolkit_is_published_with_its_dated_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts",
+          "crates/actions/tests/t14_live_receipts.rs::the_recorded_ops_receipt_is_the_serve_routes_own_answer",
+          "crates/actions/tests/estate_toolkits.rs::the_scientific_toolkit_publishes_published_and_calls",
+          "crates/actions/tests/estate_toolkits.rs::a_probe_green_toolkit_is_callable",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_zero_use_and_outage_receipts_exist",
+          "crates/actions/tests/t14_live_receipts.rs::the_scale_receipt_checker_refuses_a_hollow_one_line_receipt",
+          "crates/actions/tests/estate_toolkits.rs::the_zero_use_report_flags_only_uncalled_tools",
+          "crates/actions/tests/estate_toolkits.rs::a_failed_probe_unbinds_and_the_call_is_409",
+          "crates/actions/tests/estate_toolkits.rs::an_in_flight_run_finishes_after_the_unbind"
+        ]
+      },
       "description": "the named tests and live receipts exercise the declared gate clause by clause: each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
       "detail": "exit 0",
       "exit": 0,
@@ -150,31 +196,34 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t14-toolkit-gate: 4 clauses and 12 tests are mapped and bound\n"
+      "stdout": "t14-toolkit-gate: 4 clauses and 13 tests are mapped and bound\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T14-project, T14-baseline, T14-charter, T14-contract, T14-review, T14-waivers, T14-pi-cadence, T14-pi-plan, T14-pi-objectives, T14-wsjf, T14-demo-credits, T14-lessons, T14-product, T14-artefact-standard, T14-rework, T14-toolkit-gate",
+      "detail": "the gate check 'T14-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T14-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-t14:T14",
+    "gate (P0): the gate check 'T14-artefact-standard' did not pass"
+  ],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-12-16T22:32:23.782823+00:00",
+  "generated_at": "2026-12-21T08:30:53.417515+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",
   "project": "T14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-21T08:18:20Z",
+    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

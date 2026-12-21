@@ -124,10 +124,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-t10:T10",
       "id": "T10-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
@@ -142,6 +142,71 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t10-cadence-gate.py --self-test",
+      "content": {
+        "check_id": "T10-cadence-gate",
+        "exit": 0,
+        "filters": [
+          "crates/store/tests/programme_cadence.rs::materialisation_respects_wip_slots",
+          "crates/store/tests/programme_cadence.rs::wsjf_is_computed_not_stored",
+          "crates/actions/tests/cadence_execution.rs::a_pi_plan_selects_items_and_records_the_planning_cadence",
+          "crates/actions/tests/pi_plan_approval.rs::an_approved_plan_still_respects_the_wip_limit",
+          "crates/actions/tests/cadence_execution.rs::a_demo_records_one_approval_and_refuses_an_evidenceless_deliverable",
+          "crates/store/tests/demo_gate.rs::a_credit_needs_typed_evidence",
+          "crates/actions/tests/cadence_t10.rs::the_t10_cadence_properties_hold",
+          "crates/actions/tests/cadence_execution.rs::a_retro_turns_each_finding_into_an_evidenced_lesson",
+          "crates/actions/tests/demo_credit.rs::a_retro_close_without_a_lesson_is_refused_and_stays_open",
+          "crates/actions/tests/demo_credit.rs::a_retro_close_writes_the_lesson_and_a_systemic_candidate",
+          "crates/store/tests/tranche_review.rs::a_review_without_evidence_is_refused",
+          "crates/store/tests/tranche_review.rs::a_review_refuses_evidence_ids_that_do_not_resolve",
+          "crates/store/tests/tranche_review.rs::a_review_refuses_an_unapproved_or_wrong_kind_baseline",
+          "crates/actions/tests/tranche_review_evidence.rs::a_review_without_blueprint_alignment_is_refused",
+          "crates/actions/tests/benefit_evaluation.rs::a_benefit_with_no_baseline_measurement_is_not_realisable",
+          "crates/store/tests/benefit_transition.rs::a_missing_baseline_cannot_claim_realization",
+          "crates/actions/tests/benefit_lifecycle.rs::a_realized_status_needs_a_complete_transition",
+          "crates/actions/tests/benefit_lifecycle.rs::a_placeholder_baseline_is_refused"
+        ],
+        "output_digest": "sha256:a53256d73ab7133819ed63ee8aeb60d70004a46cf7f59691e5275f5c1a1ee122",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-t10-cadence-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-21T08:18:20Z",
+          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/benefit_evaluation.rs": "sha256:c453f9b8fcde42761b9c8132e0b345a3cdf63637b8603cf598f6845d01bcc9ad",
+          "crates/actions/tests/benefit_lifecycle.rs": "sha256:cb45e0ddd73cf46ca1f01aac341131225b0175229ee40c91be90d1fb46b6aecc",
+          "crates/actions/tests/cadence_execution.rs": "sha256:8a853fd62f64469cf3ec431b179b7fa67fc8f8060b30683397beeaed4821eff9",
+          "crates/actions/tests/cadence_t10.rs": "sha256:2e76991582be81647037a9222f7bb8923405184c4f06c5cde9e241cc1d5dbc94",
+          "crates/actions/tests/demo_credit.rs": "sha256:72b0dc92a7f45e47e95211cf7c1999659dbd8acd7af9c9270b434020917768ce",
+          "crates/actions/tests/pi_plan_approval.rs": "sha256:ab83422cfaa47ccd5b52c9923f16d2f5b009e3e97b54984e5c49e7dda02cc5a3",
+          "crates/actions/tests/tranche_review_evidence.rs": "sha256:ce872cd8c70f33c78351d1786331c10b481c69903708e034f142b588a31994ab",
+          "crates/store/tests/benefit_transition.rs": "sha256:18e721221e2a11e0f5c277a855eb2c454afcc78d05d980bcbd0bceb2b969001f",
+          "crates/store/tests/demo_gate.rs": "sha256:898ba91232fbbdc0be1d3bc54f180e852d9105ec4a4c9b351ff73ad5e8213d45",
+          "crates/store/tests/programme_cadence.rs": "sha256:5089ab275fd0202c676632d82c97145bc92710ca284413642e3e8bfb93651e5e",
+          "crates/store/tests/tranche_review.rs": "sha256:e7212109b83faac5f89b111d681091b57952ca42e38e191839c4920abe220e3b"
+        },
+        "tests_passed": [
+          "crates/store/tests/programme_cadence.rs::materialisation_respects_wip_slots",
+          "crates/store/tests/programme_cadence.rs::wsjf_is_computed_not_stored",
+          "crates/actions/tests/cadence_execution.rs::a_pi_plan_selects_items_and_records_the_planning_cadence",
+          "crates/actions/tests/pi_plan_approval.rs::an_approved_plan_still_respects_the_wip_limit",
+          "crates/actions/tests/cadence_execution.rs::a_demo_records_one_approval_and_refuses_an_evidenceless_deliverable",
+          "crates/store/tests/demo_gate.rs::a_credit_needs_typed_evidence",
+          "crates/actions/tests/cadence_t10.rs::the_t10_cadence_properties_hold",
+          "crates/actions/tests/cadence_execution.rs::a_retro_turns_each_finding_into_an_evidenced_lesson",
+          "crates/actions/tests/demo_credit.rs::a_retro_close_without_a_lesson_is_refused_and_stays_open",
+          "crates/actions/tests/demo_credit.rs::a_retro_close_writes_the_lesson_and_a_systemic_candidate",
+          "crates/store/tests/tranche_review.rs::a_review_without_evidence_is_refused",
+          "crates/store/tests/tranche_review.rs::a_review_refuses_evidence_ids_that_do_not_resolve",
+          "crates/store/tests/tranche_review.rs::a_review_refuses_an_unapproved_or_wrong_kind_baseline",
+          "crates/actions/tests/tranche_review_evidence.rs::a_review_without_blueprint_alignment_is_refused",
+          "crates/actions/tests/benefit_evaluation.rs::a_benefit_with_no_baseline_measurement_is_not_realisable",
+          "crates/store/tests/benefit_transition.rs::a_missing_baseline_cannot_claim_realization",
+          "crates/actions/tests/benefit_lifecycle.rs::a_realized_status_needs_a_complete_transition",
+          "crates/actions/tests/benefit_lifecycle.rs::a_placeholder_baseline_is_refused"
+        ]
+      },
       "description": "the named tests discharge the declared gate clause by clause: PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +219,43 @@
     },
     {
       "check": null,
+      "command": "bash scripts/ci/tests/t10_live_governance.sh --all",
+      "description": "the ten T10 live-governance scenarios are bound to their proving tests, source markers and gate clauses, and to the live snapshot/action read-backs when committed under docs/evidence/t10/live/",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T10-live-governance",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: T10P1.1 \u2014 16 PI cadences materialised with timebox/tranche/board metadata and 16 human approvals\nok: T10P1.2 \u2014 all ten SAFe concepts populated and linked on the live snapshot/read-backs\nok: T10P1.3 \u2014 216 demo credits reconcile snapshot and cadences.credit_list on cadences.demo approvals\nok: T10P1.4 \u2014 15 retros closed; 42 lessons all belong to closed retros\nok: T10P1.5 \u2014 15 refinement cadences materialised; shared implementation proved by the Rust test\nok: T10P2.1 \u2014 17 tranche reviews carry 4-class UUID evidence, pinned sha, published document and approved gates\nok: T10P2.2 \u2014 13 benefit profiles are six-group complete, register-linked and approval-gated\nok: T10P2.3 \u2014 13 transitions measured; approved realization plan names a post-closure job\nok: T10P2.4 \u2014 13 benefit profiles agree with their realisation rows and metrics/snapshot report zero disagreements\nok: T10P2.5 \u2014 governance memo marks 24 never-refused gate(s) broken and clears on refusals/rejections\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T10-project, T10-baseline, T10-charter, T10-contract, T10-review, T10-waivers, T10-pi-cadence, T10-pi-plan, T10-pi-objectives, T10-wsjf, T10-demo-credits, T10-lessons, T10-product, T10-artefact-standard, T10-rework, T10-cadence-gate",
+      "detail": "the gate check 'T10-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T10-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-t10:T10",
+    "gate (P0): the gate check 'T10-artefact-standard' did not pass"
+  ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-16T22:32:13.454329+00:00",
+  "generated_at": "2026-12-21T08:30:35.173886+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
   "project": "T10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-21T08:18:20Z",
+    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

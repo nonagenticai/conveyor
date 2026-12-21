@@ -5,8 +5,8 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 79 |
-| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 1 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 80 |
+| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 0 |
 | `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
 ## Rows
@@ -72,7 +72,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:coach` | §10.4 | actions | coach | `exists` | actions: coach.* found (coach.interrupt, coach.triage, coach.remedy…) |
 | `actions:kata` | §10.4 | actions | kata | `exists` | actions: kata.* found (kata.open, kata.observe, kata.analyse…) |
 | `actions:development` | §10.4 | actions | development | `exists` | actions: dev.* found (dev.open, dev.implement, dev.verify…) |
-| `actions:operations` | §10.4 | actions | operations | `extend` | actions: ops.k8s_* absent<br>actions: ops.git_* absent<br>actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
+| `actions:operations` | §10.4 | actions | operations | `exists` | actions: ops.k8s_* found (ops.k8s_deployments, ops.k8s_events, ops.k8s_flag_flip…)<br>actions: ops.git_* found (ops.git_ci_status)<br>actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
 | `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.site, analyse.app, analyse.video…) |
 | `actions:production` | §10.4 | actions | production | `exists` | actions: produce.* found (produce.brief, produce.script, produce.asset…) |
 | `actions:studio` | §10.4 | actions | studio | `exists` | actions: studio.* found (studio.project_create, studio.project_get, studio.timeline_create…) |

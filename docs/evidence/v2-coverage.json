@@ -14,8 +14,7 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 79,
-    "extend": 1
+    "exists": 80
   },
   "rows": [
     {
@@ -694,10 +693,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "operations",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
-        "actions: ops.k8s_* absent",
-        "actions: ops.git_* absent",
+        "actions: ops.k8s_* found (ops.k8s_deployments, ops.k8s_events, ops.k8s_flag_flip…)",
+        "actions: ops.git_* found (ops.git_ci_status)",
         "actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)",
         "actions: ops.* found (ops.incident, ops.triage, ops.mitigate…)"
       ]
