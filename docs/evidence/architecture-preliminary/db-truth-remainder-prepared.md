@@ -58,7 +58,7 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
 - `migrations/0187_capability_merge.sql` keeps the code tenant-unique for the release (the prior
   release's seed import targets `ON CONFLICT (tenant_id, code)`; portfolio-scoped codes are only
   the DU4 contract migration's change, after the prior release no longer runs).
-- `migrations/0232_capability_domain_vocabulary.sql` (C-U1) changes only the capability-domain
+- `migrations/0237_capability_domain_vocabulary.sql` (C-U1) changes only the capability-domain
   vocabulary (9→7 defaults, remap, fallback trigger); it does not drop or change
   `capability_tenant_code_key`. No migration drops the constraint.
 

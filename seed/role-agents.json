@@ -372,7 +372,8 @@
         "documents.update",
         "documents.revision_get",
         "documents.revision_list",
-        "surfaces.show"
+        "surfaces.show",
+        "tools.call"
       ]
     },
     {
@@ -394,7 +395,8 @@
         "documents.revision_get",
         "documents.revision_list",
         "approvals.request",
-        "surfaces.show"
+        "surfaces.show",
+        "tools.call"
       ]
     },
     {
@@ -414,6 +416,7 @@
         "documents.revision_get",
         "documents.revision_list",
         "surfaces.show",
+        "tools.call",
         "architecture.board_get",
         "architecture.board_list",
         "architecture.board_decide",

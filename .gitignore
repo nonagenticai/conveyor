@@ -76,3 +76,14 @@ apps/walk/test-results/
 # never committed, exactly like the walk package above.
 web/pkg/
 docs/design/.build-docs-*/
+
+# Written into .githooks/ by the machine-wide hook installer
+# (gitops-production/scripts/hooks/install.sh), which honours core.hooksPath and so
+# installs THERE. This repo tracks its own hook contract; the installer's support
+# libraries and logs are not part of it. Ignored here rather than in a per-clone
+# .git/info/exclude so every clone matches, and so `git add -A` cannot commit one
+# machine's installer into the repo.
+.local-ci-*.txt
+.githooks/lib-*.sh
+.githooks/prepush-remote-runner.sh
+.githooks/.local-ci-install-stamp

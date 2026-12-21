@@ -620,7 +620,14 @@ async fn only_a_human_draft_apply_decision_can_gate_a_draft() {
         "answers": {"decision": {"score": 0.9}}
     }))
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &stub.base);
+    support::register_service_endpoint(
+        &fx.pg,
+        fx.seeded.tenant,
+        "decision_model",
+        &stub.base,
+        None,
+    )
+    .await;
     let prepared = fx
         .invoke(
             "ladder.prepare",

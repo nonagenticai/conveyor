@@ -22,7 +22,7 @@ receipt.
 
 | Field | Value |
 |---|---|
-| Stored calendar | `architecture_review_calendar` (`migrations/0235_waiver_review_calendar.sql`): tenant-scoped (ENABLE + FORCE RLS, tenant policy), one row per waiver, `next_review_at`, `pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`, `status`, `version`, timestamps |
+| Stored calendar | `architecture_review_calendar` (`migrations/0238_waiver_review_calendar.sql`): tenant-scoped (ENABLE + FORCE RLS, tenant policy), one row per waiver, `next_review_at`, `pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`, `status`, `version`, timestamps |
 | Lifecycle wiring | `architecture.reviews_waive` → `waive_tx` records stage `plan` (scheduled) and advances to `do` (active) at the reassessment date; `architecture.waivers_renew` → `renew_waiver_tx` advances stage `check` with the new date; `architecture.waivers_close` → `close_waiver_tx` advances stage `act` and status `completed`; the lifecycle events store stages `plan`, `do`, `check`, `act` in order |
 | Tenant read | `list_review_calendar_tx` (tenant-scoped, optional project/programme scope) and `governance.dashboard` commitments (existing `CommitmentOut` shape; kind `waiver_reassessment`, subject_kind `review_calendar`, title carries the PDCA stage; completed rows remain readable with status `completed`) |
 | Actions | `architecture.reviews_record`, `architecture.reviews_waive`, `architecture.waivers_renew`, `architecture.waivers_close`, `architecture.waivers_list`, `governance.dashboard` (no new action name) |

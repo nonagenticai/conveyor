@@ -296,15 +296,15 @@ for path in migration_files:
     text = path.read_text(encoding="utf-8", errors="ignore")
     if re.search(r"(?is)\bDROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?capability_tenant_code_key\b", text):
         error(f"migration {path.name} drops capability_tenant_code_key")
-m0232 = ROOT / "migrations/0232_capability_domain_vocabulary.sql"
-if not m0232.is_file():
-    error("migrations/0232_capability_domain_vocabulary.sql missing (C-U1)")
+m0237 = ROOT / "migrations/0237_capability_domain_vocabulary.sql"
+if not m0237.is_file():
+    error("migrations/0237_capability_domain_vocabulary.sql missing (C-U1)")
 else:
-    text0232 = m0232.read_text(encoding="utf-8", errors="ignore")
-    if "DROP TABLE capability" in text0232:
-        error("0232 drops the capability table")
-    if "capability_tenant_code_key" in text0232:
-        error("0232 changes the tenant-unique capability.code constraint")
+    text0237 = m0237.read_text(encoding="utf-8", errors="ignore")
+    if "DROP TABLE capability" in text0237:
+        error("0237 drops the capability table")
+    if "capability_tenant_code_key" in text0237:
+        error("0237 changes the tenant-unique capability.code constraint")
 
 # 7. DU4 is the committed canonical drop contract in the issue registry.
 issues_text = read(ISSUES)

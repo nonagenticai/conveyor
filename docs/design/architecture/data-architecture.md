@@ -275,7 +275,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-300 tables in 13 bounded contexts; 3722 columns; 28 core entities.
+302 tables in 13 bounded contexts; 3740 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -288,7 +288,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_review_calendar` | architecture | force | mutable | 12 | `0235_waiver_review_calendar.sql` |
+| `architecture_review_calendar` | architecture | force | mutable | 12 | `0238_waiver_review_calendar.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
@@ -399,7 +399,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only | 9 | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only | 14 | `0041_runner.sql` |
-| `tenant_service_endpoint` | inference | force | mutable | 7 | `0157_tenant_service_endpoint.sql` |
+| `slot_sync_outbox` | inference | force | mutable | 8 | `0235_slot_sync_outbox.sql` |
+| `slot_sync_state` | inference | force | mutable | 7 | `0235_slot_sync_outbox.sql` |
+| `tenant_service_endpoint` | inference | force | mutable | 10 | `0157_tenant_service_endpoint.sql` |
 | `tool` | inference | force | mutable | 22 | `0055_tool_platform.sql` |
 | `tool_binding` | inference | force | mutable | 15 | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only | 22 | `0055_tool_platform.sql` |

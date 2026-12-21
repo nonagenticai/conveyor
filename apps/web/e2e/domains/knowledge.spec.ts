@@ -46,10 +46,10 @@ test("@verify=D1.knowledge.1 a bound pack is listed and answers a retrieval", as
     .locator('label.field:has-text("Question") input')
     .fill(`what does ${capability!.code} say about the domain proof?`);
   await page.getByRole("button", { name: "Ask the packs" }).click();
-  // The stack has no strata credential, so the retrieval path refuses by name rather than
-  // answering a silent empty set — the fail-closed contract the screen exists to show. A
-  // successful hit set needs strata and is out of this unit (issue out-of-scope).
+  // The stack has no strata_rag destination or credential, so the retrieval path refuses by
+  // name rather than answering a silent empty set — the fail-closed contract the screen exists
+  // to show. A successful hit set needs strata and is out of this unit (issue out-of-scope).
   const alert = page.locator(".problem[role=alert]");
-  await expect(alert).toContainText("strata_rag.token");
+  await expect(alert).toContainText(/strata_rag.*(?:not configured|unconfigured|token)/i);
   await expect(page.locator('[data-testid="sources-packs"]')).toHaveCount(0);
 });

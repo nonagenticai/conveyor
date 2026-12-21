@@ -152,8 +152,8 @@
         "id": "TECH-T-01",
         "kind": "system_software",
         "name": "One Postgres record database, one schema",
-        "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0232_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0232_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
+        "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0237_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0237_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
       },
       {
         "id": "TECH-T-02",
@@ -830,9 +830,9 @@
             "value": {
               "gap": "Capability catalogue drift: the 17-capability static capability-model.md and the 0187 capability merge disagree with D79/§8.2.",
               "evidence": "01-prior/02 §5 G-09",
-              "disposition": "One capability definition with two usages; C-U0 reconciles docs and re-points scripts/tests; C-U1 changes the domain vocabulary (migration 0232_capability_domain_vocabulary.sql present on the lane).",
+              "disposition": "One capability definition with two usages; C-U0 reconciles docs and re-points scripts/tests; C-U1 changes the domain vocabulary (migration 0237_capability_domain_vocabulary.sql present on the lane).",
               "status": "DECIDED — C-U1 migration present (0232); C-U0 pending",
-              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3d, §5; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; migrations/0232_capability_domain_vocabulary.sql"
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3d, §5; docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §1; migrations/0237_capability_domain_vocabulary.sql"
             }
           },
           {
@@ -1182,9 +1182,9 @@
             "position": 1,
             "value": {
               "requirement": "Each active waiver has a stored reassessment calendar row (architecture_review_calendar) driven through the PDCA stages plan -> do -> check -> act.",
-              "rationale": "Waiver reassessment and the PDCA cycle are adopted under P-BA-06; the calendar table is migration 0235_waiver_review_calendar.sql.",
+              "rationale": "Waiver reassessment and the PDCA cycle are adopted under P-BA-06; the calendar table is migration 0238_waiver_review_calendar.sql.",
               "status": "prepared — live-pending",
-              "source": "docs/plans/architecture/preliminary/governance-baseline.md §4; migrations/0235_waiver_review_calendar.sql"
+              "source": "docs/plans/architecture/preliminary/governance-baseline.md §4; migrations/0238_waiver_review_calendar.sql"
             }
           }
         ]
@@ -1249,7 +1249,7 @@
           "in": [
             "Principle catalogue PF-1 v5 in one fresh namespace (re-keyed by #3146), carried by architecture_artifact(type='principles_catalog') with SPEC_V2 §3 as a checked projection (ARCHITECTURE-VISION.md §1, §5)",
             "Capability catalogue C-01…C-22 (22 defined, 21 active; C-11 DEFERRED), value streams VS-01…VS-03 with stages ST-01…ST-14, courses of action COA-01…COA-07 (ARCHITECTURE-VISION.md §1, §6)",
-            "Data architecture: one models.* Motivation/Strategy graph; typed rows authoritative and bound by trace_link (END_TYPES 19 incl. architecture_contract; trace meta column added by owner decision R-17 via migration 0233_trace_link_meta.sql); architecture_artifact as ADM deliverable layer; landed on the lane: C-U1 migration 0232_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed; no new tables (ARCHITECTURE-VISION.md §1, §7; DECISION-REGISTER.md R-17)",
+            "Data architecture: one models.* Motivation/Strategy graph; typed rows authoritative and bound by trace_link (END_TYPES 19 incl. architecture_contract; trace meta column added by owner decision R-17 via migration 0233_trace_link_meta.sql); architecture_artifact as ADM deliverable layer; landed on the lane: C-U1 migration 0237_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed; no new tables (ARCHITECTURE-VISION.md §1, §7; DECISION-REGISTER.md R-17)",
             "14 canonical delivery units in waves 1–4; parallel programme tracks PT-1 and PT-2 (UNITS.md; ARCHITECTURE-VISION.md §9)"
           ],
           "out": [
@@ -1335,7 +1335,7 @@
           "PF-1 v5 snapshot docs/architecture/principles/catalogue.v5.json; capability rows and domains; published model core (C-U9); bindings and mirror (C-U6); ADM phase content 05-model/ADM-PHASES.md (ARCHITECTURE-VISION.md §4, §7, §9; 05-model/README.md)"
         ]
       },
-      "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; docs/plans/T9-architecture-capability.md §4.3; docs/plans/architecture/preliminary/governance-baseline.md §5; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 15, Slide 16, Slide 40; migrations/0054_architecture.sql; migrations/0232_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a; crates/store/src/trace_link.rs"
+      "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; docs/plans/T9-architecture-capability.md §4.3; docs/plans/architecture/preliminary/governance-baseline.md §5; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 15, Slide 16, Slide 40; migrations/0054_architecture.sql; migrations/0237_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a; crates/store/src/trace_link.rs"
     },
     "artefacts": [
       {

@@ -9,9 +9,9 @@
 //!
 //! **The services.** The estate's own model hosts, both already Rust and both outside this
 //! repository by ADR 0007: the speech host serves TTS through `mlx_inference`, the transcription
-//! host serves Whisper the same way. Their addresses are configuration only —
-//! `CONVEYOR_EXTERNAL_TTS_URL` and `CONVEYOR_EXTERNAL_ASR_URL`, no default. An unset value is a
-//! visible `unconfigured` refusal, never a guessable host.
+//! host serves Whisper the same way. Their destinations are the tenant's canonical v2 service
+//! rows (`tts` / `asr`); there is no deployment environment fallback and no default host. A
+//! missing row is a visible `unconfigured` refusal.
 //!
 //! **The licence credential.** Both hosts run an armed licence gate that resolves the tenant from
 //! a licence token (`POST /license/introspect`) and refuses an anonymous call: speech answers
@@ -45,10 +45,10 @@ use crate::spec::{
     HandlerRef, Schema, SchemaRef, Scope, Tenancy, Upload,
 };
 
-/// The speech service key: `CONVEYOR_EXTERNAL_TTS_URL`.
+/// The canonical speech service key.
 pub const SPEECH_SERVICE: &str = "tts";
 
-/// The transcription service key: `CONVEYOR_EXTERNAL_ASR_URL`.
+/// The canonical transcription service key.
 pub const TRANSCRIBE_SERVICE: &str = "asr";
 
 /// The per-tenant sealed secret carrying the tenant's licence token.
@@ -181,7 +181,7 @@ pub struct SpeechProvider {
     pub voice: Option<String>,
 }
 
-/// Read the speech provider settings the tenant registered on its `tts` service endpoint, or
+/// Read the speech provider settings the tenant registered on its canonical v2 `tts` row, or
 /// `None` when none are configured (#2711 P4).
 ///
 /// A store error is logged and treated as "no provider settings": the static Qwen catalogue
@@ -191,25 +191,29 @@ pub async fn tenant_speech_provider(
     pool: &sqlx::PgPool,
     tenant: conveyor_domain::TenantId,
 ) -> Option<SpeechProvider> {
-    use conveyor_store as store;
-    let service = SPEECH_SERVICE;
-    let mut tx = match store::begin_scoped(pool, tenant).await {
-        Ok(tx) => tx,
+    let record = match crate::service_endpoint::registry::load_for_tenant(
+        pool,
+        tenant,
+        SPEECH_SERVICE,
+    )
+    .await
+    {
+        Ok(record) => record,
         Err(error) => {
-            tracing::warn!(%error, service, "scope the tenant tts provider settings read");
+            tracing::warn!(%error, service = SPEECH_SERVICE, "read the tenant tts registration");
             return None;
         }
     };
-    let registered = store::tenant_service_endpoint::settings(&mut tx, tenant, service).await;
-    let _ = tx.rollback().await;
-    let settings = match registered {
-        Ok(Some(settings)) => settings,
-        Ok(None) => return None,
-        Err(error) => {
-            tracing::warn!(%error, service, "read the tenant tts provider settings");
-            return None;
-        }
-    };
+    let settings = record.and_then(|row| row.settings);
+    speech_provider_from_settings(settings.as_ref())
+}
+
+/// The provider language/voice a registration's closed `settings` object carries.
+///
+/// Pure: the caller already resolved the row (the engine path holds the endpoint record from its
+/// own v2 lookup); only `language` and `voice` are read, never a model.
+pub fn speech_provider_from_settings(settings: Option<&Value>) -> Option<SpeechProvider> {
+    let settings = settings?;
     let string = |key: &str| {
         settings
             .get(key)
@@ -407,6 +411,30 @@ pub fn speech_request_body_with_provider(
         if let Some(language) = plan.language {
             object.insert("language".to_owned(), Value::String(language));
         }
+    }
+    Ok(body)
+}
+
+/// Plan and serialise a `produce.speech` HTTP body from the folded v2 registration settings,
+/// including the row's top-level `model` (folded into `settings` by the engine) when present.
+///
+/// This is the wire body only: callers that pass an input document to the compiled action must
+/// use [`speech_request_body_with_provider`], because `SpeechIn` does not declare `model`.
+pub fn speech_body_from_settings(
+    input: &SpeechIn,
+    settings: Option<&Value>,
+) -> Result<Value, ActionError> {
+    let provider = speech_provider_from_settings(settings);
+    let mut body = speech_request_body_with_provider(input, provider.as_ref())?;
+    let model = settings
+        .and_then(|value| value.get("model"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|model| !model.is_empty());
+    if let Some(model) = model
+        && let Some(object) = body.as_object_mut()
+    {
+        object.insert("model".to_owned(), Value::String(model.to_owned()));
     }
     Ok(body)
 }
