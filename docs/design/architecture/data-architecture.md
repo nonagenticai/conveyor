@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-299 tables in 13 bounded contexts; 3708 columns; 28 core entities.
+299 tables in 13 bounded contexts; 3714 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -567,8 +567,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `review_item` | work | force | mutable | 11 | `0156_review_item.sql` |
 | `run` | work | force | mutable | 32 | `0002_domain.sql` |
 | `run_annotation` | work | force | mutable | 13 | `0159_run_annotation.sql` |
-| `run_context_call` | work | force | append-only | 18 | `0205_knowledge_read_models.sql` |
-| `run_context_manifest` | work | force | mutable | 5 | `0205_knowledge_read_models.sql` |
+| `run_context_call` | work | force | append-only | 21 | `0205_knowledge_read_models.sql` |
+| `run_context_manifest` | work | force | mutable | 8 | `0205_knowledge_read_models.sql` |
 | `run_nudge` | work | force | append-only | 8 | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable | 27 | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |
