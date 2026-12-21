@@ -244,6 +244,196 @@ else
   bad "#2635 generated-only merge queue expected exit 0 GREEN, got exit $rc: $out"
 fi
 
+# ── #3229: generated-only queue run skipped before matrix expansion ─────────────────────────────
+# On a generated-only merge-queue run `checks-shard` is skipped before matrix expansion, so
+# GitHub reports ONE unnumbered `checks-shard` job instead of four numbered ones (live run
+# 50708893319). @verify=merge-verdict.generated-only.1 (green collapsed shape) and
+# @verify=merge-verdict.generated-only.2 (partial/malformed shapes stay red).
+mq_collapsed="$tmp/mq-collapsed.json"
+cat >"$mq_collapsed" <<'EOF'
+{
+  "id": 8005,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"}
+  ]
+}
+EOF
+rc=0
+out=$($P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$mq_collapsed" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"GREEN"* ]] && [[ "$out" == *"8005"* ]]; then
+  ok "merge-verdict.generated-only.1 a generated-only merge-queue run with one unnumbered skipped checks-shard is green"
+else
+  bad "merge-verdict.generated-only.1 collapsed generated-only merge queue expected exit 0 GREEN via 8005, got exit $rc: $out"
+fi
+
+mq_red() {
+  local id="$1" file="$2" pattern="$3" name="$4"
+  local rc=0 out
+  out=$($P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$file" 2>&1) || rc=$?
+  if [ "$rc" -eq 1 ] && [[ "$out" == *"$pattern"* ]]; then
+    ok "$id $name"
+  else
+    bad "$id $name: expected exit 1 naming '$pattern', got exit $rc: $out"
+  fi
+}
+
+# A partial numbered skip in the merge queue is still red.
+mq_partial="$tmp/mq-partial.json"
+write_mq "$mq_partial" 8006 success skipped success skipped success
+mq_red "merge-verdict.generated-only.2" "$mq_partial" "checks-shard (2)" \
+  "a partial skipped merge-queue shard set stays red"
+
+# One unnumbered skipped job plus a numbered shard is not the generated-only collapsed shape.
+mq_collapsed_mixed="$tmp/mq-collapsed-mixed.json"
+cat >"$mq_collapsed_mixed" <<'EOF'
+{
+  "id": 8007,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"},
+    {"name": "checks-shard (2)", "conclusion": "success"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_mixed" "missing planned checks-shard (3)" \
+  "an unnumbered skipped shard plus a numbered shard stays red"
+
+# A failed collapsed shard is red.
+mq_collapsed_failed="$tmp/mq-collapsed-failed.json"
+cat >"$mq_collapsed_failed" <<'EOF'
+{
+  "id": 8015,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "failure"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_failed" "checks-shard finished 'failure'" \
+  "a failed collapsed checks-shard stays red"
+
+# A missing or failed checks-merge stays red.
+mq_collapsed_no_merge="$tmp/mq-collapsed-no-merge.json"
+cat >"$mq_collapsed_no_merge" <<'EOF'
+{
+  "id": 8008,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_no_merge" "no checks-merge job" \
+  "a collapsed run with no checks-merge stays red"
+mq_collapsed_merge_red="$tmp/mq-collapsed-merge-red.json"
+cat >"$mq_collapsed_merge_red" <<'EOF'
+{
+  "id": 8009,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "failure"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_merge_red" "checks-merge finished 'failure'" \
+  "a collapsed run with a failed checks-merge stays red"
+
+# An unplanned extra shard, a duplicate collapsed shard and a duplicate collapsed job stay red.
+mq_collapsed_extra="$tmp/mq-collapsed-extra.json"
+cat >"$mq_collapsed_extra" <<'EOF'
+{
+  "id": 8010,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"},
+    {"name": "checks-shard (5)", "conclusion": "skipped"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_extra" "unplanned checks-shard (5)" \
+  "an unplanned extra collapsed shard stays red"
+mq_collapsed_dup_shard="$tmp/mq-collapsed-dup-shard.json"
+cat >"$mq_collapsed_dup_shard" <<'EOF'
+{
+  "id": 8014,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"},
+    {"name": "checks-shard", "conclusion": "skipped"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_dup_shard" "appears more than once" \
+  "a duplicate collapsed checks-shard stays red"
+
+# A missing, unknown or duplicate plan marker stays red on the collapsed shape.
+mq_collapsed_no_marker="$tmp/mq-collapsed-no-marker.json"
+cat >"$mq_collapsed_no_marker" <<'EOF'
+{
+  "id": 8011,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_no_marker" "no shard-plan marker" \
+  "a collapsed run with no plan marker stays red"
+mq_collapsed_unknown="$tmp/mq-collapsed-unknown-marker.json"
+cat >"$mq_collapsed_unknown" <<'EOF'
+{
+  "id": 8012,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (affected:9)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_unknown" "unknown shard-plan marker" \
+  "a collapsed run with an unknown plan marker stays red"
+mq_collapsed_dup_marker="$tmp/mq-collapsed-dup-marker.json"
+cat >"$mq_collapsed_dup_marker" <<'EOF'
+{
+  "id": 8013,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    {"name": "checks-shard", "conclusion": "skipped"}
+  ]
+}
+EOF
+mq_red "merge-verdict.generated-only.2" "$mq_collapsed_dup_marker" "multiple shard-plan marker" \
+  "a collapsed run with duplicate plan markers stays red"
+
 # A failed shard in the push run is still red even when a merge-queue run passed.
 push_red="$tmp/push-red.json"
 write_run "$push_red" 9008 failure success success success failure

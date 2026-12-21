@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-20",
-    "git_sha": "6ab2aa739b70de0532538dba2a494f991099aa3b",
+    "date": "2026-12-21",
+    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1189,
-    "attrs": 1074,
+    "actions": 1192,
+    "attrs": 1077,
     "manual": 115
   },
   "provenance": {
     "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "fc7ae28ff45e7c88760657ed39955530f505e9ff44695aa03c81ebc65edb8140",
-    "actions_json_sha256": "1f2956b83a58193d0a9a7d86341630909c8e816434ebc8a4055f0b1f58d688ee",
+    "actions_sha256": "04218e641da892427694163eb8809d0a571cae3a2460b71efe53250440dc2795",
+    "actions_json_sha256": "dd26ba905d9457740aa2d2eb4735c13bcba56f486402dc8ce704b2a11006546c",
     "scope_map_entries": 84
   },
   "routes": [
@@ -1303,6 +1303,21 @@
       "status": "absent"
     },
     {
+      "name": "approvals.escalate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "approvals.list",
       "source": "attr",
       "kind": "internal",
@@ -2076,6 +2091,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.draft_catalogue",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
         "organisation:write"
       ],
@@ -12002,6 +12032,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "pm.baseline",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"

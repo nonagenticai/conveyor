@@ -1,0 +1,220 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "M5A's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green",
+      "detail": "project M5A is active",
+      "id": "M5A-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/merqi/M0/briefs/M5A-content-creation.md\")\nassert p.is_file(), \"brief absent: docs/plans/merqi/M0/briefs/M5A-content-creation.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert \"## Acceptance\" in t, \"brief lacks ## Acceptance\"\nfor ident in [\"M5A.1\", \"M5A.2\", \"M5A.3\", \"M5A.4\", \"M5A.5\"]:\n    assert (\"@verify=\" + ident) in t, \"brief lacks @verify=\" + ident\nassert len(re.findall(\"^Verify:\", t, re.M)) >= 5, \"brief carries fewer Verify lines than scenarios\"\nprint(\"brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M5A-content-creation.md\")\n'",
+      "description": "docs/plans/merqi/M0/briefs/M5A-content-creation.md carries its Gherkin acceptance scenarios and Verify lines",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "M5A-brief",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M5A-content-creation.md\n"
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M5A.1 crates/actions/tests/registry.rs: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test registry",
+      "description": "the still-image action is registered: crates/actions/tests/registry.rs (produce.still in the registry with a schema and declared effect)",
+      "detail": "exit 1: M5A.1 crates/actions/tests/registry.rs: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A",
+      "exit": 1,
+      "id": "M5A.1",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M5A.1 crates/actions/tests/registry.rs: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A\n"
+    },
+    {
+      "check": null,
+      "command": "set -e\n[ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ] || { echo \"M5A.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A\"; exit 1; }\ncargo nextest run --no-tests=fail --locked --color never -p conveyor-produce",
+      "description": "a text/document production procedure runs end to end: crates/produce/tests/ (every phase resolves to a registered action and the run stores its documents)",
+      "detail": "exit 1: M5A.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A",
+      "exit": 1,
+      "id": "M5A.2",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "M5A.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M5A/acceptance/audio.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/audio.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M5A/acceptance/audio.md\"\nprint(\"acceptance target present: docs/plans/merqi/M5A/acceptance/audio.md\")\n'",
+      "description": "the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/audio.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/acceptance/audio.md",
+      "exit": 1,
+      "id": "M5A.3",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/audio.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/acceptance/audio.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M5A/procedure-conversion.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/procedure-conversion.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M5A/procedure-conversion.md\"\nprint(\"acceptance target present: docs/plans/merqi/M5A/procedure-conversion.md\")\n'",
+      "description": "the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/procedure-conversion.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/procedure-conversion.md",
+      "exit": 1,
+      "id": "M5A.4",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/procedure-conversion.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/procedure-conversion.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M5A/acceptance/budget.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/budget.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M5A/acceptance/budget.md\"\nprint(\"acceptance target present: docs/plans/merqi/M5A/acceptance/budget.md\")\n'",
+      "description": "paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/budget.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/acceptance/budget.md",
+      "exit": 1,
+      "id": "M5A.5",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/budget.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/acceptance/budget.md\n",
+      "stdout": ""
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "M5A-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "M5A-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "M5A-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "M5A-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "M5A-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a27f48-3f2a-7e21-a1e8-dff48d8f2aa8: every value input is zero, 01a27f48-84d3-71be-834d-b5e919f04b58: every value input is zero",
+      "id": "M5A-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "M5A-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "M5A-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:M5A, mandatory_artefacts:M5A, project_class_outputs:M5A, project_decision_record:M5A",
+      "id": "M5A-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:M5A (P1), mandatory_artefacts:M5A (P1)",
+      "id": "M5A-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'M5A.1' did not pass; the gate check 'M5A.2' did not pass; the gate check 'M5A.3' did not pass; the gate check 'M5A.4' did not pass; the gate check 'M5A.5' did not pass; the gate check 'M5A-baseline' did not pass; the gate check 'M5A-contract' did not pass; the gate check 'M5A-review' did not pass; the gate check 'M5A-pi-cadence' did not pass; the gate check 'M5A-wsjf' did not pass; the gate check 'M5A-demo-credits' did not pass; the gate check 'M5A-artefact-standard' did not pass; the gate check 'M5A-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "M5A.1 (P0): exit 1: M5A.1 crates/actions/tests/registry.rs: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A",
+    "M5A.2 (P0): exit 1: M5A.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A",
+    "M5A.3 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/audio.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/acceptance/audio.md",
+    "M5A.4 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/procedure-conversion.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/procedure-conversion.md",
+    "M5A.5 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M5A/acceptance/budget.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M5A/acceptance/budget.md",
+    "M5A-baseline (P0): no project baseline",
+    "M5A-contract (P0): no live board-approved delivery contract",
+    "M5A-review (P0): no Phase-G compliance review for the project's live contract",
+    "M5A-pi-cadence (P0): no PI cadence row for tranche-15",
+    "M5A-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-3f2a-7e21-a1e8-dff48d8f2aa8: every value input is zero, 01a27f48-84d3-71be-834d-b5e919f04b58: every value input is zero",
+    "M5A-demo-credits (P0): no accepted deliverable to demo",
+    "M5A-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:M5A, mandatory_artefacts:M5A, project_class_outputs:M5A, project_decision_record:M5A",
+    "M5A-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:M5A (P1), mandatory_artefacts:M5A (P1)",
+    "gate (P0): the gate check 'M5A.1' did not pass; the gate check 'M5A.2' did not pass; the gate check 'M5A.3' did not pass; the gate check 'M5A.4' did not pass; the gate check 'M5A.5' did not pass; the gate check 'M5A-baseline' did not pass; the gate check 'M5A-contract' did not pass; the gate check 'M5A-review' did not pass; the gate check 'M5A-pi-cadence' did not pass; the gate check 'M5A-wsjf' did not pass; the gate check 'M5A-demo-credits' did not pass; the gate check 'M5A-artefact-standard' did not pass; the gate check 'M5A-rework' did not pass"
+  ],
+  "gate": "text, stills and audio content is authored through governed produce actions with review gates",
+  "generated_at": "2026-12-20T17:33:56.062559+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/M5A.toml",
+  "name": "Content creation",
+  "project": "M5A",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}
