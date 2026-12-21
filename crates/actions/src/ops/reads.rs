@@ -8,8 +8,8 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
 use super::{
-    CiIn, CiOut, FluxIn, ListIn, ListOut, LogsIn, LogsOut, ci_store_refusal, client, items_of,
-    limit_of, name_of, refusal, selector_of, tail_of,
+    CiIn, CiOut, FluxIn, ListIn, ListOut, LogsIn, LogsOut, ci_store_refusal, ci_unconfigured,
+    client, items_of, limit_of, name_of, refusal, selector_of, tail_of,
 };
 
 /// The query parameters a Kubernetes list read carries.
@@ -260,13 +260,13 @@ async fn ops_ci_status(
     .await
     .map_err(|error| ci_store_refusal(error, ctx.tenant))?;
     let Some(binding) = binding else {
-        return Err(ActionError::ci_unconfigured(
+        return Err(ci_unconfigured(
             ctx.tenant,
             "no repository is registered for this tenant",
         ));
     };
     let Some(slug) = binding.repository.github_slug() else {
-        return Err(ActionError::ci_unconfigured(
+        return Err(ci_unconfigured(
             ctx.tenant,
             &format!(
                 "the registered repository {:?} is not a GitHub repository URL",
@@ -279,7 +279,7 @@ async fn ops_ci_status(
             .await
             .map_err(|error| ci_store_refusal(error, ctx.tenant))?;
     let Some(token) = conveyor_store::repository::credential_token(&bytes) else {
-        return Err(ActionError::ci_unconfigured(
+        return Err(ci_unconfigured(
             ctx.tenant,
             &format!("the sealed credential {alias:?} holds no usable bearer token"),
         ));

@@ -384,6 +384,22 @@ pub fn client() -> Result<conveyor_ops::Client, ActionError> {
     conveyor_ops::Client::from_env().map_err(refusal)
 }
 
+/// The named `ci-unconfigured` refusal for a tenant without a usable repository binding.
+///
+/// `ops.ci_status` never falls back to a platform repository or token: a missing binding, an
+/// unregistered explicit repository, an ambiguous set or an unsealed credential all refuse
+/// visibly before any request is sent.
+pub fn ci_unconfigured(tenant: conveyor_domain::TenantId, reason: &str) -> ActionError {
+    ActionError::new(
+        503,
+        "ci-unconfigured",
+        format!(
+            "tenant {tenant} has no usable CI repository binding: {reason}; \
+             ops.ci_status does not fall back to a default repository, so nothing was sent"
+        ),
+    )
+}
+
 /// Map a `ops.ci_status` store failure onto the action surface.
 ///
 /// A missing repository or sealed credential is the named `ci-unconfigured` refusal; a database
@@ -394,22 +410,22 @@ pub fn ci_store_refusal(
 ) -> ActionError {
     use conveyor_store::repository::RepositoryStoreError as E;
     match error {
-        E::NotFound => ActionError::ci_unconfigured(tenant, "no repository is registered"),
-        E::NotRegistered { reference } => ActionError::ci_unconfigured(
+        E::NotFound => ci_unconfigured(tenant, "no repository is registered"),
+        E::NotRegistered { reference } => ci_unconfigured(
             tenant,
             &format!("repository {reference:?} is not registered by this tenant"),
         ),
-        E::Ambiguous { count } => ActionError::ci_unconfigured(
+        E::Ambiguous { count } => ci_unconfigured(
             tenant,
             &format!(
                 "{count} repositories are registered; name the repository explicitly or link one as primary"
             ),
         ),
-        E::CredentialMissing { url } => ActionError::ci_unconfigured(
+        E::CredentialMissing { url } => ci_unconfigured(
             tenant,
             &format!("the registered repository {url:?} has no sealed credential"),
         ),
-        E::CredentialUnavailable { alias, reason } => ActionError::ci_unconfigured(
+        E::CredentialUnavailable { alias, reason } => ci_unconfigured(
             tenant,
             &format!("the sealed credential {alias:?} could not be opened: {reason}"),
         ),
@@ -419,7 +435,7 @@ pub fn ci_store_refusal(
         }
         other => {
             tracing::error!(%other, "ops.ci_status: repository binding refused");
-            ActionError::new(503, "ci-unconfigured", other.to_string())
+            ci_unconfigured(tenant, &other.to_string())
         }
     }
 }

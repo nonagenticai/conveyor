@@ -815,19 +815,18 @@ impl ActionError {
         )
     }
 
-    /// `503` when the tenant has no usable CI repository binding or sealed credential.
+    /// `503` when the platform's CI credential is not configured.
     ///
-    /// The action is served, but this tenant's repository binding is absent, ambiguous or
-    /// uncredentialed — `ops.ci_status` never falls back to a platform repository or token, so
-    /// nothing was sent. The detail names the tenant and the missing configuration.
-    pub fn ci_unconfigured(tenant: TenantId, reason: &str) -> Self {
+    /// The same `action-service-unconfigured` family as an unset base URL — the action is
+    /// served, but this deployment carries no `CONVEYOR_CI_TOKEN`, so the GitHub read cannot
+    /// run. The detail names the variable: the generic "no base URL" wording is untrue here,
+    /// because `ops.ci_status` reads GitHub directly and never opens a service base URL.
+    pub fn ci_unconfigured() -> Self {
         Self::new(
             503,
-            "ci-unconfigured",
-            format!(
-                "tenant {tenant} has no usable CI repository binding: {reason}; \
-                 ops.ci_status does not fall back to a default repository, so nothing was sent"
-            ),
+            "action-service-unconfigured",
+            "the platform's CONVEYOR_CI_TOKEN is not configured for this deployment; \
+             ops.ci_status reads GitHub Actions with it, so nothing was sent",
         )
     }
 

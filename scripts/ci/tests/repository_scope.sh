@@ -255,7 +255,7 @@ if runs("REPOSP2.2"):
         "REPOSP2.2: ops/src/ci.rs still defaults to nonagenticai/conveyor",
     )
     need(
-        "ci-unconfigured" in reads_src or "ci-unconfigured" in read("crates/actions/src/invoke.rs"),
+        "ci-unconfigured" in reads_src or "ci-unconfigured" in ops_mod,
         "REPOSP2.2: the named ci-unconfigured refusal is absent",
     )
     block = tagged_block(repo_tests, "REPOSP2.2")
