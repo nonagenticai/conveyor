@@ -1,0 +1,189 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "C2's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green",
+      "detail": "project C2 is active",
+      "id": "C2-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/maturity/C2-data-governance-and-management.md\")\nassert p.is_file(), \"missing C2 plan\"\nt = p.read_text(encoding=\"utf-8\")\nfor needle in (\"## 9. Acceptance\", \"## 4. Deliverables\", \"C2-D1\", \"C2-D2\", \"C2-D3\", \"C2-D4\", \"C2-D5\"):\n    assert needle in t, \"C2 plan lacks \" + repr(needle)\nprint(\"C2-plan: the C2 plan carries its five deliverables and acceptance section\")\n'",
+      "description": "docs/plans/maturity/C2-data-governance-and-management.md carries the five data-management deliverables and the acceptance section",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "C2-plan",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "C2-plan: the C2 plan carries its five deliverables and acceptance section\n"
+    },
+    {
+      "check": null,
+      "command": "python3 scripts/check-data-governance.py --check",
+      "description": "every catalogued table resolves to an owner, a classification and a retention class in the data governance gate",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "C2-governance",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "data governance: 297 tables, 297 governed, 16 ownership rows, 5 classification assignments, 12 retention policies, clean\n"
+    },
+    {
+      "check": null,
+      "command": "python3 scripts/check-data-architecture.py --check",
+      "description": "every column has a definition and the catalogue, contexts and lifecycle checks are clean",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "C2-architecture",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "data architecture: 297 tables, 3681 columns, 28 core, 13 contexts, clean\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -I scripts/model-artefacts.py --check --project C2",
+      "description": "the C2 typed architecture record and its data-managment determination pass model-artefacts.py --check",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "C2-artefacts",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "check C2: ok\n"
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "C2-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "C2-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "C2-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "C2-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "C2-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "no WBS deliverable carries the plan",
+      "id": "C2-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "C2-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "C2-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:C2, mandatory_artefacts:C2, project_class_outputs:C2, project_decision_record:C2",
+      "id": "C2-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:C2 (P1), mandatory_artefacts:C2 (P1)",
+      "id": "C2-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-pi-cadence' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "C2-baseline (P0): no project baseline",
+    "C2-contract (P0): no live board-approved delivery contract",
+    "C2-review (P0): no Phase-G compliance review for the project's live contract",
+    "C2-pi-cadence (P0): no PI cadence row for tranche-15",
+    "C2-wsjf (P0): no WBS deliverable carries the plan",
+    "C2-demo-credits (P0): no accepted deliverable to demo",
+    "C2-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:C2, mandatory_artefacts:C2, project_class_outputs:C2, project_decision_record:C2",
+    "C2-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:C2 (P1), mandatory_artefacts:C2 (P1)",
+    "gate (P0): the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-pi-cadence' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass"
+  ],
+  "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios",
+  "generated_at": "2026-12-20T17:33:39.984464+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/C2.toml",
+  "name": "Data governance and management (the data maturity roadmap)",
+  "project": "C2",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

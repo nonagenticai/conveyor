@@ -51,9 +51,12 @@ hits = [r for r in rows if isinstance(r, dict) and r.get("id") == "project:C2"]
 assert len(hits) == 1, len(hits)
 r = hits[0]
 assert r.get("kind") == "project", r.get("kind")
-assert r.get("verdict") == "HONEST-EMPTY", r.get("verdict")
-# main's claims refresh (2026-12-18) records the C2 project row as `unproven`
-# (HONEST-EMPTY); accept both the original planned status and the refreshed value.
+# #3143: C2 carries an executable acceptance manifest and a measured receipt, so the row is
+# receipt-derived (PROVEN or UNPROVEN naming its first failing check), never HONEST-EMPTY.
+assert r.get("verdict") in {"PROVEN", "UNPROVEN"}, r.get("verdict")
+assert "acceptance/programme/C2.toml" in str(r.get("probe") or ""), r.get("probe")
+assert pathlib.Path("acceptance/programme/C2.toml").is_file()
+assert pathlib.Path("docs/evidence/rework/C2.json").is_file()
 assert r.get("claimed_status") in {"planned", "unproven"}, r.get("claimed_status")
 issues = json.loads(pathlib.Path("docs/design/data/issues.json").read_text())
 irows = issues["issues"] if isinstance(issues, dict) else issues
