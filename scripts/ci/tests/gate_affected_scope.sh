@@ -381,29 +381,29 @@ printf 'pub fn changed_spec() {}\n' > "$REPO/crates/api/src/lib.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m spec-stale
 if run_gate "demo-pkg"; then
-  bad "a stale served-spec lock must refuse the gate"
+  bad "gate-fail-fast a stale served-spec lock must refuse the gate"
 else
-  ok "a stale served-spec lock refuses the gate"
+  ok "gate-fail-fast a stale served-spec lock refuses the gate"
 fi
 grep -q 'FAILED check: check 1c: served-spec-lock' "$SB/out.log" \
-  && ok "the stale lock failure names check 1c" \
-  || bad "check 1c failure must name itself"
+  && ok "gate-fail-fast the stale lock failure names check 1c" \
+  || bad "gate-fail-fast check 1c failure must name itself"
 grep -q 'gate-affected: REFUSED — failing: check 1c: served-spec-lock' "$SB/out.log" \
-  && ok "the refusal line names check 1c" \
-  || bad "refusal line must name check 1c"
+  && ok "gate-fail-fast the refusal line names check 1c" \
+  || bad "gate-fail-fast refusal line must name check 1c"
 grep -q 'served-spec.lock.json is stale' "$SB/out.log" \
-  && ok "the refusal tells the author how to regenerate the lock" \
-  || bad "the stale-lock refusal must name the regenerated lock"
+  && ok "gate-fail-fast the refusal tells the author how to regenerate the lock" \
+  || bad "gate-fail-fast the stale-lock refusal must name the regenerated lock"
 [ ! -s "$SB/clippy-invocations" ] \
-  && ok "a stale lock stops before clippy" \
-  || bad "a stale lock must not run clippy"
+  && ok "gate-fail-fast a stale lock stops before clippy" \
+  || bad "gate-fail-fast a stale lock must not run clippy"
 [ ! -s "$SB/test-invocations" ] \
-  && ok "a stale lock stops before checks 2 and 2b" \
-  || bad "a stale lock must not run the test suite"
+  && ok "gate-fail-fast a stale lock stops before checks 2 and 2b" \
+  || bad "gate-fail-fast a stale lock must not run the test suite"
 if grep -q 'check 2b:' "$SB/out.log"; then
-  bad "a stale lock must not reach check 2b"
+  bad "gate-fail-fast a stale lock must not reach check 2b"
 else
-  ok "a stale lock never reaches check 2b"
+  ok "gate-fail-fast a stale lock never reaches check 2b"
 fi
 
 # 3e. check 2 narrows a changed constant to the matched test target, not the closure: the
@@ -414,19 +414,19 @@ printf 'pub const MAX_CALLS: usize = 24;\npub fn count() -> usize { 8 }\n' > "$R
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m const-change
 if run_gate "demo-pkg"; then
-  ok "a changed constant with a matching test passes when the test passes"
+  ok "gate-matched-target a changed constant with a matching test passes when the test passes"
 else
-  bad "the changed-constant run must pass (see $SB/out.log)"; cat "$SB/out.log"
+  bad "gate-matched-target the changed-constant run must pass (see $SB/out.log)"; cat "$SB/out.log"
 fi
 grep -q 'check 2: changed constants: MAX_CALLS 12' "$SB/out.log" \
-  && ok "check 2 extracts the changed constant's old value" \
-  || bad "check 2 must extract MAX_CALLS 12"
+  && ok "gate-matched-target check 2 extracts the changed constant's old value" \
+  || bad "gate-matched-target check 2 must extract MAX_CALLS 12"
 grep -qx -e '-p demo-pkg --test value -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
-  && ok "check 2 runs only the matched test target" \
-  || bad "check 2 must run -p demo-pkg --test value (got: $(cat "$SB/test-invocations" 2>/dev/null))"
+  && ok "gate-matched-target check 2 runs only the matched test target" \
+  || bad "gate-matched-target check 2 must run -p demo-pkg --test value (got: $(cat "$SB/test-invocations" 2>/dev/null))"
 grep -q 'route: test -p demo-pkg --test value -- --test-threads=1' "$SB/out.log" \
-  && ok "the narrowed check 2 route is named in the log" \
-  || bad "the narrowed check 2 route must be named"
+  && ok "gate-matched-target the narrowed check 2 route is named in the log" \
+  || bad "gate-matched-target the narrowed check 2 route must be named"
 
 # 3f. an array literal that grows keeps its old numbers: no changed constant, no check 2 run.
 # @verify=gate-array-literal
@@ -435,13 +435,13 @@ printf 'const RESERVED_GAPS: [i64; 4] = [6, 84, 87, 234];\n' > "$REPO/crates/dem
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m arr-change
 if run_gate "demo-pkg"; then
-  ok "an array-literal growth passes the gate"
+  ok "gate-array-literal an array-literal growth passes the gate"
 else
-  bad "an array-literal growth must pass (see $SB/out.log)"; cat "$SB/out.log"
+  bad "gate-array-literal an array-literal growth must pass (see $SB/out.log)"; cat "$SB/out.log"
 fi
 grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
-  && ok "an array-literal growth does not select check 2" \
-  || bad "an array-literal growth must not trip check 2"
+  && ok "gate-array-literal an array-literal growth does not select check 2" \
+  || bad "gate-array-literal an array-literal growth must not trip check 2"
 
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
