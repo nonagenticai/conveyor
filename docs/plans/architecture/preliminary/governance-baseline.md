@@ -1,6 +1,6 @@
 ---
 document: architecture/preliminary/governance-baseline
-version: 1
+version: 2
 status: adopted
 owner: programme-architect
 reviewer: Board
@@ -19,6 +19,10 @@ contract chain are adopted in `C-19 Architecture governance and compliance`, `C-
 architecture design (ADM)` and unit `C-U3`, and architecture governance and risk management are
 integrated in the governance & compliance capability (#2983). No new table and no new action
 family is added; every object below names the existing row, action or receipt it rests on.
+
+**Revision 2026-12-21 (#3153):** §2 and §7 record the prepared Design Board charter, the four
+drafted governance procedures and the prepared publication evidence as prepared and
+live-pending; no live row, approval or publication is claimed.
 
 ## 1. Architecture Board charter
 
@@ -65,9 +69,20 @@ The schema permits `governance_body.kind = 'design_board'` alongside `architectu
 - the Design Board owns solution design and delivery commitments on the `delivery_contract`
   (deck 1 slide 16).
 
-**As built — recorded GAP.** No Design Board `governance_body` row, charter or procedure exists in
-the seed or the live evidence; the kind is permitted and the hand-off above is authored, but the
-row is not created by this delivery (no invented charter text).
+**As built — prepared, live-pending.** No Design Board `governance_body` row is recorded live and
+no seed row is added; the kind is permitted and the hand-off above is adopted, and the charter is
+prepared (never invented) in
+[`design-board-charter.md`](design-board-charter.md): key `conveyor-design-board`, status
+`prepared`/live-pending, with the `architecture.board_open` input (`kind: design_board`), the
+charter and decision limits derived only from this §2 hand-off, and commissioning authority and
+membership left as owner-supplied positions/seats (not named persons). Recording the row and
+convening the body are owner/Board acts through the governed path. The governance procedures for
+compliance review, waiver and PDCA review calendar, phase advance and Board lifecycle are drafted
+as PR-ARCH-11…PR-ARCH-14 in
+[`../../procedures/architecture-and-pm-procedures.md`](../../procedures/architecture-and-pm-procedures.md),
+and their publication route and human review gate are prepared in
+[`../../../evidence/governance-baseline/procedures-publication-prepared.md`](../../../evidence/governance-baseline/procedures-publication-prepared.md)
+(status pending — not published).
 
 ## 3. Six compliance categories mapped to the review level
 
@@ -170,11 +185,17 @@ risk register; no parallel governance or risk store is created.
 
 ## 7. Open gaps
 
-- No Design Board row or charter exists (kind permitted, hand-off authored).
+- No live Design Board `governance_body` row (kind permitted, hand-off authored); the charter is
+  prepared in [`design-board-charter.md`](design-board-charter.md) (status prepared/live-pending)
+  and recording the row is an owner/Board act.
 - No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN; the review calendar is
   not stored.
 - No contract-to-contract chain edge; the Phase-G gate does not check the SoI; T9 §4.3 and the
   live profile disagree on the SoI's phase.
 - G-07: 100 of 151 live contracts carry no compliance review (PT-2).
-- No procedure in `docs/plans/procedures/architecture-and-pm-procedures.md` covers the compliance
-  review, waiver, phase advance or Board lifecycle (the eight drafts cover other procedures).
+- The governance procedures for compliance review, waiver and PDCA review calendar, phase
+  advance and Board lifecycle are drafted as PR-ARCH-11…PR-ARCH-14 in
+  `docs/plans/procedures/architecture-and-pm-procedures.md` but are not published; the
+  publication evidence is prepared in
+  `docs/evidence/governance-baseline/procedures-publication-prepared.md` (status pending; no
+  `procedure` row exists).

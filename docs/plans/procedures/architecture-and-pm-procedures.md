@@ -1,6 +1,6 @@
 ---
 document: procedures/architecture-and-pm-procedures
-version: 1
+version: 2
 status: draft
 owner: programme-architect
 reviewer: Board
@@ -12,11 +12,15 @@ rationale: turn the architecture and programme/project-management work performed
 
 # Architecture and programme-management procedures — drafts
 
-Eight procedure drafts for the architecture and programme/project-management capabilities
-(`C-01`, `C-02`, `C-04`, `C-15`) defined in
-[`../architecture/capability-model.md`](../architecture/capability-model.md) §2. Each is an
-ordinary procedure: an ordered step list, gates, declared outputs and failure branches, with a
-Gherkin acceptance. None is published by this document.
+Twelve procedure drafts for the architecture and programme/project-management capabilities
+(`C-01`, `C-02`, `C-04`, `C-15`, `C-19`) defined in
+[`../architecture/capability-model.md`](../architecture/capability-model.md) §2: `PR-ARCH-01…PR-ARCH-08`
+(the architecture and PM procedure set) and the four governance procedure drafts `PR-ARCH-11…PR-ARCH-14`
+(compliance review, waiver and PDCA review calendar, phase advance, Board lifecycle). `PR-ARCH-09`
+and `PR-ARCH-10` are the RCDA procedure map in
+[`../architecture/preliminary/rcda-practice.md`](../architecture/preliminary/rcda-practice.md).
+Each is an ordinary procedure: an ordered step list, gates, declared outputs and failure branches,
+with a Gherkin acceptance. None is published by this document.
 
 ## 1. Purpose and boundary
 
@@ -33,7 +37,7 @@ path (`docs/SPEC_V2.md` §4.5, §5.6; `seed/processes/README.md`). It is not a h
 not a second engine.
 
 **Action names are real.** Every action named below resolves in
-[`../../design/data/actions.json`](../../design/data/actions.json) (1002 actions, version 1), except a
+[`../../design/data/actions.json`](../../design/data/actions.json) (1197 actions, version 1), except a
 step explicitly marked **`to create`** where the registry serves no action. A step marked
 `to create` is a design target, not a callable claim. Tables are named only where
 `docs/SPEC_V2.md` §10.3 or §11.8 names them; this document adds none.
@@ -56,8 +60,12 @@ unit creates.
 | **PR-ARCH-06** | Plateau planning | C-01, C-02 | a tranche boundary or programme grouping is due | programme manager + programme architect (R-H03/R-H04) | 7 | Board ratification; programme baseline approval | plateau artefact, roadmap, programme baseline |
 | **PR-ARCH-07** | Service catalogue and service BDD | C-02, C-04 | a capability has no service contract, or a service needs a BDD | programme architect (R-H04) | 7 | Definition of Ready; contract approval; artefact approval | catalogue artefact, service spec, delivery card, contract |
 | **PR-ARCH-08** | Studio publication and verification | C-02, C-15 | an approved artefact or procedure must be published and served | programme architect (R-H04) | 7 | publication approval; live read-back by a fresh verifier | published documents, publish status, proof id |
+| **PR-ARCH-11** | Compliance review | C-19 | a project with a live delivery contract reaches its Phase-G design gate, or a deviation from the architecture specification is found | programme architect (R-H04) | 7 | one compliance level; distinct reviewer (not the contract requester); Phase-G live contract, review and waiver | compliance review row, waiver where applicable, finding/CAPA, Phase-G gate result |
+| **PR-ARCH-12** | Waiver and PDCA review calendar | C-19 | a compliance review records a deviation, a waiver reaches `reassessment_at`, or the review calendar is due | programme architect (R-H04) | 7 | accepting owner, reason, cost/risk and reassessment date; owner distinct from requester and reviewer; high/unknown risk Board decision; owner-only renew/close | waiver row, reassessment calendar dates, Board decision where required, renew/close receipt |
+| **PR-ARCH-13** | Phase advance | C-19, C-02 | a project is ready to close its open ADM phase and open the next | programme architect (R-H04) | 7 | adopted profile; open phase order; one plateau's mandatory approved artefacts; live contract; Phase-G review/waiver; Phase-H one outcome | accepted phase node with evidence, next phase open, phase/plateau recorded |
+| **PR-ARCH-14** | Board lifecycle | C-19 | a governance body must be chartered/opened, convened, seated in a sitting, or retired; a draft board is claimed to govern | programme architect (R-H04) | 7 | draft cannot govern; own approved board decision convenes; non-empty charter, authority and members; active-body edit refusal; delegation_ref input | governance_body row (draft/active/retired), approval and decision rows, sitting decisions |
 
-Total: 8 procedures, 56 steps, 31 scenarios.
+Total: 12 procedures, 84 steps, 47 scenarios.
 
 **Separation of duties applies to every procedure.** The seat that drafts is never the seat that
 approves; `architecture.artifacts_approve`, `architecture.contracts_approve`,
@@ -80,10 +88,10 @@ capabilities defined.
 **Steps.**
 
 1. Create the modelling card and name the capability and scope — `cards.create`.
-2. Read the capability register, the current model and its completeness — `business_capabilities.list`,
+2. Read the capability register, the current model and its completeness — `capabilities.list`,
    `models.get`, `models.completeness`.
-3. Draft or update the business capability row — `business_capabilities.create` /
-   `business_capabilities.update`.
+3. Draft or update the business capability row — `capabilities.create` /
+   `capabilities.update`.
 4. Draft the model elements and relationships (capability, resource, `realization` / `serving` /
    `assignment` / `access`) — `model_elements.create`, `model_relationships.create`.
 5. Validate the model against the tenant profile — `architecture.profile_get`, `models.validate`.
@@ -154,7 +162,7 @@ census; the tool and procedure catalogues.
 **Steps.**
 
 1. Open the gap-analysis card and name the capability and tranche — `cards.create`.
-2. Read the capability model, the service map and the register — `business_capabilities.list`,
+2. Read the capability model, the service map and the register — `capabilities.list`,
    `capabilities.get`, `architecture.repository_search`, `projects.get`.
 3. Measure each resource the capability needs against the served registry — `tools.list`,
    `procedures.list`, `models.gaps`, `authority.resolve`.
@@ -512,7 +520,7 @@ capability register; the service catalogue.
 **Steps.**
 
 1. Open the service-catalogue card and read the capability model — `cards.create`,
-   `business_capabilities.list`.
+   `capabilities.list`.
 2. Draft the business, application and technology service rows —
    `architecture.artifacts_create`, `architecture.artifacts_entries`.
 3. Bind each application service to exactly one action family and a provider; mark an `ABSENT`
@@ -648,6 +656,376 @@ Feature: PR-ARCH-08 studio publication and verification
 
 ---
 
+### PR-ARCH-11 — Compliance review
+
+**Trigger.** A project with a live `delivery_contract` reaches its Phase-G design gate, or a
+deviation from the architecture specification is found.
+
+**Inputs.** The project's live `delivery_contract`; the approved architecture artefacts and the
+adopted profile; the six compliance categories and review levels
+([`../architecture/preliminary/governance-baseline.md`](../architecture/preliminary/governance-baseline.md)
+§3); the standing delegation the reviewer acts under.
+
+**Steps.**
+
+1. Open the compliance-review card and load the project's live `delivery_contract` —
+   `cards.create`, `architecture.contracts_get`, `architecture.contracts_list`.
+2. Read the approved architecture artefacts and the adopted profile the contract is measured
+   against — `architecture.artifacts_list`, `architecture.artifacts_get`, `architecture.profile_get`.
+3. Assess the project against the architecture specification and assign exactly one of the six
+   review levels (`irrelevant`, `consistent`, `compliant`, `conformant`, `fully_conformant`,
+   `non_conformant`); the reviewer is a distinct actor from the contract requester and cites
+   the standing `delegation_ref` input — `architecture.reviews_record`.
+4. Where the level is `non_conformant` or `irrelevant`, prepare the deviation response — reject
+   the change, mitigate it, or waive it for a defined period — and record the finding with its
+   CAPA action where it belongs in the governance & compliance capability —
+   `architecture.reviews_get`, `compliance.findings_create`, `compliance.capa_create`.
+5. Request the time-boxed waiver naming the accepting owner, reason, cost impact, risk impact
+   and future `reassessment_at`; a high or unknown risk needs the Architecture Board's approved
+   decision about this review — `architecture.reviews_waive`, `architecture.board_decide`.
+6. Verify the Phase-G design-gate condition — live `delivery_contract`, its one review, and an
+   active unexpired waiver when the level is `non_conformant` or `irrelevant` —
+   `architecture.reviews_get`, `architecture.waivers_list`, `pm.route_gate`.
+7. Read the review back, attach its evidence to the card and move the card only when the gate
+   result is recorded — `architecture.reviews_list`, `cards.move`.
+
+**Gates and approvals.** Step 3 records exactly one of the six levels; the reviewer is not the
+contract requester (`409 requester_is_reviewer`) and cites the delegation input. Step 5 refuses
+an accepting owner who is the requester or the review's own reviewer, and refuses a high or
+unknown risk without an approved Board decision about this review. Step 6 is the fail-closed
+Phase-G gate (`assert_phase_g_tx`).
+
+**Outputs and evidence.** One `architecture_compliance_review` row (one level, findings,
+evidence refs), a waiver row where the deviation is accepted, a compliance finding/CAPA where
+the governance & compliance capability owns it, the Phase-G gate result, the card.
+
+**Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
+`retrieval.query`. Sources: `docs/plans/architecture/preliminary/governance-baseline.md` §3, §5;
+`docs/plans/T9-architecture-capability.md` §4.3–§4.5.
+
+**Failure branches.**
+- No live `delivery_contract` (draft, absent, or a Statement of Architecture Work only): the
+  Phase-G gate refuses and the review has no subject; the compliance subject is the live
+  delivery contract, not a SoAW.
+- The reviewer is the contract requester: `architecture.reviews_record` refuses
+  `409 requester_is_reviewer`; a distinct reviewer re-runs step 3.
+- A second compliance level for the same contract: the one-review uniqueness refuses; a
+  changed assessment is a new review cycle or waiver decision, not an edit.
+- A `non_conformant` or `irrelevant` level with no active unexpired waiver: the Phase-G gate
+  refuses; return to step 4.
+
+```gherkin
+Feature: PR-ARCH-11 compliance review
+  # source: docs/plans/architecture/preliminary/governance-baseline.md §3, §5
+
+  @verify=proc-PR-ARCH-11-1
+  Scenario: the live delivery contract and the measured artefacts are loaded
+    Given the project has a live delivery contract and approved architecture artefacts
+    When the review card is opened and the contract, artefacts and profile are read
+    Then the subject is the live delivery contract and every artefact it is measured against is cited
+
+  @verify=proc-PR-ARCH-11-2
+  Scenario: one compliance level is recorded by a distinct reviewer
+    Given the reviewer is not the contract requester
+    When the review is recorded with one of the six levels and evidence
+    Then exactly one review row exists, it carries that single level and it names a reviewer other than the requester
+
+  @verify=proc-PR-ARCH-11-3
+  Scenario: a non-conformant deviation is waived with its owner and dates
+    Given the review level is non_conformant or irrelevant
+    When the deviation is accepted through a waiver or its high/unknown risk is put to the Board
+    Then the waiver names an accepting owner, reason, cost impact, risk impact and future reassessment date, and a high/unknown risk carries an approved Board decision
+
+  @verify=proc-PR-ARCH-11-4
+  Scenario: the Phase-G gate checks the live contract, its review and any waiver
+    Given the review exists
+    When the Phase-G gate is evaluated
+    Then it passes only with a live delivery contract, its one review and an active unexpired waiver when the level is non_conformant or irrelevant
+```
+
+`Verify: to create at tests/pr-arch-11.rs::contract_and_artefacts`,
+`...::one_level_distinct_reviewer`, `...::waiver_owner_and_dates`,
+`...::phase_g_gate_checks`.
+
+---
+
+### PR-ARCH-12 — Waiver and PDCA review calendar
+
+**Trigger.** A compliance review records a deviation, a waiver reaches its `reassessment_at`,
+or the review calendar is due.
+
+**Inputs.** The compliance review and its deviation (`architecture.reviews_get`); the waiver
+register (`architecture.waivers_list`); the programme risk register (`risks.dashboard`); the
+PDCA cycle and waiver rules
+([`../architecture/preliminary/governance-baseline.md`](../architecture/preliminary/governance-baseline.md)
+§4); the standing delegation the review cites.
+
+**Steps.**
+
+1. Plan — open the waiver and PDCA card and read the compliance review and the deviation it
+   records — `cards.create`, `architecture.reviews_get`, `architecture.reviews_list`.
+2. Plan — choose the response (reject the change, mitigate the deviation, or waive it for a
+   defined period) and schedule the reassessment date; the stored review-calendar row is
+   **`to create`** (no schedule table or action exists today — P3), so the waiver's
+   `reassessment_at` and the risk register's review date carry the calendar entry —
+   `risks.dashboard`.
+3. Do — record the waiver with its accepting asset owner (distinct from the contract requester
+   and the review's own reviewer), reason, cost impact, risk impact and future
+   `reassessment_at`; the review must cite the standing delegation — `architecture.reviews_waive`.
+4. Do — where the risk impact is high or unknown, record the Architecture Board's approved
+   decision about the review and cite its `delegation_ref` as an action input before the waiver
+   exists — `architecture.board_decide`, `architecture.reviews_get`.
+5. Check — at each `reassessment_at`, read the waiver and the risk register; a lapsed waiver is
+   returned, never hidden, and the review calendar drives when each waiver and risk is reviewed —
+   `architecture.waivers_list`, `risks.dashboard`.
+6. Act — renew the waiver with a new future reassessment date or close it with closure
+   evidence; only the accepting owner may renew or close it, and the reviewer who granted it
+   cannot close it — `architecture.waivers_renew`, `architecture.waivers_close`.
+7. Act — escalate to the Board where the decision limit applies, require remediation where the
+   deviation is not accepted, and record the outcome on the card — `architecture.board_decide`,
+   `cards.move`.
+
+**Gates and approvals.** Step 3 requires an accepting owner, reason, cost impact, risk impact
+and future `reassessment_at`; the accepting owner is neither the contract requester nor the
+review's reviewer; the review cites a standing `delegation_ref`. A high or unknown risk needs an
+approved Board decision about the review (`architecture.board_decide`). Step 6 is owner-only;
+the granting reviewer cannot close the waiver (`WaiverCloserNotDistinct`).
+
+**Outputs and evidence.** One `architecture_waiver` row, the reassessment dates (the schedule),
+the Board decision where required, the renewal or closure receipt, the card. No live waiver
+receipt exists yet: `architecture.waivers_renew` and `architecture.waivers_close` are UNPROVEN in
+`docs/evidence/claims.json` (P3 exercises the live cycle).
+
+**Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
+`retrieval.query`. Sources: `docs/plans/architecture/preliminary/governance-baseline.md` §4;
+`docs/plans/T9-architecture-capability.md` §4.4.
+
+**Failure branches.**
+- No accepting owner, no reason, no cost or risk impact, or no reassessment date:
+  `architecture.reviews_waive` refuses; no waiver row is written.
+- High or unknown risk with no approved Board decision about the review: refused; record the
+  decision first (step 4).
+- A non-owner, or the reviewer who granted the waiver, tries to renew or close it: refused
+  `409 waiver_owner_required` / `WaiverCloserNotDistinct`.
+- A waiver reaches `reassessment_at` with no renewal or closure: `architecture.waivers_list`
+  returns it `expired`, and the Phase-G gate refuses a non-conformant level.
+
+```gherkin
+Feature: PR-ARCH-12 waiver and PDCA review calendar
+  # source: docs/plans/architecture/preliminary/governance-baseline.md §4
+
+  @verify=proc-PR-ARCH-12-1
+  Scenario: the deviation is reviewed and a response with a reassessment date is planned
+    Given a compliance review records a deviation
+    When the waiver and PDCA card reads the review and a response is chosen
+    Then the plan names reject, mitigate or waive and schedules a reassessment date
+
+  @verify=proc-PR-ARCH-12-2
+  Scenario: the waiver is recorded with a distinct accepting owner and complete fields
+    Given the review cites a standing delegation
+    When the waiver is recorded
+    Then it carries accepting owner, reason, cost impact, risk impact and future reassessment date, and the owner is neither the requester nor the reviewer
+
+  @verify=proc-PR-ARCH-12-3
+  Scenario: the reassessment check reads the waiver and the risk register
+    Given the waiver has a reassessment date
+    When the check runs at that date
+    Then the waiver status is read without hiding a lapsed waiver and the risk review date is read
+
+  @verify=proc-PR-ARCH-12-4
+  Scenario: only the accepting owner renews or closes the waiver
+    Given the waiver is active or lapsed
+    When the accepting owner renews it with a future date or closes it with evidence
+    Then the receipt names that owner and a non-owner or the granting reviewer is refused
+```
+
+`Verify: to create at tests/pr-arch-12.rs::plan_response_and_date`,
+`...::record_waiver_fields_and_owner`, `...::check_reassessment_and_risk`,
+`...::owner_renew_or_close`.
+
+---
+
+### PR-ARCH-13 — Phase advance
+
+**Trigger.** A project is ready to close its open ADM phase and open the next one.
+
+**Inputs.** The project's phase nodes and adopted `adm_profile` (its `contract_kinds` map
+and mandatory artefact requirements); the phase's approved artefacts; the live contract; for
+Phase G the compliance review and waiver; for Phase H the one typed outcome
+([`../architecture/preliminary/governance-baseline.md`](../architecture/preliminary/governance-baseline.md)
+§3, §5).
+
+**Steps.**
+
+1. Open the phase-advance card and read the project's open `phase` node and the adopted
+   `adm_profile` — `cards.create`, `projects.get`, `architecture.profile_get`.
+2. Read the contract kind the profile maps to the phase (the `adm_profile` `contract_kinds` map) and
+   confirm that contract is live — `architecture.contracts_get`, `architecture.contracts_list`.
+3. Read the phase artefacts and confirm one plateau's mandatory set is approved for the phase
+   and that any model-bound artefact is current with its published model revision —
+   `architecture.artifacts_list`, `architecture.artifacts_get`.
+4. For Phase G, read the live `delivery_contract`, its one compliance review and the active
+   unexpired waiver when the level is `non_conformant` or `irrelevant` —
+   `architecture.reviews_get`, `architecture.waivers_list`.
+5. For Phase H, confirm exactly one typed outcome (`change` or `kata`) is recorded on the live
+   `delivery_contract`; a second outcome is a conflict and a missing one refuses —
+   `architecture.reviews_get`, `architecture.contracts_get`.
+6. Advance the phase; the gate accepts the open `wbs_node` phase and opens the next, writing
+   nothing on any refusal — `architecture.phases_advance`.
+7. Read the advance result back and record the project's phase and plateau —
+   `projects.update`, `cards.move`.
+
+**Gates and approvals.** Step 6 is the fail-closed `architecture.phases_advance` gate: it reads
+an adopted profile (a draft profile refuses), the phase must be the open one, one plateau's
+mandatory artefact set must be approved (and model-bound artefacts current), the profile's
+contract kind must be live, Phase G requires the live delivery contract with its one review
+and any waiver, and Phase H requires exactly one typed outcome on the live delivery contract.
+
+**Outputs and evidence.** The accepted `wbs_node` phase carrying its evidence (artefact ids,
+contract id, compliance review id), the next phase open, the phase/plateau recorded on the
+project, the card.
+
+**Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
+`retrieval.query`. Sources: `docs/plans/architecture/preliminary/governance-baseline.md` §3, §5;
+`docs/plans/T9-architecture-capability.md` §4.3.
+
+**Failure branches.**
+- The requested phase is not the open one: refused `PhaseOutOfOrder`; no row changes.
+- A mandatory artefact is missing or a model-backed artefact is stale: refused
+  `MissingMandatory` / staleness; the phase stays open.
+- The profile names a contract kind whose contract is not live: refused `ContractNotLive`; the
+  contract is requested and approved or superseded.
+- Phase G without the live delivery contract, review or waiver, or Phase H without exactly one
+  outcome on the delivery contract: refused `OutcomeRequired` / `ContractNotLive` / the gate's
+  refusal; the gate stays closed and nothing advances.
+
+```gherkin
+Feature: PR-ARCH-13 phase advance
+  # source: docs/plans/architecture/preliminary/governance-baseline.md §3, §5
+
+  @verify=proc-PR-ARCH-13-1
+  Scenario: the open phase, adopted profile and phase contract are read
+    Given the project has one open phase node and an adopted profile
+    When the card reads the project, profile and phase contract
+    Then the open phase and the profile's contract kind for the phase are named
+
+  @verify=proc-PR-ARCH-13-2
+  Scenario: the mandatory artefacts for the phase are approved
+    Given the profile names the mandatory artefact set for the phase
+    When the phase artefacts are read
+    Then one plateau's set is approved and every model-backed artefact is current
+
+  @verify=proc-PR-ARCH-13-3
+  Scenario: Phase G requires the review and Phase H requires one outcome
+    Given the phase to close is G or H
+    When the gate reads the delivery contract, review, waiver or outcome
+    Then Phase G requires the live delivery contract, its review and any waiver and Phase H requires exactly one outcome on the live delivery contract
+
+  @verify=proc-PR-ARCH-13-4
+  Scenario: the phase advances only when every gate condition holds
+    Given the phase, artefacts, contract, review and outcome are ready
+    When the phase advance is requested
+    Then the open phase is accepted with its evidence and the next phase opens, and any refusal writes nothing
+```
+
+`Verify: to create at tests/pr-arch-13.rs::phase_profile_and_contract`,
+`...::mandatory_artefacts_approved`, `...::phase_g_and_h_conditions`, `...::advance_or_refuse`.
+
+---
+
+### PR-ARCH-14 — Board lifecycle
+
+**Trigger.** A governance body (Architecture Board or Design Board) must be chartered/opened,
+convened, seated in a sitting, or retired; or a draft board is claimed to govern.
+
+**Inputs.** The adopted charter source and the prepared charter
+([`../architecture/preliminary/design-board-charter.md`](../architecture/preliminary/design-board-charter.md));
+the `governance_body` schema (`migrations/0054_architecture.sql`);
+`architecture.board_open|get|list|decide|sit_open|sit_decide`; `governance.bodies_update`.
+
+**Steps.**
+
+1. Open the board-lifecycle card and read the existing governance bodies by id, key or kind —
+   `cards.create`, `architecture.board_get`, `architecture.board_list`.
+2. Open or re-open the body's draft row by key with its charter, commissioning authority,
+   decision limits and members as positions/seats (never named persons) — `architecture.board_open`
+   (idempotent by key; a second open returns the row and does not overwrite the charter).
+3. Verify the draft row carries a non-empty charter, commissioning authority and members; a
+   draft body governs nothing and cannot convene itself with empty fields —
+   `architecture.board_get`.
+4. Convene the body only by its own approved board decision with `subject_kind: "board"`; a
+   direct status patch to `active` is refused (`BodyActivationRequiresBoardDecision`) —
+   `architecture.board_decide`.
+5. Run a sitting: open the sitting for the body and decide the agenda item through the meeting
+   arithmetic, writing one decision row per qualifying seat — `architecture.board_sit_open`,
+   `architecture.board_sit_decide`.
+6. Record a subject decision (`contract`, `artifact`, `adm_profile`, `waiver`,
+   `compliance_review`, `model` or `board`) with the evidence it was taken on; a delegated
+   decision cites `delegation_ref` as an action input, and the requester never approves its own
+   subject — `architecture.board_decide`.
+7. Retire or update the body and read it back; an active body's charter, members and decision
+   limits cannot be changed behind its back — `governance.bodies_update`,
+   `architecture.board_get`, `cards.move`.
+
+**Gates and approvals.** Step 2 accepts only the kinds `architecture_board`, `design_board` and
+`other` and creates the row `draft`. Step 4 is the only writer of `active`: the body's own
+approved decision, refused when the charter, commissioning authority or members is empty. Step 6
+validates the `delegation_ref` action input and refuses a delegation named only in evidence
+(`409 delegation_ref_not_input`). Step 7 refuses an active-body edit (`ActiveBodyEditRefused`).
+
+**Outputs and evidence.** The `governance_body` row (draft, active or retired), the approval
+row and its typed decision row, one decision row per qualifying seat of a sitting, the card.
+
+**Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
+`retrieval.query`. Sources: `docs/plans/architecture/preliminary/governance-baseline.md` §1–§2;
+`docs/plans/T19F-meeting-bindings.md`.
+
+**Failure branches.**
+- A self-approval with an empty charter, commissioning authority or members: refused; the body
+  stays `draft`.
+- A draft body is asked to decide a contract, review, waiver or other subject: refused — the
+  governance body is not active.
+- A direct `status: active` patch: refused `BodyActivationRequiresBoardDecision`; convene
+  through `architecture.board_decide` instead.
+- A delegated decision carries `delegation_ref` only inside `evidence`: refused
+  `409 delegation_ref_not_input`; pass it as the action input.
+- A Design Board charter, authority or membership is claimed when no row is recorded: refused;
+  prepare the charter and report the live-pending gap (`design-board-charter.md`).
+
+```gherkin
+Feature: PR-ARCH-14 Board lifecycle
+  # source: docs/plans/architecture/preliminary/governance-baseline.md §1–§2; docs/plans/T19F-meeting-bindings.md
+
+  @verify=proc-PR-ARCH-14-1
+  Scenario: a governance body opens as a draft row carrying its charter and members
+    Given a charter with charter, commissioning authority, decision limits and member positions exists
+    When the body is opened by key
+    Then one draft governance_body row exists and board_list reads it, and members name positions and no named persons
+
+  @verify=proc-PR-ARCH-14-2
+  Scenario: a draft body cannot govern or go live without its own approved decision
+    Given the body is in draft
+    When a direct status patch to active or a subject decision is attempted
+    Then both are refused and the body stays draft
+
+  @verify=proc-PR-ARCH-14-3
+  Scenario: the body's own approved board decision convenes it and a sitting decides an item
+    Given the draft body carries a non-empty charter, commissioning authority and members
+    When the body approves its own board decision and opens a sitting
+    Then the body is active and the sitting records one decision per qualifying seat
+
+  @verify=proc-PR-ARCH-14-4
+  Scenario: an active body records a delegated subject decision and cannot be edited behind its back
+    Given the body is active and the requester is not the approver
+    When a delegated decision cites delegation_ref as an action input and an active-body edit is attempted
+    Then the decision records its typed authority and the edit of charter, members or limits is refused
+```
+
+`Verify: to create at tests/pr-arch-14.rs::open_draft_with_charter`,
+`...::draft_cannot_govern`, `...::convene_and_sit`, `...::delegated_decision_and_edit_refusal`.
+
+---
+
 ## 4. Ingestion and run path
 
 ### 4.1 The T16 conversion route
@@ -709,8 +1087,14 @@ with a recorded reason, counted in the override metric, and never edits a scenar
 - **No procedure row is published by this lane.** Every procedure here is a draft; the T16/T17
   route's review and `procedures.publish` are what create a row.
 - **The first unit per procedure authors it.** One delivery issue per procedure (PR-ARCH-01 …
-  PR-ARCH-08) carries its story, the Gherkin below, the INVEST rows and the per-scenario DoD; it
-  publishes the procedure and lands the `tests/<id>.rs` it names.
+  PR-ARCH-08 and the governance procedures PR-ARCH-11 … PR-ARCH-14) carries its story, the
+  Gherkin below, the INVEST rows and the per-scenario DoD; it publishes the procedure and lands
+  the `tests/<id>.rs` it names. PR-ARCH-09 … PR-ARCH-10 are the RCDA procedure map
+  (`docs/plans/architecture/preliminary/rcda-practice.md`).
+- **The governance procedures are drafted, not published.** PR-ARCH-11 … PR-ARCH-14 are drafts;
+  their publication route and human review gate are prepared in
+  `docs/evidence/governance-baseline/procedures-publication-prepared.md` (status pending), and no
+  procedure row exists.
 - **The run path and the action families are targets.** A step marked `to create` (the coverage
   read in PR-ARCH-03 and PR-ARCH-05, the coverage diff in PR-ARCH-05) has no served action today;
   it is a design target, not a callable claim.

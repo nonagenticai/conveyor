@@ -13,8 +13,9 @@ mod support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::architecture::{
-    ArchitectureStoreError, BoardDecider, BoardSubject, NewBody, NewContract, approve_contract_tx,
-    create_body_tx, decide_board_tx, get_body_tx, get_contract_tx, request_contract_tx,
+    ArchitectureRule, ArchitectureStoreError, BoardDecider, BoardSubject, BodyPatch, NewBody,
+    NewContract, approve_contract_tx, create_body_tx, decide_board_tx, get_body_tx,
+    get_contract_tx, list_bodies_tx, open_body_tx, request_contract_tx, update_body_tx,
 };
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
@@ -339,6 +340,174 @@ async fn an_active_board_decides_a_contract_and_a_retired_one_cannot() {
     assert_eq!(
         unchanged.status, "draft",
         "a refused approval writes nothing"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// `@verify=GOVP.1` — the Design Board charter path: `architecture.board_open` with kind
+/// `design_board` (`open_body_tx`) creates a draft row carrying its charter, commissioning
+/// authority, decision limits and members (positions/seats, not named persons);
+/// `architecture.board_list` (`list_bodies_tx`) reads it by kind; and a draft board cannot
+/// govern or go live without its own approved board decision — `update_body_tx` refuses a
+/// direct `status = 'active'` patch (`BodyActivationRequiresBoardDecision`) and
+/// `decide_board_tx` refuses a subject decision. Only the body's own approved `board` decision
+/// convenes it.
+#[tokio::test]
+async fn a_design_board_opens_as_draft_and_needs_its_own_approved_decision() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "design-board-charter").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
+
+    let charter = "Review a Request for Architecture Work with its Lean Canvas and own solution \
+                   design and delivery commitments on the delivery_contract; receive the \
+                   Architecture Board's approved change before implementation.";
+    let authority = "owner-supplied (the adopted governance-baseline §2 hand-off does not name \
+                     the Design Board's commissioning authority)";
+    let members = json!([{
+        "seat": "owner-supplied seat",
+        "position": "owner-supplied position",
+        "person": null
+    }]);
+    let limits = json!({
+        "from_handoff": [
+            "review a request_for_architecture with its Lean Canvas",
+            "own solution design and delivery commitments on the delivery_contract"
+        ]
+    });
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let design = open_body_tx(
+        &mut tx,
+        tenant,
+        &NewBody {
+            kind: "design_board".to_owned(),
+            key: "conveyor-design-board".to_owned(),
+            name: "Design Board".to_owned(),
+            charter: charter.to_owned(),
+            commissioning_authority: authority.to_owned(),
+            decision_limits: limits.clone(),
+            members: members.clone(),
+            meeting_type_key: None,
+        },
+    )
+    .await
+    .expect("architecture.board_open creates the Design Board draft row");
+    assert_eq!(design.kind, "design_board");
+    assert_eq!(design.key, "conveyor-design-board");
+    assert_eq!(
+        design.status, "draft",
+        "a newly opened body is a draft, never active"
+    );
+    assert_eq!(design.charter, charter);
+    assert_eq!(design.commissioning_authority, authority);
+    assert_eq!(design.decision_limits, limits);
+    assert_eq!(design.members, members);
+    assert_eq!(design.version, 1);
+
+    // architecture.board_list reads the row by kind.
+    let listed = list_bodies_tx(&mut tx, tenant, Some("design_board"))
+        .await
+        .expect("architecture.board_list by kind");
+    assert_eq!(listed.len(), 1, "the draft Design Board is listed");
+    assert_eq!(listed[0].id, design.id);
+    assert_eq!(listed[0].status, "draft");
+
+    // Re-opening by key returns the row; it does not overwrite the charter.
+    let reopened = open_body_tx(
+        &mut tx,
+        tenant,
+        &NewBody {
+            kind: "design_board".to_owned(),
+            key: "conveyor-design-board".to_owned(),
+            name: "Other name".to_owned(),
+            charter: "other charter".to_owned(),
+            commissioning_authority: "other authority".to_owned(),
+            decision_limits: json!({}),
+            members: json!([]),
+            meeting_type_key: None,
+        },
+    )
+    .await
+    .expect("open is idempotent by key");
+    assert_eq!(reopened.id, design.id);
+    assert_eq!(
+        reopened.charter, charter,
+        "a second open does not overwrite the charter"
+    );
+    assert_eq!(reopened.members, members);
+
+    // A direct status patch to active is refused: only the body's own approved board decision
+    // activates it.
+    let refused_active = update_body_tx(
+        &mut tx,
+        tenant,
+        design.id,
+        design.version,
+        &BodyPatch {
+            status: Some("active".to_owned()),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert!(
+        matches!(
+            refused_active,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::BodyActivationRequiresBoardDecision
+            ))
+        ),
+        "a direct activation patch must be refused: {refused_active:?}"
+    );
+
+    // A draft board cannot govern a subject.
+    let refused_subject = decide_board_tx(
+        &mut tx,
+        tenant,
+        design.id,
+        "approved",
+        json!({ "charter": "decide a subject" }),
+        BoardSubject {
+            kind: Some("contract"),
+            id: Some(Uuid::now_v7()),
+        },
+        decider(seeded.user),
+    )
+    .await;
+    assert!(
+        is_conflict(refused_subject),
+        "a draft Design Board must refuse a subject decision"
+    );
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND gate = 'architecture_board'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the board approvals");
+    assert_eq!(approvals, 0, "a refused decision writes no approval row");
+
+    // The body's own approved board decision is the one route out of draft.
+    decide_board_tx(
+        &mut tx,
+        tenant,
+        design.id,
+        "approved",
+        json!({ "charter": "convene the Design Board" }),
+        BoardSubject {
+            kind: Some("board"),
+            id: None,
+        },
+        decider(seeded.user),
+    )
+    .await
+    .expect("the Design Board convenes through its own approved board decision");
+    let convened = get_body_tx(&mut tx, tenant, design.id)
+        .await
+        .expect("read the body back")
+        .expect("the body");
+    assert_eq!(
+        convened.status, "active",
+        "its own approved decision activates it"
     );
     tx.rollback().await.expect("rollback");
 }
