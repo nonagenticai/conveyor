@@ -249,7 +249,7 @@ plan bindings unchanged.
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
 - **319 architecture contracts: 151 live and 167 superseded** (and 1 draft). 53 of the 81 projects carry a live contract; the 28 without one are `A1`, `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRELIM`, `ARCH-PRINCIPLES`, `ASSET`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `BLOG-PROGRAMME`, `C1`, `C2`, `CODING-DRILL`, `CONTENT`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `S06a`, `W1`, `WEBSITE-PROSPECTS`.
-  174 compliance reviews cover 51 of the 151 live contracts, so **99 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
+  174 compliance reviews cover 52 of the 151 live contracts, so **99 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
 - **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 137 issues
   (96 open, 21 accepted, 19 closed, 1 cancelled), 129 benefits, 118 assumptions, 112 dependencies
   and 69 changes.

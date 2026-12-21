@@ -127,7 +127,7 @@ case "$ID" in
 import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-20/figures.json").read_text(encoding="utf-8"))
+figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-21/figures.json").read_text(encoding="utf-8"))
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
 live = figures["projects"]["total"]
@@ -528,7 +528,7 @@ import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 figures_doc = json.loads(
-    (root / "docs/evidence/study-snapshot-2026-12-20/figures.json").read_text(encoding="utf-8")
+    (root / "docs/evidence/study-snapshot-2026-12-21/figures.json").read_text(encoding="utf-8")
 )
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))

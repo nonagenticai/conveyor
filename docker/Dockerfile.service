@@ -50,9 +50,11 @@ ARG TOOLS
 # chromium: the browser the browser executor drives. fonts-liberation: the documents name faces
 # Chromium must have or it renders boxes. ffmpeg + tesseract-ocr + eng: every ffmpeg capability
 # shells out to them, and `media.ocr` refuses a language the image does not carry.
+# fonts-dejavu-core: the burn-in/caption drawtext filters name DejaVu; the font must ship in the
+# runtime image or the render draws boxes or refuses the font.
 # hadolint ignore=DL3008
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates fonts-dejavu-core \
     && case "${TOOLS}" in \
          "") ;; \
          chromium) apt-get install -y --no-install-recommends chromium fonts-liberation ffmpeg ;; \
