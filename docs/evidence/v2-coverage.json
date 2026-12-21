@@ -14,9 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 80,
-    "extend": 1,
-    "new": 3
+    "exists": 83,
+    "extend": 1
   },
   "rows": [
     {
@@ -978,10 +977,11 @@
       "spec_ref": "§10.5",
       "kind": "destination",
       "concept": "Repository connect",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "apps/web/src/app.rs: route '/repositories' absent",
-        "apps/web/e2e/repositories.spec.ts: absent"
+        "apps/web/src/app.rs: route '/repositories' found",
+        "apps/web/e2e/repositories.spec.ts: present",
+        "apps/web/e2e/repositories.spec.ts: route '/repositories' referenced by a test"
       ]
     },
     {
@@ -989,10 +989,11 @@
       "spec_ref": "§10.5",
       "kind": "destination",
       "concept": "Development project",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "apps/web/src/app.rs: route '/development' absent",
-        "apps/web/e2e/development.spec.ts: absent"
+        "apps/web/src/app.rs: route '/development' found",
+        "apps/web/e2e/development.spec.ts: present",
+        "apps/web/e2e/development.spec.ts: route '/development' referenced by a test"
       ]
     },
     {
@@ -1000,10 +1001,11 @@
       "spec_ref": "§10.5",
       "kind": "destination",
       "concept": "Issue backlog",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "apps/web/src/app.rs: route '/issues' absent",
-        "apps/web/e2e/issues.spec.ts: absent"
+        "apps/web/src/app.rs: route '/issues' found",
+        "apps/web/e2e/issues.spec.ts: present",
+        "apps/web/e2e/issues.spec.ts: route '/issues' referenced by a test"
       ]
     }
   ]

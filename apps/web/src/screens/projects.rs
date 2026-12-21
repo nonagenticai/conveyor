@@ -465,6 +465,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
                         .map(|programme| programme.name.clone())
                         .unwrap_or_else(|| "—".to_owned());
                     let boards = view.boards;
+                    let repositories = view.repositories;
                     let wbs_for_overview = wbs.clone();
                     let wbs_for_packages = wbs.clone();
                     let project_for_header = project.clone();
@@ -521,7 +522,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
                                 <Registers project_id=project.id.clone()/>
                             }.into_any(),
                             _ => view! {
-                                <Overview project=project.clone() boards=boards.clone() nodes=wbs_for_overview.clone() pm=pm_for_overview.clone()/>
+                                <Overview project=project.clone() boards=boards.clone() repositories=repositories.clone() nodes=wbs_for_overview.clone() pm=pm_for_overview.clone()/>
                             }.into_any(),
                         }}
                     }.into_any()
@@ -535,6 +536,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
 fn Overview(
     project: ProjectOut,
     boards: Vec<crate::models::BoardOut>,
+    repositories: Vec<crate::models::RepositoryLinkOut>,
     nodes: Vec<WbsRow>,
     pm: Option<Result<Value, String>>,
 ) -> impl IntoView {
@@ -581,6 +583,33 @@ fn Overview(
                         <dt>"Accepted nodes"</dt>
                         <dd>{accepted}</dd>
                     </dl>
+                </div>
+            </section>
+            <section class="panel" data-testid="project-repositories">
+                <div class="panel-head">
+                    <h2>"Repositories"</h2>
+                    <span class="badge">{repositories.len()}</span>
+                </div>
+                <div class="panel-body">
+                    {if repositories.is_empty() {
+                        view! { <Empty message="No repository is linked to this project.".to_owned()/> }.into_any()
+                    } else {
+                        view! {
+                            <table class="table" data-testid="project-repositories-table">
+                                <thead><tr><th>"Repository"</th><th>"Provider"</th><th>"Branch"</th><th>"Role"</th></tr></thead>
+                                <tbody>
+                                    {repositories.into_iter().map(|repository| view! {
+                                        <tr data-testid="project-repository-row" data-repository=repository.id.clone()>
+                                            <td class="mono">{repository.url.clone()}</td>
+                                            <td>{repository.provider.clone()}</td>
+                                            <td>{repository.default_branch.clone()}</td>
+                                            <td>{repository.role.clone()}</td>
+                                        </tr>
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }.into_any()
+                    }}
                 </div>
             </section>
             <section class="panel" data-testid="project-boards">

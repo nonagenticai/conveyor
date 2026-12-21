@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 79,
+    "routes": 82,
     "actions": 1198,
     "attrs": 1083,
     "manual": 115
   },
   "provenance": {
-    "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "556d988a67fc1cb84a0ef14e5756405e46aa962c2cbc1e6b96ef308829e0c2d1",
+    "app_sha256": "93dfc121a41fff246429676c7e58129bcce2cce8e43be4fe1431f43407e17082",
+    "actions_sha256": "06d62e398be3d33891c0275610cb992b4cd8eb2b7c1b33b893803cdcbe970a2c",
     "actions_json_sha256": "7381ff31e8ae695be247871ebcdd6a3791a915737e1693aaacc84f33b0f5e9d1",
     "scope_map_entries": 84
   },
@@ -212,6 +212,15 @@
       "status": "absent"
     },
     {
+      "pattern": "/development",
+      "walk": "/development",
+      "view": "DevelopmentScreen",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/development-surfaces.spec.ts",
+      "status": "absent"
+    },
+    {
       "pattern": "/documents",
       "walk": "/documents",
       "view": "DocumentsScreen",
@@ -317,6 +326,15 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/improve.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/issues",
+      "walk": "/issues",
+      "view": "IssuesScreen",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/development-surfaces.spec.ts",
       "status": "absent"
     },
     {
@@ -569,6 +587,15 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/recipes.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/repositories",
+      "walk": "/repositories",
+      "view": "RepositoriesScreen",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/development-surfaces.spec.ts",
       "status": "absent"
     },
     {

@@ -5,9 +5,9 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 80 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 83 |
 | `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 1 |
-| `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 3 |
+| `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
 ## Rows
 
@@ -94,6 +94,6 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `destination:Tools` | §10.5 | destination | Tools | `exists` | apps/web/src/app.rs: route '/tools' found<br>apps/web/e2e/tools.spec.ts: present<br>apps/web/e2e/tools.spec.ts: route '/tools' referenced by a test<br>docs/design/v2.js: page 'toolkits' — design reference, not implementation<br>*V1 /tools is a legacy coding-action catalogue; the tool/toolkit/binding/call rows are T13–T15.* |
 | `destination:Content studio` | §10.5 | destination | Content studio | `exists` | apps/web/src/app.rs: route '/studio' found<br>apps/web/e2e/studio.spec.ts: present<br>apps/web/e2e/studio.spec.ts: route '/studio' referenced by a test |
 | `destination:Canvas and chat rail` | §10.5 | destination | Canvas and chat rail | `exists` | apps/web/src/app.rs: route '/copilot' found<br>apps/web/e2e/surface.spec.ts: present<br>apps/web/e2e/surface.spec.ts: route '/copilot' referenced by a test |
-| `destination:Repository connect` | §10.5 | destination | Repository connect | `new` | apps/web/src/app.rs: route '/repositories' absent<br>apps/web/e2e/repositories.spec.ts: absent |
-| `destination:Development project` | §10.5 | destination | Development project | `new` | apps/web/src/app.rs: route '/development' absent<br>apps/web/e2e/development.spec.ts: absent |
-| `destination:Issue backlog` | §10.5 | destination | Issue backlog | `new` | apps/web/src/app.rs: route '/issues' absent<br>apps/web/e2e/issues.spec.ts: absent |
+| `destination:Repository connect` | §10.5 | destination | Repository connect | `exists` | apps/web/src/app.rs: route '/repositories' found<br>apps/web/e2e/repositories.spec.ts: present<br>apps/web/e2e/repositories.spec.ts: route '/repositories' referenced by a test |
+| `destination:Development project` | §10.5 | destination | Development project | `exists` | apps/web/src/app.rs: route '/development' found<br>apps/web/e2e/development.spec.ts: present<br>apps/web/e2e/development.spec.ts: route '/development' referenced by a test |
+| `destination:Issue backlog` | §10.5 | destination | Issue backlog | `exists` | apps/web/src/app.rs: route '/issues' found<br>apps/web/e2e/issues.spec.ts: present<br>apps/web/e2e/issues.spec.ts: route '/issues' referenced by a test |
