@@ -935,6 +935,9 @@ async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
     Ok(())
 }
 
+// The CLI's migrate mode carries one flag per maintenance import (seven before the
+// reconcile-adm-phases backfill added the eighth); each is an independent command-line switch.
+#[allow(clippy::too_many_arguments)]
 async fn migrate(
     dev_seed: bool,
     seed_catalogue: bool,
