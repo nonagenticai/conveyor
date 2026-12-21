@@ -272,7 +272,7 @@ fn check_sqlstate(error: &sqlx::Error) -> Option<String> {
     }
 }
 
-/// Migration `0235_inference_call_prompt_ref_shape`: the deferred S16 pin-shape CHECK.
+/// Migration `0236_inference_call_prompt_ref_shape`: the deferred S16 pin-shape CHECK.
 ///
 /// The CHECK is NOT VALID, so historical rows stay schema-valid. It accepts NULL and pinned
 /// `<key>@<version>` rows, plus two transitional allowances: any subject row (origin/main's
@@ -292,14 +292,14 @@ async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_
 
     // ── migration 235 applied; the constraint exists and is deliberately NOT VALID ──────
     let applied: Option<(i64, bool)> =
-        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 235")
+        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 236")
             .fetch_optional(&db.super_pool)
             .await
             .expect("read _sqlx_migrations");
     assert_eq!(
         applied,
-        Some((235, true)),
-        "0235 must be applied and successful"
+        Some((236, true)),
+        "0236 must be applied and successful"
     );
     let constraint: Option<(String, bool)> = sqlx::query_as(
         "SELECT pg_get_constraintdef(oid), convalidated
@@ -316,7 +316,7 @@ async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_
     );
     assert!(
         !validated,
-        "0235 is expand-only: historical rows are audited/backfilled by the staged contract step"
+        "0236 is expand-only: historical rows are audited/backfilled by the staged contract step"
     );
 
     // ── accepted: NULL, pinned refs, prior-release subject rows, and call_role-NULL

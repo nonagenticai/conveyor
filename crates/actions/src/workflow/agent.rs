@@ -361,7 +361,7 @@ pub(crate) async fn resolve(
         ));
     }
     // The explicit path compiles no recipe, but a caller that still names a `prompt_ref` must
-    // name a real pin. Current code holds itself to the ledger's pin shape (`0235`); the CHECK
+    // name a real pin. Current code holds itself to the ledger's pin shape (`0236`); the CHECK
     // keeps a transitional allowance for the prior release's unvalidated explicit-path writes
     // under `call_role = 'subject'` until that release's rollback window closes. A malformed ref
     // here is a typed 422, never a lost ledger row.
@@ -1470,7 +1470,7 @@ fn config_conflict(detail: impl Into<String>) -> ActionError {
     ActionError::new(422, "agent.config_conflict", detail)
 }
 
-/// The ledger's `prompt_ref` pin shape (migration 0235): `<key>@<version>` with a lower-case
+/// The ledger's `prompt_ref` pin shape (migration 0236): `<key>@<version>` with a lower-case
 /// ASCII key starting with a letter and a positive version with no leading zero.
 fn valid_prompt_ref(reference: &str) -> bool {
     let Some((key, version)) = reference.split_once('@') else {

@@ -21,8 +21,6 @@ mod support;
 
 use serde_json::{Value, json};
 
-const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
-
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide and each test needs its own answer document,
 /// so the laya tests hold this lock for their whole body. The refusals that never reach the
 /// external call (a direct confidence, a missing config) do not take it.
@@ -119,10 +117,11 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     tx.commit().await.expect("commit the laya token");
 }
 
-/// Point the process at a stub answering `answer` for the ladder's one question.
-async fn laya_stub(answer: Value) -> support::LayaStub {
+/// Register the tenant's `decision_model` row at a stub answering `answer` for the ladder's
+/// one question.
+async fn laya_stub(pg: &support::Pg, seeded: &support::Seeded, answer: Value) -> support::LayaStub {
     let stub = support::LayaStub::start(json!({"answers": {"decision": answer}})).await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(pg, seeded.tenant, "decision_model", &stub.base, None).await;
     stub
 }
 
@@ -355,7 +354,7 @@ async fn a_rule_a_laya_and_a_human_decision_share_one_audit_shape() {
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "handover").await;
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let _stub = laya_stub(json!({"score": 0.9})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
 
     // L0 — a deterministic rule outcome.
     let (status, rule) = running
@@ -532,7 +531,7 @@ async fn a_refinement_changes_a_threshold_without_a_code_change() {
     // An L1 decision pins the laya config it used, so one must exist.
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let _stub = laya_stub(json!({"score": 0.7})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.7})).await;
 
     // The platform policy at 0.8 refuses a 0.7 answer.
     let (status, refused) = laya_decision(&running, KIND, &laya_config_id, "key-before").await;
@@ -771,7 +770,7 @@ async fn every_decision_pins_the_refinement_and_laya_config_versions() {
 
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let _stub = laya_stub(json!({"score": 0.9})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
 
     let (status, first) = laya_decision(&running, KIND, &laya_config_id, "key-v1").await;
     assert_eq!(status, 201, "{first}");
@@ -846,7 +845,7 @@ async fn a_generated_draft_cannot_transition_a_card() {
     let (pg, running, seeded) = fixture().await;
     seal_laya_token(&pg, &seeded).await;
     // The merged contract reads the answer from a verified laya call, not from the caller.
-    let _stub = laya_stub(json!({"score": 0.9})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
     create_policy(
         &running,
         "gate.precheck",
@@ -1162,11 +1161,15 @@ async fn a_tenant_option_set_shadows_the_library_set() {
     let tenant_id = id_of(&tenant, "id");
     assert_ne!(library_id.to_string(), tenant_id);
 
-    let _stub = laya_stub(json!({
-        "choice": "bug",
-        "confidence": 0.91,
-        "probabilities": {"bug": 0.91, "feature": 0.09}
-    }))
+    let _stub = laya_stub(
+        &pg,
+        &seeded,
+        json!({
+            "choice": "bug",
+            "confidence": 0.91,
+            "probabilities": {"bug": 0.91, "feature": 0.09}
+        }),
+    )
     .await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
@@ -1328,11 +1331,15 @@ async fn a_decision_pins_the_option_set_version_it_read() {
     )
     .await;
     let set_id = id_of(&set, "id");
-    let _stub = laya_stub(json!({
-        "choice": "bug",
-        "confidence": 0.9,
-        "probabilities": {"bug": 0.9, "feature": 0.1}
-    }))
+    let _stub = laya_stub(
+        &pg,
+        &seeded,
+        json!({
+            "choice": "bug",
+            "confidence": 0.9,
+            "probabilities": {"bug": 0.9, "feature": 0.1}
+        }),
+    )
     .await;
 
     let (status, decided) = laya_decision(&running, KIND, &laya_config_id, "key-versioned").await;
@@ -1438,11 +1445,15 @@ async fn a_caller_cannot_supply_its_own_options() {
     assert_eq!(status, 422, "{refused}");
 
     // laya answers outside the authored set: refused, not recorded.
-    let _stub = laya_stub(json!({
-        "choice": "outside",
-        "confidence": 0.99,
-        "probabilities": {"outside": 0.99}
-    }))
+    let _stub = laya_stub(
+        &pg,
+        &seeded,
+        json!({
+            "choice": "outside",
+            "confidence": 0.99,
+            "probabilities": {"outside": 0.99}
+        }),
+    )
     .await;
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
@@ -1518,7 +1529,7 @@ async fn a_forged_laya_key_is_refused() {
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let stub = laya_stub(json!({"score": 0.9})).await;
+    let stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
 
     // A key nothing ever ran under.
     let (status, forged) = evaluate(&running, KIND, Some(&laya_config_id), "forged-key").await;
@@ -1552,7 +1563,7 @@ async fn a_forged_card_done_input_hash_is_refused() {
     create_policy(&running, "card_done", None, 0.8, "closed", "block").await;
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let _stub = laya_stub(json!({"score": 0.9})).await;
+    let _stub = laya_stub(&pg, &seeded, json!({"score": 0.9})).await;
 
     // The cited laya call verifies a throwaway facts document.
     let throwaway = json!({"card": "throwaway", "pin": "knowledge@0"});
@@ -1683,7 +1694,7 @@ async fn a_tampered_laya_request_does_not_verify() {
     create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
-    let stub = laya_stub(json!({"score": 0.99})).await;
+    let stub = laya_stub(&pg, &seeded, json!({"score": 0.99})).await;
 
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
@@ -1720,7 +1731,7 @@ async fn a_laya_decision_derives_its_fields_latency_and_provenance_from_the_resp
         "confidence": 0.93,
         "probabilities": {"bug": 0.93, "feature": 0.07}
     });
-    let stub = laya_stub(answer.clone()).await;
+    let stub = laya_stub(&pg, &seeded, answer.clone()).await;
     // The choice is authored, published and resolved by the case — never posted with the
     // answer.
     let set = author_options(

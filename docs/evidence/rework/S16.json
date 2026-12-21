@@ -172,12 +172,12 @@
         "source_files": {},
         "test_files": {
           "crates/actions/tests/inference.rs": "sha256:4013dfd09c93c8a902b6004ac98758bdcbddf60f75d5543ad514190afd289fa5",
-          "crates/actions/tests/inference_capture.rs": "sha256:d40e909dba76dff2a3cf43a643d4f71aa10f3befbd6242bc4140da09ee326c45",
-          "crates/actions/tests/prompt_identity.rs": "sha256:4c96898ef3f981b442d62e51ff7ac78951253a5bfd122970ab9627e6c3560d1b",
-          "crates/api/tests/inference_capture_http.rs": "sha256:d5ded988880351dbcf6bd9fe5fc351cf70c30e77511e0159e0779d772b3a3df0",
+          "crates/actions/tests/inference_capture.rs": "sha256:d94a40dd8dd510ee34203790eca3f70a053b88f8ccc6270fd721cc5c306a1e49",
+          "crates/actions/tests/prompt_identity.rs": "sha256:3838aab449f6f8ab4a9e143ecc09528463a4ceeba2fe6f9e1731eec24d4f2dfa",
+          "crates/api/tests/inference_capture_http.rs": "sha256:b7d570de9d582f877215d46d2d9bb3abcb6fabdf17f438a9d18d34f10ed5e8f8",
           "crates/domain/src/inference.rs": "sha256:c69686af79e10f3361339a86acb5d3bc255604de6eb0b4d9cfa0d639ddb3dbd5",
           "crates/store/tests/inference_.rs": "sha256:0a63313abc1114cf2a268b4af3d3b805c98dbac9548a9d05bd70ba25ffa17706",
-          "crates/store/tests/s16_schema.rs": "sha256:45df774a313248434c70adb8295932e9d0fed76c32c15c24af01107a593cd448"
+          "crates/store/tests/s16_schema.rs": "sha256:9d318ff46a09cabdbb7fcada89d246dd61539ed9281d1ecbba59b923fbae22b6"
         },
         "tests_passed": [
           "crates/actions/tests/inference_capture.rs::a_real_external_call_records_the_router_usage_field_for_field",
@@ -222,7 +222,7 @@
     "gate (P0): the gate check 'S16-artefact-standard' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-21T18:01:29.481671+00:00",
+  "generated_at": "2026-12-21T18:08:37.169611+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",

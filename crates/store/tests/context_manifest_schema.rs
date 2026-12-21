@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Migration 0236: context manifests anchored to a turn, an eval run or a prompt audit beside
+//! Migration 0237: context manifests anchored to a turn, an eval run or a prompt audit beside
 //! the run anchor, with tenant-composite anchor FKs, one-anchor/mutual-exclusion CHECKs, partial
 //! unique indexes, forced RLS, and the eval slot attribution constraints on the call rows.
 //!
@@ -175,17 +175,17 @@ async fn insert_call(
 }
 
 #[tokio::test]
-async fn migration_236_applies_and_rls_is_forced_on_both_manifest_tables() {
+async fn migration_237_applies_and_rls_is_forced_on_both_manifest_tables() {
     let db = support::TestDb::fresh().await;
     let applied: Option<(i64, bool)> =
-        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 236")
+        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 237")
             .fetch_optional(&db.super_pool)
             .await
             .expect("read _sqlx_migrations");
     assert_eq!(
         applied,
-        Some((236, true)),
-        "0236 must be applied and successful"
+        Some((237, true)),
+        "0237 must be applied and successful"
     );
 
     let tables = ["run_context_manifest", "run_context_call"];
@@ -338,7 +338,7 @@ async fn cross_tenant_anchor_fk_is_refused_and_the_old_run_upsert_still_works() 
     }
 
     // The prior release's statement: INSERT on (tenant_id, run_id) with
-    // ON CONFLICT (tenant_id, run_id), unchanged by 0236.
+    // ON CONFLICT (tenant_id, run_id), unchanged by 0237.
     let first: Uuid = sqlx::query_scalar(
         "INSERT INTO run_context_manifest (tenant_id, run_id)
          VALUES ($1, $2)

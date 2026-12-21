@@ -527,57 +527,74 @@ test("a refetch during a drag does not replace the card and the drop still moves
 }) => {
   const title = `e2e drag refetch ${Date.now()}`;
   const fixture = await createBoardCard(request, title);
-  const boardTopic = `board:${fixture.boardId}`;
 
-  // Force the board event deterministically: hold the board subscription's first response
-  // until the drag is in flight, then deliver one `card.created` frame. Without the deferral
-  // the board's SSE handler refetches at once and rebuilds the card node.
+  // Hold the board's SSE stream so the connection's own replay cannot refetch between setting
+  // the marker and starting the gesture (the race that lost the marker under suite load). The
+  // frame is released only after dragstart, where the deferral must hold it.
+  let streams = 0;
   let releaseFrame!: () => void;
   const frameGate = new Promise<void>((resolve) => {
     releaseFrame = resolve;
   });
-  let boardStreams = 0;
   await page.route("**/api/events*", async (route) => {
     const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
-    if (!topics.includes(boardTopic)) return route.fallback();
-    boardStreams += 1;
-    if (boardStreams === 1) {
+    if (!topics.includes(`board:${fixture.boardId}`)) return route.fallback();
+    streams += 1;
+    if (streams === 1) {
       await frameGate;
       return route.fulfill({
         status: 200,
         contentType: "text/event-stream",
         body:
-          "id: 7\nevent: card.created\n" +
-          `data: ${JSON.stringify({ board_id: fixture.boardId })}\n\n`,
+          'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+          "id: 2\nevent: card.created\ndata: {}\n\n",
       });
     }
-    return route.fallback();
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "overloaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "event stream temporarily overloaded",
+      }),
+    });
+  });
+
+  let boardReads = 0;
+  page.on("request", (req) => {
+    if (
+      req.method() === "GET" &&
+      new URL(req.url()).pathname === `/api/boards/${fixture.boardId}`
+    ) {
+      boardReads += 1;
+    }
   });
 
   await page.goto(`/board/${fixture.boardId}`);
   const card = page.locator(".card", { hasText: title });
   await expect(card).toBeVisible();
+  await expect.poll(() => streams).toBe(1);
 
   // The marker survives only if the node is not rebuilt by the refetch.
   await card.evaluate((element) => element.setAttribute("data-drag-probe", "kept"));
   await card.dispatchEvent("dragstart");
 
-  // The finite scripted body ends and `sse.rs` reconnects after its 1 s backoff carrying the
-  // frame's id as `Last-Event-ID`; that reconnect request is the observable proof that the
-  // client read the frame and ran the board's handler while the gesture was in flight.
-  const reconnected = page.waitForRequest(
-    (candidate) => {
-      const url = new URL(candidate.url());
-      return (
-        url.pathname === "/api/events" &&
-        (url.searchParams.get("topics") ?? "").includes(boardTopic) &&
-        candidate.headers()["last-event-id"] === "7"
-      );
-    },
-    { timeout: 15_000 },
-  );
+  // A second card's creation emits `card.created`; the board's SSE handler would refetch. The
+  // fix defers that refetch while the gesture is in flight.
+  await invoke(request, "cards.create", {
+    board_id: fixture.boardId,
+    list_id: fixture.intake.id,
+    name: `${title} second`,
+    card_type_code: "bug",
+  });
+  const readsBefore = boardReads;
   releaseFrame();
-  await reconnected;
+  // The finite first stream ends only after the frame was handed to the board's SSE handler;
+  // the reconnect is the proof that happened while the drag was still in flight.
+  await expect.poll(() => streams).toBeGreaterThanOrEqual(2);
+  expect(boardReads, "no board refetch while the drag is in flight").toBe(readsBefore);
 
   // The dragged node survived the board event; without the deferral it is rebuilt and the
   // marker is gone. This is the deterministic form of the pointer-drag flake measured

@@ -13,8 +13,6 @@ use uuid::Uuid;
 /// One test at a time: the inference destination is process-global.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-const INFERENCE_URL: &str = "CONVEYOR_EXTERNAL_INFERENCE_URL";
-
 struct Stub {
     base: String,
     hits: Arc<AtomicUsize>,
@@ -125,7 +123,7 @@ async fn duplicate_and_zero_second_scenes_refused_before_model_call() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = Stub::start().await;
-    support::set_env(INFERENCE_URL, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
     let running = support::Running::start(&pg).await;
 
     // A spine repeating B1 is refused with a field-scoped code and no model call.

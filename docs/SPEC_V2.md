@@ -1505,7 +1505,7 @@ turn (the generic `copilot_system@1` recipe or the seat's release recipe), the p
 copilot's executed recipe) and an eval prompt subject (`eval.prompt_subject`); the audit and eval-subject paths
 compile with no run facts and refuse a non-`system` section (`AuditNeedsRunFacts`), and each caller records the same
 context manifest before its model call. `inference_call.prompt_ref` is pinned
-`<key>@<version>` or NULL by the `inference_call_prompt_ref_shape` CHECK (migration 0235; legacy `call_role IS NULL`
+`<key>@<version>` or NULL by the `inference_call_prompt_ref_shape` CHECK (migration 0236; legacy `call_role IS NULL`
 labels and the rollback-only `call_role = 'subject'` branch remain admissible until the staged contract migration).
 
 A recipe may carry a whole-prompt character ceiling (`prompt.budget_chars`); when it is set, a compile over the ceiling refuses
@@ -1517,7 +1517,7 @@ activates `agent@2` deliberately), and `copilot_system@1` and `prompt_audit@1` a
 
 The recorded context manifest is one `run_context_manifest` row per anchor and one `run_context_call` row per compiled
 call. An anchor is exactly one of `run`, `conversation_turn`, `eval_run` or `prompt_audit` (the one-anchor CHECK and
-tenant-composite foreign keys of migration 0236); `run_step_id` is admitted only on a run anchor, and an eval-run
+tenant-composite foreign keys of migration 0237); `run_step_id` is admitted only on a run anchor, and an eval-run
 anchor carries the all-or-none `(eval_case_id, eval_rep >= 0, eval_attempt >= 1)` slot with one call per slot
 (re-delivery with the same `prompt_ref`, `prompt_version` and `prompt_sha256` is idempotent; any other identity is a
 typed conflict). `context.manifest_get` reads any anchor and `runs.context_get` reads a run's; `prompt_budgets.report`

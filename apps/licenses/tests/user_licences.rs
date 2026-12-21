@@ -83,8 +83,8 @@ async fn seeded() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)
@@ -276,8 +276,8 @@ async fn a_reader_cannot_read_another_subject() {
 async fn an_owning_app_is_scoped_to_the_tenant_it_acts_for() {
     let db = seeded().await;
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-b', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-b', now(), 'owner-a')",
     )
     .bind(TENANT2)
     .execute(&db.pool)

@@ -424,7 +424,7 @@ async fn context_manifest_lists_included_and_excluded_entries() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, prompts) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (project, _board, _lane, card) = board_lane_card(&running).await;
     let (capability, agent) = seed_agent(&pg, &seeded, "knowledge_read@1", "router/medium").await;
     create_recipe(&running, "knowledge_read", "the header").await;
@@ -2219,7 +2219,7 @@ async fn recall_with_a_digest_of_another_source_id_does_not_report_not_ingested(
 #[tokio::test]
 async fn recall_without_a_strata_token_degrades_to_hot_rows_with_a_warning() {
     let _guard = STUBS.lock().await;
-    let (_pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (_project, _board, _lane, card) = board_lane_card(&running).await;
     let (status, body) = running
         .invoke(
@@ -2233,6 +2233,11 @@ async fn recall_without_a_strata_token_degrades_to_hot_rows_with_a_warning() {
         .await;
     assert_eq!(status, 201, "{body}");
     let fact_id = text(output(&body), "id");
+
+    // A tenant destination URL without the tenant's own sealed token is refused under the
+    // token-scope rule; recall degrades to the hot rows and names the missing credential.
+    let strata = recall_query_stub(json!([])).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_rag", &strata, None).await;
 
     let (status, body) = running
         .invoke(
@@ -3273,7 +3278,7 @@ async fn digest_rebuild_retires_the_digest_when_no_active_memory_remains() {
 /// server-side default path is unaffected.
 #[tokio::test]
 async fn documents_ingest_rejects_reserved_conveyor_source_id() {
-    let (_pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (status, created) = running
         .invoke(
             "documents.create",
@@ -3313,6 +3318,19 @@ async fn documents_ingest_rejects_reserved_conveyor_source_id() {
             .is_some_and(|detail| detail.contains("conveyor:")),
         "{body}"
     );
+
+    // A tenant endpoint destination makes dependency resolution reach the tenant-token check:
+    // the uniform rule resolves the URL before the token, so an absent URL would refuse earlier
+    // with `ingest_unavailable`. With the row present and no secret the refusal is
+    // `ingest_not_configured`, proving the default source_id passed validation.
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, 'strata_ingest', 'https://ingest.example')",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the strata_ingest endpoint row");
 
     // The absent caller source_id keeps the server-side default: it proceeds past validation
     // and fails only on the missing tenant token.
@@ -5967,7 +5985,7 @@ async fn context_manifest_records_layout_cache_hostile_budget_and_gates_memory()
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, _prompts) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (project, _board, _lane, card) = board_lane_card(&running).await;
 
     let (status, body) = running

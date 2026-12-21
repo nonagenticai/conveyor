@@ -396,7 +396,7 @@ pub async fn record_anchor_call_tx(
     // both read `MAX(call_index) + 1` before either inserts and collide on
     // `run_context_call_index_unique` (23505 -> 500). The transaction-scoped advisory lock
     // releases at commit or rollback and never leaks; it is keyed by tenant and anchor so
-    // anchors in different tenants cannot block each other. The run anchor keeps the pre-0236
+    // anchors in different tenants cannot block each other. The run anchor keeps the pre-0237
     // second key (`run_id.to_string()`) so an old and a new writer serialize together during a
     // rolling deploy; non-run anchors include their kind so a UUID shared across kinds cannot
     // collide.
