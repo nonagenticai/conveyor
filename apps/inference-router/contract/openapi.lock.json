@@ -20,7 +20,7 @@
         "type": "object"
       },
       "ChatCompletionRequest": {
-        "description": "`POST /api/chat/completions` request — OpenAI-compatible, narrowed where the router validates.",
+        "description": "`POST /api/chat/completions` request \u2014 OpenAI-compatible, narrowed where the router validates.",
         "properties": {
           "chat_template_kwargs": {
             "oneOf": [
@@ -422,7 +422,7 @@
         "type": "object"
       },
       "HealthResponse": {
-        "description": "`GET /health` — `HealthResponse.status` defaults to `ok` and is not required.",
+        "description": "`GET /health` \u2014 `HealthResponse.status` defaults to `ok` and is not required.",
         "properties": {
           "status": {
             "default": "ok",
@@ -535,7 +535,7 @@
         "type": "object"
       },
       "LivenessResponse": {
-        "description": "`GET /health/live` — `LivenessResponse.alive` defaults to `true` and is not required.",
+        "description": "`GET /health/live` \u2014 `LivenessResponse.alive` defaults to `true` and is not required.",
         "properties": {
           "alive": {
             "default": true,
@@ -601,7 +601,7 @@
         "type": "object"
       },
       "PatchInvocationLogRequest": {
-        "description": "`PATCH /api/replay/invocation-log/*` request — only the supplied fields change.",
+        "description": "`PATCH /api/replay/invocation-log/*` request \u2014 only the supplied fields change.",
         "properties": {
           "expected": {},
           "judge_score": {
@@ -834,7 +834,7 @@
         "type": "object"
       },
       "ReadinessResponse": {
-        "description": "`GET /health/ready` — `ReadinessResponse.ready` is required.",
+        "description": "`GET /health/ready` \u2014 `ReadinessResponse.ready` is required.",
         "properties": {
           "ready": {
             "type": "boolean"
@@ -1062,7 +1062,7 @@
         "type": "object"
       },
       "WhoamiResponse": {
-        "description": "`GET /api/whoami` — what the licence server says about the caller's token.",
+        "description": "`GET /api/whoami` \u2014 what the licence server says about the caller's token.",
         "properties": {
           "active": {
             "type": "boolean"
@@ -3453,6 +3453,183 @@
         "summary": "Readiness probe",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/admin/laya-policies/default": {
+      "get": {
+        "operationId": "list_default_laya_policies",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the tenant-agnostic Laya default policies",
+        "tags": [
+          "admin-tenants"
+        ]
+      },
+      "put": {
+        "operationId": "put_default_laya_policies",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Atomically write the three Laya default policies",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
+    "/api/admin/laya-policies/default/{traffic_class}": {
+      "get": {
+        "operationId": "get_default_laya_policy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "traffic_class",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read one Laya default policy for a traffic class",
+        "tags": [
+          "admin-tenants"
+        ]
+      },
+      "put": {
+        "operationId": "put_default_laya_policy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "traffic_class",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Write one Laya default policy for a traffic class",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
+    "/api/admin/laya-policies/default/{traffic_class}/history": {
+      "get": {
+        "operationId": "get_default_laya_policy_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "traffic_class",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the Laya default policy history for one traffic class",
+        "tags": [
+          "admin-tenants"
         ]
       }
     }
