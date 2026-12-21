@@ -37,13 +37,15 @@ test-group = 'serial-redis-loss'
 # MEASURED 2026-11-16 (run 43947147234, job `checks`, main@318fa4d): four `browser::gherkin`
 # tests failed at ~20.0 s with every step "the scenario exceeded its 20000 ms per-test ceiling".
 # The same tree passed the PR run (43941223985) and the main rerun (attempt 2) — a shared-resource
-# queue, not a code difference. The scope is every browser test in the binary, so a sibling added
-# later inherits the protection; the rest of `conveyor-media` keeps the default parallelism.
+# queue, not a code difference. The scope is every test that launches Chrome in `conveyor-media`
+# (the `browser*` modules plus `inspect`, `selector_probe`, `steps_poll` and `gherkin_refusals`,
+# which drive their own CDP sessions; #1893 measured the teardown watchdog firing when they ran
+# beside the browser group); the rest of `conveyor-media` keeps the default parallelism.
 [test-groups.serial-browser-cdp]
 max-threads = 1
 
 [[profile.default.overrides]]
-filter = 'package(conveyor-media) & test(/browser/)'
+filter = 'package(conveyor-media) & test(/browser|gherkin_refusals|steps_poll|selector_probe|inspect/)'
 test-group = 'serial-browser-cdp'
 
 # The scenario attestation (#2472). `checks-shard` runs this profile so each of the four shards
