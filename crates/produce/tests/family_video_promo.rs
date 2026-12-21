@@ -22,19 +22,19 @@ fn promo_runs_the_full_stage_list() {
     let mut inputs = inputs_for(&blueprint);
 
     let audience = "small-team founders";
-    let value_proposition = "ship a review deck before the coffee goes cold";
-    let cta = "Start the free trial";
-    let link = "https://example.test/trial";
-    let instructions = "Warm and concise, no hype; end on the CTA.";
+    let topic = "ship a review deck before the coffee goes cold";
+    let constraints = [
+        "Warm and concise, no hype",
+        "End on the CTA: Start the free trial",
+        "https://example.test/trial",
+    ];
 
     inputs.insert(
         "brief".to_owned(),
         json!({
+            "topic": topic,
             "audience": audience,
-            "value_proposition": value_proposition,
-            "cta": cta,
-            "link": link,
-            "instructions": instructions,
+            "constraints": constraints,
         }),
     );
 
@@ -100,11 +100,11 @@ fn promo_runs_the_full_stage_list() {
     );
     let brief_template = brief.input_template.as_ref().expect("the brief template");
     for key in [
+        "topic",
         "audience",
-        "value_proposition",
-        "cta",
-        "link",
-        "instructions",
+        "target_duration_ms",
+        "constraints",
+        "model",
     ] {
         assert_eq!(
             brief_template[key],
@@ -116,16 +116,11 @@ fn promo_runs_the_full_stage_list() {
     // The engine resolves the template against the caller's phase input, so the brief's variants
     // reach the phase params exactly when they sit at that path.
     let run_inputs = define::run_inputs(&inputs);
+    assert_eq!(run_inputs["phases"]["brief"]["topic"], json!(topic));
     assert_eq!(run_inputs["phases"]["brief"]["audience"], json!(audience));
     assert_eq!(
-        run_inputs["phases"]["brief"]["value_proposition"],
-        json!(value_proposition)
-    );
-    assert_eq!(run_inputs["phases"]["brief"]["cta"], json!(cta));
-    assert_eq!(run_inputs["phases"]["brief"]["link"], json!(link));
-    assert_eq!(
-        run_inputs["phases"]["brief"]["instructions"],
-        json!(instructions)
+        run_inputs["phases"]["brief"]["constraints"],
+        json!(constraints)
     );
 }
 

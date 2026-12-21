@@ -219,8 +219,8 @@ the live record: documents 2,204→**2,208** (all published); governed assets 31
 profiles realized 3→**5** and draft 6→**4**; links 18→**19**, measurements 31→**35**, realisation
 4→**8** `realised` and 5 `baselined` (the `transitioned` bucket is gone); compliance reviews
 173→**174** (consistent 39→**40**; live contracts without a compliance review 100→**99**); benefit
-register open 93→**99** (benefits 123→**129**); projects, tranches, streams, issues and iterations
-unchanged.
+register open 93→**99** (benefits 123→**129**); projects, tranches, contracts, streams, issues,
+iterations, dependencies and plan bindings unchanged.
 
 - **The programme carries 81 projects**: 10 closed, 61 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 7 draft (`BLOG-PROGRAMME`, `M7` and `ARCH-PRELIM`,

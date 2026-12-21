@@ -28,11 +28,11 @@ test("create_activate_and_retire_a_recipe", async ({ page, request }) => {
   await page.getByLabel("Section system text").fill("Answer briefly and cite the process.");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByText(`${key} v1 created as a draft.`)).toBeVisible();
+  // The notice is raised before the list+get refetch replaces the previously shown detail;
+  // wait for the new draft to be the displayed recipe so Activate cannot target another one.
+  await expect(page.getByText(`${key} v1`, { exact: true })).toBeVisible();
 
-  // A fresh draft is the selected version; activating it is the second, separate act. Wait for
-  // the refetch to render the created draft as the detail: the notice is set before the
-  // resource reloads, and another parallel spec may have left a different recipe selected.
-  await expect(page.getByText(`${key} v1 · draft · 1 sections`)).toBeVisible();
+  // A fresh draft is the selected version; activating it is the second, separate act.
   await page.getByRole("button", { name: "Activate" }).click();
   await expect(page.getByText("v1 activated.")).toBeVisible();
   await page.getByRole("button", { name: "Retire" }).click();

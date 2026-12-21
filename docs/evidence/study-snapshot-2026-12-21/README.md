@@ -36,17 +36,22 @@ The record now carries:
   `M7`, `M8`, `S06a`, `W1`, `WEBSITE-PROSPECTS`). ADM phase: G 55, A 12, B 1, C 1, Preliminary 8,
   unset 4; programme stage: delivery 42, capability 25, definition 8, unset 6.
 - **319 architecture contracts: 151 live, 167 superseded and 1 draft** (168 delivery contracts),
-  with 174 compliance reviews (99 live contracts without a compliance review).
+  with **174** compliance reviews (99 live contracts without a compliance review).
 - **13 benefit profiles** (4 active, 5 realized, 4 draft), 19 benefit-map links, 35 measurements,
-  13 transitions; realisation 8 `realised` and 5 `baselined`.
+  13 transitions; realisation 5 `baselined`, 8 `realised`.
 - **165 architecture iterations with 1,760 focus cells**, **4 benefit dependencies**, **9 plan
   bindings**, **8 approved strategy assets**, the six approved plan kinds, and one published
   document in each of the four guide-paired plan categories.
 - P0's definition set: all **36** declared outputs published, plus the `evidence` and
   `closure-review` closure outputs. **5 streams, 90 cells, 18 tranches and 20 unassigned projects**.
 
-The prior measure is `docs/evidence/study-snapshot-2026-12-20/`
-(bundle 7867867c1f, 2,204 documents, 310 governed assets, 81 projects).
+Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-20/`, bundle 7867867c1f,
+2,204 documents, 310 governed assets, 173 compliance reviews, 31 measurements): documents
+2,204→2,208, governed assets 310→311, compliance reviews 173→174 (consistent 39→40, live contracts
+without a compliance review 100→99), benefit links 18→19, measurements 31→35, benefit profiles
+draft 6→4 and realized 3→5, benefit register open 93→99, and realisation rows moved from
+4 transitioned / 5 baselined / 4 realised to 5 baselined / 8 realised. Projects, tranches,
+contracts, streams, iterations, dependencies and plan bindings are unchanged.
 
 ## Derivation
 

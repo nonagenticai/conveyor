@@ -228,11 +228,26 @@ pub(super) fn fit_chain(fit: Fit, width: u32, height: u32) -> String {
 }
 
 /// Whether a source path is a still image the compositor must loop into a window.
+///
+/// GIF is accepted beside the image formats: an animated or single-frame GIF is held as a still
+/// chapter, so it loops for the declared window instead of ending after its own short frames.
 pub(super) fn is_still(source: &str) -> bool {
     let lower = source.to_ascii_lowercase();
-    [".png", ".jpg", ".jpeg"]
+    [".png", ".jpg", ".jpeg", ".gif"]
         .iter()
         .any(|suffix| lower.ends_with(suffix))
+}
+
+/// The input arguments that loop a still source indefinitely before the graph trims it to the
+/// clip's declared window. `-loop 1` is the image2 demuxer's option (PNG/JPEG); the GIF demuxer
+/// rejects it (`Option loop not found`) and loops through `-stream_loop -1`.
+pub(super) fn still_input_args(source: &str) -> Vec<String> {
+    let lower = source.to_ascii_lowercase();
+    if lower.ends_with(".gif") {
+        vec!["-stream_loop".to_owned(), "-1".to_owned()]
+    } else {
+        vec!["-loop".to_owned(), "1".to_owned()]
+    }
 }
 
 /// The overlay's box and position from the clip's normalised transform.
@@ -329,8 +344,7 @@ pub async fn compose(
             let rel_start = ticks_to_seconds(visible_start - segment.start_ticks);
             let rel_end = ticks_to_seconds(visible_end - segment.start_ticks);
             if is_still(&clip.source) {
-                args.push("-loop".into());
-                args.push("1".into());
+                args.extend(still_input_args(&clip.source));
             }
             args.push("-i".into());
             args.push(source.display().to_string());
@@ -618,6 +632,21 @@ mod tests {
         assert!(!within_colour_tolerance([255, 0, 0], [0, 255, 0]));
         // A tiny encoder drift is inside the tolerance.
         assert!(within_colour_tolerance([200, 40, 40], [202, 41, 39]));
+    }
+
+    #[test]
+    fn gif_is_a_looped_still_with_its_own_demuxer_option() {
+        assert!(is_still("inputs/still.gif"));
+        assert!(is_still("inputs/STILL.PNG"));
+        assert!(!is_still("inputs/clip.mp4"));
+        assert_eq!(
+            still_input_args("inputs/still.gif"),
+            vec!["-stream_loop".to_owned(), "-1".to_owned()]
+        );
+        assert_eq!(
+            still_input_args("inputs/still.png"),
+            vec!["-loop".to_owned(), "1".to_owned()]
+        );
     }
 
     #[test]
