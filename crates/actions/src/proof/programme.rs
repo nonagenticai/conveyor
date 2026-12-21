@@ -82,9 +82,13 @@ use super::render;
 /// `coding.duplication/6` exhaustive profile (mode/budget/cursor, discovery/delivery),
 /// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
 /// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
-/// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
-/// is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "aac2c8a4ea59baf98f7c45f528014adb011fd83ea76049af417acb856a1b9d33";
+/// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; and for the
+/// prompt-management follow-up lane: §7.7 now states the manifest anchor kinds
+/// (`run`, `conversation_turn`, `eval_run`, `prompt_audit`) and eval slot attribution
+/// (migration 0236), the `inference_call.prompt_ref` pin-shape CHECK (migration 0235), the one
+/// compiler's callers and the closed manifest decision/budget vocabulary; the model is unchanged,
+/// so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "8effeb6eaa09abc8431acd18bddc59c3a1802513edc9f8b7f348a86fb935d11b";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
