@@ -1363,3 +1363,4 @@ async fn context_manifest_get_enforces_conversation_ownership_and_tenant_isolati
 
     running.shutdown().await;
 }
+// @verify=PMF.5

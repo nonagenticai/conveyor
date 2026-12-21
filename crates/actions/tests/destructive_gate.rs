@@ -574,3 +574,5 @@ async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
     .expect_err("the unreachable backend still fails the real call");
     assert_ne!(error.code, "approval_below_policy", "{}", error.detail);
 }
+// @verify=PMF.7
+// @verify=PMF.11

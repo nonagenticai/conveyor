@@ -648,3 +648,5 @@ async fn eval_slot_requires_eval_run_anchor_and_eval_case_in_same_tenant() {
         "deleting the eval case removes its slot-attributed call row"
     );
 }
+// @verify=PMF.1
+// @verify=PMF.10

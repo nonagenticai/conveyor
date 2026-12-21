@@ -460,3 +460,4 @@ async fn conflicting_prompt_identity_for_a_recorded_eval_slot_is_a_typed_conflic
     assert_eq!(manifest.calls[0].prompt_ref, "prompt_audit@1");
     assert_eq!(manifest.calls[0].prompt_sha256, sha_a);
 }
+// @verify=PMF.2

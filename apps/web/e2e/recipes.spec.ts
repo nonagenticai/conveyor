@@ -440,3 +440,5 @@ test("the measured budget panel says when no compiled call exists", async ({ pag
   await expect(panel).toContainText("No compiled calls recorded for this version yet.");
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+// @verify=PMF.8
+// @verify=PMF.12

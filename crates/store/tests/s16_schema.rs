@@ -392,3 +392,4 @@ async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_
         );
     }
 }
+// @verify=PMF.4

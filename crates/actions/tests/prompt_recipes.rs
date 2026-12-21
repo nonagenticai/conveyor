@@ -2051,3 +2051,5 @@ async fn dual_quorum_discard_refuses_both_approvers_as_executor() {
         .await;
     assert_eq!(status, 404, "the draft is gone: {body}");
 }
+// @verify=PMF.6
+// @verify=PMF.9
