@@ -46,6 +46,9 @@ printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/check-release-fetch.py"
 # below are synthetic. Stub both — this fixture proves the SELECTION, not the signature.
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/check-signoff.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/signoff.sh"
+# check 1c's lock writer: a stale lock on a served-spec surface must refuse before clippy/tests.
+printf '#!/usr/bin/env bash\nprintf "served-spec lock is STALE: fixture\\n" >&2\nexit 1\n' \
+  > "$REPO/scripts/ci/served-spec-lock.sh"
 chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
 
 # The fixture decides the closure the gate sees.
@@ -60,11 +63,12 @@ EOF
 chmod +x "$REPO/scripts/ci/affected.sh"
 
 # cargo (fmt/metadata) never compiles. The metadata answer names two packages: `demo-pkg` for the
-# gate runs, and `conveyor-actions`, which the script's own --self-test resolves (#1744).
+# gate runs (with its lib and integration-test targets, so check 2 can narrow to a target), and
+# `conveyor-actions`, which the script's own --self-test resolves (#1744).
 cat > "$BIN/cargo" <<EOF
 #!/usr/bin/env bash
 case "\${1:-}" in
-  metadata) echo '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml"},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}' ;;
+  metadata) printf '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml","targets":[{"name":"demo","kind":["lib"],"src_path":"$REPO/crates/demo/src/lib.rs"},{"name":"value","kind":["test"],"src_path":"$REPO/crates/demo/tests/value.rs"}]},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}\n' ;;
 esac
 exit 0
 EOF
@@ -103,16 +107,17 @@ chmod +x "$BIN/cargo" "$BIN/cargo-guard"
 git -C "$REPO" init -q -b main
 git -C "$REPO" config user.email fixture@example.invalid
 git -C "$REPO" config user.name fixture
-printf 'pub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
-printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
+printf 'pub const MAX_CALLS: usize = 12;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(MAX_CALLS, 12);\nassert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
+printf 'const RESERVED_GAPS: [i64; 3] = [6, 84, 87];\n' > "$REPO/crates/demo/tests/s07_schema.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m base
 git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
 git -C "$REPO" checkout -q -b issue
 # The measured shape: a bare source literal and a bare expected literal move together; neither
 # removed line is a `const`, so check 2 selects nothing and only the package run can see it.
-printf 'pub fn count() -> usize { 14 }\n' > "$REPO/crates/demo/src/lib.rs"
-printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+printf 'pub const MAX_CALLS: usize = 12;\npub fn count() -> usize { 14 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(MAX_CALLS, 12);\nassert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m head
 
@@ -127,7 +132,7 @@ git -C "$REPO" commit -q -m head
 # reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
-  rm -f "$SB/test-invocations"
+  rm -f "$SB/test-invocations" "$SB/clippy-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
       -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
@@ -366,6 +371,77 @@ grep -q 'gate-affected: OK' "$SB/out.log" \
   && bad "CISCRIPT.3 a failed closure must not print gate-affected: OK" \
   || ok "CISCRIPT.3 a failed closure does not stamp the gate OK"
 rm -f "$SB/affected_fail"
+
+# 3d. fail fast: a stale served-spec lock refuses at check 1c, BEFORE clippy and the test suite.
+# 2026-12-20: #3149 failed check 1c at 15235 s because the script kept running check 2b's suite.
+# @verify=gate-fail-fast
+git -C "$REPO" checkout -q -b spec-stale origin/main
+mkdir -p "$REPO/crates/api/src"
+printf 'pub fn changed_spec() {}\n' > "$REPO/crates/api/src/lib.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m spec-stale
+if run_gate "demo-pkg"; then
+  bad "gate-fail-fast a stale served-spec lock must refuse the gate"
+else
+  ok "gate-fail-fast a stale served-spec lock refuses the gate"
+fi
+grep -q 'FAILED check: check 1c: served-spec-lock' "$SB/out.log" \
+  && ok "gate-fail-fast the stale lock failure names check 1c" \
+  || bad "gate-fail-fast check 1c failure must name itself"
+grep -q 'gate-affected: REFUSED — failing: check 1c: served-spec-lock' "$SB/out.log" \
+  && ok "gate-fail-fast the refusal line names check 1c" \
+  || bad "gate-fail-fast refusal line must name check 1c"
+grep -q 'served-spec.lock.json is stale' "$SB/out.log" \
+  && ok "gate-fail-fast the refusal tells the author how to regenerate the lock" \
+  || bad "gate-fail-fast the stale-lock refusal must name the regenerated lock"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "gate-fail-fast a stale lock stops before clippy" \
+  || bad "gate-fail-fast a stale lock must not run clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "gate-fail-fast a stale lock stops before checks 2 and 2b" \
+  || bad "gate-fail-fast a stale lock must not run the test suite"
+if grep -q 'check 2b:' "$SB/out.log"; then
+  bad "gate-fail-fast a stale lock must not reach check 2b"
+else
+  ok "gate-fail-fast a stale lock never reaches check 2b"
+fi
+
+# 3e. check 2 narrows a changed constant to the matched test target, not the closure: the
+# changed-constant run invokes `cargo test -p demo-pkg --test value`, not the whole package set.
+# @verify=gate-matched-target
+git -C "$REPO" checkout -q -b const-change origin/main
+printf 'pub const MAX_CALLS: usize = 24;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m const-change
+if run_gate "demo-pkg"; then
+  ok "gate-matched-target a changed constant with a matching test passes when the test passes"
+else
+  bad "gate-matched-target the changed-constant run must pass (see $SB/out.log)"; cat "$SB/out.log"
+fi
+grep -q 'check 2: changed constants: MAX_CALLS 12' "$SB/out.log" \
+  && ok "gate-matched-target check 2 extracts the changed constant's old value" \
+  || bad "gate-matched-target check 2 must extract MAX_CALLS 12"
+grep -qx -e '-p demo-pkg --test value -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
+  && ok "gate-matched-target check 2 runs only the matched test target" \
+  || bad "gate-matched-target check 2 must run -p demo-pkg --test value (got: $(cat "$SB/test-invocations" 2>/dev/null))"
+grep -q 'route: test -p demo-pkg --test value -- --test-threads=1' "$SB/out.log" \
+  && ok "gate-matched-target the narrowed check 2 route is named in the log" \
+  || bad "gate-matched-target the narrowed check 2 route must be named"
+
+# 3f. an array literal that grows keeps its old numbers: no changed constant, no check 2 run.
+# @verify=gate-array-literal
+git -C "$REPO" checkout -q -b arr-change origin/main
+printf 'const RESERVED_GAPS: [i64; 4] = [6, 84, 87, 234];\n' > "$REPO/crates/demo/tests/s07_schema.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m arr-change
+if run_gate "demo-pkg"; then
+  ok "gate-array-literal an array-literal growth passes the gate"
+else
+  bad "gate-array-literal an array-literal growth must pass (see $SB/out.log)"; cat "$SB/out.log"
+fi
+grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
+  && ok "gate-array-literal an array-literal growth does not select check 2" \
+  || bad "gate-array-literal an array-literal growth must not trip check 2"
 
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
