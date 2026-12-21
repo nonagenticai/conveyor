@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-305 tables in 13 bounded contexts; 3766 columns; 28 core entities.
+307 tables in 13 bounded contexts; 3784 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -331,12 +331,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |
 | `epic` | delivery | force | mutable | 16 | `0145_safe_work_items.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
-| `github_branch_fact` | delivery | force | mutable | 6 | `0235_github_channel.sql` |
-| `github_check_run_fact` | delivery | force | mutable | 10 | `0235_github_channel.sql` |
-| `github_fact_history` | delivery | force | append-only | 8 | `0235_github_channel.sql` |
-| `github_issue_fact` | delivery | force | mutable | 9 | `0235_github_channel.sql` |
-| `github_merge_fact` | delivery | force | mutable | 9 | `0235_github_channel.sql` |
-| `github_pull_request_fact` | delivery | force | mutable | 16 | `0235_github_channel.sql` |
+| `github_branch_fact` | delivery | force | mutable | 6 | `0236_github_channel.sql` |
+| `github_check_run_fact` | delivery | force | mutable | 10 | `0236_github_channel.sql` |
+| `github_fact_history` | delivery | force | append-only | 8 | `0236_github_channel.sql` |
+| `github_issue_fact` | delivery | force | mutable | 9 | `0236_github_channel.sql` |
+| `github_merge_fact` | delivery | force | mutable | 9 | `0236_github_channel.sql` |
+| `github_pull_request_fact` | delivery | force | mutable | 16 | `0236_github_channel.sql` |
 | `lesson` | delivery | force | mutable | 22 | `0056_cadence_tranche.sql` |
 | `nonfunctional_requirement` | delivery | force | mutable | 16 | `0148_safe_runway.sql` |
 | `pi_confidence_vote` | delivery | force | mutable | 9 | `0146_safe_cadence.sql` |
@@ -402,7 +402,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only | 9 | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only | 14 | `0041_runner.sql` |
-| `tenant_service_endpoint` | inference | force | mutable | 7 | `0157_tenant_service_endpoint.sql` |
+| `slot_sync_outbox` | inference | force | mutable | 8 | `0235_slot_sync_outbox.sql` |
+| `slot_sync_state` | inference | force | mutable | 7 | `0235_slot_sync_outbox.sql` |
+| `tenant_service_endpoint` | inference | force | mutable | 10 | `0157_tenant_service_endpoint.sql` |
 | `tool` | inference | force | mutable | 22 | `0055_tool_platform.sql` |
 | `tool_binding` | inference | force | mutable | 15 | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only | 22 | `0055_tool_platform.sql` |

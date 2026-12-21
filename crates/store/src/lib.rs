@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+
 //! The only crate that speaks SQL (CONTRACT §1).
 //!
 //! Tenant scoping comes in two shapes, and the shape is visible in the signature:
@@ -251,9 +252,11 @@ pub mod scope;
 pub mod search;
 pub mod secret;
 pub mod seed;
+// conveyor#3209 P2: the provider-slot sync outbox and last-pushed state.
 pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
+pub mod slot_sync;
 // conveyor#2441 P3: the early-access signup queue (0214_signup_approvals.sql).
 pub mod signup;
 pub mod snapshot;
@@ -362,4 +365,25 @@ use conveyor_domain::Version;
 /// row were hand-edited to 0, which no store path can produce.
 pub(crate) fn version_of(raw: i64) -> Version {
     Version::new(raw.max(1) as u64).unwrap_or(Version::INITIAL)
+}
+
+#[cfg(any(test, debug_assertions))]
+static TEST_LOOPBACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Open the service-destination loopback hatch for test binaries without an `unsafe` env write.
+#[cfg(any(test, debug_assertions))]
+pub fn allow_loopback_for_tests() {
+    TEST_LOOPBACK.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Whether a test binary asked for the loopback hatch.
+pub fn loopback_allowed_for_tests() -> bool {
+    #[cfg(any(test, debug_assertions))]
+    {
+        TEST_LOOPBACK.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    #[cfg(not(any(test, debug_assertions)))]
+    {
+        false
+    }
 }

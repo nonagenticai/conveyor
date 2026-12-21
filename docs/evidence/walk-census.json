@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-21",
-    "git_sha": "24ca09e749d65f27d3b519fbd8e037aa0e730ebb",
+    "git_sha": "79fceed7904298b708171a343386509e145b8464",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,7 +17,7 @@
   },
   "provenance": {
     "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "148856cc5c5f00bacc687dd99755bad846b24bcced140692906f52e91853e9f1",
+    "actions_sha256": "baca4076bca52dee34ca66a529e470c6c2b76373af9d26c99f6a625ba0cbd14e",
     "actions_json_sha256": "7381ff31e8ae695be247871ebcdd6a3791a915737e1693aaacc84f33b0f5e9d1",
     "scope_map_entries": 84
   },
@@ -15677,7 +15677,7 @@
       "idempotent": true,
       "timeout_ms": 15000,
       "scopes": [
-        "tenants:read"
+        "tenants:write"
       ],
       "metadata_complete": true,
       "status": "absent"
