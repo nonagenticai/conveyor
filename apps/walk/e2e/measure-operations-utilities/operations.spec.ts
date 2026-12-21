@@ -23,7 +23,7 @@ test("without ops.k8s_pods the writes still render and the read is named", async
   await page.goto("/operations");
   await expect(page.getByRole("heading", { name: "Operations", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open an incident" })).toBeVisible();
-  await expect(page.getByText(/ops\.pods is not in this role's manifest/)).toBeVisible();
+  await expect(page.getByText(/ops\.k8s_pods is not in this role's manifest/)).toBeVisible();
 });
 
 test("the operations sections render", async ({ page }) => {

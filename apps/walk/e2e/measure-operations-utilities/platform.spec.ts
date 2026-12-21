@@ -46,7 +46,7 @@ test("without ops.k8s_flux_status the host read still renders and the flux is na
   await page.goto("/platform");
   await expect(page.getByRole("heading", { name: "Platform", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Read host" })).toBeVisible();
-  await expect(page.getByText(/ops\.flux_status is not in this role's manifest/)).toBeVisible();
+  await expect(page.getByText(/ops\.k8s_flux_status is not in this role's manifest/)).toBeVisible();
 });
 
 test("the five status sections render", async ({ page }) => {
