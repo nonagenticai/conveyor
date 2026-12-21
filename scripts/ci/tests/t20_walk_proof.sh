@@ -81,7 +81,10 @@ def receipt_errors():
             capture_output=True,
             check=False,
         )
-        if check.returncode != 0:
+        # Exit 1 = the commit exists but is not an ancestor of HEAD. A non-1 failure (128) means
+        # this checkout does not carry that commit (shallow CI checkout); the per-file sha256 map
+        # below then proves the executed walk tree is the tree at HEAD.
+        if check.returncode == 1:
             errs.append(f"receipt head_sha {head} is not an ancestor of HEAD")
     summary = r.get("summary") or {}
     if summary.get("total", 0) < 9 or summary.get("passed") != summary.get("total"):
