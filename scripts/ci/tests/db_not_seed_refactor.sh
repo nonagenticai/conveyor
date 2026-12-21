@@ -1,0 +1,419 @@
+#!/usr/bin/env bash
+# conveyor#3117 — WP-5: DB-truth remainder harness — archive the retired seed script (R-16),
+# business_capability drop sequencing (R-15 / DU4 #3165) and the R-04 capability-catalogue
+# adoption issue (DBT.2 and DBT.4).
+#
+# One scenario per `@verify` id. Run from anywhere in the repository:
+#   bash scripts/ci/tests/db_not_seed_refactor.sh DBT.2
+#   bash scripts/ci/tests/db_not_seed_refactor.sh DBT.4
+# Reads committed source, migrations, docs and evidence only: no network, no clock, no database,
+# no cargo compile. Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
+#
+# @verify=DBT.2 `scripts/build-programme-seed.py` is absent at HEAD and the archive record cites
+#                 its retirement (R-16, deletion commit, re-pointed evidence); no script under
+#                 `scripts/` runs on the retired script or retired build product; the
+#                 `business_capability` drop is NOT executed here (no drop migration) and stays
+#                 gated on DU4 #3165 after one release with no reader; `capability.code` stays
+#                 tenant-unique (`capability_tenant_code_key`).
+# @verify=DBT.4 the R-04 full capability catalogue adoption is prepared as a GitHub issue body
+#                 (held — owner approval required; not opened) listing C-01…C-22 (22 defined, 21
+#                 active, C-11 DEFERRED until M3 per R-11) with sources, adoption date 2026-12-19
+#                 and the read-only duplicate check.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT"
+
+scenario="${1:-}"
+fail=0
+
+check_dbt2() {
+  if ! python3 -I - <<'PY'
+import json
+import re
+from pathlib import Path
+
+ROOT = Path.cwd()
+ARCHIVE = "docs/evidence/architecture-preliminary/build-programme-seed-archive.md"
+REMAINDER = "docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md"
+SAFE = "crates/store/src/safe_work_items.rs"
+TEST = "crates/actions/tests/safe_work_items.rs"
+ISSUES = "docs/design/data/issues.json"
+MIGRATIONS = "migrations"
+
+errors = []
+
+
+def error(message):
+    errors.append(f"DBT.2 {message}")
+
+
+def read(path):
+    p = ROOT / path
+    if not p.is_file():
+        error(f"missing file: {path}")
+        return ""
+    return p.read_text(encoding="utf-8", errors="ignore")
+
+
+def norm(text):
+    return re.sub(r"\s+", " ", text.replace("**", "").replace("`", ""))
+
+
+def drop_table_business_capability(text):
+    return re.search(
+        r"(?is)\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:[a-z_][a-z0-9_]*\.)?business_capability\b",
+        text,
+    ) is not None
+
+
+def archive_errors(text):
+    errs = []
+    n = norm(text).lower()
+    for needle in (
+        "archived",
+        "retired",
+        "absent",
+        "5a7d02ddd5",
+        "r-16",
+        "ap-16",
+        "crates/store/src/seed_programme.rs",
+        "scripts/build-coverage.py --check",
+        "scripts/audit-programme-conformance.py",
+        "no script runs",
+    ):
+        if needle not in n:
+            errs.append(f"archive record does not carry {needle!r}")
+    return errs
+
+
+def code_unique_errors(text):
+    errs = []
+    if not re.search(
+        r"capability_tenant_code_key\s+UNIQUE\s*\(\s*tenant_id\s*,\s*code\s*\)", text
+    ):
+        errs.append("capability_tenant_code_key UNIQUE (tenant_id, code) is missing")
+    if re.search(r"(?is)\bDROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?capability_tenant_code_key\b", text):
+        errs.append("capability_tenant_code_key is dropped")
+    return errs
+
+
+def scan_script_refs(root):
+    bad = []
+    base = root / "scripts"
+    if not base.is_dir():
+        return bad
+    skip = (root / "scripts/ci/tests/db_not_seed_refactor.sh").resolve()
+    for p in sorted(base.rglob("*")):
+        if not p.is_file() or p.resolve() == skip:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if "build-programme-seed" in text:
+            bad.append(str(p.relative_to(root)))
+    return bad
+
+
+# 1. The retired seed script is absent at HEAD.
+if (ROOT / "scripts/build-programme-seed.py").exists():
+    error("scripts/build-programme-seed.py exists at HEAD; it must stay retired (R-16)")
+
+# 2. The archive record exists and carries the retirement evidence.
+archive = read(ARCHIVE)
+if archive:
+    for problem in archive_errors(archive):
+        error(problem)
+    if "no live" not in archive.lower() and "documentary" not in archive.lower():
+        error("archive record does not state that it makes no live DB claim")
+
+# 3. No script runs on the retired script or retired build product.
+for bad in scan_script_refs(ROOT):
+    error(f"scripts/** still references the retired seed script: {bad}")
+publish_data = ROOT / "docs/design/scripts/publish-data.sh"
+if publish_data.is_file():
+    for lineno, line in enumerate(publish_data.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+        if "build-programme-seed" in line and not line.lstrip().startswith("#"):
+            error(f"docs/design/scripts/publish-data.sh:{lineno} invokes the retired seed script")
+for target in (
+    "scripts/build-coverage.py",
+    "scripts/audit-programme-conformance.py",
+    "scripts/check-output-standard.py",
+    "crates/store/src/seed_programme.rs",
+):
+    if not (ROOT / target).is_file():
+        error(f"re-pointed target missing: {target}")
+coverage = read("scripts/build-coverage.py")
+if "--check" not in coverage:
+    error("scripts/build-coverage.py no longer offers --check")
+# The retired build product is not committed.
+tracked_coverage = ROOT / "docs/design/data/coverage.json"
+if tracked_coverage.exists():
+    # It may exist as a gitignored build product; it must not be tracked.
+    import subprocess
+    res = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "docs/design/data/coverage.json"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode == 0:
+        error("docs/design/data/coverage.json is committed; it is a gitignored build product (R-16)")
+
+# 4. The business_capability drop is NOT executed here.
+migration_dir = ROOT / MIGRATIONS
+migration_files = sorted(migration_dir.glob("*.sql")) if migration_dir.is_dir() else []
+if not migration_files:
+    error("no migrations found")
+for path in migration_files:
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    if drop_table_business_capability(text):
+        error(f"migration {path.name} drops business_capability; the drop is DU4 #3165's canonical contract, not #3117")
+
+m0145 = read("migrations/0145_safe_work_items.sql")
+m0187 = read("migrations/0187_capability_merge.sql")
+if "CREATE TABLE business_capability" not in m0145:
+    error("migrations/0145_safe_work_items.sql no longer creates business_capability")
+if "FROM business_capability" not in m0187:
+    error("migrations/0187_capability_merge.sql no longer copies business_capability rows")
+if "retained unchanged for one release" not in norm(m0187):
+    error("migrations/0187_capability_merge.sql lost the one-release retention note")
+safe = read(SAFE)
+if "business_capability" not in safe or "reads and writes only `capability`" not in safe:
+    error("crates/store/src/safe_work_items.rs lost the retained-rollback / reads-only-capability note")
+if "rollback path" not in safe:
+    error("crates/store/src/safe_work_items.rs lost the rollback-path note")
+test = read(TEST)
+if "capability_table_comment_disambiguates" not in test or "business_capability" not in test:
+    error("crates/actions/tests/safe_work_items.rs no longer asserts the retained business_capability table")
+
+# 5. The remainder record states the sequencing gate and the code-unique constraint.
+remainder = read(REMAINDER)
+if remainder:
+    n = norm(remainder).lower()
+    for needle in (
+        "#3165",
+        "du4",
+        "business_capability",
+        "not dropped here",
+        "canonical drop contract",
+        "one full release",
+        "#3150",
+        "#3147",
+        "#3159",
+        "0237",
+        "0228",
+        "renumbered",
+        "r-15",
+    ):
+        if needle not in n:
+            error(f"db-truth remainder record does not carry {needle!r}")
+
+# 6. capability.code stays tenant-unique.
+m0020 = read("migrations/0020_capability.sql")
+for problem in code_unique_errors(m0020):
+    error(f"migrations/0020_capability.sql: {problem}")
+for path in migration_files:
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    if re.search(r"(?is)\bDROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?capability_tenant_code_key\b", text):
+        error(f"migration {path.name} drops capability_tenant_code_key")
+m0232 = ROOT / "migrations/0232_capability_domain_vocabulary.sql"
+if not m0232.is_file():
+    error("migrations/0232_capability_domain_vocabulary.sql missing (C-U1)")
+else:
+    text0232 = m0232.read_text(encoding="utf-8", errors="ignore")
+    if "DROP TABLE capability" in text0232:
+        error("0232 drops the capability table")
+    if "capability_tenant_code_key" in text0232:
+        error("0232 changes the tenant-unique capability.code constraint")
+
+# 7. DU4 is the committed canonical drop contract in the issue registry.
+issues_text = read(ISSUES)
+if issues_text:
+    try:
+        issues = json.loads(issues_text)["issues"]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        error(f"docs/design/data/issues.json unreadable: {exc}")
+        issues = []
+    by_number = {it.get("number"): it for it in issues if isinstance(it, dict)}
+    du4 = by_number.get(3165)
+    if not du4:
+        error("issue #3165 (DU4 canonical business_capability drop) is absent from docs/design/data/issues.json")
+    else:
+        title = str(du4.get("title") or "")
+        if "DU4" not in title or "business_capability" not in title:
+            error(f"issue #3165 is not the DU4 business_capability drop contract: {title!r}")
+        labels = {l.get("name") for l in (du4.get("labels") or []) if isinstance(l, dict)}
+        if du4.get("state") != "OPEN" or "status:blocked" not in labels:
+            error(f"issue #3165 is not open/status:blocked: state={du4.get('state')!r} labels={sorted(labels)}")
+    parent = by_number.get(3117)
+    if not parent or "R-04" not in str(parent.get("title") or "") or "business_capability" not in str(parent.get("title") or ""):
+        error("issue #3117 is absent or no longer the R-04 / business_capability remainder")
+
+# 8. Negative fixtures: tampered content must be refused by the same checks.
+if not archive_errors("retired only"):
+    error("negative fixture: archive_errors accepted a record without the retirement evidence")
+if not drop_table_business_capability("DROP TABLE business_capability;"):
+    error("negative fixture: the drop detector missed DROP TABLE business_capability")
+if not code_unique_errors(m0020.replace("UNIQUE (tenant_id, code)", "")):
+    error("negative fixture: code_unique_errors accepted a schema without the tenant-unique constraint")
+
+if errors:
+    for e in errors:
+        print("FAIL:", e)
+    raise SystemExit(1)
+print(
+    "ok: DBT.2 seed script archived (absent at HEAD; no script runs on retired artifacts); "
+    "business_capability retained and drop gated on DU4 #3165 after one release; capability.code tenant-unique"
+)
+PY
+  then
+    fail=1
+  fi
+}
+
+check_dbt4() {
+  if ! python3 -I - <<'PY'
+import json
+import re
+from pathlib import Path
+
+ROOT = Path.cwd()
+BODY = "docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md"
+REMAINDER = "docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md"
+SOURCE_DECISION = "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md"
+REGISTER = "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md"
+TRACE = "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
+FRAMEWORK = "docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md"
+EXPECTED = [f"C-{i:02d}" for i in range(1, 23)]
+
+errors = []
+
+
+def error(message):
+    errors.append(f"DBT.4 {message}")
+
+
+def read(path):
+    p = ROOT / path
+    if not p.is_file():
+        error(f"missing file: {path}")
+        return ""
+    return p.read_text(encoding="utf-8", errors="ignore")
+
+
+def norm(text):
+    return re.sub(r"\s+", " ", text.replace("**", "").replace("`", ""))
+
+
+def r04_errors(text):
+    errs = []
+    n = norm(text).lower()
+    if "held — owner approval required" not in text and "held - owner approval required" not in text:
+        errs.append("prepared issue body lacks the held — owner approval required marker")
+    if "not opened on github" not in n:
+        errs.append("prepared issue body does not state that no GitHub issue has been opened")
+    if "prepared" not in n:
+        errs.append("prepared issue body is not marked prepared")
+    present = {f"C-{m}" for m in re.findall(r"\bC-(\d{2})\b", text)}
+    missing = [cid for cid in EXPECTED if cid not in present]
+    if missing:
+        errs.append(f"capability catalogue rows missing: {missing}")
+    rows = re.findall(r"^\|\s*(C-\d{2})\s*\|([^\n|]*)\|([^\n|]*)\|([^\n|]*)\|", text, re.M)
+    status = {cid: st.strip() for cid, _name, _dom, st in rows}
+    if len(status) != 22:
+        errs.append(f"catalogue table carries {len(status)} C rows, expected 22")
+    c11 = status.get("C-11", "")
+    if "DEFERRED" not in c11.upper() or "M3" not in text or "R-11" not in text:
+        errs.append("C-11 is not marked DEFERRED until M3 per R-11")
+    active = [cid for cid in EXPECTED if cid != "C-11" and "active" in status.get(cid, "").lower()]
+    if len(active) != 21:
+        errs.append(f"active rows in the catalogue table = {len(active)}, expected 21")
+    for phrase in ("22 defined", "21 active", "C-01…C-10", "C-12…C-22"):
+        if phrase not in norm(text):
+            errs.append(f"prepared issue body does not state {phrase!r}")
+    if "2026-12-19" not in text:
+        errs.append("prepared issue body lacks the adoption date 2026-12-19")
+    for token in (
+        "R-04",
+        "R-11",
+        "DECISION-REGISTER.md",
+        "02-capability-catalogue-decision.md",
+        "TRACEABILITY.md",
+        "06-framework-application.md",
+    ):
+        if token not in text:
+            errs.append(f"prepared issue body does not cite {token}")
+    if "duplicate check" not in n or "no existing open issue" not in n:
+        errs.append("prepared issue body lacks the read-only duplicate check record")
+    return errs
+
+
+body = read(BODY)
+if body:
+    for problem in r04_errors(body):
+        error(problem)
+
+# The catalogue sources are real and carry every id.
+decision = read(SOURCE_DECISION)
+register = read(REGISTER)
+trace = read(TRACE)
+read(FRAMEWORK)
+if decision:
+    for cid in EXPECTED:
+        if cid not in decision:
+            error(f"{SOURCE_DECISION} does not define {cid}")
+if register:
+    if "R-04" not in register or "R-11" not in register:
+        error("DECISION-REGISTER.md does not carry R-04 / R-11")
+    if "C-01…C-22" not in register:
+        error("DECISION-REGISTER.md does not carry the C-01…C-22 catalogue")
+if trace:
+    for cid in EXPECTED:
+        if cid not in trace:
+            error(f"TRACEABILITY.md does not carry {cid}")
+
+# The remainder record points at the prepared adoption issue.
+remainder = read(REMAINDER)
+if remainder and "r04-capability-catalogue-adoption.md" not in remainder:
+    error("db-truth remainder record does not reference the prepared R-04 issue body")
+if "held" not in remainder.lower():
+    error("db-truth remainder record does not mark the R-04 issue body held")
+
+# Negative fixtures: tampering the prepared body must fail the same check.
+tampered = re.sub(r"^\|\s*C-11\s*\|[^\n]*$", "", body, flags=re.M)
+if not r04_errors(tampered):
+    error("negative fixture: r04_errors accepted a body without C-11")
+tampered2 = body.replace("held — owner approval required", "").replace("held - owner approval required", "")
+if not r04_errors(tampered2):
+    error("negative fixture: r04_errors accepted a body without the held marker")
+
+if errors:
+    for e in errors:
+        print("FAIL:", e)
+    raise SystemExit(1)
+print(
+    "ok: DBT.4 R-04 full capability catalogue adoption issue body prepared (held, not opened) "
+    "with C-01…C-22, 22 defined / 21 active / C-11 DEFERRED until M3 per R-11 and sources"
+)
+PY
+  then
+    fail=1
+  fi
+}
+
+case "$scenario" in
+  DBT.2) check_dbt2 ;;
+  DBT.4) check_dbt4 ;;
+  *)
+    echo "usage: bash scripts/ci/tests/db_not_seed_refactor.sh {DBT.2|DBT.4}" >&2
+    exit 2
+    ;;
+esac
+
+if [ "$fail" -ne 0 ]; then
+  echo "FAIL: $scenario" >&2
+  exit 1
+fi
+exit 0

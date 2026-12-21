@@ -1,0 +1,69 @@
+<!-- prepared — held — owner approval required; NOT opened on GitHub -->
+---
+document: evidence/architecture-preliminary/prepared-issues/refactor-s13
+version: 1
+status: prepared
+held: held — owner approval required
+category: issue-body
+related_issue: 3120
+issue_title: "[ARCH] Refactor compliance review 01a28010-de4f-7b72-b805-cf93cbca2e43 (S13) — retired principle citations to AP-01…AP-33"
+rationale: prepared GitHub issue body for the written report of compliance review 01a28010-de4f-7b72-b805-cf93cbca2e43 (S13); no waiver is granted; held — owner approval required — no GitHub issue has been opened.
+---
+
+# [ARCH] Refactor compliance review 01a28010-de4f-7b72-b805-cf93cbca2e43 (S13) — retired principle citations to AP-01…AP-33
+
+> **Status: prepared — held — owner approval required. Not opened on GitHub. No waiver is granted.**
+
+## Goal
+
+As a programme quality manager, I want the live compliance review `01a28010-de4f-7b72-b805-cf93cbca2e43` on project
+`S13` (contract `01a28010-a2e0-7d39-8106-d5ec20d5ca7e`, level `compliant`) refactored so that the retired
+principle citations in its reviewed record resolve through the PF-1 v5 `AP-01…AP-33` catalogue
+(#3146), so that stale citations are fixed in the programme instead of hidden behind a waiver
+(owner decision R-03, `docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md`
+§1/§1a, 2026-12-19).
+
+## Source report
+
+- `docs/evidence/architecture-preliminary/p-series-refactor/report-s13.md` (written report for this review; prepared — live-pending)
+- Source of truth: committed local snapshot; live DB verification pending (no live DB read was made).
+
+## Findings
+
+- Review id: `01a28010-de4f-7b72-b805-cf93cbca2e43`; project `S13` (`01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e`); contract `01a28010-a2e0-7d39-8106-d5ec20d5ca7e`.
+- Stale citation(s): `SPEC_V2 §3 P1–P11`
+- Stale retired ids: `P1`, `P2`, `P3`, `P4`, `P5`, `P6`, `P7`, `P8`, `P9`, `P10`, `P11`
+- Crosswalk: `docs/architecture/principles/catalogue.v5.json` `crosswalk.spec_v2_s3`; `docs/SPEC_V2.md` §15.1 D100.
+
+| Retired id | Replacement (AP-##) | Entry short name |
+|---|---|---|
+| `P1` | `AP-11` | One record per fact; one model, store, registry |
+| `P2` | `AP-01` | Decision ladder |
+| `P3` | `AP-02` | Card, action and evidence |
+| `P4` | `AP-03` | Independent approval (dual control) |
+| `P5` | `AP-04` | Measurement before adoption |
+| `P6` | `AP-05` | Meta-jobs are ordinary jobs |
+| `P7` | `AP-06` | Builds itself under its own gates |
+| `P8` | `AP-07` | Fail closed on missing configuration |
+| `P9` | `AP-08` | Model calls ledgered and budgeted |
+| `P10` | `AP-09` | No speculative aggregates |
+| `P11` | `AP-10` | Tenant configuration over code |
+
+## Acceptance
+
+- Each cited retirement above is replaced by its crosswalk `AP-##` entry in a new document/contract
+  version (approved rows are immutable; no in-place edit of approved history).
+- Every `AP-##` citation resolves to exactly one PF-1 v5 entry (`python3 scripts/ci/check-principles.py --root .`).
+- The refactored record is read back through the governed action path; live DB verification is pending.
+- No waiver is granted; the resolution is the refactor, not an exception.
+
+## Duplicate check
+
+Read-only `gh issue list --state open --search` on 2026-12-21 found no existing open issue for this
+review's refactor; #3120 is the parent unit and #3185 is the Phase-G coverage gap (G-07, a different
+unit).
+
+## Status and approval
+
+- **held — owner approval required** — this body is a local prepared file; no GitHub issue has been opened.
+- No waiver is granted.

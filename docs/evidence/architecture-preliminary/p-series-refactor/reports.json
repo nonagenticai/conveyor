@@ -1,0 +1,1061 @@
+{
+ "schema": "wp5-p-series-refactor-reports/v1",
+ "issue": 3120,
+ "work_package": "WP-5",
+ "decision": "R-03",
+ "decision_source": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1/§1a (2026-12-19)",
+ "held": "held — owner approval required",
+ "status": "prepared — live-pending",
+ "waiver": "none — no waiver is granted (owner decision R-03: no waiver; refactor from written reports that become GitHub issues)",
+ "crosswalk": {
+  "snapshot": "docs/architecture/principles/catalogue.v5.json",
+  "doc": "docs/SPEC_V2.md §15.1 D100",
+  "groups": {
+   "spec_v2_s3": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "pf1_v4": {
+    "P1": "AP-11",
+    "P2": "AP-12",
+    "P3": "AP-13",
+    "P4": "AP-14",
+    "P5": "AP-15",
+    "P6": "AP-16",
+    "P7": "AP-17",
+    "P8": "AP-18",
+    "P9": "AP-19",
+    "P10": "AP-20"
+   },
+   "data_principles_dp": {
+    "DP-1": "AP-21",
+    "DP-2": "AP-22",
+    "DP-3": "AP-23",
+    "DP-4": "AP-24",
+    "DP-5": "AP-25",
+    "DP-6": "AP-26",
+    "DP-7": "AP-27",
+    "DP-8": "AP-28",
+    "DP-9": "AP-29",
+    "DP-10": "AP-30",
+    "DP-11": "AP-31",
+    "DP-12": "AP-32",
+    "DP-13": "AP-33"
+   },
+   "design_fixture": {
+    "P-01": "AP-11",
+    "P-02": "AP-17",
+    "P-03": "AP-10",
+    "P-04": "AP-20",
+    "P-05": "AP-03",
+    "P-06": "AP-04"
+   }
+  }
+ },
+ "source_of_truth": {
+  "kind": "committed local snapshot of live compliance reviews (no live DB read; live DB verification pending)",
+  "live_review_records": [
+   "docs/evidence/rework/<PROJECT>/reissue-review-record-input.json and reissue-review-record.json (2026-12-16 re-issued live reviews)",
+   "docs/evidence/t19f/acceptance-fix/05-live-review-readback.json (T19F live review 01a27f9a-1dc3-731e-92c6-80d66cab5992)",
+   "docs/evidence/record-w4/replay.jsonl (live-record replay, composed documents)",
+   "docs/evidence/rework/batch/**/statement-of-architecture-work.md (committed rework documents)",
+   "docs/evidence/rework/tranche-*/rework-content-*.json",
+   "docs/evidence/rework/SPEC-V2/post-live-readback.json",
+   "docs/evidence/rework/T0/reissue-live-contracts-before.json",
+   "docs/evidence/rework/T19/reissue-contract-approve.json"
+  ],
+  "derivation": "A live compliance review is in the report set when the committed local record for its project — the reviewed Statement of Architecture Work, contract or artefact document — contains a retired principle citation (SPEC §3 P1–P11, PF-1 v4 P1–P10, old AP-01–AP-20, data principles DP-1–DP-13, design fixture P-0#). The scan is over decoded committed text; each report's sources list the exact path and citation token the harness re-checks. Non-principle P-number uses are excluded (for example T12's §12 P11/P12 delivery-slice part citation; T9's and T20's project-local principle series; S12's 'spec.ts ... parts P2')."
+ },
+ "duplicate_check": {
+  "method": "read-only `gh issue list --state open --search` (2026-12-21)",
+  "date": "2026-12-21",
+  "queries": [
+   "gh issue list --state open --search 'compliance review P# refactor'",
+   "gh issue list --state open --search 'capability catalogue adopt R-04'",
+   "gh issue list --state open --search 'business_capability drop'"
+  ],
+  "result": "No existing open issue covers a per-review compliance-review refactor; #3120 is the parent unit and #3185 is the Phase-G coverage gap (G-07, different unit). No existing open issue covers the R-04 full capability catalogue adoption; #3117 is the parent unit, #3150 (C-U0) is the capability reconciliation, #3151 (C-U9) is the model core. All prepared issues are held for owner approval; none was opened."
+ },
+ "reports": [
+  {
+   "project": "S06",
+   "slug": "s06",
+   "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+   "review_id": "01a27fff-8de5-7280-99d4-598c4ac39d60",
+   "contract_id": "01a27fff-5935-77c5-ac50-779ca0448e31",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S06/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S06/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-5/S06-bodies/S06/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S06:statement-of-architecture-work:7d45aae4c412b899",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S06b",
+   "slug": "s06b",
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+   "review_id": "01a27fff-e454-72c7-8e3c-1177dc7e4860",
+   "contract_id": "01a27fff-a804-75dc-a08b-e865a69b578c",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S06b/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S06b/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-6/S06b-bodies/S06b/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S06b:statement-of-architecture-work:6c461012e9ba47a0",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06b.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06b.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S06c",
+   "slug": "s06c",
+   "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+   "review_id": "01a27ffe-a561-74a5-a1aa-c6ee9882661c",
+   "contract_id": "01a27ffe-021f-78eb-8481-de1a7ad21f07",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S06c/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S06c/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06c.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06c.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S06d",
+   "slug": "s06d",
+   "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+   "review_id": "01a27fff-1046-725c-a97d-add625de8fdd",
+   "contract_id": "01a27ffe-df70-7e65-af39-58ebaedd8ccb",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S06d/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S06d/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-8/S06d-bodies/S06d/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S06d:statement-of-architecture-work:d6097c3bfe295fb5",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06d.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06d.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S08",
+   "slug": "s08",
+   "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
+   "review_id": "01a27fff-96f0-75f1-bc50-cb6de547745e",
+   "contract_id": "01a27fff-5bf2-7ce6-b28e-536645aac19a",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S08/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S08/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-5/S08-bodies/S08/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S08:statement-of-architecture-work:0dffc29f8356cb1f",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s08.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s08.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S10",
+   "slug": "s10",
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+   "review_id": "01a28000-2863-7e89-8956-a4e08338f387",
+   "contract_id": "01a27fff-f904-7069-b43f-6b0ca1a6eec6",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S10/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S10/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-6/S10-bodies/S10/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S10:statement-of-architecture-work:845ca729dae52cde",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s10.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s10.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S11",
+   "slug": "s11",
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+   "review_id": "01a28000-7dbd-7699-b8cf-6001bea1e0df",
+   "contract_id": "01a28000-3786-7f8d-bde7-bda03ad80c90",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S11/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S11/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-6/S11-bodies/S11/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S11:statement-of-architecture-work:6ec010e209a3e685",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s11.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s11.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S13",
+   "slug": "s13",
+   "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+   "review_id": "01a28010-de4f-7b72-b805-cf93cbca2e43",
+   "contract_id": "01a28010-a2e0-7d39-8106-d5ec20d5ca7e",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S13/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S13/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-8/S13-bodies/S13/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S13:statement-of-architecture-work:f1c3611fcacd1841",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s13.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s13.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S15",
+   "slug": "s15",
+   "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+   "review_id": "01a28011-738c-7acf-a5e1-29e4c3342c8f",
+   "contract_id": "01a28011-388b-7aa9-9b60-7d4f67c94e35",
+   "level": "consistent",
+   "review_source": "docs/evidence/rework/S15/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S15/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S15:statement-of-architecture-work:f2591a887d954199",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s15.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s15.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S16",
+   "slug": "s16",
+   "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+   "review_id": "01a28011-bb3c-7dd5-8065-00aa0ea47dc9",
+   "contract_id": "01a28011-8331-7778-a686-494f3a1a965d",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S16/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S16/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s16.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s16.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S17",
+   "slug": "s17",
+   "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+   "review_id": "01a28012-05b2-7dc5-91ac-5349167d176a",
+   "contract_id": "01a28011-cbd3-7aa8-8e12-2e71253f8654",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S17/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S17/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-5/S17-bodies/S17/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S17:statement-of-architecture-work:76bd39d103bc9ab1",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s17.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s17.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "S19",
+   "slug": "s19",
+   "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+   "review_id": "01a28011-55c9-71a6-8c01-ad254058f119",
+   "contract_id": "01a28011-24d4-76cd-a4cc-8065b0339435",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/S19/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/S19/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-8/S19-bodies/S19/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:S19:statement-of-architecture-work:6798f1469f02e20f",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s19.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s19.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "T0",
+   "slug": "t0",
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+   "review_id": "01a28012-6ec9-7b35-afcf-2e0b177a0ae8",
+   "contract_id": "01a28012-3ef3-7d95-a663-588323e082ce",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/T0/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/T0/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11",
+    "§3 P1",
+    "§3 P8",
+    "§3 P11",
+    "SPEC_V2 §3 (P1–P11)"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/T0/reissue-live-contracts-before.json",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live Statement of Architecture Work 01a23d06-7e49-7ee0-9b10-e2283af0f106 (version 2, live) scope cites the retired series."
+    },
+    {
+     "path": "docs/evidence/rework/tranche-0/rework-content-T0.json",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "T0 rework content: SoAW scope, charter scope, Requirements Catalog entries §3 P1/§3 P8/§3 P11, Business Capability Map and Technology Standards entries, project brief and evidence cite the retired ids."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:T0:statement-of-architecture-work:172078b397fa3acd",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for T0's statement-of-architecture-work document."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t0.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t0.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "T12",
+   "slug": "t12",
+   "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+   "review_id": "01a27ffa-71b2-7d90-9a99-d340e596b89c",
+   "contract_id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+   "level": "consistent",
+   "review_source": "docs/evidence/rework/T12/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/T12/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1"
+   ],
+   "replacements": {
+    "P1": "AP-11"
+   },
+   "stale_citations": [
+    "SPEC_V2 §10.1 and P1"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/tranche-13/rework-content-T12.json",
+     "citation": "SPEC_V2 §10.1 and P1",
+     "fact": "T12 Requirements Catalog (artifacts[2]) entry position 5 axis_b cites the retired SPEC P1 (one record per fact). The separate §12 P11/P12 string is a delivery-slice part citation, not a retired principle, and is not mapped."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t12.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t12.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "T17",
+   "slug": "t17",
+   "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+   "review_id": "01a2800f-5d59-7270-a3e5-9e7d2a7f4767",
+   "contract_id": "01a2800f-00d3-7cf2-b60a-b1ee91e261b7",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/T17/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/T17/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-5/T17-bodies/T17/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:T17:statement-of-architecture-work:be839025e58a6374",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t17.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t17.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "T19",
+   "slug": "t19",
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+   "review_id": "01a27ff0-0626-75c1-8f65-ff0e4f7f2e81",
+   "contract_id": "01a27fee-20e7-7e0c-b567-7051c1256e7f",
+   "level": "consistent",
+   "review_source": "docs/evidence/rework/T19/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/T19/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P4"
+   ],
+   "replacements": {
+    "P4": "AP-03"
+   },
+   "stale_citations": [
+    "P4 conflict exclusion"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/T19/reissue-contract-approve.json",
+     "citation": "P4 conflict exclusion",
+     "fact": "Live delivery contract 01a27fee-20e7-7e0c-b567-7051c1256e7f compliance clause cites the retired SPEC P4 (dual control / executor never approves own work) as 'P4 conflict exclusion'."
+    },
+    {
+     "path": "docs/evidence/rework/tranche-4/rework-content-T19.json",
+     "citation": "P4 conflict exclusion",
+     "fact": "T19 rework content (delivery contract, project registers, meeting design) carries the same retired P4 citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t19.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t19.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "SPEC-V2",
+   "slug": "spec-v2",
+   "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+   "review_id": "01a2800e-a419-704e-9ba9-1425db10df30",
+   "contract_id": "01a2800e-332c-75a1-8e14-aa98d1f89e8c",
+   "level": "compliant",
+   "review_source": "docs/evidence/rework/SPEC-V2/reissue-review-record.json",
+   "input_source": "docs/evidence/rework/SPEC-V2/reissue-review-record-input.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "§3 principles P1–P11",
+    "P1",
+    "P3",
+    "P4",
+    "P5",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/SPEC-V2/post-live-readback.json",
+     "citation": "principles P1–P11",
+     "fact": "Live read-back of the SPEC-V2 statement_of_intent contract 01a23f95-1228-777f-a3c7-34a29fe1aae6 (status live, version 2): its Measures of effectiveness clause cites the retired principles P1–P11."
+    },
+    {
+     "path": "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json",
+     "citation": "one record per fact (P1)",
+     "fact": "SPEC-V2 rework content: Requirements Catalog acceptance entries cite retired ids P1, P3, P4, P8, P9, P10, P11; Data entity catalogue cites P10; Candidate Solutions cites P1, P5, P10, P11."
+    },
+    {
+     "path": "docs/evidence/standards-authoring/contracts/statement-of-intent/SPEC-V2.json",
+     "citation": "principles P1–P11",
+     "fact": "Committed statement-of-intent contract body for SPEC-V2 carrying the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-spec-v2.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-spec-v2.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  },
+  {
+   "project": "T19F",
+   "slug": "t19f",
+   "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+   "review_id": "01a27f9a-1dc3-731e-92c6-80d66cab5992",
+   "contract_id": "01a27f99-5245-701d-ab8b-667b14cb8608",
+   "level": "compliant",
+   "review_source": "docs/evidence/t19f/acceptance-fix/05-live-review-readback.json",
+   "input_source": "docs/evidence/t19f/acceptance-fix/05-live-review-readback.json",
+   "stale_namespace": "spec_v2_s3",
+   "stale_ids": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8",
+    "P9",
+    "P10",
+    "P11"
+   ],
+   "replacements": {
+    "P1": "AP-11",
+    "P2": "AP-01",
+    "P3": "AP-02",
+    "P4": "AP-03",
+    "P5": "AP-04",
+    "P6": "AP-05",
+    "P7": "AP-06",
+    "P8": "AP-07",
+    "P9": "AP-08",
+    "P10": "AP-09",
+    "P11": "AP-10"
+   },
+   "stale_citations": [
+    "SPEC_V2 §3 P1–P11"
+   ],
+   "sources": [
+    {
+     "path": "docs/evidence/rework/batch/tranche-6/T19F-bodies/T19F/statement-of-architecture-work.md",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Committed rework-batch Statement of Architecture Work document for this project; its composed row list includes the live T0 Statement of Architecture Work row whose scope cites the retired SPEC §3 principle series P1–P11."
+    },
+    {
+     "path": "docs/evidence/record-w4/replay.jsonl",
+     "natural_key": "artefact:T19F:statement-of-architecture-work:eec7e74a3ca13399",
+     "citation": "SPEC_V2 §3 P1–P11",
+     "fact": "Live-record replay compose payload for this project's statement-of-architecture-work document; the decoded body contains the same retired citation."
+    }
+   ],
+   "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t19f.md",
+   "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t19f.md",
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+  }
+ ],
+ "live_pending": "prepared — live-pending: no live database read was made; the architecture_compliance_review rows are immutable approved history and are not edited in place; the refactor records new versions/documents through the governed action path after owner approval. No GitHub issue was opened (held — owner approval required)."
+}
