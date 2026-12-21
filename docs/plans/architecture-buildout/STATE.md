@@ -78,13 +78,36 @@ artifact or a sanctioned `cargo-guard` build because the `trace_links.create` de
 (rule file, owner-applied); `list_review_calendar_tx` inner-joins `project`; live owner/Board acts
 (Design Board open/convene, PR-ARCH-11…14 publication, waiver/SoI live receipts) pending.
 
+### WP-2 — #3154 maturity/skills hardening + #3155 RCDA procedures & runway (done locally 2026-12-21)
+
+| Slice | Commit | Summary |
+|---|---|---|
+| #3154 | `099a219409` | `architecture.assessments_remove` (destructive, approval-gated, duplicate-group check; mirrors regenerated to 1198 actions), `maturity_plan` behavioural tests, prepared dated target plan, migration `0236_skill_assessment_links.sql` (composite `job_catalogue` FK NOT VALID, `owner_role` default `architect`), `skills_assess` validation, `maturity_skills_hardening.sh` MSH.1/MSH.2 |
+| #3155 | `8a68d20315` | PR-ARCH-09 (RCDA decision cycle) + PR-ARCH-10 (architecture runway) drafted (14 procedures/96 steps/55 scenarios), prepared publication evidence, `architecture_runway.rs` integration test + prepared backlog evidence, `rcda_procedure_publication.sh` RCDAP.1/RCDAP.2 |
+| Audit fixes | `efb56a9d1d` | `validator-deep` PASS-WITH-FINDINGS: live clauses (recorded target plan, tenant publication, tenant backlog read-back) explicitly marked `live-pending` and not claimed; `architecture.assessments_remove` grant added to role `architect` (seed/organisation, role-agents, role-text receipt); case-insensitive job matching + trimmed role echo; below-baseline milestone fixed |
+
+Verification at `efb56a9d1d` (local static only): `maturity_skills_hardening.sh` MSH.1/MSH.2 = 0/0;
+`rcda_procedure_publication.sh` RCDAP.1/RCDAP.2 = 0/0; `rcda_practice.sh` RCDA.1/2 = 0/0;
+`governance_followup.sh` GOVP.1/2/3 = 0/0/0; `arch_maturity_skills.sh` MAT.1/SKL.1 = 0/0;
+`arch_trace_ends.sh` CU2.1–6 = 0; `preliminary_agent_roles.sh` PREAG.1–2 = 0; `artefact_metadata_enforcement.sh` = 0;
+`governance_integration.sh` GOV.1–4 = 0; `check-registry-invariants.py --check` = 0 (1198 actions);
+`check-migration-ledger.py --check` = 0 (232 migrations); `check-data-architecture.py --check` = 0;
+`check-skills.py --check` = 0; `check-agent-wiring.py` = 0; `early-gate.sh` = 0; `cargo fmt --check` = 0.
+
+Known deferred / notes: live clauses of MSH.1 (dated target plan recorded via Board-gated
+`architecture.maturity_plan`), RCDAP.1 (`procedures.publish` through human review gate) and RCDAP.2
+(tenant runway backlog read-back) remain `live-pending`; `served-spec.lock.json` refresh pending
+(also covers `assessments_remove` and `owner_role`/`job_key` output fields); walk-census freeze
+deferred until served-spec refresh; `.claude/skills/architecture-rcda/SKILL.md` stale (rule file,
+owner-applied); Rust compile/runtime tests pending preflight/CI.
+
 ## Queue
 
 | WP | Issues | Status | Notes |
 |---|---|---|---|
 | WP-1 | #3153 (with #3152 done) | **done locally** (`bb8637bf92`, `3879ceccca`, `92eb8b972e`, `65b24756a3`) | see log above; live acts pending owner |
-| WP-2 | #3154, #3155 (#3156 done) | **next** | `general-purpose` (`architecture-maturity`, `architecture-rcda`, `standards-author`, `bdd-delivery`) |
-| WP-3 | #3157 (#3119 done) | pending | `general-purpose` (`programme-architect`, `archimate-modeller`, `artifact-taxonomy`, `bdd-delivery`); `validator-deep` |
+| WP-2 | #3154, #3155 (#3156 done) | **done locally** (`099a219409`, `8a68d20315`, `efb56a9d1d`) | see log above; live clauses pending owner |
+| WP-3 | #3157 (#3119 done) | **next** | `general-purpose` (`programme-architect`, `archimate-modeller`, `artifact-taxonomy`, `bdd-delivery`); `validator-deep`; ADM phase coverage gaps D/E/H/A |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
 | WP-5 | #3117 re-scope, #3120 re-key | pending | #3120: do **not** open GitHub issues locally |
 | WP-6 | #3137 | pending | live acts prepared only |
@@ -99,15 +122,20 @@ artifact or a sanctioned `cargo-guard` build because the `trace_links.create` de
 
 ## Session handoff (2026-12-21, session 1)
 
-- **DONE (local commits only):** `15b4b1c1c7`, `17305e66a3`, `4415f1e382`, `e85909fd72` —
-  Phase 0 wave-1 adoption + STATE ledger; then WP-1 `bb8637bf92`, `3879ceccca`, `92eb8b972e`,
-  `65b24756a3` — #3153 P1–P3 with audit fixes and `GOVP.1–3` green.
-- **NEXT (this lane):** WP-2 — #3154 maturity/skills hardening and #3155 RCDA procedure drafts +
-  runway backlog; acceptance harnesses `maturity_skills_hardening.sh` (MSH.1–2) and
-  `rcda_procedure_publication.sh` (RCDAP.1–2).
-- **NOT THIS LANE:** blog fixes #3248, #3250, #3273, #3274, #3275 (own worktrees); #2441, #2417.
+- **DONE (local commits only):** Phase 0 `15b4b1c1c7`, `17305e66a3`, `4415f1e382`, `e85909fd72`
+  (wave-1 adoption + ledger); WP-1 `bb8637bf92`, `3879ceccca`, `92eb8b972e`, `65b24756a3` (#3153);
+  WP-2 `099a219409`, `8a68d20315`, `efb56a9d1d` (#3154, #3155); ledger update committed on top.
+  All local static gates green; `validator-deep` audits done and findings fixed for both WPs.
+- **NEXT (this lane):** WP-3 — #3157 ADM phase coverage gaps (Phase D technology baseline/target +
+  standards catalogue; Phase E gap analysis + candidate solutions + reconcile the two COA schemes;
+  Phase H change trigger + Request for Architecture Work; Phase A SoAW approval + stakeholder-map
+  edges + Requirements Catalog content); do not duplicate #3119's OUT edges; Phase E COA
+  reconciliation aligns with #3151's COA-01…07. Harness `adm_phase_coverage.sh` ADMC.1–3.
+- **NOT THIS LANE:** blog fixes #3248, #3250, #3273, #3274, #3275 (own worktrees); #2441, #2417;
+  #3184/#3186 human signatures; #3067 separate closure unit.
 - **BLOCKED / PENDING APPROVAL:** push + `preflight.yml` compile verdict; `served-spec.lock.json`
-  refresh (needs built binary/CI artifact); PR creation; GitHub claim labels/comments; #3120
-  opening issues; #3183 live seed; #3184/#3186 human signatures; tenant-A live authoring/approval;
-  Wave D live runs; WP-1 live owner/Board acts (Design Board open/convene, procedure publication,
-  waiver/SoI live receipts).
+  refresh (needs built binary/CI artifact; covers WP-1 `views.rs` description, WP-2 new action and
+  output fields); walk-census freeze; PR creation; GitHub claim labels/comments; #3120 opening
+  issues; #3183 live seed; tenant-A live authoring/approval; Wave D live runs; live clauses of
+  WP-1/WP-2 (Design Board open/convene, procedure publication PR-ARCH-11…14 and PR-ARCH-09/10,
+  waiver/SoI live receipts, dated target plan recorded, tenant runway backlog read-back).
