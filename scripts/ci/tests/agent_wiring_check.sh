@@ -29,3 +29,4 @@ echo "ok: CG-1.1 every repository-touching process agent declares tools.call and
 echo "ok: CNB-P2.2 process prose names implemented coding checks only"
 echo "ok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases"
 echo "ok: R7 every conversational role agent declares surfaces.show under a seeded read grant"
+echo "ok: DFLIVE-1.2 a pending_live grant is allowed only while its published internal toolkit carries a dated serve-route receipt"
