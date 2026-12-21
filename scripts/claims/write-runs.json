@@ -1694,6 +1694,13 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "mismatched_artifact_bytes_are_refused",
+   "revision": "8a7d8d5ecd007acff98646f8518c4f44538679da",
+   "run_id": "50657822260",
+   "status": "passed",
+   "runner": "github-actions ci #50657822260 (success, head 8a7d8d5e, checks-shard 1-4)"
+  },
+  {
    "test": "msp_deletes_and_refusals",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
