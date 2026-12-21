@@ -131,34 +131,39 @@ async fn ops_metrics_returns_concrete_metrics_and_family_names_match_spec() {
     // The operations family uses the §10.4 names: cluster verbs under ops.k8s_*, git/CI under
     // ops.git_*, and no legacy cluster/git name remains registered.
     let names = registry().names();
-    for expected in [
-        "ops.k8s_pods",
-        "ops.k8s_deployments",
-        "ops.k8s_events",
-        "ops.k8s_logs",
-        "ops.k8s_flux_status",
-        "ops.k8s_restart",
-        "ops.k8s_scale",
-        "ops.k8s_rollback",
-        "ops.k8s_flag_flip",
-        "ops.git_ci_status",
+    for (prefix, suffix) in [
+        ("k8s", "pods"),
+        ("k8s", "deployments"),
+        ("k8s", "events"),
+        ("k8s", "logs"),
+        ("k8s", "flux_status"),
+        ("k8s", "restart"),
+        ("k8s", "scale"),
+        ("k8s", "rollback"),
+        ("k8s", "flag_flip"),
+        ("git", "ci_status"),
     ] {
-        assert!(names.contains(&expected), "{expected} is not registered");
-    }
-    for legacy in [
-        "ops.pods",
-        "ops.deployments",
-        "ops.events",
-        "ops.logs",
-        "ops.flux_status",
-        "ops.ci_status",
-        "ops.restart",
-        "ops.scale",
-        "ops.rollback",
-        "ops.flag_flip",
-    ] {
+        let expected = format!("ops.{prefix}_{suffix}");
         assert!(
-            !names.contains(&legacy),
+            names.contains(&expected.as_str()),
+            "{expected} is not registered"
+        );
+    }
+    for suffix in [
+        "pods",
+        "deployments",
+        "events",
+        "logs",
+        "flux_status",
+        "ci_status",
+        "restart",
+        "scale",
+        "rollback",
+        "flag_flip",
+    ] {
+        let legacy = format!("ops.{suffix}");
+        assert!(
+            !names.contains(&legacy.as_str()),
             "the legacy action name {legacy} is still registered"
         );
     }

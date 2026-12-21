@@ -7,13 +7,17 @@
 //! derivation `incidents.list` uses) and the `ops.*` approval rows. Every value is counted from a
 //! store row; nothing is a placeholder or a defaulted zero the database cannot support.
 
+use std::collections::BTreeMap;
+
 use chrono::Utc;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::{FromRow, PgConnection};
+use serde_json::Value;
+use sqlx::PgConnection;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+use conveyor_store as store;
 
 use super::incidents::INCIDENT_CARD_TYPE;
 
@@ -71,29 +75,8 @@ pub struct OpsMetricsOut {
     pub approvals: ApprovalMetricsOut,
 }
 
-#[derive(FromRow)]
-struct IncidentTotalsRow {
-    total: i64,
-    open: i64,
-    triaged: i64,
-    mitigated: i64,
-    resolved: i64,
-    with_runbook: i64,
-    with_postmortem: i64,
-}
-
-#[derive(FromRow)]
-struct CountRow {
-    label: String,
-    count: i64,
-}
-
-#[derive(FromRow)]
-struct ApprovalTotalsRow {
-    total: i64,
-    pending: i64,
-    approved: i64,
-    rejected: i64,
+fn stamped(meta: &Value, key: &str) -> bool {
+    meta.get(key).is_some_and(|value| !value.is_null())
 }
 
 /// The operations metrics read: concrete counts from the tenant's incident and approval rows.
@@ -114,110 +97,113 @@ async fn ops_metrics(
     ctx: HandlerCtx,
     _input: OpsMetricsIn,
 ) -> Result<HandlerOutput<OpsMetricsOut>, ActionError> {
-    let totals: IncidentTotalsRow = sqlx::query_as(
-        "SELECT count(*) AS total,
-                count(*) FILTER (WHERE c.meta->>'triaged_at' IS NULL) AS open,
-                count(*) FILTER (WHERE c.meta->>'triaged_at' IS NOT NULL
-                                   AND c.meta->>'mitigated_at' IS NULL) AS triaged,
-                count(*) FILTER (WHERE c.meta->>'mitigated_at' IS NOT NULL
-                                   AND c.meta->>'resolved_at' IS NULL) AS mitigated,
-                count(*) FILTER (WHERE c.meta->>'resolved_at' IS NOT NULL) AS resolved,
-                count(*) FILTER (WHERE c.meta->>'runbook_procedure_id' IS NOT NULL) AS with_runbook,
-                count(*) FILTER (WHERE c.meta->>'postmortem_asset_id' IS NOT NULL) AS with_postmortem
-           FROM card c
-           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
-          WHERE c.tenant_id = $1 AND t.code = $2 AND c.archived_at IS NULL",
+    // A generous page: the metrics read counts every live incident of the tenant. The store's
+    // list is the one incident derivation (the same CASE `incidents.list` uses).
+    let incidents = store::card::list_cards_by_type_tx(
+        &mut *tx,
+        ctx.tenant,
+        INCIDENT_CARD_TYPE,
+        None,
+        None,
+        None,
+        100_000,
     )
-    .bind(ctx.tenant.as_uuid())
-    .bind(INCIDENT_CARD_TYPE)
-    .fetch_one(&mut *tx)
     .await
     .map_err(|error| {
-        tracing::error!(%error, "ops.metrics: count the incident rows");
+        tracing::error!(%error, "ops.metrics: read the incident rows");
         ActionError::internal()
     })?;
 
-    let severities: Vec<CountRow> = sqlx::query_as(
-        "SELECT COALESCE(c.meta->>'severity', 'unknown') AS label, count(*) AS count
-           FROM card c
-           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
-          WHERE c.tenant_id = $1 AND t.code = $2 AND c.archived_at IS NULL
-          GROUP BY 1
-          ORDER BY 1",
-    )
-    .bind(ctx.tenant.as_uuid())
-    .bind(INCIDENT_CARD_TYPE)
-    .fetch_all(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "ops.metrics: count the incidents by severity");
-        ActionError::internal()
-    })?;
+    let mut open = 0_i64;
+    let mut triaged = 0_i64;
+    let mut mitigated = 0_i64;
+    let mut resolved = 0_i64;
+    let mut with_runbook = 0_i64;
+    let mut with_postmortem = 0_i64;
+    let mut by_severity: BTreeMap<String, i64> = BTreeMap::new();
+    let mut mitigations: BTreeMap<String, i64> = BTreeMap::new();
+    for record in &incidents {
+        let meta = &record.meta;
+        if stamped(meta, "resolved_at") {
+            resolved += 1;
+        } else if stamped(meta, "mitigated_at") {
+            mitigated += 1;
+        } else if stamped(meta, "triaged_at") {
+            triaged += 1;
+        } else {
+            open += 1;
+        }
+        if stamped(meta, "runbook_procedure_id") {
+            with_runbook += 1;
+        }
+        if stamped(meta, "postmortem_asset_id") {
+            with_postmortem += 1;
+        }
+        let severity = meta
+            .get("severity")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown")
+            .to_owned();
+        *by_severity.entry(severity).or_insert(0) += 1;
+        if let Some(mitigation) = meta.get("mitigation").filter(|value| !value.is_null()) {
+            let action = mitigation
+                .get("action")
+                .and_then(Value::as_str)
+                .unwrap_or("none")
+                .to_owned();
+            *mitigations.entry(action).or_insert(0) += 1;
+        }
+    }
 
-    let mitigations: Vec<CountRow> = sqlx::query_as(
-        "SELECT COALESCE(c.meta->'mitigation'->>'action', 'none') AS label, count(*) AS count
-           FROM card c
-           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
-          WHERE c.tenant_id = $1 AND t.code = $2 AND c.archived_at IS NULL
-            AND c.meta->'mitigation' IS NOT NULL
-          GROUP BY 1
-          ORDER BY 1",
+    let approvals = store::approval::list_approvals_tx(
+        &mut *tx, ctx.tenant, None, None, None, None, None, None, 100_000,
     )
-    .bind(ctx.tenant.as_uuid())
-    .bind(INCIDENT_CARD_TYPE)
-    .fetch_all(&mut *tx)
     .await
     .map_err(|error| {
-        tracing::error!(%error, "ops.metrics: count the mitigations by action");
+        tracing::error!(%error, "ops.metrics: read the approval rows");
         ActionError::internal()
     })?;
-
-    let approvals: ApprovalTotalsRow = sqlx::query_as(
-        "SELECT count(*) AS total,
-                count(*) FILTER (WHERE status = 'pending') AS pending,
-                count(*) FILTER (WHERE status = 'approved') AS approved,
-                count(*) FILTER (WHERE status = 'rejected') AS rejected
-           FROM approval
-          WHERE tenant_id = $1 AND gate LIKE 'ops.%'",
-    )
-    .bind(ctx.tenant.as_uuid())
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "ops.metrics: count the ops approval rows");
-        ActionError::internal()
-    })?;
+    let mut approval_total = 0_i64;
+    let mut pending = 0_i64;
+    let mut approved = 0_i64;
+    let mut rejected = 0_i64;
+    for record in &approvals {
+        if !record.approval.gate.starts_with("ops.") {
+            continue;
+        }
+        approval_total += 1;
+        match record.approval.status.as_str() {
+            "pending" => pending += 1,
+            "approved" => approved += 1,
+            "rejected" => rejected += 1,
+            _ => {}
+        }
+    }
 
     Ok(HandlerOutput::ok(OpsMetricsOut {
         generated_at: Utc::now().to_rfc3339(),
         incidents: IncidentMetricsOut {
-            total: totals.total,
-            open: totals.open,
-            triaged: totals.triaged,
-            mitigated: totals.mitigated,
-            resolved: totals.resolved,
-            with_runbook: totals.with_runbook,
-            with_postmortem: totals.with_postmortem,
-            by_severity: severities
+            total: incidents.len() as i64,
+            open,
+            triaged,
+            mitigated,
+            resolved,
+            with_runbook,
+            with_postmortem,
+            by_severity: by_severity
                 .into_iter()
-                .map(|row| SeverityCountOut {
-                    severity: row.label,
-                    count: row.count,
-                })
+                .map(|(severity, count)| SeverityCountOut { severity, count })
                 .collect(),
         },
         mitigations: mitigations
             .into_iter()
-            .map(|row| MitigationCountOut {
-                action: row.label,
-                count: row.count,
-            })
+            .map(|(action, count)| MitigationCountOut { action, count })
             .collect(),
         approvals: ApprovalMetricsOut {
-            total: approvals.total,
-            pending: approvals.pending,
-            approved: approvals.approved,
-            rejected: approvals.rejected,
+            total: approval_total,
+            pending,
+            approved,
+            rejected,
         },
     }))
 }
