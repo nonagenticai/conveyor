@@ -55,6 +55,9 @@ read action `blog.metrics` composes the existing store functions; it writes noth
 article carrying the evidence, and the register diff must cite that article's `@verify`-backed
 evidence. B10 adds `blog.rq`, which refuses a register edit outside a publish PR and a status change
 with no published article. The register update is part of the publish PR — never a separate edit.
+The publish edit moves a status only when the article's manifest `evidence:` is `demonstrated` or
+`measured`; a `hypothesis` article records its stance and article listing and leaves the existing
+status unchanged (BLOG-SPEC §13 row 7).
 
 **Tranche governance.** The blog tranche is one `programme_tranche` row (baseline from
 `00-INDEX.md`: `main@d8bb574…`), exited only when every tranche article is at DoD with zero open

@@ -715,8 +715,33 @@ fn article_rq_stances(article_html: &str) -> BTreeMap<String, String> {
     out
 }
 
-/// The register status a manifest stance moves an RQ to. `context` moves nothing.
-fn status_for_stance(stance: &str) -> Option<&'static str> {
+/// The article manifest's `evidence:` level (`hypothesis | demonstrated | measured`), lowercased.
+/// Absent when the manifest does not declare one.
+fn article_evidence_level(article_html: &str) -> String {
+    let report = conveyor_blog::manifest_parse("", article_html);
+    report
+        .fields
+        .get("evidence")
+        .map(|value| value.trim().to_ascii_lowercase())
+        .unwrap_or_default()
+}
+
+/// Whether an article's evidence level is observational enough to move an RQ status.
+///
+/// Per BLOG-SPEC §6 and the site taxonomy, `hypothesis` is argued from theory and design intent
+/// with no measurement; only `demonstrated` (observed at least once with a dated artefact) and
+/// `measured` (quantified on a stated population and method) count as evidence that moved a
+/// research question (BLOG-SPEC §13 row 7). A missing or unrecognised level moves nothing.
+fn evidence_moves_status(evidence_level: &str) -> bool {
+    matches!(evidence_level, "demonstrated" | "measured")
+}
+
+/// The register status a manifest stance moves an RQ to, when the article's evidence level can
+/// move it. `context` moves nothing in every case, and `hypothesis` never moves it.
+fn status_for_stance(stance: &str, evidence_level: &str) -> Option<&'static str> {
+    if !evidence_moves_status(evidence_level) {
+        return None;
+    }
     match stance {
         "supports" => Some("supported"),
         "complicates" => Some("partial"),
@@ -926,21 +951,24 @@ fn status_of_line(line: &str) -> String {
 /// Apply one typed register edit to the base `research-questions.md` bytes.
 ///
 /// The edit appends `` `<slug>` (<stance>) `` to the named RQ's `articles:` list (replacing the
-/// empty-list `—`) and persists the stance-derived `status:` move (`supports` → supported,
-/// `complicates` → partial, `refutes` → contradicted; `context` leaves it unchanged), matching the
-/// homepage register format exactly and preserving every other byte. A repeat listing of the same
-/// slug with the same status is an identical no-op. A missing RQ block, status line or malformed
-/// `articles:` list is a typed refusal.
+/// empty-list `—`) and, only when the article's manifest `evidence:` is `demonstrated` or
+/// `measured`, persists the stance-derived `status:` move (`supports` → supported, `complicates`
+/// → partial, `refutes` → contradicted; `context` leaves it unchanged). A `hypothesis` article
+/// records its listing and leaves the existing status unchanged (BLOG-SPEC §13 row 7). A repeat
+/// listing of the same slug with the same status is an identical no-op. A missing RQ block,
+/// status line or malformed `articles:` list is a typed refusal.
 pub fn apply_register_edit(
     base: &[u8],
     edit: &RegisterEditIn,
     stance: &str,
+    evidence_level: &str,
 ) -> Result<Vec<u8>, ActionError> {
     apply_register_edit_one(
         base,
         edit.rq.as_deref().map(str::trim).unwrap_or(""),
         &edit.article_slug,
         stance,
+        evidence_level,
     )
 }
 
@@ -950,6 +978,7 @@ fn apply_register_edit_one(
     rq: &str,
     article_slug: &str,
     stance: &str,
+    evidence_level: &str,
 ) -> Result<Vec<u8>, ActionError> {
     let text = std::str::from_utf8(base).map_err(|_| {
         refusal(
@@ -997,7 +1026,7 @@ fn apply_register_edit_one(
         ));
     }
     let already_listed = entries.iter().any(|(slug, _)| slug == article_slug);
-    let status_at = if let Some(moved) = status_for_stance(stance) {
+    let status_at = if let Some(moved) = status_for_stance(stance, evidence_level) {
         let Some(index) = block_status(&plain, start, end) else {
             return Err(refusal(
                 "files",
@@ -1048,10 +1077,11 @@ fn apply_register_edits(
     base: &[u8],
     article_slug: &str,
     edits: &[(String, String)],
+    evidence_level: &str,
 ) -> Result<Vec<u8>, ActionError> {
     let mut bytes = base.to_vec();
     for (rq, stance) in edits {
-        bytes = apply_register_edit_one(&bytes, rq, article_slug, stance)?;
+        bytes = apply_register_edit_one(&bytes, rq, article_slug, stance, evidence_level)?;
     }
     Ok(bytes)
 }
@@ -1189,15 +1219,18 @@ fn resolve_register_edits(
 
 /// Parse the register markdown into the domain's `RqEntry` rows.
 ///
-/// `move_statuses` applies the article's manifest stances: a non-context stance moves the RQ's
-/// status (`supports` → supported, `complicates` → partial, `refutes` → contradicted), which is
-/// the publish diff `check_rq_change` judges. `article` is the published slug only when the RQ's
-/// `articles:` list names it; `evidence` carries the stance when listed.
+/// `move_statuses` applies the article's manifest stances only when the manifest `evidence:` level
+/// is `demonstrated` or `measured`: `supports` → supported, `complicates` → partial, `refutes` →
+/// contradicted, `context` nothing; a `hypothesis` article leaves the status unchanged, matching
+/// the bytes `apply_register_edit_one` writes. This is the publish diff `check_rq_change` judges.
+/// `article` is the published slug only when the RQ's `articles:` list names it; the `RqEntry`
+/// `evidence` field carries the stance when listed.
 fn parse_register_entries(
     text: &str,
     article_stances: &BTreeMap<String, String>,
     article_slug: &str,
     move_statuses: bool,
+    evidence_level: &str,
 ) -> Result<Vec<RqEntry>, ActionError> {
     let plain: Vec<&str> = text
         .split_inclusive('\n')
@@ -1237,7 +1270,7 @@ fn parse_register_entries(
         if move_statuses
             && let Some(moved) = article_stances
                 .get(&id)
-                .and_then(|stance| status_for_stance(stance))
+                .and_then(|stance| status_for_stance(stance, evidence_level))
         {
             status = moved.to_owned();
         }
@@ -1747,8 +1780,10 @@ async fn blog_publish(
     validate_dossier_captures(&dossier_toml, &input.slug, &validated_index)?;
 
     // P4.6: the register edit is validated before any write transport call. The article manifest
-    // is the authority on which RQs the article carries and how its stance moves them.
+    // is the authority on which RQs the article carries, how its stance reads them, and how its
+    // evidence level moves them (a `hypothesis` article never moves a status).
     let article_stances = article_rq_stances(&article_html);
+    let evidence_level = article_evidence_level(&article_html);
     let register_index = input
         .files
         .iter()
@@ -1811,8 +1846,12 @@ async fn blog_publish(
                     ),
                     other => crate::blog::github_failure(action, other),
                 })?;
-            let register_bytes =
-                apply_register_edits(&base_file.content, &input.slug, &resolved.rqs)?;
+            let register_bytes = apply_register_edits(
+                &base_file.content,
+                &input.slug,
+                &resolved.rqs,
+                &evidence_level,
+            )?;
             let base_text = std::str::from_utf8(&base_file.content).map_err(|_| {
                 refusal(
                     "files",
@@ -1827,10 +1866,20 @@ async fn blog_publish(
                     format!("{REGISTER_PATH} after the edit is not UTF-8 text"),
                 )
             })?;
-            let base_entries =
-                parse_register_entries(base_text, &article_stances, &input.slug, false)?;
-            let head_entries =
-                parse_register_entries(head_text, &article_stances, &input.slug, true)?;
+            let base_entries = parse_register_entries(
+                base_text,
+                &article_stances,
+                &input.slug,
+                false,
+                &evidence_level,
+            )?;
+            let head_entries = parse_register_entries(
+                head_text,
+                &article_stances,
+                &input.slug,
+                true,
+                &evidence_level,
+            )?;
             let change = RqChange {
                 register_ref: pinned_base.clone(),
                 publish_pr: true,
@@ -2087,8 +2136,13 @@ mod tests {
             RQ-2 — The frameworks transfer\n\n\
             status: open\n\
             articles: `a` (context), `b` (supports)\n";
-        let applied = apply_register_edit(base.as_bytes(), &register_edit("RQ-1"), "supports")
-            .expect("the edit applies");
+        let applied = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-1"),
+            "supports",
+            "measured",
+        )
+        .expect("the edit applies");
         let text = String::from_utf8(applied.clone()).expect("utf8");
         assert_eq!(
             text,
@@ -2099,8 +2153,13 @@ mod tests {
                     1
                 )
         );
-        let appended = apply_register_edit(base.as_bytes(), &register_edit("RQ-2"), "complicates")
-            .expect("the edit appends");
+        let appended = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-2"),
+            "complicates",
+            "measured",
+        )
+        .expect("the edit appends");
         let appended = String::from_utf8(appended).expect("utf8");
         assert!(
             appended.contains(
@@ -2112,9 +2171,30 @@ mod tests {
             appended.contains("status: partial\n"),
             "RQ-2's complicates stance moves its status: {appended}"
         );
-        let repeat = apply_register_edit(&applied, &register_edit("RQ-1"), "supports")
+        let repeat = apply_register_edit(&applied, &register_edit("RQ-1"), "supports", "measured")
             .expect("the repeat edit is a no-op");
         assert_eq!(repeat, applied, "a repeat listing changes no bytes");
+    }
+
+    #[test]
+    fn a_hypothesis_register_edit_records_the_listing_without_moving_status() {
+        let base = "# Research questions\n\n\
+            RQ-1 — Determinism pays\n\n\
+            status: open\n\
+            articles: —\n";
+        let applied = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-1"),
+            "supports",
+            "hypothesis",
+        )
+        .expect("the edit applies");
+        let text = String::from_utf8(applied).expect("utf8");
+        assert!(text.contains("status: open\n"), "{text}");
+        assert!(
+            text.contains("articles: `lineage-article` (supports)\n"),
+            "{text}"
+        );
     }
 
     #[test]
@@ -2123,13 +2203,23 @@ mod tests {
             RQ-1 — Determinism pays\n\n\
             status: open\n\
             articles: —\n";
-        let missing = apply_register_edit(base.as_bytes(), &register_edit("RQ-9"), "supports")
-            .expect_err("no RQ-9");
+        let missing = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-9"),
+            "supports",
+            "measured",
+        )
+        .expect_err("no RQ-9");
         assert_eq!(missing.code, "register_rq_missing");
 
         let malformed = base.replace("articles: —", "articles: not-a-list");
-        let error = apply_register_edit(malformed.as_bytes(), &register_edit("RQ-1"), "supports")
-            .expect_err("malformed list");
+        let error = apply_register_edit(
+            malformed.as_bytes(),
+            &register_edit("RQ-1"),
+            "supports",
+            "measured",
+        )
+        .expect_err("malformed list");
         assert_eq!(error.code, "register_list_malformed");
     }
 }
