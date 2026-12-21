@@ -639,6 +639,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: the capabilities.portfolio read model has no walk surface yet (C-U1); it is the catalogue aggregation read over existing records, exercised by the capability portfolio test and the frozen fixture set",
+      "signer": "conveyor#3147 delivery author",
+      "surface": "capabilities.portfolio"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-12",
       "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
       "signer": "conveyor#2331 delivery author",

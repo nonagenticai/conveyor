@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T4",
   "gate": "coach",
-  "commit": "2f04b17ea9c37316a41fcec71467b200b7d8d1ee",
+  "commit": "6cdb7e6f6ce4243acd8972610fff398157a168c2",
   "commands": [
     [
       "cargo",
@@ -70,6 +70,6 @@
     "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
     "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
   },
-  "output_digest": "sha256:e1cc2d555792ce545a3568cdf2d1360e35a96dc9e203161d5d93da0f6b0f5f8b",
-  "ran_at": "2026-12-20T18:44:19.623436+00:00"
+  "output_digest": "sha256:22e884d5b471e616b340c6d3bb14f38bb19b69517053b27ca3b72de1e32d7a69",
+  "ran_at": "2026-12-21T08:35:11.919774+00:00"
 }

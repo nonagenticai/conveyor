@@ -221,6 +221,7 @@
     "capabilities.design",
     "capabilities.get",
     "capabilities.list",
+    "capabilities.portfolio",
     "capabilities.publish",
     "capabilities.retire",
     "capabilities.update",

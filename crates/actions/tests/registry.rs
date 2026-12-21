@@ -204,7 +204,7 @@ use serde_json::{Value, json};
 /// #2377's capability/domain, site, lead, email and book actions at the 2026-12-15 merge.
 // 1,036 &str entries exceed clippy's large_const_arrays threshold; this is a test fixture table.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1196] = [
+const EXPECTED: [&str; 1197] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -426,6 +426,7 @@ const EXPECTED: [&str; 1196] = [
     "capabilities.design",
     "capabilities.get",
     "capabilities.list",
+    "capabilities.portfolio",
     "capabilities.publish",
     "capabilities.retire",
     "capabilities.update",

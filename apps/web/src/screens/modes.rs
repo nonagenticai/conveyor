@@ -1,6 +1,6 @@
-//! Modes — the autonomy console's dial over the nine capability domains (#2377 U2).
+//! Modes — the autonomy console's dial over the seven default capability domains (#2377 U2).
 //!
-//! Every read is an existing action: `capability_domains.list` (the nine domains),
+//! Every read is an existing action: `capability_domains.list` (the seven default domains),
 //! `capabilities.list` (the capability definitions and their covered actions),
 //! `programmes.list` (the override scopes), `authority.autonomy` (the derived five-way mode for
 //! the tenant and each programme scope) and `audit.list` (the last dial changes). Nothing is
@@ -202,7 +202,7 @@ pub fn ModesScreen() -> impl IntoView {
                 <div>
                     <h1 id="modes-title">"Modes"</h1>
                     <p class="muted">
-                        "The five-way autonomy dial over the nine capability domains. Prohibited is derived from an explicit deny; Off/Assist/Approval/Automatic are derived by authority.autonomy from the stored ceiling and the grant above write."
+                        "The five-way autonomy dial over the seven default capability domains. Prohibited is derived from an explicit deny; Off/Assist/Approval/Automatic are derived by authority.autonomy from the stored ceiling and the grant above write."
                     </p>
                 </div>
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>

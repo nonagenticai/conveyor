@@ -16,10 +16,11 @@ use conveyor_store as store;
 
 use crate::board::events::{KNOWLEDGE_BOUND, RawEvent, append_raw_event};
 use crate::capability::{
-    BindKnowledgeIn, CapabilityCreateIn, CapabilityDesignIn, CapabilityDetailOut, CapabilityGetIn,
-    CapabilityListIn, CapabilityOut, CapabilityPublishIn, CapabilityRetireIn, CapabilityUpdateIn,
-    KnowledgeOut, capability_out, decode_key_cursor, invalid, key_cursor, knowledge_out,
-    parse_min_score, parse_status, store_error,
+    BindKnowledgeIn, CapabilityCatalogueOut, CapabilityCreateIn, CapabilityDesignIn,
+    CapabilityDetailOut, CapabilityGetIn, CapabilityListIn, CapabilityOut, CapabilityPublishIn,
+    CapabilityRetireIn, CapabilityUpdateIn, CatalogueProjectOut, KnowledgeOut, capability_out,
+    decode_key_cursor, domain_out, invalid, key_cursor, knowledge_out, parse_min_score,
+    parse_status, store_error,
 };
 use crate::control::{etag_of, require_precondition_with};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -211,6 +212,36 @@ async fn capabilities_get(
             ));
         }
     };
+    let domain = match record.domain_id {
+        Some(domain_id) => {
+            store::capability_domain::get_capability_domain_tx(&mut *tx, ctx.tenant, domain_id)
+                .await
+                .map_err(|error| store_error(error, action, "capability domain"))?
+                .map(|row| domain_out(&row))
+        }
+        None => None,
+    };
+    let catalogue = store::capability_portfolio::catalogue_links_tx(&mut *tx, ctx.tenant, &record)
+        .await
+        .map_err(|error| store_error(error, action, "capability"))?
+        .map(|links| CapabilityCatalogueOut {
+            catalogue_id: links.catalogue_id,
+            owner_role: links.owner_role,
+            value_stream_stages: links.value_stream_stages,
+            goals: links.goals,
+            principles: links.principles,
+            projects: links
+                .projects
+                .into_iter()
+                .map(|project| CatalogueProjectOut {
+                    id: project.id,
+                    key: project.key,
+                    name: project.name,
+                    status: project.status,
+                })
+                .collect(),
+            consumer: links.consumer,
+        });
     let readiness =
         super::readiness::capability_readiness_tx(&mut *tx, ctx.tenant, record.id, &[]).await?;
     let knowledge = store::capability::packs_for_capability_tx(&mut *tx, ctx.tenant, record.id)
@@ -218,6 +249,8 @@ async fn capabilities_get(
         .map_err(|error| store_error(error, action, "capability"))?;
     Ok(CapabilityDetailOut {
         capability: capability_out(&record),
+        domain,
+        catalogue,
         knowledge: knowledge.iter().map(knowledge_out).collect(),
         ready: readiness.is_ready(),
         blocking: super::readiness::readiness_fields(&readiness),

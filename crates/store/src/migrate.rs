@@ -941,6 +941,9 @@ mod tests {
                 (229, "memory provenance".to_owned()),
                 (230, "lesson integrity".to_owned()),
                 (231, "read model indexes".to_owned()),
+                // conveyor#3147 (C-U1, absorbs DU2): the seven tenant-editable default capability
+                // domains and the 9→7 remap (0232_capability_domain_vocabulary.sql).
+                (232, "capability domain vocabulary".to_owned()),
                 // C-U2 (R-17, owner decision 2026-12-20): the optional trace_link.meta JSONB
                 // citation metadata column, added with the eight new trace end types
                 // (0233_trace_link_meta.sql).
