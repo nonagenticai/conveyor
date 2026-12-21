@@ -828,7 +828,7 @@ fn UsageBody(
     }
 }
 
-fn cache_pill(status: &str) -> impl IntoView {
+fn cache_pill(status: &str) -> impl IntoView + use<> {
     let (class, label) = match status {
         "hit" => ("ok", "hit"),
         "write" => ("run", "write"),
@@ -838,7 +838,7 @@ fn cache_pill(status: &str) -> impl IntoView {
     view! { <span class=format!("pill {class}")>{label}</span> }
 }
 
-fn outcome_pill(outcome: &str) -> impl IntoView {
+fn outcome_pill(outcome: &str) -> impl IntoView + use<> {
     let (class, label) = match outcome {
         "ok" => ("ok", "ok"),
         "refused" => ("wait", "refused"),

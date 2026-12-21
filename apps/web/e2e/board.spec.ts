@@ -611,11 +611,15 @@ test("a cancelled drag posts nothing and clears the signal", async ({ page, requ
   const streamGate = new Promise<void>((resolve) => {
     releaseStream = resolve;
   });
-  await page.route("**/api/events*", async (route) => {
+  const heldStreams: Promise<void>[] = [];
+  await page.route("**/api/events*", (route) => {
     const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
     if (!topics.includes(boardTopic)) return route.fallback();
-    await streamGate;
-    return route.fulfill({ status: 200, contentType: "text/event-stream", body: "" });
+    const held = streamGate.then(() =>
+      route.fulfill({ status: 200, contentType: "text/event-stream", body: "" }),
+    );
+    heldStreams.push(held.then(() => undefined, () => undefined));
+    return held;
   });
 
   try {
@@ -655,6 +659,9 @@ test("a cancelled drag posts nothing and clears the signal", async ({ page, requ
     expect(moves, "a cancelled drag posts no cards.move").toEqual([]);
   } finally {
     releaseStream();
+    // Let every held handler finish its fulfill before unrouting, or Playwright disposes the
+    // route first and the fulfill rejects with "Route is already handled!".
+    await Promise.all(heldStreams);
     await page.unroute("**/api/events*");
   }
 
