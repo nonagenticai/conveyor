@@ -360,7 +360,8 @@
         "documents.update",
         "documents.revision_get",
         "documents.revision_list",
-        "surfaces.show"
+        "surfaces.show",
+        "tools.call"
       ]
     },
     {
@@ -382,7 +383,8 @@
         "documents.revision_get",
         "documents.revision_list",
         "approvals.request",
-        "surfaces.show"
+        "surfaces.show",
+        "tools.call"
       ]
     },
     {
@@ -401,7 +403,8 @@
         "documents.download",
         "documents.revision_get",
         "documents.revision_list",
-        "surfaces.show"
+        "surfaces.show",
+        "tools.call"
       ]
     },
     {

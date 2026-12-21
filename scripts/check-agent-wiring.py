@@ -228,6 +228,10 @@ def check(root: Path) -> list[str]:
     grants_doc = load_json(root / "seed" / "agent-grants.json")
     dispositions = load_json(root / "seed" / "role-dispositions.json")
     served = served_models(root)
+    tenant_bindings_path = root / "seed" / "tenant-tool-bindings.json"
+    tenant_bindings = (
+        load_json(tenant_bindings_path) if tenant_bindings_path.exists() else {}
+    )
 
     jobs = {job["key"]: job.get("status", "") for job in organisation.get("jobs", [])}
     governance = {job["key"] for job in programme.get("jobs", [])}
@@ -269,12 +273,19 @@ def check(root: Path) -> list[str]:
             f"the record says {sum(RECORDED_COUNTS.values())}"
         )
 
-    # R2 — every tools.call declaration has a grant.
+    # R2 — every tools.call declaration has a grant either in seed/agent-grants.json or in the
+    # conveyor tenant's seeded tool_binding declaration (seed/tenant-tool-bindings.json).
+    bound_agents = {
+        agent_key
+        for binding in tenant_bindings.get("bindings", [])
+        for agent_key in (binding.get("agent_keys") or [])
+        if isinstance(agent_key, str)
+    }
     for key, agent in declared.items():
-        if agent.get("tools_call") and key not in grants:
+        if agent.get("tools_call") and key not in grants and key not in bound_agents:
             errors.append(
                 f"R2 grant: {key} declares tools.call ({agent.get('source')}) "
-                "with no seed/agent-grants.json grant"
+                "with no seed/agent-grants.json grant or tenant tool binding"
             )
 
     # R3 — every grant names a declared agent, a published toolkit and existing tools.
@@ -538,6 +549,7 @@ def fixture(root: Path) -> Path:
         "role-dispositions.json",
         "model-aliases.json",
         "definition-panel.json",
+        "tenant-tool-bindings.json",
     ):
         shutil.copyfile(ROOT / "seed" / name, copy / name)
     shutil.copyfile(ROOT / "seed" / "processes" / "named.yaml", copy / "processes" / "named.yaml")

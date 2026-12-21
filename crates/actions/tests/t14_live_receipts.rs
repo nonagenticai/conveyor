@@ -601,3 +601,142 @@ fn the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts() {
         "the published toolkit no longer binds generate to media.generate_svg: {manifest:?}"
     );
 }
+
+/// conveyor#3178 — the `github` toolkit is published with its 2026-12-21 dated receipts: the
+/// named probe answered live at HTTP 200 (toolkit v1) and one live `github.issues_get` read
+/// returned issue 3178 through the deployed action route; the coding toolkit's probe also
+/// answered live at v8.
+///
+/// @verify=t14-github-toolkit-published
+#[test]
+fn the_github_toolkit_is_published_with_its_2026_12_21_receipts() {
+    let dir = live_dir().join("2026-12-21");
+    let probe = read_json(&dir.join("01-probe.json"));
+    let row = probe
+        .get("toolkits")
+        .and_then(serde_json::Value::as_array)
+        .unwrap_or_else(|| panic!("{} has no toolkits array: {probe}", dir.display()))
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("github"))
+        .unwrap_or_else(|| panic!("the 2026-12-21 probe names no github row: {probe}"));
+    assert_eq!(
+        row.get("probe").and_then(serde_json::Value::as_str),
+        Some("live"),
+        "the github probe is not live: {row}"
+    );
+    assert_eq!(
+        row.get("http_status").and_then(serde_json::Value::as_u64),
+        Some(200),
+        "the github probe did not answer 200: {row}"
+    );
+    assert_eq!(
+        row.get("toolkit_version")
+            .and_then(serde_json::Value::as_u64),
+        Some(1),
+        "the github probe did not name the pinned version: {row}"
+    );
+    assert_eq!(
+        row.get("service").and_then(serde_json::Value::as_str),
+        Some("coding"),
+        "the github toolkit dispatches to the coding gateway: {row}"
+    );
+
+    let coding_probe = read_json(&dir.join("02-probe-coding.json"));
+    let coding_row = coding_probe
+        .get("toolkits")
+        .and_then(serde_json::Value::as_array)
+        .unwrap_or_else(|| panic!("{} has no toolkits array: {coding_probe}", dir.display()))
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("coding"))
+        .unwrap_or_else(|| {
+            panic!("the 2026-12-21 coding probe names no coding row: {coding_probe}")
+        });
+    assert_eq!(
+        coding_row.get("probe").and_then(serde_json::Value::as_str),
+        Some("live"),
+        "the coding probe is not live: {coding_row}"
+    );
+    assert_eq!(
+        coding_row
+            .get("http_status")
+            .and_then(serde_json::Value::as_u64),
+        Some(200),
+        "the coding probe did not answer 200: {coding_row}"
+    );
+
+    let call = read_json(&dir.join("14-call-github.json"));
+    assert_eq!(
+        call.pointer("/output/number")
+            .and_then(serde_json::Value::as_u64),
+        Some(3178),
+        "the live call did not return issue 3178: {call}"
+    );
+    assert!(
+        call.pointer("/output/title")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|title| title.contains("GitHub gateway")),
+        "the live call returned the wrong issue: {call}"
+    );
+    assert_eq!(
+        call.pointer("/output/state")
+            .and_then(serde_json::Value::as_str),
+        Some("open"),
+        "the live read did not return the open issue: {call}"
+    );
+    assert!(
+        call.get("duration_ms")
+            .and_then(serde_json::Value::as_u64)
+            .is_some(),
+        "the live call carries no engine duration: {call}"
+    );
+
+    let input = read_json(&dir.join("14-call-github-input.json"));
+    assert_eq!(
+        input
+            .pointer("/input/op")
+            .and_then(serde_json::Value::as_str),
+        Some("issues_get"),
+        "the recorded request is not a least-privilege read: {input}"
+    );
+    assert_eq!(
+        input
+            .pointer("/input/repo")
+            .and_then(serde_json::Value::as_str),
+        Some("nonagenticai/conveyor"),
+        "the recorded request names the registered repository: {input}"
+    );
+    assert_eq!(
+        input
+            .pointer("/input/issue_number")
+            .and_then(serde_json::Value::as_u64),
+        Some(3178),
+        "the recorded request lost its issue number: {input}"
+    );
+
+    let envelope = read_json(&dir.join("14-call-github-envelope.json"));
+    assert!(
+        envelope
+            .get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the live call carries no engine request id: {envelope}"
+    );
+
+    let manifest = manifests()
+        .expect("the embedded toolkit manifests parse")
+        .iter()
+        .find(|manifest| manifest.key.as_str() == "github")
+        .expect("the github manifest is embedded");
+    assert_eq!(
+        manifest.status.as_str(),
+        "published",
+        "the github manifest is not published"
+    );
+    assert!(
+        manifest
+            .tools
+            .iter()
+            .any(|tool| tool.key == "issues_get" && tool.action == "github.issues_get"),
+        "the published toolkit no longer binds issues_get to github.issues_get: {manifest:?}"
+    );
+}

@@ -1,0 +1,7 @@
+{
+  "input": {
+    "issue_number": 3178,
+    "op": "issues_get",
+    "repo": "nonagenticai/conveyor"
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "note": "The conveyor tenant's seeded tool_binding rows (conveyor#3178, T14/T13). Each entry names one published toolkit, the effect ceiling the binding carries, the sealed credential alias the broker resolves, and the capability agents that hold the durable, enabled agent-targeted grant. Agent targets are the self-development role agents; their job bindings arrive through the companion arming unit, so the agent grant is the durable default every run of that agent resolves. `expected_tools` is the exact tool set the ceiling resolves on the latest published version. Applied idempotently through the deployed action surface by scripts/ci/apply-tenant-tool-bindings.py; never a platform-wide token.",
+  "tenant": "nonagentic",
+  "bindings": [
+    {
+      "toolkit_key": "github",
+      "effect_ceiling": "write",
+      "credential_alias": "github.token",
+      "agent_keys": [
+        "backend_engineer"
+      ],
+      "expected_tools": [
+        "actions_runs_cancel",
+        "actions_runs_get",
+        "actions_runs_list",
+        "actions_runs_logs",
+        "actions_runs_rerun",
+        "branches_create",
+        "branches_delete",
+        "branches_get",
+        "branches_list",
+        "commits_compare",
+        "commits_create_file_changes",
+        "commits_get",
+        "issues_assignees_add",
+        "issues_assignees_remove",
+        "issues_close",
+        "issues_comment",
+        "issues_create",
+        "issues_get",
+        "issues_labels_add",
+        "issues_labels_remove",
+        "issues_list",
+        "issues_milestones_create",
+        "issues_milestones_list",
+        "issues_update",
+        "pulls_checks",
+        "pulls_comment",
+        "pulls_create",
+        "pulls_get",
+        "pulls_list",
+        "pulls_list_files",
+        "pulls_merge",
+        "pulls_review",
+        "pulls_update",
+        "workflows_disable",
+        "workflows_dispatch",
+        "workflows_enable",
+        "workflows_list"
+      ]
+    },
+    {
+      "toolkit_key": "github",
+      "effect_ceiling": "read",
+      "credential_alias": "github.token",
+      "agent_keys": [
+        "qa_engineer",
+        "reviewer"
+      ],
+      "expected_tools": [
+        "actions_runs_get",
+        "actions_runs_list",
+        "actions_runs_logs",
+        "branches_get",
+        "branches_list",
+        "commits_compare",
+        "commits_get",
+        "issues_get",
+        "issues_list",
+        "issues_milestones_list",
+        "pulls_checks",
+        "pulls_get",
+        "pulls_list",
+        "pulls_list_files",
+        "workflows_list"
+      ]
+    },
+    {
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "credential_alias": "licence.token",
+      "agent_keys": [
+        "backend_engineer",
+        "qa_engineer"
+      ],
+      "expected_tools": [
+        "capabilities_get",
+        "github_call",
+        "jobs_artifacts",
+        "jobs_cancel",
+        "jobs_create",
+        "jobs_events",
+        "jobs_files",
+        "jobs_get",
+        "jobs_list",
+        "workspace_apply",
+        "workspace_architecture",
+        "workspace_blob",
+        "workspace_checkpoint",
+        "workspace_create",
+        "workspace_delete",
+        "workspace_diagrams",
+        "workspace_diff",
+        "workspace_graph",
+        "workspace_impact",
+        "workspace_import",
+        "workspace_list",
+        "workspace_read",
+        "workspace_restore",
+        "workspace_revisions",
+        "workspace_search",
+        "workspace_status",
+        "workspace_symbols",
+        "workspace_traceability",
+        "workspace_tree"
+      ]
+    },
+    {
+      "toolkit_key": "coding",
+      "effect_ceiling": "read",
+      "credential_alias": "licence.token",
+      "agent_keys": [
+        "reviewer"
+      ],
+      "expected_tools": [
+        "capabilities_get",
+        "jobs_artifacts",
+        "jobs_events",
+        "jobs_files",
+        "jobs_get",
+        "jobs_list",
+        "workspace_architecture",
+        "workspace_blob",
+        "workspace_diagrams",
+        "workspace_diff",
+        "workspace_graph",
+        "workspace_impact",
+        "workspace_list",
+        "workspace_read",
+        "workspace_revisions",
+        "workspace_search",
+        "workspace_status",
+        "workspace_symbols",
+        "workspace_traceability",
+        "workspace_tree"
+      ]
+    }
+  ]
+}

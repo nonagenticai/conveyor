@@ -140,6 +140,28 @@ The live `toolkits.publish` runs **after** this merge deploys, for the same reas
 row before it carries them. These two receipts prove the engine path, not the DB row; the
 post-merge publish plus probe is the row's proof.
 
+## 2026-12-21 execution — the `github` toolkit and the conveyor tenant bindings (#3178)
+
+`github` is published by this run. The named probe reads `latest_toolkit` whatever its status, so
+the deployed build measured the draft row v1 before this merge; the one live read went through the
+deployed action route (`POST /api/github` via the human `conveyor-approver` bearer, role `admin`,
+tenant `nonagentic`) because the admin CLI refuses external actions.
+
+| Clause | Result | Receipt |
+|---|---|---|
+| a live probe for `github` | **PASS** — `tools.probe {"toolkit":"github","dry_run":true}` → `probe: live`, HTTP 200, 6 ms, toolkit v1, service `coding` | `2026-12-21/01-probe.json` |
+| a live probe for `coding` | **PASS** — `tools.probe {"toolkit":"coding","dry_run":true}` → `probe: live`, HTTP 200, 5 ms, toolkit v8 | `2026-12-21/02-probe-coding.json` |
+| one live GitHub read | **PASS** — `github.issues_get {"op":"issues_get","repo":"nonagenticai/conveyor","issue_number":3178}` → issue 3178, `title` T14/T13, `state` open, engine `duration_ms` 1189, request `edd2af7b-…`; no credential returned | `2026-12-21/14-call-github.json` (input and envelope beside it) |
+
+The live `toolkits.publish` and the seeded tenant bindings run **after** this merge deploys:
+`publish.rs:59` reads the embedded manifests, so the deployed binary cannot write the `published`
+github row or bind the tenant before it carries the seed. `seed/tenant-tool-bindings.json` declares
+the conveyor tenant's `github` (`github.token`) and `coding` (`licence.token`) bindings on the
+self-development role agents, applied idempotently by `scripts/ci/apply-tenant-tool-bindings.py`;
+the broker construction proof (published version, probe, bound call with the sealed alias, one
+`tool_call` row, and `409 tool_not_ready` for an absent or disabled binding) is
+`crates/actions/tests/toolkit_bindings.rs`.
+
 ## Open, not gate-blocking
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the
