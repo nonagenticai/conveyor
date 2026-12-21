@@ -6,8 +6,11 @@
 //! stores the unchanged JSON as an `application/json` document attached to the card outside the
 //! agent's context; a mismatch or an artifact above the 10 MiB cap fails closed and stores
 //! nothing. The `code_duplication_analysis` writer agent's grant reaches no `jobs_get` or
-//! `jobs_artifacts` tool and its step-3 inference request carries no artifact locations, and a
-//! non-SHA `resolved_commit` is never recorded as a resolved commit.
+//! `jobs_artifacts` tool and its step-5 inference request carries no artifact locations, and a
+//! non-SHA `resolved_commit` is never recorded as a resolved commit. The DOING process also
+//! submits the deterministic `redundancy` job (coding.redundancy/1) and records its id/status,
+//! schema, digest, symbols_considered, candidates, truncated and limits in the composed
+//! `meta.redundancy_*` fields.
 //!
 //! The coding, inference and laya URLs are process-global, so every test in this binary takes the
 //! same serial lock.
@@ -34,6 +37,8 @@ const PROCESS_KEY: &str = "code_duplication_analysis.DOING";
 const REPO_URL: &str = "https://github.com/nonagenticai/template-rust-service";
 const SOURCE_COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const JOB_ID: &str = "job-dup-evidence-1";
+const REDUNDANCY_JOB_ID: &str = "job-dup-evidence-redundancy-1";
+const REDUNDANCY_DIGEST: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const REPORT: &str = "Code duplication analysis job job-dup-evidence-1 (analyze) succeeded on source \
 commit 0123456789abcdef0123456789abcdef01234567. Engine identity as reported by the terminal \
 result: coding-duplication 6.0.0 (contract coding.duplication/6; a future contract/version \
@@ -330,6 +335,48 @@ fn duplication_meta() -> Value {
     })
 }
 
+/// A succeeded `redundancy` job document (`coding.redundancy/1`) as `coding_jobs.get` returns it.
+fn redundancy_terminal_success() -> Value {
+    json!({
+        "id": REDUNDANCY_JOB_ID,
+        "kind": "redundancy",
+        "status": "succeeded",
+        "result": {
+            "status": "succeeded",
+            "schema": "coding.redundancy/1",
+            "digest": REDUNDANCY_DIGEST,
+            "scope": duplication_scope(),
+            "symbols_considered": 42,
+            "candidates": [{
+                "id": "redundancy-structural-1",
+                "kind": "structural",
+                "left": {"path": "src/left.py", "symbol": "parse", "lines": [1, 12]},
+                "right": {"path": "src/right.py", "symbol": "parse_again", "lines": [4, 15]},
+                "shared_features": 5,
+                "similarity_bp": 8000,
+                "evidence": {"calls": ["parse"], "imports": []},
+                "reason": "shared structural signature features"
+            }],
+            "truncated": false,
+            "limits": {
+                "max_symbols": 500,
+                "max_components": 500,
+                "max_scenarios": 500,
+                "max_pair_comparisons": 125000,
+                "max_candidates_per_kind": 100,
+                "max_candidates": 300,
+                "min_shared_features": 3,
+                "min_containment_bp": 6000,
+                "component_min_shared_features": 2,
+                "component_min_containment_bp": 6000,
+                "scenario_shingle_tokens": 2,
+                "scenario_min_shared_features": 2,
+                "scenario_min_containment_bp": 6000
+            }
+        }
+    })
+}
+
 fn branch_meta() -> Value {
     json!({
         "source": git_source("release/not-a-sha"),
@@ -464,19 +511,32 @@ impl CodingStub {
         let queue: Arc<Mutex<VecDeque<Value>>> =
             Arc::new(Mutex::new(replies.into_iter().collect()));
         let last: Arc<Mutex<Value>> = Arc::new(Mutex::new(Value::Null));
-        let create_reply = json!({"id": job_id, "kind": kind, "status": "queued"});
+        let redundancy_queue: Arc<Mutex<VecDeque<Value>>> =
+            Arc::new(Mutex::new(vec![redundancy_terminal_success()].into()));
+        let redundancy_last: Arc<Mutex<Value>> = Arc::new(Mutex::new(Value::Null));
+        let analyze_reply = json!({"id": job_id, "kind": kind, "status": "queued"});
+        let redundancy_reply =
+            json!({"id": REDUNDANCY_JOB_ID, "kind": "redundancy", "status": "queued"});
         let app = axum::Router::new()
             .route(
                 "/api/jobs",
                 axum::routing::post({
                     let creates = Arc::clone(&creates);
-                    let reply = create_reply.clone();
+                    let analyze_reply = analyze_reply.clone();
+                    let redundancy_reply = redundancy_reply.clone();
                     move |axum::Json(body): axum::Json<Value>| {
                         let creates = Arc::clone(&creates);
-                        let reply = reply.clone();
+                        let analyze_reply = analyze_reply.clone();
+                        let redundancy_reply = redundancy_reply.clone();
                         async move {
+                            let is_redundancy =
+                                body.get("kind").and_then(Value::as_str) == Some("redundancy");
                             creates.lock().expect("creates").push(body);
-                            axum::Json(reply)
+                            axum::Json(if is_redundancy {
+                                redundancy_reply
+                            } else {
+                                analyze_reply
+                            })
                         }
                     }
                 }),
@@ -487,18 +547,37 @@ impl CodingStub {
                     let polls = Arc::clone(&polls);
                     let queue = Arc::clone(&queue);
                     let last = Arc::clone(&last);
+                    let redundancy_queue = Arc::clone(&redundancy_queue);
+                    let redundancy_last = Arc::clone(&redundancy_last);
                     move |axum::Json(body): axum::Json<Value>| {
                         let polls = Arc::clone(&polls);
                         let queue = Arc::clone(&queue);
                         let last = Arc::clone(&last);
+                        let redundancy_queue = Arc::clone(&redundancy_queue);
+                        let redundancy_last = Arc::clone(&redundancy_last);
                         async move {
+                            let is_redundancy =
+                                body.get("id").and_then(Value::as_str) == Some(REDUNDANCY_JOB_ID);
                             polls.lock().expect("polls").push(body);
-                            let next = queue
-                                .lock()
-                                .expect("queue")
-                                .pop_front()
-                                .unwrap_or_else(|| last.lock().expect("last").clone());
-                            *last.lock().expect("last") = next.clone();
+                            let next = if is_redundancy {
+                                let next = redundancy_queue
+                                    .lock()
+                                    .expect("redundancy queue")
+                                    .pop_front()
+                                    .unwrap_or_else(|| {
+                                        redundancy_last.lock().expect("redundancy last").clone()
+                                    });
+                                *redundancy_last.lock().expect("redundancy last") = next.clone();
+                                next
+                            } else {
+                                let next = queue
+                                    .lock()
+                                    .expect("queue")
+                                    .pop_front()
+                                    .unwrap_or_else(|| last.lock().expect("last").clone());
+                                *last.lock().expect("last") = next.clone();
+                                next
+                            };
                             axum::Json(next)
                         }
                     }
@@ -857,14 +936,49 @@ async fn stores_verified_artifact_outside_agent_context() {
     let pg = &harness.pg;
     let running = &harness.running;
     let seeded = &harness.seeded;
+    let run_id = Uuid::parse_str(&run).expect("run id");
 
-    for position in 1..=4 {
+    for position in 1..=6 {
         execute(pg, seeded, &run, position).await;
         let (status, _, out, error, _) = step_row(pg, seeded, &run, position).await;
         assert_eq!(status, "succeeded", "step {position}: {error:?} {out}");
     }
 
-    let (_, _, out, _, _) = step_row(pg, seeded, &run, 4).await;
+    // The process submitted the redundancy job with the same source and intelligence scope,
+    // and recorded its terminal id/status.
+    let (status, _, create_out, error, _) = step_row(pg, seeded, &run, 3).await;
+    assert_eq!(status, "succeeded", "{error:?} {create_out}");
+    assert_eq!(create_out["id"], json!(REDUNDANCY_JOB_ID), "{create_out}");
+    let (status, _, wait_out, error, _) = step_row(pg, seeded, &run, 4).await;
+    assert_eq!(status, "succeeded", "{error:?} {wait_out}");
+    assert_eq!(wait_out["id"], json!(REDUNDANCY_JOB_ID), "{wait_out}");
+    assert_eq!(wait_out["status"], json!("succeeded"), "{wait_out}");
+    let creates = harness.coding.creates();
+    assert_eq!(
+        creates.len(),
+        2,
+        "two coding_jobs.create bodies: {creates:?}"
+    );
+    let redundancy = &creates[1];
+    assert_eq!(redundancy["kind"], json!("redundancy"), "{redundancy}");
+    assert_eq!(redundancy["timeout_seconds"], json!(3600), "{redundancy}");
+    assert_eq!(
+        redundancy["input"]["source"],
+        duplication_meta()["source"],
+        "the redundancy job carries the same source object: {redundancy}"
+    );
+    assert_eq!(
+        redundancy["input"]["intelligence"],
+        duplication_scope(),
+        "the redundancy job maps the scope into input.intelligence: {redundancy}"
+    );
+    assert_eq!(
+        redundancy["idempotency_key"],
+        json!(format!("conveyor-code-redundancy-{run_id}")),
+        "{redundancy}"
+    );
+
+    let (_, _, out, _, _) = step_row(pg, seeded, &run, 6).await;
     assert_eq!(out["sha256"], json!(manifest_sha), "{out}");
     assert_eq!(out["bytes"], json!(artifact_bytes.len()), "{out}");
     let document_id = text(&out, "document_id");
@@ -904,9 +1018,10 @@ async fn stores_verified_artifact_outside_agent_context() {
         );
     }
 
-    // The evidence meta names the stored artifact document and verified sha.
-    execute(pg, seeded, &run, 5).await;
-    let (status, _, out, error, _) = step_row(pg, seeded, &run, 5).await;
+    // The evidence meta names the stored artifact document and verified sha, plus the
+    // redundancy job summary.
+    execute(pg, seeded, &run, 7).await;
+    let (status, _, out, error, _) = step_row(pg, seeded, &run, 7).await;
     assert_eq!(status, "succeeded", "{error:?} {out}");
     let evidence = fetch_document(running, &text(&out, "id")).await;
     assert_eq!(evidence["meta"]["artifact_document_id"], json!(document_id));
@@ -914,6 +1029,32 @@ async fn stores_verified_artifact_outside_agent_context() {
     assert_eq!(
         evidence["meta"]["artifact_bytes"],
         json!(artifact_bytes.len())
+    );
+    assert_eq!(
+        evidence["meta"]["redundancy_job_id"],
+        json!(REDUNDANCY_JOB_ID)
+    );
+    assert_eq!(
+        evidence["meta"]["redundancy_job_status"],
+        json!("succeeded")
+    );
+    assert_eq!(
+        evidence["meta"]["redundancy_schema"],
+        json!("coding.redundancy/1")
+    );
+    assert_eq!(
+        evidence["meta"]["redundancy_digest"],
+        json!(REDUNDANCY_DIGEST)
+    );
+    assert_eq!(evidence["meta"]["redundancy_symbols_considered"], json!(42));
+    assert_eq!(
+        evidence["meta"]["redundancy_candidates"],
+        redundancy_terminal_success()["result"]["candidates"]
+    );
+    assert_eq!(evidence["meta"]["redundancy_truncated"], json!(false));
+    assert_eq!(
+        evidence["meta"]["redundancy_limits"]["max_candidates"],
+        json!(300)
     );
 }
 
@@ -1099,7 +1240,7 @@ async fn writer_agent_cannot_fetch_full_artifact() {
         );
     }
 
-    // The captured step-3 tool surface and inference request reach neither exclusion.
+    // The captured step-5 tool surface and inference request reach neither exclusion.
     let artifact = artifact_report(Value::Null);
     let artifact_bytes = serde_json::to_vec(&artifact).expect("artifact bytes");
     let manifest_sha = hex_sha256(&artifact_bytes);
@@ -1112,10 +1253,10 @@ async fn writer_agent_cannot_fetch_full_artifact() {
     .await;
     let pg = &harness.pg;
     let seeded = &harness.seeded;
-    for position in 1..=3 {
+    for position in 1..=5 {
         execute(pg, seeded, &run, position).await;
     }
-    let (status, input, out, error, _) = step_row(pg, seeded, &run, 3).await;
+    let (status, input, out, error, _) = step_row(pg, seeded, &run, 5).await;
     assert_eq!(status, "succeeded", "{error:?} {out}");
     let input_text = serde_json::to_string(&input).expect("step input JSON");
     for forbidden in [
@@ -1125,7 +1266,7 @@ async fn writer_agent_cannot_fetch_full_artifact() {
     ] {
         assert!(
             !input_text.contains(forbidden),
-            "the step-3 input carries no artifact location {forbidden:?}: {input_text}"
+            "the step-5 input carries no artifact location {forbidden:?}: {input_text}"
         );
     }
     let inference = harness
@@ -1181,13 +1322,14 @@ async fn non_sha_resolved_commit_is_not_recorded() {
     let running = &harness.running;
     let seeded = &harness.seeded;
 
-    for position in 1..=5 {
+    for position in 1..=7 {
         execute(pg, seeded, &run, position).await;
         let (status, _, out, error, _) = step_row(pg, seeded, &run, position).await;
         assert_eq!(status, "succeeded", "step {position}: {error:?} {out}");
     }
 
     let creates = harness.coding.creates();
+    assert_eq!(creates.len(), 2, "{creates:?}");
     assert_eq!(creates[0]["timeout_seconds"], json!(3600), "{}", creates[0]);
     assert_eq!(
         creates[0]["input"]["source"],
@@ -1199,8 +1341,26 @@ async fn non_sha_resolved_commit_is_not_recorded() {
         creates[0]["input"]["source"]["ref"],
         json!("release/not-a-sha")
     );
+    assert_eq!(
+        creates[1]["kind"],
+        json!("redundancy"),
+        "the second job is the redundancy job: {}",
+        creates[1]
+    );
+    assert_eq!(
+        creates[1]["input"]["source"],
+        branch_meta()["source"],
+        "the redundancy job carries the same source object: {}",
+        creates[1]
+    );
+    assert_eq!(
+        creates[1]["input"]["intelligence"],
+        duplication_scope(),
+        "the redundancy job carries the same intelligence scope: {}",
+        creates[1]
+    );
 
-    let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 4).await;
+    let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 6).await;
     assert!(
         artifact_out["resolved_commit"].is_null(),
         "the branch name is never recorded as a resolved commit: {artifact_out}"
@@ -1214,7 +1374,7 @@ async fn non_sha_resolved_commit_is_not_recorded() {
     assert!(stored["meta"]["resolved_commit"].is_null(), "{stored}");
     assert_eq!(stored["meta"]["commit_provenance"], json!("client_head"));
 
-    let (_, _, out, _, _) = step_row(pg, seeded, &run, 5).await;
+    let (_, _, out, _, _) = step_row(pg, seeded, &run, 7).await;
     let document = fetch_document(running, &text(&out, "id")).await;
     let meta = &document["meta"];
     assert!(meta["resolved_commit"].is_null(), "{meta}");
@@ -1227,6 +1387,29 @@ async fn non_sha_resolved_commit_is_not_recorded() {
     assert_ne!(
         meta["resolved_commit"],
         json!("release/not-a-sha"),
+        "{meta}"
+    );
+    assert_eq!(
+        meta["redundancy_job_id"],
+        json!(REDUNDANCY_JOB_ID),
+        "{meta}"
+    );
+    assert_eq!(meta["redundancy_job_status"], json!("succeeded"), "{meta}");
+    assert_eq!(
+        meta["redundancy_schema"],
+        json!("coding.redundancy/1"),
+        "{meta}"
+    );
+    assert_eq!(
+        meta["redundancy_digest"],
+        json!(REDUNDANCY_DIGEST),
+        "{meta}"
+    );
+    assert_eq!(meta["redundancy_symbols_considered"], json!(42), "{meta}");
+    assert_eq!(meta["redundancy_truncated"], json!(false), "{meta}");
+    assert_eq!(
+        meta["redundancy_candidates"].as_array().map(Vec::len),
+        Some(1),
         "{meta}"
     );
 }
