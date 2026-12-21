@@ -11,10 +11,10 @@
 //!
 //! The predicates, ordering and side effects are the reference's, not improvements on them:
 //!
-//! - `create_offering` validates `byo_mode` / `access_cadence` BEFORE it resolves the app, so an
-//!   invalid `byo_mode` on an UNKNOWN app is the route's 422, not its 404 (the DAL's own order);
+//! - `create_offering` validates `access_cadence` BEFORE it resolves the app, so an invalid
+//!   `access_cadence` on an UNKNOWN app is the route's 422, not its 404 (the DAL's own order);
 //! - the upsert is per `(app_id, code)`: the first write INSERTs, and every later one UPDATEs
-//!   `name`, `byo_mode`, `access_price_usd`, `access_cadence`, `included_allowance_usd` and `notes`
+//!   `name`, `access_price_usd`, `access_cadence`, `included_allowance_usd` and `notes`
 //!   unconditionally while writing a usage field ONLY when the caller sent one. Two consequences
 //!   are the reference's, not accidents: an omitted `access_price_usd` CLEARS a previous value,
 //!   and an omitted usage field KEEPS it (`COALESCE` is exactly the ORM's `if field in usage`
@@ -39,9 +39,6 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-/// `BYO_MODES` (models.py): the only values `ck_offering_byo_mode` accepts, checked by the DAL.
-pub const BYO_MODES: [&str; 3] = ["local_allowed", "byo_required", "platform_only"];
-
 /// `ck_offering_access_cadence`, as `create_offering` spells it.
 pub const ACCESS_CADENCES: [&str; 2] = ["monthly", "one_time"];
 
@@ -53,7 +50,6 @@ pub struct OfferingRow {
     pub app_key: String,
     pub code: String,
     pub name: String,
-    pub byo_mode: String,
     pub markup_pct: Option<f64>,
     pub surcharge_input_per_1m_usd: Option<f64>,
     pub surcharge_output_per_1m_usd: Option<f64>,
@@ -69,7 +65,7 @@ pub struct OfferingRow {
 }
 
 const SELECT_OFFERING: &str = "SELECT o.id, o.app_id, a.key AS app_key, o.code, o.name, \
-     o.byo_mode, o.markup_pct::float8 AS markup_pct, \
+     o.markup_pct::float8 AS markup_pct, \
      o.surcharge_input_per_1m_usd::float8 AS surcharge_input_per_1m_usd, \
      o.surcharge_output_per_1m_usd::float8 AS surcharge_output_per_1m_usd, \
      o.surcharge_cache_creation_per_1m_usd::float8 AS surcharge_cache_creation_per_1m_usd, \
@@ -87,7 +83,6 @@ pub struct NewOffering {
     pub app_key: String,
     pub code: String,
     pub name: String,
-    pub byo_mode: String,
     pub markup_pct: Option<f64>,
     pub surcharge_input_per_1m_usd: Option<f64>,
     pub surcharge_output_per_1m_usd: Option<f64>,
@@ -107,8 +102,6 @@ pub enum CreateOffering {
     Upserted(Box<OfferingRow>),
     /// The app key does not exist (the route's 404, after the owner check it could not reach).
     AppNotFound,
-    /// `invalid byo_mode: '…'` — the route's 422 with a STRING detail.
-    InvalidByoMode(String),
     /// `invalid access_cadence: '…'` — the route's 422 with a STRING detail.
     InvalidAccessCadence(String),
     /// Two consecutive `IntegrityError`s on the upsert — the reference's 409.
@@ -126,11 +119,8 @@ pub async fn create_offering(
     pool: &PgPool,
     offering: &NewOffering,
 ) -> Result<CreateOffering, sqlx::Error> {
-    // BEFORE the app lookup: the ORM validates the two closed sets at the top of the DAL, so an
-    // invalid byo_mode on an unknown app is a 422, never the 404.
-    if !BYO_MODES.contains(&offering.byo_mode.as_str()) {
-        return Ok(CreateOffering::InvalidByoMode(offering.byo_mode.clone()));
-    }
+    // BEFORE the app lookup: the ORM validates the closed set at the top of the DAL, so an
+    // invalid access_cadence on an unknown app is a 422, never the 404.
     if !ACCESS_CADENCES.contains(&offering.access_cadence.as_str()) {
         return Ok(CreateOffering::InvalidAccessCadence(
             offering.access_cadence.clone(),
@@ -183,29 +173,27 @@ async fn upsert_once(
             .await?;
 
     if existing.is_some() {
-        // The reference's update branch: name/byo_mode/updated_at, the usage fields it was told
+        // The reference's update branch: name/updated_at, the usage fields it was told
         // about, and the four access/notes fields unconditionally.
         sqlx::query(
             "UPDATE offering
                 SET name = $3,
-                    byo_mode = $4,
-                    markup_pct = COALESCE($5::float8, markup_pct::float8),
-                    surcharge_input_per_1m_usd = COALESCE($6::float8, surcharge_input_per_1m_usd::float8),
-                    surcharge_output_per_1m_usd = COALESCE($7::float8, surcharge_output_per_1m_usd::float8),
-                    surcharge_cache_creation_per_1m_usd = COALESCE($8::float8, surcharge_cache_creation_per_1m_usd::float8),
-                    surcharge_cache_read_per_1m_usd = COALESCE($9::float8, surcharge_cache_read_per_1m_usd::float8),
-                    surcharge_per_request_usd = COALESCE($10::float8, surcharge_per_request_usd::float8),
-                    access_price_usd = $11::float8,
-                    access_cadence = $12,
-                    included_allowance_usd = $13::float8,
-                    notes = $14,
+                    markup_pct = COALESCE($4::float8, markup_pct::float8),
+                    surcharge_input_per_1m_usd = COALESCE($5::float8, surcharge_input_per_1m_usd::float8),
+                    surcharge_output_per_1m_usd = COALESCE($6::float8, surcharge_output_per_1m_usd::float8),
+                    surcharge_cache_creation_per_1m_usd = COALESCE($7::float8, surcharge_cache_creation_per_1m_usd::float8),
+                    surcharge_cache_read_per_1m_usd = COALESCE($8::float8, surcharge_cache_read_per_1m_usd::float8),
+                    surcharge_per_request_usd = COALESCE($9::float8, surcharge_per_request_usd::float8),
+                    access_price_usd = $10::float8,
+                    access_cadence = $11,
+                    included_allowance_usd = $12::float8,
+                    notes = $13,
                     updated_at = now()
               WHERE app_id = $1 AND code = $2",
         )
         .bind(app_id)
         .bind(&offering.code)
         .bind(&offering.name)
-        .bind(&offering.byo_mode)
         .bind(offering.markup_pct)
         .bind(offering.surcharge_input_per_1m_usd)
         .bind(offering.surcharge_output_per_1m_usd)
@@ -223,18 +211,17 @@ async fn upsert_once(
         // `created_at` / `updated_at`: all three are written here, exactly as the ORM does.
         sqlx::query(
             "INSERT INTO offering
-                 (id, app_id, code, name, byo_mode, markup_pct, surcharge_input_per_1m_usd,
+                 (id, app_id, code, name, markup_pct, surcharge_input_per_1m_usd,
                   surcharge_output_per_1m_usd, surcharge_cache_creation_per_1m_usd,
                   surcharge_cache_read_per_1m_usd, surcharge_per_request_usd,
                   access_price_usd, access_cadence, included_allowance_usd, notes,
                   created_at, updated_at)
-             VALUES (uuidv7(), $1, $2, $3, $4, $5::float8, $6::float8, $7::float8, $8::float8,
-                     $9::float8, $10::float8, $11::float8, $12, $13::float8, $14, now(), now())",
+             VALUES (uuidv7(), $1, $2, $3, $4::float8, $5::float8, $6::float8, $7::float8,
+                     $8::float8, $9::float8, $10::float8, $11, $12::float8, $13, now(), now())",
         )
         .bind(app_id)
         .bind(&offering.code)
         .bind(&offering.name)
-        .bind(&offering.byo_mode)
         .bind(offering.markup_pct)
         .bind(offering.surcharge_input_per_1m_usd)
         .bind(offering.surcharge_output_per_1m_usd)

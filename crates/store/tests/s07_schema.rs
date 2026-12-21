@@ -400,9 +400,9 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// whether or not the owning lane has landed, so this test is green before and after it.
 const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
 
-/// Numbers held by another in-flight lane on this branch alone: C-U1's `0232`
-/// (capability domain vocabulary) has not merged yet, and C-U2 ships `0233_trace_link_meta.sql`.
-const IN_FLIGHT_GAPS: [i64; 1] = [232];
+/// Numbers held by another in-flight lane: none now — C-U1's migration is 0236 and
+/// main ships 0232–0235.
+const IN_FLIGHT_GAPS: [i64; 0] = [];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

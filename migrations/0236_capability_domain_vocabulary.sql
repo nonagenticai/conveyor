@@ -1,4 +1,4 @@
--- 0232_capability_domain_vocabulary.sql — the seven tenant-editable default capability domains
+-- 0236_capability_domain_vocabulary.sql — the seven tenant-editable default capability domains
 -- and the 9 → 7 remap (conveyor#3147, C-U1; absorbs DU2).
 --
 -- Expand-only data move. Seven default domain codes are seeded for every tenant as editable

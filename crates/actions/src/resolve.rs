@@ -475,12 +475,28 @@ fn bindings_from(row: &RegistryRow, path: &str, method: &str, input: &Value) -> 
     }
 }
 
+/// Whether an external service still requires a deployment environment URL.
+///
+/// Canonical tenant-services rows (`llm_*`, `decision_model`, `vlm`, `ocr`, `asr`, `tts`,
+/// `image_gen`, `video_gen`, `unlimited_svg`, `embedding`, `reranker`, `jeveration`, `docling`)
+/// are tenant BYO registrations and have no deployment fallback; only the two strata standard
+/// dependencies and the deployment-only services outside the catalogue keep a base URL in the
+/// environment.
+fn external_service_needs_env(service: &str) -> bool {
+    let canonical = crate::service_endpoint::service::normalise(service);
+    match crate::service_endpoint::service::lookup(canonical) {
+        Some(found) => found.env_var.is_some() && crate::invoke::service_url(canonical).is_none(),
+        None => crate::invoke::service_url(service).is_none(),
+    }
+}
+
 /// The boot rule: every approved row is either a compiled action or a valid imported contract.
 ///
 /// A compiled name keeps its old checks (a configured service, a compiled workflow). An
 /// imported row must resolve through [`ResolvedAction::from_row`], must be external — this
-/// binary has no engine for an imported workflow — and must name a service with a configured
-/// base URL. Returns the first refusal as a message the caller maps to its own error type.
+/// binary has no engine for an imported workflow — and must name a deployment-configured service
+/// with a base URL (a canonical tenant service resolves from its tenant row instead). Returns the
+/// first refusal as a message the caller maps to its own error type.
 pub async fn assert_boot_registry(pool: &PgPool) -> Result<(), String> {
     for tenant in conveyor_store::tenants::active_ids(pool)
         .await
@@ -496,7 +512,7 @@ pub async fn assert_boot_registry(pool: &PgPool) -> Result<(), String> {
         for row in rows {
             if let Some(spec) = crate::registry::registry().get(&row.name) {
                 if let crate::spec::HandlerRef::External { service, .. } = &spec.handler
-                    && crate::invoke::service_url(service.as_ref()).is_none()
+                    && external_service_needs_env(service.as_ref())
                 {
                     return Err(format!(
                         "action {:?} names service {:?}, which has no configured base URL",
@@ -521,7 +537,7 @@ pub async fn assert_boot_registry(pool: &PgPool) -> Result<(), String> {
                 ));
             }
             if let ResolvedHandler::External(external) = &action.handler
-                && crate::invoke::service_url(&external.service).is_none()
+                && external_service_needs_env(&external.service)
             {
                 return Err(format!(
                     "action {:?} names service {:?}, which has no configured base URL",

@@ -418,7 +418,7 @@ async fn a_bound_run_generates_a_draft() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -538,7 +538,7 @@ async fn a_mutated_agent_does_not_change_a_bound_run() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -586,7 +586,7 @@ async fn a_missing_prompt_ref_refuses_before_a_model_call() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, None, "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -630,8 +630,8 @@ async fn the_gate_records_a_laya_decision() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "annotate").await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
@@ -700,8 +700,8 @@ async fn no_policy_skips_laya_and_records_it() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -736,8 +736,8 @@ async fn an_unavailable_judge_fails_closed() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, hits) = stub_laya(None).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
@@ -868,8 +868,8 @@ async fn a_handover_gate_parks_the_run_and_opens_an_approval() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, _card, approval) = park_handover(&pg, &seeded, &running, "handover_job").await;
@@ -942,8 +942,8 @@ async fn an_approved_handover_applies_the_draft_and_finishes_the_run() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, card, approval) = park_handover(&pg, &seeded, &running, "approve_job").await;
@@ -1047,8 +1047,8 @@ async fn a_rejected_handover_cancels_the_run_and_leaves_the_draft() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, _card, approval) = park_handover(&pg, &seeded, &running, "reject_job").await;
@@ -1096,8 +1096,8 @@ async fn a_reclaimed_resume_is_a_no_op() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     let (run, _card, approval) = park_handover(&pg, &seeded, &running, "reclaim_job").await;
@@ -1338,7 +1338,7 @@ async fn a_binding_never_widens_the_release_grant() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, bodies) = stub_router_naming("fixtures_other").await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent_with_tools(
         &pg,
         &seeded,
@@ -1417,7 +1417,7 @@ async fn a_granted_tool_above_the_grant_ceiling_is_not_offered() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, bodies) = stub_router_naming("fixtures_echo").await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent_with_tools(
         &pg,
         &seeded,
@@ -1510,7 +1510,7 @@ async fn run_one_tool_call_with(
 ) -> (support::Pg, support::Seeded, Uuid, Arc<Mutex<Vec<Value>>>) {
     let (pg, seeded, running) = fixture().await;
     let (router, bodies) = stub_router_naming_with("fixtures_echo", arguments).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     support::set_env(support::STUB_ENV, &destination_stub().await);
     let (capability, agent) = seed_agent_with_tools(
         &pg,
@@ -1830,7 +1830,7 @@ async fn a_grant_op_with_no_binding_refuses_before_a_model_call() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent_with_tools(
         &pg,
         &seeded,
@@ -1918,7 +1918,7 @@ async fn the_next_run_prompt_reads_the_prior_attempt() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -1988,10 +1988,10 @@ async fn the_live_run_executes_against_the_real_router_and_laya() {
     let inference_token = std::env::var("CONVEYOR_LIVE_INFERENCE_TOKEN")
         .expect("CONVEYOR_LIVE_INFERENCE_TOKEN must carry the real inference-router bearer");
     let model = std::env::var("CONVEYOR_LIVE_MODEL").unwrap_or_else(|_| "router/medium".to_owned());
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
 
     let (pg, seeded, running) = fixture().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token_with(&pg, &seeded, token.as_bytes()).await;
     seal_inference_token_with(&pg, &seeded, inference_token.as_bytes()).await;
     // Threshold 0.0 with `annotate` accepts any score; the proof is that the gate ran and a
@@ -2107,9 +2107,9 @@ async fn the_live_model_executes_the_compiled_prompt() {
     let inference_token = std::env::var("CONVEYOR_LIVE_INFERENCE_TOKEN")
         .expect("CONVEYOR_LIVE_INFERENCE_TOKEN must carry the real inference-router bearer");
     let model = std::env::var("CONVEYOR_LIVE_MODEL").unwrap_or_else(|_| "router/medium".to_owned());
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
 
     let (pg, seeded, running) = fixture().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seal_inference_token_with(&pg, &seeded, inference_token.as_bytes()).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), &model).await;
     let (job, release) = seed_job(
@@ -2213,7 +2213,7 @@ async fn the_release_request_renders_and_the_envelope_does_not() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -2332,8 +2332,8 @@ async fn the_judge_state_carries_the_release_request() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, laya_bodies) = stub_laya_recording().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "annotate").await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
@@ -2427,8 +2427,8 @@ async fn an_accepted_draft_is_applied_when_the_policy_says_apply() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
     set_on_accept(&pg, &seeded, "apply").await;
@@ -2478,8 +2478,8 @@ async fn an_accepted_draft_parks_by_default() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, _hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "handover").await;
 
@@ -2557,7 +2557,7 @@ async fn every_internal_agent_call_records_a_64_hex_hash() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     // No gate policy: the draft path only, which still compiles the one prompt.
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
@@ -2707,7 +2707,7 @@ async fn bound_agent_step_receives_input() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
@@ -2771,7 +2771,7 @@ async fn agent_step_input_is_recorded() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
@@ -2867,7 +2867,7 @@ async fn undeclared_agent_step_records_no_keys() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, requests) = stub_router_capturing().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(

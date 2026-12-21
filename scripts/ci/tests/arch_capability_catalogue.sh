@@ -9,12 +9,12 @@
 # Reads committed files only: no network, no clock, no database. The Rust tests named below are
 # checked as source; the Postgres suites run in CI.
 #
-# @verify=CU1.1  migration 0232 seeds the seven default domains and remaps every capability
+# @verify=CU1.1  migration 0236 seeds the seven default domains and remaps every capability
 #                without loss, restoring FORCE RLS.
 # @verify=CU1.2  each legacy domain maps to its corrected new domain.
 # @verify=CU1.3  the trigger ensures defaults only and chooses organisation_governance (or the
 #                tenant's first domain).
-# @verify=CU1.4  a prior-release lazy ensure of the nine codes stays runnable after 0232.
+# @verify=CU1.4  a prior-release lazy ensure of the nine codes stays runnable after 0236.
 # @verify=CU1.5  tenant custom and renamed domains survive; unreferenced legacy rows are deleted;
 #                no CHECK freezes the code set.
 # @verify=CU1.6  DOMAIN_CODES, the store fallback and STARTER_CAPABILITIES carry the seven-code
@@ -68,7 +68,7 @@ if scenario not in SCENARIOS:
     print(f"FAIL: unknown scenario {scenario}; expected one of {', '.join(SCENARIOS)}")
     sys.exit(2)
 
-MIGRATION = "migrations/0232_capability_domain_vocabulary.sql"
+MIGRATION = "migrations/0236_capability_domain_vocabulary.sql"
 STORE_DOMAIN = "crates/store/src/capability_domain.rs"
 STORE_CAP = "crates/store/src/capability.rs"
 STORE_PROV = "crates/store/src/provisioning.rs"
@@ -141,25 +141,25 @@ def strip_sql_comments(sql: str) -> str:
 
 if scenario == "CU1.1":
     sql = read(MIGRATION)
-    check(bool(sql), "migration 0232 is missing")
-    check("FROM tenant t" in sql, "0232 must seed the defaults for every tenant row")
+    check(bool(sql), "migration 0236 is missing")
+    check("FROM tenant t" in sql, "0236 must seed the defaults for every tenant row")
     check("CROSS JOIN (VALUES" in sql and "ON CONFLICT (tenant_id, code) DO NOTHING" in sql,
-          "0232 must insert the seven defaults with ON CONFLICT DO NOTHING")
+          "0236 must insert the seven defaults with ON CONFLICT DO NOTHING")
     for code, label in zip(SEVEN, SEVEN_LABELS):
         check(f"'{code}'" in sql and f"'{label}'" in sql, f"default domain {code} / {label} is not seeded")
     check("UPDATE capability c" in sql and "SET domain_id = nd.id" in sql,
-          "0232 must remap capability.domain_id")
+          "0236 must remap capability.domain_id")
     for table in ("capability", "capability_domain"):
         check(re.search(rf"ALTER TABLE {table}\s+NO FORCE ROW LEVEL SECURITY;", sql) is not None,
-              f"0232 must lift FORCE on {table} for the data move")
+              f"0236 must lift FORCE on {table} for the data move")
         check(re.search(rf"ALTER TABLE {table}\s+FORCE ROW LEVEL SECURITY;", sql) is not None,
-              f"0232 must restore FORCE on {table}")
+              f"0236 must restore FORCE on {table}")
     restore = re.search(r"ALTER TABLE capability\s+FORCE ROW LEVEL SECURITY;", sql)
     check(restore is not None and restore.start() > sql.find("DELETE FROM capability_domain"),
           "FORCE must be restored after the data move")
     test = read(STORE_TEST)
     check("fresh_at(225)" in test, "the migration test must start from the prior schema (fresh_at(225))")
-    check("raw_sql(MIGRATION)" in test, "the migration test must execute 0232 as the owner")
+    check("raw_sql(MIGRATION)" in test, "the migration test must execute 0236 as the owner")
     check("loses no capability" in test and "count(*)" in test,
           "the test must assert the capability count is unchanged")
     check("ensure_capability_domains_tx" in test,
@@ -205,11 +205,11 @@ elif scenario == "CU1.3":
 elif scenario == "CU1.4":
     sql = read(MIGRATION)
     plain = strip_sql_comments(sql)
-    check(re.search(r"\bCHECK\b", plain) is None, "0232 must not add a CHECK freezing the code set")
+    check(re.search(r"\bCHECK\b", plain) is None, "0236 must not add a CHECK freezing the code set")
     check(re.search(r"\bDROP\s+(TABLE|COLUMN)\b", plain, re.I) is None,
-          "0232 must be expand-only (no table/column drop)")
-    check(re.search(r"\bRENAME\b", plain, re.I) is None, "0232 must not rename schema objects")
-    check("NO FORCE ROW LEVEL SECURITY;" in plain, "0232 must lift FORCE for its data move")
+          "0236 must be expand-only (no table/column drop)")
+    check(re.search(r"\bRENAME\b", plain, re.I) is None, "0236 must not rename schema objects")
+    check("NO FORCE ROW LEVEL SECURITY;" in plain, "0236 must lift FORCE for its data move")
     test = read(STORE_TEST)
     check("prior_release_lazy_ensure_of_the_nine_codes_still_runs" in test,
           "the CU1.4 prior-release lazy-ensure test is missing")
@@ -231,7 +231,7 @@ elif scenario == "CU1.5":
     check(match is not None, "the legacy-row delete must carry NOT EXISTS on capability references")
     deleted = set(re.findall(r"'([a-z_]+)'", match.group(1))) if match else set()
     check(deleted == set(LEGACY_NINE), f"the delete list must be the nine legacy codes, found {sorted(deleted)}")
-    check("UPDATE capability_domain" not in plain, "0232 must not rewrite tenant domain labels")
+    check("UPDATE capability_domain" not in plain, "0236 must not rewrite tenant domain labels")
     check(re.search(r"\bCHECK\b", plain) is None, "no CHECK may freeze the capability_domain code set")
     test = read(STORE_TEST)
     check("custom_and_renamed_domains_survive_while_unreferenced_legacy_rows_are_deleted" in test,
