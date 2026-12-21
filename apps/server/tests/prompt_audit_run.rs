@@ -816,6 +816,174 @@ async fn orphaned_running_audits_are_reconciled_but_live_and_fresh_ones_are_unto
     assert_eq!(error.as_deref(), Some("reconciled: job gone"));
 }
 
+/// A database failure while writing the audit's context manifest is retryable and fails closed:
+/// the model is not called, the audit stays `running` with the reason on the returned job
+/// failure, the manifest transaction rolls back entirely (no orphan copilot call when the
+/// instruction call fails), and the retry records each call once.
+#[tokio::test]
+async fn a_manifest_write_failure_fails_closed_and_keeps_retry_semantics() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) = seed_audit(&db).await;
+    let (base, bodies) = stub_capturing(json!({"findings": []}).to_string()).await;
+    set_router(&base);
+
+    // Fail only the second call (the audit instruction) so the test proves the copilot call
+    // inserted before it in the same transaction is rolled back too.
+    let function = common::install_raising_trigger(
+        &db.owner,
+        "prompt_audit_manifest_call_failure",
+        "run_context_call",
+        "INSERT",
+        Some("NEW.action = 'prompt_audit.run'"),
+        "forced context manifest write failure",
+    )
+    .await;
+
+    let failure = prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect_err("a manifest write failure must fail the job");
+    assert!(
+        !failure.permanent,
+        "a database manifest failure stays retryable: {failure:?}"
+    );
+    assert!(
+        failure.message.contains("context manifest")
+            && failure
+                .message
+                .contains("forced context manifest write failure"),
+        "the database reason is preserved: {}",
+        failure.message
+    );
+    let (status, error) = audit_status(&db, audit_id).await;
+    assert_eq!(
+        status, "running",
+        "a retryable manifest failure leaves the audit for the retry"
+    );
+    assert!(error.is_none(), "no error is recorded on a running audit");
+    assert!(
+        bodies.lock().expect("captured requests").is_empty(),
+        "the model is not called when the manifest cannot be recorded"
+    );
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest
+          WHERE tenant_id = $1 AND prompt_audit_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count manifest rows");
+    assert_eq!(
+        manifests, 0,
+        "the failed manifest transaction rolls back the earlier call too"
+    );
+
+    common::drop_raising_trigger(
+        &db.owner,
+        "prompt_audit_manifest_call_failure",
+        "run_context_call",
+        &function,
+    )
+    .await;
+
+    prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect("the retry lands once the write succeeds");
+
+    let (status, error) = audit_status(&db, audit_id).await;
+    assert_eq!(status, "succeeded");
+    assert!(error.is_none());
+    assert_eq!(
+        bodies.lock().expect("captured requests").len(),
+        1,
+        "one model call on the successful retry"
+    );
+    let calls: Vec<(i32, String)> = sqlx::query_as(
+        "SELECT c.call_index, c.action
+           FROM run_context_manifest m
+           JOIN run_context_call c
+             ON c.manifest_id = m.id AND c.tenant_id = m.tenant_id
+          WHERE m.tenant_id = $1 AND m.prompt_audit_id = $2
+          ORDER BY c.call_index",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the audit manifest calls");
+    assert_eq!(
+        calls,
+        vec![
+            (1, "prompt_audit.copilot".to_owned()),
+            (2, "prompt_audit.run".to_owned()),
+        ],
+        "the retry records each compiled prompt once, in order"
+    );
+}
+
+/// An inventory failure after the copilot recipe compiled must not leave a context-manifest call
+/// for a prompt the model never received, and records the audit `failed`.
+#[tokio::test]
+async fn an_inventory_failure_leaves_no_orphan_manifest_call() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) = seed_audit_with_scope(
+        &db,
+        json!({"surfaces": ["copilot", "processes"], "process_ids": []}),
+    )
+    .await;
+    let (base, bodies) = stub_capturing(json!({"findings": []}).to_string()).await;
+    set_router(&base);
+
+    sqlx::query("REVOKE SELECT ON process FROM conveyor_runtime")
+        .execute(&db.super_pool)
+        .await
+        .expect("revoke the runtime role's process read");
+
+    let failure = prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect_err("the process inventory read fails");
+    assert!(failure.permanent, "{failure:?}");
+
+    let (status, error) = audit_status(&db, audit_id).await;
+    assert_eq!(status, "failed");
+    assert!(
+        error.unwrap_or_default().contains("process"),
+        "the inventory error is recorded on the audit"
+    );
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest
+          WHERE tenant_id = $1 AND prompt_audit_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count manifest rows");
+    assert_eq!(
+        manifests, 0,
+        "an inventory failure leaves no manifest call for a prompt never sent"
+    );
+    assert!(
+        bodies.lock().expect("captured requests").is_empty(),
+        "the model is not called when inventory fails"
+    );
+}
+
 /// The sweep is tenant-scoped: reconciling tenant A must not touch tenant B's orphan.
 #[tokio::test]
 async fn the_prompt_audit_reconciler_never_crosses_tenants() {

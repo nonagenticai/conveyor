@@ -11,7 +11,9 @@
 //!
 //! A transient upstream failure returns a retryable job failure and leaves the audit `running`;
 //! the retry re-enters at the same place. A malformed model answer is recorded as the audit's
-//! `error` and dead-letters — a bad answer is not retried into a different one.
+//! `error` and dead-letters — a bad answer is not retried into a different one. A permanent
+//! context-manifest write refusal is likewise recorded as the audit's `error` and dead-letters; a
+//! database failure on that write stays retryable and leaves the audit `running`.
 
 use std::collections::BTreeMap;
 
@@ -103,24 +105,7 @@ pub async fn run(
         )
         .await
         {
-            Ok(compiled) => {
-                let compiled = record_audit_manifest(
-                    pool,
-                    tenant,
-                    audit_id,
-                    "prompt_audit.copilot",
-                    compiled,
-                    None,
-                )
-                .await?;
-                Some((
-                    compiled.text,
-                    format!(
-                        "{}@{} sha256:{}",
-                        compiled.key, compiled.version, compiled.sha256
-                    ),
-                ))
-            }
+            Ok(compiled) => Some(compiled),
             Err(error) if matches!(error, conveyor_actions::prompt::PromptError::Store(_)) => {
                 return Err(JobFailure::retryable(format!("prompt catalogue: {error}")));
             }
@@ -133,6 +118,15 @@ pub async fn run(
     } else {
         None
     };
+    // The copilot compile is recorded in the manifest only once inventory has produced at least
+    // one item and the audit is about to call the model (below): an inventory failure must not
+    // leave a manifest call for a prompt the model never received.
+    let copilot_identity = copilot.as_ref().map(|compiled| {
+        format!(
+            "{}@{} sha256:{}",
+            compiled.prompt.key, compiled.prompt.version, compiled.prompt.sha256
+        )
+    });
     // S16 CCR-7: `ActionSpec` carries no authored description, so the declared `actions`
     // surface has no text to audit. Record that as a typed not-applicable reason instead of
     // finishing a zero-finding audit that reads like a clean surface.
@@ -153,7 +147,8 @@ pub async fn run(
         &scope,
         copilot
             .as_ref()
-            .map(|(text, identity)| (text.as_str(), identity.as_str())),
+            .map(|compiled| compiled.prompt.text.as_str())
+            .zip(copilot_identity.as_deref()),
     )
     .await
     {
@@ -195,24 +190,14 @@ pub async fn run(
     // SPEC D27: the audit's own instruction is a catalogue row (`prompt_audit@1`), compiled like
     // every other prompt. A missing or retired row is a permanent configuration failure — retrying
     // would never fix it — while a database error is retryable.
-    let instruction = match conveyor_actions::prompt::compile_for_audit_with_manifest(
+    let instruction_compiled = match conveyor_actions::prompt::compile_for_audit_with_manifest(
         pool,
         tenant,
         PROMPT_REF_V1,
     )
     .await
     {
-        Ok(compiled) => {
-            record_audit_manifest(
-                pool,
-                tenant,
-                audit_id,
-                "prompt_audit.run",
-                compiled,
-                Some(audit.target_model.as_str()),
-            )
-            .await?
-        }
+        Ok(compiled) => compiled,
         Err(error) if matches!(error, conveyor_actions::prompt::PromptError::Store(_)) => {
             return Err(JobFailure::retryable(format!("prompt catalogue: {error}")));
         }
@@ -221,6 +206,22 @@ pub async fn run(
             let failure = JobFailure::permanent(format!("prompt_audit.run: {error}"));
             return Err(fail_with(pool, tenant, audit_id, &detail, failure).await);
         }
+    };
+    // AP-07/AP-08: record the compiled prompts in the audit's context manifest before the model
+    // call, in one transaction. A failure is classified like a compiled-prompt failure: permanent
+    // refusals record the audit `failed`, while a database failure stays retryable.
+    let instruction = match record_audit_manifests(
+        pool,
+        tenant,
+        audit_id,
+        copilot,
+        instruction_compiled,
+        audit.target_model.as_str(),
+    )
+    .await
+    {
+        Ok(instruction) => instruction,
+        Err(error) => return Err(manifest_failure(pool, tenant, audit_id, error).await),
     };
     let target_model = audit.target_model.clone();
     let user = json!({
@@ -302,24 +303,75 @@ pub async fn run(
     Ok(())
 }
 
-/// Record one compiled prompt in the audit's context manifest and return the compiled prompt.
+/// Record the audit's compiled prompts in the audit's context manifest and return the compiled
+/// instruction prompt.
 ///
 /// The manifest is anchored to the `prompt_audit` row and recorded before the audit's model call
-/// (AP-07/AP-08): a database failure is retryable and leaves the audit running, and any other
-/// write failure aborts the job instead of calling the model with no recorded context.
-async fn record_audit_manifest(
+/// (AP-07/AP-08). The copilot inventory compile (when the scope includes the copilot surface) is
+/// recorded first, then the audit's own instruction. Both calls land in one transaction: a failed
+/// write leaves no orphan call for a prompt the model never received, and a retry does not
+/// accumulate duplicate calls.
+async fn record_audit_manifests(
     pool: &PgPool,
+    tenant: TenantId,
+    audit_id: Uuid,
+    copilot: Option<conveyor_actions::prompt::CompiledWithManifest>,
+    instruction: conveyor_actions::prompt::CompiledWithManifest,
+    target_model: &str,
+) -> Result<conveyor_domain::prompt::CompiledPrompt, store::context_manifest::ContextManifestError>
+{
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(store::context_manifest::ContextManifestError::Database)?;
+    if let Some(compiled) = copilot
+        && let Err(error) = record_audit_manifest_tx(
+            &mut tx,
+            tenant,
+            audit_id,
+            "prompt_audit.copilot",
+            compiled,
+            None,
+        )
+        .await
+    {
+        let _ = tx.rollback().await;
+        return Err(error);
+    }
+    let instruction = match record_audit_manifest_tx(
+        &mut tx,
+        tenant,
+        audit_id,
+        "prompt_audit.run",
+        instruction,
+        Some(target_model),
+    )
+    .await
+    {
+        Ok(instruction) => instruction,
+        Err(error) => {
+            let _ = tx.rollback().await;
+            return Err(error);
+        }
+    };
+    tx.commit()
+        .await
+        .map_err(store::context_manifest::ContextManifestError::Database)?;
+    Ok(instruction)
+}
+
+/// Record one compiled prompt in the audit's context manifest transaction and return the compiled
+/// prompt.
+async fn record_audit_manifest_tx(
+    conn: &mut sqlx::PgConnection,
     tenant: TenantId,
     audit_id: Uuid,
     action: &str,
     compiled: conveyor_actions::prompt::CompiledWithManifest,
     model_ref: Option<&str>,
-) -> Result<conveyor_domain::prompt::CompiledPrompt, JobFailure> {
+) -> Result<conveyor_domain::prompt::CompiledPrompt, store::context_manifest::ContextManifestError>
+{
     let conveyor_actions::prompt::CompiledWithManifest { prompt, manifest } = compiled;
     let prompt_ref = format!("{}@{}", prompt.key, prompt.version);
-    let mut tx = store::begin_scoped(pool, tenant)
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
     let call = store::context_manifest::NewContextCall {
         run_step_id: None,
         action,
@@ -338,26 +390,48 @@ async fn record_audit_manifest(
         eval_rep: None,
         eval_attempt: None,
     };
-    match store::context_manifest::record_anchor_call_tx(
-        &mut tx,
+    store::context_manifest::record_anchor_call_tx(
+        conn,
         tenant,
         store::context_manifest::ContextAnchor::PromptAudit(audit_id),
         &call,
     )
-    .await
-    {
-        Ok(_) => {}
-        Err(store::context_manifest::ContextManifestError::Database(error)) => {
-            return Err(JobFailure::retryable(format!("database: {error}")));
-        }
-        Err(error) => {
-            return Err(JobFailure::permanent(format!("context manifest: {error}")));
-        }
-    }
-    tx.commit()
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    .await?;
     Ok(prompt)
+}
+
+/// Classify a context-manifest write failure the way the audit treats a compiled-prompt failure:
+/// a database failure is retryable so the job re-enters with the audit still `running`, while
+/// any other manifest refusal is permanent.
+fn classify_manifest_failure(error: store::context_manifest::ContextManifestError) -> JobFailure {
+    match error {
+        store::context_manifest::ContextManifestError::Database(error) => {
+            JobFailure::retryable(format!("context manifest: database: {error}"))
+        }
+        error => JobFailure::permanent(format!("context manifest: {error}")),
+    }
+}
+
+/// Turn a context-manifest write failure into the job failure the audit returns: a permanent
+/// failure marks the audit `failed` with the error recorded, while a retryable failure leaves the
+/// audit `running` for the retry and carries the reason on the returned job failure.
+async fn manifest_failure(
+    pool: &PgPool,
+    tenant: TenantId,
+    audit_id: Uuid,
+    error: store::context_manifest::ContextManifestError,
+) -> JobFailure {
+    let failure = classify_manifest_failure(error);
+    if failure.permanent {
+        let detail = failure.message.clone();
+        return fail_with(pool, tenant, audit_id, &detail, failure).await;
+    }
+    tracing::warn!(
+        audit = %audit_id,
+        message = %failure.message,
+        "retryable prompt audit manifest write failure"
+    );
+    failure
 }
 
 /// The inventory named by the audit's scope, plus whether the recipe catalogue read hit its row
@@ -847,7 +921,86 @@ async fn emit_event(
 mod tests {
     use serde_json::json;
 
-    use super::{parse_findings, recipe_identity, render_inventory, scan};
+    use conveyor_domain::TenantId;
+    use conveyor_store::context_manifest::ContextManifestError;
+
+    use super::{
+        classify_manifest_failure, manifest_failure, parse_findings, recipe_identity,
+        render_inventory, scan,
+    };
+
+    /// A database failure while writing the manifest is retryable; any other manifest refusal is
+    /// permanent, and neither drops the reason from the job failure.
+    #[test]
+    fn manifest_write_failures_are_classified_retryable_or_permanent() {
+        let retryable = classify_manifest_failure(ContextManifestError::Database(
+            sqlx::Error::Protocol("db down".to_owned()),
+        ));
+        assert!(!retryable.permanent, "{retryable:?}");
+        assert!(
+            retryable.message.contains("context manifest") && retryable.message.contains("db down"),
+            "the database reason is carried: {}",
+            retryable.message
+        );
+
+        let permanent = classify_manifest_failure(ContextManifestError::AnchorNotFound {
+            kind: "prompt_audit",
+            id: uuid::Uuid::nil(),
+        });
+        assert!(permanent.permanent, "{permanent:?}");
+        assert!(
+            permanent.message.contains("context manifest")
+                && permanent.message.contains("does not exist in this tenant"),
+            "the manifest refusal reason is carried: {}",
+            permanent.message
+        );
+    }
+
+    /// A permanent manifest failure attempts to record the audit `failed` through `fail_with`
+    /// (folding the recording error when the database is unreachable), while a retryable failure
+    /// never attempts to mark the audit failed.
+    #[tokio::test]
+    async fn a_permanent_manifest_failure_is_recorded_but_a_retryable_one_is_not() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect_lazy("postgres://unused:unused@127.0.0.1:1/unused")
+            .expect("lazy pool");
+        let tenant = TenantId::from_uuid(uuid::Uuid::from_u128(1)).expect("non-nil tenant");
+        let audit_id = uuid::Uuid::from_u128(2);
+
+        let retryable = manifest_failure(
+            &pool,
+            tenant,
+            audit_id,
+            ContextManifestError::Database(sqlx::Error::Protocol("db down".to_owned())),
+        )
+        .await;
+        assert!(!retryable.permanent, "{retryable:?}");
+        assert!(retryable.message.contains("db down"));
+        assert!(
+            !retryable.message.contains("recording failed"),
+            "a retryable failure does not try to mark the audit failed: {}",
+            retryable.message
+        );
+
+        let permanent = manifest_failure(
+            &pool,
+            tenant,
+            audit_id,
+            ContextManifestError::AnchorNotFound {
+                kind: "prompt_audit",
+                id: audit_id,
+            },
+        )
+        .await;
+        assert!(permanent.permanent, "{permanent:?}");
+        assert!(permanent.message.contains("does not exist in this tenant"));
+        assert!(
+            permanent.message.contains("recording failed"),
+            "the permanent path attempted to record the audit failure: {}",
+            permanent.message
+        );
+    }
 
     /// The report names the resolved recipe identity, not only the surface label: a finding can
     /// then be traced to the text that ran.
