@@ -140,6 +140,35 @@ The live `toolkits.publish` runs **after** this merge deploys, for the same reas
 row before it carries them. These two receipts prove the engine path, not the DB row; the
 post-merge publish plus probe is the row's proof.
 
+## 2026-12-21 execution — the `media_production` toolkit (#3286)
+
+`media_production` moves from draft to published in the seed. It is an internal toolkit (91
+in-process `media.*` / `decks.*` / `produce.*` / `analyse.*` / `studio.*` tools), so its T14
+receipt is the served router's own `tools.call` answer for one read tool through a run-scoped
+binding (`tools.call media_production.media_capabilities`). The receipt pair is written by the
+evidence test `crates/actions/tests/media_production_toolkit.rs::published_media_production_toolkit_serves_the_tools_call_route`
+with `CONVEYOR_T14_RECEIPT_DIR` (the `ops` pattern from #2312).
+
+| Clause | Result | Receipt |
+|---|---|---|
+| one serve-route call for `media_production` | **PASS** — `tools.call` `media_production.media_capabilities` returned the media capability kinds (including `produce.demo_film`, `media.verify_recording`, `media.render_timeline`), engine request `01a29976-cf4e-7468-9818-f931078c51c9`, 1 ms | `2026-12-21/14-call-media_production.json` (input beside it) |
+| the live demo-film chain on the deployed engine | **PASS** — `produce.vo_pack` → `produce.film_timeline` (`voice_over_document`) → `produce.demo_film` (1920×1080 30 fps, 4.026 s, 181 253 bytes, H.264 High yuv420p, AAC 48 kHz stereo, mov_text) → `media.verify_recording` (pass, zero findings) → `decks.render` (PDF, 1 page, 5 448 bytes) on tenant `nonagentic` | `docs/evidence/demo-film/2026-12-21/live-proof.json` + `raw/` |
+
+Two deployment defects the live run found and fixed the same day:
+
+- `produce.demo_film` failed at `media.render_timeline` because the deployed `CONVEYOR_RUNNER_IMAGES`
+  pinned the media-ffmpeg executor at release `sha-08bb3a5`, whose timeline settings lacked
+  `master_lufs`/`true_peak_db` (added by #2968). gitops-production#5859 pins the ffmpeg executor
+  kinds to `sha-ee05811` (`sha256:91452aff…`); Flux applied it and the worker pod rolled.
+- `media.verify_recording` refused `500 ffprobe_unavailable` on the serve pod's read-only root
+  filesystem; #3286 makes `run_ffprobe` fall back to `/dev/shm` then `/var/tmp` (the live run used
+  the locally recorded ffprobe JSON as `probe_evidence`; the default pod-probe path is re-run once
+  #3286 deploys).
+
+The live `toolkits.publish` runs after this merge deploys (the embedded manifest carries
+`published`), followed by the `media_producer` binding; the post-merge publish plus probe is the
+row's proof.
+
 ## Open, not gate-blocking
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the
