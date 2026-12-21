@@ -173,7 +173,7 @@ fn completion(content: &str, model: &str) -> Value {
     })
 }
 
-/// @verify=P1.1 — a model service without a tenant row is typed `unconfigured`, the deployment
+/// @verify=TSVC.ENGINE.P1.1 — a model service without a tenant row is typed `unconfigured`, the deployment
 /// environment variable is ignored, and no upstream call is made.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn missing_model_row_is_unconfigured_and_env_is_ignored() {
@@ -233,7 +233,7 @@ async fn missing_model_row_is_unconfigured_and_env_is_ignored() {
     support::unset_env(LAYA_ENV);
 }
 
-/// @verify=P1.3 — an llm_medium `openai_chat` row serves `completions.create` through its
+/// @verify=TSVC.ENGINE.P1.3 — an llm_medium `openai_chat` row serves `completions.create` through its
 /// adapter: provider path, bearer, registered model and normalized completion answer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_tenant_row_serves_the_tier_through_the_openai_adapter() {
@@ -298,7 +298,7 @@ async fn the_tenant_row_serves_the_tier_through_the_openai_adapter() {
     support::unset_env(ALLOW_LOOPBACK);
 }
 
-/// @verify=P1.2 — the canonical `decision_model` row with `systemone_jev` serves `laya.judge`
+/// @verify=TSVC.ENGINE.P1.2 — the canonical `decision_model` row with `systemone_jev` serves `laya.judge`
 /// on `/v1/systemone` with the canonical token.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_decision_model_row_serves_systemone_jev() {

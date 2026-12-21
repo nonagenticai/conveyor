@@ -395,7 +395,7 @@ async fn clearing_the_credential_keeps_the_endpoint() {
     assert_eq!(body["errors"][0]["code"], "clear_token_conflict");
 }
 
-/// @verify=CONN.6 @verify=P1.4 — loopback, link-local and metadata targets are refused before any
+/// @verify=CONN.6 @verify=TSVC.PROBE.P1.4 — loopback, link-local and metadata targets are refused before any
 /// socket, and a redirect is not followed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn loopback_link_local_and_metadata_targets_are_refused_and_redirects_are_not_followed() {

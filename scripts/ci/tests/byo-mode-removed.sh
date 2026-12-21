@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# byo-mode-removed.sh — @verify=P4.1 static proof that the retired `byo_mode` vocabulary is gone
+# byo-mode-removed.sh — @verify=TSVC.P4.1 static proof that the retired `byo_mode` vocabulary is gone
 # from the licences and inference-router surfaces.
 #
 # The schema columns stay until the contract-drop migration (old pods must keep working during

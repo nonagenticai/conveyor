@@ -1,4 +1,4 @@
-//! conveyor#3209 P1 — tenant services registry v2 acceptance (@verify P1.1–P1.4).
+//! conveyor#3209 P1 — tenant services registry v2 acceptance (@verify TSVC.P1.1–TSVC.P1.4).
 //!
 //! The four scenarios of the issue's P1 part:
 //!  - P1.1 a model service without a tenant row is typed `unconfigured`, no upstream call;
@@ -153,7 +153,7 @@ fn request_with_usage(
     }
 }
 
-/// @verify=P1.1 — a tenant with no llm_medium row gets the typed unconfigured error and no
+/// @verify=TSVC.P1.1 — a tenant with no llm_medium row gets the typed unconfigured error and no
 /// upstream call is made.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn missing_model_row_is_unconfigured() {
@@ -194,7 +194,7 @@ async fn missing_model_row_is_unconfigured() {
     support::unset_env("CONVEYOR_EXTERNAL_INFERENCE_URL");
 }
 
-/// @verify=P1.2 — migration 0232 maps the legacy inference/laya rows and copies their sealed
+/// @verify=TSVC.P1.2 — migration 0232 maps the legacy inference/laya rows and copies their sealed
 /// tokens byte-for-byte to the canonical service keys.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn migration_maps_inference_and_laya() {
@@ -479,7 +479,7 @@ async fn migration_normalises_legacy_llm_and_closed_settings() {
     tx.rollback().await.expect("rollback");
 }
 
-/// @verify=P1.3 — an llm_small `openai_chat` row drives the adapter, sends the provider request
+/// @verify=TSVC.P1.3 — an llm_small `openai_chat` row drives the adapter, sends the provider request
 /// and normalizes usage for ledger capture.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn openai_chat_adapter() {
@@ -612,7 +612,7 @@ async fn openai_chat_adapter() {
     support::unset_env(ALLOW_LOOPBACK);
 }
 
-/// @verify=P1.4 — an unsafe destination is refused before connect: a loopback row on the call
+/// @verify=TSVC.P1.4 — an unsafe destination is refused before connect: a loopback row on the call
 /// path issues no request, and a rebinding connect address is refused `dns_rebinding`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn destination_guard_refuses_rebinding() {
@@ -876,7 +876,7 @@ async fn licence_stub(
     (base, state, task)
 }
 
-/// @verify=P2.1 — a tenant `strata_rag` row wins over the deployment URL, and every call
+/// @verify=TSVC.P2.1 — a tenant `strata_rag` row wins over the deployment URL, and every call
 /// carries the tenant token plus `X-Tenant-Id`, `X-App-Id: conveyor` and the subject's
 /// `X-Actor-Id`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -970,7 +970,7 @@ async fn strata_override_precedence() {
     support::unset_env(RAG_URL_ENV);
 }
 
-/// @verify=P2.2 — a second slot sync without a new token omits `api_key` so strata keeps its
+/// @verify=TSVC.P2.2 — a second slot sync without a new token omits `api_key` so strata keeps its
 /// stored embedding provider secret.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn slot_sync_keeps_secret() {

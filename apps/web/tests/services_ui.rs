@@ -15,7 +15,7 @@ fn view(service: &str) -> ServiceView {
     }
 }
 
-/// @verify=P3.1 — the screen groups all 17 catalogue services into the four contract groups,
+/// @verify=TSVC.UI.P3.1 — the screen groups all 17 catalogue services into the four contract groups,
 /// in catalogue order, with the data plane last.
 #[test]
 fn catalogue_groups_are_the_four_contract_groups_in_order() {
@@ -105,7 +105,7 @@ fn catalogue_groups_are_the_four_contract_groups_in_order() {
     }
 }
 
-/// @verify=P3.1 — the decision model defaults to the systemone_jev format and jev-latest model;
+/// @verify=TSVC.UI.P3.1 — the decision model defaults to the systemone_jev format and jev-latest model;
 /// other services take their first catalogue format and keep stored closed settings.
 #[test]
 fn initial_draft_applies_contract_defaults_and_stored_values() {
@@ -144,7 +144,7 @@ fn initial_draft_applies_contract_defaults_and_stored_values() {
     );
 }
 
-/// @verify=P3.1 — saving a model service sends the contract write body; a blank token is
+/// @verify=TSVC.UI.P3.1 — saving a model service sends the contract write body; a blank token is
 /// omitted so the stored token is preserved, and a typed token travels only in the request.
 #[test]
 fn write_input_uses_contract_body_and_preserves_blank_token() {
@@ -184,7 +184,7 @@ fn write_input_uses_contract_body_and_preserves_blank_token() {
     assert!(!cleared.to_string().contains("write-only-secret"));
 }
 
-/// @verify=P3.1 — a video provider comes from the closed catalogue values and closed settings
+/// @verify=TSVC.UI.P3.1 — a video provider comes from the closed catalogue values and closed settings
 /// are typed (embedding dimensions is an integer); services without a field never receive it.
 #[test]
 fn write_body_respects_closed_provider_and_settings() {
@@ -228,7 +228,7 @@ fn write_body_respects_closed_provider_and_settings() {
     assert_eq!(input.get("settings"), Some(&json!({ "dimensions": 1024 })));
 }
 
-/// @verify=P3.1 — a strata override requires at least one of destination_url or token; a blank
+/// @verify=TSVC.UI.P3.1 — a strata override requires at least one of destination_url or token; a blank
 /// save is refused client-side and the two halves are optional.
 #[test]
 fn strata_put_requires_an_override_half() {
@@ -293,7 +293,7 @@ fn strata_put_requires_an_override_half() {
     assert!(!can_save(embedding, &ServiceDraft::default()));
 }
 
-/// @verify=P3.1 — Test sends only draft overrides, omits a blank stored token, and never echoes
+/// @verify=TSVC.UI.P3.1 — Test sends only draft overrides, omits a blank stored token, and never echoes
 /// the draft token in its typed probe result.
 #[test]
 fn test_input_carries_draft_overrides_without_stored_token() {

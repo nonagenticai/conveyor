@@ -301,11 +301,11 @@ async function installServicesMock(page: Page, initial: ServiceView[]) {
   };
 }
 
-// @verify=P3.1 @verify=services-page-saves-and-tests — an administrator saves and tests a
+// @verify=TSVC.P3.1 @verify=services-page-saves-and-tests — an administrator saves and tests a
 // service without exposing its token: the row shows its source and probe state, the write body
 // is the contract shape, a blank token save preserves the stored token, and no response nor
 // rendered text carries the secret.
-test("@verify=P3.1 @verify=services-page-saves-and-tests services-page-saves-and-tests saves and tests a service without exposing its token", async ({
+test("@verify=TSVC.P3.1 @verify=services-page-saves-and-tests services-page-saves-and-tests saves and tests a service without exposing its token", async ({
   page,
 }) => {
   const SECRET = "e2e-write-only-secret-must-never-render";
@@ -403,9 +403,9 @@ test("@verify=P3.1 @verify=services-page-saves-and-tests services-page-saves-and
   expect(mock.responses.some((body) => body.includes('"token"'))).toBe(false);
 });
 
-// @verify=P3.1 — the four contract groups, catalogue order, provider/format selects, closed
+// @verify=TSVC.P3.1 — the four contract groups, catalogue order, provider/format selects, closed
 // settings, decision defaults and the strata optional override/standard dependency.
-test("@verify=P3.1 the services page renders the four contract groups and the catalogue controls", async ({
+test("@verify=TSVC.P3.1 the services page renders the four contract groups and the catalogue controls", async ({
   page,
 }) => {
   const rows = baseRows({
@@ -506,9 +506,9 @@ test("@verify=P3.1 the services page renders the four contract groups and the ca
   await expect(row(page, "llm_small").getByTestId("standard-dependency-note")).toHaveCount(0);
 });
 
-// @verify=P3.1 — every contract probe state renders with its definition; Clear token sends
+// @verify=TSVC.P3.1 — every contract probe state renders with its definition; Clear token sends
 // clear_token without a token, and Clear deletes the registration / restores standard_dependency.
-test("@verify=P3.1 the services page shows every probe state and clears tokens and registrations", async ({
+test("@verify=TSVC.P3.1 the services page shows every probe state and clears tokens and registrations", async ({
   page,
 }) => {
   const SECRET = "e2e-clear-secret-must-never-render";

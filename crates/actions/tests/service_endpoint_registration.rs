@@ -10,7 +10,7 @@ use conveyor_store::begin_scoped;
 use serde_json::json;
 use uuid::Uuid;
 
-/// @verify=P1.2 @verify=CONN.P1.2 — the admin registers a canonical service, reads it back
+/// @verify=TSVC.REGISTRATION.P1.2 @verify=CONN.P1.2 — the admin registers a canonical service, reads it back
 /// without the token, and the member's refused write leaves the row untouched.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_cannot() {
@@ -613,7 +613,7 @@ async fn image_gen_is_byo_tenant_row_only() {
     support::unset_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL");
 }
 
-/// @verify=P1.2 — legacy `inference` / `llm` and `laya` aliases land on the canonical keys, and
+/// @verify=TSVC.REGISTRATION.P1.2 — legacy `inference` / `llm` and `laya` aliases land on the canonical keys, and
 /// decision_model + systemone_jev defaults its model and format.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn legacy_aliases_and_decision_defaults_resolve_to_canonical_rows() {
