@@ -2105,11 +2105,12 @@ fn l2_benefit_rail(reads: &L2ProgrammeReads) -> AnyView {
             let computed = l2_benefit_rows(rows, &reads.transitions, &reads.measurements);
             let mut chips: Vec<AnyView> = Vec::new();
             for row in computed {
-                let reference = row.reference.clone();
-                let chip_text = format!(
+                let label = format!(
                     "{} · {} · {} · {} · target {}",
                     row.description, row.state, row.baseline, row.delta, row.target
                 );
+                let chip_text = format!("{} · {label}", row.reference);
+                let reference = row.reference;
                 chips.push(
                     view! {
                         <span
