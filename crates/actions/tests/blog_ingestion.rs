@@ -286,7 +286,18 @@ async fn dossier_merge_requires_repo_path_claim_artefact() {
         "a DOI locator is an external citation, not a repo path"
     );
 
-    let mut with_artefact = reference("msp-5", "secondary", capture, vec![claim(text, locator)]);
+    let mut with_artefact = reference(
+        "msp-5",
+        "secondary",
+        capture,
+        vec![
+            claim(
+                "Visual management is a lean term defined by the Lean Enterprise Institute.",
+                "§ Visual management",
+            ),
+            claim(text, locator),
+        ],
+    );
     with_artefact["artefacts"] = json!([{
         "claim": text,
         "kind": "repo_path",
@@ -768,6 +779,40 @@ async fn repository_document_capture_refused_for_source() {
         "a refused merge stores no dossier document"
     );
 
+    // Every repository-document form is refused: GitHub raw/tree and a bare repository path.
+    for repo_url in [
+        "https://github.com/nonagenticai/conveyor/raw/main/docs/design/GEMBA-WALK-PRESENCE.md",
+        "https://github.com/nonagenticai/conveyor/tree/main/docs/design/GEMBA-WALK-PRESENCE.md",
+        "docs/design/GEMBA-WALK-PRESENCE.md",
+    ] {
+        let repo_doc = capture_document_with_external_ref(&pg, &seeded, repo_url).await;
+        let mut repo_merge = input(vec![reference(
+            "imai-gemba-kaizen",
+            "secondary",
+            json!({"document_id": repo_doc, "url": repo_url}),
+            vec![claim(
+                repo_claim,
+                "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence",
+            )],
+        )]);
+        repo_merge["research"][0]["artefacts"] = json!([{
+            "claim": repo_claim,
+            "kind": "repo_path",
+            "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+            "date": "2026-12-02",
+        }]);
+        assert_eq!(
+            refused(&pg, &seeded, repo_merge).await,
+            "source_capture_invalid",
+            "repository reference {repo_url:?} cannot be a source capture"
+        );
+    }
+    assert_eq!(
+        dossier_count(&pg, seeded.tenant_id).await,
+        before,
+        "refused repository captures store no dossier document"
+    );
+
     // The same refusal applies at `blog.research_compose` capture normalization.
     let raw_url = "https://raw.githubusercontent.com/nonagenticai/conveyor/main/docs/design/GEMBA-WALK-PRESENCE.md";
     let raw_doc_id = capture_document_with_external_ref(&pg, &seeded, raw_url).await;
@@ -807,10 +852,11 @@ async fn repository_document_capture_refused_for_source() {
     assert_eq!(error.code, "source_capture_invalid", "{error:?}");
 }
 
-/// `@verify=B023SRC.5` — with the pinned vocabulary marking `imai-gemba-kaizen` secondary, a
-/// reference carrying only conveyor repo-path claims is refused `source_misattributed`, while a
-/// captured lean.org secondary source with a section-heading claim plus a repo_path artefact and
-/// date merges with the artefact carrying the claim stable id, kind, ref and valid date.
+/// `@verify=B023SRC.5` — with the unmodified pinned vocabulary (`imai-gemba-kaizen` still labelled
+/// primary in the fixture), a reference carrying only conveyor repo-path claims is refused
+/// `source_misattributed` with or without the vocabulary, while a captured lean.org secondary
+/// source with a section-heading claim plus a repo_path artefact and date merges with the artefact
+/// carrying the claim stable id, kind, ref and valid date.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn secondary_source_requires_captured_source_claim() {
     let pg = support::Pg::fresh().await;
@@ -819,12 +865,16 @@ async fn secondary_source_requires_captured_source_claim() {
     let lean_doc = capture_document_with_external_ref(&pg, &seeded, lean_url).await;
     let repo_claim =
         "Presence reports working:true only for a running run with an unexpired lease.";
-    let mut loaded = homepage_vocabulary();
-    loaded
-        .sources_metadata
-        .get_mut("imai-gemba-kaizen")
-        .expect("fixture source metadata")
-        .kind = Some(json!("secondary"));
+    let loaded = homepage_vocabulary();
+    assert_eq!(
+        loaded
+            .sources_metadata
+            .get("imai-gemba-kaizen")
+            .and_then(|metadata| metadata.kind.as_ref())
+            .and_then(serde_json::Value::as_str),
+        Some("primary"),
+        "the unmodified fixture keeps the book id's registry kind"
+    );
     let vocabulary = serde_json::to_value(loaded).expect("vocabulary JSON");
 
     let mut repo_only = reference(
@@ -842,12 +892,28 @@ async fn secondary_source_requires_captured_source_claim() {
         "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
         "date": "2026-12-02",
     }]);
-    let mut refused_input = input(vec![repo_only]);
+    assert_eq!(
+        refused(&pg, &seeded, input(vec![repo_only.clone()])).await,
+        "source_misattributed",
+        "a source with only repository-path claims is misattributed even without a vocabulary"
+    );
+    let mut refused_input = input(vec![repo_only.clone()]);
     refused_input["vocabulary"] = vocabulary.clone();
     assert_eq!(
         refused(&pg, &seeded, refused_input).await,
         "source_misattributed",
-        "a secondary/book source with only repository-path claims is misattributed"
+        "a source with only repository-path claims is misattributed regardless of its registry kind"
+    );
+    let mut raw_located = repo_only;
+    raw_located["claims"][0]["locator"] = json!(
+        "https://github.com/nonagenticai/conveyor/raw/main/docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"
+    );
+    let mut raw_refused = input(vec![raw_located]);
+    raw_refused["vocabulary"] = vocabulary.clone();
+    assert_eq!(
+        refused(&pg, &seeded, raw_refused).await,
+        "source_misattributed",
+        "a repository raw URL locator is not a claim from the captured source"
     );
     assert_eq!(
         dossier_count(&pg, seeded.tenant_id).await,
@@ -909,7 +975,13 @@ async fn secondary_source_requires_captured_source_claim() {
         "artefact_date_invalid"
     );
     let mut bad_kind = accepted.clone();
-    bad_kind["artefacts"][0]["kind"] = json!("hash");
+    bad_kind["claims"] = json!([claim(external_claim_text, "Visual Management definition")]);
+    bad_kind["artefacts"] = json!([{
+        "claim": external_claim_text,
+        "kind": "hash",
+        "ref": "https://www.lean.org/lexicon-terms/visual-management/",
+        "date": "2026-12-02",
+    }]);
     let mut bad_kind_input = input(vec![bad_kind]);
     bad_kind_input["vocabulary"] = vocabulary;
     assert_eq!(

@@ -103,7 +103,7 @@ const REPO_LOCATOR_EXTENSIONS: [&str; 25] = [
     "sh", "html", "htm", "css", "bpmn", "mmd", "csv", "txt", "png", "svg", "lock", "pdf",
 ];
 
-/// Whether `text` is a captured repository-document URL (a GitHub blob or raw file URL).
+/// Whether `url` is a captured repository-document URL (GitHub blob/raw/tree/edit or a raw host).
 ///
 /// A repository file is a conveyor artefact path, never a captured published secondary source
 /// (SOURCE-MAP: "a conveyor code path is not a source"). A source capture whose URL is a
@@ -118,12 +118,24 @@ pub fn is_repository_document_url(url: &str) -> bool {
         return false;
     };
     let segments: Vec<&str> = rest.split('/').filter(|part| !part.is_empty()).collect();
-    if segments.first() == Some(&"raw.githubusercontent.com") {
+    if matches!(
+        segments.first(),
+        Some(&"raw.githubusercontent.com") | Some(&"raw.github.com")
+    ) {
         return segments.len() >= 5;
     }
     segments.first() == Some(&"github.com")
-        && segments.get(3) == Some(&"blob")
-        && segments.len() >= 6
+        && segments
+            .get(3)
+            .is_some_and(|part| matches!(*part, "blob" | "raw" | "tree" | "edit"))
+        && segments.len() >= 5
+}
+
+/// Whether `value` is a repository-document reference in any of its forms: a GitHub blob/raw/tree/
+/// edit URL, a raw host URL, or a repository path locator (`docs/...md §heading`). One predicate
+/// for the research, merge, ledger and publish gates.
+pub fn is_repository_document_reference(value: &str) -> bool {
+    is_repository_document_url(value) || is_repository_locator(value)
 }
 
 /// Whether `text` names a conveyor repository path (for example
@@ -141,6 +153,12 @@ pub fn is_repository_locator(text: &str) -> bool {
             continue;
         }
         let lower = token.to_ascii_lowercase();
+        if is_repository_document_url(token)
+            || (lower.contains("github.com/")
+                && is_repository_document_url(&format!("https://{lower}")))
+        {
+            return true;
+        }
         if lower.starts_with("http://")
             || lower.starts_with("https://")
             || lower.starts_with("www.")

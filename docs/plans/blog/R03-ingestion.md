@@ -23,7 +23,7 @@ A typed research reference on `blog.dossier_merge`.
 - **Content-addressed dossier id.** The stored merged dossier's document id is UUIDv5 over the tenant and the canonical TOML's sha256, so two identical merges store one row and return the same `document_id`; a merge whose id already exists returns it without inserting.
 - **Built, not hand-written.** The reference is built from a `research.*` result, so the TOML is produced by the action rather than typed by an agent.
 
-Refusals: missing captured source, missing locator, a direct book reference (`secondary_source_required`), any `kind` other than `secondary` (`source_kind_invalid`), a repository-document capture (`source_capture_invalid`), and a secondary/book source with only conveyor repository-path claims (`source_misattributed`).
+Refusals: missing captured source, missing locator, a direct book reference (`secondary_source_required`), any `kind` other than `secondary` (`source_kind_invalid`), a repository-document capture (`source_capture_invalid`, any GitHub blob/raw/tree/edit or raw-host URL, or a repository path), and any source with only conveyor repository-path claims (`source_misattributed`, regardless of its registry kind or whether the vocabulary is supplied).
 
 ## Critical assessment
 

@@ -81,6 +81,18 @@ and returns `adopted=true`; a second publish of the same snapshot must not open 
 changed plan on an already-open PR needs a ref update that the transport does not expose — see Open
 questions.)
 
+**Evidence and date integrity.** The article must begin with a `<!--build ... -->` manifest carrying
+a parseable `published: YYYY-MM-DD` date; publish refuses `manifest_published_invalid` before any
+transport call. A dossier artefact dated after `published` refuses `date_after_published`, and a
+capture fetched after it refuses `date_after_published` (an unparseable date is
+`capture_date_invalid` or `artefact_date_invalid`, never a skipped check). A capture URL that is a
+repository document — GitHub blob/raw/tree/edit, a raw host, or a repository path — refuses
+`source_capture_invalid`. When new captures are published, publish reads the base
+`docs/blog/research/<slug>/web/index.json` at `base`, validates every existing row and its capture
+file hash (and refuses a repository-document row or a post-`published` fetched date), preserves the
+base capture files, and merges base rows with the new rows instead of overwriting the reviewed
+captures.
+
 ### `blog.pr_status`
 
 Input: `repository_id`, `pr_number`. Output: `state` (open/closed), `merged`, `merged_sha`, and the

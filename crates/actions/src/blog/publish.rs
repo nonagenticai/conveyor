@@ -436,18 +436,38 @@ struct CaptureIndexRow {
     text_sha256: String,
 }
 
-/// Parse the article manifest's `published: YYYY-MM-DD` date, when present.
-fn article_published_date(article_html: &str) -> Option<NaiveDate> {
-    for line in article_html.lines() {
-        let trimmed = line.trim();
-        if let Some(rest) = trimmed.strip_prefix("published:") {
-            let value = rest.trim();
-            if let Ok(date) = NaiveDate::parse_from_str(value, "%Y-%m-%d") {
-                return Some(date);
-            }
-        }
-    }
-    None
+/// The article manifest's required `published: YYYY-MM-DD` date.
+///
+/// The date lives in the `<!--build ... -->` manifest at byte 0, never in arbitrary HTML lines.
+/// Publish refuses an article without a manifest or with a missing/unparseable published date,
+/// so the artefact and capture date ordering below can never be skipped.
+fn article_published_date(article_html: &str) -> Result<NaiveDate, ActionError> {
+    let parsed = conveyor_blog::parse_manifest(article_html).ok_or_else(|| {
+        invalid(
+            "files",
+            "manifest_published_invalid",
+            "the article must begin with a <!--build ... --> manifest carrying published: YYYY-MM-DD",
+        )
+    })?;
+    let raw = parsed
+        .fields
+        .get("published")
+        .map(|value| value.trim())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            invalid(
+                "files",
+                "manifest_published_invalid",
+                "the article manifest has no published: YYYY-MM-DD date",
+            )
+        })?;
+    NaiveDate::parse_from_str(raw, "%Y-%m-%d").map_err(|_| {
+        invalid(
+            "files",
+            "manifest_published_invalid",
+            format!("the article manifest published date {raw:?} is not YYYY-MM-DD"),
+        )
+    })
 }
 
 /// The leading `YYYY-MM-DD` date of a timestamp string, when it parses.
@@ -465,6 +485,7 @@ fn validate_capture_index(
     slug: &str,
     planned: &[PlannedFile],
     base_files: &BTreeMap<String, Vec<u8>>,
+    published: NaiveDate,
     index_bytes: &[u8],
 ) -> Result<Vec<Value>, ActionError> {
     let value: Value = serde_json::from_slice(index_bytes).map_err(|error| {
@@ -502,6 +523,38 @@ fn validate_capture_index(
                     format!("capture index row {index} has no {field}"),
                 ));
             }
+        }
+        let url = object["url"].as_str().expect("validated url").trim();
+        if conveyor_blog::is_repository_document_reference(url) {
+            return Err(invalid(
+                "files",
+                "source_capture_invalid",
+                format!(
+                    "capture index row {index} url {url:?} is a repository document; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source"
+                ),
+            ));
+        }
+        let fetched_at = object["fetched_at"]
+            .as_str()
+            .expect("validated fetched_at")
+            .trim();
+        let captured_on = iso_date_prefix(fetched_at).ok_or_else(|| {
+            invalid(
+                "files",
+                "capture_date_invalid",
+                format!(
+                    "capture index row {index} fetched_at {fetched_at:?} is not a YYYY-MM-DD timestamp"
+                ),
+            )
+        })?;
+        if captured_on > published {
+            return Err(invalid(
+                "files",
+                "date_after_published",
+                format!(
+                    "capture index row {index} url {url:?} was fetched {captured_on}, after the article published date {published}"
+                ),
+            ));
         }
         let text_path = object
             .get("text_path")
@@ -1570,23 +1623,29 @@ async fn blog_publish(
     // Direct `.md`/`.json` files under the same web directory are validated by the same index
     // gate before any transport or evidence write.
     let web_dir = format!("docs/blog/research/{}/web/", input.slug);
-    let published_date = article_published_date(&article_html);
-    if let Some(published) = published_date {
-        let dossier = conveyor_blog::model::Dossier::parse_toml(&dossier_toml)
-            .map_err(|error| invalid("files", "dossier_invalid_toml", error.to_string()))?;
-        for artefact in &dossier.artefact {
-            if let Ok(date) = NaiveDate::parse_from_str(artefact.date.trim(), "%Y-%m-%d")
-                && date > published
-            {
-                return Err(invalid(
-                    "files",
-                    "date_after_published",
-                    format!(
-                        "dossier artefact {} is dated {}, after the article published date {published}",
-                        artefact.reference, artefact.date
-                    ),
-                ));
-            }
+    let published_date = article_published_date(&article_html)?;
+    let dossier = conveyor_blog::model::Dossier::parse_toml(&dossier_toml)
+        .map_err(|error| invalid("files", "dossier_invalid_toml", error.to_string()))?;
+    for artefact in &dossier.artefact {
+        let date = NaiveDate::parse_from_str(artefact.date.trim(), "%Y-%m-%d").map_err(|_| {
+            invalid(
+                "files",
+                "artefact_date_invalid",
+                format!(
+                    "dossier artefact {} has date {:?}; expected YYYY-MM-DD",
+                    artefact.reference, artefact.date
+                ),
+            )
+        })?;
+        if date > published_date {
+            return Err(invalid(
+                "files",
+                "date_after_published",
+                format!(
+                    "dossier artefact {} is dated {}, after the article published date {published_date}",
+                    artefact.reference, artefact.date
+                ),
+            ));
         }
     }
     let mut seen_paths: BTreeSet<String> =
@@ -1601,7 +1660,7 @@ async fn blog_publish(
                 "the capture url must not be empty",
             ));
         }
-        if conveyor_blog::is_repository_document_url(&url) {
+        if conveyor_blog::is_repository_document_reference(&url) {
             return Err(invalid(
                 &format!("captures[{index}].url"),
                 "source_capture_invalid",
@@ -1642,7 +1701,7 @@ async fn blog_publish(
                     .map(str::to_owned)
             });
         if let Some(stored) = stored_url.as_deref() {
-            if conveyor_blog::is_repository_document_url(stored) {
+            if conveyor_blog::is_repository_document_reference(stored) {
                 return Err(invalid(
                     &format!("captures[{index}].url"),
                     "source_capture_invalid",
@@ -1704,15 +1763,19 @@ async fn blog_publish(
                     .map(str::to_owned)
             })
             .unwrap_or_else(|| document.created_at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
-        if let Some(published) = published_date
-            && let Some(captured_on) = iso_date_prefix(&fetched_at)
-            && captured_on > published
-        {
+        let captured_on = iso_date_prefix(&fetched_at).ok_or_else(|| {
+            invalid(
+                &format!("captures[{index}].fetched_at"),
+                "capture_date_invalid",
+                format!("capture {url:?} fetched_at {fetched_at:?} is not a YYYY-MM-DD timestamp"),
+            )
+        })?;
+        if captured_on > published_date {
             return Err(invalid(
                 &format!("captures[{index}].fetched_at"),
                 "date_after_published",
                 format!(
-                    "capture {url:?} was fetched {captured_on}, after the article published date {published}"
+                    "capture {url:?} was fetched {captured_on}, after the article published date {published_date}"
                 ),
             ));
         }
@@ -1792,7 +1855,13 @@ async fn blog_publish(
             }
         });
         let early_rows = match direct_index_bytes {
-            Some(bytes) => validate_capture_index(&input.slug, &planned, &BTreeMap::new(), bytes)?,
+            Some(bytes) => validate_capture_index(
+                &input.slug,
+                &planned,
+                &BTreeMap::new(),
+                published_date,
+                bytes,
+            )?,
             None => Vec::new(),
         };
         validate_dossier_captures(&dossier_toml, &input.slug, &early_rows)?;
@@ -1953,7 +2022,7 @@ async fn blog_publish(
                     }
                 }
                 let url = object["url"].as_str().expect("validated url").trim();
-                if conveyor_blog::is_repository_document_url(url) {
+                if conveyor_blog::is_repository_document_reference(url) {
                     return Err(invalid(
                         "files",
                         "source_capture_invalid",
@@ -2011,17 +2080,22 @@ async fn blog_publish(
                         ),
                     ));
                 }
-                if let Some(published) = published_date
-                    && let Some(captured_on) = iso_date_prefix(
-                        object["fetched_at"].as_str().expect("validated fetched_at"),
+                let fetched_at = object["fetched_at"].as_str().expect("validated fetched_at");
+                let captured_on = iso_date_prefix(fetched_at).ok_or_else(|| {
+                    invalid(
+                        "files",
+                        "capture_index_invalid",
+                        format!(
+                            "base capture {url:?} fetched_at {fetched_at:?} is not a YYYY-MM-DD timestamp"
+                        ),
                     )
-                    && captured_on > published
-                {
+                })?;
+                if captured_on > published_date {
                     return Err(invalid(
                         "files",
                         "date_after_published",
                         format!(
-                            "base capture {url:?} was fetched {captured_on}, after the article published date {published}"
+                            "base capture {url:?} was fetched {captured_on}, after the article published date {published_date}"
                         ),
                     ));
                 }
@@ -2051,8 +2125,13 @@ async fn blog_publish(
             serde_json::to_string_pretty(&merged_index_rows).expect("capture index serialises")
         )
         .into_bytes();
-        let rows =
-            validate_capture_index(&input.slug, &planned, &base_capture_files, &index_bytes)?;
+        let rows = validate_capture_index(
+            &input.slug,
+            &planned,
+            &base_capture_files,
+            published_date,
+            &index_bytes,
+        )?;
         let file_digest = digest(&index_bytes);
         planned.push(PlannedFile {
             repo_path: index_path.clone(),

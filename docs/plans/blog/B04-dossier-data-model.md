@@ -65,8 +65,9 @@ text = "The edition of the 30th-anniversary printing is not yet confirmed."
 ```
 
 Rules the model enforces: a `[[source]]` needs an `id` that resolves in `sources.toml` and its
-capture must not be a repository document; a secondary/book source needs at least one claim from
-its captured secondary source, not only repository-path claims; a
+capture must not be a repository document (GitHub blob/raw/tree/edit URL, raw host or repository
+path); every source needs at least one claim from its captured published source, not only
+repository-path claims; a
 `[[source.claim]]` needs `chapters` and `pages`; a `quote` is at most 15 consecutive words and
 requires `page`; an `[[artefact]]` needs `claim`, `ref` and `date`, and its `kind` is one of the
 five §5 claim types; `[meta].rqs` uses `RQ-n:stance`. Stable claim ids are assigned by

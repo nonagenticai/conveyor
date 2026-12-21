@@ -38,7 +38,8 @@ schemas to the researcher and does not implement them.
 - New builtin action `blog.research_plan`: input `{brief, questions, sources, artefacts,
   max_items}`; output `{items, count}`. Each item is `{id, question, source_ids, artefact_ids,
   sources, artefacts}`: `source_ids` carries only brief `sources` ids (a repository path, URL or
-  artefact is never a candidate source id), `artefact_ids` carries only brief `artefacts`, and the
+  artefact (including a GitHub blob/raw/tree/edit URL or repository path) is never a candidate
+  source id), `artefact_ids` carries only brief `artefacts`, and the
   scalar fields render the two lists for the prompt. `compose_research_with_plan` maps only a
   candidate source id or the loop item id to the item's single brief source id; an artefact or
   repository-path source_id refuses `invalid_research_item`. The partition uses a stable sort by

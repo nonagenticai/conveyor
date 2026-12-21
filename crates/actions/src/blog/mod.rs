@@ -1323,13 +1323,10 @@ async fn blog_dossier_merge(
                 // is an artefact, never the captured published secondary source for a source id.
                 let repository_capture = document_url
                     .as_deref()
-                    .is_some_and(conveyor_blog::is_repository_document_url)
+                    .is_some_and(conveyor_blog::is_repository_document_reference)
                     || url
                         .as_deref()
-                        .is_some_and(conveyor_blog::is_repository_document_url)
-                    || url
-                        .as_deref()
-                        .is_some_and(|value| repo_path_locator(value).is_some());
+                        .is_some_and(conveyor_blog::is_repository_document_reference);
                 if repository_capture {
                     return Err(bad(
                         "source_capture_invalid",
@@ -1371,43 +1368,20 @@ async fn blog_dossier_merge(
         }
 
         // When the pinned vocabulary is supplied it is the registry authority: a source id must
-        // exist in sources.toml, and a source the registry marks `secondary` (every retired book
-        // id, a summary/review/framework site) must carry at least one claim drawn from its
-        // captured published secondary source, not only conveyor repository-path claims.
-        if let Some(vocabulary) = input.vocabulary.as_ref() {
-            if !vocabulary.sources.contains(&reference.source_id)
-                && !vocabulary
-                    .sources_metadata
-                    .contains_key(&reference.source_id)
-            {
-                return Err(bad(
-                    "source_id_invalid",
-                    format!(
-                        "research source '{}' is not a source id in docs/blog/sources.toml",
-                        reference.source_id
-                    ),
-                ));
-            }
-            let registry_secondary = vocabulary
+        // exist in sources.toml.
+        if let Some(vocabulary) = input.vocabulary.as_ref()
+            && !vocabulary.sources.contains(&reference.source_id)
+            && !vocabulary
                 .sources_metadata
-                .get(&reference.source_id)
-                .and_then(|metadata| metadata.kind.as_ref())
-                .and_then(serde_json::Value::as_str)
-                == Some("secondary");
-            if registry_secondary
-                && !reference
-                    .claims
-                    .iter()
-                    .any(|claim| repo_path_locator(&claim.locator).is_none())
-            {
-                return Err(bad(
-                    "source_misattributed",
-                    format!(
-                        "research source '{}' has only conveyor repository-path claims; a secondary or book source needs at least one claim from its captured published secondary source (a section heading or capture URL locator), not a conveyor repository document",
-                        reference.source_id
-                    ),
-                ));
-            }
+                .contains_key(&reference.source_id)
+        {
+            return Err(bad(
+                "source_id_invalid",
+                format!(
+                    "research source '{}' is not a source id in docs/blog/sources.toml",
+                    reference.source_id
+                ),
+            ));
         }
 
         let mut claims = Vec::with_capacity(reference.claims.len());
@@ -1472,6 +1446,25 @@ async fn blog_dossier_merge(
                     ),
                 ));
             }
+        }
+
+        // SOURCE-MAP: a conveyor code path is not a source. Every research source — book,
+        // secondary, primary — needs at least one claim from the captured published source it
+        // names (a section heading or capture URL locator), not only repository-path claims. This
+        // is unconditional: the registry's kind label never makes a misattributed source valid.
+        if !reference.claims.iter().any(|claim| {
+            let locator = claim.locator.trim();
+            !locator.is_empty()
+                && repo_path_locator(locator).is_none()
+                && !conveyor_blog::is_repository_document_reference(locator)
+        }) {
+            return Err(bad(
+                "source_misattributed",
+                format!(
+                    "research source '{}' has only conveyor repository-path claims; a source needs at least one claim from its captured published source (a section heading or capture URL locator), not a conveyor repository document",
+                    reference.source_id
+                ),
+            ));
         }
 
         // B04 (§5): an artefact names one of this source's own claims by exact text, carries a kind
@@ -4894,6 +4887,19 @@ async fn normalize_research_captures_tx(
             Value::String(document.id.to_string()),
         );
         let stored_url = capture_document_url(&document);
+        if stored_url
+            .as_deref()
+            .is_some_and(conveyor_blog::is_repository_document_reference)
+        {
+            return Err(bad(
+                "source_capture_invalid",
+                format!(
+                    "research source '{source_id}' capture document {} names repository document {:?}; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source",
+                    document.id,
+                    stored_url.as_deref().unwrap_or("")
+                ),
+            ));
+        }
         if let Some(supplied) = capture_object.get("url").and_then(Value::as_str)
             && let Some(stored) = stored_url.as_deref()
             && supplied.trim() != stored
@@ -4915,12 +4921,9 @@ async fn normalize_research_captures_tx(
             .and_then(Value::as_str)
             .map(str::to_owned)
             .or_else(|| stored_url.clone());
-        if stored_url
+        if final_url
             .as_deref()
-            .is_some_and(conveyor_blog::is_repository_document_url)
-            || final_url
-                .as_deref()
-                .is_some_and(conveyor_blog::is_repository_document_url)
+            .is_some_and(conveyor_blog::is_repository_document_reference)
         {
             return Err(bad(
                 "source_capture_invalid",

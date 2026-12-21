@@ -116,7 +116,13 @@ date = "2026-12-01"
 "#;
 
 /// The rendered article whose `evidence` beat states a claim the dossier carries.
-const ARTICLE_HTML: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
+const ARTICLE_BODY: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
+     bounded queue sets the pace of the line.</p></section></main>";
+const ARTICLE_HTML: &str = "<!--build\n\
+    published: 2026-12-21\n\
+    updated: 2026-12-21\n\
+    -->\n\
+    <!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
      bounded queue sets the pace of the line.</p></section></main>";
 
 /// Merge the given dossier TOML and certify a pass over its exact bytes, so `blog.publish` has the
@@ -612,6 +618,7 @@ const REGISTER_BASE: &str = "# Research questions\n\n\
     status: open\n\
     articles: —\n";
 const ARTICLE_WITH_RQS: &str = "<!--build\n\
+    published: 2026-12-21\n\
     rqs: RQ-1:supports\n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
@@ -1087,11 +1094,13 @@ async fn verify_requires_a_merge_sha() {
 }
 
 const ARTICLE_WITH_TWO_RQS: &str = "<!--build\n\
+    published: 2026-12-21\n\
     rqs: RQ-1:supports, RQ-2:context\n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
 
 const ARTICLE_WITHOUT_RQS: &str = "<!--build\n\
+    published: 2026-12-21\n\
     rqs: \n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
@@ -1986,6 +1995,52 @@ async fn publish_preserves_existing_base_capture_index() {
         refused_mismatch.code, "capture_index_invalid",
         "{refused_mismatch:?}"
     );
+
+    // A base capture fetched after the article published date refuses before any write.
+    let github_future = blog_support::GitHubStub::start().await;
+    let mut future_index = base_index.clone();
+    future_index[0]["fetched_at"] = json!("2026-12-22T00:00:00Z");
+    github_future.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!("{}\n", serde_json::to_string_pretty(&future_index).unwrap()).as_bytes(),
+    );
+    github_future.add_base_file(&old_md_path, old_body);
+    let (future_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": new_doc,
+            "url": new_url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "New capture",
+        }]),
+    )
+    .await;
+    let refused_future = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, future_input),
+        Default::default(),
+        github_future.sources(),
+    )
+    .await
+    .expect_err("a base capture fetched after published refuses");
+    assert_eq!(
+        refused_future.code, "date_after_published",
+        "{refused_future:?}"
+    );
+    assert!(
+        github_future
+            .calls()
+            .iter()
+            .all(|call| call.method == "GET"),
+        "no branch, commit or PR is created after the refusal: {:?}",
+        github_future.calls()
+    );
 }
 
 /// `@verify=B023SRC.9` — publish refuses a repository-document capture URL and capture/artefact
@@ -1996,51 +2051,55 @@ async fn publish_refuses_repo_document_capture_and_post_published_dates() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let repository_id = repository(&pg, &seeded).await;
 
-    // 1. Repository-document capture URL.
-    let github = blog_support::GitHubStub::start().await;
-    let blob_url =
-        "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRESENCE.md";
-    let repo_doc = capture_document(
-        &pg,
-        &seeded,
-        "design doc",
-        blob_url,
-        "2026-12-21T07:15:56Z",
-        "Presence is a computed read.\n",
-    )
-    .await;
-    let (repo_input, _) = plan_with(
-        &pg,
-        &seeded,
-        repository_id,
-        ARTICLE_HTML,
-        DOSSIER_TOML,
-        json!([{"document_id": repo_doc, "url": blob_url}]),
-    )
-    .await;
-    let repo_refused = conveyor_actions::invoke_with_build(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request("blog.publish", seeded.user_id, repo_input),
-        Default::default(),
-        github.sources(),
-    )
-    .await
-    .expect_err("a repository-document capture refuses");
-    assert_eq!(
-        repo_refused.code, "source_capture_invalid",
-        "{repo_refused:?}"
-    );
-    assert!(
-        github.calls().is_empty(),
-        "repository-document capture refuses before any transport call: {:?}",
-        github.calls()
-    );
+    // 1. Repository-document capture URLs: blob, raw, and a bare repository path.
+    for repo_url in [
+        "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRESENCE.md",
+        "https://github.com/nonagenticai/conveyor/raw/main/docs/design/GEMBA-WALK-PRESENCE.md",
+        "docs/design/GEMBA-WALK-PRESENCE.md",
+    ] {
+        let github = blog_support::GitHubStub::start().await;
+        let repo_doc = capture_document(
+            &pg,
+            &seeded,
+            "design doc",
+            repo_url,
+            "2026-12-21T07:15:56Z",
+            "Presence is a computed read.\n",
+        )
+        .await;
+        let (repo_input, _) = plan_with(
+            &pg,
+            &seeded,
+            repository_id,
+            ARTICLE_HTML,
+            DOSSIER_TOML,
+            json!([{"document_id": repo_doc, "url": repo_url}]),
+        )
+        .await;
+        let repo_refused = conveyor_actions::invoke_with_build(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            blog_support::request("blog.publish", seeded.user_id, repo_input),
+            Default::default(),
+            github.sources(),
+        )
+        .await
+        .expect_err("a repository-document capture refuses");
+        assert_eq!(
+            repo_refused.code, "source_capture_invalid",
+            "repository reference {repo_url:?}: {repo_refused:?}"
+        );
+        assert!(
+            github.calls().is_empty(),
+            "repository-document capture refuses before any transport call: {:?}",
+            github.calls()
+        );
+    }
 
     // 2. Dossier artefact dated after the article manifest published date.
     let dated_article =
-        format!("<!--build\npublished: 2026-12-18\nupdated: 2026-12-18\n-->{ARTICLE_HTML}");
+        format!("<!--build\npublished: 2026-12-18\nupdated: 2026-12-18\n-->\n{ARTICLE_BODY}");
     let late_dossier = DOSSIER_TOML.replace("2026-12-01", "2026-12-19");
     let github_late = blog_support::GitHubStub::start().await;
     let (late_input, late_dossier_toml) = plan_with(
@@ -2133,5 +2192,82 @@ async fn publish_refuses_repo_document_capture_and_post_published_dates() {
         github_capture.calls().is_empty(),
         "capture date refusal happens before any transport call: {:?}",
         github_capture.calls()
+    );
+
+    // 4. Missing manifest, unparseable published date and unparseable fetched_at refuse before
+    // any transport call, so the date ordering cannot be skipped.
+    for (label, html) in [
+        ("no manifest", ARTICLE_BODY),
+        (
+            "unparseable published",
+            "<!--build\npublished: 2026-12-99\nupdated: 2026-12-18\n-->\n<!doctype html><main></main>",
+        ),
+    ] {
+        let github_bad = blog_support::GitHubStub::start().await;
+        let (bad_input, _) =
+            plan_with(&pg, &seeded, repository_id, html, DOSSIER_TOML, Value::Null).await;
+        let bad_refused = conveyor_actions::invoke_with_build(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            blog_support::request("blog.publish", seeded.user_id, bad_input),
+            Default::default(),
+            github_bad.sources(),
+        )
+        .await
+        .expect_err("an article without a valid published date refuses");
+        assert_eq!(
+            bad_refused.code, "manifest_published_invalid",
+            "{label}: {bad_refused:?}"
+        );
+        assert!(
+            github_bad.calls().is_empty(),
+            "{label} refuses before any transport call: {:?}",
+            github_bad.calls()
+        );
+    }
+
+    let github_bad_fetch = blog_support::GitHubStub::start().await;
+    let bad_fetch_url = "https://example.org/bad-date-capture";
+    let bad_fetch_capture = capture_document(
+        &pg,
+        &seeded,
+        "bad date capture",
+        bad_fetch_url,
+        "not-a-date",
+        "Captured with an unparseable date.\n",
+    )
+    .await;
+    let (bad_fetch_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": bad_fetch_capture,
+            "url": bad_fetch_url,
+            "fetched_at": "not-a-date",
+        }]),
+    )
+    .await;
+    let bad_fetch_refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, bad_fetch_input),
+        Default::default(),
+        github_bad_fetch.sources(),
+    )
+    .await
+    .expect_err("an unparseable capture fetched_at refuses");
+    assert_eq!(
+        bad_fetch_refused.code, "capture_date_invalid",
+        "{bad_fetch_refused:?}"
+    );
+    assert!(
+        github_bad_fetch.calls().is_empty(),
+        "unparseable capture date refuses before any transport call: {:?}",
+        github_bad_fetch.calls()
     );
 }
