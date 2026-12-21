@@ -235,6 +235,11 @@ async fn policy_updater_body(
             min_net_saving_ms: current.min_net_saving_ms,
         };
         let mut derived = derive_policy(current.tenant_id, current.traffic_class, &evidence);
+        // A preserved policy comes back unchanged (no eligible judged sample): store nothing and
+        // leave the audited row and its guards exactly as written.
+        if derived == current {
+            continue;
+        }
         // Guards are policy columns: preserve the live guard, else seed from the boot default.
         derived.max_prompt_tokens = current
             .max_prompt_tokens
@@ -245,12 +250,15 @@ async fn policy_updater_body(
         derived.max_laya_latency_ms = current
             .max_laya_latency_ms
             .or(config.laya_guard_max_laya_latency_ms);
-        if derived
+        // Only a real quality-floor backoff counts as a breach.
+        let backoff = derived
             .evidence
             .get("backoff")
             .and_then(Value::as_bool)
-            .unwrap_or(false)
-        {
+            .unwrap_or(false);
+        let breach_reason =
+            derived.evidence.get("reason").and_then(Value::as_str) == Some("quality_floor_breach");
+        if backoff && breach_reason {
             crate::metrics::record_laya_quality_floor_breach(derived.traffic_class.as_str());
         }
         if derived.same_routing_as(&current) {
