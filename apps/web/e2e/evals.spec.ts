@@ -8,6 +8,7 @@ import {
   recordGateRequests,
   waitForReportRun,
 } from "./helpers";
+import { LLM_MEDIUM_FIXTURE, seedServiceEndpoint } from "./service-fixtures";
 
 // The seeded eval (dev-a, `seed.rs::measure_improve`) has one version, six cases (4 train /
 // 2 test), two metrics (`correct`, `grounded`), a completed baseline run with a result per
@@ -421,6 +422,9 @@ test("results page past one page and the whole-run score does not change", async
     await decideAsReviewer(request, "eval_signoffs.decide", approval.id);
   }
   await invoke(request, "evals.draw_split", { eval_id: created.id, train_ratio: 0.7 });
+  // The eval cases call `inference.chat`, which resolves dev-a's canonical `llm_medium` row at
+  // the provider double (the worker, not the test process, makes the call).
+  await seedServiceEndpoint(request, "alice", ["dev-a"], LLM_MEDIUM_FIXTURE);
   const started = await invoke<{ run: { id: string } }>(request, "eval_runs.start", {
     eval_id: created.id,
   });

@@ -25,6 +25,13 @@ use reqwest::multipart::{Form, Part};
 use serde_json::Value;
 use uuid::Uuid;
 
+/// The canonical deployment environment variable for the standard dependency (catalogue `env_var`).
+pub const INGEST_URL_ENV: &str = "CONVEYOR_EXTERNAL_STRATA_INGEST_URL";
+/// The established deployment/test variable kept as a fallback after [`INGEST_URL_ENV`].
+pub const LEGACY_INGEST_URL_ENV: &str = "CONVEYOR_STRATA_INGEST_URL";
+/// The optional per-call timeout override.
+pub const INGEST_TIMEOUT_ENV: &str = "CONVEYOR_STRATA_INGEST_TIMEOUT_MS";
+
 /// The default per-call timeout: generous for a 10 MiB multipart push, short enough that a dead upstream
 /// cannot hold the caller's transaction for minutes.
 pub const DEFAULT_TIMEOUT_MS: u64 = 30_000;
@@ -51,6 +58,9 @@ pub enum IngestError {
     /// The upstream answered 2xx but not a shape this client can read.
     #[error("the ingest service answered a body this client cannot read")]
     Protocol,
+    /// The service destination policy refused the URL, address, or a redirect.
+    #[error("the ingest destination was refused by policy: {0}")]
+    Destination(String),
     /// The call did not complete (connection, timeout, DNS).
     #[error("the ingest service could not be reached: {0}")]
     Transport(String),
@@ -92,8 +102,9 @@ pub struct Ingest {
 }
 
 impl Ingest {
-    /// Build from the environment; `None` when `CONVEYOR_STRATA_INGEST_URL` is absent or is not an
-    /// `http`/`https` URL. Absent configuration is a refusal, never a guessable default.
+    /// Build from the environment; `None` when neither [`INGEST_URL_ENV`] nor
+    /// [`LEGACY_INGEST_URL_ENV`] is set or the URL is not an `http`/`https` URL. Absent
+    /// configuration is a refusal, never a guessable default.
     pub fn from_env() -> Option<Self> {
         Self::from_lookup(|key| std::env::var(key).ok())
     }
@@ -101,12 +112,25 @@ impl Ingest {
     /// Testable core.
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Option<Self> {
         let get = |key: &str| get(key).filter(|value| !value.trim().is_empty());
-        let base = get("CONVEYOR_STRATA_INGEST_URL")?;
+        let base = get(INGEST_URL_ENV).or_else(|| get(LEGACY_INGEST_URL_ENV))?;
+        Self::from_base_and_timeout(&base, get(INGEST_TIMEOUT_ENV))
+    }
+
+    /// Build from an already-resolved base URL (the tenant row or the deployment dependency).
+    /// The timeout still comes from [`INGEST_TIMEOUT_ENV`].
+    pub fn from_base(base: &str) -> Option<Self> {
+        let timeout = std::env::var(INGEST_TIMEOUT_ENV)
+            .ok()
+            .filter(|value| !value.trim().is_empty());
+        Self::from_base_and_timeout(base, timeout)
+    }
+
+    fn from_base_and_timeout(base: &str, timeout_raw: Option<String>) -> Option<Self> {
         let base = base.trim().trim_end_matches('/').to_owned();
         if !(base.starts_with("http://") || base.starts_with("https://")) {
             return None;
         }
-        let timeout_ms = get("CONVEYOR_STRATA_INGEST_TIMEOUT_MS")
+        let timeout_ms = timeout_raw
             .and_then(|value| value.trim().parse::<u64>().ok())
             .unwrap_or(DEFAULT_TIMEOUT_MS)
             .clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
@@ -119,6 +143,20 @@ impl Ingest {
     /// The base URL this client posts to (tests assert against it).
     pub fn base(&self) -> &str {
         &self.base
+    }
+
+    /// Build the guarded, redirect-disabled, address-pinned client for this base URL.
+    async fn client(&self) -> Result<reqwest::Client, IngestError> {
+        crate::service_endpoint::probe::guarded_client(&self.base, Some(self.timeout))
+            .await
+            .map_err(|error| match error {
+                crate::service_endpoint::probe::ClientError::Refused(refusal) => {
+                    IngestError::Destination(format!("{}: {}", refusal.reason_code, refusal.detail))
+                }
+                crate::service_endpoint::probe::ClientError::Unreachable(detail) => {
+                    IngestError::Transport(detail)
+                }
+            })
     }
 
     /// Push one document and return the accepted job.
@@ -150,12 +188,10 @@ impl Ingest {
             })?;
         form = form.part("file", part);
 
-        let client = reqwest::Client::builder()
-            .timeout(self.timeout)
-            .build()
-            .map_err(|error| IngestError::Transport(error.to_string()))?;
+        let client = self.client().await?;
+        let url = crate::service_endpoint::gateway::join_endpoint(&self.base, "/api/ingest/jobs");
         let response = client
-            .post(format!("{}/api/ingest/jobs", self.base))
+            .post(url)
             .bearer_auth(token)
             .header("accept", "application/json")
             .multipart(form)
@@ -163,7 +199,16 @@ impl Ingest {
             .await
             .map_err(|error| IngestError::Transport(error.to_string()))?;
 
-        let status = response.status().as_u16();
+        let status = response.status();
+        if let Some(refusal) =
+            crate::service_endpoint::destination::redirect_refusal(status.as_u16())
+        {
+            return Err(IngestError::Destination(format!(
+                "{}: {}",
+                refusal.reason_code, refusal.detail
+            )));
+        }
+        let status = status.as_u16();
         let body = response.text().await.unwrap_or_default();
         match status {
             202 => parse_accepted(&body),
@@ -171,6 +216,62 @@ impl Ingest {
             503 => Err(IngestError::NotReady),
             400..=499 => Err(IngestError::Rejected { status, body }),
             _ => Err(IngestError::Rejected { status, body }),
+        }
+    }
+
+    /// `GET /api/tenant/providers` — the tenant's whole provider set for `strata_ingest`
+    /// (`ocr`, `vision`, `transcribe`). The upstream token alone decides the tenant; no other
+    /// auth header is sent.
+    pub async fn providers_get(&self, token: &str) -> Result<Value, IngestError> {
+        self.provider_request(reqwest::Method::GET, token, None)
+            .await
+    }
+
+    /// `PUT /api/tenant/providers` — replace the tenant's whole `strata_ingest` provider set.
+    /// A capability left out or `null` is removed; an omitted `api_key` keeps the stored key for
+    /// the same `base_url`.
+    pub async fn providers_put(&self, token: &str, body: &Value) -> Result<Value, IngestError> {
+        self.provider_request(reqwest::Method::PUT, token, Some(body))
+            .await
+    }
+
+    async fn provider_request(
+        &self,
+        method: reqwest::Method,
+        token: &str,
+        body: Option<&Value>,
+    ) -> Result<Value, IngestError> {
+        let client = self.client().await?;
+        let url =
+            crate::service_endpoint::gateway::join_endpoint(&self.base, "/api/tenant/providers");
+        let mut request = client
+            .request(method, url)
+            .bearer_auth(token)
+            .header("accept", "application/json");
+        if let Some(body) = body {
+            request = request.json(body);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|error| IngestError::Transport(error.to_string()))?;
+        let status = response.status();
+        if let Some(refusal) =
+            crate::service_endpoint::destination::redirect_refusal(status.as_u16())
+        {
+            return Err(IngestError::Destination(format!(
+                "{}: {}",
+                refusal.reason_code, refusal.detail
+            )));
+        }
+        let status = status.as_u16();
+        let text = response.text().await.unwrap_or_default();
+        match status {
+            200..=299 => serde_json::from_str(&text).map_err(|_| IngestError::Protocol),
+            401 | 403 => Err(IngestError::Unauthorized),
+            503 => Err(IngestError::NotReady),
+            400..=499 => Err(IngestError::Rejected { status, body: text }),
+            _ => Err(IngestError::Rejected { status, body: text }),
         }
     }
 }
@@ -203,7 +304,7 @@ mod tests {
     #[test]
     fn a_malformed_url_is_not_a_configuration() {
         let client = Ingest::from_lookup(|key| match key {
-            "CONVEYOR_STRATA_INGEST_URL" => Some("strata-ingest:9135".to_owned()),
+            LEGACY_INGEST_URL_ENV => Some("strata-ingest:9135".to_owned()),
             _ => None,
         });
         assert!(client.is_none(), "a scheme-less URL must not be accepted");
@@ -212,12 +313,25 @@ mod tests {
     #[test]
     fn the_timeout_is_clamped() {
         let client = Ingest::from_lookup(|key| match key {
-            "CONVEYOR_STRATA_INGEST_URL" => Some("http://127.0.0.1:1".to_owned()),
-            "CONVEYOR_STRATA_INGEST_TIMEOUT_MS" => Some("99".to_owned()),
+            LEGACY_INGEST_URL_ENV => Some("http://127.0.0.1:1".to_owned()),
+            INGEST_TIMEOUT_ENV => Some("99".to_owned()),
             _ => None,
         })
         .expect("configured");
         assert_eq!(client.timeout, Duration::from_millis(MIN_TIMEOUT_MS));
+    }
+
+    #[test]
+    fn the_canonical_variable_wins_over_the_legacy_alias() {
+        let client = Ingest::from_lookup(|key| match key {
+            INGEST_URL_ENV => Some("http://canonical.internal:1".to_owned()),
+            LEGACY_INGEST_URL_ENV => Some("http://legacy.internal:1".to_owned()),
+            _ => None,
+        })
+        .expect("configured");
+        assert_eq!(client.base(), "http://canonical.internal:1");
+        let resolved = Ingest::from_base("http://127.0.0.1:9/").expect("resolved base");
+        assert_eq!(resolved.base(), "http://127.0.0.1:9");
     }
 
     #[test]
@@ -238,6 +352,19 @@ mod tests {
         assert_eq!(
             accepted.job_id.to_string(),
             "0197a0c0-0000-7000-8000-000000000001"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_metadata_destination_is_refused_before_any_request() {
+        let client = Ingest::from_base("https://169.254.169.254/").expect("base");
+        let error = client
+            .providers_get("token")
+            .await
+            .expect_err("a metadata destination is refused by the shared guard");
+        assert!(
+            matches!(error, IngestError::Destination(ref message) if message.contains("link_local")),
+            "{error:?}"
         );
     }
 }

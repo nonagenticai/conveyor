@@ -1504,7 +1504,8 @@ async fn pipeline_fixture(tag: &str) -> PipelineFixture {
     let inference = FakeInference::start().await;
     support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
     support::set_env("GITHUB_READ_TOKEN", "test-read-token");
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let _ = tag;
     let fixture = PipelineFixture {
         pg,

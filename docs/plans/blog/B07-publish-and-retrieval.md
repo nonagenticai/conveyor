@@ -93,6 +93,12 @@ file hash (and refuses a repository-document row or a post-`published` fetched d
 base capture files, and merges base rows with the new rows instead of overwriting the reviewed
 captures.
 
+**Register edit.** A `docs/blog/research-questions.md` edit appends `` `<slug>` (<stance>) `` to
+each RQ the article manifest declares. It rewrites the RQ `status:` line only when the manifest
+`evidence:` is `demonstrated` or `measured` (`supports` → `supported`, `complicates` → `partial`,
+`refutes` → `contradicted`; `context` leaves it unchanged). A `hypothesis` article records its
+stance and article listing and leaves the existing status unchanged (BLOG-SPEC §13 row 7).
+
 ### `blog.pr_status`
 
 Input: `repository_id`, `pr_number`. Output: `state` (open/closed), `merged`, `merged_sha`, and the
