@@ -135,7 +135,7 @@ fn one_verifier_per_sentence() {
         "writer_run": "run-authoring-1",
         "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
         "beat_slices": beat_slices,
-        "contract": {},
+        "contract": {"sources": "msp-5"},
         "questions": [
             {"question": "Q1?", "answer": "A1."},
             {"question": "Q2?", "answer": "A2."},

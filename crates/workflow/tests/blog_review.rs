@@ -753,7 +753,7 @@ fn review_inputs(initial: &ArticleSections) -> Value {
         "beat_slices": beat_slices,
         "writer_run": "run-authoring-1",
         "sections": initial,
-        "contract": {},
+        "contract": {"sources": "msp-5"},
         "questions": [
             {"question": "Why two layers?", "answer": "They are visible in the queue."},
             {"question": "What breaks it?", "answer": "An unbounded producer."},
@@ -1427,6 +1427,19 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
     };
     for id in ["editor", "editor1", "editor2", "editor3"] {
         assert_eq!(system_of(id), EDITOR_SYSTEM, "{id} carries EDITOR_SYSTEM");
+        let user = definition
+            .node(id)
+            .expect("editor node")
+            .input_template
+            .as_ref()
+            .expect("editor template")["messages"][1]["content"]
+            .as_str()
+            .expect("editor user content");
+        assert!(
+            user.contains("Declared sources: {{run.inputs.contract.sources}}.")
+                && user.contains("return fail on row evidence"),
+            "{id} user prompt gives the declared sources and the citation fail rule: {user}"
+        );
     }
     for id in ["fix1", "fix2", "fix3"] {
         assert_eq!(system_of(id), FIXER_SYSTEM, "{id} carries FIXER_SYSTEM");
