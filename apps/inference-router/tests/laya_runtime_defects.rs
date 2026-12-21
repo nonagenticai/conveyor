@@ -361,6 +361,33 @@ async fn judged_sample(
         .expect("record judge result");
 }
 
+async fn judged_sample_arm(
+    pool: &sqlx::PgPool,
+    tenant_id: Uuid,
+    class: TrafficClass,
+    request_sha256: &str,
+    arm: QualityArm,
+    score: f64,
+) {
+    let mut sample = QualitySample::new(tenant_id, class, request_sha256.to_owned(), arm);
+    sample.response_text = Some("evidence answer".to_owned());
+    sample.request_excerpt = Some("QUESTION:\nevidence question".to_owned());
+    let id = quality::insert_quality_sample(pool, &sample)
+        .await
+        .expect("insert quality sample");
+    quality::record_judge_result(pool, id, "judge-model", JUDGE_RUBRIC_VERSION, Ok(score))
+        .await
+        .expect("record judge result");
+}
+
+async fn quality_sample_count(pool: &sqlx::PgPool, request_sha256: &str) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM inference_quality_sample WHERE request_sha256 = $1")
+        .bind(request_sha256)
+        .fetch_one(pool)
+        .await
+        .expect("quality sample count")
+}
+
 async fn history_rows(pool: &sqlx::PgPool, tenant_id: Uuid, class: &str) -> i64 {
     sqlx::query_scalar(
         "SELECT count(*) FROM inference_laya_policy_history
@@ -526,9 +553,10 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
         "the updater pass runs under the lease and releases it"
     );
 
-    // (b) Shadow rows but no judged quality score (quality_score None): the window holds a
-    // sample, yet none is judged, so the policy must still not change.
-    let unjudged_sha = sha('1');
+    // (b) Shadow rows are sufficient to derive thresholds from shadow observations alone; the
+    // direct quality summary has fewer than 20 candidate samples, so the floor is not evaluated
+    // and no breach is declared.
+    let unjudged_sha = format!("0000{:060x}", 0x11);
     ledger::insert_shadow(
         &db.pool,
         &evidence_shadow(
@@ -546,65 +574,14 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
         &db.pool,
         tenant(),
         TrafficClass::ToolFreeShort,
-        &unjudged_sha,
+        &format!("0001{:060x}", 0x11),
         "unjudged answer",
     )
     .await;
     let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
         .await
-        .expect("updater pass with unjudged shadow evidence");
-    assert_eq!(
-        stored, 0,
-        "shadow rows without a judged score must store no policy version"
-    );
-    assert_eq!(
-        load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
-            .await
-            .expect("load policy")
-            .expect("policy exists"),
-        seeded,
-        "unjudged shadow evidence must leave the enforce policy unchanged"
-    );
-    assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 1);
-    assert_eq!(
-        cache
-            .get(tenant(), TrafficClass::ToolFreeShort)
-            .expect("cached policy"),
-        seeded
-    );
-
-    // (c) A judged quality sample (judge_score Some, above the 0.8 floor) matching a shadow
-    // row's (tenant, class, request_sha256) lets derive_policy change the thresholds: the
-    // updater stores one new audited version and refreshes the cache from the database.
-    let judged_sha = sha('2');
-    ledger::insert_shadow(
-        &db.pool,
-        &evidence_shadow(
-            tenant(),
-            TrafficClass::ToolFreeShort,
-            &judged_sha,
-            0.9,
-            0.9,
-            0.8,
-        ),
-    )
-    .await
-    .expect("judged shadow row");
-    judged_sample(
-        &db.pool,
-        tenant(),
-        TrafficClass::ToolFreeShort,
-        &judged_sha,
-        0.95,
-    )
-    .await;
-    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
-        .await
-        .expect("updater pass with judged evidence");
-    assert_eq!(
-        stored, 1,
-        "a judged sample must store one derived policy version"
-    );
+        .expect("updater pass with shadow-only evidence");
+    assert_eq!(stored, 1, "shadow rows alone derive a threshold version");
     let derived = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
         .await
         .expect("load derived policy")
@@ -612,30 +589,57 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
     assert_eq!(derived.version, seeded.version + 1);
     assert_eq!(derived.mode, PolicyMode::Enforce);
     assert!(derived.enabled);
-    assert!(
-        !derived.same_routing_as(&seeded),
-        "the derived thresholds must differ from the seeded row"
-    );
+    assert!(!derived.same_routing_as(&seeded));
     assert_eq!(derived.evidence["backoff"], json!(false));
-    assert_eq!(derived.evidence["judged_samples"], json!(1));
-    let avg_quality = derived.evidence["avg_quality"]
-        .as_f64()
-        .expect("avg_quality is a number");
-    assert!(
-        (avg_quality - 0.95).abs() < 1e-9,
-        "avg_quality must be the judged score: {avg_quality}"
+    assert_eq!(derived.evidence["reason"], "threshold_update");
+    assert_eq!(derived.evidence["shadow_samples"], json!(1));
+    assert_eq!(
+        derived.evidence["quality"]["outcome"],
+        "insufficient_candidate_samples"
     );
     assert_eq!(
         cache
             .get(tenant(), TrafficClass::ToolFreeShort)
             .expect("cached policy"),
-        derived,
-        "the cache must reflect the stored database row"
+        derived
     );
+    assert_eq!(history_rows(&db.pool, tenant(), "tool_free_short").await, 2);
+
+    // (c) A full judged candidate/control set with floor_ok does not churn the identical
+    // thresholds; the quality evidence is consumed from the quality table directly (the sample
+    // hashes are deliberately unrelated to the shadow row hash).
+    for index in 0..20u64 {
+        judged_sample_arm(
+            &db.pool,
+            tenant(),
+            TrafficClass::ToolFreeShort,
+            &format!("0002{:060x}", index),
+            QualityArm::Candidate,
+            0.95,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            tenant(),
+            TrafficClass::ToolFreeShort,
+            &format!("0003{:060x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("updater pass with judged evidence");
+    assert_eq!(stored, 0, "hysteresis: same routing stores no new version");
+    let still = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
+        .await
+        .expect("load policy")
+        .expect("policy exists");
+    assert_eq!(still.version, derived.version);
     assert_eq!(
-        history_rows(&db.pool, tenant(), "tool_free_short").await,
-        2,
-        "each stored version is audited"
+        still.evidence["quality"]["outcome"],
+        "insufficient_candidate_samples"
     );
 
     // (d) Low judged quality under an enabled enforce policy backs off to Off/disabled, bumps
@@ -644,7 +648,7 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
     store_policy(&db.pool, &enforced_b)
         .await
         .expect("store enforced policy");
-    let breach_sha = sha('3');
+    let breach_sha = format!("0000{:060x}", 0x33);
     ledger::insert_shadow(
         &db.pool,
         &evidence_shadow(
@@ -658,14 +662,26 @@ async fn updater_keeps_policy_without_judged_evidence_and_updates_with_it() {
     )
     .await
     .expect("breach shadow row");
-    judged_sample(
-        &db.pool,
-        tenant_b(),
-        TrafficClass::ToolBearing,
-        &breach_sha,
-        0.2,
-    )
-    .await;
+    for index in 0..20u64 {
+        judged_sample_arm(
+            &db.pool,
+            tenant_b(),
+            TrafficClass::ToolBearing,
+            &format!("0004{:060x}", index),
+            QualityArm::Candidate,
+            0.2,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            tenant_b(),
+            TrafficClass::ToolBearing,
+            &format!("0005{:060x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
     let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
         .await
         .expect("backoff updater pass");
@@ -753,9 +769,16 @@ async fn gate_total_latency_stays_within_one_timeout_budget() {
     assert_eq!(slow.hits(), 1);
     assert_eq!(normal.hits(), 1);
     assert_eq!(small.hits(), 0);
-    let sample = wait_quality_sample_for(&db.pool, &hang_sha).await;
-    assert_eq!(sample["outcome_flags"]["laya_reason"], "timeout");
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &hang_sha).await, 0);
+    let body = scrape_metrics().await;
+    assert!(
+        metric_value(
+            &body,
+            "inference_router_laya_gate_decisions_total",
+            &[("decision", "fallback"), ("reason", "timeout")],
+        ) >= 1.0,
+        "the timeout fallback decision metric is missing:\n{body}"
+    );
 
     // (2) Permit saturation: the one permit is held by a request stuck inside Laya, so a
     // second request must wait for the permit. With the single-budget gate its total (permit
@@ -810,15 +833,7 @@ async fn gate_total_latency_stays_within_one_timeout_budget() {
         "both slow and saturated requests fall back to the normal route"
     );
     assert_eq!(small.hits(), 0);
-    let sample = wait_quality_sample_for(&db.pool, &second_sha).await;
-    let reason = sample["outcome_flags"]["laya_reason"]
-        .as_str()
-        .expect("laya_reason is a string");
-    assert!(
-        matches!(reason, "timeout" | "saturated"),
-        "unexpected fallback reason: {reason}"
-    );
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &second_sha).await, 0);
 }
 
 // ── LAYAB-F3.1: precedence and quiet judge ───────────────────────────────────────────────────

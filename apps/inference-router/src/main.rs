@@ -177,8 +177,8 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     // updater refreshes it whenever it stores a new version.
     let laya_policy_cache =
         Arc::new(conveyor_inference_router::laya_policy::LayaPolicyCache::new());
-    match conveyor_inference_router::laya_policy::load_all_policies(&pool).await {
-        Ok(policies) => laya_policy_cache.replace_all(policies),
+    match conveyor_inference_router::laya_policy::load_policy_snapshot(&pool).await {
+        Ok(snapshot) => laya_policy_cache.replace_snapshot(snapshot),
         Err(error) => tracing::warn!(
             %error,
             "laya policy cache preload failed; the gate stays empty until the updater refreshes it"
@@ -305,7 +305,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         writer: Some(Arc::clone(&writer)),
     };
     let state = AppState::with_deps(config, router_service, deps);
-    conveyor_inference_router::laya_worker::spawn_laya_workers(
+    let laya_workers = conveyor_inference_router::laya_worker::spawn_laya_workers(
         worker_pool,
         laya_policy_cache,
         worker_config,
@@ -319,6 +319,9 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     )
     .with_graceful_shutdown(shutdown_signal())
     .await?;
+    // Stop the Laya background loops and let them release their leases before the pool drains.
+    let laya_clean = laya_workers.shutdown(SHUTDOWN_DRAIN_TIMEOUT).await;
+    tracing::info!(clean = laya_clean, "laya workers shutdown complete");
     // Wait for in-flight stream ledger finalisation before the runtime exits: a stream can finish
     // normally (HTTP 200, message_stop) while its detached finaliser is still inserting the row.
     if stream_tasks.wait_idle(SHUTDOWN_DRAIN_TIMEOUT).await {

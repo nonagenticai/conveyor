@@ -30,8 +30,8 @@ use conveyor_inference_router::laya::{
     LayaClient, LayaError, PROMPT_VERSION, RUBRIC_VERSION, TrafficClass, request_sha,
 };
 use conveyor_inference_router::laya_policy::{
-    EvidenceSample, LayaPolicy, LayaPolicyCache, PolicyEvidence, PolicyMode, derive_policy,
-    load_policy, store_policy,
+    EvidenceSample, LayaPolicy, LayaPolicyCache, PolicyEvidence, PolicyMode, QualitySummary,
+    derive_policy, load_policy, store_policy,
 };
 use conveyor_inference_router::laya_worker::{JUDGE_RUBRIC_VERSION, run_policy_updater_once};
 use conveyor_inference_router::ledger::{self, ShadowRow};
@@ -667,13 +667,18 @@ async fn derive_policy_preserves_enabled_policy_without_eligible_judged_samples(
             truncated: false,
             expected_saving_ms: 100.0,
             laya_latency_ms: 10.0,
-            quality_score: Some(0.9),
         }],
         previous: Some(previous.clone()),
         holdout_percent: previous.holdout_percent,
         quality_floor: previous.quality_floor,
         max_routed_share_percent: previous.max_routed_share_percent,
         min_net_saving_ms: previous.min_net_saving_ms,
+        quality: Some(QualitySummary {
+            candidate_samples: 20,
+            control_samples: 20,
+            candidate_avg: Some(0.9),
+            control_avg: Some(0.9),
+        }),
     };
     let derived = derive_policy(tenant(), TrafficClass::ToolFreeShort, &evidence);
     assert_eq!(
@@ -745,13 +750,18 @@ async fn derive_policy_still_backs_off_on_agreeing_low_quality_samples() {
             truncated: false,
             expected_saving_ms: 100.0,
             laya_latency_ms: 10.0,
-            quality_score: Some(0.2),
         }],
         previous: Some(previous.clone()),
         holdout_percent: previous.holdout_percent,
         quality_floor: previous.quality_floor,
         max_routed_share_percent: previous.max_routed_share_percent,
         min_net_saving_ms: previous.min_net_saving_ms,
+        quality: Some(QualitySummary {
+            candidate_samples: 20,
+            control_samples: 20,
+            candidate_avg: Some(0.2),
+            control_avg: Some(0.9),
+        }),
     };
     let derived = derive_policy(tenant(), TrafficClass::ToolBearing, &evidence);
     assert_eq!(derived.mode, PolicyMode::Off);

@@ -15,8 +15,8 @@ use conveyor_inference_router::laya::{
     LayaAnswer, LayaClient, LayaError, TrafficClass, parse_answer,
 };
 use conveyor_inference_router::laya_policy::{
-    CircuitBreaker, EvidenceSample, GateInput, LayaPolicy, PolicyEvidence, PolicyMode, decide_gate,
-    derive_policy, load_policy, store_policy,
+    CircuitBreaker, EvidenceSample, GateInput, LayaPolicy, PolicyEvidence, PolicyMode,
+    QualitySummary, decide_gate, derive_policy, load_policy, store_policy,
 };
 use conveyor_inference_router::metrics;
 use conveyor_inference_router::quality::{self, QualityArm, QualitySample};
@@ -95,7 +95,6 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
                 truncated: false,
                 expected_saving_ms: 100.0,
                 laya_latency_ms: 10.0,
-                quality_score: Some(0.95),
             },
             EvidenceSample {
                 small_safe_probability: 0.85,
@@ -105,17 +104,15 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
                 truncated: false,
                 expected_saving_ms: 50.0,
                 laya_latency_ms: 10.0,
-                quality_score: Some(0.9),
             },
             EvidenceSample {
                 small_safe_probability: 0.3,
                 corroborating_probability: 0.3,
                 margin: 0.2,
-                agrees: true,
+                agrees: false,
                 truncated: false,
                 expected_saving_ms: 100.0,
                 laya_latency_ms: 10.0,
-                quality_score: Some(0.1),
             },
         ],
         previous: Some(previous.clone()),
@@ -123,16 +120,19 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
         quality_floor: 0.8,
         max_routed_share_percent: 100.0,
         min_net_saving_ms: 0.0,
+        quality: Some(QualitySummary {
+            candidate_samples: 20,
+            control_samples: 20,
+            candidate_avg: Some(0.9),
+            control_avg: Some(0.85),
+        }),
     };
     let next = derive_policy(tenant(), TrafficClass::ToolFreeShort, &evidence);
     assert_eq!(next.version, previous.version + 1);
     assert_eq!(next.mode, PolicyMode::Enforce);
     assert!(next.enabled);
-    assert!(
-        next.small_safe_min_probability > 0.3,
-        "the low-quality, low-probability sample must be excluded: {next:?}"
-    );
-    assert!(!next.evidence["backoff"].as_bool().unwrap_or(true));
+    assert_eq!(next.evidence["backoff"], false);
+    assert_eq!(next.evidence["quality"]["outcome"], "floor_ok");
     store_policy(&db.pool, &next)
         .await
         .expect("store first policy version");
@@ -155,19 +155,26 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
             truncated: false,
             expected_saving_ms: 100.0,
             laya_latency_ms: 10.0,
-            quality_score: Some(0.2),
         }],
         previous: Some(loaded.clone()),
         holdout_percent: 2.0,
         quality_floor: 0.8,
         max_routed_share_percent: 100.0,
         min_net_saving_ms: 0.0,
+        quality: Some(QualitySummary {
+            candidate_samples: 20,
+            control_samples: 20,
+            candidate_avg: Some(0.2),
+            control_avg: Some(0.9),
+        }),
     };
     let backed_off = derive_policy(tenant(), TrafficClass::ToolFreeShort, &backoff_evidence);
     assert_eq!(backed_off.mode, PolicyMode::Off);
     assert!(!backed_off.enabled);
     assert!(backed_off.evidence["backoff"].as_bool().unwrap());
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
+    assert_eq!(backed_off.evidence["candidate_samples"], 20);
+    assert_eq!(backed_off.evidence["control_samples"], 20);
     store_policy(&db.pool, &backed_off)
         .await
         .expect("store backoff");
@@ -475,7 +482,7 @@ async fn gate_breaker_policy_truncation_and_judge_metrics_are_exposed() {
     );
     metrics::record_laya_breaker("open");
     metrics::set_laya_breaker_open(true);
-    metrics::set_laya_policy("tool_free_short", 3, 0.7, 0.8);
+    metrics::publish_laya_policy_snapshot("tool_free_short", 3, 2, true, 0.7, 0.8);
     metrics::record_laya_state_truncated("tool_bearing", true);
     metrics::record_laya_judge("error");
     metrics::record_laya_quality_sample("control");
@@ -491,6 +498,13 @@ async fn gate_breaker_policy_truncation_and_judge_metrics_are_exposed() {
         "inference_router_laya_judge_total",
         "inference_router_laya_quality_samples_total",
         "inference_router_laya_quality_floor_breaches_total",
+        "inference_router_laya_policy_default_version",
+        "inference_router_laya_policy_default_enabled",
+        "inference_router_laya_gate_latency_seconds",
+        "inference_router_laya_judge_backlog",
+        "inference_router_laya_judge_oldest_pending_seconds",
+        "inference_router_laya_updater_last_success_timestamp_seconds",
+        "inference_router_laya_updater_runs_total",
     ] {
         assert!(
             exposition.contains(family),

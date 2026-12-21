@@ -447,6 +447,9 @@ pub fn preseed(providers: &[String]) {
         .increment(0);
     }
 
+    set_laya_judge_backlog(0, 0.0);
+    set_laya_updater_last_success(0);
+
     for outcome in ["absent", "self", "honoured", "unvouched", "invalid"] {
         counter!("inference_router_effective_tenant_total", "outcome" => outcome).increment(0);
     }
@@ -884,9 +887,20 @@ pub fn record_laya_gate_decision(decision: &str, reason: &str, traffic_class: &s
         "inference_router_laya_gate_decisions_total",
         "decision" => decision.to_owned(),
         "reason" => reason.to_owned(),
-        "traffic_class" => traffic_class.to_owned()
+        "traffic_class" => traffic_class.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
+}
+
+/// Observe the synchronous Laya gate call duration, on both ok and error paths.
+pub fn record_laya_gate_latency(traffic_class: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_laya_gate_latency_seconds",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
 }
 
 /// Count a Laya breaker state transition (`open`, `half_open`, `closed`).
@@ -903,10 +917,19 @@ pub fn set_laya_breaker_open(open: bool) {
     gauge!("inference_router_laya_breaker_open").set(if open { 1.0 } else { 0.0 });
 }
 
-/// Publish one policy version and its primary thresholds for a traffic class.
-pub fn set_laya_policy(
+/// Publish one tenant-agnostic Laya policy snapshot for a traffic class.
+///
+/// `version` is the highest policy version across the default row and every tenant override
+/// for this class. `small_safe_threshold` / `corroborating_threshold` come from one chosen
+/// representative: the default row when present, else the highest-version tenant override
+/// (ties broken by tenant id). `default_version` is 0 and `default_enabled` false when no
+/// default row exists. A single snapshot call per class replaces the old per-row writes whose
+/// last tenant won.
+pub fn publish_laya_policy_snapshot(
     traffic_class: &str,
     version: i64,
+    default_version: i64,
+    default_enabled: bool,
     small_safe_threshold: f64,
     corroborating_threshold: f64,
 ) {
@@ -927,6 +950,36 @@ pub fn set_laya_policy(
         "question" => "corroborating".to_owned()
     )
     .set(corroborating_threshold);
+    gauge!(
+        "inference_router_laya_policy_default_version",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .set(default_version as f64);
+    gauge!(
+        "inference_router_laya_policy_default_enabled",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .set(if default_enabled { 1.0 } else { 0.0 });
+}
+
+/// Publish the DB-derived Laya judge backlog and age of the oldest pending sample.
+pub fn set_laya_judge_backlog(pending: i64, oldest_seconds: f64) {
+    gauge!("inference_router_laya_judge_backlog").set(pending.max(0) as f64);
+    gauge!("inference_router_laya_judge_oldest_pending_seconds").set(oldest_seconds.max(0.0));
+}
+
+/// Publish the Unix timestamp of the last successful policy-updater pass.
+pub fn set_laya_updater_last_success(unix_seconds: u64) {
+    gauge!("inference_router_laya_updater_last_success_timestamp_seconds").set(unix_seconds as f64);
+}
+
+/// Count one policy-updater run by bounded outcome.
+pub fn record_laya_updater_run(outcome: &str) {
+    counter!(
+        "inference_router_laya_updater_runs_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
 }
 
 /// Count one shadow state by truncation flag and traffic class.
@@ -934,7 +987,9 @@ pub fn record_laya_state_truncated(traffic_class: &str, truncated: bool) {
     counter!(
         "inference_router_laya_state_truncated_total",
         "traffic_class" => traffic_class.to_owned(),
-        "truncated" => if truncated { "true" } else { "false" }.to_owned()
+        "truncated" => if truncated { "true" } else { "false" }.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
@@ -943,7 +998,9 @@ pub fn record_laya_state_truncated(traffic_class: &str, truncated: bool) {
 pub fn record_laya_quality_sample(arm: &str) {
     counter!(
         "inference_router_laya_quality_samples_total",
-        "arm" => arm.to_owned()
+        "arm" => arm.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
@@ -952,7 +1009,9 @@ pub fn record_laya_quality_sample(arm: &str) {
 pub fn record_laya_judge(outcome: &str) {
     counter!(
         "inference_router_laya_judge_total",
-        "outcome" => outcome.to_owned()
+        "outcome" => outcome.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
@@ -961,7 +1020,9 @@ pub fn record_laya_judge(outcome: &str) {
 pub fn record_laya_quality_floor_breach(traffic_class: &str) {
     counter!(
         "inference_router_laya_quality_floor_breaches_total",
-        "traffic_class" => traffic_class.to_owned()
+        "traffic_class" => traffic_class.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
@@ -970,7 +1031,9 @@ pub fn record_laya_quality_floor_breach(traffic_class: &str) {
 pub fn record_laya_holdout(traffic_class: &str) {
     counter!(
         "inference_router_laya_holdout_requests_total",
-        "traffic_class" => traffic_class.to_owned()
+        "traffic_class" => traffic_class.to_owned(),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }

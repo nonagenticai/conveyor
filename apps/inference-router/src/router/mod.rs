@@ -65,6 +65,14 @@ pub const ROUTES: &[(&str, &str)] = &[
         "/api/admin/tenants/{tenant_id}/providers/{name}/test",
     ),
     ("GET", "/api/admin/laya-policies"),
+    ("GET", "/api/admin/laya-policies/default"),
+    ("PUT", "/api/admin/laya-policies/default"),
+    ("GET", "/api/admin/laya-policies/default/{traffic_class}"),
+    ("PUT", "/api/admin/laya-policies/default/{traffic_class}"),
+    (
+        "GET",
+        "/api/admin/laya-policies/default/{traffic_class}/history",
+    ),
     ("GET", "/api/admin/laya/calibration"),
     ("GET", "/api/admin/laya/quality"),
     ("GET", "/api/admin/tenants/{tenant_id}/laya-policies"),
@@ -120,6 +128,11 @@ pub const ROUTES: &[(&str, &str)] = &[
         admin::delete_tenant_provider,
         admin::test_tenant_provider,
         admin::list_laya_policies,
+        admin::list_default_laya_policies,
+        admin::put_default_laya_policies,
+        admin::get_default_laya_policy,
+        admin::put_default_laya_policy,
+        admin::get_default_laya_policy_history,
         admin::list_tenant_laya_policies,
         admin::put_tenant_laya_policy,
         admin::get_tenant_laya_policy_history,
@@ -291,6 +304,18 @@ pub fn router(state: AppState) -> Router {
             post(admin::test_tenant_provider),
         )
         .route("/api/admin/laya-policies", get(admin::list_laya_policies))
+        .route(
+            "/api/admin/laya-policies/default",
+            get(admin::list_default_laya_policies).put(admin::put_default_laya_policies),
+        )
+        .route(
+            "/api/admin/laya-policies/default/{traffic_class}",
+            get(admin::get_default_laya_policy).put(admin::put_default_laya_policy),
+        )
+        .route(
+            "/api/admin/laya-policies/default/{traffic_class}/history",
+            get(admin::get_default_laya_policy_history),
+        )
         .route(
             "/api/admin/laya/calibration",
             get(admin::get_laya_calibration_summary),

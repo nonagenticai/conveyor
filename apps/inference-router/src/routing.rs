@@ -947,24 +947,34 @@ impl RouterService {
                 .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
                 .await;
         };
-        let ground_truth = snap
-            .catalog
-            .provider(&canary.provider)
-            .is_some_and(|entry| entry.ground_truth);
+        let Some(catalog_entry) = snap.catalog.provider(&canary.provider) else {
+            crate::metrics::record_hint_canary_skipped("provider_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        let ground_truth = catalog_entry.ground_truth;
+        let model_override = routed_provider_model(catalog_entry, &request.model);
         crate::metrics::record_hint_canary_attempt(&canary.provider);
         let started = Instant::now();
         let result = dispatch_complete(
             &canary.provider,
             provider,
             request,
-            None,
+            model_override.as_deref(),
             AttemptOptions {
                 budget: Some(canary.timeout),
                 slot_wait: None,
             },
         )
         .await;
-        let attempt = attempt_of(&canary.provider, PATH_PINNED, None, started, &result);
+        let attempt = attempt_of(
+            &canary.provider,
+            PATH_PINNED,
+            model_override.as_deref(),
+            started,
+            &result,
+        );
         let failure_reason = match result {
             Ok(upstream) => {
                 let mut response = upstream.response;
@@ -1090,9 +1100,16 @@ impl RouterService {
             };
         }
         let snap = self.snapshot();
-        if snap.catalog.provider(&route.provider).is_none()
-            || !snap.providers.contains_key(&route.provider)
-        {
+        let Some(catalog_entry) = snap.catalog.provider(&route.provider) else {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider unconfigured; using normal route"
+            );
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        if !snap.providers.contains_key(&route.provider) {
             tracing::debug!(
                 provider = %route.provider,
                 "laya small provider unconfigured; using normal route"
@@ -1115,23 +1132,27 @@ impl RouterService {
                 .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
                 .await;
         };
-        let ground_truth = snap
-            .catalog
-            .provider(&route.provider)
-            .is_some_and(|entry| entry.ground_truth);
+        let ground_truth = catalog_entry.ground_truth;
+        let model_override = routed_provider_model(catalog_entry, &request.model);
         let started = Instant::now();
         let result = dispatch_complete(
             &route.provider,
             provider,
             request,
-            None,
+            model_override.as_deref(),
             AttemptOptions {
                 budget: Some(route.timeout),
                 slot_wait: None,
             },
         )
         .await;
-        let attempt = attempt_of(&route.provider, PATH_ROUTED, None, started, &result);
+        let attempt = attempt_of(
+            &route.provider,
+            PATH_ROUTED,
+            model_override.as_deref(),
+            started,
+            &result,
+        );
         let failure_reason = match result {
             Ok(upstream) => {
                 let mut response = upstream.response;
@@ -1350,9 +1371,16 @@ impl RouterService {
             };
         }
         let snap = self.snapshot();
-        if snap.catalog.provider(&route.provider).is_none()
-            || !snap.providers.contains_key(&route.provider)
-        {
+        let Some(catalog_entry) = snap.catalog.provider(&route.provider) else {
+            tracing::debug!(
+                provider = %route.provider,
+                "laya small provider unconfigured; using normal route"
+            );
+            return self
+                .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        if !snap.providers.contains_key(&route.provider) {
             tracing::debug!(
                 provider = %route.provider,
                 "laya small provider unconfigured; using normal route"
@@ -1375,11 +1403,12 @@ impl RouterService {
                 .stream_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
                 .await;
         };
+        let model_override = routed_provider_model(catalog_entry, &request.model);
         let started = Instant::now();
         let result = open_stream(
             provider,
             &route.provider,
-            None,
+            model_override.as_deref(),
             request,
             AttemptOptions {
                 budget: Some(route.timeout),
@@ -1390,7 +1419,7 @@ impl RouterService {
         let attempt = attempt_of_stream(
             &route.provider,
             PATH_ROUTED_STREAM,
-            None,
+            model_override.as_deref(),
             started,
             result.as_ref().err(),
         );
@@ -2432,6 +2461,22 @@ fn attempt_of(
             .ok()
             .and_then(|upstream| upstream.response.provider_request_id.clone()),
     }
+}
+
+/// The upstream model id for an explicit provider route (Laya small route or hint canary):
+/// the provider's alias for the requested model when declared, else its `small` alias, else the
+/// catalog provider's own model. This prevents sending a caller's unrelated model id (for
+/// example `local-llm`) to a provider that only serves its configured small model.
+fn routed_provider_model(
+    entry: &crate::catalog::ProviderEntry,
+    request_model: &str,
+) -> Option<String> {
+    entry
+        .model_aliases
+        .get(request_model)
+        .cloned()
+        .or_else(|| entry.model_aliases.get("small").cloned())
+        .or_else(|| (!entry.model.is_empty()).then(|| entry.model.clone()))
 }
 
 /// Run one non-streaming provider attempt under its attempt budget with an absolute timer.

@@ -141,10 +141,19 @@ pub fn guard_abstain_reason(
     None
 }
 
-/// Thread-safe cache of the latest policy per tenant and traffic class, read by the request path.
+/// Thread-safe cache of the latest Laya policies: tenant overrides plus the tenant-agnostic
+/// default policy per traffic class. Lookup returns the tenant override when present (an
+/// explicit tenant `mode=off` row is therefore the kill switch), otherwise the default with the
+/// requesting tenant substituted into the returned policy value.
 #[derive(Default)]
 pub struct LayaPolicyCache {
-    inner: RwLock<HashMap<(Uuid, String), LayaPolicy>>,
+    inner: RwLock<CacheInner>,
+}
+
+#[derive(Default)]
+struct CacheInner {
+    overrides: HashMap<(Uuid, String), LayaPolicy>,
+    defaults: HashMap<String, LayaPolicy>,
 }
 
 impl LayaPolicyCache {
@@ -157,9 +166,29 @@ impl LayaPolicyCache {
             .inner
             .read()
             .unwrap_or_else(|poison| poison.into_inner());
-        guard.get(&(tenant, class.as_str().to_owned())).cloned()
+        if let Some(policy) = guard.overrides.get(&(tenant, class.as_str().to_owned())) {
+            return Some(policy.clone());
+        }
+        guard
+            .defaults
+            .get(class.as_str())
+            .cloned()
+            .map(|mut policy| {
+                policy.tenant_id = tenant;
+                policy
+            })
     }
 
+    /// The raw default policy row for a traffic class, without tenant substitution.
+    pub fn get_default(&self, class: TrafficClass) -> Option<LayaPolicy> {
+        let guard = self
+            .inner
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner());
+        guard.defaults.get(class.as_str()).cloned()
+    }
+
+    /// Replace the tenant override rows while keeping any loaded default rows.
     pub fn replace_all(&self, policies: Vec<LayaPolicy>) {
         let mut next = HashMap::with_capacity(policies.len());
         for policy in policies {
@@ -172,21 +201,40 @@ impl LayaPolicyCache {
             .inner
             .write()
             .unwrap_or_else(|poison| poison.into_inner());
-        *guard = next;
+        guard.overrides = next;
+    }
+
+    /// Replace both the tenant overrides and the tenant-agnostic default rows atomically.
+    pub fn replace_snapshot(&self, snapshot: PolicySnapshot) {
+        let mut overrides = HashMap::with_capacity(snapshot.overrides.len());
+        for policy in snapshot.overrides {
+            overrides.insert(
+                (policy.tenant_id, policy.traffic_class.as_str().to_owned()),
+                policy,
+            );
+        }
+        let mut defaults = HashMap::with_capacity(snapshot.defaults.len());
+        for policy in snapshot.defaults {
+            defaults.insert(policy.traffic_class.as_str().to_owned(), policy);
+        }
+        let mut guard = self
+            .inner
+            .write()
+            .unwrap_or_else(|poison| poison.into_inner());
+        guard.overrides = overrides;
+        guard.defaults = defaults;
     }
 
     pub fn len(&self) -> usize {
-        self.inner
+        let guard = self
+            .inner
             .read()
-            .unwrap_or_else(|poison| poison.into_inner())
-            .len()
+            .unwrap_or_else(|poison| poison.into_inner());
+        guard.overrides.len() + guard.defaults.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.inner
-            .read()
-            .unwrap_or_else(|poison| poison.into_inner())
-            .is_empty()
+        self.len() == 0
     }
 
     /// Load every policy row and publish its metrics (the same load the updater refreshes from).
@@ -286,7 +334,13 @@ pub fn decide_gate(input: &GateInput<'_>) -> GateDecision {
     GateDecision::route(version)
 }
 
-/// One observation in the evidence passed to the policy updater.
+/// Minimum judged candidate samples required before the quality floor is evaluated.
+pub const MIN_QUALITY_SAMPLES: usize = 20;
+/// Candidate quality may be at most this far below control before the floor is breached.
+pub const QUALITY_FLOOR_EPSILON: f64 = 0.05;
+
+/// One observation in the evidence passed to the policy updater. Threshold derivation reads
+/// only these shadow observations; quality is a separate per-tenant/class summary below.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvidenceSample {
     pub small_safe_probability: f64,
@@ -296,7 +350,64 @@ pub struct EvidenceSample {
     pub truncated: bool,
     pub expected_saving_ms: f64,
     pub laya_latency_ms: f64,
-    pub quality_score: Option<f64>,
+}
+
+/// Judged quality evidence for one tenant and traffic class, read directly from
+/// `inference_quality_sample` grouped by arm (never joined to shadow rows by request hash).
+#[derive(Clone, Debug, PartialEq)]
+pub struct QualitySummary {
+    pub candidate_samples: usize,
+    pub control_samples: usize,
+    pub candidate_avg: Option<f64>,
+    pub control_avg: Option<f64>,
+}
+
+impl QualitySummary {
+    pub fn outcome(&self) -> &'static str {
+        if self.candidate_samples < MIN_QUALITY_SAMPLES {
+            "insufficient_candidate_samples"
+        } else if self.candidate_avg.is_none() {
+            "no_candidate_average"
+        } else if self.control_samples == 0 || self.control_avg.is_none() {
+            "no_control_samples"
+        } else {
+            let candidate = self.candidate_avg.unwrap_or(0.0);
+            let control = self.control_avg.unwrap_or(0.0);
+            if candidate < control - QUALITY_FLOOR_EPSILON {
+                "quality_floor_breach"
+            } else {
+                "floor_ok"
+            }
+        }
+    }
+
+    fn evidence_json(&self) -> Value {
+        let outcome = self.outcome();
+        json!({
+            "evaluated": matches!(outcome, "quality_floor_breach" | "floor_ok"),
+            "outcome": outcome,
+            "candidate_samples": self.candidate_samples,
+            "control_samples": self.control_samples,
+            "candidate_avg": self.candidate_avg,
+            "control_avg": self.control_avg,
+            "min_samples": MIN_QUALITY_SAMPLES,
+            "epsilon": QUALITY_FLOOR_EPSILON,
+        })
+    }
+}
+
+fn quality_evidence_json(quality: Option<&QualitySummary>) -> Value {
+    match quality {
+        Some(summary) => summary.evidence_json(),
+        None => json!({
+            "evaluated": false,
+            "outcome": "no_quality_samples",
+            "candidate_samples": 0,
+            "control_samples": 0,
+            "min_samples": MIN_QUALITY_SAMPLES,
+            "epsilon": QUALITY_FLOOR_EPSILON,
+        }),
+    }
 }
 
 /// The evidence set for one tenant/class. `previous` is the currently live policy, when present.
@@ -308,11 +419,15 @@ pub struct PolicyEvidence {
     pub quality_floor: f64,
     pub max_routed_share_percent: f64,
     pub min_net_saving_ms: f64,
+    /// Directly-observed judged quality summary for this tenant/class, when available.
+    pub quality: Option<QualitySummary>,
 }
 
-/// Derive the next policy version from evidence. Savings-first: choose thresholds that maximise
-/// total projected net saving among the samples that clear the quality floor. When the live
-/// policy's routed quality is below the floor, back off (disable the class) and record why.
+/// Derive the next policy version from evidence. Thresholds are chosen from shadow rows only;
+/// quality is evaluated from the directly-read candidate/control summary. With at least
+/// [`MIN_QUALITY_SAMPLES`] judged candidate samples, a candidate average below
+/// `control_avg - QUALITY_FLOOR_EPSILON` backs an enabled enforce policy off with recorded
+/// evidence. With too few samples, or without a control arm, no floor breach is declared.
 pub fn derive_policy(
     tenant_id: Uuid,
     traffic_class: TrafficClass,
@@ -324,48 +439,36 @@ pub fn derive_policy(
         .unwrap_or_else(|| LayaPolicy::shadow_default(tenant_id, traffic_class));
     let version = base.version.saturating_add(1);
     let min_floor = evidence.quality_floor.clamp(0.0, 1.0);
+    let quality_block = quality_evidence_json(evidence.quality.as_ref());
 
     if let Some(previous) = evidence.previous.as_ref().filter(|p| {
         p.mode == PolicyMode::Enforce
             && p.enabled
             && p.tenant_id == tenant_id
             && p.traffic_class == traffic_class
-    }) {
-        let mut judged = Vec::new();
-        for sample in &evidence.samples {
-            let net = sample.expected_saving_ms - sample.laya_latency_ms;
-            if sample.agrees
-                && sample.small_safe_probability >= previous.small_safe_min_probability
-                && sample.corroborating_probability >= previous.corroborating_min_probability
-                && sample.margin >= previous.min_margin
-                && (!sample.truncated || previous.allow_truncated)
-                && net >= previous.min_net_saving_ms
-                && let Some(score) = sample.quality_score
-            {
-                judged.push(score);
-            }
-        }
-        if !judged.is_empty() {
-            let avg = judged.iter().sum::<f64>() / judged.len() as f64;
-            if avg < min_floor {
-                let mut backed_off = base.clone();
-                backed_off.mode = PolicyMode::Off;
-                backed_off.enabled = false;
-                backed_off.version = version;
-                backed_off.evidence = json!({
-                    "backoff": true,
-                    "reason": "quality_floor_breach",
-                    "judged_samples": judged.len(),
-                    "avg_quality": avg,
-                    "quality_floor": min_floor,
-                });
-                return backed_off;
-            }
-        }
+    }) && let Some(summary) = evidence.quality.as_ref()
+        && summary.outcome() == "quality_floor_breach"
+    {
+        let mut backed_off = base.clone();
+        backed_off.mode = PolicyMode::Off;
+        backed_off.enabled = false;
+        backed_off.version = version;
+        backed_off.evidence = json!({
+            "backoff": true,
+            "reason": "quality_floor_breach",
+            "candidate_samples": summary.candidate_samples,
+            "control_samples": summary.control_samples,
+            "candidate_avg": summary.candidate_avg,
+            "control_avg": summary.control_avg,
+            "epsilon": QUALITY_FLOOR_EPSILON,
+            "quality_floor": min_floor,
+        });
+        return backed_off;
     }
 
-    // Candidate grids come from the observed probabilities, so the sweep is data-driven rather
-    // than a fixed env threshold. Both binary questions must independently clear their grid value.
+    // Candidate grids come from the observed shadow probabilities, so the sweep is data-driven
+    // rather than a fixed env threshold. Both binary questions must independently clear their
+    // grid value. Quality is no longer part of the per-sample eligibility.
     let mut small_grid: Vec<f64> = evidence
         .samples
         .iter()
@@ -387,13 +490,13 @@ pub fn derive_policy(
         grid.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
     }
     let margins = [0.0_f64, 0.1, 0.2];
-    let mut best: Option<(f64, LayaPolicy, f64, usize)> = None;
+    let mut best: Option<(f64, LayaPolicy, usize)> = None;
 
     for &small_min in &small_grid {
         for &corr_min in &corr_grid {
             for &min_margin in &margins {
                 for &allow_truncated in &[false, true] {
-                    let mut judged = Vec::new();
+                    let mut eligible = 0usize;
                     let mut saving = 0.0;
                     for sample in &evidence.samples {
                         let net = sample.expected_saving_ms - sample.laya_latency_ms;
@@ -406,16 +509,10 @@ pub fn derive_policy(
                         {
                             continue;
                         }
-                        if let Some(score) = sample.quality_score {
-                            judged.push(score);
-                            saving += net.max(0.0);
-                        }
+                        eligible += 1;
+                        saving += net.max(0.0);
                     }
-                    if judged.is_empty() {
-                        continue;
-                    }
-                    let avg = judged.iter().sum::<f64>() / judged.len() as f64;
-                    if avg < min_floor {
+                    if eligible == 0 {
                         continue;
                     }
                     let candidate = LayaPolicy {
@@ -439,20 +536,20 @@ pub fn derive_policy(
                         version,
                         evidence: json!({
                             "backoff": false,
-                            "judged_samples": judged.len(),
-                            "avg_quality": avg,
+                            "reason": "threshold_update",
+                            "shadow_samples": eligible,
                             "estimated_saving_ms": saving,
+                            "quality": quality_block.clone(),
                         }),
                     };
                     let replace = match &best {
                         None => true,
-                        Some((best_saving, best_policy, best_quality, best_judged)) => {
+                        Some((best_saving, best_policy, best_eligible)) => {
                             saving > *best_saving
                                 || ((saving - *best_saving).abs() < 1e-9
-                                    && (avg, judged.len(), small_min + corr_min + min_margin)
-                                        > (
-                                            *best_quality,
-                                            *best_judged,
+                                    && (*best_eligible, small_min + corr_min + min_margin)
+                                        < (
+                                            eligible,
                                             best_policy.small_safe_min_probability
                                                 + best_policy.corroborating_min_probability
                                                 + best_policy.min_margin,
@@ -460,27 +557,19 @@ pub fn derive_policy(
                         }
                     };
                     if replace {
-                        best = Some((saving, candidate, avg, judged.len()));
+                        best = Some((saving, candidate, eligible));
                     }
                 }
             }
         }
     }
 
-    if let Some((saving, mut chosen, avg, judged_count)) = best {
+    if let Some((_saving, mut chosen, _eligible)) = best {
         chosen.version = version;
-        chosen.evidence = json!({
-            "backoff": false,
-            "judged_samples": judged_count,
-            "avg_quality": avg,
-            "estimated_saving_ms": saving,
-        });
         return chosen;
     }
 
-    // No candidate clears the floor (for example only disagreeing judged samples). With no
-    // eligible judged evidence there is no basis to change an audited policy: preserve the
-    // previous policy exactly, never auto-disable it.
+    // No eligible shadow sample exists: preserve the previous policy exactly.
     base
 }
 
@@ -532,8 +621,125 @@ pub async fn load_policy(
     row.as_ref().map(policy_from_row).transpose()
 }
 
-/// Load every policy row and publish its version/threshold metrics.
-pub async fn load_all_policies(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::Error> {
+/// One load of the policy tables: tenant overrides and tenant-agnostic defaults.
+#[derive(Clone, Debug, Default)]
+pub struct PolicySnapshot {
+    pub overrides: Vec<LayaPolicy>,
+    pub defaults: Vec<LayaPolicy>,
+}
+
+fn policy_from_default_row(row: &sqlx::postgres::PgRow) -> Result<LayaPolicy, sqlx::Error> {
+    let mode_raw: String = row.try_get("mode")?;
+    let class_raw: String = row.try_get("traffic_class")?;
+    let mode = PolicyMode::parse(&mode_raw).unwrap_or(PolicyMode::Off);
+    let traffic_class = TrafficClass::parse(&class_raw).unwrap_or(TrafficClass::ToolFreeLong);
+    Ok(LayaPolicy {
+        tenant_id: Uuid::nil(),
+        traffic_class,
+        mode,
+        enabled: row.try_get("enabled")?,
+        small_safe_min_probability: row.try_get("small_safe_min_probability")?,
+        corroborating_min_probability: row.try_get("corroborating_min_probability")?,
+        min_margin: row.try_get("min_margin")?,
+        holdout_percent: row.try_get("holdout_percent")?,
+        quality_floor: row.try_get("quality_floor")?,
+        max_routed_share_percent: row.try_get("max_routed_share_percent")?,
+        min_net_saving_ms: row.try_get("min_net_saving_ms")?,
+        allow_truncated: row.try_get("allow_truncated")?,
+        max_prompt_tokens: row.try_get("max_prompt_tokens")?,
+        max_completion_tokens: row.try_get("max_completion_tokens")?,
+        max_laya_latency_ms: row.try_get("max_laya_latency_ms")?,
+        version: row.try_get("version")?,
+        evidence: row.try_get("evidence")?,
+    })
+}
+
+/// Load every tenant-agnostic default policy row.
+pub async fn load_default_policies(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT traffic_class, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                version, evidence
+           FROM inference_laya_policy_default
+          ORDER BY traffic_class",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut policies = Vec::with_capacity(rows.len());
+    for row in &rows {
+        policies.push(policy_from_default_row(row)?);
+    }
+    Ok(policies)
+}
+
+/// Load the latest default policy for one traffic class.
+pub async fn load_default_policy(
+    pool: &PgPool,
+    traffic_class: TrafficClass,
+) -> Result<Option<LayaPolicy>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT traffic_class, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                version, evidence
+           FROM inference_laya_policy_default
+          WHERE traffic_class = $1",
+    )
+    .bind(traffic_class.as_str())
+    .fetch_optional(pool)
+    .await?;
+    row.as_ref().map(policy_from_default_row).transpose()
+}
+
+/// Publish one deterministic tenant-agnostic metrics snapshot for all three traffic classes.
+/// `policy_version` is the highest version across defaults and overrides; thresholds come from
+/// the default row when present, else the highest-version tenant override. Default version and
+/// enabled gauges are published separately so a global default is visible without guessing which
+/// tenant wrote last.
+fn publish_policy_metrics(overrides: &[LayaPolicy], defaults: &[LayaPolicy]) {
+    const CLASSES: [TrafficClass; 3] = [
+        TrafficClass::ToolFreeShort,
+        TrafficClass::ToolFreeLong,
+        TrafficClass::ToolBearing,
+    ];
+    for class in CLASSES {
+        let default = defaults.iter().find(|policy| policy.traffic_class == class);
+        let mut version = default.map_or(0, |policy| policy.version);
+        let mut best_override: Option<&LayaPolicy> = None;
+        for policy in overrides
+            .iter()
+            .filter(|policy| policy.traffic_class == class)
+        {
+            version = version.max(policy.version);
+            let better = match best_override {
+                None => true,
+                Some(current) => {
+                    policy.version > current.version
+                        || (policy.version == current.version
+                            && policy.tenant_id < current.tenant_id)
+                }
+            };
+            if better {
+                best_override = Some(policy);
+            }
+        }
+        let representative = default.or(best_override);
+        crate::metrics::publish_laya_policy_snapshot(
+            class.as_str(),
+            version,
+            default.map_or(0, |policy| policy.version),
+            default.is_some_and(|policy| policy.enabled),
+            representative.map_or(0.0, |policy| policy.small_safe_min_probability),
+            representative.map_or(0.0, |policy| policy.corroborating_min_probability),
+        );
+    }
+}
+
+/// Load both policy tables and publish one metrics snapshot for the whole class set.
+pub async fn load_policy_snapshot(pool: &PgPool) -> Result<PolicySnapshot, sqlx::Error> {
     let rows = sqlx::query(
         "SELECT tenant_id, traffic_class, mode, enabled,
                 small_safe_min_probability, corroborating_min_probability, min_margin,
@@ -545,19 +751,21 @@ pub async fn load_all_policies(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::E
     )
     .fetch_all(pool)
     .await?;
-    let mut policies = Vec::with_capacity(rows.len());
+    let mut overrides = Vec::with_capacity(rows.len());
     for row in &rows {
-        policies.push(policy_from_row(row)?);
+        overrides.push(policy_from_row(row)?);
     }
-    for policy in &policies {
-        crate::metrics::set_laya_policy(
-            policy.traffic_class.as_str(),
-            policy.version,
-            policy.small_safe_min_probability,
-            policy.corroborating_min_probability,
-        );
-    }
-    Ok(policies)
+    let defaults = load_default_policies(pool).await?;
+    publish_policy_metrics(&overrides, &defaults);
+    Ok(PolicySnapshot {
+        overrides,
+        defaults,
+    })
+}
+
+/// Load every tenant override policy row and publish the policy metrics snapshot.
+pub async fn load_all_policies(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::Error> {
+    Ok(load_policy_snapshot(pool).await?.overrides)
 }
 
 /// The actor recorded on a Laya policy history row: the background updater or an admin call.
@@ -732,6 +940,267 @@ pub async fn load_policy_history(
     Ok(out)
 }
 
+/// JSON shape of one default policy row: identical to a tenant policy row except `tenant_id` is
+/// null because the default is tenant-agnostic.
+pub fn default_policy_json(policy: &LayaPolicy, updated_at: Option<DateTime<Utc>>) -> Value {
+    let mut value = policy_json(policy, updated_at);
+    if let Some(object) = value.as_object_mut() {
+        object.insert("tenant_id".to_owned(), Value::Null);
+    }
+    value
+}
+
+/// List every tenant-agnostic default policy row with `updated_at`.
+pub async fn list_default_policy_rows(pool: &PgPool) -> Result<Vec<Value>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT traffic_class, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                version, evidence, updated_at
+           FROM inference_laya_policy_default
+          ORDER BY traffic_class",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in &rows {
+        let policy = policy_from_default_row(row)?;
+        let updated_at: DateTime<Utc> = row.try_get("updated_at")?;
+        out.push(default_policy_json(&policy, Some(updated_at)));
+    }
+    Ok(out)
+}
+
+/// The recorded default-policy history versions for one traffic class, newest first.
+pub async fn load_default_policy_history(
+    pool: &PgPool,
+    traffic_class: TrafficClass,
+) -> Result<Vec<Value>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT version, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                evidence, actor_kind, actor_ref_hash, recorded_at
+           FROM inference_laya_policy_default_history
+          WHERE traffic_class = $1
+          ORDER BY version DESC
+          LIMIT 100",
+    )
+    .bind(traffic_class.as_str())
+    .fetch_all(pool)
+    .await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in &rows {
+        let mode: String = row.try_get("mode")?;
+        let mode_label = PolicyMode::parse(&mode)
+            .map(PolicyMode::as_str)
+            .unwrap_or(mode.as_str())
+            .to_owned();
+        let recorded_at: DateTime<Utc> = row.try_get("recorded_at")?;
+        out.push(json!({
+            "version": row.try_get::<i64, _>("version")?,
+            "mode": mode_label,
+            "enabled": row.try_get::<bool, _>("enabled")?,
+            "small_safe_min_probability": row.try_get::<f64, _>("small_safe_min_probability")?,
+            "corroborating_min_probability": row.try_get::<f64, _>("corroborating_min_probability")?,
+            "min_margin": row.try_get::<f64, _>("min_margin")?,
+            "holdout_percent": row.try_get::<f64, _>("holdout_percent")?,
+            "quality_floor": row.try_get::<f64, _>("quality_floor")?,
+            "max_routed_share_percent": row.try_get::<f64, _>("max_routed_share_percent")?,
+            "min_net_saving_ms": row.try_get::<f64, _>("min_net_saving_ms")?,
+            "allow_truncated": row.try_get::<bool, _>("allow_truncated")?,
+            "max_prompt_tokens": row.try_get::<Option<i64>, _>("max_prompt_tokens")?,
+            "max_completion_tokens": row.try_get::<Option<i64>, _>("max_completion_tokens")?,
+            "max_laya_latency_ms": row.try_get::<Option<i64>, _>("max_laya_latency_ms")?,
+            "evidence": row.try_get::<Value, _>("evidence")?,
+            "actor_kind": row.try_get::<String, _>("actor_kind")?,
+            "actor_ref_hash": row.try_get::<Option<String>, _>("actor_ref_hash")?,
+            "recorded_at": recorded_at,
+        }));
+    }
+    Ok(out)
+}
+
+async fn upsert_default_policy_rows(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    policy: &LayaPolicy,
+    actor: &PolicyActor,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO inference_laya_policy_default (
+            traffic_class, mode, enabled,
+            small_safe_min_probability, corroborating_min_probability, min_margin,
+            holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+            allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+            version, evidence, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,now())
+         ON CONFLICT (traffic_class) DO UPDATE SET
+            mode = EXCLUDED.mode,
+            enabled = EXCLUDED.enabled,
+            small_safe_min_probability = EXCLUDED.small_safe_min_probability,
+            corroborating_min_probability = EXCLUDED.corroborating_min_probability,
+            min_margin = EXCLUDED.min_margin,
+            holdout_percent = EXCLUDED.holdout_percent,
+            quality_floor = EXCLUDED.quality_floor,
+            max_routed_share_percent = EXCLUDED.max_routed_share_percent,
+            min_net_saving_ms = EXCLUDED.min_net_saving_ms,
+            allow_truncated = EXCLUDED.allow_truncated,
+            max_prompt_tokens = EXCLUDED.max_prompt_tokens,
+            max_completion_tokens = EXCLUDED.max_completion_tokens,
+            max_laya_latency_ms = EXCLUDED.max_laya_latency_ms,
+            version = EXCLUDED.version,
+            evidence = EXCLUDED.evidence,
+            updated_at = now()",
+    )
+    .bind(policy.traffic_class.as_str())
+    .bind(policy.mode.as_str())
+    .bind(policy.enabled)
+    .bind(policy.small_safe_min_probability)
+    .bind(policy.corroborating_min_probability)
+    .bind(policy.min_margin)
+    .bind(policy.holdout_percent)
+    .bind(policy.quality_floor)
+    .bind(policy.max_routed_share_percent)
+    .bind(policy.min_net_saving_ms)
+    .bind(policy.allow_truncated)
+    .bind(policy.max_prompt_tokens)
+    .bind(policy.max_completion_tokens)
+    .bind(policy.max_laya_latency_ms)
+    .bind(policy.version)
+    .bind(&policy.evidence)
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO inference_laya_policy_default_history (
+            traffic_class, version, mode, enabled,
+            small_safe_min_probability, corroborating_min_probability, min_margin,
+            holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+            allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+            evidence, actor_kind, actor_ref_hash
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+         ON CONFLICT (traffic_class, version) DO NOTHING",
+    )
+    .bind(policy.traffic_class.as_str())
+    .bind(policy.version)
+    .bind(policy.mode.as_str())
+    .bind(policy.enabled)
+    .bind(policy.small_safe_min_probability)
+    .bind(policy.corroborating_min_probability)
+    .bind(policy.min_margin)
+    .bind(policy.holdout_percent)
+    .bind(policy.quality_floor)
+    .bind(policy.max_routed_share_percent)
+    .bind(policy.min_net_saving_ms)
+    .bind(policy.allow_truncated)
+    .bind(policy.max_prompt_tokens)
+    .bind(policy.max_completion_tokens)
+    .bind(policy.max_laya_latency_ms)
+    .bind(&policy.evidence)
+    .bind(&actor.kind)
+    .bind(&actor.ref_hash)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+async fn lock_default_policy_key(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    traffic_class: TrafficClass,
+) -> Result<(), sqlx::Error> {
+    let key = format!("laya_policy_default:{}", traffic_class.as_str());
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(key)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// Atomically version and store a set of default-policy updates (one per traffic class) with
+/// per-class optimistic concurrency, actor audit history and a single `policy_epoch` bump. Any
+/// stale expected_version rolls the whole transaction back and returns its current version.
+pub async fn admin_put_default_policies(
+    pool: &PgPool,
+    updates: &[(TrafficClass, PolicyUpdate)],
+    actor: &PolicyActor,
+) -> Result<Vec<LayaPolicy>, PolicyWriteError> {
+    let mut tx = pool.begin().await?;
+    let mut order: Vec<usize> = (0..updates.len()).collect();
+    order.sort_by_key(|&index| updates[index].0.as_str());
+    for &index in &order {
+        lock_default_policy_key(&mut tx, updates[index].0).await?;
+    }
+    let mut policies: Vec<Option<LayaPolicy>> = vec![None; updates.len()];
+    for &index in &order {
+        let (class, update) = &updates[index];
+        let current: Option<i64> = sqlx::query_scalar(
+            "SELECT version
+               FROM inference_laya_policy_default
+              WHERE traffic_class = $1
+                FOR UPDATE",
+        )
+        .bind(class.as_str())
+        .fetch_optional(&mut *tx)
+        .await?;
+        let current_version = current.unwrap_or(0);
+        if update.expected_version != current_version {
+            tx.rollback().await?;
+            return Err(PolicyWriteError::Conflict {
+                current: current_version,
+            });
+        }
+        let evidence = json!({
+            "source": "admin",
+            "scope": "default",
+            "note": update.note,
+            "previous_version": current,
+        });
+        policies[index] = Some(LayaPolicy {
+            tenant_id: Uuid::nil(),
+            traffic_class: *class,
+            mode: update.mode,
+            enabled: update.enabled,
+            small_safe_min_probability: update.small_safe_min_probability,
+            corroborating_min_probability: update.corroborating_min_probability,
+            min_margin: update.min_margin,
+            holdout_percent: update.holdout_percent,
+            quality_floor: update.quality_floor,
+            max_routed_share_percent: update.max_routed_share_percent,
+            min_net_saving_ms: update.min_net_saving_ms,
+            allow_truncated: update.allow_truncated,
+            max_prompt_tokens: update.max_prompt_tokens,
+            max_completion_tokens: update.max_completion_tokens,
+            max_laya_latency_ms: update.max_laya_latency_ms,
+            version: current_version + 1,
+            evidence,
+        });
+    }
+    for policy in policies.iter().flatten() {
+        upsert_default_policy_rows(&mut tx, policy, actor).await?;
+    }
+    sqlx::query("UPDATE policy_epoch SET epoch = epoch + 1 WHERE id = 1")
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(policies.into_iter().flatten().collect())
+}
+
+/// Admin write for one tenant-agnostic default policy class.
+pub async fn admin_put_default_policy(
+    pool: &PgPool,
+    traffic_class: TrafficClass,
+    update: &PolicyUpdate,
+    actor: &PolicyActor,
+) -> Result<LayaPolicy, PolicyWriteError> {
+    let policies =
+        admin_put_default_policies(pool, &[(traffic_class, update.clone())], actor).await?;
+    policies
+        .into_iter()
+        .next()
+        .ok_or_else(|| PolicyWriteError::Database(sqlx::Error::RowNotFound))
+}
+
 async fn upsert_policy_rows(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     policy: &LayaPolicy,
@@ -867,12 +1336,6 @@ pub async fn store_policy_with_actor(
     }
     upsert_policy_rows(&mut tx, policy, actor).await?;
     tx.commit().await?;
-    crate::metrics::set_laya_policy(
-        policy.traffic_class.as_str(),
-        policy.version,
-        policy.small_safe_min_probability,
-        policy.corroborating_min_probability,
-    );
     Ok(())
 }
 
@@ -929,12 +1392,6 @@ pub async fn admin_put_policy(
     };
     upsert_policy_rows(&mut tx, &policy, actor).await?;
     tx.commit().await?;
-    crate::metrics::set_laya_policy(
-        policy.traffic_class.as_str(),
-        policy.version,
-        policy.small_safe_min_probability,
-        policy.corroborating_min_probability,
-    );
     Ok(policy)
 }
 

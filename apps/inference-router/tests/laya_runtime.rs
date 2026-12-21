@@ -29,13 +29,16 @@ use conveyor_inference_router::laya_policy::{
 };
 use conveyor_inference_router::laya_worker::{
     JUDGE_RUBRIC_VERSION, JudgeClient, acquire_lease, run_judge_once, run_policy_updater_once,
-    run_retention_once,
+    run_retention_once, spawn_laya_workers,
 };
 use conveyor_inference_router::ledger::{self, ShadowRow};
 use conveyor_inference_router::metrics;
 use conveyor_inference_router::quality::{self, QualityArm, QualitySample};
-use conveyor_inference_router::routing::RouterService;
+use conveyor_inference_router::routing::{
+    DispatchAccess, HintCanaryRoute, LayaSmallRoute, RouterService,
+};
 use conveyor_inference_router::state::{AppDeps, AppState};
+use futures_util::StreamExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -190,20 +193,69 @@ async fn start_laya(behavior: LayaBehavior) -> LayaStub {
     LayaStub { address, hits }
 }
 
+#[derive(Clone)]
+struct ProviderStubState {
+    hits: Arc<AtomicUsize>,
+    seen: Arc<Mutex<Vec<String>>>,
+}
+
 struct ProviderStub {
     address: SocketAddr,
     hits: Arc<AtomicUsize>,
+    seen: Arc<Mutex<Vec<String>>>,
 }
 
 impl ProviderStub {
     fn hits(&self) -> usize {
         self.hits.load(Ordering::SeqCst)
     }
+
+    fn seen(&self) -> Vec<String> {
+        self.seen.lock().expect("provider seen").clone()
+    }
 }
 
 async fn start_provider() -> ProviderStub {
-    async fn handler(State(hits): State<Arc<AtomicUsize>>, Json(_body): Json<Value>) -> Response {
-        hits.fetch_add(1, Ordering::SeqCst);
+    async fn handler(State(state): State<ProviderStubState>, Json(body): Json<Value>) -> Response {
+        state.hits.fetch_add(1, Ordering::SeqCst);
+        if let Some(model) = body.get("model").and_then(Value::as_str) {
+            state
+                .seen
+                .lock()
+                .expect("provider seen")
+                .push(model.to_owned());
+        }
+        if body.get("stream").and_then(Value::as_bool).unwrap_or(false) {
+            let first = json!({
+                "id": "chatcmpl-stub",
+                "object": "chat.completion.chunk",
+                "created": 0,
+                "model": "stub-model",
+                "choices": [{
+                    "index": 0,
+                    "delta": {"role": "assistant", "content": "stub completion"},
+                    "finish_reason": null
+                }]
+            });
+            let last = json!({
+                "id": "chatcmpl-stub",
+                "object": "chat.completion.chunk",
+                "created": 0,
+                "model": "stub-model",
+                "choices": [{
+                    "index": 0,
+                    "delta": {},
+                    "finish_reason": "stop"
+                }],
+                "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
+            });
+            let stream = format!("data: {first}\n\ndata: {last}\n\ndata: [DONE]\n\n");
+            return Response::builder()
+                .status(200)
+                .header("content-type", "text/event-stream")
+                .body(axum::body::Body::from(stream))
+                .expect("SSE response");
+        }
         Json(json!({
             "id": "chatcmpl-stub",
             "model": "stub-model",
@@ -218,15 +270,23 @@ async fn start_provider() -> ProviderStub {
         .into_response()
     }
     let hits = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(Mutex::new(Vec::new()));
     let app = Router::new()
         .route("/v1/chat/completions", post(handler))
-        .with_state(Arc::clone(&hits));
+        .with_state(ProviderStubState {
+            hits: Arc::clone(&hits),
+            seen: Arc::clone(&seen),
+        });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the provider stub");
     let address = listener.local_addr().expect("stub address");
     tokio::spawn(async move { axum::serve(listener, app).await.expect("stub serves") });
-    ProviderStub { address, hits }
+    ProviderStub {
+        address,
+        hits,
+        seen,
+    }
 }
 
 fn two_provider_catalog(normal: SocketAddr, small: SocketAddr) -> Catalog {
@@ -280,6 +340,17 @@ fn state_for(
 fn chat_body(text: &str, max_tokens: Option<u32>) -> Value {
     let mut body = json!({
         "model": "stub-model",
+        "messages": [{"role": "user", "content": text}],
+    });
+    if let Some(limit) = max_tokens {
+        body["max_tokens"] = json!(limit);
+    }
+    body
+}
+
+fn chat_body_with_model(model: &str, text: &str, max_tokens: Option<u32>) -> Value {
+    let mut body = json!({
+        "model": model,
         "messages": [{"role": "user", "content": text}],
     });
     if let Some(limit) = max_tokens {
@@ -391,6 +462,33 @@ async fn judged_sample(
     quality::record_judge_result(pool, id, "judge-model", JUDGE_RUBRIC_VERSION, Ok(score))
         .await
         .expect("record judge result");
+}
+
+async fn judged_sample_arm(
+    pool: &sqlx::PgPool,
+    tenant_id: Uuid,
+    class: TrafficClass,
+    request_sha256: &str,
+    arm: QualityArm,
+    score: f64,
+) {
+    let mut sample = QualitySample::new(tenant_id, class, request_sha256.to_owned(), arm);
+    sample.response_text = Some("evidence answer".to_owned());
+    sample.request_excerpt = Some("QUESTION:\nevidence question".to_owned());
+    let id = quality::insert_quality_sample(pool, &sample)
+        .await
+        .expect("insert quality sample");
+    quality::record_judge_result(pool, id, "judge-model", JUDGE_RUBRIC_VERSION, Ok(score))
+        .await
+        .expect("record judge result");
+}
+
+async fn quality_sample_count(pool: &sqlx::PgPool, request_sha256: &str) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM inference_quality_sample WHERE request_sha256 = $1")
+        .bind(request_sha256)
+        .fetch_one(pool)
+        .await
+        .expect("quality sample count")
 }
 
 async fn wait_quality_sample_for(pool: &sqlx::PgPool, request_sha256: &str) -> Value {
@@ -545,12 +643,11 @@ async fn enforce_policy_routes_small_only_on_both_answers_and_thresholds() {
     assert_eq!(disagree.hits(), 1);
     assert_eq!(normal.hits(), 1);
     assert_eq!(small.hits(), 1, "disagreeing answers must not route small");
-    let sample = wait_quality_sample_for(&db.pool, &disagree_sha).await;
     assert_eq!(
-        sample["outcome_flags"]["laya_reason"],
-        "corroborating_not_safe"
+        quality_sample_count(&db.pool, &disagree_sha).await,
+        0,
+        "a stay_normal decision must not create a candidate quality sample"
     );
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
 
     // Both answers agree but fall below the probability threshold -> the normal route.
     let below = start_laya(LayaBehavior::Answer {
@@ -580,12 +677,11 @@ async fn enforce_policy_routes_small_only_on_both_answers_and_thresholds() {
         1,
         "below-threshold answers must not route small"
     );
-    let sample = wait_quality_sample_for(&db.pool, &below_sha).await;
     assert_eq!(
-        sample["outcome_flags"]["laya_reason"],
-        "small_safe_below_threshold"
+        quality_sample_count(&db.pool, &below_sha).await,
+        0,
+        "a below-threshold stay_normal must not create a candidate quality sample"
     );
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
 }
 
 /// @verify=LAYAB-1.2
@@ -625,9 +721,7 @@ async fn laya_error_timeout_and_open_breaker_fall_back_to_normal_route() {
     assert_eq!(down.hits(), 1);
     assert_eq!(normal.hits(), 1);
     assert_eq!(small.hits(), 0);
-    let sample = wait_quality_sample_for(&db.pool, &error_sha).await;
-    assert_eq!(sample["outcome_flags"]["laya_reason"], "http_5xx");
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &error_sha).await, 0);
     let body = scrape_metrics().await;
     assert!(
         metric_value(
@@ -659,9 +753,7 @@ async fn laya_error_timeout_and_open_breaker_fall_back_to_normal_route() {
     assert_eq!(down.hits(), 1, "an open breaker must not dial Laya");
     assert_eq!(normal.hits(), 2);
     assert_eq!(small.hits(), 0);
-    let sample = wait_quality_sample_for(&db.pool, &breaker_sha).await;
-    assert_eq!(sample["outcome_flags"]["laya_reason"], "breaker_open");
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &breaker_sha).await, 0);
 
     // A Laya call that exceeds the configured timeout falls back immediately.
     let hang = start_laya(LayaBehavior::Hang).await;
@@ -694,9 +786,7 @@ async fn laya_error_timeout_and_open_breaker_fall_back_to_normal_route() {
     assert_eq!(hang.hits(), 1);
     assert_eq!(normal.hits(), 3);
     assert_eq!(small.hits(), 0);
-    let sample = wait_quality_sample_for(&db.pool, &timeout_sha).await;
-    assert_eq!(sample["outcome_flags"]["laya_reason"], "timeout");
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &timeout_sha).await, 0);
     let body = scrape_metrics().await;
     assert!(
         metric_value(
@@ -964,7 +1054,7 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
     store_policy(&db.pool, &enforced)
         .await
         .expect("store enforced policy");
-    let breach_sha = sha('3');
+    let breach_sha = format!("0000{:060x}", 3);
     ledger::insert_shadow(
         &db.pool,
         &evidence_shadow(
@@ -978,14 +1068,26 @@ async fn policy_updater_stores_audited_versions_and_backs_off_on_floor_breach() 
     )
     .await
     .expect("breach evidence row");
-    judged_sample(
-        &db.pool,
-        tenant_b(),
-        TrafficClass::ToolBearing,
-        &breach_sha,
-        0.2,
-    )
-    .await;
+    for index in 0..20u64 {
+        judged_sample_arm(
+            &db.pool,
+            tenant_b(),
+            TrafficClass::ToolBearing,
+            &format!("0001{:060x}", index),
+            QualityArm::Candidate,
+            0.2,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            tenant_b(),
+            TrafficClass::ToolBearing,
+            &format!("0002{:060x}", index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
     let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
         .await
         .expect("breach updater pass");
@@ -1181,6 +1283,8 @@ async fn holdout_control_skips_laya_and_captures_paired_quality_samples() {
 #[derive(Clone, Copy)]
 enum JudgeBehavior {
     Score,
+    ProseScore,
+    Invalid,
     Fail,
 }
 
@@ -1224,19 +1328,27 @@ async fn start_judge(behavior: JudgeBehavior) -> JudgeStub {
             .lock()
             .expect("judge seen")
             .push(json!({"auth": auth, "body": body}));
-        match state.behavior {
-            JudgeBehavior::Score => Json(json!({
+        let content = match state.behavior {
+            JudgeBehavior::Score => Some("{\"score\": 0.9}"),
+            JudgeBehavior::ProseScore => {
+                Some("Sure, here is the score: {\"score\": 0.75} — hope that helps.")
+            }
+            JudgeBehavior::Invalid => Some("I cannot score that answer."),
+            JudgeBehavior::Fail => None,
+        };
+        match content {
+            Some(content) => Json(json!({
                 "id": "chatcmpl-judge",
                 "model": "judge-model",
                 "choices": [{
                     "index": 0,
-                    "message": {"role": "assistant", "content": "{\"score\": 0.9}"},
+                    "message": {"role": "assistant", "content": content},
                     "finish_reason": "stop"
                 }],
                 "usage": {"prompt_tokens": 12, "completion_tokens": 5, "total_tokens": 17}
             }))
             .into_response(),
-            JudgeBehavior::Fail => (
+            None => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"detail": "judge down"})),
             )
@@ -1375,10 +1487,36 @@ async fn judge_worker_scores_pending_samples_on_vllm_and_records_errors() {
     assert_eq!(row["judge_rubric_version"], JUDGE_RUBRIC_VERSION);
     assert_eq!(row["judge_score"], Value::Null);
     assert_eq!(row["judge_error"], "http_500");
+    assert_eq!(row["judge_attempts"], 1);
+    assert_eq!(
+        quality::pending_judge_samples(&db.pool, 10)
+            .await
+            .expect("pending after first judge error")
+            .len(),
+        1,
+        "a judge error remains pending for its bounded retry"
+    );
+    for _ in 0..2 {
+        let processed = run_judge_once(&db.pool, &fail_judge, &fail_config, "test-holder")
+            .await
+            .expect("judge retry pass");
+        assert_eq!(processed, 1);
+    }
+    assert_eq!(fail_stub.hits(), 3);
+    let row: Value = sqlx::query_scalar(
+        "SELECT to_jsonb(q) FROM inference_quality_sample q WHERE q.request_sha256 = $1",
+    )
+    .bind(&sha_err)
+    .fetch_one(&db.pool)
+    .await
+    .expect("read exhausted sample");
+    assert_eq!(row["judge_attempts"], 3);
+    assert_eq!(row["judge_score"], Value::Null);
+    assert_eq!(row["judge_error"], "http_500");
     assert!(
         quality::pending_judge_samples(&db.pool, 10)
             .await
-            .expect("pending after judge")
+            .expect("pending after exhausted retries")
             .is_empty()
     );
 
@@ -1628,9 +1766,7 @@ async fn per_class_guards_exclude_outliers_and_keep_normal_route() {
     assert_eq!(normal.hits(), 1);
     assert_eq!(small.hits(), 0);
     assert_eq!(fast.hits(), 0, "the prompt guard runs before any Laya call");
-    let sample = wait_quality_sample_for(&db.pool, &prompt_sha).await;
-    assert_eq!(sample["outcome_flags"]["laya_reason"], "prompt_too_large");
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &prompt_sha).await, 0);
 
     // Completion guard: a missing max_tokens is refused as max_tokens_missing.
     let missing_body = chat_body("missing limit", None);
@@ -1641,9 +1777,7 @@ async fn per_class_guards_exclude_outliers_and_keep_normal_route() {
     assert_eq!(normal.hits(), 2);
     assert_eq!(small.hits(), 0);
     assert_eq!(fast.hits(), 0);
-    let sample = wait_quality_sample_for(&db.pool, &missing_sha).await;
-    assert_eq!(sample["outcome_flags"]["laya_reason"], "max_tokens_missing");
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &missing_sha).await, 0);
 
     // Completion guard: an oversized max_tokens is refused as max_tokens_too_large.
     let large_body = chat_body("too many tokens", Some(64));
@@ -1654,12 +1788,7 @@ async fn per_class_guards_exclude_outliers_and_keep_normal_route() {
     assert_eq!(normal.hits(), 3);
     assert_eq!(small.hits(), 0);
     assert_eq!(fast.hits(), 0);
-    let sample = wait_quality_sample_for(&db.pool, &large_sha).await;
-    assert_eq!(
-        sample["outcome_flags"]["laya_reason"],
-        "max_tokens_too_large"
-    );
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &large_sha).await, 0);
 
     // Within every guard: the gate evaluates normally and routes small.
     let within_body = chat_body("within the guards", Some(8));
@@ -1701,12 +1830,7 @@ async fn per_class_guards_exclude_outliers_and_keep_normal_route() {
     assert_eq!(slow.hits(), 1);
     assert_eq!(normal.hits(), 4);
     assert_eq!(small.hits(), 1);
-    let sample = wait_quality_sample_for(&db.pool, &slow_sha).await;
-    assert_eq!(
-        sample["outcome_flags"]["laya_reason"],
-        "laya_latency_outlier"
-    );
-    assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
+    assert_eq!(quality_sample_count(&db.pool, &slow_sha).await, 0);
 }
 
 /// @verify=LAYAA-R1.1
@@ -1764,7 +1888,7 @@ fn tool_bearing_requests_use_the_tool_rubric_and_version() {
     let parsed = parse_answer(&answer).expect("tool answer parses");
     assert!(parsed.agrees_small());
 
-    // The state renders the raw declared tool definitions the tool rubric judges.
+    // The state renders the declared tool count and names only (never descriptions or params).
     let tool_request: ChatCompletionRequest = serde_json::from_value(json!({
         "model": "local-llm",
         "messages": [{"role": "user", "content": "look up order 42"}],
@@ -1782,10 +1906,12 @@ fn tool_bearing_requests_use_the_tool_rubric_and_version() {
         conveyor_inference_router::laya::traffic_class(&tool_request, 512),
         TrafficClass::ToolBearing
     );
-    let state = conveyor_inference_router::laya::build_state(&tool_request, 16384, 4096)
+    let state = conveyor_inference_router::laya::build_state(&tool_request, 4096, 1024)
         .expect("tool state");
-    assert!(state.text.contains("lookup_order"));
-    assert!(state.text.contains("Fetch one order by id"));
+    assert!(state.text.contains("tools=1: lookup_order"));
+    assert!(!state.text.contains("Fetch one order by id"));
+    assert!(!state.text.contains("parameters="));
+    assert!(!state.truncated, "omitting schema params is not truncation");
 }
 
 /// @verify=LAYAA-R2.1
@@ -1794,10 +1920,10 @@ fn state_budget_keeps_4096_tokens_and_reports_truncation() {
     use conveyor_inference_router::laya::build_state;
 
     let config = test_config(&[]);
-    assert_eq!(config.laya_max_state_chars, 16384);
-    assert_eq!(config.laya_max_state_tokens, 4096);
+    assert_eq!(config.laya_max_state_chars, 4096);
+    assert_eq!(config.laya_max_state_tokens, 1024);
 
-    let inside = chat_body(&"x".repeat(12_000), None);
+    let inside = chat_body(&"x".repeat(2_000), None);
     let inside_state = build_state(
         &request_for(&inside),
         config.laya_max_state_chars,
@@ -1806,7 +1932,7 @@ fn state_budget_keeps_4096_tokens_and_reports_truncation() {
     .expect("inside state");
     assert!(!inside_state.truncated);
     assert_eq!(inside_state.dropped_tokens, 0);
-    assert_eq!(inside_state.tokens, 3000);
+    assert_eq!(inside_state.tokens, 500);
 
     let over = chat_body(&"y".repeat(24_000), None);
     let over_state = build_state(
@@ -1817,5 +1943,952 @@ fn state_budget_keeps_4096_tokens_and_reports_truncation() {
     .expect("over state");
     assert!(over_state.truncated);
     assert!(over_state.dropped_tokens > 0);
-    assert_eq!(over_state.chars, 16384);
+    assert!(over_state.chars <= 4096);
+    assert_eq!(
+        over_state.chars, 3072,
+        "latest user message cap for tool-free long/short"
+    );
+}
+
+// ── Laya all-tenant go-live acceptance (conveyor#3234) ───────────────────────────────────────
+
+#[derive(Clone)]
+struct SlowProviderState {
+    hits: Arc<AtomicUsize>,
+    delay: Duration,
+}
+
+struct SlowProvider {
+    address: SocketAddr,
+    hits: Arc<AtomicUsize>,
+}
+
+async fn start_slow_provider(delay: Duration) -> SlowProvider {
+    async fn handler(State(state): State<SlowProviderState>, Json(_body): Json<Value>) -> Response {
+        state.hits.fetch_add(1, Ordering::SeqCst);
+        tokio::time::sleep(state.delay).await;
+        Json(json!({
+            "id": "chatcmpl-slow",
+            "model": "judge-model",
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": "{\"score\": 0.9}"},
+                "finish_reason": "stop"
+            }],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+        }))
+        .into_response()
+    }
+    let hits = Arc::new(AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(SlowProviderState {
+            hits: Arc::clone(&hits),
+            delay,
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind slow provider");
+    let address = listener.local_addr().expect("slow address");
+    tokio::spawn(async move { axum::serve(listener, app).await.expect("slow serves") });
+    SlowProvider { address, hits }
+}
+
+async fn start_tool_call_provider() -> ProviderStub {
+    async fn handler(State(state): State<ProviderStubState>, Json(body): Json<Value>) -> Response {
+        state.hits.fetch_add(1, Ordering::SeqCst);
+        if let Some(model) = body.get("model").and_then(Value::as_str) {
+            state.seen.lock().expect("seen").push(model.to_owned());
+        }
+        Json(json!({
+            "id": "chatcmpl-tool",
+            "model": "stub-model",
+            "served_model": "stub-model",
+            "choices": [{
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": null,
+                    "tool_calls": [{
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {"name": "lookup_order", "arguments": "{\"id\":42}"}
+                    }]
+                },
+                "finish_reason": "tool_calls"
+            }],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
+        }))
+        .into_response()
+    }
+    let hits = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(ProviderStubState {
+            hits: Arc::clone(&hits),
+            seen: Arc::clone(&seen),
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind tool-call provider");
+    let address = listener.local_addr().expect("tool provider address");
+    tokio::spawn(async move {
+        axum::serve(listener, app)
+            .await
+            .expect("tool provider serves")
+    });
+    ProviderStub {
+        address,
+        hits,
+        seen,
+    }
+}
+
+async fn start_failing_provider() -> ProviderStub {
+    async fn handler(State(state): State<ProviderStubState>) -> Response {
+        state.hits.fetch_add(1, Ordering::SeqCst);
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"detail": "provider down"})),
+        )
+            .into_response()
+    }
+    let hits = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let app = Router::new()
+        .route("/v1/chat/completions", post(handler))
+        .with_state(ProviderStubState {
+            hits: Arc::clone(&hits),
+            seen: Arc::clone(&seen),
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind failing provider");
+    let address = listener.local_addr().expect("failing provider address");
+    tokio::spawn(async move {
+        axum::serve(listener, app)
+            .await
+            .expect("failing provider serves")
+    });
+    ProviderStub {
+        address,
+        hits,
+        seen,
+    }
+}
+
+/// @verify=layagolive.judge
+#[tokio::test]
+async fn judge_v2_uses_question_excerpt_and_bounded_retries() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let stub = start_judge(JudgeBehavior::ProseScore).await;
+    let config = judge_config(stub.address, "judge-model");
+    let judge = JudgeClient::from_config(&config);
+    assert_eq!(JUDGE_RUBRIC_VERSION, "laya_response_v2");
+
+    let mut sample = QualitySample::new(
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        "1000000000000000000000000000000000000000000000000000000000000001".to_owned(),
+        QualityArm::Candidate,
+    );
+    sample.request_excerpt = Some("QUESTION:\nWhat is the capital of France?".to_owned());
+    sample.response_text = Some("tool_calls: lookup_order({\"id\":42})".to_owned());
+    let id = quality::insert_quality_sample(&db.pool, &sample)
+        .await
+        .expect("insert pending sample");
+    let processed = run_judge_once(&db.pool, &judge, &config, "test-holder")
+        .await
+        .expect("judge pass");
+    assert_eq!(processed, 1);
+    let seen = stub.seen();
+    assert_eq!(seen.len(), 1);
+    let body = &seen[0]["body"];
+    let system = body["messages"][0]["content"]
+        .as_str()
+        .expect("system prompt");
+    assert!(
+        system.contains("0.25"),
+        "rubric bands must be explicit: {system}"
+    );
+    assert!(
+        system.contains("strict JSON"),
+        "rubric must request strict JSON: {system}"
+    );
+    let user = body["messages"][1]["content"]
+        .as_str()
+        .expect("user prompt");
+    assert!(
+        user.contains("QUESTION:\nWhat is the capital of France?"),
+        "{user}"
+    );
+    assert!(user.contains("ANSWER:\ntool_calls: lookup_order"), "{user}");
+    assert_eq!(body["temperature"], json!(0));
+    assert_eq!(body["max_tokens"], json!(256));
+    assert_eq!(body["reasoning_effort"], json!("none"));
+    let row: Value =
+        sqlx::query_scalar("SELECT to_jsonb(q) FROM inference_quality_sample q WHERE id = $1")
+            .bind(id)
+            .fetch_one(&db.pool)
+            .await
+            .expect("read scored sample");
+    assert_eq!(row["judge_rubric_version"], "laya_response_v2");
+    assert_eq!(row["judge_error"], Value::Null);
+    assert!((row["judge_score"].as_f64().expect("score") - 0.75).abs() < 1e-9);
+    assert_eq!(row["judge_attempts"], 1);
+
+    // Invalid prose records a judge error, never a fake zero score.
+    let invalid = start_judge(JudgeBehavior::Invalid).await;
+    let invalid_config = judge_config(invalid.address, "judge-model");
+    let invalid_judge = JudgeClient::from_config(&invalid_config);
+    let mut bad_sample = QualitySample::new(
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        "1000000000000000000000000000000000000000000000000000000000000002".to_owned(),
+        QualityArm::Candidate,
+    );
+    bad_sample.request_excerpt = Some("QUESTION:\nUnanswerable".to_owned());
+    bad_sample.response_text = Some("an answer".to_owned());
+    let bad_id = quality::insert_quality_sample(&db.pool, &bad_sample)
+        .await
+        .expect("insert invalid sample");
+    let processed = run_judge_once(&db.pool, &invalid_judge, &invalid_config, "test-holder")
+        .await
+        .expect("invalid judge pass");
+    assert_eq!(processed, 1);
+    let row: Value =
+        sqlx::query_scalar("SELECT to_jsonb(q) FROM inference_quality_sample q WHERE id = $1")
+            .bind(bad_id)
+            .fetch_one(&db.pool)
+            .await
+            .expect("read invalid sample");
+    assert_eq!(row["judge_score"], Value::Null);
+    assert_eq!(row["judge_error"], "invalid_body");
+    assert_eq!(row["judge_attempts"], 1);
+    // Retire the invalid row from pending so the retry section isolates its own sample.
+    sqlx::query("UPDATE inference_quality_sample SET judge_attempts = 3 WHERE id = $1")
+        .bind(bad_id)
+        .execute(&db.pool)
+        .await
+        .expect("retire invalid row");
+
+    // Failures retry at most three times (judge_attempts <= 3) and metrics count only hits.
+    let fail_stub = start_judge(JudgeBehavior::Fail).await;
+    let fail_config = judge_config(fail_stub.address, "judge-model");
+    let fail_judge = JudgeClient::from_config(&fail_config);
+    let mut retry_sample = QualitySample::new(
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        "1000000000000000000000000000000000000000000000000000000000000003".to_owned(),
+        QualityArm::Candidate,
+    );
+    retry_sample.request_excerpt = Some("QUESTION:\nRetry".to_owned());
+    retry_sample.response_text = Some("retry answer".to_owned());
+    let retry_id = quality::insert_quality_sample(&db.pool, &retry_sample)
+        .await
+        .expect("insert retry sample");
+    for _ in 0..3 {
+        let processed = run_judge_once(&db.pool, &fail_judge, &fail_config, "test-holder")
+            .await
+            .expect("judge retry pass");
+        assert_eq!(processed, 1);
+    }
+    let row: Value =
+        sqlx::query_scalar("SELECT to_jsonb(q) FROM inference_quality_sample q WHERE id = $1")
+            .bind(retry_id)
+            .fetch_one(&db.pool)
+            .await
+            .expect("read retry sample");
+    assert_eq!(row["judge_attempts"], 3);
+    assert_eq!(row["judge_score"], Value::Null);
+    assert_eq!(row["judge_error"], "http_500");
+    assert!(
+        quality::pending_judge_samples(&db.pool, 10)
+            .await
+            .expect("pending after retries")
+            .is_empty()
+    );
+    let ok_before = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_judge_total",
+        &[("outcome", "ok")],
+    );
+    let hit =
+        quality::record_judge_result(&db.pool, id, "judge-model", "laya_response_v2", Ok(0.8))
+            .await
+            .expect("stale write");
+    assert!(!hit, "a scored row loses the conditional update");
+    let ok_after = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_judge_total",
+        &[("outcome", "ok")],
+    );
+    assert!(
+        (ok_after - ok_before).abs() < 1e-9,
+        "a skipped conditional update must not count a judge metric"
+    );
+}
+
+/// @verify=layagolive.quality
+#[tokio::test]
+async fn quality_floor_uses_disjoint_bucket_samples_and_min_n() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let config = test_config(&[("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60")]);
+    let cache = Arc::new(LayaPolicyCache::new());
+
+    let shadow_sha = format!(
+        "{:04x}{:04x}{:04x}{:04x}{:048x}",
+        0x000a, 0, 0x0050, 0x0060, 0u64
+    );
+    assert_eq!(
+        conveyor_inference_router::laya::sampling_bucket(&shadow_sha),
+        10
+    );
+    assert_eq!(quality::holdout_bucket(&shadow_sha), 80);
+    assert!(!conveyor_inference_router::laya_gate::quality_selected(
+        &shadow_sha,
+        5
+    ));
+
+    let mut seeded = enforce_policy(tenant(), TrafficClass::ToolFreeLong);
+    seeded.version = 5;
+    store_policy(&db.pool, &seeded)
+        .await
+        .expect("store seeded policy");
+    ledger::insert_shadow(
+        &db.pool,
+        &evidence_shadow(
+            tenant(),
+            TrafficClass::ToolFreeLong,
+            &shadow_sha,
+            0.9,
+            0.9,
+            0.8,
+        ),
+    )
+    .await
+    .expect("shadow row");
+
+    let candidate_sha = |index: u64| {
+        format!(
+            "{:04x}{:04x}{:04x}{:04x}{:048x}",
+            0x0014, 0, 0x0040, 0x0003, index
+        )
+    };
+    let control_sha = |index: u64| {
+        format!(
+            "{:04x}{:04x}{:04x}{:04x}{:048x}",
+            0x0015, 0, 0x0041, 0x0004, index
+        )
+    };
+    assert!(conveyor_inference_router::laya_gate::quality_selected(
+        &candidate_sha(0),
+        5
+    ));
+    assert_ne!(shadow_sha, candidate_sha(0));
+    assert_ne!(shadow_sha, control_sha(0));
+
+    for index in 0..20u64 {
+        judged_sample_arm(
+            &db.pool,
+            tenant(),
+            TrafficClass::ToolFreeLong,
+            &candidate_sha(index),
+            QualityArm::Candidate,
+            0.2,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            tenant(),
+            TrafficClass::ToolFreeLong,
+            &control_sha(index),
+            QualityArm::Control,
+            0.9,
+        )
+        .await;
+    }
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("floor updater pass");
+    assert_eq!(stored, 1, "a 20-sample breach backs off one version");
+    let backed_off = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeLong)
+        .await
+        .expect("load policy")
+        .expect("policy exists");
+    assert_eq!(backed_off.version, 6);
+    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert!(!backed_off.enabled);
+    assert_eq!(backed_off.evidence["backoff"], json!(true));
+    assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
+    assert_eq!(backed_off.evidence["candidate_samples"], 20);
+    assert_eq!(backed_off.evidence["control_samples"], 20);
+    assert!((backed_off.evidence["candidate_avg"].as_f64().unwrap() - 0.2).abs() < 1e-9);
+    assert!((backed_off.evidence["control_avg"].as_f64().unwrap() - 0.9).abs() < 1e-9);
+    assert_eq!(
+        cache
+            .get(tenant(), TrafficClass::ToolFreeLong)
+            .expect("cached policy"),
+        backed_off
+    );
+
+    // Fewer than 20 judged candidate samples never trigger a floor breach (no 1-sample knee-jerk).
+    let mut second = enforce_policy(tenant_b(), TrafficClass::ToolFreeLong);
+    second.version = 1;
+    store_policy(&db.pool, &second)
+        .await
+        .expect("store tenant B policy");
+    let shadow_b = format!(
+        "{:04x}{:04x}{:04x}{:04x}{:048x}",
+        0x000b, 0, 0x0051, 0x0061, 0u64
+    );
+    ledger::insert_shadow(
+        &db.pool,
+        &evidence_shadow(
+            tenant_b(),
+            TrafficClass::ToolFreeLong,
+            &shadow_b,
+            0.9,
+            0.9,
+            0.8,
+        ),
+    )
+    .await
+    .expect("tenant B shadow row");
+    for index in 0..19u64 {
+        judged_sample_arm(
+            &db.pool,
+            tenant_b(),
+            TrafficClass::ToolFreeLong,
+            &format!(
+                "{:04x}{:04x}{:04x}{:04x}{:048x}",
+                0x0024, 0, 0x0042, 0x0003, index
+            ),
+            QualityArm::Candidate,
+            0.1,
+        )
+        .await;
+        judged_sample_arm(
+            &db.pool,
+            tenant_b(),
+            TrafficClass::ToolFreeLong,
+            &format!(
+                "{:04x}{:04x}{:04x}{:04x}{:048x}",
+                0x0025, 0, 0x0043, 0x0004, index
+            ),
+            QualityArm::Control,
+            0.95,
+        )
+        .await;
+    }
+    let stored = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "test-holder")
+        .await
+        .expect("insufficient-sample updater pass");
+    assert_eq!(
+        stored, 1,
+        "tenant B threshold update; tenant A off policy is untouched"
+    );
+    let maintained = load_policy(&db.pool, tenant_b(), TrafficClass::ToolFreeLong)
+        .await
+        .expect("load policy")
+        .expect("policy exists");
+    assert_eq!(maintained.mode, PolicyMode::Enforce);
+    assert!(maintained.enabled);
+    assert_eq!(maintained.evidence["backoff"], json!(false));
+    assert_eq!(
+        maintained.evidence["quality"]["outcome"],
+        "insufficient_candidate_samples"
+    );
+    assert_eq!(maintained.evidence["quality"]["candidate_samples"], 19);
+    let tenant_a = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeLong)
+        .await
+        .expect("load policy")
+        .expect("policy exists");
+    assert_eq!(tenant_a.version, 6, "mode=off kill switch is not churned");
+    assert_eq!(tenant_a.mode, PolicyMode::Off);
+}
+
+/// @verify=layagolive.arms
+#[tokio::test]
+async fn quality_arms_require_route_small_on_small_provider() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let normal = start_provider().await;
+    let small = start_tool_call_provider().await;
+    let mut policy = enforce_policy(tenant(), TrafficClass::ToolFreeShort);
+    policy.holdout_percent = 2.0;
+    store_policy(&db.pool, &policy).await.expect("store policy");
+    let cache = Arc::new(LayaPolicyCache::new());
+    cache.replace_all(vec![policy.clone()]);
+    let laya = start_laya(LayaBehavior::Answer {
+        small_safe: true,
+        corroborating_safe: true,
+        probability: 0.9,
+        delay_ms: 10,
+    })
+    .await;
+    let laya_url = format!("http://{}", laya.address);
+    let state = state_for(
+        gate_config(&laya_url, "2000", &[]),
+        &db.pool,
+        normal.address,
+        small.address,
+        Arc::clone(&cache),
+    );
+
+    // Holdout stays control.
+    let holdout_body = chat_body(&prompt_with_holdout(true, 2.0), Some(8));
+    let holdout_sha = sha_for(&holdout_body);
+    let (status, response) = post_completion(state.clone(), &holdout_body).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    let control = wait_quality_sample_for(&db.pool, &holdout_sha).await;
+    assert_eq!(control["arm"], "control");
+    assert_eq!(control["provider"], "stub-openai");
+    assert_eq!(control["outcome_flags"]["has_tool_calls"], json!(false));
+    assert_eq!(control["outcome_flags"]["finish_reason"], "stop");
+    assert!(control["request_excerpt"].is_string());
+
+    // route_small served by the small provider is candidate; a tool-call-only answer is summarized.
+    let candidate_body = chat_body(&prompt_with_holdout(false, 2.0), Some(8));
+    let candidate_sha = sha_for(&candidate_body);
+    let (status, response) = post_completion(state, &candidate_body).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert_eq!(response["served_provider"], "pgx-local");
+    let candidate = wait_quality_sample_for(&db.pool, &candidate_sha).await;
+    assert_eq!(candidate["arm"], "candidate");
+    assert_eq!(candidate["provider"], "pgx-local");
+    let text = candidate["response_text"]
+        .as_str()
+        .expect("tool-call summary");
+    assert!(text.contains("tool_calls: lookup_order("), "{text}");
+    assert_eq!(candidate["outcome_flags"]["has_tool_calls"], json!(true));
+    assert_eq!(candidate["outcome_flags"]["finish_reason"], "tool_calls");
+    assert!(
+        candidate["request_excerpt"]
+            .as_str()
+            .is_some_and(|excerpt| excerpt.starts_with("QUESTION:"))
+    );
+
+    // stay_normal creates no quality sample.
+    let disagree = start_laya(LayaBehavior::Answer {
+        small_safe: true,
+        corroborating_safe: false,
+        probability: 0.9,
+        delay_ms: 10,
+    })
+    .await;
+    let disagree_state = state_for(
+        gate_config(&format!("http://{}", disagree.address), "2000", &[]),
+        &db.pool,
+        normal.address,
+        small.address,
+        Arc::clone(&cache),
+    );
+    let stay_body = chat_body("stay normal probe", Some(8));
+    let stay_sha = sha_for(&stay_body);
+    let (status, response) = post_completion(disagree_state, &stay_body).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert_eq!(response["served_provider"], "stub-openai");
+    assert_eq!(quality_sample_count(&db.pool, &stay_sha).await, 0);
+
+    // route_small whose small provider fails falls back to the base provider: control, provider recorded.
+    let failing_small = start_failing_provider().await;
+    let good_laya = start_laya(LayaBehavior::Answer {
+        small_safe: true,
+        corroborating_safe: true,
+        probability: 0.9,
+        delay_ms: 10,
+    })
+    .await;
+    let fallback_state = state_for(
+        gate_config(&format!("http://{}", good_laya.address), "2000", &[]),
+        &db.pool,
+        normal.address,
+        failing_small.address,
+        cache,
+    );
+    let fallback_body = chat_body("fallback probe", Some(8));
+    let fallback_sha = sha_for(&fallback_body);
+    let (status, response) = post_completion(fallback_state, &fallback_body).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert_eq!(response["served_provider"], "stub-openai");
+    let fallback = wait_quality_sample_for(&db.pool, &fallback_sha).await;
+    assert_eq!(fallback["arm"], "control");
+    assert_eq!(fallback["provider"], "stub-openai");
+    assert_eq!(fallback["outcome_flags"]["laya_decision"], "route_small");
+}
+
+/// @verify=layagolive.lifecycle
+#[tokio::test]
+async fn workers_cancel_and_release_leases() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let slow_judge = start_slow_provider(Duration::from_secs(30)).await;
+    let config = test_config(&[
+        (
+            "INFERENCE_ROUTER_LAYA_JUDGE_URL",
+            &format!("http://{}/v1", slow_judge.address),
+        ),
+        ("INFERENCE_ROUTER_LAYA_JUDGE_MODEL", "judge-model"),
+        ("INFERENCE_ROUTER_LAYA_JUDGE_TIMEOUT_MS", "30000"),
+        ("INFERENCE_ROUTER_LAYA_JUDGE_MAX_CONCURRENCY", "1"),
+        ("INFERENCE_ROUTER_LAYA_JUDGE_BATCH_SIZE", "10"),
+        ("INFERENCE_ROUTER_LAYA_JUDGE_INTERVAL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS", "0.2"),
+        ("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60"),
+        ("INFERENCE_ROUTER_VLLM_LICENCE_TOKEN", "vllm-test-token"),
+    ]);
+    let id = pending_sample(
+        &db.pool,
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        "2000000000000000000000000000000000000000000000000000000000000001",
+        "pending for shutdown",
+    )
+    .await;
+    assert!(id > 0);
+    let workers = spawn_laya_workers(db.pool.clone(), Arc::new(LayaPolicyCache::new()), config);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while slow_judge.hits.load(Ordering::SeqCst) == 0 {
+        assert!(
+            Instant::now() < deadline,
+            "judge worker never started its request"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let clean = workers.shutdown(Duration::from_secs(2)).await;
+    assert!(clean, "workers must stop within the bounded drain");
+    let leases: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inference_laya_lease
+          WHERE worker IN ('judge', 'policy_updater', 'retention')",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .expect("lease count");
+    assert_eq!(leases, 0, "every worker lease is released on shutdown");
+    let hits_after = slow_judge.hits.load(Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        slow_judge.hits.load(Ordering::SeqCst),
+        hits_after,
+        "no judge call is dialled after shutdown"
+    );
+}
+
+/// @verify=layagolive.metrics
+#[tokio::test]
+async fn metrics_report_backlog_updater_and_shadow_modes() {
+    let _ = metrics::router();
+    let db = migrated().await;
+    let pending_sha = "3000000000000000000000000000000000000000000000000000000000000001";
+    let _ = pending_sample(
+        &db.pool,
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        pending_sha,
+        "pending metrics answer",
+    )
+    .await;
+    let _ = pending_sample(
+        &db.pool,
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        "3000000000000000000000000000000000000000000000000000000000000002",
+        "second pending answer",
+    )
+    .await;
+    sqlx::query(
+        "UPDATE inference_quality_sample SET created_at = now() - interval '120 seconds'
+          WHERE request_sha256 = $1",
+    )
+    .bind(pending_sha)
+    .execute(&db.pool)
+    .await
+    .expect("age pending sample");
+    let (pending, oldest) = quality::refresh_judge_metrics(&db.pool)
+        .await
+        .expect("refresh judge metrics");
+    assert_eq!(pending, 2);
+    assert!(oldest >= 100.0, "oldest pending seconds: {oldest}");
+    let exposition = scrape_metrics().await;
+    assert!(
+        (metric_value(&exposition, "inference_router_laya_judge_backlog", &[],) - 2.0).abs() < 1e-9,
+        "backlog gauge: {exposition}"
+    );
+    assert!(
+        metric_value(
+            &exposition,
+            "inference_router_laya_judge_oldest_pending_seconds",
+            &[],
+        ) >= 100.0
+    );
+
+    // Updater freshness gauges move with a completed pass.
+    let config = test_config(&[("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS", "60")]);
+    let cache = Arc::new(LayaPolicyCache::new());
+    let _ = run_policy_updater_once(&db.pool, cache.as_ref(), &config, "metrics-holder")
+        .await
+        .expect("updater pass");
+    let exposition = scrape_metrics().await;
+    assert!(
+        metric_value(
+            &exposition,
+            "inference_router_laya_updater_last_success_timestamp_seconds",
+            &[],
+        ) > 1_600_000_000.0,
+        "updater last success timestamp: {exposition}"
+    );
+    assert!(
+        metric_value(
+            &exposition,
+            "inference_router_laya_updater_runs_total",
+            &[("outcome", "ok")],
+        ) >= 1.0
+    );
+
+    // mode_off counts only under Laya Off, never under Enforce.
+    let normal = start_provider().await;
+    let small = start_provider().await;
+    let request = request_for(&chat_body("mode probe", Some(8)));
+    let off_state = state_for(
+        test_config(&[]),
+        &db.pool,
+        normal.address,
+        small.address,
+        Arc::new(LayaPolicyCache::new()),
+    );
+    let enforce_state = state_for(
+        gate_config("http://127.0.0.1:1", "1000", &[]),
+        &db.pool,
+        normal.address,
+        small.address,
+        Arc::new(LayaPolicyCache::new()),
+    );
+    let before = scrape_metrics().await;
+    let before_mode_off = metric_value(
+        &before,
+        "inference_router_laya_shadow_total",
+        &[("outcome", "mode_off")],
+    );
+    conveyor_inference_router::laya::record_shadow(&off_state, Some(TENANT), &request, None);
+    let after_off = scrape_metrics().await;
+    let after_off_mode_off = metric_value(
+        &after_off,
+        "inference_router_laya_shadow_total",
+        &[("outcome", "mode_off")],
+    );
+    assert!(
+        (after_off_mode_off - before_mode_off - 1.0).abs() < 1e-9,
+        "Off records mode_off"
+    );
+    conveyor_inference_router::laya::record_shadow(&enforce_state, Some(TENANT), &request, None);
+    let after_enforce = scrape_metrics().await;
+    assert!(
+        (metric_value(
+            &after_enforce,
+            "inference_router_laya_shadow_total",
+            &[("outcome", "mode_off")],
+        ) - after_off_mode_off)
+            .abs()
+            < 1e-9,
+        "Enforce must not record mode_off"
+    );
+
+    // Judge metrics count only conditional update hits.
+    let mut sample = QualitySample::new(
+        tenant_b(),
+        TrafficClass::ToolFreeShort,
+        "3000000000000000000000000000000000000000000000000000000000000003".to_owned(),
+        QualityArm::Candidate,
+    );
+    sample.response_text = Some("answer".to_owned());
+    let id = quality::insert_quality_sample(&db.pool, &sample)
+        .await
+        .expect("insert sample");
+    let ok_before = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_judge_total",
+        &[("outcome", "ok")],
+    );
+    assert!(
+        quality::record_judge_result(&db.pool, id, "judge-model", JUDGE_RUBRIC_VERSION, Ok(0.8))
+            .await
+            .expect("first write")
+    );
+    let ok_after_first = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_judge_total",
+        &[("outcome", "ok")],
+    );
+    assert!((ok_after_first - ok_before - 1.0).abs() < 1e-9);
+    assert!(
+        !quality::record_judge_result(&db.pool, id, "judge-model", JUDGE_RUBRIC_VERSION, Ok(0.1))
+            .await
+            .expect("second write")
+    );
+    let ok_after_second = metric_value(
+        &scrape_metrics().await,
+        "inference_router_laya_judge_total",
+        &[("outcome", "ok")],
+    );
+    assert!((ok_after_second - ok_after_first).abs() < 1e-9);
+}
+
+/// @verify=layagolive.routesmall
+#[tokio::test]
+async fn laya_small_and_hint_canary_use_provider_model_mapping() {
+    let normal = start_provider().await;
+    let small = start_provider().await;
+    let canary = start_provider().await;
+    let catalog = Catalog::from_yaml(&format!(
+        r#"
+providers:
+  - name: stub-openai
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://{}/v1
+    model: base-model
+  - name: pgx-local
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://{}/v1
+    model: local-llm
+    model_aliases:
+      local-llm: local-llm
+  - name: small-provider
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://{}/v1
+    model: catalog-small-model
+    model_aliases:
+      stub-model: mapped-stub-model
+      small: alias-small-model
+  - name: canary-provider
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://{}/v1
+    model: canary-catalog-model
+default_chain: [stub-openai]
+"#,
+        normal.address, normal.address, small.address, canary.address
+    ))
+    .expect("routing catalog");
+    let service = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let route = LayaSmallRoute {
+        provider: "small-provider".to_owned(),
+        timeout: Duration::from_secs(2),
+    };
+
+    // Explicit model alias wins.
+    let direct = request_for(&chat_body_with_model("stub-model", "hello", Some(8)));
+    let outcome = service
+        .complete_with_laya_route(
+            &direct,
+            None,
+            None,
+            DispatchAccess::default(),
+            None,
+            Some(&route),
+        )
+        .await;
+    assert!(outcome.response.is_ok(), "{:?}", outcome.response);
+    assert_eq!(outcome.attempts[0].provider, "small-provider");
+    assert_eq!(
+        outcome.attempts[0].model_override.as_deref(),
+        Some("mapped-stub-model")
+    );
+    assert_eq!(small.seen(), vec!["mapped-stub-model".to_owned()]);
+
+    // No alias for the requested model -> the provider's `small` alias.
+    let fallback_alias = request_for(&chat_body_with_model("local-llm", "hello", Some(8)));
+    let outcome = service
+        .complete_with_laya_route(
+            &fallback_alias,
+            None,
+            None,
+            DispatchAccess::default(),
+            None,
+            Some(&route),
+        )
+        .await;
+    assert!(outcome.response.is_ok(), "{:?}", outcome.response);
+    assert_eq!(
+        outcome.attempts[0].model_override.as_deref(),
+        Some("alias-small-model")
+    );
+    assert_eq!(
+        small.seen(),
+        vec![
+            "mapped-stub-model".to_owned(),
+            "alias-small-model".to_owned()
+        ]
+    );
+
+    // Streaming Laya route carries the same override.
+    let mut stream_body = chat_body_with_model("local-llm", "hello", Some(8));
+    stream_body["stream"] = json!(true);
+    let stream_request = request_for(&stream_body);
+    let stream_outcome = service
+        .stream_with_laya_route(
+            &stream_request,
+            None,
+            None,
+            DispatchAccess::default(),
+            None,
+            Some(&route),
+        )
+        .await;
+    match stream_outcome.stream {
+        Ok(mut served) => {
+            assert_eq!(served.model_override.as_deref(), Some("alias-small-model"));
+            while let Some(chunk) = served.rest.next().await {
+                assert!(chunk.is_ok(), "stream chunk failed: {chunk:?}");
+            }
+        }
+        Err(stream_error) => panic!("stream failed: {stream_error:?}"),
+    }
+    assert_eq!(
+        small.seen(),
+        vec![
+            "mapped-stub-model".to_owned(),
+            "alias-small-model".to_owned(),
+            "alias-small-model".to_owned()
+        ]
+    );
+
+    // Hint canary uses the canary provider's catalog model when it has no alias for the caller's model.
+    let canary_outcome = service
+        .complete_with_hint_canary(
+            &fallback_alias,
+            None,
+            None,
+            DispatchAccess::default(),
+            None,
+            &HintCanaryRoute {
+                provider: "canary-provider".to_owned(),
+                timeout: Duration::from_secs(2),
+            },
+        )
+        .await;
+    assert!(
+        canary_outcome.response.is_ok(),
+        "{:?}",
+        canary_outcome.response
+    );
+    assert_eq!(canary_outcome.attempts[0].provider, "canary-provider");
+    assert_eq!(
+        canary_outcome.attempts[0].model_override.as_deref(),
+        Some("canary-catalog-model")
+    );
+    assert_eq!(canary.seen(), vec!["canary-catalog-model".to_owned()]);
+    assert_eq!(normal.hits(), 0, "the normal provider is not dialled");
 }

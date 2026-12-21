@@ -5,11 +5,13 @@ mod common;
 
 use conveyor_inference_router::db;
 
-const TABLES: [&str; 15] = [
+const TABLES: [&str; 17] = [
     "canary_monitor_lease",
     "inference_call",
     "inference_laya_lease",
     "inference_laya_policy",
+    "inference_laya_policy_default",
+    "inference_laya_policy_default_history",
     "inference_laya_policy_history",
     "inference_laya_shadow",
     "inference_quality_sample",
@@ -71,7 +73,7 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    assert_eq!(applied(&database.pool).await, 25);
+    assert_eq!(applied(&database.pool).await, 26);
 
     // 0021 + 0023: the observability columns exist as nullable integers.
     let columns: Vec<(String, String, String)> = sqlx::query_as(
@@ -118,7 +120,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 25);
+    assert_eq!(applied(&database.pool).await, 26);
 }
 
 #[tokio::test]
@@ -405,7 +407,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
     db::migrate(&database.pool)
         .await
         .expect("a stamped database is already migrated");
-    assert_eq!(applied(&database.pool).await, 25);
+    assert_eq!(applied(&database.pool).await, 26);
 
     // Baseline ran no DDL: the app tables are still absent (they belong to the live database).
     let tables: Vec<String> = sqlx::query_scalar(
@@ -416,4 +418,118 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
     .await
     .expect("read the table list");
     assert!(!tables.iter().any(|table| table == "inference_call"));
+}
+
+/// @verify=layagolive.calibration
+#[tokio::test]
+async fn migration_0026_and_calibration_report() {
+    let database = common::fresh().await;
+    db::migrate(&database.pool).await.expect("migrate");
+
+    let columns: Vec<(String, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT table_name::text, column_name::text, data_type::text, column_default
+           FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND ((table_name = 'inference_quality_sample'
+                  AND column_name IN ('request_excerpt', 'judge_attempts'))
+              OR (table_name = 'inference_laya_shadow'
+                  AND column_name = 'state_tokens_router_dropped'))
+          ORDER BY table_name, column_name",
+    )
+    .fetch_all(&database.pool)
+    .await
+    .expect("read new columns");
+    assert_eq!(columns.len(), 3, "{columns:?}");
+    assert!(columns.iter().any(|(table, column, kind, _)| {
+        table == "inference_quality_sample" && column == "request_excerpt" && kind == "text"
+    }));
+    assert!(columns.iter().any(|(table, column, kind, default)| {
+        table == "inference_quality_sample"
+            && column == "judge_attempts"
+            && kind == "integer"
+            && default.as_deref() == Some("0")
+    }));
+    assert!(columns.iter().any(|(table, column, kind, _)| {
+        table == "inference_laya_shadow"
+            && column == "state_tokens_router_dropped"
+            && kind == "integer"
+    }));
+
+    // Bounded judge attempts and non-negative router drops are enforced.
+    let bad_attempts = sqlx::query(
+        "INSERT INTO inference_quality_sample
+            (tenant_id, traffic_class, request_sha256, arm, judge_attempts)
+         VALUES ('018f3d5e-0000-7000-8000-000000000001', 'tool_free_short',
+                 repeat('a', 64), 'candidate', 4)",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(bad_attempts.is_err(), "judge_attempts > 3 must be refused");
+    let bad_drops = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (tenant_id, request_sha256, traffic_class, rubric_version, prompt_version,
+             laya_model, laya_answer, laya_latency_ms, state_tokens_router_dropped)
+         VALUES ('018f3d5e-0000-7000-8000-000000000001', repeat('b', 64), 'tool_free_short',
+                 'small_safe_corroborated_v1', 'laya_state_v3', 'jev-latest', '{}'::jsonb, 1, -1)",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(bad_drops.is_err(), "negative router drops must be refused");
+
+    // Insert representative rows and run the full calibration report against the new schema.
+    sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (tenant_id, request_sha256, traffic_class, rubric_version, prompt_version,
+             laya_model, laya_answer, laya_latency_ms, state_tokens, state_tokens_dropped,
+             state_tokens_router_dropped, truncated, tool_count)
+         VALUES ('018f3d5e-0000-7000-8000-000000000001', repeat('c', 64), 'tool_bearing',
+                 'small_safe_corroborated_tools_v1', 'laya_state_v3', 'jev-latest', '{}'::jsonb,
+                 100, 17, 0, 9, true, 2)",
+    )
+    .execute(&database.pool)
+    .await
+    .expect("insert shadow row");
+    sqlx::query(
+        "INSERT INTO inference_quality_sample
+            (tenant_id, traffic_class, request_sha256, arm, request_excerpt, response_text,
+             judge_score, judge_attempts, judge_rubric_version, judge_model)
+         VALUES ('018f3d5e-0000-7000-8000-000000000001', 'tool_bearing',
+                 repeat('d', 64), 'candidate', 'QUESTION: hi', 'answer', 0.75, 1,
+                 'laya_response_v2', 'local-llm')",
+    )
+    .execute(&database.pool)
+    .await
+    .expect("insert quality sample");
+    let script = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/laya-calibration-report.sql"),
+    )
+    .expect("read calibration script");
+    sqlx::raw_sql(sqlx::AssertSqlSafe(script.as_str()))
+        .execute(&database.pool)
+        .await
+        .expect("calibration report runs on the 0026 schema");
+}
+
+/// @verify=layagolive.lock
+#[test]
+fn default_policy_routes_match_the_openapi_lock() {
+    let served = serde_json::to_value(conveyor_inference_router::router::openapi())
+        .expect("OpenAPI document serialises");
+    conveyor_inference_router::contract::check(&served, conveyor_inference_router::router::ROUTES)
+        .expect("served OpenAPI matches the embedded lock");
+    let locked = conveyor_inference_router::contract::lock().expect("lock parses");
+    let operations = conveyor_inference_router::contract::operations(&locked);
+    for operation in [
+        "GET /api/admin/laya-policies/default",
+        "PUT /api/admin/laya-policies/default",
+        "GET /api/admin/laya-policies/default/{traffic_class}",
+        "PUT /api/admin/laya-policies/default/{traffic_class}",
+        "GET /api/admin/laya-policies/default/{traffic_class}/history",
+    ] {
+        assert!(
+            operations.contains(operation),
+            "missing lock operation {operation}"
+        );
+    }
 }

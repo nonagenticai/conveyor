@@ -26,8 +26,9 @@ use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::contract::schemas::ChatCompletionRequest;
 use conveyor_inference_router::laya::{
-    LayaClient, LayaError, PROMPT_VERSION, RUBRIC_VERSION, SATURATION_WAIT_PERCENT, parse_answer,
-    request_body, request_sha, sampling_bucket, saturation_bucket, state_text,
+    LayaClient, LayaError, PROMPT_VERSION, RUBRIC_VERSION, SATURATION_WAIT_PERCENT, TrafficClass,
+    build_state_for, parse_answer, request_body, request_sha, sampling_bucket, saturation_bucket,
+    state_text,
 };
 use conveyor_inference_router::ledger::{self, ShadowRow};
 use conveyor_inference_router::metrics;
@@ -146,7 +147,12 @@ async fn laya_stub(kind: LayaKind) -> (std::net::SocketAddr, LayaHandle) {
                             "confidence": 0.8
                         }
                     },
-                    "usage": {"input_tokens": 12, "output_tokens": 0}
+                    "usage": {
+                        "input_tokens": 12,
+                        "output_tokens": 0,
+                        "state_tokens": 400,
+                        "state_tokens_used": 17
+                    }
                 }))
                 .into_response()
             }
@@ -547,9 +553,9 @@ async fn a_tool_bearing_request_sends_tool_context_and_records_truncation() {
     assert_eq!(shadow["tool_names"], json!(["lookup", "fetch"]));
     assert_eq!(shadow["truncated"], Value::Bool(false));
     let state_text = shadow["state_text"].as_str().expect("state stored");
-    assert!(state_text.contains("tool lookup"));
-    assert!(state_text.contains("Look up one stored record"));
-    assert!(state_text.contains("parameters="));
+    assert!(state_text.contains("tools=2: lookup, fetch"));
+    assert!(!state_text.contains("Look up one stored record"));
+    assert!(!state_text.contains("parameters="));
     assert_eq!(shadow["route_hint"], "tier-medium");
     assert_eq!(shadow["route_hint_reason"], "tools");
     assert_eq!(shadow["tenant_id"], CALLER_TENANT);
@@ -586,8 +592,13 @@ async fn an_oversized_state_records_truncation_and_the_exact_state() {
     let shadow = &rows[0];
     assert_eq!(shadow["truncated"], Value::Bool(true));
     assert!(
-        shadow["state_tokens_dropped"].as_i64().unwrap_or(0) > 0,
-        "dropped tokens must be recorded: {shadow}"
+        shadow["state_tokens_router_dropped"].as_i64().unwrap_or(0) > 0,
+        "router-dropped tokens must be recorded separately: {shadow}"
+    );
+    assert_eq!(
+        shadow["state_tokens_dropped"],
+        Value::Null,
+        "model-reported drops stay distinct from router compaction drops"
     );
     let stored = shadow["state_text"].as_str().expect("state stored");
     assert!(stored.chars().count() <= 64);
@@ -1330,4 +1341,144 @@ async fn retention_purges_expired_shadow_and_quality_rows_and_keeps_policy_histo
         .await
         .expect("count policy history");
     assert_eq!(history, 1, "policy history is never purged");
+}
+
+// ── layagolive.state: laya_state_v3 class budgets and honest accounting ───────────────────────
+
+/// @verify=layagolive.state
+#[tokio::test]
+async fn state_v3_class_budgets_and_honest_accounting() {
+    let tools = |count: usize, prefix: &str| -> Vec<Value> {
+        (0..count)
+            .map(|index| {
+                json!({
+                    "type": "function",
+                    "function": {
+                        "name": format!("{prefix}_{index:03}"),
+                        "description": "description that must never enter the classifier state ".repeat(20),
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"id": {"type": "string"}}
+                        }
+                    }
+                })
+            })
+            .collect()
+    };
+
+    // 134 tools: names-only section within 768 chars, schema omission is not truncation.
+    let request_134: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": "latest question"}],
+        "tools": tools(134, "tool")
+    }))
+    .expect("request");
+    let built_134 = build_state_for(&request_134, TrafficClass::ToolBearing, 16384, 4096)
+        .expect("134-tool state");
+    assert!(built_134.text.contains("tools=134: tool_000"));
+    assert!(!built_134.text.contains("description that must never enter"));
+    assert!(!built_134.text.contains("parameters"));
+    assert!(built_134.chars <= 4096);
+    assert!(
+        built_134.truncated,
+        "134 tool names exceed the 768-char tools cap"
+    );
+    assert!(built_134.dropped_tokens > 0);
+
+    // 149 tools with oversized context and current message: per-class caps and total budget hold.
+    let request_149: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": format!("SYSTEM_HEAD{}", "s".repeat(3000))},
+            {"role": "user", "content": "earlier"},
+            {"role": "assistant", "content": "noted"},
+            {"role": "user", "content": format!("LATEST_HEAD{}LATEST_TAIL", "z".repeat(5000))}
+        ],
+        "tools": tools(149, "very_long_tool_name_prefix")
+    }))
+    .expect("request");
+    let built_149 = build_state_for(&request_149, TrafficClass::ToolBearing, 16384, 4096)
+        .expect("149-tool state");
+    assert!(built_149.text.contains("tools=149: "));
+    assert!(!built_149.text.contains("description that must never enter"));
+    assert!(!built_149.text.contains("parameters"));
+    assert!(built_149.text.starts_with("system: SYSTEM_HEAD"));
+    assert!(built_149.text.contains("LATEST_TAIL"));
+    assert!(built_149.chars <= 4096);
+    assert!(built_149.truncated);
+
+    // Tool-free short is natural (no cuts); tool-free long caps context and latest message.
+    let short: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": "hello"}]
+    }))
+    .expect("short request");
+    let built_short =
+        build_state_for(&short, TrafficClass::ToolFreeShort, 4096, 1024).expect("short state");
+    assert_eq!(built_short.text, "hello");
+    assert!(!built_short.truncated);
+    assert_eq!(built_short.dropped_tokens, 0);
+
+    let long: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": format!("system {}", "s".repeat(3000))},
+            {"role": "user", "content": format!("LATEST_HEAD{}LATEST_TAIL", "z".repeat(5000))}
+        ]
+    }))
+    .expect("long request");
+    let built_long =
+        build_state_for(&long, TrafficClass::ToolFreeLong, 4096, 1024).expect("long state");
+    assert!(built_long.chars <= 4096);
+    assert!(built_long.truncated);
+    assert!(built_long.text.starts_with("system: system "));
+    assert!(built_long.text.contains("LATEST_TAIL"));
+
+    // Both truncation sources: router cut and bridge-reported cut both set truncated.
+    let model_cut = parse_answer(&json!({
+        "model": "laya-english-0.4.2",
+        "answers": {
+            "small_safe": {"type": "choice", "probabilities": {"small": 0.9, "not_small": 0.1}},
+            "task_fit": {"type": "choice", "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1}}
+        },
+        "usage": {"state_tokens": 400, "state_tokens_used": 33, "state_tokens_dropped": 4}
+    }))
+    .expect("truncated answer");
+    assert!(model_cut.truncated);
+    assert_eq!(model_cut.state_tokens_used, Some(33));
+    assert_eq!(model_cut.state_tokens_dropped, Some(4));
+
+    // Recorded shadow accounting: state_tokens is the bridge's state_tokens_used, router drops
+    // live in state_tokens_router_dropped, model drops stay null when the bridge reports none.
+    let provider = stub_provider().await;
+    let (laya, _handle) = laya_stub(LayaKind::Answer(0)).await;
+    let db = migrated().await;
+    let state = shadow_state(
+        db.pool.clone(),
+        provider,
+        &[
+            ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
+            ("INFERENCE_ROUTER_LAYA_URL", &format!("http://{laya}")),
+            ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
+            ("INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS", "16"),
+        ],
+    )
+    .await;
+    let long_text = format!("{}TAIL_QUESTION", "x".repeat(600));
+    let response = send_request(state, tool_free_request_with_text(&long_text)).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let rows = wait_for_shadow_rows(&db.pool, 1).await;
+    let shadow = &rows[0];
+    assert_eq!(shadow["prompt_version"], "laya_state_v3");
+    assert_eq!(
+        shadow["state_tokens"], 17,
+        "tokens actually used come from state_tokens_used"
+    );
+    assert_eq!(shadow["laya_answer"]["state_tokens_original"], 400);
+    assert!(
+        shadow["state_tokens_router_dropped"].as_i64().unwrap_or(0) > 0,
+        "router cuts are recorded separately: {shadow}"
+    );
+    assert_eq!(shadow["state_tokens_dropped"], Value::Null);
+    assert_eq!(shadow["truncated"], Value::Bool(true));
 }
