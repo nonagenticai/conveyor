@@ -8,7 +8,13 @@ use serde_json::Value;
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
 
+use crate::contract::schemas::{ChatCompletionRequest, Role};
 use crate::laya::TrafficClass;
+
+/// Maximum characters of the request excerpt stored with a quality sample.
+pub const MAX_REQUEST_EXCERPT_CHARS: usize = 4000;
+/// Maximum judge attempts per sample.
+pub const MAX_JUDGE_ATTEMPTS: i32 = 3;
 
 /// The quality arm of one sampled request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +42,7 @@ pub struct QualitySample {
     pub arm: QualityArm,
     pub provider: Option<String>,
     pub model: Option<String>,
+    pub request_excerpt: Option<String>,
     pub response_text: Option<String>,
     pub prompt_tokens: Option<i32>,
     pub completion_tokens: Option<i32>,
@@ -63,6 +70,7 @@ impl QualitySample {
             arm,
             provider: None,
             model: None,
+            request_excerpt: None,
             response_text: None,
             prompt_tokens: None,
             completion_tokens: None,
@@ -95,6 +103,72 @@ pub fn holdout_selected(request_sha256: &str, percent: f64) -> bool {
     f64::from(holdout_bucket(request_sha256)) < percent
 }
 
+fn message_text(content: &Value) -> Option<String> {
+    let text = match content {
+        Value::String(text) => text.clone(),
+        Value::Array(parts) => parts
+            .iter()
+            .filter_map(|part| part.get("text").and_then(Value::as_str))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => return None,
+    };
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+fn bound_chars(text: &str, max_chars: usize) -> String {
+    if max_chars == 0 {
+        return String::new();
+    }
+    let total = text.chars().count();
+    if total <= max_chars {
+        return text.to_owned();
+    }
+    if max_chars == 1 {
+        return text.chars().take(1).collect();
+    }
+    let head_chars = max_chars / 2;
+    let tail_chars = max_chars - head_chars - 1;
+    let head: String = text.chars().take(head_chars).collect();
+    let mut tail: Vec<char> = text.chars().rev().take(tail_chars).collect();
+    tail.reverse();
+    let tail: String = tail.into_iter().collect();
+    format!("{head}…{tail}")
+}
+
+/// A bounded excerpt of the request judged for quality: the last user message plus a compact
+/// count/name list of the declared tools. Never includes tool descriptions or parameter schemas.
+pub fn request_excerpt(request: &ChatCompletionRequest) -> Option<String> {
+    let question = request.messages.iter().rev().find_map(|message| {
+        (message.role == Role::User)
+            .then(|| message_text(&message.content))
+            .flatten()
+    });
+    let tools: Vec<&str> = request
+        .tools
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .map(|tool| tool.function.name.as_str())
+        .collect();
+    if question.is_none() && tools.is_empty() {
+        return None;
+    }
+    let mut excerpt = String::new();
+    if let Some(question) = question {
+        excerpt.push_str("QUESTION:\n");
+        excerpt.push_str(&question);
+    }
+    if !tools.is_empty() {
+        if !excerpt.is_empty() {
+            excerpt.push('\n');
+        }
+        excerpt.push_str(&format!("TOOLS ({}): {}", tools.len(), tools.join(", ")));
+    }
+    Some(bound_chars(&excerpt, MAX_REQUEST_EXCERPT_CHARS))
+}
+
 /// Store one quality sample. The judge fields may be filled later by [`record_judge_result`].
 pub async fn insert_quality_sample(
     pool: &PgPool,
@@ -103,10 +177,10 @@ pub async fn insert_quality_sample(
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO inference_quality_sample (
             tenant_id, traffic_class, request_sha256, policy_version, arm,
-            provider, model, response_text, prompt_tokens, completion_tokens,
+            provider, model, request_excerpt, response_text, prompt_tokens, completion_tokens,
             ttft_ms, latency_ms, judge_model, judge_rubric_version,
             judge_score, judge_error, outcome_flags
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
          RETURNING id",
     )
     .bind(sample.tenant_id)
@@ -116,6 +190,7 @@ pub async fn insert_quality_sample(
     .bind(sample.arm.as_str())
     .bind(&sample.provider)
     .bind(&sample.model)
+    .bind(&sample.request_excerpt)
     .bind(&sample.response_text)
     .bind(sample.prompt_tokens)
     .bind(sample.completion_tokens)
@@ -132,60 +207,101 @@ pub async fn insert_quality_sample(
     Ok(id)
 }
 
+async fn write_judge_result(
+    pool: &PgPool,
+    sample_id: i64,
+    expected_attempts: Option<i32>,
+    judge_model: &str,
+    rubric_version: &str,
+    result: Result<f64, String>,
+) -> Result<bool, sqlx::Error> {
+    let (score, error) = match result {
+        Ok(score) => (Some(score.clamp(0.0, 1.0)), None),
+        Err(error) => (None, Some(error)),
+    };
+    let query = if expected_attempts.is_some() {
+        "UPDATE inference_quality_sample
+            SET judge_model = $2, judge_rubric_version = $3,
+                judge_score = $4, judge_error = $5,
+                judge_attempts = judge_attempts + 1
+          WHERE id = $1 AND judge_score IS NULL AND judge_attempts = $6
+            AND judge_attempts < 3
+          RETURNING id"
+    } else {
+        "UPDATE inference_quality_sample
+            SET judge_model = $2, judge_rubric_version = $3,
+                judge_score = $4, judge_error = $5,
+                judge_attempts = judge_attempts + 1
+          WHERE id = $1 AND judge_score IS NULL AND judge_attempts < 3
+          RETURNING id"
+    };
+    let mut query = sqlx::query(query)
+        .bind(sample_id)
+        .bind(judge_model)
+        .bind(rubric_version)
+        .bind(score)
+        .bind(&error);
+    if let Some(expected_attempts) = expected_attempts {
+        query = query.bind(expected_attempts);
+    }
+    let hit = query.fetch_optional(pool).await?.is_some();
+    if hit {
+        if score.is_some() {
+            crate::metrics::record_laya_judge("ok");
+        } else {
+            crate::metrics::record_laya_judge("error");
+        }
+    }
+    Ok(hit)
+}
+
 /// Fill the asynchronous judge result for one sample. A judge error is recorded as its bounded
-/// message, never as a fake score.
+/// message, never as a fake score. The conditional update counts metrics only when a row was
+/// actually updated.
 pub async fn record_judge_result(
     pool: &PgPool,
     sample_id: i64,
     judge_model: &str,
     rubric_version: &str,
     result: Result<f64, String>,
-) -> Result<(), sqlx::Error> {
-    match result {
-        Ok(score) => {
-            sqlx::query(
-                "UPDATE inference_quality_sample
-                    SET judge_model = $2, judge_rubric_version = $3,
-                        judge_score = $4, judge_error = NULL
-                  WHERE id = $1",
-            )
-            .bind(sample_id)
-            .bind(judge_model)
-            .bind(rubric_version)
-            .bind(score.clamp(0.0, 1.0))
-            .execute(pool)
-            .await?;
-            crate::metrics::record_laya_judge("ok");
-        }
-        Err(error) => {
-            sqlx::query(
-                "UPDATE inference_quality_sample
-                    SET judge_model = $2, judge_rubric_version = $3,
-                        judge_score = NULL, judge_error = $4
-                  WHERE id = $1",
-            )
-            .bind(sample_id)
-            .bind(judge_model)
-            .bind(rubric_version)
-            .bind(error)
-            .execute(pool)
-            .await?;
-            crate::metrics::record_laya_judge("error");
-        }
-    }
-    Ok(())
+) -> Result<bool, sqlx::Error> {
+    write_judge_result(pool, sample_id, None, judge_model, rubric_version, result).await
 }
 
-/// The oldest samples still awaiting a judge result.
+/// Fill the judge result for a pending attempt read at `expected_attempts`; a stale or duplicate
+/// worker whose attempt counter moved loses the conditional update and counts no metric.
+pub async fn record_judge_result_attempt(
+    pool: &PgPool,
+    sample_id: i64,
+    expected_attempts: i32,
+    judge_model: &str,
+    rubric_version: &str,
+    result: Result<f64, String>,
+) -> Result<bool, sqlx::Error> {
+    write_judge_result(
+        pool,
+        sample_id,
+        Some(expected_attempts),
+        judge_model,
+        rubric_version,
+        result,
+    )
+    .await
+}
+
+/// The oldest samples still awaiting a judge result, including bounded retries. A sample is
+/// pending while it has no score, has attempts remaining and carries response text.
 pub async fn pending_judge_samples(
     pool: &PgPool,
     limit: i64,
-) -> Result<Vec<(i64, String)>, sqlx::Error> {
+) -> Result<Vec<(i64, String, Option<String>, i32)>, sqlx::Error> {
     let rows = sqlx::query(
-        "SELECT id, response_text
+        "SELECT id, response_text, request_excerpt, judge_attempts
            FROM inference_quality_sample
-          WHERE judge_score IS NULL AND judge_error IS NULL AND response_text IS NOT NULL
-          ORDER BY created_at
+          WHERE judge_score IS NULL
+            AND judge_attempts < 3
+            AND response_text IS NOT NULL
+          ORDER BY created_at, id
           LIMIT $1",
     )
     .bind(limit.max(1))
@@ -195,7 +311,36 @@ pub async fn pending_judge_samples(
         .map(|row| {
             let id: i64 = row.try_get("id")?;
             let text: String = row.try_get("response_text")?;
-            Ok((id, text))
+            let excerpt: Option<String> = row.try_get("request_excerpt")?;
+            let attempts: i32 = row.try_get("judge_attempts")?;
+            Ok((id, text, excerpt, attempts))
         })
         .collect()
+}
+
+/// The number of pending judge samples and the age in seconds of the oldest one.
+pub async fn judge_backlog(pool: &PgPool) -> Result<(i64, f64), sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT count(*)::bigint AS pending,
+                COALESCE(
+                    EXTRACT(EPOCH FROM (now() - min(created_at)))::double precision,
+                    0::double precision
+                ) AS oldest_seconds
+           FROM inference_quality_sample
+          WHERE judge_score IS NULL
+            AND judge_attempts < 3
+            AND response_text IS NOT NULL",
+    )
+    .fetch_one(pool)
+    .await?;
+    let pending: i64 = row.try_get("pending")?;
+    let oldest_seconds: f64 = row.try_get("oldest_seconds")?;
+    Ok((pending, oldest_seconds.max(0.0)))
+}
+
+/// Refresh the DB-derived Laya judge backlog gauges.
+pub async fn refresh_judge_metrics(pool: &PgPool) -> Result<(i64, f64), sqlx::Error> {
+    let backlog = judge_backlog(pool).await?;
+    crate::metrics::set_laya_judge_backlog(backlog.0, backlog.1);
+    Ok(backlog)
 }
