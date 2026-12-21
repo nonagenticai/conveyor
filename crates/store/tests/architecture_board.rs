@@ -14,8 +14,9 @@ mod support;
 use conveyor_domain::TenantId;
 use conveyor_store::architecture::{
     ArchitectureRule, ArchitectureStoreError, BoardDecider, BoardSubject, BodyPatch, NewBody,
-    NewContract, approve_contract_tx, create_body_tx, decide_board_tx, get_body_tx,
-    get_contract_tx, list_bodies_tx, open_body_tx, request_contract_tx, update_body_tx,
+    NewContract, active_architecture_board_problems_tx, approve_contract_tx, create_body_tx,
+    decide_board_tx, get_body_tx, get_contract_tx, list_bodies_tx, open_body_tx,
+    request_contract_tx, update_body_tx,
 };
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
@@ -28,7 +29,7 @@ fn body(key: &str, charter: &str, authority: &str, members: Value) -> NewBody {
         name: "Board".to_owned(),
         charter: charter.to_owned(),
         commissioning_authority: authority.to_owned(),
-        decision_limits: json!({}),
+        decision_limits: json!({ "approval": "contracts" }),
         members,
         meeting_type_key: None,
     }
@@ -422,7 +423,7 @@ async fn a_design_board_opens_as_draft_and_needs_its_own_approved_decision() {
             name: "Other name".to_owned(),
             charter: "other charter".to_owned(),
             commissioning_authority: "other authority".to_owned(),
-            decision_limits: json!({}),
+            decision_limits: json!({ "approval": "contracts" }),
             members: json!([]),
             meeting_type_key: None,
         },
@@ -825,6 +826,104 @@ async fn a_second_phase_h_outcome_is_refused_by_its_index() {
         constraint.as_deref(),
         Some("architecture_compliance_review_one_outcome"),
         "the refusal must name the one-outcome index: {refused}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// ADMP2.2 — every active architecture board has a non-empty charter, commissioning authority,
+/// members and decision limits, and a board decision cannot cite an empty/stub board.
+#[tokio::test]
+async fn no_active_architecture_board_is_a_stub() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "board-stub").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
+    let stub: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 't19f-live-gate-board', 'T19F live-gate board',
+                 'Decides the T19F live-gate subject in a sitting.', '', '{}'::jsonb,
+                 '[]'::jsonb, 'active')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the stub board");
+    let complete: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'conveyor-architecture-board',
+                 'Conveyor Architecture Board', 'Governs the architecture', 'Programme owner',
+                 $2, $3, 'active')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(json!({ "approves": ["principles_catalog", "adm_profile"] }))
+    .bind(json!({ "positions": ["programme architect", "domain architect"] }))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the complete board");
+
+    let project_id = project(&db.super_pool, seeded.tenant).await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let problems = active_architecture_board_problems_tx(&mut tx, tenant)
+        .await
+        .expect("validate the active architecture boards");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].0, stub, "{problems:?}");
+    assert_eq!(problems[0].1, "t19f-live-gate-board", "{problems:?}");
+    for field in ["commissioning_authority", "members", "decision_limits"] {
+        assert!(
+            problems[0].2.iter().any(|missing| missing == field),
+            "the stub board is not reported missing {field}: {problems:?}"
+        );
+    }
+    assert!(
+        !problems[0].2.iter().any(|missing| missing == "charter"),
+        "the stub has a non-empty charter: {problems:?}"
+    );
+    assert!(problems.iter().all(|(id, _, _)| *id != complete));
+
+    // A decision cannot cite the active stub board — neither convening itself nor deciding a
+    // subject.
+    let self_refused = decide_board_tx(
+        &mut tx,
+        tenant,
+        stub,
+        "approved",
+        json!({ "charter": "convene" }),
+        BoardSubject {
+            kind: Some("board"),
+            id: None,
+        },
+        decider(seeded.user),
+    )
+    .await;
+    assert!(
+        is_conflict(self_refused),
+        "a stub board convened itself: {self_refused:?}"
+    );
+    let contract = request_contract_tx(&mut tx, tenant, &contract(project_id, seeded.user))
+        .await
+        .expect("a draft contract");
+    let subject_refused = decide_board_tx(
+        &mut tx,
+        tenant,
+        stub,
+        "approved",
+        json!({ "charter": "decide the contract" }),
+        BoardSubject {
+            kind: Some("contract"),
+            id: Some(contract.id),
+        },
+        decider(seeded.user),
+    )
+    .await;
+    assert!(
+        is_conflict(subject_refused),
+        "a stub board decided a subject: {subject_refused:?}"
     );
     tx.rollback().await.expect("rollback");
 }

@@ -522,9 +522,59 @@ pub async fn artifact_extra(
     extra
 }
 
-pub async fn approve_artifact(running: &support::Running, id: &str) -> Value {
+/// Record an approved, subject-bound architecture-board decision naming one artefact, from an
+/// active, non-stub board. Returns the approval id.
+pub async fn seed_artifact_board_decision(f: &Fixture, id: &str) -> Uuid {
+    let artifact_id = Uuid::parse_str(id).expect("the artefact id");
+    let board_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'test-artifact-board', 'Test Architecture Board',
+                 'Governs artefacts under test', 'Test programme', $2, $3, 'active')
+         ON CONFLICT (tenant_id, key) DO UPDATE SET status = 'active'
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(json!({ "approvals": ["artifacts"] }))
+    .bind(json!([{ "role": "chief architect" }]))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("seed the test architecture board");
+    sqlx::query_scalar(
+        "INSERT INTO approval
+            (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(json!({
+        "body_id": board_id,
+        "subject_kind": "artifact",
+        "subject_id": artifact_id.to_string(),
+    }))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("seed the artefact's board decision")
+}
+
+/// Approve a draft artefact; a principles catalogue carries a seeded subject-bound board decision.
+pub async fn approve_artifact(f: &Fixture, id: &str) -> Value {
+    if let Ok(artifact_id) = Uuid::parse_str(id) {
+        let kind: Option<String> = sqlx::query_scalar(
+            "SELECT artifact_kind FROM architecture_artifact WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(f.seeded.tenant_id)
+        .bind(artifact_id)
+        .fetch_optional(&f.pg.super_pool)
+        .await
+        .expect("read the artefact kind");
+        if kind.as_deref() == Some("principles_catalog") {
+            seed_artifact_board_decision(f, id).await;
+        }
+    }
     ok(
-        running,
+        &f.running,
         "architecture.artifacts_approve",
         json!({ "id": id }),
         Some("\"1\""),
@@ -577,7 +627,7 @@ pub async fn approve_contract(f: &Fixture, id: &str) -> Value {
                 "name": "Contract board",
                 "charter": "Approve the delivery contract",
                 "commissioning_authority": "P0 programme board",
-                "decision_limits": {},
+                "decision_limits": { "approval": "contracts" },
                 "members": [{ "role": "reviewer" }],
             }),
             None,
@@ -654,14 +704,49 @@ pub async fn live_contract(f: &Fixture, project: &str, kind: &str, phase: &str) 
     id
 }
 
-pub async fn advance(running: &support::Running, project: &str, phase: &str) -> (u16, Value) {
-    call(
-        running,
-        "architecture.phases_advance",
-        json!({ "project_id": project, "phase_code": phase }),
-        None,
+/// Record the approved `architecture.phases_advance` gate this fixture's advance names.
+async fn approved_phase_advance(f: &Fixture, project: &str, phase: &str) -> Uuid {
+    let project_id = Uuid::parse_str(project).expect("a project id");
+    sqlx::query_scalar(
+        "INSERT INTO approval
+            (tenant_id, project_id, gate, kind, status, required_decisions, requested_by, meta)
+         VALUES ($1, $2, 'architecture.phases_advance', 'architecture', 'approved', 1, $3, $4)
+         RETURNING id",
     )
+    .bind(f.seeded.tenant_id)
+    .bind(project_id)
+    .bind(f.seeded.user_id)
+    .bind(json!({
+        "proposed_input": { "project_id": project, "phase_code": phase },
+        "description": format!("Advance {project} from phase {phase}"),
+    }))
+    .fetch_one(&f.pg.super_pool)
     .await
+    .expect("insert the phase-advance approval")
+}
+
+/// Advance a phase under an approved `architecture.phases_advance` gate.
+pub async fn advance(f: &Fixture, project: &str, phase: &str) -> (u16, Value) {
+    advance_with_profile(f, project, phase, None).await
+}
+
+/// [`advance`] naming a profile key.
+pub async fn advance_with_profile(
+    f: &Fixture,
+    project: &str,
+    phase: &str,
+    profile_key: Option<&str>,
+) -> (u16, Value) {
+    let approval = approved_phase_advance(f, project, phase).await;
+    let mut input = json!({ "project_id": project, "phase_code": phase });
+    if let Some(key) = profile_key {
+        input["profile_key"] = json!(key);
+    }
+    let (status, body) = f
+        .running
+        .invoke_approved("architecture.phases_advance", TOKEN, input, None, approval)
+        .await;
+    (status, output(&body).clone())
 }
 
 /// Open the Architecture Board and return the row.

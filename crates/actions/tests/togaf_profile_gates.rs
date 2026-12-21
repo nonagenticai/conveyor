@@ -100,7 +100,7 @@ async fn approved(
         arch::artifact_extra(f, project, key, kind, artifact_type_id).await,
     )
     .await;
-    arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+    arch::approve_artifact(f, &arch::id_of(&created)).await;
 }
 
 /// Write an adopted profile past the action, exactly as the finding's actor does.
@@ -148,7 +148,7 @@ async fn close_preliminary(f: &arch::Fixture, project: &str) {
     ] {
         approved(f, project, key, "preliminary", "psa", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, project, "preliminary").await;
+    let (status, out) = arch::advance(f, project, "preliminary").await;
     assert_eq!(status, 200, "Preliminary: {out}");
 }
 
@@ -180,13 +180,7 @@ async fn an_absent_or_partial_profile_set_does_not_satisfy_the_gate() {
     .await;
     approved(&f, &project, "stakeholder_map", "a", "psa", "matrix").await;
 
-    let (status, refused) = arch::call(
-        &f.running,
-        "architecture.phases_advance",
-        json!({ "project_id": project, "phase_code": "a", "profile_key": "empty-adm" }),
-        None,
-    )
-    .await;
+    let (status, refused) = arch::advance_with_profile(&f, &project, "a", Some("empty-adm")).await;
     assert_eq!(
         status, 409,
         "an empty phase entry satisfied the gate: {refused}"
@@ -203,13 +197,8 @@ async fn an_absent_or_partial_profile_set_does_not_satisfy_the_gate() {
         "an absent phase entry falls back to the standard's mandatory rows: {refused}"
     );
 
-    let (status, refused) = arch::call(
-        &f.running,
-        "architecture.phases_advance",
-        json!({ "project_id": project, "phase_code": "a", "profile_key": "partial-adm" }),
-        None,
-    )
-    .await;
+    let (status, refused) =
+        arch::advance_with_profile(&f, &project, "a", Some("partial-adm")).await;
     assert_eq!(
         status, 409,
         "the profile subtracted the standard's mandatory rows: {refused}"
@@ -255,19 +244,14 @@ async fn a_draft_profile_cannot_govern_the_gate() {
     // With only a draft in the tenant, the gate falls back to the standard (v1-p81-1); the
     // draft's own set never governs. The standard's preliminary artefacts are approved above,
     // so the phase closes on the standard — and the draft is still refused when named.
-    let (status, governed) = arch::advance(&f.running, &project, "preliminary").await;
+    let (status, governed) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(
         status, 200,
         "the standard governs when only a draft exists: {governed}"
     );
 
-    let (status, refused) = arch::call(
-        &f.running,
-        "architecture.phases_advance",
-        json!({ "project_id": project, "phase_code": "preliminary", "profile_key": "adm" }),
-        None,
-    )
-    .await;
+    let (status, refused) =
+        arch::advance_with_profile(&f, &project, "preliminary", Some("adm")).await;
     assert_eq!(status, 409, "a named draft governed the gate: {refused}");
     assert_eq!(
         refused["type"], "architecture_profile_not_adopted",
@@ -657,4 +641,153 @@ async fn the_standard_carries_the_phase_b_notation_types() {
             "{key} has no artifact_type_id: {row}"
         );
     }
+}
+
+/// ADMP2.1 — the adopted profile and an approved principles catalogue cite an approved,
+/// subject-bound architecture-board decision: `meta.subject_kind` and `meta.subject_id` name
+/// the subject, and a decision citing another subject does not approve the artefact.
+#[tokio::test]
+async fn adopted_profile_and_principles_catalog_cite_subject_bound_board_decisions() {
+    let f = arch::fixture().await;
+    let adopted = adopt(
+        &f,
+        "adm",
+        json!(["preliminary"]),
+        json!({ "preliminary": { "psa": P } }),
+        json!({}),
+    )
+    .await;
+    let profile_id = arch::id_of(&adopted);
+    let profile_decision = adopted["board_decision_id"]
+        .as_str()
+        .expect("the adopted profile cites its board decision")
+        .to_owned();
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(f.seeded.tenant_id)
+            .bind(Uuid::parse_str(&profile_decision).expect("the decision uuid"))
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("read the profile board decision");
+    assert_eq!(meta["subject_kind"], "adm_profile", "{meta}");
+    assert_eq!(meta["subject_id"], profile_id.as_str(), "{meta}");
+
+    let board = arch::ok(
+        &f.running,
+        "architecture.board_get",
+        json!({ "key": "architecture-board" }),
+        None,
+    )
+    .await;
+    let board_id = arch::id_of(&board);
+    let project = arch::project(&f.running, "architecture").await;
+    let artifact_type_id = arch::type_id(&f.running, "principles_catalog").await;
+    let created = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "principles_catalog",
+        "Conveyor architecture principles — PF-1",
+        arch::artifact_extra(
+            &f,
+            &project,
+            "principles_catalog",
+            "principles_catalog",
+            artifact_type_id,
+        )
+        .await,
+    )
+    .await;
+    let artifact_id = arch::id_of(&created);
+
+    // Without any decision the principles catalogue cannot be approved.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({ "id": artifact_id }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(status, 409, "an unbound catalogue was approved: {refused}");
+    assert_eq!(
+        refused["type"], "architecture_board_decision_required",
+        "{refused}"
+    );
+
+    // A random UUID is not the artefact's board decision.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({
+            "id": artifact_id,
+            "board_decision_id": Uuid::now_v7().to_string(),
+        }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(
+        status, 409,
+        "an unbound board decision approved it: {refused}"
+    );
+    assert_eq!(
+        refused["type"], "architecture_board_decision_required",
+        "{refused}"
+    );
+
+    let decision = arch::created(
+        &f.running,
+        "architecture.board_decide",
+        json!({
+            "body_id": board_id,
+            "decision": "approved",
+            "evidence": { "catalogue": "AP-01…AP-33" },
+            "subject_kind": "artifact",
+            "subject_id": artifact_id,
+        }),
+        None,
+    )
+    .await;
+    let decision_id = decision["approval_id"]
+        .as_str()
+        .expect("the board decision id")
+        .to_owned();
+    let decision_meta: Value =
+        sqlx::query_scalar("SELECT meta FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(f.seeded.tenant_id)
+            .bind(Uuid::parse_str(&decision_id).expect("the decision uuid"))
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("read the artefact board decision");
+    assert_eq!(decision_meta["subject_kind"], "artifact", "{decision_meta}");
+    assert_eq!(
+        decision_meta["subject_id"],
+        artifact_id.as_str(),
+        "{decision_meta}"
+    );
+
+    let approved = arch::ok(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({
+            "id": artifact_id,
+            "board_decision_id": decision_id,
+        }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(approved["status"], "approved", "{approved}");
+    let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scope the subject-decision read");
+    let missing = conveyor_store::architecture::principles_catalogs_missing_board_decision_tx(
+        &mut tx,
+        f.seeded.tenant,
+    )
+    .await
+    .expect("read missing principles board decisions");
+    tx.rollback().await.expect("rollback");
+    assert!(
+        missing.is_empty(),
+        "the board-decided principles catalogue is still reported missing: {missing:?}"
+    );
 }

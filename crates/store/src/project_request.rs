@@ -1473,6 +1473,22 @@ pub async fn promote_project_request_tx(
         project_input.repo_url = request.repository_url.clone();
     }
     let project = insert_project_tx(&mut *conn, tenant, &project_input).await?;
+    // Architecture-governed promoted projects carry the nine ADM phase nodes like any other
+    // architecture-governed create (conveyor#3137 ADMP3.1).
+    crate::architecture::materialise_adm_phases_for_project_tx(
+        &mut *conn,
+        tenant,
+        project.id,
+        project.project_type_code.as_deref(),
+        &project.meta,
+    )
+    .await
+    .map_err(|error| match error {
+        crate::architecture::ArchitectureStoreError::Database(error) => {
+            ProjectRequestStoreError::Database(error)
+        }
+        other => ProjectRequestStoreError::Database(sqlx::Error::Protocol(other.to_string())),
+    })?;
 
     if let Some(autonomy) = request.autonomy.as_deref() {
         sqlx::query("UPDATE project SET autonomy_ceiling = $3 WHERE tenant_id = $1 AND id = $2")

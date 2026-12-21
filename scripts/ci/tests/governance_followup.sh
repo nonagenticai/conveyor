@@ -684,12 +684,20 @@ if not phase_g:
     errors.append("crates/store/src/architecture.rs has no assert_phase_g_tx")
 else:
     require(
-        "kind = 'statement_of_intent' AND status = 'live'" in phase_g,
-        "assert_phase_g_tx requires a live statement_of_intent contract for the project",
+        "evaluate_design_gate_g(" in phase_g,
+        "assert_phase_g_tx evaluates the shared Phase-G design gate rule",
+    )
+shared_gate_g = block(store, "pub(crate) fn evaluate_design_gate_g(")
+if not shared_gate_g:
+    errors.append("crates/store/src/architecture.rs has no shared evaluate_design_gate_g")
+else:
+    require(
+        'c.kind == "statement_of_intent" && c.status == "live"' in shared_gate_g,
+        "the shared Phase-G gate requires a live statement_of_intent contract for the project",
     )
     require(
-        "ArchitectureRule::StatementOfIntentMissing" in phase_g,
-        "assert_phase_g_tx refuses with StatementOfIntentMissing",
+        "StatementOfIntentMissing" in shared_gate_g,
+        "the shared Phase-G gate refuses with StatementOfIntentMissing",
     )
 rule_enum = block(store, "pub enum ArchitectureRule")
 require(
@@ -733,22 +741,30 @@ advance_phase = block(store, "pub async fn advance_phase_tx(")
 if not advance_phase:
     errors.append("crates/store/src/architecture.rs has no advance_phase_tx")
 else:
-    phase_g_at = advance_phase.find("assert_phase_g_tx(")
-    required_kind_at = advance_phase.find("profile.contract_kinds.get(requested)")
+    require(
+        "evaluate_phase_gate(" in advance_phase,
+        "advance_phase_tx runs the shared phase gate rule",
+    )
+shared_phase = block(store, "pub(crate) fn evaluate_phase_gate(")
+if not shared_phase:
+    errors.append("crates/store/src/architecture.rs has no shared evaluate_phase_gate")
+else:
+    phase_g_at = shared_phase.find("evaluate_design_gate_g(")
+    required_kind_at = shared_phase.find("contract_kinds.get(phase)")
     require(
         phase_g_at >= 0,
-        "advance_phase_tx runs the Phase-G statement-of-intent gate",
+        "the shared phase gate runs the Phase-G statement-of-intent gate",
     )
     require(
         required_kind_at >= 0,
-        "advance_phase_tx retains the profile contract_kinds required-kind check",
+        "the shared phase gate retains the profile contract_kinds required-kind check",
     )
     require(
         phase_g_at >= 0
         and required_kind_at >= 0
         and phase_g_at < required_kind_at,
-        "advance_phase_tx runs assert_phase_g_tx BEFORE the profile contract_kinds check so "
-        "a missing/unlive statement_of_intent refuses architecture_soi_missing, never "
+        "the shared phase gate runs the Phase-G design gate BEFORE the profile contract_kinds "
+        "check so a missing/unlive statement_of_intent refuses architecture_soi_missing, never "
         "architecture_contract_not_live",
     )
 require(

@@ -736,7 +736,7 @@ async fn a_board_transitions_out_of_draft() {
             "name": "Transition board",
             "charter": "commission the board",
             "commissioning_authority": "P0 programme board",
-            "decision_limits": {},
+            "decision_limits": { "approval": "transitions" },
             "members": [{ "role": "chief architect" }],
         }),
         None,

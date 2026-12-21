@@ -105,7 +105,7 @@ async fn approved(
         arch::artifact_extra(f, project, key, kind, artifact_type_id).await,
     )
     .await;
-    arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+    arch::approve_artifact(f, &arch::id_of(&created)).await;
 }
 
 async fn review(f: &arch::Fixture, project: &str, contract: &str, level: &str) -> String {
@@ -139,7 +139,7 @@ async fn walk_to_f(f: &arch::Fixture) -> (String, String) {
     ] {
         approved(f, &project, key, "preliminary", "psa", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "preliminary").await;
+    let (status, out) = arch::advance(f, &project, "preliminary").await;
     assert_eq!(status, 200, "Preliminary: {out}");
     for (key, kind) in [
         ("stakeholder_map", "matrix"),
@@ -149,7 +149,7 @@ async fn walk_to_f(f: &arch::Fixture) -> (String, String) {
     ] {
         approved(f, &project, key, "a", "psa", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "a").await;
+    let (status, out) = arch::advance(f, &project, "a").await;
     assert_eq!(status, 200, "A: {out}");
     approved(
         f,
@@ -160,13 +160,13 @@ async fn walk_to_f(f: &arch::Fixture) -> (String, String) {
         "diagram",
     )
     .await;
-    let (status, out) = arch::advance(&f.running, &project, "b").await;
+    let (status, out) = arch::advance(f, &project, "b").await;
     assert_eq!(status, 200, "B: {out}");
     approved(f, &project, "data_entity_catalog", "c", "hld", "catalog").await;
-    let (status, out) = arch::advance(&f.running, &project, "c").await;
+    let (status, out) = arch::advance(f, &project, "c").await;
     assert_eq!(status, 200, "C: {out}");
     approved(f, &project, "technology_standards", "d", "hld", "catalog").await;
-    let (status, out) = arch::advance(&f.running, &project, "d").await;
+    let (status, out) = arch::advance(f, &project, "d").await;
     assert_eq!(status, 200, "D: {out}");
     approved(f, &project, "solution_concept", "e", "sd", "diagram").await;
     for (key, kind) in [
@@ -177,7 +177,7 @@ async fn walk_to_f(f: &arch::Fixture) -> (String, String) {
     ] {
         approved(f, &project, key, "e", "hld", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "e").await;
+    let (status, out) = arch::advance(f, &project, "e").await;
     assert_eq!(status, 200, "E: {out}");
     approved(f, &project, "business_capability_map", "f", "sd", "diagram").await;
     approved(
@@ -190,7 +190,7 @@ async fn walk_to_f(f: &arch::Fixture) -> (String, String) {
     )
     .await;
     let contract = arch::live_contract(f, &project, "delivery_contract", "f").await;
-    let (status, out) = arch::advance(&f.running, &project, "f").await;
+    let (status, out) = arch::advance(f, &project, "f").await;
     assert_eq!(status, 200, "F: {out}");
     // G's mandatory artefacts and its live Statement of Intent (#3153 P2), so the only missing
     // evidence is the review.
@@ -219,7 +219,7 @@ async fn evidenced_phase_without_review_is_refused() {
     let f = arch::fixture().await;
     let (project, _contract) = walk_to_f(&f).await;
 
-    let (status, refused) = arch::advance(&f.running, &project, "g").await;
+    let (status, refused) = arch::advance(&f, &project, "g").await;
     assert_eq!(status, 409, "G passed without its review: {refused}");
     assert_eq!(refused["type"], "architecture_review_missing", "{refused}");
     assert_eq!(
@@ -235,7 +235,7 @@ async fn evidenced_phase_cites_its_review() {
     let (project, contract) = walk_to_f(&f).await;
     let review_id = review(&f, &project, &contract, "compliant").await;
 
-    let (status, out) = arch::advance(&f.running, &project, "g").await;
+    let (status, out) = arch::advance(&f, &project, "g").await;
     assert_eq!(status, 200, "the reviewed contract still blocked G: {out}");
     assert_eq!(out["closed_phase"], "g", "{out}");
     assert_eq!(
@@ -256,4 +256,72 @@ async fn evidenced_phase_cites_its_review() {
         evidence["compliance_review"], review_id,
         "the phase evidence does not cite the review: {evidence}"
     );
+}
+
+/// ADMP3.2 — a phase advance is gated by an approved `architecture.phases_advance` approval and
+/// accepts the phase node with its artefacts, contract and review evidence.
+#[tokio::test]
+async fn phase_advance_requires_approval_and_records_the_accepted_node() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    for (key, kind) in [
+        ("principles_catalog", "principles_catalog"),
+        ("principle_derivation", "diagram"),
+        ("principle_realization", "diagram"),
+    ] {
+        approved(&f, &project, key, "preliminary", "psa", kind).await;
+    }
+    // Without the approved gate named on the call, the advance is refused.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.phases_advance",
+        json!({"project_id": project, "phase_code": "preliminary"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 403, "an ungated advance passed: {refused}");
+    assert_eq!(refused["type"], "approval_required", "{refused}");
+
+    let (status, out) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(status, 200, "the gated advance was refused: {out}");
+    let approval_id = out["approval_id"]
+        .as_str()
+        .expect("the advance response carries its approval id")
+        .to_owned();
+    let (node_status, evidence): (String, Value) = sqlx::query_as(
+        "SELECT status, evidence FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+            AND meta->>'phase_code' = 'preliminary'",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(uuid::Uuid::parse_str(&project).expect("a project id"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the preliminary phase node");
+    assert_eq!(node_status, "accepted", "{evidence}");
+    assert_eq!(evidence["approval"], approval_id.as_str(), "{evidence}");
+    assert_eq!(evidence["artifacts"], out["artifact_ids"], "{evidence}");
+    assert!(
+        evidence["artifacts"]
+            .as_array()
+            .is_some_and(|ids| ids.len() == 3),
+        "the accepted node carries its approved artefacts: {evidence}"
+    );
+    assert!(
+        evidence.get("contract").is_some() && evidence.get("compliance_review").is_some(),
+        "the accepted node carries its contract and review fields: {evidence}"
+    );
+    let (next_status, next_phase): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, meta->>'phase_code' FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase' AND status = 'open'
+          ORDER BY position LIMIT 1",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(uuid::Uuid::parse_str(&project).expect("a project id"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the next open phase");
+    assert_eq!(next_status, "open");
+    assert_eq!(next_phase.as_deref(), Some("a"));
 }

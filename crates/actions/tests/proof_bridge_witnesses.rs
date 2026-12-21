@@ -450,7 +450,7 @@ async fn svc_06_4_supersede_leaves_predecessor_row_and_version_unchanged() {
     )
     .await;
     let source_id = arch::id_of(&created);
-    let _approved = arch::approve_artifact(&f.running, &source_id).await;
+    let _approved = arch::approve_artifact(&f, &source_id).await;
 
     let source_uuid = Uuid::parse_str(&source_id).expect("artifact uuid");
     let before: (String, i64) = sqlx::query_as(

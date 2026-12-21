@@ -62,7 +62,7 @@ async fn approve_with_type_succeeds() {
     let project = arch::project(&f.running, "architecture").await;
     let id = create_typed(&f, &project).await;
 
-    let out = arch::approve_artifact(&f.running, &id).await;
+    let out = arch::approve_artifact(&f, &id).await;
     assert_eq!(out["status"], "approved", "{out}");
     assert!(
         out["artifact_type_id"]

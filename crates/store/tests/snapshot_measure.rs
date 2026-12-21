@@ -849,39 +849,219 @@ async fn a_paused_project_is_in_flight_in_the_reconciliation() {
     assert_eq!(active + closed + archived, 5, "{row}");
 }
 
+/// Seed the tenant's artefact standard (the gate's mandatory rows).
+async fn seed_architecture_standard(db: &common::TestDb, tenant: TenantId) {
+    let mut tx = store::begin_scoped(&db.owner, tenant)
+        .await
+        .expect("scope the standard seed");
+    store::architecture::seed_standard_tx(&mut tx, tenant)
+        .await
+        .expect("seed the artefact standard");
+    tx.commit().await.expect("commit the standard seed");
+}
+
+/// Insert an adopted tailored ADM profile for the gate.
+async fn seed_adopted_profile(
+    db: &common::TestDb,
+    tenant: TenantId,
+    requirements: serde_json::Value,
+    contract_kinds: serde_json::Value,
+) {
+    let decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the board decision");
+    sqlx::query(
+        "INSERT INTO adm_profile
+            (tenant_id, key, name, phase_set, artifact_requirements, contract_kinds, status,
+             adopted_at, board_decision_id)
+         VALUES ($1, 'adm', 'Tailored ADM', $2, $3, $4, 'adopted', now(), $5)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(serde_json::json!([
+        "preliminary",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h"
+    ]))
+    .bind(requirements)
+    .bind(contract_kinds)
+    .bind(decision)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the adopted profile");
+}
+
+/// One mandatory artifact_type key of a phase.
+async fn mandatory_keys(db: &common::TestDb, tenant: TenantId, phase: &str) -> Vec<String> {
+    sqlx::query_scalar(
+        "SELECT key FROM artifact_type
+          WHERE tenant_id = $1 AND phase_code = $2 AND mandatory
+          ORDER BY plateau, position, key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(phase)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the mandatory keys")
+}
+
+/// Insert one typed artefact of a standard type in a given status.
+async fn insert_standard_artifact(
+    db: &common::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+    phase: &str,
+    key: &str,
+    status: &str,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind, title,
+             status)
+         SELECT $1, $2, t.id, $3, t.plateau, t.artifact_kind, $4, $6
+           FROM artifact_type t
+          WHERE t.tenant_id = $1 AND t.key = $5 AND t.phase_code = $3
+          ORDER BY t.plateau
+          LIMIT 1
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .bind(phase)
+    .bind(key)
+    .bind(key)
+    .bind(status)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert an architecture artefact")
+}
+
+async fn approve_standard_artifact(
+    db: &common::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+    phase: &str,
+    key: &str,
+) -> Uuid {
+    insert_standard_artifact(db, tenant, project, phase, key, "approved").await
+}
+
+async fn approve_phase_mandatory(
+    db: &common::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+    phase: &str,
+) {
+    for key in mandatory_keys(db, tenant, phase).await {
+        approve_standard_artifact(db, tenant, project, phase, &key).await;
+    }
+}
+
+async fn insert_contract(
+    db: &common::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+    kind: &str,
+    phase: &str,
+    status: &str,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .bind(kind)
+    .bind(phase)
+    .bind(format!("{kind} — {phase}"))
+    .bind(status)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert an architecture contract")
+}
+
+async fn insert_phase_node(
+    db: &common::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+    position: i64,
+    phase: &str,
+    status: &str,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, position, kind, title, status, meta)
+         VALUES ($1, $2, $3, 'phase', $4, $5, $6) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .bind(position)
+    .bind(format!("Phase {phase}"))
+    .bind(status)
+    .bind(serde_json::json!({ "phase_code": phase }))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a phase node")
+}
+
+fn project_progress<'a>(data: &'a store::snapshot::SnapshotData, key: &str) -> &'a Value {
+    let rows = data.architecture["phase_progress"]
+        .as_array()
+        .expect("phase_progress is an array");
+    rows.iter()
+        .find(|row| row["project"] == key)
+        .unwrap_or_else(|| panic!("no phase_progress row for {key}"))
+}
+
+fn phase_cell<'a>(row: &'a Value, code: &str) -> &'a Value {
+    row["phases"]
+        .as_array()
+        .expect("phases")
+        .iter()
+        .find(|phase| phase["phase"] == code)
+        .unwrap_or_else(|| panic!("phase {code} in {row}"))
+}
+
 /// A declared ADM phase reports every phase `a..h`, the contract and compliance row that evidence
 /// one phase, and the next phase that still lacks evidence.
 #[tokio::test]
 async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
     let (db, tenant, _programme, project) = programme_fixture().await;
     let review_by = reviewer(&db).await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(
+        &db,
+        tenant,
+        serde_json::json!({}),
+        serde_json::json!({ "a": "statement_of_architecture_work" }),
+    )
+    .await;
     sqlx::query("UPDATE project SET meta = $1, programme_stage = 'capability' WHERE id = $2")
         .bind(serde_json::json!({"adm_phase": "b"}))
         .bind(project.project)
         .execute(&db.super_pool)
         .await
         .expect("declare the ADM phase");
-    let contract: Uuid = sqlx::query_scalar(
-        "INSERT INTO architecture_contract
-             (tenant_id, project_id, kind, phase_code, title, status)
-         VALUES ($1, $2, 'statement_of_architecture_work', 'a', 'SAW', 'live')
-         RETURNING id",
+    let contract = insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "statement_of_architecture_work",
+        "a",
+        "live",
     )
-    .bind(tenant.as_uuid())
-    .bind(project.project)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("insert the contract");
-    sqlx::query(
-        "INSERT INTO architecture_artifact
-             (tenant_id, project_id, phase_code, plateau, artifact_kind, title)
-         VALUES ($1, $2, 'a', 'hld', 'catalog', 'Baseline architecture')",
-    )
-    .bind(tenant.as_uuid())
-    .bind(project.project)
-    .execute(&db.super_pool)
-    .await
-    .expect("insert the artefact");
+    .await;
+    approve_phase_mandatory(&db, tenant, project.project, "a").await;
     sqlx::query(
         "INSERT INTO architecture_compliance_review
              (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by, outcome)
@@ -897,13 +1077,7 @@ async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
     .expect("insert the compliance review");
 
     let data = snapshot(&db, tenant).await;
-    let rows = data.architecture["phase_progress"]
-        .as_array()
-        .expect("phase_progress is an array");
-    let row = rows
-        .iter()
-        .find(|row| row["project"] == "MSP")
-        .expect("the declaring project");
+    let row = project_progress(&data, "MSP");
     assert_eq!(row["declared"]["adm_phase"], "b");
     assert_eq!(row["declared"]["programme_stage"], "capability");
     let phases = row["phases"].as_array().expect("phases");
@@ -930,93 +1104,347 @@ async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
     assert_eq!(row["next_required"], "b");
 }
 
-/// The phase gate's evidence, not any row that names a phase: an approved artefact evidences
-/// its phase, a draft one does not, and only a live contract counts (a superseded one is the
-/// record of what used to close the phase).
+/// The phase gate's evidence, not any row that names a phase: an approved typed artefact
+/// evidences its phase, a draft one does not, and only a live contract counts (a superseded one
+/// is the record of what used to close the phase).
 #[tokio::test]
 async fn only_approved_artefacts_and_live_contracts_evidence_a_phase() {
     let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(
+        &db,
+        tenant,
+        serde_json::json!({}),
+        serde_json::json!({ "d": "statement_of_architecture_work" }),
+    )
+    .await;
     sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
         .bind(serde_json::json!({"adm_phase": "a", "plateau": "psa"}))
         .bind(project.project)
         .execute(&db.super_pool)
         .await
         .expect("declare the ADM phase");
-    // Phase C: a draft artefact (the table's default status).
-    sqlx::query(
-        "INSERT INTO architecture_artifact
-             (tenant_id, project_id, phase_code, plateau, artifact_kind, title)
-         VALUES ($1, $2, 'c', 'hld', 'catalog', 'Draft data entity catalog')",
+    // Phase C: one mandatory type is a draft (the table's default status).
+    let c_keys = mandatory_keys(&db, tenant, "c").await;
+    assert!(!c_keys.is_empty(), "phase C has a mandatory type");
+    insert_standard_artifact(&db, tenant, project.project, "c", &c_keys[0], "draft").await;
+    for key in &c_keys[1..] {
+        approve_standard_artifact(&db, tenant, project.project, "c", key).await;
+    }
+    // Phase D: mandatory types approved, but its contract is superseded.
+    approve_phase_mandatory(&db, tenant, project.project, "d").await;
+    insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "statement_of_architecture_work",
+        "d",
+        "superseded",
     )
-    .bind(tenant.as_uuid())
-    .bind(project.project)
-    .execute(&db.super_pool)
-    .await
-    .expect("insert the draft artefact");
-    // Phase D: a superseded contract.
-    sqlx::query(
-        "INSERT INTO architecture_contract
-             (tenant_id, project_id, kind, phase_code, title, status)
-         VALUES ($1, $2, 'statement_of_architecture_work', 'd', 'Retired SAW', 'superseded')",
-    )
-    .bind(tenant.as_uuid())
-    .bind(project.project)
-    .execute(&db.super_pool)
-    .await
-    .expect("insert the superseded contract");
-    // Phase E: an approved artefact — the positive control.
-    sqlx::query(
-        "INSERT INTO architecture_artifact
-             (tenant_id, project_id, phase_code, plateau, artifact_kind, title, status)
-         VALUES ($1, $2, 'e', 'hld', 'matrix', 'Approved gap analysis', 'approved')",
-    )
-    .bind(tenant.as_uuid())
-    .bind(project.project)
-    .execute(&db.super_pool)
-    .await
-    .expect("insert the approved artefact");
+    .await;
+    // Phase E: the positive control.
+    approve_phase_mandatory(&db, tenant, project.project, "e").await;
 
     let data = snapshot(&db, tenant).await;
-    let rows = data.architecture["phase_progress"]
-        .as_array()
-        .expect("phase_progress is an array");
-    let row = rows
-        .iter()
-        .find(|row| row["project"] == "MSP")
-        .expect("the declaring project");
-    let phases = row["phases"].as_array().expect("phases");
-    let phase = |code: &str| {
-        phases
-            .iter()
-            .find(|phase| phase["phase"] == code)
-            .unwrap_or_else(|| panic!("phase {code} in {row}"))
-    };
+    let row = project_progress(&data, "MSP");
     assert_eq!(
-        phase("c")["state"],
+        phase_cell(row, "c")["state"],
         "not-evidenced",
         "a draft artefact evidenced its phase: {}",
-        phase("c")
+        phase_cell(row, "c")
     );
     assert_eq!(
-        phase("d")["state"],
+        phase_cell(row, "c")["refusal"],
+        "architecture_artifact_missing",
+        "{}",
+        phase_cell(row, "c")
+    );
+    assert_eq!(
+        phase_cell(row, "d")["state"],
         "not-evidenced",
         "a superseded contract evidenced its phase: {}",
-        phase("d")
+        phase_cell(row, "d")
     );
     assert!(
-        phase("d")["contract"].is_null(),
+        phase_cell(row, "d")["contract"].is_null(),
         "a superseded contract is rendered as the phase's contract: {}",
-        phase("d")
+        phase_cell(row, "d")
     );
     assert_eq!(
-        phase("e")["state"],
+        phase_cell(row, "d")["refusal"],
+        "architecture_contract_not_live",
+        "{}",
+        phase_cell(row, "d")
+    );
+    assert_eq!(
+        phase_cell(row, "e")["state"],
         "evidenced",
-        "an approved artefact is the gate's evidence: {}",
-        phase("e")
+        "the approved mandatory set is the gate's evidence: {}",
+        phase_cell(row, "e")
     );
 }
 
-// @verify=arch-snapshot-join.1
+// @verify=ADMP1.1
+/// The phase_progress cell is the ONE gate rule: a live delivery contract without its approved
+/// implementation_migration_plan is not evidenced, a missing live SAW refuses A, and phases
+/// whose gate rule holds remain evidenced; `next_required` names the first phase the gate
+/// would refuse.
+#[tokio::test]
+async fn phase_progress_marks_only_cells_the_gate_would_accept() {
+    let (db, tenant, programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(
+        &db,
+        tenant,
+        serde_json::json!({}),
+        serde_json::json!({
+            "a": "statement_of_architecture_work",
+            "f": "delivery_contract",
+        }),
+    )
+    .await;
+    assert!(
+        mandatory_keys(&db, tenant, "f")
+            .await
+            .contains(&"implementation_migration_plan".to_owned()),
+        "the standard's Phase-F mandatory artefact is implementation_migration_plan"
+    );
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "g"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the ADM phase");
+    // The positive project: A-F's mandatory sets approved, live SAW and live delivery contract.
+    for phase in ["a", "b", "c", "d", "e", "f"] {
+        approve_phase_mandatory(&db, tenant, project.project, phase).await;
+    }
+    insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "statement_of_architecture_work",
+        "a",
+        "live",
+    )
+    .await;
+    insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "delivery_contract",
+        "f",
+        "live",
+    )
+    .await;
+
+    // A project whose F has a live delivery contract but no approved implementation plan.
+    let no_plan = project_row(&db, tenant, programme, "F-NO-IMPL").await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "g"}))
+        .bind(no_plan)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the second project's phase");
+    for phase in ["a", "b", "c", "d", "e"] {
+        approve_phase_mandatory(&db, tenant, no_plan, phase).await;
+    }
+    insert_contract(
+        &db,
+        tenant,
+        no_plan,
+        "statement_of_architecture_work",
+        "a",
+        "live",
+    )
+    .await;
+    insert_contract(&db, tenant, no_plan, "delivery_contract", "f", "live").await;
+
+    // M2: A's mandatory artefacts are approved, but no live Statement of Architecture Work.
+    let m2 = project_row(&db, tenant, programme, "M2").await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "a"}))
+        .bind(m2)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare M2's phase");
+    approve_phase_mandatory(&db, tenant, m2, "a").await;
+
+    let data = snapshot(&db, tenant).await;
+    let good = project_progress(&data, "MSP");
+    for phase in ["a", "b", "c", "d", "e", "f"] {
+        assert_eq!(
+            phase_cell(good, phase)["state"],
+            "evidenced",
+            "phase {phase} satisfies the gate: {good}"
+        );
+    }
+    assert_eq!(phase_cell(good, "g")["state"], "not-evidenced", "{good}");
+    assert_eq!(good["next_required"], "g", "{good}");
+
+    let unplanned = project_progress(&data, "F-NO-IMPL");
+    assert_eq!(
+        phase_cell(unplanned, "f")["state"],
+        "not-evidenced",
+        "a live delivery contract without the mandatory plan evidenced F: {unplanned}"
+    );
+    assert_eq!(
+        phase_cell(unplanned, "f")["refusal"],
+        "architecture_artifact_missing",
+        "{}",
+        phase_cell(unplanned, "f")
+    );
+    assert_eq!(unplanned["next_required"], "f", "{unplanned}");
+
+    let missing_saw = project_progress(&data, "M2");
+    assert_eq!(
+        phase_cell(missing_saw, "a")["state"],
+        "not-evidenced",
+        "A without a live SAW evidenced its cell: {missing_saw}"
+    );
+    assert_eq!(
+        phase_cell(missing_saw, "a")["refusal"],
+        "architecture_contract_not_live",
+        "{}",
+        phase_cell(missing_saw, "a")
+    );
+    assert_eq!(missing_saw["next_required"], "a", "{missing_saw}");
+}
+
+// @verify=ADMP1.2
+/// The phase vocabulary is matched case-insensitively: a `Preliminary` declaration lists the
+/// preliminary phase and renders the lowercase vocabulary code.
+#[tokio::test]
+async fn preliminary_declaration_matches_case_insensitively() {
+    let (db, tenant, programme, project) = programme_fixture().await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "Preliminary"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare Preliminary in mixed case");
+    let upper = project_row(&db, tenant, programme, "UPPER-A").await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "A"}))
+        .bind(upper)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare A in upper case");
+
+    let data = snapshot(&db, tenant).await;
+    let row = project_progress(&data, "MSP");
+    assert_eq!(row["declared"]["adm_phase"], "preliminary", "{row}");
+    let phases = row["phases"].as_array().expect("phases");
+    assert_eq!(
+        phases.first().map(|phase| phase["phase"].clone()),
+        Some(serde_json::json!("preliminary")),
+        "the Preliminary declaration disappeared: {row}"
+    );
+    assert_eq!(phases.len(), 9, "preliminary plus a..h: {row}");
+    let upper_row = project_progress(&data, "UPPER-A");
+    assert_eq!(upper_row["declared"]["adm_phase"], "a", "{upper_row}");
+    assert_eq!(
+        phase_cell(upper_row, "a")["phase"],
+        "a",
+        "a..h vocabulary is lowercase: {upper_row}"
+    );
+}
+
+// @verify=ADMP1.3
+/// A G cell respects the review verdict and the waiver rule exactly as `assert_phase_g_tx`:
+/// missing review vs non-conformant review without an active waiver are distinct refusals, and
+/// the active waiver evidences the cell.
+#[tokio::test]
+async fn phase_g_review_and_waiver_match_assert_phase_g() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    let review_by = reviewer(&db).await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(
+        &db,
+        tenant,
+        serde_json::json!({}),
+        serde_json::json!({ "g": "statement_of_intent" }),
+    )
+    .await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "g", "plateau": "hld"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the ADM phase");
+    approve_phase_mandatory(&db, tenant, project.project, "g").await;
+    let contract = insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "delivery_contract",
+        "f",
+        "live",
+    )
+    .await;
+    insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "statement_of_intent",
+        "g",
+        "live",
+    )
+    .await;
+
+    let data = snapshot(&db, tenant).await;
+    let row = project_progress(&data, "MSP");
+    assert_eq!(phase_cell(row, "g")["state"], "not-evidenced", "{row}");
+    assert_eq!(
+        phase_cell(row, "g")["refusal"],
+        "architecture_review_missing",
+        "{}",
+        phase_cell(row, "g")
+    );
+
+    let review: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_compliance_review
+             (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by)
+         VALUES ($1, $2, $3, 'non_conformant', '[]'::jsonb, '[]'::jsonb, $4)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .bind(contract)
+    .bind(review_by)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the non-conformant review");
+    let data = snapshot(&db, tenant).await;
+    let row = project_progress(&data, "MSP");
+    assert_eq!(phase_cell(row, "g")["state"], "not-evidenced", "{row}");
+    assert_eq!(
+        phase_cell(row, "g")["refusal"],
+        "architecture_review_non_conformant",
+        "{}",
+        phase_cell(row, "g")
+    );
+
+    sqlx::query(
+        "INSERT INTO architecture_waiver
+            (tenant_id, review_id, owner_user_id, reason, reassessment_at, status)
+         VALUES ($1, $2, $3, 'accepted deviation', now() + interval '30 days', 'active')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(review)
+    .bind(review_by)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the active waiver");
+    let data = snapshot(&db, tenant).await;
+    let row = project_progress(&data, "MSP");
+    assert_eq!(
+        phase_cell(row, "g")["state"],
+        "evidenced",
+        "the active waiver satisfies Phase G: {row}"
+    );
+}
+
 /// conveyor#1575: G and H are gated by the project's live DELIVERY contract, whichever phase that
 /// contract names — the live rows name `f`. Keying the review by the contract's own `phase_code`
 /// left every G/H cell unevidenced, so the record contradicted an accepted `phases_advance("g")`.
@@ -1024,23 +1452,34 @@ async fn only_approved_artefacts_and_live_contracts_evidence_a_phase() {
 async fn the_live_delivery_contract_evidences_the_g_and_h_phases() {
     let (db, tenant, _programme, project) = programme_fixture().await;
     let review_by = reviewer(&db).await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
     sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
         .bind(serde_json::json!({"adm_phase": "g", "plateau": "hld"}))
         .bind(project.project)
         .execute(&db.super_pool)
         .await
         .expect("declare the ADM phase");
-    let contract: Uuid = sqlx::query_scalar(
-        "INSERT INTO architecture_contract
-             (tenant_id, project_id, kind, phase_code, title, status)
-         VALUES ($1, $2, 'delivery_contract', 'f', 'Delivery contract', 'live')
-         RETURNING id",
+    approve_phase_mandatory(&db, tenant, project.project, "g").await;
+    approve_phase_mandatory(&db, tenant, project.project, "h").await;
+    let contract = insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "delivery_contract",
+        "f",
+        "live",
     )
-    .bind(tenant.as_uuid())
-    .bind(project.project)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("insert the delivery contract");
+    .await;
+    insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "statement_of_intent",
+        "g",
+        "live",
+    )
+    .await;
     sqlx::query(
         "INSERT INTO architecture_compliance_review
              (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by, outcome)
@@ -1055,52 +1494,63 @@ async fn the_live_delivery_contract_evidences_the_g_and_h_phases() {
     .await
     .expect("insert the compliance review");
     let data = snapshot(&db, tenant).await;
-    let row = data.architecture["phase_progress"]
-        .as_array()
-        .expect("phase_progress is an array")
-        .iter()
-        .find(|row| row["project"] == "MSP")
-        .expect("the declaring project");
-    let phases = row["phases"].as_array().expect("phases");
-    let phase = |code: &str| {
-        phases
-            .iter()
-            .find(|phase| phase["phase"] == code)
-            .unwrap_or_else(|| panic!("phase {code} in {row}"))
-    };
-    assert_eq!(phase("g")["state"], "evidenced", "{}", phase("g"));
-    assert_eq!(phase("g")["contract"]["kind"], "delivery_contract");
-    assert!(phase("g")["compliance"].is_object());
-    assert_eq!(phase("h")["state"], "evidenced", "{}", phase("h"));
+    let row = project_progress(&data, "MSP");
     assert_eq!(
-        phase("h")["compliance"]["outcome"],
+        phase_cell(row, "g")["state"],
+        "evidenced",
+        "{}",
+        phase_cell(row, "g")
+    );
+    assert_eq!(
+        phase_cell(row, "g")["contract"]["kind"],
+        "delivery_contract"
+    );
+    assert!(phase_cell(row, "g")["compliance"].is_object());
+    assert_eq!(
+        phase_cell(row, "h")["state"],
+        "evidenced",
+        "{}",
+        phase_cell(row, "h")
+    );
+    assert_eq!(
+        phase_cell(row, "h")["compliance"]["outcome"],
         serde_json::json!({"kind": "change"})
     );
 }
 
-// @verify=arch-snapshot-join.2
 /// The delivery contract's review evidences G on its own; H additionally needs the typed outcome.
 #[tokio::test]
 async fn a_delivery_review_without_an_outcome_leaves_h_unevidenced() {
     let (db, tenant, _programme, project) = programme_fixture().await;
     let review_by = reviewer(&db).await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
     sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
         .bind(serde_json::json!({"adm_phase": "g", "plateau": "hld"}))
         .bind(project.project)
         .execute(&db.super_pool)
         .await
         .expect("declare the ADM phase");
-    let contract: Uuid = sqlx::query_scalar(
-        "INSERT INTO architecture_contract
-             (tenant_id, project_id, kind, phase_code, title, status)
-         VALUES ($1, $2, 'delivery_contract', 'f', 'Delivery contract', 'live')
-         RETURNING id",
+    approve_phase_mandatory(&db, tenant, project.project, "g").await;
+    approve_phase_mandatory(&db, tenant, project.project, "h").await;
+    let contract = insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "delivery_contract",
+        "f",
+        "live",
     )
-    .bind(tenant.as_uuid())
-    .bind(project.project)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("insert the delivery contract");
+    .await;
+    insert_contract(
+        &db,
+        tenant,
+        project.project,
+        "statement_of_intent",
+        "g",
+        "live",
+    )
+    .await;
     sqlx::query(
         "INSERT INTO architecture_compliance_review
              (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by)
@@ -1114,22 +1564,170 @@ async fn a_delivery_review_without_an_outcome_leaves_h_unevidenced() {
     .await
     .expect("insert the compliance review");
     let data = snapshot(&db, tenant).await;
-    let row = data.architecture["phase_progress"]
+    let row = project_progress(&data, "MSP");
+    assert_eq!(
+        phase_cell(row, "g")["state"],
+        "evidenced",
+        "{}",
+        phase_cell(row, "g")
+    );
+    assert_eq!(
+        phase_cell(row, "h")["state"],
+        "not-evidenced",
+        "{}",
+        phase_cell(row, "h")
+    );
+    assert_eq!(
+        phase_cell(row, "h")["refusal"],
+        "architecture_outcome_required",
+        "{}",
+        phase_cell(row, "h")
+    );
+    assert!(phase_cell(row, "h")["compliance"]["outcome"].is_null());
+}
+
+// @verify=ADMP3.2
+/// The snapshot reads the accepted phase node: an accepted node with its satisfied gate is
+/// evidenced, and an open later node is not-evidenced even when its gate rule holds, so no
+/// later phase is reported evidenced ahead of its gate; `next_required` is the open phase.
+#[tokio::test]
+async fn accepted_phase_node_gates_phase_progress() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "a"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the architecture project");
+    approve_phase_mandatory(&db, tenant, project.project, "preliminary").await;
+    approve_phase_mandatory(&db, tenant, project.project, "a").await;
+    approve_phase_mandatory(&db, tenant, project.project, "b").await;
+    let phases = ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"];
+    for (position, phase) in phases.iter().enumerate() {
+        let status = match *phase {
+            "preliminary" | "a" => "accepted",
+            _ => "open",
+        };
+        insert_phase_node(&db, tenant, project.project, position as i64, phase, status).await;
+    }
+    let data = snapshot(&db, tenant).await;
+    let row = project_progress(&data, "MSP");
+    assert_eq!(
+        phase_cell(row, "preliminary")["state"],
+        "evidenced",
+        "the accepted Preliminary node is evidenced: {row}"
+    );
+    assert_eq!(
+        phase_cell(row, "a")["state"],
+        "evidenced",
+        "the accepted A node is evidenced: {row}"
+    );
+    assert_eq!(phase_cell(row, "a")["node"]["status"], "accepted", "{row}");
+    assert_eq!(
+        phase_cell(row, "b")["state"],
+        "not-evidenced",
+        "an open node was evidenced ahead of its gate: {row}"
+    );
+    assert_eq!(
+        phase_cell(row, "b")["refusal"],
+        "architecture_phase_not_accepted",
+        "{}",
+        phase_cell(row, "b")
+    );
+    assert_eq!(row["next_required"], "b", "{row}");
+    let nodes = data.architecture["phase_nodes"]
         .as_array()
-        .expect("phase_progress is an array")
-        .iter()
-        .find(|row| row["project"] == "MSP")
-        .expect("the declaring project");
-    let phases = row["phases"].as_array().expect("phases");
-    let phase = |code: &str| {
-        phases
-            .iter()
-            .find(|phase| phase["phase"] == code)
-            .unwrap_or_else(|| panic!("phase {code} in {row}"))
-    };
-    assert_eq!(phase("g")["state"], "evidenced", "{}", phase("g"));
-    assert_eq!(phase("h")["state"], "not-evidenced", "{}", phase("h"));
-    assert!(phase("h")["compliance"]["outcome"].is_null());
+        .expect("phase_nodes is an array");
+    assert_eq!(nodes.len(), 9, "{nodes:?}");
+    assert!(nodes.iter().all(|node| {
+        node["phase_code"]
+            .as_str()
+            .is_some_and(|code| code == code.to_ascii_lowercase())
+    }));
+}
+
+// @verify=ADMP2.3
+/// The maturity plan's milestone nodes (kind='milestone', meta.assessment_id) are reported by
+/// the snapshot, and the baseline is the dated nine-dimension assessment.
+#[tokio::test]
+async fn maturity_plan_milestones_are_reported_by_the_snapshot() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    let assessment = Uuid::now_v7();
+    for dimension in [
+        "architecture_process",
+        "architecture_development",
+        "business_linkage",
+        "senior_management",
+        "operating_unit_participation",
+        "architecture_communication",
+        "it_security",
+        "architecture_governance",
+        "investment_strategy",
+    ] {
+        sqlx::query(
+            "INSERT INTO architecture_maturity
+                (tenant_id, assessment_id, stage, dimension, score, evidence)
+             VALUES ($1, $2, 'baseline', $3, 3, $4)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(assessment)
+        .bind(dimension)
+        .bind(serde_json::json!([{ "ref": "recorded baseline" }]))
+        .execute(&db.super_pool)
+        .await
+        .expect("insert a maturity dimension");
+    }
+    let mut tx = store::begin_scoped(&db.owner, tenant)
+        .await
+        .expect("scope the maturity plan");
+    let ids = store::architecture::plan_maturity_tx(
+        &mut tx,
+        tenant,
+        project.project,
+        Some(assessment),
+        &[
+            "2026-12-19 — Baseline: nine dimensions recorded".to_owned(),
+            "2027-01-15 — Stage 1: the adopted milestone definitions are met".to_owned(),
+        ],
+    )
+    .await
+    .expect("record the maturity plan");
+    tx.commit().await.expect("commit the maturity plan");
+    assert_eq!(ids.len(), 2);
+
+    let data = snapshot(&db, tenant).await;
+    let plan = data.architecture["maturity_plan"]
+        .as_array()
+        .expect("maturity_plan is an array");
+    assert_eq!(plan.len(), 2, "{plan:?}");
+    for node in plan {
+        assert_eq!(
+            node["project_id"],
+            serde_json::json!(project.project.to_string())
+        );
+        assert_eq!(
+            node["assessment_id"],
+            serde_json::json!(assessment.to_string())
+        );
+        assert!(
+            node["title"]
+                .as_str()
+                .is_some_and(|title| title.starts_with("20"))
+        );
+    }
+    let maturity = data.architecture["maturity"]
+        .as_array()
+        .expect("maturity is an array");
+    assert!(
+        maturity.iter().any(|row| {
+            row["assessment_id"] == serde_json::json!(assessment.to_string())
+                && row["stage"] == "baseline"
+                && row["assessed_at"].is_string()
+        }),
+        "the snapshot does not report the dated nine-dimension baseline: {maturity:?}"
+    );
 }
 
 /// A rework card's meta keys are projected onto the card row; absent meta is JSON null, never an

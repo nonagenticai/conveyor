@@ -107,7 +107,7 @@ async fn approved(
         arch::artifact_extra(f, project, key, kind, artifact_type_id).await,
     )
     .await;
-    arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+    arch::approve_artifact(f, &arch::id_of(&created)).await;
 }
 
 async fn review(f: &arch::Fixture, project: &str, contract: &str, level: &str) -> String {
@@ -143,7 +143,7 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
     ] {
         approved(&f, &project, key, "preliminary", "psa", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "preliminary").await;
+    let (status, out) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(status, 200, "Preliminary: {out}");
     for (key, kind) in [
         ("stakeholder_map", "matrix"),
@@ -153,7 +153,7 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
     ] {
         approved(&f, &project, key, "a", "psa", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "a").await;
+    let (status, out) = arch::advance(&f, &project, "a").await;
     assert_eq!(status, 200, "A: {out}");
     approved(
         &f,
@@ -164,13 +164,13 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
         "diagram",
     )
     .await;
-    let (status, out) = arch::advance(&f.running, &project, "b").await;
+    let (status, out) = arch::advance(&f, &project, "b").await;
     assert_eq!(status, 200, "B: {out}");
     approved(&f, &project, "data_entity_catalog", "c", "hld", "catalog").await;
-    let (status, out) = arch::advance(&f.running, &project, "c").await;
+    let (status, out) = arch::advance(&f, &project, "c").await;
     assert_eq!(status, 200, "C: {out}");
     approved(&f, &project, "technology_standards", "d", "hld", "catalog").await;
-    let (status, out) = arch::advance(&f.running, &project, "d").await;
+    let (status, out) = arch::advance(&f, &project, "d").await;
     assert_eq!(status, 200, "D: {out}");
     approved(&f, &project, "solution_concept", "e", "sd", "diagram").await;
     for (key, kind) in [
@@ -181,7 +181,7 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
     ] {
         approved(&f, &project, key, "e", "hld", kind).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "e").await;
+    let (status, out) = arch::advance(&f, &project, "e").await;
     assert_eq!(status, 200, "E: {out}");
 
     // F closes on its profile set and the live delivery contract it names.
@@ -204,20 +204,20 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
     )
     .await;
     let contract = arch::live_contract(&f, &project, "delivery_contract", "f").await;
-    let (status, out) = arch::advance(&f.running, &project, "f").await;
+    let (status, out) = arch::advance(&f, &project, "f").await;
     assert_eq!(status, 200, "F: {out}");
     assert_eq!(out["contract_id"], contract, "{out}");
 
     // G: the artefact set is approved, but the contract has no Phase-G review yet.
     approved(&f, &project, "technology_standards", "g", "sd", "catalog").await;
     approved(&f, &project, "compliance_review", "g", "hld", "catalog").await;
-    let (status, refused) = arch::advance(&f.running, &project, "g").await;
+    let (status, refused) = arch::advance(&f, &project, "g").await;
     assert_eq!(status, 409, "G passed without a review: {refused}");
     assert_eq!(refused["type"], "architecture_review_missing", "{refused}");
 
     // A non-conformant review blocks until an active waiver covers it.
     let review_id = review(&f, &project, &contract, "non_conformant").await;
-    let (status, refused) = arch::advance(&f.running, &project, "g").await;
+    let (status, refused) = arch::advance(&f, &project, "g").await;
     assert_eq!(
         status, 409,
         "G passed on a non-conformant review: {refused}"
@@ -253,14 +253,14 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
     // project's live Statement of Intent (#3153 P2). The live profile maps `g` to
     // `statement_of_intent`, so this is the profile-driven missing-SoI path: the refusal is
     // `architecture_soi_missing`, never `architecture_contract_not_live`.
-    let (status, refused) = arch::advance(&f.running, &project, "g").await;
+    let (status, refused) = arch::advance(&f, &project, "g").await;
     assert_eq!(
         status, 409,
         "G passed without a statement of intent: {refused}"
     );
     assert_eq!(refused["type"], "architecture_soi_missing", "{refused}");
     arch::live_contract(&f, &project, "statement_of_intent", "g").await;
-    let (status, out) = arch::advance(&f.running, &project, "g").await;
+    let (status, out) = arch::advance(&f, &project, "g").await;
     assert_eq!(status, 200, "the waived review still blocked G: {out}");
     assert_eq!(out["closed_phase"], "g", "{out}");
     assert_eq!(out["contract_id"], contract, "{out}");

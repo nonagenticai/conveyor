@@ -158,6 +158,7 @@ async fn the_supersede_copies_the_entries() {
         created.id,
         created.version,
         f.reviewer,
+        None,
     )
     .await
     .expect("approve the source catalogue");
@@ -189,10 +190,16 @@ async fn the_supersede_copies_the_entries() {
         "the draft's entries are the source's, cell for cell"
     );
 
-    let reapproved =
-        architecture::approve_artifact_tx(&mut tx, f.tenant, draft.id, draft.version, f.reviewer)
-            .await
-            .expect("the superseded catalogue approves");
+    let reapproved = architecture::approve_artifact_tx(
+        &mut tx,
+        f.tenant,
+        draft.id,
+        draft.version,
+        f.reviewer,
+        None,
+    )
+    .await
+    .expect("the superseded catalogue approves");
     assert_eq!(reapproved.status, "approved");
     tx.commit().await.expect("commit");
 }
@@ -220,6 +227,7 @@ async fn a_repeat_supersede_is_refused_and_a_chained_one_carries_the_body() {
         created.id,
         created.version,
         f.reviewer,
+        None,
     )
     .await
     .expect("approve the source catalogue");

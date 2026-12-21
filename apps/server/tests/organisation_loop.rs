@@ -199,6 +199,27 @@ async fn adoption_gate(h: &Harness, requester: &str, decider: &str, kata_id: Uui
     id
 }
 
+/// An approved `architecture.phases_advance` gate for this project and phase.
+async fn approve_phase_advance(h: &Harness, project_id: Uuid, phase: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval
+            (tenant_id, project_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, $2, 'architecture.phases_advance', 'architecture', 'approved', 1, $3)
+         RETURNING id",
+    )
+    .bind(h.anchor.seeded.tenant_id)
+    .bind(project_id)
+    .bind(json!({
+        "proposed_input": {
+            "project_id": project_id.to_string(),
+            "phase_code": phase,
+        }
+    }))
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("insert the phase-advance approval")
+}
+
 // ── the harness ─────────────────────────────────────────────────────────────────────────────
 
 struct Harness {
@@ -2823,6 +2844,38 @@ async fn approved_artifact(
     )
     .await;
     let id = uuid_of(&artifact, "id");
+    if kind == "principles_catalog" {
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO governance_body
+                (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+                 members, status)
+             VALUES ($1, 'architecture_board', 'test-artifact-board',
+                     'Test Architecture Board', 'Governs artefacts under test',
+                     'Test programme', $2, $3, 'active')
+             ON CONFLICT (tenant_id, key) DO UPDATE SET status = 'active'
+             RETURNING id",
+        )
+        .bind(h.anchor.seeded.tenant_id)
+        .bind(json!({ "approvals": ["artifacts"] }))
+        .bind(json!([{ "role": "chief architect" }]))
+        .fetch_one(&h.pg.super_pool)
+        .await
+        .expect("seed the test architecture board");
+        sqlx::query(
+            "INSERT INTO approval
+                (tenant_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)",
+        )
+        .bind(h.anchor.seeded.tenant_id)
+        .bind(json!({
+            "body_id": board,
+            "subject_kind": "artifact",
+            "subject_id": id.to_string(),
+        }))
+        .execute(&h.pg.super_pool)
+        .await
+        .expect("seed the principles catalogue board decision");
+    }
     let version = artifact["version"].as_i64().expect("an artefact version");
     let (status, body) = call_if_match(
         h,
@@ -3170,13 +3223,19 @@ async fn architecture_and_benefits_acceptance() {
         if let Some(kind) = contract_kind {
             live_contract(&h, architecture_id, kind, phase, delegation, board_id).await;
         }
-        let advanced = ok(
-            &h,
-            ALICE,
-            "architecture.phases_advance",
-            json!({"project_id": architecture_id, "phase_code": phase}),
-        )
-        .await;
+        let approval = approve_phase_advance(&h, architecture_id, phase).await;
+        let (status, body) = h
+            .running
+            .invoke_approved(
+                "architecture.phases_advance",
+                ALICE,
+                json!({"project_id": architecture_id, "phase_code": phase}),
+                None,
+                approval,
+            )
+            .await;
+        assert_eq!(status, 200, "architecture.phases_advance: {body}");
+        let advanced = output(&body).clone();
         let expected_next = match phase {
             "preliminary" => "a",
             "a" => "b",

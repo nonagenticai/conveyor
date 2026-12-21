@@ -2661,6 +2661,7 @@ async fn seed_arch_approved_artifact(
                 created.id,
                 created.version,
                 ctx.alice_user,
+                None,
             )
             .await
             .expect("approve the seeded artefact")
@@ -2736,7 +2737,7 @@ async fn seed_arch_board(pg: &support::Pg, ctx: &Ctx) -> Uuid {
                 name: "Parity Board".to_owned(),
                 charter: "parity charter".to_owned(),
                 commissioning_authority: "parity programme".to_owned(),
-                decision_limits: json!({}),
+                decision_limits: json!({ "approval": "parity" }),
                 members: json!([{ "role": "parity architect" }]),
                 meeting_type_key: None,
             },
@@ -2960,12 +2961,47 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
             )
             .await
             .expect("seed a preliminary artefact");
+            if kind == "principles_catalog" {
+                // ADMP2.1: a principles catalogue is approved only under an approved, subject-
+                // bound architecture-board decision from an active, non-stub board.
+                let board: Uuid = sqlx::query_scalar(
+                    "INSERT INTO governance_body
+                        (tenant_id, kind, key, name, charter, commissioning_authority,
+                         decision_limits, members, status)
+                     VALUES ($1, 'architecture_board', 'parity-artefact-board',
+                             'Parity artefact board', 'parity: approve principles catalogues',
+                             'parity programme', $2, $3, 'active')
+                     ON CONFLICT (tenant_id, key) DO UPDATE SET status = 'active'
+                     RETURNING id",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(json!({ "approvals": ["principles_catalog"] }))
+                .bind(json!([{ "role": "parity architect" }]))
+                .fetch_one(&mut *conn)
+                .await
+                .expect("seed the parity artefact board");
+                sqlx::query(
+                    "INSERT INTO approval
+                        (tenant_id, gate, kind, status, required_decisions, meta)
+                     VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(json!({
+                    "body_id": board,
+                    "subject_kind": "artifact",
+                    "subject_id": artifact.id.to_string(),
+                }))
+                .execute(&mut *conn)
+                .await
+                .expect("seed the principles catalogue board decision");
+            }
             store::architecture::approve_artifact_tx(
                 &mut *conn,
                 ctx.tenant,
                 artifact.id,
                 artifact.version,
                 ctx.alice_user,
+                None,
             )
             .await
             .expect("approve the preliminary artefact");
@@ -3000,7 +3036,7 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
                 name: "Parity profile board".to_owned(),
                 charter: "parity: adopt the ADM profile".to_owned(),
                 commissioning_authority: "parity programme".to_owned(),
-                decision_limits: json!({}),
+                decision_limits: json!({ "approval": "parity" }),
                 members: json!([{ "role": "parity architect" }]),
                 meeting_type_key: None,
             },
@@ -9587,7 +9623,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "phase_code": "preliminary",
                 })
             });
-            expecting(sample, 200)
+            // Phase advance is gated: the parity sweep cannot carry a call-level approval id,
+            // so both transports refuse the ungated call identically (the gated path is
+            // exercised by `togaf_architecture_phases` and `architecture_phase_review`).
+            expecting(sample, 403)
         },
         {
             let mut sample = plain("architecture.reviews_record", json!({}), None);

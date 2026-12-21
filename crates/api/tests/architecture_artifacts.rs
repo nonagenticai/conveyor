@@ -51,7 +51,7 @@ async fn a_catalog_is_queryable_rows() {
     )
     .await;
     let id = arch::id_of(&created);
-    arch::approve_artifact(&f.running, &id).await;
+    arch::approve_artifact(&f, &id).await;
 
     let got = arch::ok(
         &f.running,
@@ -109,7 +109,7 @@ async fn an_approved_artefact_is_immutable() {
     )
     .await;
     let id = arch::id_of(&created);
-    arch::approve_artifact(&f.running, &id).await;
+    arch::approve_artifact(&f, &id).await;
 
     let (status, refused) = arch::call(
         &f.running,
@@ -176,7 +176,7 @@ async fn reuse_is_searchable_across_plateaus() {
     )
     .await;
     let enterprise_id = arch::id_of(&enterprise);
-    arch::approve_artifact(&f.running, &enterprise_id).await;
+    arch::approve_artifact(&f, &enterprise_id).await;
 
     let solution_type = arch::type_id(&f.running, "solution_concept").await;
     let solution = arch::artifact(
@@ -189,7 +189,7 @@ async fn reuse_is_searchable_across_plateaus() {
     )
     .await;
     let solution_id = arch::id_of(&solution);
-    arch::approve_artifact(&f.running, &solution_id).await;
+    arch::approve_artifact(&f, &solution_id).await;
 
     arch::ok(
         &f.running,
@@ -535,7 +535,7 @@ async fn a_complete_diagram_is_approved() {
     )
     .await;
     let id = arch::id_of(&created);
-    let approved = arch::approve_artifact(&f.running, &id).await;
+    let approved = arch::approve_artifact(&f, &id).await;
     assert_eq!(approved["status"], "approved", "{approved}");
     let got = arch::ok(
         &f.running,
@@ -704,9 +704,9 @@ async fn a_phase_close_emits_architecture_phase_closed() {
         let extra = arch::artifact_extra(&f, &project, key, kind, artifact_type_id).await;
         let created = arch::artifact(&f.running, "preliminary", "psa", kind, key, extra).await;
         let id = arch::id_of(&created);
-        arch::approve_artifact(&f.running, &id).await;
+        arch::approve_artifact(&f, &id).await;
     }
-    let (status, out) = arch::advance(&f.running, &project, "preliminary").await;
+    let (status, out) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(status, 200, "the phase did not close: {out}");
     let events: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM event
@@ -875,6 +875,9 @@ async fn approval_refuses_blank_mandatory_metadata_for_every_kind() {
             };
             let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
             let id = arch::id_of(&created);
+            if kind == "principles_catalog" {
+                arch::seed_artifact_board_decision(&f, &id).await;
+            }
             let etag = format!("\"{}\"", created["version"]);
             let (status, refused) = arch::call(
                 &f.running,
@@ -901,7 +904,7 @@ async fn approval_refuses_blank_mandatory_metadata_for_every_kind() {
         // Carrying all four mandatory metadata fields and the kind content approves.
         let extra = arch::artifact_extra(&f, &project, key, kind, artifact_type_id).await;
         let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
-        let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+        let approved = arch::approve_artifact(&f, &arch::id_of(&created)).await;
         assert_eq!(
             approved["status"], "approved",
             "a complete {kind} artefact was not approved: {approved}"
@@ -988,11 +991,15 @@ async fn approval_requires_a_document_or_contract_for_non_diagrams() {
             arch::artifact_extra(&f, &project, key, kind, artifact_type_id.clone()).await;
         extra["document_id"] = json!(null);
         let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
+        let id = arch::id_of(&created);
+        if kind == "principles_catalog" {
+            arch::seed_artifact_board_decision(&f, &id).await;
+        }
         let etag = format!("\"{}\"", created["version"]);
         let (status, refused) = arch::call(
             &f.running,
             "architecture.artifacts_approve",
-            json!({ "id": arch::id_of(&created) }),
+            json!({ "id": id }),
             Some(&etag),
         )
         .await;
@@ -1013,7 +1020,7 @@ async fn approval_requires_a_document_or_contract_for_non_diagrams() {
         // Document-backed: approved.
         let extra = arch::artifact_extra(&f, &project, key, kind, artifact_type_id.clone()).await;
         let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
-        let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+        let approved = arch::approve_artifact(&f, &arch::id_of(&created)).await;
         assert_eq!(
             approved["status"], "approved",
             "a document-backed {kind} was not approved: {approved}"
@@ -1024,7 +1031,7 @@ async fn approval_requires_a_document_or_contract_for_non_diagrams() {
         extra["document_id"] = json!(null);
         extra["contract_id"] = json!(contract.to_string());
         let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
-        let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+        let approved = arch::approve_artifact(&f, &arch::id_of(&created)).await;
         assert_eq!(
             approved["status"], "approved",
             "a contract-backed {kind} was not approved: {approved}"
@@ -1037,7 +1044,7 @@ async fn approval_requires_a_document_or_contract_for_non_diagrams() {
         arch::artifact_extra(&f, &project, "solution_concept", "diagram", diagram_type).await;
     let created =
         arch::artifact(&f.running, "a", "psa", "diagram", "solution_concept", extra).await;
-    let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+    let approved = arch::approve_artifact(&f, &arch::id_of(&created)).await;
     assert_eq!(
         approved["status"], "approved",
         "a document-backed diagram was not approved: {approved}"

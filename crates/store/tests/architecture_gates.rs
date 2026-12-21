@@ -132,18 +132,59 @@ async fn adopt(
     result
 }
 
-/// An approved architecture-board decision about this profile.
+/// An approved architecture-board decision about this profile, recorded by an active,
+/// non-stub architecture board.
 async fn board_decision(db: &support::TestDb, f: &Fixture, profile: Uuid) -> Uuid {
+    let body: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', $2, 'Architecture Board',
+                 'Adopt the ADM profile', 'P0 programme board', $3, $4, 'active')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(format!("gate-board-{}", Uuid::now_v7().simple()))
+    .bind(json!({ "approval": "profiles" }))
+    .bind(json!([{ "role": "chief architect" }]))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the active board");
     sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
          VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)
          RETURNING id",
     )
     .bind(f.tenant.as_uuid())
-    .bind(json!({ "subject_kind": "adm_profile", "subject_id": profile.to_string() }))
+    .bind(json!({
+        "body_id": body,
+        "subject_kind": "adm_profile",
+        "subject_id": profile.to_string(),
+    }))
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the board decision")
+}
+
+/// An approved `architecture.phases_advance` approval for this project and phase.
+async fn phase_advance_approval(db: &support::TestDb, f: &Fixture, phase: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval
+            (tenant_id, project_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, $2, 'architecture.phases_advance', 'architecture', 'approved', 1, $3)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(json!({
+        "proposed_input": {
+            "project_id": f.project.to_string(),
+            "phase_code": phase,
+        }
+    }))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the phase-advance approval")
 }
 
 async fn advance(
@@ -152,9 +193,17 @@ async fn advance(
     phase: &str,
     profile_key: Option<&str>,
 ) -> Result<architecture::PhaseAdvance, ArchitectureStoreError> {
+    let approval = phase_advance_approval(db, f, phase).await;
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let result =
-        architecture::advance_phase_tx(&mut tx, f.tenant, f.project, phase, profile_key).await;
+    let result = architecture::advance_phase_tx(
+        &mut tx,
+        f.tenant,
+        f.project,
+        phase,
+        profile_key,
+        Some(approval),
+    )
+    .await;
     if result.is_ok() {
         tx.commit().await.expect("commit the advance");
     } else {
@@ -778,4 +827,147 @@ async fn migration_0168_uml_class_and_sequence_is_idempotent() {
     .await
     .expect("count the seeded key");
     assert_eq!(class_diagram, 1, "0168 is not idempotent");
+}
+
+/// ADMP2.1 — an approved principles catalogue cites an approved architecture-board decision
+/// naming it (subject_kind `artifact`, subject_id the artefact, recorded by an active non-stub
+/// board), and approval validates a cited decision.
+#[tokio::test]
+async fn principles_catalog_needs_a_subject_bound_board_decision() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    let type_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM artifact_type
+          WHERE tenant_id = $1 AND key = 'principles_catalog'
+            AND phase_code = 'preliminary'
+          ORDER BY plateau LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a principles_catalog type");
+    let approved_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
+             title, status)
+         VALUES ($1, $2, $3, 'preliminary', 'psa', 'principles_catalog', 'PF-1', 'approved')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(type_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert an approved principles catalogue");
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let missing = architecture::principles_catalogs_missing_board_decision_tx(&mut tx, f.tenant)
+        .await
+        .expect("read missing decisions");
+    assert_eq!(
+        missing,
+        vec![approved_id],
+        "an unbound approved catalogue must be reported"
+    );
+
+    // An approval recorded by a stub board does not satisfy the rule.
+    let stub: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'stub-board', 'Stub Board', 'Decides',
+                 '', '{}'::jsonb, '[]'::jsonb, 'active')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a stub board");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(json!({
+        "body_id": stub,
+        "subject_kind": "artifact",
+        "subject_id": approved_id.to_string(),
+    }))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the stub decision");
+    let missing = architecture::principles_catalogs_missing_board_decision_tx(&mut tx, f.tenant)
+        .await
+        .expect("read missing decisions");
+    assert_eq!(
+        missing,
+        vec![approved_id],
+        "a stub board's decision must not count"
+    );
+
+    // A complete active board's approved decision naming the artefact satisfies it.
+    let body: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'conveyor-architecture-board',
+                 'Conveyor Architecture Board', 'Governs the architecture', 'Programme owner',
+                 $2, $3, 'active')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(json!({ "approves": ["principles_catalog"] }))
+    .bind(json!([{ "role": "chief architect" }]))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the complete board");
+    let decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'approved', 1, $2)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(json!({
+        "body_id": body,
+        "subject_kind": "artifact",
+        "subject_id": approved_id.to_string(),
+    }))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the subject-bound decision");
+    let missing = architecture::principles_catalogs_missing_board_decision_tx(&mut tx, f.tenant)
+        .await
+        .expect("read missing decisions");
+    assert!(
+        missing.is_empty(),
+        "the subject-bound decision did not satisfy: {missing:?}"
+    );
+
+    // Approving a principles catalogue with a decision about something else is refused.
+    let draft: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
+             title, status)
+         VALUES ($1, $2, $3, 'preliminary', 'psa', 'principles_catalog', 'PF-1 draft', 'draft')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(type_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a draft principles catalogue");
+    let refused =
+        architecture::approve_artifact_tx(&mut tx, f.tenant, draft, 1, f.reviewer, Some(decision))
+            .await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::ArtifactBoardDecisionRequired
+            ))
+        ),
+        "a decision about another artefact approved the catalogue: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
 }

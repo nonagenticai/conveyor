@@ -155,7 +155,7 @@ async fn a_legacy_row_is_retired_against_its_typed_replacement() {
     // gate; the legacy untyped row can only carry an approval from before conveyor#1575 P2, so
     // its approval is fixture state seeded directly.
     approve_legacy(&f, target).await;
-    arch::approve_artifact(&f.running, &replacement.to_string()).await;
+    arch::approve_artifact(&f, &replacement.to_string()).await;
     let replacement_before = artifact_row(&f, replacement).await;
     let count_before = artifact_count(&f).await;
 
@@ -236,9 +236,9 @@ async fn every_invalid_retirement_is_refused_without_a_write() {
     // The untyped rows carry approvals from before conveyor#1575 P2, so those are seeded
     // directly; the typed rows approve through the served gate.
     approve_legacy(&f, target).await;
-    arch::approve_artifact(&f.running, &typed.to_string()).await;
+    arch::approve_artifact(&f, &typed.to_string()).await;
     approve_legacy(&f, untyped).await;
-    arch::approve_artifact(&f.running, &foreign.to_string()).await;
+    arch::approve_artifact(&f, &foreign.to_string()).await;
 
     // The draft replacement and the draft target stay at version 1.
     let expected = [

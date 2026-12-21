@@ -451,7 +451,7 @@ async fn phase_advance_refuses_stale_bound_mandatory_artefact() {
     )
     .await;
     let bound_id = arch::id_of(&bound);
-    arch::approve_artifact(&f.running, &bound_id).await;
+    arch::approve_artifact(&f, &bound_id).await;
 
     // The rest of Preliminary's mandatory set, unbacked and approved.
     for (key, kind) in [
@@ -461,13 +461,13 @@ async fn phase_advance_refuses_stale_bound_mandatory_artefact() {
         let type_id = arch::type_id(&f.running, key).await;
         let extra = arch::artifact_extra(&f, &project, key, kind, type_id).await;
         let created = arch::artifact(&f.running, "preliminary", "psa", kind, key, extra).await;
-        arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+        arch::approve_artifact(&f, &arch::id_of(&created)).await;
     }
 
     // Supersede the bound model after the artefact's approval.
     let _republished = republish_with_new_graph(&f, &model).await;
 
-    let (status, refused) = arch::advance(&f.running, &project, "preliminary").await;
+    let (status, refused) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(status, 409, "a stale binding advanced the phase: {refused}");
     assert_eq!(
         refused["type"], "architecture_artifact_model_stale",

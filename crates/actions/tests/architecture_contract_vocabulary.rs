@@ -45,7 +45,7 @@ async fn approve_raw(f: &arch::Fixture, id: &str) -> (u16, Value) {
                 "name": "Contract board",
                 "charter": "Approve the delivery contract",
                 "commissioning_authority": "P0 programme board",
-                "decision_limits": {},
+                "decision_limits": { "approval": "contracts" },
                 "members": [{ "role": "reviewer" }],
             }),
             None,
