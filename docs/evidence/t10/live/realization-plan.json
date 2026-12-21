@@ -1,0 +1,30 @@
+{
+  "benefit_id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+  "reference": "B6",
+  "target": "the seed, coverage and published checklist agree at every tranche review",
+  "transitions": [
+    {
+      "baseline_measured_at": "2026-11-22T20:00:00Z",
+      "baseline_state": "measured",
+      "baseline_value": null,
+      "enacted_at": "2026-12-04T06:00:00Z",
+      "evidence": {
+        "baseline": 28.0,
+        "basis": "no enactment is claimed: the rework closes the findings tranche by tranche",
+        "coverage_projects": 53,
+        "decision": "not realised yet: the single disagreement is T20's missing programme row; realised when the row lands and the post reads 0",
+        "disagreement": "T20 is in the seed and coverage and absent from the published programme",
+        "instrument": "coverage.json vs seed/programme.json vs the published checklist",
+        "post": 1.0,
+        "published_projects": 52,
+        "seed_projects": 53
+      },
+      "id": "01a227ae-abb6-7b55-bb7a-2ceaecaaee5d",
+      "post_measured_at": "2026-12-04T06:50:00Z",
+      "post_value": null,
+      "retired_at": null,
+      "target": "the seed, coverage and published checklist agree at every tranche review",
+      "version": 3
+    }
+  ]
+}

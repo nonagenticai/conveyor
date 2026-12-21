@@ -173,6 +173,8 @@ def approval_target(approval: dict) -> list[str]:
     targets: list[str] = []
     if isinstance(approval.get("target"), str):
         targets.append(approval["target"])
+        if approval["target"].startswith("benefit/"):
+            targets.append(approval["target"].split("/", 1)[1])
     meta = approval.get("meta")
     if isinstance(meta, dict):
         for key in ("target", "benefit_id", "cadence_id"):
