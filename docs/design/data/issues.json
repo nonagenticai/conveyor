@@ -3,9 +3,337 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T05:22:15Z"
+    "generated_at": "2026-12-21T06:23:00Z"
   },
   "issues": [
+    {
+      "number": 3234,
+      "title": "fix: Laya all-tenant go-live runtime, judge, state, default policy and route-small dispatch",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3234",
+      "updatedAt": "2026-12-21T06:03:11Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As an operator arming Laya across all tenants, I want the router's judge, quality floor, state budget, default policy, and route-small dispatch to work correctly end to end, so that Laya can run go-live for every active tenant with auditable, bounded, and safe routing behaviour.",
+        "scenarios": [
+          {
+            "key": "layagolive.judge",
+            "name": "Judge v2 sends the question excerpt and answer and bounds retries",
+            "part": "P1",
+            "given": [
+              "a pending quality sample with a request excerpt and a tool-call-only answer"
+            ],
+            "when": [
+              "the judge worker runs"
+            ],
+            "then": [
+              "the judge request carries QUESTION and ANSWER under rubric laya_response_v2",
+              "invalid JSON is recorded as judge_error rather than a fake score",
+              "judge_attempts stops retrying after three attempts and metrics count only conditional update hits"
+            ]
+          },
+          {
+            "key": "layagolive.quality",
+            "name": "Quality floor compares disjoint-bucket candidate and control evidence with a minimum sample size",
+            "part": "P1",
+            "given": [
+              "shadow rows and judged candidate/control quality rows with bucket-disjoint request hashes"
+            ],
+            "when": [
+              "the policy updater runs"
+            ],
+            "then": [
+              "with at least 20 judged candidate samples the floor compares candidate and control averages",
+              "a breach degrades the enforce policy with backoff evidence",
+              "fewer than 20 candidate samples or a single low score does not trigger backoff"
+            ]
+          },
+          {
+            "key": "layagolive.arms",
+            "name": "Candidate arm requires route_small served by the small provider",
+            "part": "P1",
+            "given": [
+              "an enforce policy and a request that is holdout, stay-normal, route-small on the small provider, or route-small falling back to the base provider"
+            ],
+            "when": [
+              "the completion outcome is sampled"
+            ],
+            "then": [
+              "holdout is control, route-small on the small provider is candidate, and fallback is control with the served provider recorded",
+              "stay_normal and guard decisions create no candidate quality sample",
+              "a tool-call-only answer is captured with a bounded tool_calls summary and has_tool_calls flag"
+            ]
+          },
+          {
+            "key": "layagolive.lifecycle",
+            "name": "Laya background loops cancel and release leases on shutdown",
+            "part": "P2",
+            "given": [
+              "the policy updater, judge, retention and epoch loops are running"
+            ],
+            "when": [
+              "shutdown is requested"
+            ],
+            "then": [
+              "every loop stops within the bounded drain and no Laya worker lease remains held"
+            ]
+          },
+          {
+            "key": "layagolive.metrics",
+            "name": "Laya metrics expose DB backlog, updater freshness and honest mode outcomes",
+            "part": "P2",
+            "given": [
+              "pending quality samples and a completed updater pass"
+            ],
+            "when": [
+              "the scrape is read"
+            ],
+            "then": [
+              "judge backlog and oldest-pending seconds reflect the quality table",
+              "updater last-success timestamp and runs outcome counter move with the updater pass",
+              "shadow mode_off increments only when Laya mode is off, not under enforce"
+            ]
+          },
+          {
+            "key": "layagolive.state",
+            "name": "Class budgets compact 134 and 149 tool requests and account for kept and dropped tokens",
+            "part": "P3",
+            "given": [
+              "tool-bearing requests with 134 or 149 declared tools and tool-free short/long requests"
+            ],
+            "when": [
+              "state is built and a shadow row is written"
+            ],
+            "then": [
+              "tools render as count and names only within 768 characters, context/system within 1024, latest user within 2304 or 3072, and total within 4096",
+              "intentional schema omission is not truncation, while cut text or cut tool names set truncated",
+              "prompt_version is laya_state_v3 and state_tokens records tokens actually sent while router drops are stored separately from model state_tokens_dropped"
+            ]
+          },
+          {
+            "key": "layagolive.default",
+            "name": "Default policy serves every tenant unless a tenant override or off kill switch exists",
+            "part": "P4",
+            "given": [
+              "a default policy row, tenant overrides including an explicit off override, and two router replicas"
+            ],
+            "when": [
+              "the cache is loaded, an admin default write bumps the epoch, and metrics are scraped"
+            ],
+            "then": [
+              "a tenant with no override gets the default, a tenant override wins, and explicit mode off remains the kill switch",
+              "the admin API versions and audits default policy writes atomically per class with super_admin-only writes",
+              "the metrics snapshot publishes one deterministic version/threshold set plus default version and enabled gauges"
+            ]
+          },
+          {
+            "key": "layagolive.routesmall",
+            "name": "Laya small and hint canary dispatch the provider's configured model",
+            "part": "P5",
+            "given": [
+              "a small provider whose catalog declares model_aliases for small and model ids"
+            ],
+            "when": [
+              "a request is served through the Laya small route non-streaming, streaming, or the hint canary"
+            ],
+            "then": [
+              "the upstream body carries the provider's mapped model rather than the caller's unmatched model",
+              "the attempt records the model override"
+            ]
+          },
+          {
+            "key": "layagolive.calibration",
+            "name": "Migration 0026 applies and the calibration report runs on the new schema",
+            "part": "P6",
+            "given": [
+              "a fresh database migrated through 0026"
+            ],
+            "when": [
+              "the calibration report SQL runs"
+            ],
+            "then": [
+              "the default policy tables, request_excerpt, judge_attempts and state_tokens_router_dropped exist with constraints",
+              "the report runs and reports prompt_version, router/model state drops and quality arms"
+            ]
+          },
+          {
+            "key": "layagolive.lock",
+            "name": "The served OpenAPI document matches the updated lock",
+            "part": "P6",
+            "given": [
+              "the default-policy admin routes are registered and documented"
+            ],
+            "when": [
+              "the contract lock check compares the served document to the embedded lock"
+            ],
+            "then": [
+              "the check passes with the new routes in the lock"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only inference-router runtime, migrations, contract and tests; no other unit's files are required and no blocker is open.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes (bounded judge, quality floor, state budgets, default policy, small-provider model mapping) are fixed; helper names and test layout are chosen during delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured judge/floor/state/default-policy/route-small defects that block all-tenant Laya go-live.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@638f5cc83611c6228646c98ca642a074fb71275c` and the affected files under `apps/inference-router/` are named, with a single new migration 0026 and one new test file.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one cross-cutting Laya go-live repair delivered as one issue, one branch and one PR; no split because runtime, migration and admin API share the same acceptance.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every part has `@verify=layagolive.*` scenarios with `path::test` commands in `apps/inference-router/tests/laya_golive.rs`, plus preflight compile/lint and no-private-refs gates.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "layagolive.judge",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.quality",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.arms",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.lifecycle",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.metrics",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.state",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.default",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.routesmall",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.calibration",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "layagolive.lock",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          }
+        ],
+        "routes": [
+          {
+            "id": "layagolive.judge",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.quality",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.arms",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.lifecycle",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.metrics",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.state",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.default",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.routesmall",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.calibration",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.lock",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `layagolive.judge` has no evidence",
+          "the DoD row for `layagolive.quality` has no evidence",
+          "the DoD row for `layagolive.arms` has no evidence",
+          "the DoD row for `layagolive.lifecycle` has no evidence",
+          "the DoD row for `layagolive.metrics` has no evidence",
+          "the DoD row for `layagolive.state` has no evidence",
+          "the DoD row for `layagolive.default` has no evidence",
+          "the DoD row for `layagolive.routesmall` has no evidence",
+          "the DoD row for `layagolive.calibration` has no evidence",
+          "the DoD row for `layagolive.lock` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3229,
       "title": "ci: accept the generated-only unnumbered skipped checks-shard in the merge verdict",
@@ -322,9 +650,9 @@
     {
       "number": 3217,
       "title": "ci: gate-affected fails fast, orders cheap checks first and narrows check 2",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3217",
-      "updatedAt": "2026-12-20T22:27:07Z",
+      "updatedAt": "2026-12-21T06:09:24Z",
       "labels": [
         {
           "name": "unit",
@@ -745,7 +1073,7 @@
       "title": "feat: BYO tenant service registration and retirement of byo_mode",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3209",
-      "updatedAt": "2026-12-20T21:27:03Z",
+      "updatedAt": "2026-12-21T05:27:05Z",
       "labels": [
         {
           "name": "unit",
@@ -4828,7 +5156,7 @@
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-21T05:14:16Z",
+      "updatedAt": "2026-12-21T05:28:02Z",
       "labels": [
         {
           "name": "unit",
@@ -5258,7 +5586,7 @@
       "title": "T14/T13: publish and bind the GitHub gateway and coding toolkits for the conveyor tenant",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3178",
-      "updatedAt": "2026-12-21T05:17:54Z",
+      "updatedAt": "2026-12-21T06:18:16Z",
       "labels": [
         {
           "name": "unit",
@@ -5373,25 +5701,25 @@
         "dod": [
           {
             "scenario": "TOOLBINDP1.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1"
           },
           {
             "scenario": "TOOLBINDP1.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2"
           },
           {
             "scenario": "TOOLBINDP2.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1"
           },
           {
             "scenario": "TOOLBINDP2.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2"
           }
@@ -5425,7 +5753,7 @@
       "title": "T6: the GitHub channel \u2014 sync issue, branch, PR, check and merge facts into conveyor rows",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3177",
-      "updatedAt": "2026-12-21T05:14:43Z",
+      "updatedAt": "2026-12-21T06:09:59Z",
       "labels": [
         {
           "name": "unit",
@@ -8275,15 +8603,15 @@
       "title": "arch: give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3156",
-      "updatedAt": "2026-12-20T13:03:12Z",
+      "updatedAt": "2026-12-21T05:36:07Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -10214,9 +10542,9 @@
     {
       "number": 3143,
       "title": "T0/T3: programme record truth \u2014 acceptance manifests for the 15 unmanifested projects and the two missing \u00a710.4 actions",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3143",
-      "updatedAt": "2026-12-20T22:56:44Z",
+      "updatedAt": "2026-12-21T06:09:25Z",
       "labels": [
         {
           "name": "unit",
@@ -10455,15 +10783,15 @@
       "title": "T20: record the closure evidence \u2014 web proof, live-Postgres read-back, the 17 outputs and the Phase-G review",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3142",
-      "updatedAt": "2026-12-20T08:41:41Z",
+      "updatedAt": "2026-12-21T05:38:25Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T20",
@@ -10690,15 +11018,15 @@
       "title": "T18: the L1\u2013L4 delivery view \u2014 Gantt, work-package route, architecture artefacts, work.progress",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3141",
-      "updatedAt": "2026-12-20T08:41:33Z",
+      "updatedAt": "2026-12-21T05:38:21Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T18",
@@ -11021,15 +11349,15 @@
       "title": "T1/T2: enforce the declared rules \u2014 shared_config inheritance, full trace chain, rule-based app-side INVEST DoR, mandatory laya and seeded decision policies",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3140",
-      "updatedAt": "2026-12-20T21:27:10Z",
+      "updatedAt": "2026-12-21T05:38:16Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T1",
@@ -11306,9 +11634,9 @@
     {
       "number": 3139,
       "title": "T15: tools.publish requires a passing recorded replay and an unskippable binding ceiling",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3139",
-      "updatedAt": "2026-12-20T22:56:43Z",
+      "updatedAt": "2026-12-21T06:09:24Z",
       "labels": [
         {
           "name": "unit",
@@ -11470,9 +11798,9 @@
     {
       "number": 3138,
       "title": "T16/T17: procedure ingestion and authoring \u2014 Visio/draw.io conversion, publish materialising the asset, the drafting pipeline",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3138",
-      "updatedAt": "2026-12-20T22:56:45Z",
+      "updatedAt": "2026-12-21T06:09:26Z",
       "labels": [
         {
           "name": "unit",
@@ -12018,15 +12346,15 @@
       "title": "T6/T7/T14: live delivery and operations proofs \u2014 deploy/rollback, pod-failure receipt and ops metrics, real scale receipts, delivery units",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3136",
-      "updatedAt": "2026-12-19T15:55:19Z",
+      "updatedAt": "2026-12-21T05:38:37Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T6",
@@ -12286,15 +12614,15 @@
       "title": "T10: operate SAFe and MSP on the live record \u2014 PI cadence, artefacts, tranche review evidence, benefits and transitions",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3134",
-      "updatedAt": "2026-12-19T15:52:25Z",
+      "updatedAt": "2026-12-21T05:39:37Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T10",
@@ -12593,15 +12921,15 @@
       "title": "T13: prove the tool platform \u2014 real S3 round trip, broker-only coding path, sealed credentials, per-tool metrics",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3133",
-      "updatedAt": "2026-12-20T21:27:12Z",
+      "updatedAt": "2026-12-21T05:38:09Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T13",
@@ -13971,15 +14299,15 @@
       "title": "arch: author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3119",
-      "updatedAt": "2026-12-20T13:02:43Z",
+      "updatedAt": "2026-12-21T05:51:11Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -14036,7 +14364,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, open); once it lands this unit authors the OUT catalogue, both OUT-04 edges and the source-grounded edge pass; ordering precondition before #3151 (C-U9), coordinate with #3157 (no duplicate edges), no new migration planned (next free \u2265 `0234` at pickup if needed).",
+            "evidence": "one typed `blocked-by` row (#3100 closed 2026-12-20, PR #3123 merged); once it lands this unit authors the OUT catalogue, both OUT-04 edges and the source-grounded edge pass; ordering precondition before #3151 (C-U9), coordinate with #3157 (no duplicate edges), no new migration planned (next free \u2265 `0234` at pickup if needed).",
             "met": true
           },
           {
@@ -14388,15 +14716,15 @@
       "title": "arch: author the adopted Table C strategy artefacts \u2014 BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3116",
-      "updatedAt": "2026-12-20T13:02:39Z",
+      "updatedAt": "2026-12-21T06:09:35Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -14467,7 +14795,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, open); once it lands this unit authors the Table C strategy artefacts and views with no schema change; no new migration planned (next free \u2265 `0234` at pickup if needed).",
+            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, closed 2026-12-20); this unit authors the Table C strategy artefacts with no schema change; no new migration planned.",
             "met": true
           },
           {
