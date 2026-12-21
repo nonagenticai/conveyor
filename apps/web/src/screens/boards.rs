@@ -90,6 +90,9 @@ struct BoardShared {
     /// Whether a card's evidence dialog is open; an SSE-driven refetch must not rebuild the
     /// card nodes and unmount the dialog (measured in the organisation self-approval e2e).
     archive_open: RwSignal<bool>,
+    /// An SSE event was dropped while an evidence dialog was open; the dialog's close handler
+    /// catches up with a refetch instead of leaving the board stale until the next event.
+    pending_refetch: RwSignal<bool>,
 }
 
 /// `BoardShared` plus the board snapshot the body rendered. Each component receives one prop,
@@ -113,10 +116,25 @@ struct BoardCtx {
     new_label_name: RwSignal<String>,
     new_label_color: RwSignal<String>,
     archive_open: RwSignal<bool>,
+    pending_refetch: RwSignal<bool>,
     labels: Vec<LabelOut>,
     fields: Vec<FieldBrief>,
     lanes: Vec<ListOut>,
     lane_ids: Vec<String>,
+}
+
+/// Catch up a board refetch deferred while an evidence dialog was open, so a dropped SSE event
+/// is not lost when the dialog is cancelled. While a drag gesture is in flight its own end
+/// refetches, so the flag stays set for `drag_end` to consume.
+fn flush_pending_refetch(
+    resource: LocalResource<Result<BoardData, ApiError>>,
+    drag: RwSignal<Option<(String, i64)>>,
+    pending_refetch: RwSignal<bool>,
+) {
+    if pending_refetch.get_untracked() && drag.get_untracked().is_none() {
+        pending_refetch.set(false);
+        resource.refetch();
+    }
 }
 
 async fn load_projects(client: Client, cursor: Option<String>) -> Result<ProjectPage, ApiError> {
@@ -501,6 +519,7 @@ pub fn BoardScreen() -> impl IntoView {
 
     let drag: RwSignal<Option<(String, i64)>> = RwSignal::new(None);
     let archive_open: RwSignal<bool> = RwSignal::new(false);
+    let pending_refetch: RwSignal<bool> = RwSignal::new(false);
     let subscription = RwSignal::new(None::<sse::Subscription>);
     Effect::new(move |_| {
         let Some(id) = board_id() else { return };
@@ -523,9 +542,14 @@ pub fn BoardScreen() -> impl IntoView {
                     // A refetch mid-gesture rebuilds the lanes from the new body and tears down
                     // the dragged node; Chromium then aborts the native drag and the drop sends
                     // nothing (measured 2026-12-12 under suite load). The gesture's own end
-                    // refetches, so the deferred body is not lost.
-                    if drag.get_untracked().is_none() && !archive_open.get_untracked() {
+                    // or the dialog's close/outcome catches up a deferred event, so the flag is
+                    // set for either blocked path rather than dropping the event.
+                    let dragging = drag.get_untracked().is_some();
+                    let dialog_open = archive_open.get_untracked();
+                    if !dragging && !dialog_open {
                         target.refetch();
+                    } else {
+                        pending_refetch.set(true);
                     }
                 }
                 _ => {}
@@ -566,9 +590,13 @@ pub fn BoardScreen() -> impl IntoView {
         // native drag when its source is torn down, and the drop then has no dragged card
         // (measured 2026-12-12 under suite load; the suite's own drag spec lost the move).
         // Reading `drag` here defers the latest body until the gesture ends.
+        // Likewise, a refetch that lands while an evidence dialog is open would rebuild the card
+        // tiles and drop the tile-local dialog state; `archive_open` defers it like `drag`.
         let dragging = drag.get().is_some();
+        let dialog_open = archive_open.get();
         if let Some(Ok(body)) = data.get()
             && !dragging
+            && !dialog_open
         {
             cards.set(body.cards);
             cards_cursor.set(body.cards_cursor);
@@ -576,6 +604,7 @@ pub fn BoardScreen() -> impl IntoView {
     });
     Effect::new(move |_| {
         let _ = board_id();
+        pending_refetch.set(false);
         archived.set(Vec::new());
         new_lane_name.set(String::new());
         new_lane_kind.set("active".to_owned());
@@ -614,6 +643,7 @@ pub fn BoardScreen() -> impl IntoView {
         new_label_name,
         new_label_color,
         archive_open,
+        pending_refetch,
     };
 
     view! {
@@ -655,6 +685,7 @@ fn BoardBody(data: BoardData, shared: BoardShared) -> impl IntoView {
         new_label_name: shared.new_label_name,
         new_label_color: shared.new_label_color,
         archive_open: shared.archive_open,
+        pending_refetch: shared.pending_refetch,
         labels,
         fields,
         lanes,
@@ -823,6 +854,7 @@ fn Lane(lane: ListOut, board: BoardCtx) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let resource = board.resource;
     let drag = board.drag;
+    let pending_refetch = board.pending_refetch;
     let cards = board.cards;
     let lane_id = lane.id.clone();
     let lane_kind = lane.kind.clone();
@@ -838,7 +870,14 @@ fn Lane(lane: ListOut, board: BoardCtx) -> impl IntoView {
             event.prevent_default();
             if let Some((card_id, version)) = drag.get_untracked() {
                 drag.set(None);
-                move_card(ctx, resource, card_id, lane_id.clone(), version);
+                move_card(
+                    ctx,
+                    resource,
+                    card_id,
+                    lane_id.clone(),
+                    version,
+                    pending_refetch,
+                );
             }
         }
     };
@@ -1043,6 +1082,7 @@ fn CardTile(
     // its own open state so exactly one dialog renders.
     let pending_archive = RwSignal::new(false);
     let archive_open = board.archive_open;
+    let pending_refetch = board.pending_refetch;
 
     let strip_card = card.clone();
     let id = card.id.clone();
@@ -1075,6 +1115,8 @@ fn CardTile(
     let drag_end = move |_| {
         if drag.get_untracked().is_some() {
             drag.set(None);
+            // This refetch also catches up an event deferred while a dialog was open.
+            pending_refetch.set(false);
             resource.refetch();
         }
     };
@@ -1106,7 +1148,7 @@ fn CardTile(
             };
             if let Some(target) = target {
                 event.prevent_default();
-                move_card(ctx, resource, id.clone(), target, version);
+                move_card(ctx, resource, id.clone(), target, version, pending_refetch);
             }
         }
     };
@@ -1271,6 +1313,10 @@ fn CardTile(
                         let ctx = ctx_now;
                         pending_archive.set(false);
                         archive_open.set(false);
+                        // The outcome closure below always refetches, which also catches up any
+                        // event dropped while the dialog was open; clearing the flag avoids a
+                        // second, pre-outcome fetch that could race it.
+                        pending_refetch.set(false);
                         let id = id.clone();
                         let strip_card = strip_card.clone();
                         run_destructive(
@@ -1294,6 +1340,7 @@ fn CardTile(
                     on_cancel=Callback::new(move |_: ()| {
                         pending_archive.set(false);
                         archive_open.set(false);
+                        flush_pending_refetch(resource, drag, pending_refetch);
                     })
                 />
             }
@@ -1468,6 +1515,8 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
     let resource = board.resource;
     let cards = board.cards;
     let dialog_open = board.archive_open;
+    let pending_refetch = board.pending_refetch;
+    let drag = board.drag;
     let board_id = board.board_id.clone();
     let field_list = board.fields.clone();
     let field_rows = board.fields;
@@ -1552,6 +1601,8 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
                                 fields=field_rows.clone()
                                 resource=resource
                                 dialog_open=dialog_open
+                                drag=drag
+                                pending_refetch=pending_refetch
                             />
                         }).collect_view()}
                     </div>
@@ -1568,6 +1619,8 @@ fn FieldRow(
     fields: Vec<FieldBrief>,
     resource: LocalResource<Result<BoardData, ApiError>>,
     dialog_open: RwSignal<bool>,
+    drag: RwSignal<Option<(String, i64)>>,
+    pending_refetch: RwSignal<bool>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let pick = RwSignal::new(String::new());
@@ -1650,6 +1703,9 @@ fn FieldRow(
                             let ctx = ctx_now;
                             pending_clear.set(None);
                             dialog_open.set(false);
+                            // The outcome closure refetches unconditionally, covering any event
+                            // dropped while the dialog was open.
+                            pending_refetch.set(false);
                             let card_id = card_id.clone();
                             let field_id = field_id.clone();
                             run_destructive(
@@ -1665,6 +1721,7 @@ fn FieldRow(
                         on_cancel=Callback::new(move |_: ()| {
                             pending_clear.set(None);
                             dialog_open.set(false);
+                            flush_pending_refetch(resource, drag, pending_refetch);
                         })
                     />
                 }
@@ -1858,6 +1915,7 @@ fn move_card(
     card_id: String,
     list_id: String,
     version: i64,
+    pending_refetch: RwSignal<bool>,
 ) {
     leptos::task::spawn_local(async move {
         let result = ctx
@@ -1872,8 +1930,19 @@ fn move_card(
             )
             .await;
         match result {
-            Ok(_) => resource.refetch(),
-            Err(error) => ctx.report(&error),
+            Ok(_) => {
+                pending_refetch.set(false);
+                resource.refetch();
+            }
+            Err(error) => {
+                ctx.report(&error);
+                // The drop consumed `drag`, so a failure must not strand a dialog-deferred
+                // flag; catch the board up instead, the same way `drag_end` does.
+                if pending_refetch.get_untracked() {
+                    pending_refetch.set(false);
+                    resource.refetch();
+                }
+            }
         }
     });
 }

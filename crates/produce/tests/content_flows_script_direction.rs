@@ -36,7 +36,7 @@ const STAGE_SPEC_FIELDS: [&str; 6] = [
 ];
 
 /// The authored parameter vocabulary of the script and plan families.
-const VOCAB: [&str; 9] = [
+const VOCAB: [&str; 13] = [
     "topic",
     "tone",
     "target_duration_ms",
@@ -46,6 +46,10 @@ const VOCAB: [&str; 9] = [
     "language",
     "pacing",
     "opt_in",
+    "target_url",
+    "feature",
+    "document_id",
+    "rubric",
 ];
 
 /// The authored keys every script/plan row carries.
@@ -304,6 +308,7 @@ fn one_video_family_run_carries_the_authored_params_into_its_phase_payloads() {
         .expect("demo_video is committed");
 
     let sentinels = json!({
+        "brief": "a launch story brief",
         "topic": "launch story",
         "tone": "confident",
         "target_duration_ms": 12000,
@@ -314,6 +319,10 @@ fn one_video_family_run_carries_the_authored_params_into_its_phase_payloads() {
         "pacing": "measured",
         "opt_in": true,
         "url": "https://demo.example.test/app",
+        "target_url": "https://demo.example.test/app",
+        "feature": "demo.feature",
+        "document_id": "00000000-0000-0000-0000-000000000000",
+        "rubric": "site",
         "session": "demo-session",
         "fps": 25,
         "width": 1280,
