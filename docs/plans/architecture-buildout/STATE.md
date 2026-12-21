@@ -305,7 +305,9 @@ R-04 capability catalogue adoption → **#3298** (parent #3117); 18 REF.2 compli
 refactor issues → **#3299–#3316** (parent #3120), one per written report (S06…T19F). Prepared
 files updated with `opened_issue`, `reports.json` opened map, `prepared-issues/README.md`
 opened table; REF.2 and DBT.4 harnesses assert the opened state (both 0); linked from #3120
-and #3117. Commit `1beb939beb`.
+and #3117. Commit `1beb939beb`. The issue-dor workflow applied `status:not-ready` to the
+19 opened issues (their prepared bodies carry the R-03 report format, not the four-heading
+unit contract) — a unit contract must be authored before any of them is claimed.
 
 ### WP-8 audit + compile fixes (session 6, after `3d04145e01`)
 
