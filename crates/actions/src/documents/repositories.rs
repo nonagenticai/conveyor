@@ -99,6 +99,7 @@ fn repository_error(error: store::repository::RepositoryStoreError, action: &str
         )),
         E::Parent(error) => crate::control::parent_error(error, action),
         E::Database(error) => crate::control::store_error(error, action),
+        other => ActionError::new(409, "conflict", format!("{action}: {other}")),
     }
 }
 

@@ -574,9 +574,10 @@ async fn webhook_crud_is_write_once_and_the_card_move_envelope_is_exact() {
 /// refused at registration, by field; a private target is accepted, because every legitimate
 /// webhook target on this estate is private.
 ///
-/// Loopback is allowed in this process by the harness (`CONVEYOR_WEBHOOK_ALLOW_LOOPBACK`), because
-/// the recorder is a loopback server; the refusal of loopback itself is proved by the unit test in
-/// `crates/actions/src/board/webhooks.rs`, which runs without that variable.
+/// Loopback is allowed in this process by the harness (`CONVEYOR_PROBE_ALLOW_LOOPBACK`, the shared
+/// test/local-build loopback hatch), because the recorder is a loopback server; the refusal of
+/// loopback itself is proved by the unit test in `crates/actions/src/board/webhooks.rs`, which runs
+/// without that variable.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_webhook_may_not_target_the_metadata_service() {
     let (_pg, running, _seeded) = fixture().await;

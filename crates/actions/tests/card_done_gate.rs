@@ -1800,7 +1800,7 @@ async fn approval_evidence_and_source(
 async fn agent_step_scenario_key_closes_package() {
     let (pg, seeded) = fixture().await;
     let router = agent_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, done) = board_and_lanes(&pg, &seeded).await;
     let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
@@ -1901,7 +1901,7 @@ async fn agent_step_scenario_key_closes_package() {
 async fn agent_step_scenario_key_automatic_path() {
     let (pg, seeded) = fixture().await;
     let router = agent_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, done) = board_and_lanes(&pg, &seeded).await;
     let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
@@ -1991,7 +1991,7 @@ async fn agent_step_scenario_key_automatic_path() {
 async fn agent_step_without_scenario_key_fails_closed() {
     let (pg, seeded) = fixture().await;
     let router = agent_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
     let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;

@@ -2,6 +2,8 @@
 //!
 //! @verify=BLOGREG.1 — [`register_edit_persists_stance_status`]
 //! @verify=BLOGREG.2 — [`register_edit_status_for_each_stance`]
+//! @verify=BLOGRQ.1 — [`register_edit_hypothesis_leaves_status_unchanged`]
+//! @verify=BLOGRQ.2 — [`register_edit_evidence_level_moves_status_by_stance`]
 //! @verify=BLOGSTART.1 — [`start_refuses_missing_brief`]
 //! @verify=BLOGSTART.2 — [`start_refuses_malformed_brief`]
 //! @verify=BLOGSTART.3 — [`started_brief_feeds_contract_build`]
@@ -89,8 +91,13 @@ fn edit(slug: &str) -> RegisterEditIn {
 /// while preserving the other RQ blocks, including a multi-line articles list, byte for byte.
 #[test]
 fn register_edit_persists_stance_status() {
-    let bytes = apply_register_edit(REGISTER.as_bytes(), &edit("lineage"), "supports")
-        .expect("the register edit applies");
+    let bytes = apply_register_edit(
+        REGISTER.as_bytes(),
+        &edit("lineage"),
+        "supports",
+        "measured",
+    )
+    .expect("the register edit applies");
     let text = String::from_utf8(bytes).expect("UTF-8 register");
     let expected = REGISTER
         .replacen("status: open\n", "status: supported\n", 1)
@@ -124,7 +131,7 @@ fn register_edit_status_for_each_stance() {
         ("refutes", "contradicted"),
         ("context", "open"),
     ] {
-        let first = apply_register_edit(base.as_bytes(), &edit("lineage"), stance)
+        let first = apply_register_edit(base.as_bytes(), &edit("lineage"), stance, "measured")
             .unwrap_or_else(|error| panic!("{stance} edit refused: {error:?}"));
         let text = String::from_utf8(first.clone()).expect("UTF-8 register");
         assert!(
@@ -139,7 +146,7 @@ fn register_edit_status_for_each_stance() {
             text.contains("RQ-2 — The frameworks transfer\n\nstatus: open\narticles: —\n"),
             "the other RQ block stays unchanged for {stance}: {text}"
         );
-        let repeat = apply_register_edit(&first, &edit("lineage"), stance)
+        let repeat = apply_register_edit(&first, &edit("lineage"), stance, "measured")
             .unwrap_or_else(|error| panic!("repeat {stance} edit refused: {error:?}"));
         assert_eq!(repeat, first, "the {stance} repeat listing is a no-op");
     }
@@ -147,9 +154,117 @@ fn register_edit_status_for_each_stance() {
         RQ-1 — Determinism pays\n\n\
         status: open\n\
         articles: `lineage` (context)\n";
-    let conflict = apply_register_edit(listed.as_bytes(), &edit("lineage"), "supports")
+    let conflict = apply_register_edit(listed.as_bytes(), &edit("lineage"), "supports", "measured")
         .expect_err("a differing existing stance is refused");
     assert_eq!(conflict.code, "register_stance_conflict");
+}
+
+/// @verify=BLOGRQ.1 — a `hypothesis` article records its stance and article listing while leaving
+/// the RQ status unchanged, including an existing non-open status; missing or unrecognised
+/// evidence also moves nothing.
+#[test]
+fn register_edit_hypothesis_leaves_status_unchanged() {
+    let base = "# Research questions\n\n\
+        RQ-1 — Determinism pays\n\n\
+        status: open\n\
+        articles: —\n\n\
+        RQ-2 — The frameworks transfer\n\n\
+        status: partial\n\
+        articles: `existing` (supports)\n";
+    for stance in ["supports", "complicates", "refutes", "context"] {
+        let bytes = apply_register_edit(
+            base.as_bytes(),
+            &edit("visual-management"),
+            stance,
+            "hypothesis",
+        )
+        .unwrap_or_else(|error| panic!("hypothesis {stance} edit refused: {error:?}"));
+        let text = String::from_utf8(bytes).expect("UTF-8 register");
+        assert!(
+            text.contains("RQ-1 — Determinism pays\n\nstatus: open\n"),
+            "hypothesis {stance} leaves the open status unchanged: {text}"
+        );
+        assert!(
+            text.contains(&format!("articles: `visual-management` ({stance})\n")),
+            "hypothesis {stance} records the listing: {text}"
+        );
+        assert!(
+            text.contains("RQ-2 — The frameworks transfer\n\nstatus: partial\n"),
+            "the other RQ block stays unchanged for hypothesis {stance}: {text}"
+        );
+    }
+    let partial = base.replacen("status: open\n", "status: partial\n", 1);
+    let bytes = apply_register_edit(
+        partial.as_bytes(),
+        &edit("lineage"),
+        "refutes",
+        "hypothesis",
+    )
+    .expect("hypothesis edit on a partial RQ");
+    let text = String::from_utf8(bytes).expect("UTF-8 register");
+    assert!(
+        text.contains("RQ-1 — Determinism pays\n\nstatus: partial\n"),
+        "an existing partial status is left unchanged: {text}"
+    );
+    for evidence in ["", "invented"] {
+        let bytes = apply_register_edit(base.as_bytes(), &edit("lineage"), "supports", evidence)
+            .expect("the edit still applies");
+        let text = String::from_utf8(bytes).expect("UTF-8 register");
+        assert!(
+            text.contains("RQ-1 — Determinism pays\n\nstatus: open\n"),
+            "evidence {evidence:?} moves nothing: {text}"
+        );
+        assert!(
+            text.contains("articles: `lineage` (supports)\n"),
+            "the listing is still appended for evidence {evidence:?}: {text}"
+        );
+    }
+    let first = apply_register_edit(base.as_bytes(), &edit("lineage"), "supports", "hypothesis")
+        .expect("first hypothesis edit");
+    let repeat = apply_register_edit(&first, &edit("lineage"), "supports", "hypothesis")
+        .expect("repeat hypothesis edit");
+    assert_eq!(repeat, first, "a repeated hypothesis listing is a no-op");
+}
+
+/// @verify=BLOGRQ.2 — `demonstrated` and `measured` evidence move the status by stance:
+/// supports → supported, complicates → partial, refutes → contradicted; context and a repeated
+/// listing leave the register stable.
+#[test]
+fn register_edit_evidence_level_moves_status_by_stance() {
+    let base = "# Research questions\n\n\
+        RQ-1 — Determinism pays\n\n\
+        status: open\n\
+        articles: —\n\n\
+        RQ-2 — The frameworks transfer\n\n\
+        status: open\n\
+        articles: —\n";
+    for evidence in ["demonstrated", "measured"] {
+        for (stance, status) in [
+            ("supports", "supported"),
+            ("complicates", "partial"),
+            ("refutes", "contradicted"),
+            ("context", "open"),
+        ] {
+            let first = apply_register_edit(base.as_bytes(), &edit("lineage"), stance, evidence)
+                .unwrap_or_else(|error| panic!("{evidence} {stance} edit refused: {error:?}"));
+            let text = String::from_utf8(first.clone()).expect("UTF-8 register");
+            assert!(
+                text.contains(&format!("status: {status}\n")),
+                "{evidence} {stance} maps to status {status}: {text}"
+            );
+            assert!(
+                text.contains(&format!("articles: `lineage` ({stance})\n")),
+                "{evidence} {stance} records the listing: {text}"
+            );
+            assert!(
+                text.contains("RQ-2 — The frameworks transfer\n\nstatus: open\narticles: —\n"),
+                "the other RQ block stays unchanged for {evidence} {stance}: {text}"
+            );
+            let repeat = apply_register_edit(&first, &edit("lineage"), stance, evidence)
+                .unwrap_or_else(|error| panic!("repeat {evidence} {stance} refused: {error:?}"));
+            assert_eq!(repeat, first, "the {evidence} {stance} repeat is a no-op");
+        }
+    }
 }
 
 struct Fixture {
