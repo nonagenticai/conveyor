@@ -709,3 +709,30 @@ tr.group-row .badge{margin-left:6px}
   .workbench{grid-template-columns:minmax(0,1fr)}
   .scope-tree-body{max-height:260px}
 }
+
+/* The delivery Gantt (SPEC_V2 §10.5.9): actuals bars and dashed planned tracks. */
+.gantt{display:grid;gap:6px;margin:8px 0}
+.gantt-row{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)}
+.gantt-row:first-child{border-top:0}
+.gantt-label{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;min-width:0}
+.gantt-track{position:relative;height:26px;border-radius:6px;background:var(--surface-2);overflow:hidden}
+.gantt-actual,.gantt-plan{position:absolute;top:0;height:26px;border-radius:0}
+.gantt-actual{top:5px;height:16px;border-radius:4px;background:var(--accent)}
+.gantt-plan{border:1px dashed var(--ink-3);border-radius:4px;background:transparent;height:16px;top:5px}
+.gantt-nodate{position:absolute;left:8px;top:4px;font-size:12px}
+.gantt-state.completed{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--ok-soft,var(--surface-2));border:1px solid var(--rule)}
+.work-progress{font:11px/1.4 var(--mono);color:var(--ink-2)}
+.rail-label{font:10px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+
+/* The work package's architecture artefacts (SPEC_V2 §10.5.9). */
+.diagram-package-card,.diagram-artefacts,.diagram-gallery{display:grid;gap:8px;margin:8px 0}
+.diagram-type-card{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.diagram-type-card h4{margin:0 0 2px}
+.diagram-view{display:grid;gap:6px;margin:6px 0}
+.diagram-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.diagram-node{border:1px solid var(--rule);border-radius:6px;padding:4px 8px;background:var(--surface-2);font-size:12px}
+.diagram-edge{color:var(--ink-3)}
+.diagram-caption{margin:4px 0 0}
+.diagram-legend{list-style:none;padding:0;margin:4px 0;display:grid;gap:4px}
+.diagram-legend li{display:flex;gap:8px;flex-wrap:wrap}
+.diagram-artefact{border-top:1px solid var(--rule);padding-top:6px}

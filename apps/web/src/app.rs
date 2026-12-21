@@ -75,7 +75,7 @@ use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
 use crate::screens::tools::Tools;
 use crate::screens::usage::Usage;
-use crate::screens::v2::{PortfolioScreen, ProgrammeScreen};
+use crate::screens::v2::{PortfolioScreen, ProgrammeScreen, WorkPackageBoardScreen};
 use crate::screens::validation::ValidationScreen;
 use crate::state::AppCtx;
 use crate::status::{
@@ -877,6 +877,7 @@ fn DestinationRoutes() -> impl IntoView {
             <Route path=path!("/outputs") view=OutputsScreen/>
             <Route path=path!("/projects") view=ProjectsIndex/>
             <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
+            <Route path=path!("/projects/:project_id/wp/:card_id") view=WorkPackageBoardScreen/>
             <Route path=path!("/plan") view=PlanScreen/>
             <Route path=path!("/risks") view=RisksScreen/>
             <Route path=path!("/governance") view=GovernanceScreen/>

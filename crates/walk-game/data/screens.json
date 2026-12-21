@@ -4207,6 +4207,52 @@
       ]
     },
     {
+      "path": "/projects/:project_id/wp/:card_id",
+      "title": "Work package",
+      "lede": "One work package's L4 board: its §5.8 spec, derived progress, execution, child cards and architecture artefacts.",
+      "level": 4,
+      "reads": [
+        {
+          "get": "/api/projects/$project_id",
+          "input": {},
+          "title": "Project",
+          "columns": [
+            {"label": "Project", "key": "name"},
+            {"label": "Key", "key": "key"},
+            {"label": "Status", "key": "status"}
+          ]
+        },
+        {
+          "action": "runs.list",
+          "input": {"card_id": "$card_id", "limit": 50},
+          "title": "Runs",
+          "columns": [
+            {"label": "Run", "key": "id"},
+            {"label": "Status", "key": "status"}
+          ]
+        },
+        {
+          "action": "cards.spec_get",
+          "input": {"card_id": "$card_id"},
+          "title": "Work package spec",
+          "columns": [
+            {"label": "Story", "key": "spec.story_persona"},
+            {"label": "Scenarios", "key": "scenarios"}
+          ]
+        },
+        {
+          "action": "portfolio.in_flight",
+          "input": {},
+          "title": "Derived progress",
+          "columns": [
+            {"label": "Done", "key": "progress.card.done"},
+            {"label": "Total", "key": "progress.card.total"},
+            {"label": "State", "key": "progress.card.state"}
+          ]
+        }
+      ]
+    },
+    {
       "path": "/runs",
       "title": "Runs",
       "lede": "The queue, newest first. Every row is the state machine's current position.",

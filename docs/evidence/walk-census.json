@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-20",
-    "git_sha": "840579c5556990f2d0f236703ba60a3d1560d47d",
+    "date": "2026-12-21",
+    "git_sha": "638f5cc83611c6228646c98ca642a074fb71275c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 79,
+    "routes": 80,
     "actions": 1191,
     "attrs": 1076,
     "manual": 115
   },
   "provenance": {
-    "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "999474c96c73b37fb86cbf5c7c29eb3f61c74dfd1b9bf5cacc9309a7bc977104",
+    "app_sha256": "ce6c3f0c58ab8b44e82e8d327d019c4492ac9fd7c93a424235b00b4da1dc9663",
+    "actions_sha256": "2d92d133d9f372745f259fc257c493007b102520e3ef8457104fa14d693f7964",
     "actions_json_sha256": "8ac14e098f571b7fa996bc72d11ef98a446567240a4fabcca467ad863e0ce347",
     "scope_map_entries": 84
   },
@@ -548,6 +548,15 @@
       "pattern": "/projects/:project_id",
       "walk": "/projects/:project_id",
       "view": "ProjectWorkspace",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/portfolio/projects.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/projects/:project_id/wp/:card_id",
+      "walk": "/projects/:project_id/wp/:card_id",
+      "view": "WorkPackageBoardScreen",
       "room": "portfolio",
       "owner": "T18",
       "spec": "e2e/portfolio/projects.spec.ts",

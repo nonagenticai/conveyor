@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "./fixture";
+import { expect, test, type Locator, type Page } from "./fixture";
 
 import { authFor, createBoardCard, getJson, invoke, isDevAuth } from "./helpers";
 
@@ -608,15 +608,20 @@ test("@verify=portfolio-tabs-5 the level selector narrows the delivery view to a
   await expect(page.getByRole("heading", { name: "L3 · Project" })).toBeVisible();
 });
 
-test("@verify=portfolio-tabs-6 the portfolio level names the recorded dates honestly and draws no Gantt", async ({
+test("@verify=portfolio-tabs-6 the portfolio level draws the Gantt region and names undated rows", async ({
   page,
   request,
 }) => {
   const title = `Undated delivery project ${Date.now()}`;
-  await invoke(request, "projects.create", {
+  // A chartered development project carries a project row and no board, card or run: the
+  // server's project_activity has no window for it, so the Gantt row says so.
+  const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
+  await invoke(request, "development_projects.charter", {
     title,
-    project_type_code: "delivery",
-    test_row: true,
+    repo: "nonagenticai/conveyor",
+    lane: `lane/undated-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
+    implementer_id: me.principal.id,
+    acceptance_command: "true",
   });
 
   await page.goto("/portfolio?tab=delivery");
@@ -624,7 +629,12 @@ test("@verify=portfolio-tabs-6 the portfolio level names the recorded dates hone
   const row = page.locator("#l1-projects").locator("tr", { hasText: title });
   await expect(row).toBeVisible();
   await expect(row).toContainText("no dated activity");
-  await expect(page.locator('[data-testid*="gantt"], [class*="gantt"], [data-gantt]')).toHaveCount(0);
+  // The rendered Gantt region draws the observed rows and names the undated row honestly.
+  const gantt = page.getByTestId("l1-gantt");
+  await expect(gantt).toBeVisible();
+  const undatedRow = gantt.locator('[data-testid="gantt-row"]', { hasText: title });
+  await expect(undatedRow).toBeVisible();
+  await expect(undatedRow).toContainText("no dated activity");
 });
 
 test("@verify=portfolio-tabs-7 the existing panels render in the Programme and Backlog tabs", async ({
@@ -715,4 +725,800 @@ test("@verify=portfolio-tabs-8 the existing empty error and refusal states remai
     headers: authFor("bob"),
   });
   expect(response.status()).toBe(404);
+});
+
+// ── T18 (#3141) — the L1–L4 delivery view: Gantt, work-package route, architecture artefacts
+// and the server-derived work.progress. Every fixture goes through the real actions; no screen
+// renders a fixture and no client authors a percentage.
+
+type T18ProjectRow = {
+  id: string;
+  key: string;
+  name: string;
+  status: string;
+  version: number;
+  programme_id?: string | null;
+  meta?: Record<string, unknown>;
+};
+
+type T18Lane = { id: string; kind: string; name: string; version: number };
+
+type T18Board = {
+  project: T18ProjectRow;
+  boardId: string;
+  lists: T18Lane[];
+  intake: T18Lane;
+  active: T18Lane;
+  done: T18Lane;
+  archive: T18Lane;
+};
+
+type T18ProgressEntry = {
+  done: number;
+  total: number;
+  state: string;
+  execution: { queued: number; running: number; succeeded: number; failed: number; cancelled: number };
+  scenarios: { evidenced: number; total: number };
+  specs?: { authored: number; total: number };
+  unproven: number;
+  inconsistent: number;
+};
+
+type T18Progress = {
+  portfolio: T18ProgressEntry;
+  programme: Record<string, T18ProgressEntry>;
+  tranche: Record<string, T18ProgressEntry>;
+  project: Record<string, T18ProgressEntry>;
+  card: Record<string, T18ProgressEntry>;
+};
+
+type T18ArtifactType = {
+  id: string;
+  key: string;
+  name: string;
+  artifact_kind: string;
+  phase_code: string;
+  plateau: string;
+};
+
+let t18Sequence = 0;
+function t18Unique(prefix: string): string {
+  t18Sequence += 1;
+  return `${prefix} ${Date.now()}-${t18Sequence}`;
+}
+
+/** A project, its template board and its five lanes, through the real actions. */
+async function t18Project(
+  request: Parameters<typeof invoke>[0],
+  title: string,
+  opts: { programmeId?: string; trancheId?: string; plan?: { start: string; end: string } } = {},
+): Promise<T18Board> {
+  const project = await invoke<T18ProjectRow>(request, "projects.create", {
+    title,
+    project_type_code: "delivery",
+    programme_id: opts.programmeId,
+    tranche_id: opts.trancheId,
+    test_row: true,
+  });
+  if (opts.plan) {
+    await invoke(
+      request,
+      "projects.update",
+      { id: project.id, meta: { plan_start: opts.plan.start, plan_end: opts.plan.end } },
+      project.version,
+    );
+  }
+  const view = await getJson<{ boards: { id: string }[] }>(
+    request,
+    `/api/projects/${project.id}`,
+  );
+  const boardId = view.boards[0].id;
+  const board = await getJson<{ board: { id: string }; lists: { list: T18Lane }[] }>(
+    request,
+    `/api/boards/${boardId}`,
+  );
+  const lists = board.lists.map((row) => row.list);
+  return {
+    project,
+    boardId,
+    lists,
+    intake: lists.find((lane) => lane.kind === "intake")!,
+    active: lists.find((lane) => lane.kind === "active")!,
+    done: lists.find((lane) => lane.kind === "done")!,
+    archive: lists.find((lane) => lane.kind === "archive")!,
+  };
+}
+
+async function t18Card(
+  request: Parameters<typeof invoke>[0],
+  fixture: T18Board,
+  name: string,
+  opts: {
+    cardType?: string;
+    listId?: string;
+    parentCardId?: string;
+    meta?: Record<string, unknown>;
+  } = {},
+): Promise<{ id: string; version: number; name: string }> {
+  return invoke(request, "cards.create", {
+    board_id: fixture.boardId,
+    list_id: opts.listId ?? fixture.intake.id,
+    name,
+    card_type_code: opts.cardType ?? "bug",
+    parent_card_id: opts.parentCardId,
+    meta: opts.meta,
+  });
+}
+
+const T18_FEATURE = `Feature: the work package is judged per scenario
+
+  @verify=SC1
+  Scenario: the only scenario
+    Given a work package
+    When the work runs
+    Then the outcome appears
+`;
+
+const T18_DOR = {
+  independent: { met: true, evidence: "no blocked-by link" },
+  negotiable: { met: true, evidence: "outcome fixed; approach settled at delivery" },
+  valuable: { met: true, evidence: "the story's so-that names the benefit" },
+  estimable: { met: true, evidence: "the baseline and every file are named" },
+  small: { met: true, evidence: "one work package, one run" },
+  testable: { met: true, evidence: "every scenario carries @verify" },
+};
+
+/** A WBS work package linked to a new card, optionally with its §5.8 spec authored. */
+async function t18WorkPackage(
+  request: Parameters<typeof invoke>[0],
+  fixture: T18Board,
+  title: string,
+  opts: {
+    cardType?: string;
+    listId?: string;
+    meta?: Record<string, unknown>;
+    withSpec?: boolean;
+  } = {},
+): Promise<{ cardId: string; wbsId: string }> {
+  const card = await t18Card(request, fixture, title, opts);
+  const wbs = await invoke<{ id: string }>(request, "wbs.create", {
+    project_id: fixture.project.id,
+    kind: "work_package",
+    title: `${title} WP`,
+    card_id: card.id,
+  });
+  if (opts.withSpec !== false) {
+    await invoke(request, "cards.spec_put", {
+      card_id: card.id,
+      story_persona: "delivery lead",
+      story_action: "the work package to carry its acceptance",
+      story_benefit: "done is judged per scenario",
+      feature: T18_FEATURE,
+      dor: T18_DOR,
+    });
+  }
+  return { cardId: card.id, wbsId: wbs.id };
+}
+
+/** The server's derived work.progress through the owning read (`portfolio.in_flight`). */
+async function t18Progress(request: Parameters<typeof invoke>[0]): Promise<T18Progress> {
+  const output = await invoke<{ progress: T18Progress; project_activity: unknown[] }>(
+    request,
+    "portfolio.in_flight",
+    {},
+  );
+  expect(output.progress, "portfolio.in_flight carries the derived work.progress").toBeTruthy();
+  return output.progress;
+}
+
+/** The one text the progress line renders — the server's exact integers, no percentage. */
+function t18ProgressText(entry: T18ProgressEntry): string {
+  if (entry.state === "empty" || entry.total === 0) return "no work packages";
+  return (
+    `${entry.done}/${entry.total} work packages · state ${entry.state} · ` +
+    `scenarios ${entry.scenarios.evidenced}/${entry.scenarios.total} · ` +
+    `execution queued ${entry.execution.queued} running ${entry.execution.running} ` +
+    `succeeded ${entry.execution.succeeded} failed ${entry.execution.failed} ` +
+    `cancelled ${entry.execution.cancelled} · ` +
+    `${entry.unproven} done_unproven · ${entry.inconsistent} inconsistent · ` +
+    `specs ${entry.specs?.authored ?? 0}/${entry.specs?.total ?? 0}`
+  );
+}
+
+async function assertProgress(locator: Locator, expected: T18ProgressEntry): Promise<void> {
+  expect(expected, "the server published this progress entry").toBeTruthy();
+  await expect(locator).toBeVisible();
+  await expect(locator).toHaveAttribute("data-done", String(expected.done));
+  await expect(locator).toHaveAttribute("data-total", String(expected.total));
+  await expect(locator).toHaveAttribute("data-state", expected.state);
+  await expect(locator).toHaveAttribute(
+    "data-scenarios-evidenced",
+    String(expected.scenarios.evidenced),
+  );
+  await expect(locator).toHaveAttribute("data-scenarios-total", String(expected.scenarios.total));
+  await expect(locator).toHaveAttribute("data-unproven", String(expected.unproven));
+  await expect(locator).toHaveAttribute("data-inconsistent", String(expected.inconsistent));
+  await expect(locator).toHaveAttribute("data-exec-queued", String(expected.execution.queued));
+  await expect(locator).toHaveAttribute("data-exec-running", String(expected.execution.running));
+  await expect(locator).toHaveAttribute("data-exec-succeeded", String(expected.execution.succeeded));
+  await expect(locator).toHaveAttribute("data-exec-failed", String(expected.execution.failed));
+  await expect(locator).toHaveAttribute("data-exec-cancelled", String(expected.execution.cancelled));
+  const text = t18ProgressText(expected);
+  await expect(locator).toHaveText(text);
+  expect(text, "no client-authored percentage").not.toMatch(/\d\s*%/);
+}
+
+/** The tenant's artefact standard; a fresh tenant gets a tailored profile so the standard exists. */
+async function t18Standard(
+  request: Parameters<typeof invoke>[0],
+): Promise<T18ArtifactType[]> {
+  let standard = (
+    await invoke<{ standard: T18ArtifactType[] }>(request, "architecture.profile_get", {})
+  ).standard;
+  if (standard.length === 0) {
+    const tag = Date.now();
+    await invoke(request, "architecture.profile_tailor", {
+      key: `e2e_t18_profile_${tag}`,
+      name: `e2e T18 profile ${tag}`,
+      phase_set: ["a"],
+      artifact_requirements: {
+        a: [
+          "stakeholder_map",
+          "driver_goal_objective",
+          "requirements_catalog",
+          "solution_concept",
+        ],
+      },
+      contract_kinds: { a: "delivery_contract" },
+    });
+    standard = (
+      await invoke<{ standard: T18ArtifactType[] }>(request, "architecture.profile_get", {})
+    ).standard;
+  }
+  return standard;
+}
+
+/** A project row with no recorded activity: a chartered development project has no board/card/run. */
+async function t18UndatedProject(
+  request: Parameters<typeof invoke>[0],
+  title: string,
+): Promise<void> {
+  const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
+  await invoke(request, "development_projects.charter", {
+    title,
+    repo: "nonagenticai/conveyor",
+    lane: `lane/t18-${Date.now()}-${++t18Sequence}`,
+    implementer_id: me.principal.id,
+    acceptance_command: "true",
+  });
+}
+
+// @verify=VIEWP1.1 — the L1 portfolio Gantt draws one actuals bar per programme/standalone
+// initiative from observed activity, and an undated row says so instead of inventing a bar.
+test("@verify=VIEWP1.1 the L1 portfolio Gantt draws actuals bars and names undated rows", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: t18Unique("T18 gantt programme"),
+  });
+  const member = await t18Project(request, t18Unique("T18 gantt project"), {
+    programmeId: programme.id,
+  });
+  await t18Card(request, member, t18Unique("T18 gantt card"));
+  const standaloneTitle = t18Unique("T18 standalone gantt");
+  const standalone = await t18Project(request, standaloneTitle);
+  await t18Card(request, standalone, t18Unique("T18 standalone card"));
+  const undatedTitle = t18Unique("T18 undated deliverable");
+  await t18UndatedProject(request, undatedTitle);
+  const progress = await t18Progress(request);
+  expect(progress.programme[programme.id], `the programme entry (${tag})`).toBeTruthy();
+
+  await page.goto("/portfolio?tab=delivery");
+  const gantt = page.getByTestId("l1-gantt");
+  await expect(gantt).toBeVisible();
+  const programmeRow = gantt.locator('[data-testid="gantt-row"]', { hasText: programme.name });
+  await expect(programmeRow).toBeVisible();
+  await expect(programmeRow.locator('[data-testid="gantt-actual"]')).toBeVisible();
+  const standaloneRow = gantt.locator('[data-testid="gantt-row"]', { hasText: standaloneTitle });
+  await expect(standaloneRow).toBeVisible();
+  await expect(standaloneRow.locator('[data-testid="gantt-actual"]')).toBeVisible();
+  const undatedRow = gantt.locator('[data-testid="gantt-row"]', { hasText: undatedTitle });
+  await expect(undatedRow).toBeVisible();
+  await expect(undatedRow.locator('[data-testid="gantt-nodate"]')).toHaveText("no dated activity");
+  await expect(undatedRow.locator('[data-testid="gantt-actual"]')).toHaveCount(0);
+  await assertProgress(
+    page.getByTestId(`progress-programme-${programme.id}`),
+    progress.programme[programme.id],
+  );
+});
+
+// @verify=VIEWP1.2 — the L3 project Gantt draws one actuals bar per root work package; a dashed
+// planned track appears only when the project records both plan dates; an undated project says so.
+test("@verify=VIEWP1.2 the L3 project Gantt draws root work packages and planned tracks only with both dates", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const plannedTitle = t18Unique("T18 planned gantt");
+  const plannedWp = t18Unique("T18 planned wp");
+  const planned = await t18Project(request, plannedTitle, {
+    plan: { start: "2027-01-04", end: "2027-02-12" },
+  });
+  await t18WorkPackage(request, planned, plannedWp);
+  const unplannedTitle = t18Unique("T18 unplanned gantt");
+  const unplannedWp = t18Unique("T18 unplanned wp");
+  const unplanned = await t18Project(request, unplannedTitle);
+  await t18WorkPackage(request, unplanned, unplannedWp);
+  const undatedTitle = t18Unique("T18 undated project gantt");
+  await t18Project(request, undatedTitle);
+
+  await page.goto("/portfolio?tab=delivery");
+  await page
+    .locator("#l1-projects tr", { hasText: plannedTitle })
+    .getByRole("button", { name: "Open" })
+    .click();
+  await expect(page.getByRole("heading", { name: "L3 · Project" })).toBeVisible();
+  const gantt = page.getByTestId("l3-gantt");
+  await expect(gantt).toBeVisible();
+  const plannedRow = gantt.locator('[data-testid="l3-gantt-row"]', { hasText: plannedWp });
+  await expect(plannedRow).toBeVisible();
+  await expect(plannedRow.locator('[data-testid="gantt-actual"]')).toBeVisible();
+  await expect(plannedRow.locator('[data-testid="gantt-plan"]')).toBeVisible();
+
+  // The project with no recorded plan dates draws the actuals bar and no dashed planned track.
+  await page
+    .locator("#l1-projects tr", { hasText: unplannedTitle })
+    .getByRole("button", { name: "Open" })
+    .click();
+  const unplannedRow = gantt.locator('[data-testid="l3-gantt-row"]', { hasText: unplannedWp });
+  await expect(unplannedRow).toBeVisible();
+  await expect(unplannedRow.locator('[data-testid="gantt-actual"]')).toBeVisible();
+  await expect(gantt.locator('[data-testid="gantt-plan"]')).toHaveCount(0);
+
+  // A project with no dated work says so instead of drawing an invented bar.
+  await page
+    .locator("#l1-projects tr", { hasText: undatedTitle })
+    .getByRole("button", { name: "Open" })
+    .click();
+  await expect(gantt.getByTestId("l3-gantt-empty")).toContainText("no dated activity");
+  await expect(gantt.locator('[data-testid="gantt-actual"]')).toHaveCount(0);
+  await expect(gantt.locator('[data-testid="gantt-plan"]')).toHaveCount(0);
+});
+
+// @verify=VIEWP1.3 — the updated portfolio spec asserts the rendered Gantt region and the
+// "no dated activity" row copy instead of expecting a Gantt count of 0.
+test("@verify=VIEWP1.3 the portfolio spec asserts the drawn Gantt region and the no dated activity row copy", async ({
+  page,
+  request,
+}) => {
+  const undatedTitle = t18Unique("T18 spec undated");
+  await t18UndatedProject(request, undatedTitle);
+  await page.goto("/portfolio?tab=delivery");
+  const gantt = page.getByTestId("l1-gantt");
+  await expect(gantt).toBeVisible();
+  const row = gantt.locator('[data-testid="gantt-row"]', { hasText: undatedTitle });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("no dated activity");
+  await expect(row.locator('[data-testid="gantt-nodate"]')).toHaveText("no dated activity");
+});
+
+// @verify=VIEWP2.1 — the L4 work-package route renders the board from the tenant's own reads and
+// refuses a card id not on the named project's boards.
+test("@verify=VIEWP2.1 the work-package route renders the L4 board from tenant reads and refuses an off-project card", async ({
+  page,
+  request,
+}) => {
+  const fixture = await t18Project(request, t18Unique("T18 wp board"));
+  const cardTitle = t18Unique("T18 wp board card");
+  const { cardId } = await t18WorkPackage(request, fixture, cardTitle);
+  const childTitle = t18Unique("T18 wp child");
+  const child = await t18Card(request, fixture, childTitle, {
+    parentCardId: cardId,
+    listId: fixture.active.id,
+  });
+  const other = await t18Project(request, t18Unique("T18 other project"));
+  const otherCard = await t18Card(request, other, t18Unique("T18 other card"));
+  const progress = await t18Progress(request);
+
+  await page.goto(`/projects/${fixture.project.id}/wp/${cardId}`);
+  await expect(page.getByRole("heading", { name: cardTitle, level: 1 })).toBeVisible();
+  const spec = page.getByTestId("work-package-spec");
+  await expect(spec).toContainText(
+    "As a delivery lead, I want the work package to carry its acceptance, so that done is judged per scenario.",
+  );
+  await expect(page.getByTestId("work-package-scenarios")).toContainText("the only scenario");
+  await expect(page.getByTestId("work-package-invest")).toContainText("Independent");
+  await expect(page.getByTestId("work-package-dod")).toContainText("the-only-scenario");
+  const execution = page.getByTestId("wp-execution");
+  await expect(execution).toBeVisible();
+  await expect(execution).toContainText("No run is recorded for this card yet.");
+  await expect(page.getByTestId("wp-children")).toContainText(childTitle);
+  await expect(page.locator(`[data-child-id="${child.id}"]`)).toBeVisible();
+  await assertProgress(page.getByTestId(`progress-card-${cardId}`), progress.card[cardId]);
+  await expect(page.locator("[data-fixture]")).toHaveCount(0);
+
+  // A card id not on the named project's boards is refused rather than rendered.
+  await page.goto(`/projects/${fixture.project.id}/wp/${otherCard.id}`);
+  await expect(page.getByTestId("wp-refused")).toBeVisible();
+  await expect(page.getByTestId("wp-refused")).toContainText("not on project");
+  await expect(page.getByTestId("work-package-spec")).toHaveCount(0);
+});
+
+// @verify=VIEWP2.2 — the delivery view's L4 row links to the work-package route, and a missing
+// or non-work-package card shows an honest state, never a fixture.
+test("@verify=VIEWP2.2 the delivery view links the work package to its own route and states missing or non-work-package cards honestly", async ({
+  page,
+  request,
+}) => {
+  const fixture = await t18Project(request, t18Unique("T18 wp link"));
+  const cardTitle = t18Unique("T18 wp link card");
+  const { cardId } = await t18WorkPackage(request, fixture, cardTitle);
+  const plainTitle = t18Unique("T18 plain card");
+  const plain = await t18Card(request, fixture, plainTitle);
+  const projectTitle = fixture.project.name;
+
+  await page.goto("/portfolio?tab=delivery");
+  const row = page.locator("#l1-projects tr", { hasText: projectTitle });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Open" }).click();
+  await expect(page.getByRole("heading", { name: "L4 · Work package" })).toBeVisible();
+  const wpRow = page
+    .locator('section[aria-labelledby="l4-cards"] tr', { hasText: cardTitle });
+  await expect(wpRow).toBeVisible();
+  const link = wpRow.getByRole("link", { name: "Open work package" });
+  await expect(link).toHaveAttribute("href", `/projects/${fixture.project.id}/wp/${cardId}`);
+  await link.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/projects/${fixture.project.id}/wp/${cardId}$`),
+  );
+  await expect(page.getByRole("heading", { name: cardTitle, level: 1 })).toBeVisible();
+  await expect(page.getByTestId("work-package-spec")).toBeVisible();
+
+  // Missing card: an honest refusal, never a fixture.
+  await page.goto(`/projects/${fixture.project.id}/wp/${crypto.randomUUID()}`);
+  await expect(page.getByTestId("wp-refused")).toBeVisible();
+  await expect(page.locator("[data-fixture]")).toHaveCount(0);
+
+  // A card that is not a work package shows the honest non-work-package state.
+  await page.goto(`/projects/${fixture.project.id}/wp/${plain.id}`);
+  await expect(page.getByTestId("wp-not-work-package")).toContainText("not a work package");
+  await expect(page.getByTestId("work-package-spec")).toHaveCount(0);
+});
+
+// @verify=VIEWP3.1 — the work-package panel reads architecture.artifacts_* and renders the type
+// card, the entry-drawn diagram with its caption, unrecorded notation/document and the
+// non-diagram-key honest line.
+test("@verify=VIEWP3.1 the work-package panel renders its architecture artefacts by type", async ({
+  page,
+  request,
+}) => {
+  const standard = await t18Standard(request);
+  const diagramType = standard.find((row) => row.key === "benefits_diagram");
+  expect(diagramType, "the seeded standard carries the benefits diagram type").toBeTruthy();
+  const fixture = await t18Project(request, t18Unique("T18 artefacts"));
+  const { cardId } = await t18WorkPackage(request, fixture, t18Unique("T18 artefacts card"), {
+    meta: { artefact: "benefits-diagram" },
+  });
+  const nonDiagram = await t18WorkPackage(
+    request,
+    fixture,
+    t18Unique("T18 artefacts matrix card"),
+    { meta: { artefact: "stakeholder_map" } },
+  );
+  const diagramTitle = t18Unique("T18 benefits diagram");
+  await invoke(request, "architecture.artifacts_create", {
+    project_id: fixture.project.id,
+    artifact_type_id: diagramType!.id,
+    phase_code: diagramType!.phase_code,
+    plateau: diagramType!.plateau,
+    artifact_kind: "diagram",
+    title: diagramTitle,
+    meta: { viewpoint: "Benefits overview (management review)" },
+    entries: [
+      {
+        axis_a: "Benefit: faster triage",
+        axis_b: "Outcome: 30% quicker resolution",
+        position: 0,
+      },
+      { axis_a: "Capability: intake", axis_b: "Owner: operations", position: 1 },
+    ],
+  });
+
+  await page.goto(`/projects/${fixture.project.id}/wp/${cardId}`);
+  const artefacts = page.getByTestId("work-package-artefacts");
+  await expect(artefacts).toBeVisible();
+  const packageCard = page.getByTestId("diagram-package-card");
+  await expect(packageCard).toBeVisible();
+  await expect(packageCard).toHaveAttribute("data-type", "benefits_diagram");
+  await expect(packageCard).toContainText("Benefits Diagram");
+  const diagram = page.getByTestId("diagram-artefact").filter({ hasText: diagramTitle });
+  await expect(diagram).toBeVisible();
+  const drawing = diagram.getByTestId("diagram-drawing");
+  await expect(drawing).toContainText("Benefit: faster triage");
+  await expect(drawing).toContainText("Outcome: 30% quicker resolution");
+  const caption = diagram.getByTestId("diagram-caption");
+  await expect(caption).toContainText("Type Benefits Diagram");
+  await expect(caption).toContainText(`phase ${diagramType!.phase_code}`);
+  await expect(caption).toContainText(`plateau ${diagramType!.plateau}`);
+  await expect(caption).toContainText("viewpoint Benefits overview (management review)");
+  await expect(caption).toContainText("notation not recorded");
+  await expect(caption).toContainText("no document linked");
+
+  // A key that is not a diagram type produces no diagram artefact.
+  await page.goto(`/projects/${fixture.project.id}/wp/${nonDiagram.cardId}`);
+  const none = page.getByTestId("diagram-package-none");
+  await expect(none).toBeVisible();
+  await expect(none).toContainText("not a standard diagram type");
+  await expect(none).toContainText("produces no diagram artefact");
+  await expect(page.getByTestId("diagram-package-card")).toHaveCount(0);
+});
+
+// @verify=VIEWP3.2 — the Artefact repository view counts the standard's diagram types including
+// the untyped count, names the three notations and shows the honest empty state.
+test("@verify=VIEWP3.2 the artefact repository counts diagram types and names the three notations", async ({
+  page,
+  request,
+}) => {
+  const standard = await t18Standard(request);
+  const diagramType = standard.find((row) => row.key === "benefits_diagram")!;
+  expect(diagramType, "the seeded standard carries the benefits diagram type").toBeTruthy();
+  const fixture = await t18Project(request, t18Unique("T18 repo"));
+  const { cardId } = await t18WorkPackage(request, fixture, t18Unique("T18 repo card"), {
+    meta: { artefact: "benefits_diagram" },
+  });
+  await invoke(request, "architecture.artifacts_create", {
+    project_id: fixture.project.id,
+    artifact_type_id: diagramType.id,
+    phase_code: diagramType.phase_code,
+    plateau: diagramType.plateau,
+    artifact_kind: "diagram",
+    title: t18Unique("T18 repo diagram"),
+  });
+  const all = await invoke<{
+    items: { id: string; artifact_kind: string; artifact_type_id?: string | null }[];
+  }>(request, "architecture.artifacts_list", {});
+  const diagrams = all.items.filter((row) => row.artifact_kind === "diagram");
+  const standardIds = new Set(standard.map((row) => row.id));
+  const expectedCount = diagrams.filter((row) => row.artifact_type_id === diagramType.id).length;
+  const expectedUntyped = diagrams.filter(
+    (row) => !row.artifact_type_id || !standardIds.has(row.artifact_type_id),
+  ).length;
+
+  await page.goto(`/projects/${fixture.project.id}/wp/${cardId}`);
+  await page.getByTestId("wp-artefact-repository-toggle").click();
+  const repo = page.getByTestId("wp-artefact-repository");
+  await expect(repo).toBeVisible();
+  const typeCard = repo.locator(
+    '[data-testid="diagram-type-card"][data-type="benefits_diagram"]',
+  );
+  await expect(typeCard).toContainText("Benefits Diagram");
+  await expect(typeCard).toContainText(`${expectedCount} artefact`);
+  const untyped = repo.getByTestId("diagram-type-untyped");
+  await expect(untyped).toContainText("Untyped");
+  await expect(untyped).toContainText(`${expectedUntyped} artefact`);
+  const legend = repo.getByTestId("diagram-legend");
+  await expect(legend).toContainText("ArchiMate 3.2");
+  await expect(legend).toContainText("UML 2.5.1");
+  await expect(legend).toContainText("BPMN 2.0");
+
+  // Honest empty state when no diagram artefact exists (the server answers empty).
+  await page.route(/\/api\/actions\/architecture\.artifacts_list\/invocations/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [], next_cursor: null } }),
+    }),
+  );
+  await page.goto(`/projects/${fixture.project.id}/wp/${cardId}`);
+  await page.getByTestId("wp-artefact-repository-toggle").click();
+  await expect(page.getByTestId("artefact-repository-empty")).toContainText(
+    "No diagram artefact exists in this tenant yet.",
+  );
+  await expect(page.getByTestId("diagram-type-untyped")).toContainText("0 artefacts");
+  await page.unroute(/\/api\/actions\/architecture\.artifacts_list\/invocations/);
+});
+
+// @verify=VIEWP4.1 — the app displays the server-derived work.progress counts at portfolio,
+// programme, tranche, project and card levels, with no client-authored percentage.
+test("@verify=VIEWP4.1 the app displays the server-derived work.progress counts at every level", async ({
+  page,
+  request,
+}) => {
+  const programme = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: t18Unique("T18 progress programme"),
+  });
+  const tranche = await invoke<{ id: string }>(request, "tranches.create", {
+    programme_id: programme.id,
+    number: 1,
+  });
+  const fixture = await t18Project(request, t18Unique("T18 progress project"), {
+    programmeId: programme.id,
+    trancheId: tranche.id,
+  });
+  await invoke(
+    request,
+    "projects.programme_meta",
+    { id: fixture.project.id, meta: { tranche: 1 } },
+    fixture.project.version,
+  );
+  const { cardId } = await t18WorkPackage(request, fixture, t18Unique("T18 progress card"));
+  const progress = await t18Progress(request);
+  const levels = {
+    portfolio: progress.portfolio,
+    programme: progress.programme[programme.id],
+    tranche: progress.tranche[tranche.id],
+    project: progress.project[fixture.project.id],
+    card: progress.card[cardId],
+  };
+  for (const [level, entry] of Object.entries(levels)) {
+    expect(entry, `the server publishes work.progress.${level}`).toBeTruthy();
+  }
+
+  await page.goto("/portfolio?tab=delivery");
+  await assertProgress(page.getByTestId("progress-portfolio"), levels.portfolio);
+  await page.getByTestId("delivery-level").selectOption("programme");
+  await page.getByTestId("delivery-programme").selectOption({ label: programme.name });
+  await assertProgress(
+    page.getByTestId(`progress-programme-${programme.id}`),
+    levels.programme,
+  );
+  await assertProgress(
+    page.getByTestId(`progress-project-${fixture.project.id}`),
+    levels.project,
+  );
+  await assertProgress(
+    page.getByTestId(`progress-tranche-${tranche.id}`),
+    levels.tranche,
+  );
+  await page
+    .locator("#l1-projects tr", { hasText: fixture.project.name })
+    .getByRole("button", { name: "Open" })
+    .click();
+  await expect(page.getByRole("heading", { name: "L4 · Work package" })).toBeVisible();
+  await assertProgress(page.getByTestId(`progress-card-${cardId}`), levels.card);
+  for (const value of await page.locator(".work-progress").allInnerTexts()) {
+    expect(value, "no client-authored percentage").not.toMatch(/\d\s*%/);
+  }
+});
+
+// @verify=VIEWP4.2 — empty, done_unproven, inconsistent and execution-only levels are named
+// honestly and never counted as completion.
+test("@verify=VIEWP4.2 empty, done_unproven, inconsistent and execution-only counts are named honestly", async ({
+  page,
+  request,
+}) => {
+  // empty: a project with no root work package.
+  const emptyTitle = t18Unique("T18 empty wp");
+  const emptyFixture = await t18Project(request, emptyTitle);
+  // done_unproven: a work package in a done/archive lane with no evidenced §5.8 DoD. A work
+  // package is linked from a live lane (the gate refuses a card already in done), then moved to
+  // the archive lane: archive counts as a done lane and its DoD is not evidenced.
+  const unprovenFixture = await t18Project(request, t18Unique("T18 unproven wp"));
+  const unprovenCard = await t18Card(request, unprovenFixture, t18Unique("T18 unproven card"), {
+    cardType: "feature",
+  });
+  await invoke(request, "wbs.create", {
+    project_id: unprovenFixture.project.id,
+    kind: "work_package",
+    title: t18Unique("T18 unproven wp node"),
+    card_id: unprovenCard.id,
+  });
+  await invoke(
+    request,
+    "cards.move",
+    { id: unprovenCard.id, list_id: unprovenFixture.archive.id },
+    unprovenCard.version,
+  );
+  // inconsistent: a done/archive parent work package with an unfinished child.
+  const inconsistentFixture = await t18Project(request, t18Unique("T18 inconsistent wp"));
+  const parent = await t18Card(
+    request,
+    inconsistentFixture,
+    t18Unique("T18 inconsistent parent"),
+    { cardType: "feature" },
+  );
+  await t18Card(request, inconsistentFixture, t18Unique("T18 inconsistent child"), {
+    listId: inconsistentFixture.active.id,
+    parentCardId: parent.id,
+  });
+  await invoke(request, "wbs.create", {
+    project_id: inconsistentFixture.project.id,
+    kind: "work_package",
+    title: t18Unique("T18 inconsistent wp node"),
+    card_id: parent.id,
+  });
+  await invoke(
+    request,
+    "cards.move",
+    { id: parent.id, list_id: inconsistentFixture.archive.id },
+    parent.version,
+  );
+  // execution-only: a succeeded run on an open work package card.
+  const execFixture = await t18Project(request, t18Unique("T18 execution wp"));
+  const exec = await t18WorkPackage(request, execFixture, t18Unique("T18 execution card"));
+  const run = await invoke<{ id: string }>(request, "runs.create", {
+    card_id: exec.cardId,
+    scenario_keys: ["the-only-scenario"],
+  });
+  await expect
+    .poll(
+      async () =>
+        (await invoke<{ run: { status: string } }>(request, "runs.get", { id: run.id })).run
+          .status,
+      { timeout: 30_000, intervals: [250, 500, 1000] },
+    )
+    .toBe("running");
+  await invoke(request, "runs.finish", { id: run.id, outcome: "succeeded" });
+
+  const progress = await t18Progress(request);
+  const emptyEntry = progress.project[emptyFixture.project.id];
+  const unprovenEntry = progress.project[unprovenFixture.project.id];
+  const inconsistentEntry = progress.project[inconsistentFixture.project.id];
+  const execEntry = progress.project[execFixture.project.id];
+  expect(emptyEntry.state).toBe("empty");
+  expect(emptyEntry.total).toBe(0);
+  expect(unprovenEntry.unproven).toBe(1);
+  expect(unprovenEntry.done).toBe(0);
+  expect(inconsistentEntry.inconsistent).toBe(1);
+  expect(inconsistentEntry.done).toBe(0);
+  expect(execEntry.done).toBe(0);
+  expect(execEntry.execution.succeeded).toBe(1);
+  expect(execEntry.state).not.toBe("completed");
+
+  await page.goto("/portfolio?tab=delivery");
+  const table = page.locator("#l1-projects");
+  // empty level: "no work packages", never 0% or 100%.
+  const emptyRow = table.locator("tr", { hasText: emptyTitle });
+  await expect(emptyRow).toBeVisible();
+  const emptyProgress = emptyRow.locator(
+    `[data-testid="progress-project-${emptyFixture.project.id}"]`,
+  );
+  await assertProgress(emptyProgress, emptyEntry);
+  await expect(emptyProgress).toHaveText("no work packages");
+  const emptyRowText = (await emptyRow.innerText()).replace(/\s+/g, " ");
+  expect(emptyRowText).not.toMatch(/0\s*%/);
+  expect(emptyRowText).not.toMatch(/100\s*%/);
+  expect(emptyRowText).not.toContain("0/0");
+  // done_unproven: named, not counted done.
+  const unprovenProgress = table.locator(
+    `tr[data-project-id="${unprovenFixture.project.id}"] [data-testid="progress-project-${unprovenFixture.project.id}"]`,
+  );
+  await assertProgress(unprovenProgress, unprovenEntry);
+  await expect(unprovenProgress).toContainText("1 done_unproven");
+  await expect(unprovenProgress).toHaveAttribute("data-done", "0");
+  // inconsistent: named, not counted done.
+  const inconsistentProgress = table.locator(
+    `tr[data-project-id="${inconsistentFixture.project.id}"] [data-testid="progress-project-${inconsistentFixture.project.id}"]`,
+  );
+  await assertProgress(inconsistentProgress, inconsistentEntry);
+  await expect(inconsistentProgress).toContainText("1 inconsistent");
+  await expect(inconsistentProgress).toHaveAttribute("data-done", "0");
+  // execution-only: the succeeded run counts as execution evidence, never completion.
+  const execProgress = table.locator(
+    `tr[data-project-id="${execFixture.project.id}"] [data-testid="progress-project-${execFixture.project.id}"]`,
+  );
+  await assertProgress(execProgress, execEntry);
+  await expect(execProgress).toHaveAttribute("data-exec-succeeded", "1");
+  await expect(execProgress).toHaveAttribute("data-done", "0");
+  await expect(execProgress).toHaveAttribute("data-state", "in_progress");
+  await expect(execProgress).not.toContainText("completed");
+});
+
+// @verify=VIEWP4.3 — the updated portfolio spec asserts the displayed work.progress counts and
+// the "no work packages" empty copy, with no assertion that a Gantt count is 0.
+test("@verify=VIEWP4.3 the portfolio spec asserts the displayed progress and the no work packages empty copy", async ({
+  page,
+  request,
+}) => {
+  const fixture = await t18Project(request, t18Unique("T18 spec progress"));
+  const progress = await t18Progress(request);
+  await page.goto("/portfolio?tab=delivery");
+  await assertProgress(page.getByTestId("progress-portfolio"), progress.portfolio);
+  const row = page.locator(`#l1-projects tr[data-project-id="${fixture.project.id}"]`);
+  const line = row.locator(`[data-testid="progress-project-${fixture.project.id}"]`);
+  await assertProgress(line, progress.project[fixture.project.id]);
+  await expect(line).toHaveText("no work packages");
+  await expect(page.getByTestId("l1-gantt")).toBeVisible();
 });
