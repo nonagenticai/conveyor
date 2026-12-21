@@ -1435,6 +1435,25 @@ pub async fn job_bindings_list_tx(
         .await
 }
 
+/// The tenant's active bindings as `(binding_id, capability_code)` routes (SPEC_V2 §7.3
+/// job/capability routing). Ordered newest first, bounded to the 100 most recent bindings.
+pub async fn active_bindings_routes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT b.id, COALESCE(c.code, '')
+           FROM job_binding b
+           LEFT JOIN capability c ON c.tenant_id = b.tenant_id AND c.id = b.capability_id
+          WHERE b.tenant_id = $1 AND b.status = 'active'
+          ORDER BY b.created_at DESC, b.id DESC
+          LIMIT 100",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await
+}
+
 /// The pin a run gets from a binding (P2.2).
 ///
 /// Refuses a binding that is not `active` and a `requested_hash` that is not the binding's pin,

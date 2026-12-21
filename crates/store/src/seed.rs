@@ -151,6 +151,9 @@ pub enum SeedError {
     /// The explicit process-catalogue reconciliation failed.
     #[error("process catalogue reconciliation: {0}")]
     ProcessReconcile(String),
+    /// The embedded decision-policy seed document or an inserted policy was refused.
+    #[error("decision policy seed: {0}")]
+    DecisionPolicies(String),
 }
 
 /// Insert the development tenants, users, memberships and licence rows. Refused by the
@@ -356,6 +359,10 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
     // meeting type exists, so the game world can join a figure to a position and a board
     // lane can convene a meeting. dev-b stays empty like every other fixture.
     seed_game_world(pool).await?;
+
+    // SPEC_V2 §7.3: every seeded tenant carries the default decision policies and option sets
+    // its mandatory decisions resolve against.
+    crate::seed_ladder::seed_decision_policies(pool, None).await?;
 
     Ok(())
 }
@@ -2330,6 +2337,7 @@ pub async fn install_tenant_catalogue(
         .await?;
     let slug = slug.ok_or_else(|| SeedError::UnknownTenant(tenant.as_uuid().to_string()))?;
     seed_catalogue(pool, Some(&slug)).await?;
+    crate::seed_ladder::seed_decision_policies(pool, Some(&slug)).await?;
     crate::process_seed::apply_all(pool, tenant)
         .await
         .map_err(|error| SeedError::Catalogue(format!("seed/processes: {error}")))

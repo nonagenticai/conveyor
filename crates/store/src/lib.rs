@@ -196,6 +196,8 @@ pub mod safe_levels;
 /// The SAFe work-item taxonomy (#1595 P3): business capabilities, epics, features and the
 /// story→feature link.
 pub mod safe_work_items;
+/// SPEC_V2 §7.3: the seeded default decision policies and option sets.
+pub mod seed_ladder;
 // conveyor#2671: sources, extracted passages and the seven-state transformation chain.
 pub mod source;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.

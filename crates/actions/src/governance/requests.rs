@@ -405,6 +405,49 @@ async fn project_requests_create(
         ));
     }
 
+    // SPEC_V2 §7.3: request classification is a laya decision over the closed option set
+    // when the tenant has an effective `request.classify` policy. Its fail policy is open →
+    // human (handover): an unavailable or low-confidence answer is recorded as escalated and
+    // the request still opens for a person to classify.
+    let classification_facts = serde_json::json!({
+        "external_ref": external_ref,
+        "external_origin": external_origin,
+        "objective": &input.objective,
+        "size_estimate": &input.size_estimate,
+        "complexity": &input.complexity,
+        "autonomy": &input.autonomy,
+        "payload": &input.payload,
+    });
+    let mut classification: Option<String> = None;
+    if let Some(decision) = crate::decision_case::decide(
+        &mut *tx,
+        &ctx,
+        crate::decision_case::CaseInput {
+            kind: "request.classify",
+            gate: None,
+            question: "What kind of request is this?",
+            facts: &classification_facts,
+            project_id: None,
+            card_id: None,
+            meta: Some(serde_json::json!({
+                "external_ref": external_ref,
+                "external_origin": external_origin,
+            })),
+        },
+    )
+    .await?
+    {
+        if decision.accepted() {
+            classification = Some(decision.answer.clone());
+        } else {
+            tracing::info!(
+                outcome = %decision.outcome,
+                external_ref,
+                "project_requests.create: request classification deferred to a human by fail policy"
+            );
+        }
+    }
+
     let record = store::project_request::create_project_request_tx(
         &mut *tx,
         ctx.tenant,
@@ -454,19 +497,28 @@ async fn project_requests_create(
 
     let out = project_request_out(&record);
     let data = serde_json::to_value(&out).unwrap_or(Value::Null);
+    let mut event_payload = serde_json::json!({
+        "id": record.id,
+        "external_ref": record.external_ref,
+        "status": record.status,
+        "stage": record.stage,
+        "scope_kind": record.scope_kind,
+        "scope_id": record.scope_id,
+    });
+    if let Some(classification) = &classification
+        && let Some(map) = event_payload.as_object_mut()
+    {
+        map.insert(
+            "classification".to_owned(),
+            serde_json::Value::String(classification.clone()),
+        );
+    }
     emit_request_event(
         &mut *tx,
         &ctx,
         record.id,
         "project_request.created",
-        serde_json::json!({
-            "id": record.id,
-            "external_ref": record.external_ref,
-            "status": record.status,
-            "stage": record.stage,
-            "scope_kind": record.scope_kind,
-            "scope_id": record.scope_id,
-        }),
+        event_payload,
         data,
     )
     .await?;
