@@ -785,7 +785,7 @@ def main() -> int:
     # @verify=gatepr.1 no stamp denies and names the sanctioned gate script
     # @verify=gatepr.2 a stamp naming HEAD with a fresh epoch is admitted
     # @verify=gatepr.3 a stamp naming another commit denies and names both SHAs
-    # @verify=gatepr.4 a stamp older than the TTL denies and names its age
+    # @verify=gatepr.4 a stamp older than the TTL denies and states the bound the code enforces
     # @verify=gatepr.5 a reasoned GATE_OVERRIDE is admitted and one audit line names it
     # @verify=gatepr.7 merge, another repo, an unbalanced quote and a plain echo all fail open
     # @verify=gatepr.8 a separate clone of this repository is governed by its remote; another
@@ -861,9 +861,21 @@ def main() -> int:
 
         stamp(git_dir, head, now - 3600)
         ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
+        # The bound is pinned as a LITERAL (`TTL_SECONDS` is 1800 -> 30 minutes), not formatted
+        # from the constant under test. An assertion that reads `TTL_SECONDS` back out of the
+        # module passes for every value of it — the same vacuity this case used to have: it
+        # asserted `"60 minutes" in reason`, and the fixture's age is 60 minutes, so the
+        # substring came from the AGE and the case held for TTL_SECONDS of 1800, 3600, 900 and
+        # 7200 alike. The literal is anchored by the words "the bound is", which only the bound
+        # clause produces, and the fixture's age stays 60 — never equal to the bound — so the
+        # two numbers cannot be confused again. Varying `TTL_SECONDS` fails this case, which is
+        # what forces `conveyor-refusals/SKILL.md` to be re-checked alongside the constant.
         gate_check(
             "gatepr.4-stale-stamp-deny",
-            not ok and "stale" in reason and "60 minutes" in reason,
+            not ok
+            and "stale" in reason
+            and "the bound is 30 minutes" in reason
+            and "minutes ago (the bound is" in reason,
             f"allowed={ok} {reason.splitlines()[0]}",
         )
 
