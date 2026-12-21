@@ -244,7 +244,7 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
         }
         // 4. No artefact supports it: rank the candidates and escalate.
         let candidates = rank_candidates(&norm, &artefacts);
-        if let Some(reason) = candidate_guard(&visible, &candidates) {
+        if let Some(reason) = candidate_guard(&visible, &norm, &artefacts) {
             sentences.push(SentenceMapping {
                 text: sentence,
                 state: ClaimState::Failed,
@@ -392,7 +392,7 @@ fn artefact_mapping(sentence: &str, visible: &str, artefact: &ArtefactRow<'_>) -
             reason: Some(reason),
         };
     }
-    if metadata.status_is_unbuilt() && !design_attributed(visible) {
+    if metadata.status_is_unbuilt() && (built_as_fact(visible) || !design_attributed(visible)) {
         return SentenceMapping {
             text: sentence.to_owned(),
             state: ClaimState::Failed,
@@ -455,12 +455,14 @@ fn design_attributed(text: &str) -> bool {
     [
         "design document",
         "design record",
-        "the design",
-        "a design",
-        "design proposes",
+        "the design ",
+        "design says",
+        "the design proposes",
         "design specifies",
         "design describes",
         "design intends",
+        "design states",
+        "the specification",
         "designed to",
         "proposes",
         "proposal",
@@ -468,10 +470,7 @@ fn design_attributed(text: &str) -> bool {
         "plan to",
         "intends to",
         "intended to",
-        "would ",
         "aims to",
-        "specifies",
-        "specification",
         "not built",
         "not yet built",
         "unbuilt",
@@ -497,31 +496,103 @@ fn built_as_fact(text: &str) -> bool {
     .is_match(text)
 }
 
-/// A deterministic refusal for an unresolved sentence whose candidate sources are design material
-/// and which presents that material as built, or misstates an observation date as the document's.
-fn candidate_guard(visible: &str, candidates: &[Candidate]) -> Option<String> {
-    if candidates.is_empty() {
+/// Whether a sentence mentions a document/source date at all, so the observation-date guard does
+/// not fire on an unrelated sentence that merely happens to share a candidate's date.
+fn document_date_context(visible: &str) -> bool {
+    let lower = visible.to_ascii_lowercase();
+    [
+        "document",
+        "design record",
+        "source",
+        "capture",
+        "paper",
+        "report",
+        "proposal",
+        "specification",
+        "dated ",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+/// Tokens that can carry a subject match: short words and stopwords do not relate a sentence to
+/// an artefact claim (`The dashboard is live` shares only `the`/`is` with an unrelated claim).
+fn distinctive_tokens(normalized: &str) -> BTreeSet<String> {
+    const STOPWORDS: &[&str] = &[
+        "the", "and", "for", "with", "that", "this", "from", "into", "are", "was", "were", "has",
+        "have", "had", "not", "but", "its", "their", "they", "them", "can", "will", "would",
+        "should", "could", "may", "might", "must", "one", "two", "all", "any", "each", "every",
+        "more", "most", "some", "such", "than", "then", "when", "where", "which", "who", "whom",
+        "whose", "what", "why", "how", "is", "be", "been", "being", "as", "at", "by", "in", "of",
+        "on", "or", "to", "an", "it", "he", "she", "we", "you", "i", "my", "our", "your", "his",
+        "her", "does", "did", "do",
+    ];
+    tokens(normalized)
+        .into_iter()
+        .filter(|token| token.len() >= 3 && !STOPWORDS.contains(&token.as_str()))
+        .collect()
+}
+
+/// Whether a sentence and a claim share a distinctive subject token.
+fn shares_distinctive(sentence_norm: &str, claim_norm: &str) -> bool {
+    !distinctive_tokens(sentence_norm).is_disjoint(&distinctive_tokens(claim_norm))
+}
+
+/// A deterministic refusal for an unresolved sentence whose dossier evidence is design material
+/// and which presents it as built, or misstates an observation date as the document's.
+///
+/// All artefacts are considered, not only the top ranked candidates. In a mixed dossier (built
+/// and design sources) the unbuilt-as-built guard fires only when the sentence shares a
+/// distinctive token with design artefacts and no related built artefact; in an all-design
+/// dossier it fires on a built-as-fact sentence without requiring lexical overlap (the live
+/// pilot's "works as designed" shares no claim token with the design record's claim text).
+fn candidate_guard(
+    visible: &str,
+    sentence_norm: &str,
+    artefacts: &[ArtefactRow<'_>],
+) -> Option<String> {
+    if artefacts.is_empty() {
         return None;
     }
-    for candidate in candidates {
-        let Some(date) = candidate.date.as_deref() else {
+    let note_metadata = |row: &ArtefactRow<'_>| {
+        CaptureMetadata::from_note(row.artefact.note.as_deref().unwrap_or(""))
+    };
+    let has_date_context = document_date_context(visible);
+    for row in artefacts {
+        if !has_date_context && !shares_distinctive(sentence_norm, &row.claim_norm) {
             continue;
-        };
-        let metadata = CaptureMetadata::from_note(candidate.note.as_deref().unwrap_or(""));
-        if let Some(reason) = observation_date_reason(visible, date, &metadata) {
+        }
+        let metadata = note_metadata(row);
+        if let Some(reason) = observation_date_reason(visible, &row.artefact.date, &metadata) {
             return Some(reason);
         }
     }
     if built_as_fact(visible) {
-        let all_unbuilt = candidates.iter().all(|candidate| {
-            CaptureMetadata::from_note(candidate.note.as_deref().unwrap_or("")).status_is_unbuilt()
-        });
+        let all_unbuilt = artefacts
+            .iter()
+            .all(|row| note_metadata(row).status_is_unbuilt());
         if all_unbuilt {
-            let status = candidates
+            let status = artefacts
                 .iter()
-                .find_map(|candidate| {
-                    CaptureMetadata::from_note(candidate.note.as_deref().unwrap_or("")).status
-                })
+                .find_map(|row| note_metadata(row).status)
+                .unwrap_or_else(|| "design".to_owned());
+            return Some(format!(
+                "unbuilt_as_built: the candidate source has capture_status={status}; describe it \
+                 as design/proposed and attribute it, never as built or working"
+            ));
+        }
+        let related: Vec<&ArtefactRow<'_>> = artefacts
+            .iter()
+            .filter(|row| shares_distinctive(sentence_norm, &row.claim_norm))
+            .collect();
+        if !related.is_empty()
+            && related
+                .iter()
+                .all(|row| note_metadata(row).status_is_unbuilt())
+        {
+            let status = related
+                .iter()
+                .find_map(|row| note_metadata(row).status)
                 .unwrap_or_else(|| "design".to_owned());
             return Some(format!(
                 "unbuilt_as_built: the candidate source has capture_status={status}; describe it \
@@ -547,7 +618,11 @@ pub fn process_leak_reason(visible: &str) -> Option<&'static str> {
         vec![
             pattern(r"(?i)\btruncat(?:e|ed|ion|ing)\b", "document truncation"),
             pattern(r"(?i)\bword[ _]count\b", "word count"),
-            pattern(r"(?i)\b\d+\s+words?\b", "word count"),
+            pattern(
+                r"(?i)\b(?:under\s+\d+\s+words?|\d+\s+words?\s+(?:budget|limit|cap|maximum|max))\b",
+                "word count",
+            ),
+            pattern(r"(?i)\(\s*\d+\s+words?\s*\)", "word count"),
             pattern(
                 r"(?i)\bcould not be (?:read|extracted|fetched|measured)\b",
                 "unreadable-source commentary",

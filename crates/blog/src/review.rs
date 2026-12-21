@@ -281,12 +281,33 @@ pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<Strin
         out.push_str(rest);
         out
     };
+    // Collapse whitespace and drop the stray space a removed marker can leave before punctuation,
+    // so the authored `as designed {{claim:id}}.` matches the editor's `as designed.` quote.
+    let normalize_quote = |text: &str| {
+        let stripped = strip_markers(text);
+        let mut out = String::with_capacity(stripped.len());
+        let mut pending_space = false;
+        for ch in stripped.chars() {
+            if ch.is_whitespace() {
+                pending_space = true;
+                continue;
+            }
+            if pending_space
+                && !out.is_empty()
+                && !matches!(ch, ',' | '.' | ';' | ':' | '!' | '?' | ')' | ']' | '}')
+            {
+                out.push(' ');
+            }
+            pending_space = false;
+            out.push(ch);
+        }
+        out
+    };
     let needle_collapsed = collapse(needle);
-    let needle_marked = strip_markers(needle);
-    let needle_plain = collapse(&strip_markers(&needle_collapsed));
     if needle_collapsed.is_empty() {
         return None;
     }
+    let needle_plain = normalize_quote(&needle_collapsed);
     if let Some(beat) = sections.order.iter().find(|beat| {
         sections
             .beats
@@ -299,10 +320,10 @@ pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<Strin
         .order
         .iter()
         .find(|beat| {
-            sections.beats.get(*beat).is_some_and(|text| {
-                collapse(&strip_markers(text)).contains(&needle_plain)
-                    || strip_markers(text).contains(&needle_marked)
-            })
+            sections
+                .beats
+                .get(*beat)
+                .is_some_and(|text| normalize_quote(text).contains(&needle_plain))
         })
         .cloned()
 }

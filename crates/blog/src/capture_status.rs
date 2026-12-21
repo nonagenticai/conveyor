@@ -87,8 +87,9 @@ impl CaptureMetadata {
 /// itself `design`, `planned`, `proposed`, `draft`, `concept`, `unbuilt` or `wip` is design
 /// material, not evidence of shipped behaviour.
 pub fn is_unbuilt_status(status: &str) -> bool {
-    matches!(
-        status.trim().to_ascii_lowercase().as_str(),
+    let normalized = status.trim().to_ascii_lowercase();
+    if matches!(
+        normalized.as_str(),
         "design"
             | "designed"
             | "planned"
@@ -100,17 +101,62 @@ pub fn is_unbuilt_status(status: &str) -> bool {
             | "not-built"
             | "not_built"
             | "not built"
+            | "not yet built"
+            | "not-yet-built"
+            | "under design"
+            | "proposed design"
+            | "design proposal"
+            | "design draft"
             | "spec"
             | "specification"
             | "wip"
-    )
+    ) {
+        return true;
+    }
+    // A short status phrase naming design material is unbuilt unless it also names a shipped
+    // state ("design review complete", "design live"). This accepts "Status: design document".
+    let words: Vec<&str> = normalized.split_whitespace().collect();
+    if words.is_empty() || words.len() > 4 {
+        return false;
+    }
+    let unbuilt = words.iter().any(|word| {
+        matches!(
+            *word,
+            "design"
+                | "designed"
+                | "planned"
+                | "proposed"
+                | "proposal"
+                | "draft"
+                | "concept"
+                | "unbuilt"
+                | "wip"
+                | "spec"
+                | "specification"
+        )
+    });
+    let shipped = words.iter().any(|word| {
+        matches!(
+            *word,
+            "built"
+                | "live"
+                | "shipped"
+                | "implemented"
+                | "deployed"
+                | "production"
+                | "complete"
+                | "active"
+                | "running"
+        )
+    });
+    unbuilt && !shipped
 }
 
 fn status_line_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r"(?im)^\s*(?:>\s*)?status\s*:\s*([A-Za-z][A-Za-z0-9_-]*(?:\s+[A-Za-z][A-Za-z0-9_-]*)?)\s*(?:,\s*(\d{4}-\d{2}-\d{2}))?",
+            r"(?im)^\s*(?:>\s*)?status\s*:\s*([A-Za-z][A-Za-z0-9_-]*(?:\s+[A-Za-z][A-Za-z0-9_-]*){0,3})\s*(?:,\s*(\d{4}-\d{2}-\d{2}))?",
         )
         .expect("capture status line regex")
     })
@@ -119,7 +165,7 @@ fn status_line_regex() -> &'static Regex {
 fn dated_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?im)\b(?:dated|date)\s*:?\s*(\d{4}-\d{2}-\d{2})\b")
+        Regex::new(r"(?im)^\s*(?:>\s*)?(?:dated|date)\s*:?\s*(\d{4}-\d{2}-\d{2})\s*\.?\s*$")
             .expect("capture dated regex")
     })
 }
@@ -131,13 +177,18 @@ fn dated_regex() -> &'static Regex {
 /// record that omits the status line is still classified as design material. Nothing is inferred
 /// when the body carries neither; the caller then treats the status as unknown.
 pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
-    // Only the leading lines carry the document's own header; a later "Status:" in prose (an
-    // example, a table cell) is not the document's lifecycle status.
-    let head: String = body.lines().take(80).collect::<Vec<_>>().join("\n");
+    // Only the leading header lines carry the document's own lifecycle status and date; a later
+    // "Status:" in prose (an example, a table cell) is not the document's status.
+    let head: String = body.lines().take(15).collect::<Vec<_>>().join("\n");
     let mut metadata = CaptureMetadata::default();
     if let Some(captures) = status_line_regex().captures(&head) {
         if let Some(status) = captures.get(1) {
-            let status = status.as_str().trim().to_ascii_lowercase();
+            let status = status
+                .as_str()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .to_ascii_lowercase();
             if !status.is_empty() {
                 metadata.status = Some(status);
             }
@@ -153,11 +204,17 @@ pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
         metadata.document_date = Some(date.as_str().to_owned());
     }
     if metadata.status.is_none() {
-        let lower = head.to_ascii_lowercase();
-        if lower.contains("records nothing as built")
-            || lower.contains("not yet built")
-            || lower.contains("not built")
-            || lower.contains("unbuilt")
+        // Only an explicit design-record statement in the opening lines may classify a capture
+        // without a Status header; a live document mentioning "not built" in prose must not.
+        let early = body
+            .lines()
+            .take(15)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .to_ascii_lowercase();
+        if early.contains("records nothing as built")
+            || early.contains("unbuilt design")
+            || early.contains("design record, not built")
         {
             metadata.status = Some("design".to_owned());
         }
@@ -254,6 +311,38 @@ mod tests {
         assert_eq!(meta.status.as_deref(), Some("design"));
         assert_eq!(meta.document_date.as_deref(), Some("2026-12-02"));
         assert!(meta.status_is_unbuilt());
+    }
+
+    #[test]
+    fn parses_a_multiword_unbuilt_status_and_ignores_prose_dates() {
+        let body =
+            "# Design note\n\nStatus: not yet built, 2026-12-02\n\nUpdated date: 2026-12-05\n";
+        let meta = parse_capture_metadata(body);
+        assert_eq!(meta.status.as_deref(), Some("not yet built"));
+        assert_eq!(meta.document_date.as_deref(), Some("2026-12-02"));
+        assert!(meta.status_is_unbuilt());
+    }
+
+    #[test]
+    fn a_live_document_mentioning_not_built_prose_is_not_design() {
+        let body = "# Live service report\n\nStatus: live, 2026-12-02\n\nThe roadmap lists features not built yet; the service is live.\n";
+        let meta = parse_capture_metadata(body);
+        assert_eq!(meta.status.as_deref(), Some("live"));
+        assert!(!meta.status_is_unbuilt());
+        let headerless = "# Live service report\n\nFeatures not yet built are listed below.\n";
+        let meta = parse_capture_metadata(headerless);
+        assert!(!meta.status_is_unbuilt(), "{meta:?}");
+        let design_record = "# Design note\n\nIt records nothing as built.\n";
+        let meta = parse_capture_metadata(design_record);
+        assert!(meta.status_is_unbuilt(), "{meta:?}");
+    }
+
+    #[test]
+    fn a_design_document_status_is_unbuilt() {
+        let meta = parse_capture_metadata("Status: design document, 2026-12-02");
+        assert_eq!(meta.status.as_deref(), Some("design document"));
+        assert!(meta.status_is_unbuilt());
+        assert_eq!(meta.document_date.as_deref(), Some("2026-12-02"));
     }
 
     #[test]

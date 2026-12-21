@@ -104,6 +104,23 @@ fn design_status_claims_fail_as_unbuilt_and_date_mismatched() {
         "{works:?}"
     );
 
+    // A marker-bearing sentence is not exempt: even attributed design prose cannot say it works.
+    for body in [
+        "The design document says the mechanism works as designed {{claim:cbecad1fb5089}}.",
+        "The design document reports that the stream is live {{claim:c60140be27d0c}}.",
+    ] {
+        let marked = map(body);
+        let marked = &marked.sentences[0];
+        assert_eq!(marked.state, ClaimState::Failed, "{body}: {marked:?}");
+        assert!(
+            marked
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("unbuilt_as_built")),
+            "{body}: {marked:?}"
+        );
+    }
+
     let dated =
         map("The design document, dated 2026-12-19, specifies the mechanism with precision.");
     let dated = &dated.sentences[0];
@@ -116,9 +133,12 @@ fn design_status_claims_fail_as_unbuilt_and_date_mismatched() {
         "{dated:?}"
     );
 
-    let honest = map("The design document, dated 2026-12-02, specifies the mechanism it proposes.");
+    let honest = map(
+        "The design record, dated 2026-12-02, states that presence is a computed read projected \
+         from live run and lease state, never a stored heartbeat.",
+    );
     let honest = &honest.sentences[0];
-    assert_ne!(honest.state, ClaimState::Failed, "{honest:?}");
+    assert_eq!(honest.state, ClaimState::Resolved, "{honest:?}");
 }
 
 /// `@verify=B023INT.4` — the live process-leak sentences fail deterministically, while an ordinary
@@ -130,6 +150,7 @@ fn process_leak_sentences_fail_in_claim_map() {
         "The open question about whether computed queues in SPEC_V2.md section 4.7 contain relevant measurement data remains unverified.",
         "The lean.org visual management page returned minimal text content (44 words).",
         "The record could not be extracted from the document.",
+        "The open question remains unverified (44 words).",
     ] {
         let mapped = map(body);
         let sentence = &mapped.sentences[0];
@@ -143,15 +164,21 @@ fn process_leak_sentences_fail_in_claim_map() {
         );
     }
 
-    let ordinary = map("A claim is one sentence.");
-    let ordinary = &ordinary.sentences[0];
-    assert!(
-        !ordinary
-            .reason
-            .as_deref()
-            .is_some_and(|reason| reason.starts_with("process_leak")),
-        "{ordinary:?}"
-    );
+    for benign in [
+        "A claim is one sentence.",
+        "The essay uses 300 words to explain the board.",
+        "A checkerboard pattern marks the finished column.",
+    ] {
+        let ordinary = map(benign);
+        let ordinary = &ordinary.sentences[0];
+        assert!(
+            !ordinary
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("process_leak")),
+            "{benign}: {ordinary:?}"
+        );
+    }
 }
 
 fn contract() -> RenderContract {
