@@ -177,7 +177,7 @@
           "crates/api/tests/inference_capture_http.rs": "sha256:d5ded988880351dbcf6bd9fe5fc351cf70c30e77511e0159e0779d772b3a3df0",
           "crates/domain/src/inference.rs": "sha256:c69686af79e10f3361339a86acb5d3bc255604de6eb0b4d9cfa0d639ddb3dbd5",
           "crates/store/tests/inference_.rs": "sha256:0a63313abc1114cf2a268b4af3d3b805c98dbac9548a9d05bd70ba25ffa17706",
-          "crates/store/tests/s16_schema.rs": "sha256:59014dfc86906b7e85633f70a4730ff910760dc6d8fa06129ff50623832d7081"
+          "crates/store/tests/s16_schema.rs": "sha256:2a07afecea5a73001238c51c05451599c2ed1f8c1725fc812a1e2f8fa914d4a1"
         },
         "tests_passed": [
           "crates/actions/tests/inference_capture.rs::a_real_external_call_records_the_router_usage_field_for_field",
@@ -222,7 +222,7 @@
     "gate (P0): the gate check 'S16-artefact-standard' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-21T12:15:14.483227+00:00",
+  "generated_at": "2026-12-21T13:58:10.020826+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
