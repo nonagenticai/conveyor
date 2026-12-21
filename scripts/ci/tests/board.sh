@@ -57,20 +57,20 @@ esac
 # the forward-only exemption are this unit's acceptance, so a silently skipped case is a red.
 # @verify=PROGVAL.1
 case "$out" in
-  *"contract — an annotated placeholder dash is not a filled value"*) ok "the annotated-placeholder fixture ran" ;;
-  *) bad "the annotated-placeholder fixture did not run" ;;
+  *"contract — an annotated placeholder dash is not a filled value"*) ok "PROGVAL.1 the annotated-placeholder fixture ran" ;;
+  *) bad "PROGVAL.1 the annotated-placeholder fixture did not run" ;;
 esac
 
 # @verify=PROGVAL.2
 case "$out" in
-  *"contract — an honest none declaration passes the strict rule"*) ok "the honest-none fixture ran" ;;
-  *) bad "the honest-none fixture did not run" ;;
+  *"contract — an honest none declaration passes the strict rule"*) ok "PROGVAL.2 the honest-none fixture ran" ;;
+  *) bad "PROGVAL.2 the honest-none fixture did not run" ;;
 esac
 
 # @verify=PROGVAL.3
 case "$out" in
-  *"contract — a unit created before the rule date keeps the annotated value"*) ok "the forward-only placeholder fixture ran" ;;
-  *) bad "the forward-only placeholder fixture did not run" ;;
+  *"contract — a unit created before the rule date keeps the annotated value"*) ok "PROGVAL.3 the forward-only placeholder fixture ran" ;;
+  *) bad "PROGVAL.3 the forward-only placeholder fixture did not run" ;;
 esac
 
 # @verify=CLAIM.1
