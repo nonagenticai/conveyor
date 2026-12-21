@@ -1,0 +1,26 @@
+{
+  "schema": "s3-wire-proof/v1",
+  "script": "scripts/prove-s3.sh",
+  "backend": "rustfs",
+  "sse": "AES256",
+  "bucket": "conveyor-documents",
+  "marker": "S3_WIRE_PROVEN",
+  "exit": 0,
+  "tests": [
+    "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
+    "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix",
+    "crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process"
+  ],
+  "test_files": {
+    "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31",
+    "crates/actions/tests/tool_job_storage.rs": "sha256:d524319b529efe443eff26d7683045b501de111a1854aad272d59c993381a074"
+  },
+  "source_files": {
+    "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
+    "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
+    "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
+    "scripts/prove-s3.sh": "sha256:959ec410a40777611fa285dfa8529dac850d0ffac6ceb59a1a8fa7c8063c8ff0"
+  },
+  "commit": "5f0c4f5f22e9d3f9621787d731bef6572d26e475",
+  "recorded_at": "2026-12-21T06:13:43.024724+00:00"
+}

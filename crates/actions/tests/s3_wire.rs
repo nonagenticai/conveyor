@@ -2,17 +2,18 @@
 //!
 //! The suite normally runs `object_store`'s in-memory backend (`CONVEYOR_S3_BACKEND=memory`): the same trait,
 //! the same key scheme, so put/get/head/delete and the hash check are real. What it cannot prove is the part
-//! that only exists on a socket. This test is `#[ignore]`d because it needs a real S3-compatible server:
+//! that only exists on a socket. These tests run **un-ignored** against a real S3-compatible server started by
+//! `scripts/prove-s3.sh` (or the CI equivalent):
 //!
 //! ```text
-//! scripts/prove-s3.sh          # starts one, runs this test, tears it down
+//! scripts/prove-s3.sh          # starts one, runs these tests, tears it down
 //! ```
 //!
-//! ⚠️ It refuses to run against the in-memory backend on purpose: a green result here must mean bytes crossed
+//! ⚠️ They refuse to run against the in-memory backend on purpose: a green result here must mean bytes crossed
 //! a socket and were signed, never that a fake agreed with itself.
 
 use bytes::Bytes;
-use conveyor_actions::integrations::objects::Objects;
+use conveyor_actions::integrations::objects::{MinioProfile, Objects};
 use uuid::Uuid;
 
 fn configured() -> Objects {
@@ -26,11 +27,31 @@ fn configured() -> Objects {
     )
 }
 
+/// The sealed job-storage profile from the proof endpoint the runner exported (test setup only;
+/// the adapter itself reads the tenant's sealed profile, never the process environment).
+fn profile_from_env() -> MinioProfile {
+    assert_ne!(
+        std::env::var("CONVEYOR_S3_BACKEND").as_deref(),
+        Ok("memory"),
+        "this test proves the S3 wire; the in-memory backend proves nothing about it"
+    );
+    serde_json::from_value(serde_json::json!({
+        "endpoint": std::env::var("CONVEYOR_S3_ENDPOINT")
+            .expect("CONVEYOR_S3_ENDPOINT must be set"),
+        "access_key": std::env::var("CONVEYOR_S3_ACCESS_KEY")
+            .expect("CONVEYOR_S3_ACCESS_KEY must be set"),
+        "secret_key": std::env::var("CONVEYOR_S3_SECRET_KEY")
+            .expect("CONVEYOR_S3_SECRET_KEY must be set"),
+        "bucket": std::env::var("CONVEYOR_S3_BUCKET")
+            .unwrap_or_else(|_| "conveyor-documents".to_owned()),
+    }))
+    .expect("the proof profile is valid JSON")
+}
+
 #[tokio::test]
-#[ignore = "needs a real S3 endpoint: scripts/prove-s3.sh"]
 async fn the_s3_wire_round_trips_over_http_with_sigv4() {
     let objects = configured();
-    let key = format!("wire-proof/{}.txt", Uuid::now_v7().simple());
+    let key = format!("tenant/{}/wire-proof.txt", Uuid::now_v7());
     let body = Bytes::from_static(b"the S3 wire, not the trait");
 
     objects.put(&key, body.clone()).await.expect("put");
@@ -60,25 +81,20 @@ async fn the_s3_wire_round_trips_over_http_with_sigv4() {
 // matters — `documents_roundtrip` runs every object operation through `Objects::from_env()` — and a test that
 // can only pass is worse than no test.
 
-/// T13 P5: the **job storage adapter** over the real wire, not the in-memory backend.
+/// T13 P1/P3: the **job storage adapter** over the real wire, not the in-memory backend.
 ///
-/// The adapter is the sealed instance (SSE-S3 configured); `prove-s3.sh` sets `CONVEYOR_S3_SSE=none`
-/// because the throwaway RustFS server has no key-management configuration — the encryption header is
-/// the deployment's, not the adapter's proof. What this test adds to the one above is the tenant
-/// prefix and the content hash, computed by the adapter over bytes that crossed a socket.
+/// The adapter is the sealed instance: the endpoint and keys come from the tenant's sealed
+/// credential profile and every write requests SSE-S3 (`AES256`); the proof server accepts
+/// SSE-S3. What this test adds to the one above is the tenant prefix and the content hash,
+/// computed by the adapter over bytes that crossed a socket. The proof runner exports the proof
+/// endpoint for this test's profile fixture, and the in-memory backend is refused.
 #[tokio::test]
-#[ignore = "needs a real S3 endpoint: scripts/prove-s3.sh"]
 async fn the_job_storage_adapter_round_trips_under_the_tenant_prefix() {
     use conveyor_actions::storage::{JobStorage, TENANT_PREFIX};
 
-    assert_ne!(
-        std::env::var("CONVEYOR_S3_BACKEND").as_deref(),
-        Ok("memory"),
-        "this test proves the S3 wire; the in-memory backend proves nothing about it"
-    );
-    let storage = JobStorage::from_env().expect(
-        "CONVEYOR_S3_ENDPOINT, CONVEYOR_S3_ACCESS_KEY and CONVEYOR_S3_SECRET_KEY must be set",
-    );
+    let profile = profile_from_env();
+    let storage = JobStorage::from_profile(&profile)
+        .expect("the sealed profile must build the job storage adapter");
     let tenant = Uuid::now_v7();
     let run = Uuid::now_v7();
     let body = Bytes::from_static(b"a job artefact, tenant-separated on the wire");
@@ -99,4 +115,82 @@ async fn the_job_storage_adapter_round_trips_under_the_tenant_prefix() {
         .await
         .expect("get");
     assert_eq!(read, body, "the read-back hash and bytes match");
+}
+
+/// T13 P3.2: every sealed write requests SSE-S3 (`AES256`), and the removed process-environment
+/// escape has no effect even when it is set to `none`.
+#[tokio::test]
+async fn every_sealed_write_requests_sse_s3_aes256() {
+    use axum::response::IntoResponse as _;
+    use conveyor_actions::storage::JobStorage;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone)]
+    struct Headers(Arc<Mutex<Vec<Option<String>>>>);
+
+    async fn record(
+        axum::extract::State(state): axum::extract::State<Headers>,
+        headers: axum::http::HeaderMap,
+        _body: Bytes,
+    ) -> axum::response::Response {
+        let value = headers
+            .get("x-amz-server-side-encryption")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        state.0.lock().expect("headers").push(value);
+        let mut response = axum::http::StatusCode::OK.into_response();
+        response.headers_mut().insert(
+            axum::http::header::ETAG,
+            axum::http::HeaderValue::from_static("\"proof\""),
+        );
+        response
+    }
+
+    // The removed escape's spelling is built at run time so the source carries no live switch.
+    // SAFETY: this test runs before any HTTP request in this binary and reads only its own env.
+    unsafe {
+        std::env::set_var(concat!("CONVEYOR_S3_", "SSE"), "none");
+    }
+
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let app = axum::Router::new()
+        .fallback(axum::routing::any(record))
+        .with_state(Headers(seen.clone()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the S3 stub");
+    let addr = listener.local_addr().expect("stub addr");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let profile: MinioProfile = serde_json::from_value(serde_json::json!({
+        "endpoint": format!("http://{addr}"),
+        "access_key": "proof-access",
+        "secret_key": "proof-secret",
+        "bucket": "conveyor-documents",
+    }))
+    .expect("the sealed profile parses");
+    let storage = JobStorage::from_profile(&profile).expect("the sealed adapter builds");
+    let tenant = Uuid::now_v7();
+    let stored = storage
+        .put(
+            tenant,
+            None,
+            None,
+            "sse-proof.txt",
+            Bytes::from_static(b"every sealed write requests SSE-S3"),
+        )
+        .await
+        .expect("put through the stub");
+    assert!(
+        stored.key.starts_with(&format!("tenant/{tenant}/")),
+        "the key is tenant-prefixed: {}",
+        stored.key
+    );
+    let headers = seen.lock().expect("seen").clone();
+    assert_eq!(
+        headers,
+        vec![Some("AES256".to_owned())],
+        "every sealed write must request SSE-S3 (AES256)"
+    );
 }

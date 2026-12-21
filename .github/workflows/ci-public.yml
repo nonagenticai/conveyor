@@ -1419,6 +1419,8 @@ jobs:
       # (`toomanyrequests`); the retry helper cannot outlast a quota window. Same images, no quota.
       PG_IMAGE: mirror.gcr.io/library/postgres:19
       REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+      # T13 P1: the real S3-compatible endpoint for the un-ignored wire tests (RustFS, SSE-S3).
+      RUSTFS_IMAGE: mirror.gcr.io/rustfs/rustfs:1.1.0
       # The disk account (#1907): one script, invoked by a step before the suite and again by an
       # `if: failure()` step at the end of the job. Its job is to name the consumer of the disk
       # on the next `53100 ... No space left on device` (runner filesystem, Docker layers,
@@ -1571,6 +1573,40 @@ jobs:
             sleep 1
           done
           docker exec ci-redis-private redis-cli ping
+
+      # T13 P1: the un-ignored S3 wire tests (`s3_wire` on shard 4, `tool_job_storage` on
+      # shard 1) run against a real S3-compatible endpoint (RustFS) that accepts SSE-S3 AES256,
+      # never the in-memory backend. Shards without those targets keep the memory backend.
+      - name: start RustFS (SSE-S3 AES256) for the real S3 wire proof
+        if: matrix.shard == 1 || matrix.shard == 4
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$RUSTFS_IMAGE"
+          RUSTFS_SSE_MASTER_KEY="$(python3 -I -c 'import base64; print(base64.b64encode(b"0123456789abcdef0123456789abcdef").decode())')"
+          docker run -d --rm --name ci-rustfs \
+            -e RUSTFS_ACCESS_KEY=conveyor \
+            -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
+            -e RUSTFS_SSE_S3_MASTER_KEY="$RUSTFS_SSE_MASTER_KEY" \
+            -p 127.0.0.1:9000:9000 "$RUSTFS_IMAGE"
+          healthy=0
+          for _ in $(seq 1 120); do
+            if curl -fsS -o /dev/null http://127.0.0.1:9000/health; then healthy=1; break; fi
+            sleep 0.5
+          done
+          [ "$healthy" = 1 ]
+          aliased=0
+          for _ in $(seq 1 120); do
+            if docker exec ci-rustfs rc alias set ci-proof http://127.0.0.1:9000 conveyor conveyor-dev-secret >/dev/null 2>&1; then aliased=1; break; fi
+            sleep 0.5
+          done
+          [ "$aliased" = 1 ]
+          docker exec ci-rustfs rc bucket create ci-proof/conveyor-documents >/dev/null
+          {
+            echo "CONVEYOR_S3_ENDPOINT=http://127.0.0.1:9000"
+            echo "CONVEYOR_S3_ACCESS_KEY=conveyor"
+            echo "CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret"
+            echo "CONVEYOR_S3_BUCKET=conveyor-documents"
+          } >> "$GITHUB_ENV"
 
       # The baseline account, and the early low-disk guard it carries (a `::warning`, never a
       # failure). This replaces a bare `df -h /`: the `if: failure()` twin at the end of the job

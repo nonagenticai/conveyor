@@ -2391,6 +2391,40 @@ pub async fn seal_tenant_secret(pg: &Pg, tenant: TenantId, name: &str, value: &s
     tx.commit().await.expect("commit the secret write");
 }
 
+/// The sealed MinIO credential profile JSON a test tenant stores under `minio.profile`.
+///
+/// The wire proof (`scripts/prove-s3.sh` / the CI S3 step) exports `CONVEYOR_S3_ENDPOINT`,
+/// `CONVEYOR_S3_ACCESS_KEY`, `CONVEYOR_S3_SECRET_KEY` and `CONVEYOR_S3_BUCKET`; every other test
+/// process asks for the isolated in-memory backend. The profile is a TEST FIXTURE: the job
+/// storage adapter itself never reads process environment credentials.
+pub fn minio_profile_json() -> Value {
+    if std::env::var("CONVEYOR_S3_BACKEND").ok().as_deref() == Some("memory") {
+        return json!({"backend": "memory"});
+    }
+    match std::env::var("CONVEYOR_S3_ENDPOINT") {
+        Ok(endpoint) if !endpoint.trim().is_empty() => json!({
+            "endpoint": endpoint,
+            "access_key": std::env::var("CONVEYOR_S3_ACCESS_KEY").unwrap_or_default(),
+            "secret_key": std::env::var("CONVEYOR_S3_SECRET_KEY").unwrap_or_default(),
+            "bucket": std::env::var("CONVEYOR_S3_BUCKET")
+                .unwrap_or_else(|_| "conveyor-documents".to_owned()),
+        }),
+        _ => json!({"backend": "memory"}),
+    }
+}
+
+/// Seal the tenant's `minio.profile` secret through the platform's sealing path.
+pub async fn seal_minio_profile(pg: &Pg, tenant: TenantId) {
+    // The name matches `conveyor_actions::integrations::objects::MINIO_PROFILE_SECRET`.
+    seal_tenant_secret(
+        pg,
+        tenant,
+        "minio.profile",
+        &minio_profile_json().to_string(),
+    )
+    .await;
+}
+
 /// Set an environment variable for THIS test process.
 ///
 /// Edition 2024 made `set_var` unsafe (other threads may read the environment). The test

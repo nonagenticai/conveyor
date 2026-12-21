@@ -9,14 +9,15 @@
 //! process boundary (the configured S3/MinIO backend) returns the bytes.
 //!
 //! The suite's default backend is `object_store`'s in-memory one, which by design cannot cross a
-//! process. The test is therefore `#[ignore]`d and runs against a real endpoint, the same way
-//! `s3_wire.rs` proves the wire: `scripts/prove-s3.sh`. It refuses the in-memory backend
-//! explicitly, so a green run means bytes were re-read by another process, never that a fake
-//! agreed with itself.
+//! process. This test therefore runs un-ignored against a real S3-compatible endpoint started by
+//! `scripts/prove-s3.sh` (or the CI equivalent) and refuses the in-memory backend explicitly, so
+//! a green run means bytes were re-read by another process over HTTP with SigV4, never that a
+//! fake agreed with itself. The child half is reachable only through the parent's re-exec.
 
 mod support;
 
 use base64::Engine as _;
+use conveyor_actions::integrations::objects::MinioProfile;
 use conveyor_actions::storage::JobStorage;
 use serde_json::json;
 use uuid::Uuid;
@@ -24,7 +25,6 @@ use uuid::Uuid;
 /// The parent half: write through the action, then read the same key from a fresh process.
 // @verify=TOOL.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "needs a real S3 endpoint: scripts/prove-s3.sh"]
 async fn a_job_storage_round_trip_survives_a_new_process() {
     assert_ne!(
         std::env::var("CONVEYOR_S3_BACKEND").as_deref(),
@@ -34,6 +34,7 @@ async fn a_job_storage_round_trip_survives_a_new_process() {
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seal_minio_profile(&pg, seeded.tenant).await;
     let running = support::Running::start(&pg).await;
 
     let name = format!("cross-process-{}.txt", Uuid::now_v7().simple());
@@ -95,7 +96,10 @@ fn the_child_process_reads_the_job_object() {
     let name = std::env::var("TOOL3_NAME").expect("the parent passes the key name");
     let expected = std::env::var("TOOL3_EXPECTED_B64").expect("the parent passes the bytes");
 
-    let storage = JobStorage::open().expect("the store is configured in this process too");
+    let profile: MinioProfile = serde_json::from_value(support::minio_profile_json())
+        .expect("the test profile is valid JSON");
+    let storage = JobStorage::from_profile(&profile)
+        .expect("the sealed profile is configured in this process too");
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

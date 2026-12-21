@@ -1155,6 +1155,12 @@ async fn unconfigured_object_storage_is_a_typed_503() {
     let harness = harness().await;
     upload_report(&harness, b"the report").await;
     support::unset_env("CONVEYOR_S3_BACKEND");
+    // CI's real-S3 shard exports the endpoint for the un-ignored wire tests; the unconfigured
+    // case clears every S3 setting so no endpoint or memory backend is configured.
+    support::unset_env("CONVEYOR_S3_ENDPOINT");
+    support::unset_env("CONVEYOR_S3_ACCESS_KEY");
+    support::unset_env("CONVEYOR_S3_SECRET_KEY");
+    support::unset_env("CONVEYOR_S3_BUCKET");
     let (status, _, _, bytes) = human_get(
         &harness,
         &format!("/api/jobs/{}/artefacts/report.txt", harness.job_id),

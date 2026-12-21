@@ -619,6 +619,13 @@ async fn the_zero_use_report_flags_only_uncalled_tools() {
         .expect("the called tool");
     assert_eq!(called["calls"], 1, "{report}");
     assert_eq!(called["zero_use"], false, "{report}");
+    assert_eq!(called["success_rate"], json!(1.0), "{report}");
+    assert!(
+        called["p95_latency_ms"].is_number(),
+        "a called tool reports its p95 latency: {report}"
+    );
+    assert_eq!(called["error_classes"], json!({}), "{report}");
+    assert_eq!(called["total_cost"], json!(0.0), "{report}");
 
     let zero = report["output"]["zero_use"]
         .as_array()
@@ -627,6 +634,16 @@ async fn the_zero_use_report_flags_only_uncalled_tools() {
         zero.iter().any(|row| row["toolkit"] == "speech"),
         "an uncalled toolkit is flagged: {report}"
     );
+    let uncalled = zero
+        .iter()
+        .find(|row| row["toolkit"] == "speech")
+        .expect("an uncalled speech tool");
+    assert_eq!(uncalled["calls"], json!(0), "{report}");
+    assert_eq!(uncalled["zero_use"], json!(true), "{report}");
+    assert_eq!(uncalled["success_rate"], Value::Null, "{report}");
+    assert_eq!(uncalled["p95_latency_ms"], Value::Null, "{report}");
+    assert_eq!(uncalled["error_classes"], json!({}), "{report}");
+    assert_eq!(uncalled["total_cost"], json!(0.0), "{report}");
     assert!(
         !zero
             .iter()
@@ -638,6 +655,183 @@ async fn the_zero_use_report_flags_only_uncalled_tools() {
         .invoke("tools.usage", json!({"window_days": 0}))
         .await;
     assert_eq!(code, 422, "a zero-day window is refused: {refused}");
+}
+
+/// Insert one `tool_call` ledger row for a published tool in the fixture tenant.
+#[allow(clippy::too_many_arguments)]
+async fn insert_tool_call(
+    fixture: &Fixture,
+    toolkit_key: &str,
+    tool_key: &str,
+    status: &str,
+    latency_ms: i32,
+    error_class: Option<&str>,
+    cost: f64,
+    age_days: i32,
+) {
+    let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
+        .await
+        .expect("scope the ledger write");
+    let (tool_id, toolkit_version): (Uuid, i64) = sqlx::query_as(
+        "SELECT t.id, k.toolkit_version
+           FROM tool t
+           JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
+          WHERE t.tenant_id = $1 AND k.key = $2 AND t.key = $3
+          ORDER BY k.toolkit_version DESC, t.id
+          LIMIT 1",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(toolkit_key)
+    .bind(tool_key)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the published tool row");
+    sqlx::query(
+        "INSERT INTO tool_call (tenant_id, tool_id, tool_key, toolkit_key, toolkit_version,
+                                input_hash, status, latency_ms, cost, error_class, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::numeric, $10,
+                 now() - make_interval(days => $11))",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(tool_id)
+    .bind(format!("{toolkit_key}.{tool_key}"))
+    .bind(toolkit_key)
+    .bind(toolkit_version)
+    .bind("0".repeat(64))
+    .bind(status)
+    .bind(latency_ms)
+    .bind(format!("{cost:.6}"))
+    .bind(error_class)
+    .bind(age_days)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the tool_call ledger row");
+    tx.commit().await.expect("commit the ledger row");
+}
+
+/// T13 P4.1 — `tools.usage` reports calls, success rate, p95 latency, error classes with counts
+/// and total cost per tool, all computed from the `tool_call` ledger over the window.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tools_usage_reports_per_tool_metrics_from_the_ledger() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    fixture.publish().await;
+
+    // Ten in-window calls: eight ok, one backend_error and one check_failed with costs. The
+    // latencies are 10..=100 ms so the nearest-rank p95 is 100.
+    for (index, latency) in (10..=100).step_by(10).enumerate() {
+        let (status, error_class, cost) = match index {
+            8 => ("backend_error", Some("action-upstream-error"), 0.5),
+            9 => ("check_failed", Some("write_not_verified"), 0.25),
+            _ => ("ok", None, 0.0),
+        };
+        insert_tool_call(
+            &fixture,
+            "coding",
+            "jobs_get",
+            status,
+            latency,
+            error_class,
+            cost,
+            0,
+        )
+        .await;
+    }
+
+    let (code, report) = fixture
+        .invoke("tools.usage", json!({"window_days": 7}))
+        .await;
+    assert_eq!(code, 200, "{report}");
+    let row = report["output"]["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .find(|row| row["toolkit"] == "coding" && row["tool"] == "jobs_get")
+        .expect("the called tool row");
+    assert_eq!(row["calls"], json!(10), "{report}");
+    let success_rate = row["success_rate"].as_f64().expect("success_rate");
+    assert!(
+        (success_rate - 0.8).abs() < 1e-9,
+        "success rate is 8/10: {row}"
+    );
+    assert_eq!(row["p95_latency_ms"], json!(100.0), "{row}");
+    assert_eq!(
+        row["error_classes"],
+        json!({"action-upstream-error": 1, "write_not_verified": 1}),
+        "{row}"
+    );
+    let total_cost = row["total_cost"].as_f64().expect("total_cost");
+    assert!(
+        (total_cost - 0.75).abs() < 1e-9,
+        "total cost is 0.75: {row}"
+    );
+    assert!(row["last_call_at"].is_string(), "{row}");
+    assert_eq!(row["zero_use"], json!(false), "{row}");
+}
+
+/// T13 P4.2 — only in-window non-refused calls contribute; refused calls never reached a
+/// destination, and zero-use tools report empty metrics and stay flagged for retirement.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tools_usage_window_refused_and_zero_use_stay_truthful() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    fixture.publish().await;
+
+    // coding.jobs_get has one call outside a 7-day window and one refused in-window call that
+    // never reached a destination: it must be zero-use with empty metrics in the window.
+    insert_tool_call(&fixture, "coding", "jobs_get", "ok", 500, None, 3.0, 40).await;
+    insert_tool_call(
+        &fixture,
+        "coding",
+        "jobs_get",
+        "refused",
+        200,
+        Some("tool_input_invalid"),
+        9.0,
+        0,
+    )
+    .await;
+
+    let (code, report) = fixture
+        .invoke("tools.usage", json!({"window_days": 7}))
+        .await;
+    assert_eq!(code, 200, "{report}");
+    let row = report["output"]["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .find(|row| row["toolkit"] == "coding" && row["tool"] == "jobs_get")
+        .expect("the coding.jobs_get row");
+    assert_eq!(row["calls"], json!(0), "{report}");
+    assert_eq!(row["zero_use"], json!(true), "{row}");
+    assert_eq!(row["success_rate"], Value::Null, "{row}");
+    assert_eq!(row["p95_latency_ms"], Value::Null, "{row}");
+    assert_eq!(row["error_classes"], json!({}), "{row}");
+    assert_eq!(row["total_cost"], json!(0.0), "{row}");
+    let zero = report["output"]["zero_use"].as_array().expect("zero_use");
+    assert!(
+        zero.iter()
+            .any(|row| row["toolkit"] == "coding" && row["tool"] == "jobs_get"),
+        "the zero-use tool is flagged for retirement: {report}"
+    );
+
+    // A 90-day window includes the 40-day-old call (and still excludes the refused one).
+    let (code, wider) = fixture
+        .invoke("tools.usage", json!({"window_days": 90}))
+        .await;
+    assert_eq!(code, 200, "{wider}");
+    let row = wider["output"]["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .find(|row| row["toolkit"] == "coding" && row["tool"] == "jobs_get")
+        .expect("the coding.jobs_get row");
+    assert_eq!(row["calls"], json!(1), "{wider}");
+    assert_eq!(row["zero_use"], json!(false), "{row}");
+    assert_eq!(row["success_rate"], json!(1.0), "{row}");
+    assert_eq!(row["p95_latency_ms"], json!(500.0), "{row}");
+    assert_eq!(row["error_classes"], json!({}), "{row}");
+    assert_eq!(row["total_cost"], json!(3.0), "{row}");
 }
 
 #[test]

@@ -69,12 +69,35 @@ def _emit_gate_binding() -> int:
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "acceptance" / "programme" / "T13.toml"
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T13.json"
+WIRE_PROOF_REL = "docs/evidence/rework/T13/s3-wire-proof.json"
+WIRE_PROOF = ROOT / WIRE_PROOF_REL
+WIRE_PROOF_SCHEMA = "s3-wire-proof/v1"
 CHECK_ID = "T13-tool-platform-gate"
 MIDDLEMAN = "nonagenticai_mcp_server"
 MIDDLEMAN_ROOTS = ("crates", "apps")
 BROKER = "crates/actions/src/broker.rs"
 STORAGE = "crates/actions/src/storage.rs"
 TOOL_TESTS = "crates/actions/tests/tool_platform.rs"
+PROVE_S3 = "scripts/prove-s3.sh"
+CI_PUBLIC = ".github/workflows/ci-public.yml"
+
+#: the executed wire-proof tests (T13 P1): the un-ignored S3 wire round trip, the sealed
+#: job-storage adapter over the wire, and the cross-process adapter round trip.
+WIRE_TESTS: tuple[str, ...] = (
+    "crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4",
+    "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix",
+    "crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process",
+)
+WIRE_TEST_FILES: tuple[str, ...] = (
+    "crates/actions/tests/s3_wire.rs",
+    "crates/actions/tests/tool_job_storage.rs",
+)
+WIRE_SOURCE_FILES: tuple[str, ...] = (
+    "crates/actions/src/integrations/objects.rs",
+    "crates/actions/src/storage.rs",
+    "crates/actions/src/storage_actions.rs",
+    PROVE_S3,
+)
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
 CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -142,6 +165,10 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
         (
             "crates/actions/tests/s3_wire.rs",
+            "the_s3_wire_round_trips_over_http_with_sigv4",
+        ),
+        (
+            "crates/actions/tests/s3_wire.rs",
             "the_job_storage_adapter_round_trips_under_the_tenant_prefix",
         ),
     ),
@@ -155,6 +182,20 @@ TESTS: tuple[str, ...] = tuple(
 #: every test file the gate names, in first-seen order.
 TEST_FILES: tuple[str, ...] = tuple(
     dict.fromkeys(path for path, _ in sum(CLAUSES.values(), ()))
+)
+
+#: the tested source files and the recorded wire-proof receipt the content binding covers.
+SOURCE_FILES: tuple[str, ...] = (
+    BROKER,
+    STORAGE,
+    "crates/actions/src/storage_actions.rs",
+    "crates/actions/src/integrations/objects.rs",
+    "crates/actions/src/integrations/external.rs",
+    "crates/actions/src/invoke.rs",
+    "crates/actions/src/toolkits/usage.rs",
+    "crates/store/src/tool.rs",
+    PROVE_S3,
+    WIRE_PROOF_REL,
 )
 
 
@@ -180,6 +221,118 @@ def manifest_clauses() -> list[str]:
 def defined_tests(source: str) -> set[str]:
     """Every top-level `fn` or `async fn` name in a test file."""
     return set(re.findall(r"(?m)^(?:async\s+)?fn\s+(\w+)\s*\(", source))
+
+
+def wire_script_problems(root: Path = ROOT) -> list[str]:
+    """The prove-s3 harness: real endpoint, SSE-S3 configured, refuses memory, no SSE escape."""
+    problems: list[str] = []
+    path = root / PROVE_S3
+    if not path.is_file():
+        return [f"{PROVE_S3} is missing"]
+    script = read_text(path)
+    for needle, meaning in (
+        ("s3_wire", "runs the s3_wire test target"),
+        ("tool_job_storage", "runs the tool_job_storage test target"),
+        ("S3_WIRE_PROVEN", "prints the proof marker"),
+        ("RUSTFS_SSE_S3_MASTER_KEY", "configures the S3 server to accept SSE-S3"),
+        ("CONVEYOR_S3_BACKEND", "refuses the in-memory backend"),
+        ("memory", "names the refused memory backend"),
+    ):
+        if needle not in script:
+            problems.append(f"{PROVE_S3} does not {meaning} ({needle!r})")
+    if "CONVEYOR_S3_" + "SSE" in script:
+        problems.append(f"{PROVE_S3} still names the removed CONVEYOR_S3_SSE escape")
+    if "--ignored" in script:
+        problems.append(f"{PROVE_S3} still passes --ignored; the wire tests must run un-ignored")
+    # The in-memory backend must be refused before any cargo test runs.
+    refusal = re.search(
+        r'CONVEYOR_S3_BACKEND[^\n]*memory[^\n]*\n(?:[^\n]*\n){0,4}?[^\n]*exit\s+1',
+        script,
+    )
+    if not refusal:
+        problems.append(f"{PROVE_S3} does not exit 1 on a CONVEYOR_S3_BACKEND=memory run")
+    return problems
+
+
+def ci_proof_problems(root: Path = ROOT) -> list[str]:
+    """CI runs a real S3-compatible endpoint (RustFS + SSE-S3) for the un-ignored wire tests."""
+    problems: list[str] = []
+    path = root / CI_PUBLIC
+    if not path.is_file():
+        return [f"{CI_PUBLIC} is missing"]
+    text = read_text(path)
+    if "rustfs" not in text.lower():
+        problems.append(f"{CI_PUBLIC} carries no RustFS real-S3 step for the wire proof")
+    if "RUSTFS_SSE_S3_MASTER_KEY" not in text:
+        problems.append(f"{CI_PUBLIC} does not configure SSE-S3 for the proof server")
+    if "CONVEYOR_S3_ENDPOINT" not in text:
+        problems.append(f"{CI_PUBLIC} does not export the real S3 endpoint for the wire tests")
+    return problems
+
+
+def wire_proof_problems(root: Path = ROOT, proof_path: Path | None = None) -> list[str]:
+    """The recorded wire proof binds the un-ignored wire tests at the current tree content."""
+    problems: list[str] = []
+    path = proof_path if proof_path is not None else root / WIRE_PROOF_REL
+    if not path.is_file():
+        return [
+            f"no wire proof receipt at {display_path(path, root)}; "
+            "run scripts/prove-s3.sh --record " + WIRE_PROOF_REL
+        ]
+    try:
+        proof = json.loads(read_text(path))
+    except json.JSONDecodeError as error:
+        return [f"the wire proof receipt is not JSON: {error}"]
+    if not isinstance(proof, dict):
+        return ["the wire proof receipt is not a JSON object"]
+    if proof.get("schema") != WIRE_PROOF_SCHEMA:
+        problems.append(
+            f"the wire proof schema is {proof.get('schema')!r}, not {WIRE_PROOF_SCHEMA!r}"
+        )
+    if proof.get("marker") != "S3_WIRE_PROVEN":
+        problems.append(f"the wire proof marker is {proof.get('marker')!r}, not 'S3_WIRE_PROVEN'")
+    if proof.get("exit") != 0:
+        problems.append(f"the wire proof records exit {proof.get('exit')!r}, not 0")
+    if str(proof.get("sse") or "").upper() != "AES256":
+        problems.append(f"the wire proof does not record SSE-S3 AES256: {proof.get('sse')!r}")
+    backend = str(proof.get("backend") or "").strip().lower()
+    if not backend or backend == "memory":
+        problems.append(f"the wire proof backend is {proof.get('backend')!r}, not a real S3 endpoint")
+    tests = proof.get("tests")
+    if not isinstance(tests, list) or not all(isinstance(item, str) for item in tests):
+        problems.append("the wire proof carries no executed test list")
+    else:
+        missing = [test for test in WIRE_TESTS if test not in tests]
+        if missing:
+            problems.append("the wire proof does not name: " + ", ".join(missing))
+    for field, paths in (("test_files", WIRE_TEST_FILES), ("source_files", WIRE_SOURCE_FILES)):
+        recorded = proof.get(field)
+        if not isinstance(recorded, dict):
+            problems.append(f"the wire proof carries no {field.replace('_', ' ')} digests")
+            continue
+        try:
+            expected = gate_evidence.file_digests(root, paths)
+        except FileNotFoundError as error:
+            problems.append(str(error))
+            continue
+        if recorded != expected:
+            changed = sorted(
+                key for key in set(expected) | set(recorded) if recorded.get(key) != expected.get(key)
+            )
+            problems.append(
+                f"a wire-proof {field.replace('_', ' ')} digest does not match the current tree: "
+                + ", ".join(changed)
+            )
+    problems.extend(wire_script_problems(root))
+    problems.extend(ci_proof_problems(root))
+    return problems
+
+
+def display_path(path: Path, root: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(Path(root).resolve()))
+    except ValueError:
+        return str(path)
 
 
 def middleman_problems() -> list[str]:
@@ -290,13 +443,16 @@ def binding_problems() -> list[str]:
 
 
 def self_test() -> int:
-    problems = mapping_problems() + binding_problems()
+    problems = mapping_problems() + binding_problems() + wire_proof_problems()
     if problems:
         for problem in problems:
             print(f"t13-tool-platform-gate: {problem}", file=sys.stderr)
         return 1
+    proof = ROOT / WIRE_PROOF_REL
+    proof_digest = gate_evidence.sha256_file(proof) if proof.is_file() else "none"
     print(
-        f"t13-tool-platform-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped and bound"
+        f"t13-tool-platform-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped and "
+        f"bound; wire proof S3_WIRE_PROVEN AES256 {proof_digest}"
     )
     return 0
 
@@ -327,6 +483,7 @@ def check() -> int:
         problems.append(f"the receipt records {CHECK_ID} as {rows[0].get('result')!r}")
     problems.extend(mapping_problems())
     problems.extend(binding_problems())
+    problems.extend(wire_proof_problems())
     if problems:
         for problem in problems:
             print(f"t13-tool-platform-gate: {problem}", file=sys.stderr)
