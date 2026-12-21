@@ -29,7 +29,7 @@ export async function render(ctx) {
   const body = el("div", { class: "destination" });
   const section = el(
     "section",
-    { class: "destination" },
+    { class: "destination", "data-view-preset": "org-chart" },
     el("p", { class: "eyebrow", text: "Organisation" }),
     el("h1", { text: "Org chart" }),
     el("p", {
