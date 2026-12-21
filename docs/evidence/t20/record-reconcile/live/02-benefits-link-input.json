@@ -1,0 +1,9 @@
+{
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+  "output_ref": "01a26f28-ed8e-7c0e-a1d3-5f958eeecd58",
+  "capability_ref": "an accountable seat resolves per benefit through the RACI A or the change chain's approve class",
+  "operational_outcome": "every claimed benefit names its accountable seat; escalation to a decision class computes to a holder or refuses",
+  "strategic_objective": "decision ladder (rule -> laya -> generation -> human)",
+  "kind": "benefit"
+}
