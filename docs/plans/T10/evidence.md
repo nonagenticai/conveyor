@@ -104,8 +104,9 @@ Exact inputs are in `docs/evidence/t10/live-plan.json`. The serialised order is:
    capture `cadences.credit_list` per demo cadence in `credit-lists.json`.
 4. **P1.4** — update the 14 planned retro cadences with `meta.board_id`/`meta.card_type_code`
    (`coach`), record their findings from the existing lesson rows, close them with
-   `retros.close`; attach the two unlinked lessons with `programme_lessons.propose` to the
-   closed tranche-0 and tranche-14 retros.
+   `retros.close`; attach the four unlinked lessons with `programme_lessons.propose` to the
+   closed tranche-0 and tranche-14 retros (the two failed-run lessons carry their live card and
+   run ids as the two independent evidence references, with a blank finding key).
 5. **P2.1** — create/publish the missing tranche-1 review document (compose + publish gate),
    request/approve one `tranches.review` gate per reviewed tranche (reuse the existing
    approved tranche-1 gate `01a1ffa9-76b2-7956-98ba-c1d0be651017`), then record all 17

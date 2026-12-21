@@ -38,7 +38,7 @@ async fn snapshot(pg: &support::Pg, tenant: TenantId) -> conveyor_store::snapsho
     let mut tx = conveyor_store::begin_scoped_read_only(&pg.runtime, tenant)
         .await
         .expect("scoped read-only tx");
-    let data = conveyor_store::snapshot::snapshot_tx(&mut *tx, tenant)
+    let data = conveyor_store::snapshot::snapshot_tx(&mut tx, tenant)
         .await
         .expect("the snapshot");
     tx.rollback().await.expect("roll back the read");

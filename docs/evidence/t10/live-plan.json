@@ -3031,9 +3031,18 @@
         "input": {
           "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
           "cadence_id": "01a27957-cb44-76c6-a2a9-7e82169f856b",
-          "finding_key": "T12-LOOP-1",
+          "finding_key": "",
           "statement": "Run 01a2932b-8ce1-7e23-a0a4-08d8efc173b3 failed with process_step_failed",
-          "evidence": []
+          "evidence": [
+            {
+              "kind": "card",
+              "id": "01a289fa-c421-73e8-91f8-4ee622ea7d49"
+            },
+            {
+              "kind": "run",
+              "id": "01a2932b-8ce1-7e23-a0a4-08d8efc173b3"
+            }
+          ]
         }
       },
       {
@@ -3042,9 +3051,18 @@
         "input": {
           "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
           "cadence_id": "01a27957-cb44-76c6-a2a9-7e82169f856b",
-          "finding_key": "T12-LOOP-1",
+          "finding_key": "",
           "statement": "Run 01a2933c-6e2a-7e04-a220-a4877be6fb67 failed with process_step_failed",
-          "evidence": []
+          "evidence": [
+            {
+              "kind": "card",
+              "id": "01a289fa-c421-73e8-91f8-4ee622ea7d49"
+            },
+            {
+              "kind": "run",
+              "id": "01a2933c-6e2a-7e04-a220-a4877be6fb67"
+            }
+          ]
         }
       }
     ],
