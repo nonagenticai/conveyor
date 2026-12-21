@@ -23,6 +23,26 @@ const CAPTURE_STAGES: [(&str, &str); 4] = [
 
 const CAPTURE_FIELDS: [&str; 6] = ["url", "session", "duration_ms", "fps", "width", "height"];
 
+/// Whether a phase takes a caller input, matching `define::build`'s rule: an empty-params phase
+/// takes the caller's whole input, and a phase whose committed params read its own caller input
+/// names the fields the caller supplies. A phase whose params are self-contained (run/step
+/// references only) refuses a caller input, so it gets no entry here.
+fn needs_caller_input(phase: &manifest::Phase) -> bool {
+    let own = format!("run.inputs.phases.{}", phase.id);
+    fn has_own(value: &Value, own: &str) -> bool {
+        match value {
+            Value::String(text) => text.contains(own),
+            Value::Array(items) => items.iter().any(|item| has_own(item, own)),
+            Value::Object(map) => map.values().any(|item| has_own(item, own)),
+            _ => false,
+        }
+    }
+    match &phase.params {
+        Value::Object(map) => map.is_empty() || has_own(&phase.params, &own),
+        _ => false,
+    }
+}
+
 #[test]
 // @verify=M5A-BC-5.1
 fn the_capture_stages_carry_the_capture_fields() {
@@ -90,6 +110,7 @@ fn the_capture_stages_carry_the_capture_fields() {
         let inputs: BTreeMap<String, Value> = blueprint
             .phases
             .iter()
+            .filter(|phase| needs_caller_input(phase))
             .map(|phase| {
                 if phase.id == phase_id {
                     (phase.id.clone(), caller.clone())

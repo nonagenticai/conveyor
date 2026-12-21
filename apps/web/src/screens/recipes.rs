@@ -253,24 +253,39 @@ fn RecipeBody(
         })
         .unwrap_or_default();
 
+    let detail = data.detail.clone();
+    let shown_for_view = shown.clone();
+
     view! {
         {move || notice.get().map(|message| view! {
             <div class="callout warn" role="status"><p>{message}</p></div>
         })}
         <div class="split">
             <div>
-                {match data.detail.clone() {
-                    None => view! {
-                        <div class="panel" role="status">
-                            <h2>"No recipe yet"</h2>
-                            <p class="muted">
-                                "A recipe holds the sections one prompt compiles: system text, and the knowledge or memory selections it may draw on. Create a draft, then activate it."
-                            </p>
-                        </div>
-                    }.into_any(),
-                    Some(detail) => view! {
-                        <RecipeDetail detail=detail versions=detail_versions.clone() refresh=refresh notice=notice/>
-                    }.into_any(),
+                {move || {
+                    // A selection change (create or a row pick) refetches the list and detail;
+                    // until the new detail lands the previous one is still rendered, and its
+                    // Activate/Retire buttons would mutate the previous recipe, not the one
+                    // the operator just selected.
+                    if selected
+                        .get()
+                        .is_some_and(|pick| Some(pick) != shown_for_view)
+                    {
+                        return view! { <p class="muted">"Reading the recipe…"</p> }.into_any();
+                    }
+                    match detail.clone() {
+                        None => view! {
+                            <div class="panel" role="status">
+                                <h2>"No recipe yet"</h2>
+                                <p class="muted">
+                                    "A recipe holds the sections one prompt compiles: system text, and the knowledge or memory selections it may draw on. Create a draft, then activate it."
+                                </p>
+                            </div>
+                        }.into_any(),
+                        Some(detail) => view! {
+                            <RecipeDetail detail=detail versions=detail_versions.clone() refresh=refresh notice=notice/>
+                        }.into_any(),
+                    }
                 }}
             </div>
             <div>
