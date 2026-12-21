@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "eb8771549d5265530aa16a0ca1a3ee73fd7df7abc4392ce1b5064f99214460b6",
+    "GET /api/actions": "e85fb0cc55f1b07aac7c092b38e4bd2a047eef5b5e73775df427799ff16a03b9",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -371,6 +371,7 @@
     "POST /api/actions/content.evidence_ingest/invocations": "370735024d976672007778ae47ea819f9aa583db8c250617e32bfe1025ac9037",
     "POST /api/actions/content.evidence_revise/invocations": "4a2e9dffdb328a5106a8d7d00d44e439a1645356a8ec8247a6e9190c59ffc0c3",
     "POST /api/actions/content.leaderboard_snapshot/invocations": "9adfc8fefc29418b8af9ae5ba86bc988389c3e3e48a3c91a4a6b1722cc7b9a10",
+    "POST /api/actions/context.manifest_get/invocations": "c9c2f47633e76493b329c625394c5126177a23daf5ffc6005fd9353ddfe9acab",
     "POST /api/actions/conversations.import_turns/invocations": "ecb7c7d66cd780e42f97d4e7ff98e59d54289653fa76d967c48002c5ba4adde2",
     "POST /api/actions/conversations.upsert/invocations": "3b46fc7a8ac126b6da68e89db6eb996020ff394a629ca5f4f3c4e72b7fce84b4",
     "POST /api/actions/custom_fields.clear_value/invocations": "a956b975818c03c149079de670bb071849998ebb483629411f9780e12417e6e4",
@@ -937,7 +938,7 @@
     "POST /api/actions/prompt_recipes.activate/invocations": "76f66febf8f2e33a75a76c86022da3e1d52370c18961546057b333ae72d1af2f",
     "POST /api/actions/prompt_recipes.create/invocations": "204394b3cf46dbe825f5b8a8846ba086ee98afc5106d4cf3b2c8c4fa2a4c908b",
     "POST /api/actions/prompt_recipes.diff/invocations": "7405fb8bb7ba3d596592c08c97cfc45d6162ca8dace05ab53f46dbd8c1f48e72",
-    "POST /api/actions/prompt_recipes.discard/invocations": "21c0356a0ad46558026022eaee66b9cc4b6a03f9c1ed994950fb583a0b3302da",
+    "POST /api/actions/prompt_recipes.discard/invocations": "3f2581eaddef6c9de3883fa5da666ea0fd3d5eaf71ed664b1855e5d49846dcab",
     "POST /api/actions/prompt_recipes.get/invocations": "9213ac2edd84a54180200db7a580f0946fe09943235d3fe7e18a055d669557ac",
     "POST /api/actions/prompt_recipes.list/invocations": "99e7d2ab51a881a84cee75169c156b43007c7a6e8307c76f73962094df7dfe14",
     "POST /api/actions/prompt_recipes.retire/invocations": "a84d11554fb2338bef186dcb1ef3b26ca1ca56b0085a53f021fff2e6544bb833",
