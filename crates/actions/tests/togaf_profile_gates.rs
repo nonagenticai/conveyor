@@ -714,26 +714,6 @@ async fn adopted_profile_and_principles_catalog_cite_subject_bound_board_decisio
         "{refused}"
     );
 
-    // A random UUID is not the artefact's board decision.
-    let (status, refused) = arch::call(
-        &f.running,
-        "architecture.artifacts_approve",
-        json!({
-            "id": artifact_id,
-            "board_decision_id": Uuid::now_v7().to_string(),
-        }),
-        Some("\"1\""),
-    )
-    .await;
-    assert_eq!(
-        status, 409,
-        "an unbound board decision approved it: {refused}"
-    );
-    assert_eq!(
-        refused["type"], "architecture_board_decision_required",
-        "{refused}"
-    );
-
     let decision = arch::created(
         &f.running,
         "architecture.board_decide",
@@ -768,14 +748,45 @@ async fn adopted_profile_and_principles_catalog_cite_subject_bound_board_decisio
     let approved = arch::ok(
         &f.running,
         "architecture.artifacts_approve",
-        json!({
-            "id": artifact_id,
-            "board_decision_id": decision_id,
-        }),
+        json!({ "id": artifact_id }),
         Some("\"1\""),
     )
     .await;
     assert_eq!(approved["status"], "approved", "{approved}");
+
+    // A board decision about this catalogue does not approve a DIFFERENT catalogue.
+    let other = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "principles_catalog",
+        "Second Principles catalog",
+        arch::artifact_extra(
+            &f,
+            &project,
+            "principles_catalog",
+            "principles_catalog",
+            arch::type_id(&f.running, "principles_catalog").await,
+        )
+        .await,
+    )
+    .await;
+    let other_id = arch::id_of(&other);
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({ "id": other_id }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(
+        status, 409,
+        "a decision about another catalogue approved this one: {refused}"
+    );
+    assert_eq!(
+        refused["type"], "architecture_board_decision_required",
+        "{refused}"
+    );
     let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
         .await
         .expect("scope the subject-decision read");

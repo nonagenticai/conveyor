@@ -8,6 +8,7 @@ mod arch;
 mod support;
 
 use serde_json::json;
+use uuid::Uuid;
 
 /// Create one artefact of a seeded standard type and approve it; returns its id.
 async fn approved(
@@ -599,4 +600,121 @@ async fn phase_nodes_are_materialised_for_architecture_and_declared_projects() {
         9,
         "a second reconcile did not duplicate a phase node"
     );
+}
+
+/// ADMP3.1 backfill/reconciliation: `reconcile_adm_phases_tx` materialises the nine phase nodes
+/// for every existing architecture-governed project (project_type_code='architecture' or a valid
+/// meta.adm_phase) and is idempotent. This is the cold path the CLI
+/// `conveyor migrate --tenant <slug> --reconcile-adm-phases` runs after deploy.
+#[tokio::test]
+async fn reconcile_adm_phases_backfills_existing_declared_projects() {
+    let f = arch::fixture().await;
+    let declared: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, meta)
+         VALUES ($1, $2, 'Declared project', $3)
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(format!("DECL-{}", Uuid::now_v7().simple()))
+    .bind(json!({"adm_phase": "Preliminary"}))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert a declared project");
+    let architecture: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, project_type_code)
+         VALUES ($1, $2, 'Architecture project', 'architecture')
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(format!("ARCH-{}", Uuid::now_v7().simple()))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert an architecture project");
+    let neither: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, $2, 'Ordinary project')
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(format!("ORD-{}", Uuid::now_v7().simple()))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert an ordinary project");
+
+    let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scope the reconciliation");
+    let reconciled =
+        conveyor_store::architecture::reconcile_adm_phases_tx(&mut tx, f.seeded.tenant)
+            .await
+            .expect("reconcile the ADM phase nodes");
+    tx.commit().await.expect("commit the reconciliation");
+    let declared_ids = reconciled
+        .iter()
+        .find(|(id, _)| *id == declared)
+        .map(|(_, ids)| ids.clone())
+        .expect("the declared project is reconciled");
+    let architecture_ids = reconciled
+        .iter()
+        .find(|(id, _)| *id == architecture)
+        .map(|(_, ids)| ids.clone())
+        .expect("the architecture project is reconciled");
+    assert_eq!(
+        declared_ids.len(),
+        9,
+        "declared project nodes: {declared_ids:?}"
+    );
+    assert_eq!(
+        architecture_ids.len(),
+        9,
+        "architecture project nodes: {architecture_ids:?}"
+    );
+    assert!(
+        reconciled.iter().all(|(id, _)| *id != neither),
+        "an ordinary project was given phase nodes"
+    );
+    assert_eq!(
+        phase_node_count(&f.pg.super_pool, f.seeded.tenant_id, declared).await,
+        9
+    );
+    assert_eq!(
+        phase_node_count(&f.pg.super_pool, f.seeded.tenant_id, architecture).await,
+        9
+    );
+    assert_eq!(
+        phase_node_count(&f.pg.super_pool, f.seeded.tenant_id, neither).await,
+        0
+    );
+
+    let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
+        .await
+        .expect("scope the second reconciliation");
+    let second = conveyor_store::architecture::reconcile_adm_phases_tx(&mut tx, f.seeded.tenant)
+        .await
+        .expect("reconcile a second time");
+    tx.commit().await.expect("commit the second reconciliation");
+    assert!(
+        second.iter().all(|(_, ids)| ids.is_empty()),
+        "a second reconciliation inserted duplicate phase nodes: {second:?}"
+    );
+    assert_eq!(
+        phase_node_count(&f.pg.super_pool, f.seeded.tenant_id, declared).await,
+        9
+    );
+    assert_eq!(
+        phase_node_count(&f.pg.super_pool, f.seeded.tenant_id, architecture).await,
+        9
+    );
+}
+
+async fn phase_node_count(pool: &sqlx::PgPool, tenant_id: Uuid, project_id: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'",
+    )
+    .bind(tenant_id)
+    .bind(project_id)
+    .fetch_one(pool)
+    .await
+    .expect("count phase nodes")
 }

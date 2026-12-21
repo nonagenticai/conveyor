@@ -24,7 +24,7 @@ use sqlx::PgConnection;
 
 use crate::architecture::{
     GateArtifact, GateArtifactType, GateContract, GateProfile, GateReview, GateWaiver,
-    evaluate_phase_gate,
+    adopted_profile_rank, earlier_unaccepted_phase, evaluate_phase_gate, phase_node_status_blocks,
 };
 
 /// The six public files plus the data every file is built from.
@@ -1269,6 +1269,42 @@ pub async fn snapshot_tx(
         "project_id",
         &bound_projects,
     );
+    // ADMP2.1/2.2 validation surface: the snapshot reports active architecture boards that are
+    // still stubs and approved principles catalogues with no subject-bound board decision. This
+    // gives the two validators a live reader instead of leaving them as helper-only functions.
+    let architecture_board_problems: Vec<Value> =
+        crate::architecture::active_architecture_board_problems_tx(&mut *conn, tenant)
+            .await
+            .map_err(|error| {
+                sqlx::Error::Protocol(format!("architecture board problems: {error}"))
+            })?
+            .into_iter()
+            .map(|(id, key, missing)| {
+                json!({
+                    "id": id.to_string(),
+                    "key": key,
+                    "missing": missing,
+                })
+            })
+            .collect();
+    let visible_artifacts: HashSet<String> = architecture_artifacts
+        .as_array()
+        .map(|rows| {
+            rows.iter()
+                .filter_map(|row| row.get("id").and_then(Value::as_str).map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    let principles_catalogs_missing_board_decision: Vec<String> =
+        crate::architecture::principles_catalogs_missing_board_decision_tx(&mut *conn, tenant)
+            .await
+            .map_err(|error| {
+                sqlx::Error::Protocol(format!("principles catalogue decisions: {error}"))
+            })?
+            .into_iter()
+            .map(|id| id.to_string())
+            .filter(|id| visible_artifacts.contains(id))
+            .collect();
     // #2983: the compliance rows follow the same programme boundary. An obligation or assessment
     // with no project is programme-level and stays; a control is tenant-level (it carries no
     // project column) and stays; the mapping keeps only links whose two sides both stay; tests,
@@ -1654,6 +1690,9 @@ pub async fn snapshot_tx(
             "phase_progress": phase_progress_section,
             "phase_nodes": architecture_phase_nodes,
             "maturity_plan": architecture_maturity_plan,
+            "board_problems": architecture_board_problems,
+            "principles_catalogs_missing_board_decision":
+                principles_catalogs_missing_board_decision,
             "iterations": architecture_iterations
         }),
         compliance: json!({
@@ -2595,6 +2634,9 @@ fn phase_progress(
             })
         })
         .collect();
+    // The same tie-break as `ADOPTED_PROFILE_ORDER` in `architecture.rs`:
+    // adopted_at DESC NULLS LAST, version DESC, id DESC. Multiple adopted profiles are allowed;
+    // callers name one with profile_key, and without a key the newest adopted profile governs.
     let profile = profiles
         .as_array()
         .map(Vec::as_slice)
@@ -2603,13 +2645,10 @@ fn phase_progress(
         .filter(|row| row.get("status").and_then(Value::as_str) == Some("adopted"))
         .max_by(|left, right| {
             let key = |row: &Value| {
-                (
+                adopted_profile_rank(
                     gate_timestamp(row.get("adopted_at")),
                     row.get("version").and_then(Value::as_i64).unwrap_or(0),
-                    row.get("id")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                        .to_owned(),
+                    row.get("id").and_then(Value::as_str).unwrap_or_default(),
                 )
             };
             key(left).cmp(&key(right))
@@ -2723,18 +2762,19 @@ fn phase_progress(
             order.push("preliminary");
         }
         order.extend(["a", "b", "c", "d", "e", "f", "g", "h"]);
-        let earlier_unaccepted = |phase: &str| -> bool {
-            let Some(index) = vocab::phase_index(phase) else {
-                return false;
-            };
-            vocab::PHASES[..index].iter().any(|earlier| {
-                phase_node_by_key
-                    .get(&(id.to_owned(), (*earlier).to_owned()))
-                    .is_some_and(|node| {
-                        node.get("status").and_then(Value::as_str) != Some("accepted")
-                    })
+        let node_statuses: Vec<(String, String)> = phase_node_by_key
+            .iter()
+            .filter(|((project, _), _)| project.as_str() == id)
+            .map(|((_, phase), node)| {
+                (
+                    phase.clone(),
+                    node.get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                )
             })
-        };
+            .collect();
         let mut phases: Vec<Value> = Vec::new();
         let mut next_required = Value::Null;
         for phase in order {
@@ -2751,9 +2791,12 @@ fn phase_progress(
                 &waiver_rows,
             );
             let node_present = node.is_some();
-            let node_accepted = node
-                .is_some_and(|node| node.get("status").and_then(Value::as_str) == Some("accepted"));
-            let earlier_blocked = earlier_unaccepted(phase);
+            let node_accepted = node.is_some_and(|node| {
+                node.get("status")
+                    .and_then(Value::as_str)
+                    .is_some_and(|status| !phase_node_status_blocks(status))
+            });
+            let earlier_blocked = earlier_unaccepted_phase(phase, &node_statuses).is_some();
             let node_blocks = node_present && (!node_accepted || earlier_blocked);
             let evidenced = gate_result.is_ok() && !node_blocks;
             let refusal = match &gate_result {

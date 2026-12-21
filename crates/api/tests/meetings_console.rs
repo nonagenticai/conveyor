@@ -15,9 +15,13 @@ use uuid::Uuid;
 async fn a_governance_body_convenes_its_standing_meeting() {
     let f = meetings::fixture().await;
     let body: Uuid = sqlx::query_scalar(
-        "INSERT INTO governance_body (tenant_id, kind, key, name, status, members)
-         VALUES ($1, 'architecture_board', 'architecture_board', 'Architecture Board', 'active',
-                 '[]'::jsonb)
+        "INSERT INTO governance_body
+             (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+              members, status)
+         VALUES ($1, 'architecture_board', 'architecture_board', 'Architecture Board',
+                 'Convene the standing Architecture Board meeting', 'Programme board',
+                 '{\"approval\": \"contracts\"}'::jsonb,
+                 '[{\"role\": \"chief architect\"}]'::jsonb, 'active')
          RETURNING id",
     )
     .bind(f.seeded.tenant_id)

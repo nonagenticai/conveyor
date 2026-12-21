@@ -216,6 +216,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
     let (busy, set_busy) = signal(false);
     let selected = RwSignal::new(Option::<String>::None);
     let selected_artifact = RwSignal::new(Option::<String>::None);
+    let (approval_id, set_approval_id) = signal(String::new());
     let sheet = RwSignal::new(Option::<String>::None);
     let (query, set_query) = signal(String::new());
     let (submitted, set_submitted) = signal(String::new());
@@ -460,13 +461,21 @@ pub fn ArchitectureScreen() -> impl IntoView {
             return;
         };
         let client = ctx.client();
+        let approval = approval_id.get_untracked().trim().to_owned();
         set_busy.set(true);
         leptos::task::spawn_local(async move {
+            // The advance is gated by an approved `architecture.phases_advance` approval for this
+            // project and phase. The id travels beside the input as the invocation's approval_id;
+            // an absent id is refused by the server with `403 approval_required`.
+            let options = InvokeOptions {
+                approval_id: (!approval.is_empty()).then_some(approval),
+                ..InvokeOptions::default()
+            };
             match client
                 .invoke(
                     "architecture.phases_advance",
                     json!({ "project_id": project, "phase_code": phase }),
-                    InvokeOptions::default(),
+                    options,
                 )
                 .await
             {
@@ -499,6 +508,10 @@ pub fn ArchitectureScreen() -> impl IntoView {
                         "name": "Architecture Board",
                         "charter": "Approve the principles and the contracts; waive a deviation only with an accepting owner and a reassessment date.",
                         "commissioning_authority": "the programme board",
+                        // A board is convened only when all four commissioning fields are set;
+                        // the store refuses a stub board's own approval (ADMP2.2).
+                        "decision_limits": { "scope": "phase gates, principles and contracts" },
+                        "members": [{ "role": "chief architect" }],
                     }),
                     InvokeOptions::default(),
                 )
@@ -645,6 +658,16 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                         _ => view! { <option value="">"Reading projects…"</option> }.into_any(),
                                     }}
                                 </select>
+                            </label>
+                            <label class="filter">
+                                <span>"Phase-advance approval id"</span>
+                                <input
+                                    type="text"
+                                    data-testid="adm-approval-id"
+                                    placeholder="approved architecture.phases_advance approval"
+                                    prop:value=move || approval_id.get()
+                                    on:input=move |event| set_approval_id.set(event_target_value(&event))
+                                />
                             </label>
                             {move || match phases.get() {
                                 None => view! { <p class="muted">"Reading the phases…"</p> }.into_any(),

@@ -605,8 +605,6 @@ pub struct PhaseAdvance {
     pub contract_id: Option<Uuid>,
     /// The compliance review that evidenced the phase, for a review-gated phase (G/H).
     pub review_id: Option<Uuid>,
-    /// The approved `architecture.phases_advance` approval that authorised the advance.
-    pub approval_id: Uuid,
 }
 
 const ARTIFACT_COLUMNS: &str = "id, project_id, artifact_type_id, phase_code, plateau, \
@@ -2380,10 +2378,31 @@ pub async fn get_profile_tx(
         .await?)
 }
 
+/// The ONE default adopted-profile tie-break shared by `get_adopted_profile_tx` and the
+/// snapshot's `phase_progress`.
+///
+/// Multiple adopted profiles are permitted: the schema is unique on `(tenant_id, key)` only,
+/// and a caller may name a specific adopted profile with `profile_key` (a tenant can hold
+/// tailored profiles for different projects/tracks). When no key is named, the most recently
+/// adopted wins, then the higher version, then the higher id; the Rust comparator in
+/// `snapshot::phase_progress` uses the same tuple.
+pub(crate) const ADOPTED_PROFILE_ORDER: &str = "adopted_at DESC NULLS LAST, version DESC, id DESC";
+
+/// The Rust comparator tuple matching [`ADOPTED_PROFILE_ORDER`]: newest `adopted_at` wins
+/// (`None` sorts below any timestamp, like `NULLS LAST` on a DESC order), then higher version,
+/// then higher id.
+pub(crate) fn adopted_profile_rank(
+    adopted_at: Option<DateTime<Utc>>,
+    version: i64,
+    id: &str,
+) -> (Option<DateTime<Utc>>, i64, String) {
+    (adopted_at, version, id.to_owned())
+}
+
 /// The tenant's adopted profile, if one exists.
 ///
 /// The phase gate reads this, never the newest draft: a draft is a proposal, not an authority
-/// (v1-p81-1).
+/// (v1-p81-1). Multiple adopted profiles are allowed; see [`ADOPTED_PROFILE_ORDER`].
 pub async fn get_adopted_profile_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2391,7 +2410,7 @@ pub async fn get_adopted_profile_tx(
     let sql = format!(
         "SELECT {PROFILE_COLUMNS} FROM adm_profile
           WHERE tenant_id = $1 AND status = 'adopted'
-          ORDER BY adopted_at DESC NULLS LAST, updated_at DESC LIMIT 1"
+          ORDER BY {ADOPTED_PROFILE_ORDER} LIMIT 1"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -3204,9 +3223,9 @@ pub async fn decide_board_tx(
         });
     }
     // An empty charter, authority, membership or decision-limit set is a placeholder, not a
-    // convened board: a board that cannot name what it was commissioned for cannot commission
-    // itself, and an active board that is still a stub cannot decide a subject (#3137 P2).
-    if body.kind == "architecture_board" && !governance_body_stub_fields(&body).is_empty() {
+    // convened board: a body of ANY kind that cannot name what it was commissioned for cannot
+    // commission itself, and an active body that is still a stub cannot decide a subject (#3137 P2).
+    if !governance_body_stub_fields(&body).is_empty() {
         return Err(ArchitectureStoreError::Conflict {
             what: "board decision",
             why: if self_approval {
@@ -3755,6 +3774,69 @@ pub async fn materialise_adm_phases_tx(
         .map(|phase| (*phase).to_owned())
         .collect();
     materialise_phases_tx(conn, tenant, project_id, &phases).await
+}
+
+/// Reconcile the ADM phase nodes for every architecture-governed project in the tenant:
+/// `project_type_code = 'architecture'` or a valid `meta.adm_phase`. Idempotent; returns each
+/// governed project and the ids of nodes inserted/normalised by this run (empty when current).
+/// This is the backfill path for existing declared projects; it writes nothing until called.
+pub async fn reconcile_adm_phases_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<(Uuid, Vec<Uuid>)>, ArchitectureStoreError> {
+    let projects: Vec<(Uuid, Option<String>, Value)> = sqlx::query_as(
+        "SELECT id, project_type_code, meta FROM project
+          WHERE tenant_id = $1
+          ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut reconciled = Vec::new();
+    for (project_id, project_type_code, meta) in projects {
+        let declared = meta
+            .get("adm_phase")
+            .and_then(Value::as_str)
+            .map(|phase| phase.trim().to_ascii_lowercase());
+        let governed = project_type_code.as_deref() == Some("architecture")
+            || declared.as_deref().is_some_and(vocab::is_phase);
+        if !governed {
+            continue;
+        }
+        let ids = materialise_adm_phases_tx(&mut *conn, tenant, project_id).await?;
+        reconciled.push((project_id, ids));
+    }
+    Ok(reconciled)
+}
+
+/// True when a phase node status is not the terminal accepted state; such a node still blocks
+/// both the snapshot's evidence for later phases and `advance_phase_tx`'s next phase.
+pub(crate) fn phase_node_status_blocks(status: &str) -> bool {
+    status != "accepted"
+}
+
+/// The earliest ADM phase before `phase` whose node exists and is not accepted.
+pub(crate) fn earlier_unaccepted_phase<'a>(
+    phase: &str,
+    statuses: &'a [(String, String)],
+) -> Option<&'a str> {
+    let index = vocab::phase_index(phase)?;
+    vocab::PHASES[..index].iter().find_map(|earlier| {
+        statuses
+            .iter()
+            .find(|(code, status)| {
+                code.as_str() == *earlier && phase_node_status_blocks(status.as_str())
+            })
+            .map(|(code, _)| code.as_str())
+    })
+}
+
+/// The first phase node (in stored WBS order) that is not accepted.
+pub(crate) fn first_unaccepted_phase<'a>(statuses: &'a [(String, String)]) -> Option<&'a str> {
+    statuses
+        .iter()
+        .find(|(_, status)| phase_node_status_blocks(status.as_str()))
+        .map(|(code, _)| code.as_str())
 }
 
 /// Materialise the nine ADM phase nodes when the project is architecture-governed: its type is
@@ -4587,32 +4669,38 @@ pub async fn advance_phase_tx(
             },
         ));
     }
-    let (node_id, current, _status) = nodes
+    let statuses: Vec<(String, String)> = nodes
+        .iter()
+        .map(|(_, phase, status)| (phase.clone(), status.clone()))
+        .collect();
+    let (node_id, _current, status) = nodes
         .iter()
         .find(|(_, phase, _)| phase == requested)
         .cloned()
         .ok_or_else(|| {
             ArchitectureStoreError::Illegal(ArchitectureRule::PhaseOutOfOrder {
-                current: nodes
-                    .iter()
-                    .find(|(_, _, status)| status == "open")
-                    .map(|(_, phase, _)| phase.clone())
+                current: first_unaccepted_phase(&statuses)
+                    .map(str::to_owned)
                     .unwrap_or_else(|| "h".to_owned()),
                 requested: requested.to_owned(),
             })
         })?;
-    let first_open = nodes
-        .iter()
-        .find(|(_, _, status)| status == "open")
-        .map(|(_, phase, _)| phase.clone())
-        .unwrap_or(current.clone());
-    if first_open != requested {
+    // The same rule the snapshot reads (`earlier_unaccepted_phase`): any earlier phase node
+    // that is not accepted (open OR cancelled) blocks a later phase's advance, and only an open
+    // requested node can be accepted by this call.
+    if let Some(current) = earlier_unaccepted_phase(requested, &statuses) {
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::PhaseOutOfOrder {
-                current: first_open,
+                current: current.to_owned(),
                 requested: requested.to_owned(),
             },
         ));
+    }
+    if status != "open" {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "phase node",
+            why: "only an open phase node can advance",
+        });
     }
     // The ONE gate rule (shared with the snapshot's `phase_progress`): the profile's mandatory
     // sets joined with the standard's mandatory rows, the profile's live contract kind, the
@@ -4687,7 +4775,6 @@ pub async fn advance_phase_tx(
         artifact_ids,
         contract_id,
         review_id,
-        approval_id,
     })
 }
 
@@ -5735,7 +5822,10 @@ pub async fn plan_maturity_tx(
         .bind(project_id)
         .bind(position as i64)
         .bind(title.trim())
-        .bind(json!({ "assessment_id": assessment_id.map(|id| id.to_string()) }))
+        .bind(match assessment_id {
+            Some(id) => json!({ "assessment_id": id.to_string() }),
+            None => json!({}),
+        })
         .fetch_one(&mut *conn)
         .await?;
         ids.push(id);

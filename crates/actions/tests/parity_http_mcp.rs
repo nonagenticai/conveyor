@@ -9546,6 +9546,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "name": "Parity Board",
                     "charter": "parity charter",
                     "commissioning_authority": "parity programme",
+                    "decision_limits": { "approval": "parity" },
+                    "members": [{ "role": "parity architect" }],
                 })
             });
             expecting(sample, 201)

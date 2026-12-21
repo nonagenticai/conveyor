@@ -26,9 +26,8 @@ owner decides.
   (`approved_subject_board_decision_tx`).
 - `approve_artifact_tx` refuses approval of a `principles_catalog` unless an approved
   `architecture_board` approval whose `meta.subject_kind = 'artifact'` and
-  `meta.subject_id = <artefact id>` names it; an optional `board_decision_id` passed to
-  `architecture.artifacts_approve` must be that exact decision (refusal
-  `architecture_board_decision_required`).
+  `meta.subject_id = <artefact id>` names it (refusal `architecture_board_decision_required`);
+  the public action input is unchanged (`{id}` only), so no served-spec lock change is needed.
 - `principles_catalogs_missing_board_decision_tx` reports every approved principles catalogue
   that carries no such approved subject-bound board decision.
 - `scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.1` checks this source and the tests statically;

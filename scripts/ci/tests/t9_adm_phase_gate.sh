@@ -220,23 +220,38 @@ if tag == "ADMP1.1":
             "evidence",
         ],
     )
+    require_text(
+        SNAPSHOT_TEST,
+        [
+            "async fn phase_progress_matches_the_measured_baseline_counts(",
+            "MEASURED_REFUSED: usize = 101",
+            "MEASURED_A_EVIDENCED: usize = 52",
+            "MEASURED_F_EVIDENCED: usize = 4",
+            "MEASURED_PRELIMINARY: usize = 6",
+        ],
+        "measured baseline count test (101 refused, 52 A, 4 F, 6 Preliminary)",
+    )
     # Negative fixture: a tampered snapshot without the shared rule must fail the same check.
     if not shared_gate_errors(STORE, SNAP.replace("evaluate_phase_gate(", "gate_shortcut(", 1)):
         errors.append("negative fixture: shared_gate_errors accepted a snapshot without the shared rule")
 
 elif tag == "ADMP1.2":
     progress = block(SNAP, "fn phase_progress(")
+    case_needles = (
+        ".map(|phase| phase.trim().to_ascii_lowercase())",
+        'declared_phase.as_deref() == Some("preliminary")',
+        '"adm_phase": phase',
+    )
+
+    def case_check_errors(text):
+        flat = norm(text)
+        return [needle for needle in case_needles if needle not in flat]
+
     if not progress:
         errors.append("snapshot phase_progress is missing")
     else:
-        flat = norm(progress)
-        for needle in (
-            ".map(|phase| phase.trim().to_ascii_lowercase())",
-            'declared_phase.as_deref() == Some("preliminary")',
-            '"adm_phase": phase',
-        ):
-            if needle not in flat:
-                errors.append(f"phase_progress case handling lacks {needle!r}")
+        for needle in case_check_errors(progress):
+            errors.append(f"phase_progress case handling lacks {needle!r}")
     require_text(
         PROJECTS,
         [
@@ -253,15 +268,20 @@ elif tag == "ADMP1.2":
         "snapshot test preliminary_declaration_matches_case_insensitively",
         ["Preliminary", "preliminary", "UPPER-A", "adm_phase", "phases"],
     )
+    require_text(
+        SNAPSHOT_TEST,
+        ["MEASURED_PRELIMINARY: usize = 6", "preliminary_listed, 6"],
+        "six Preliminary declarations asserted",
+    )
     tampered = progress.replace(
         ".map(|phase| phase.trim().to_ascii_lowercase())",
         ".map(|phase| phase.trim().to_owned())",
         1,
     )
-    if ".map(|phase| phase.trim().to_ascii_lowercase())" not in norm(tampered):
-        pass
-    else:
-        errors.append("negative fixture: the case-normalisation check accepted a case-sensitive read")
+    if not case_check_errors(tampered):
+        errors.append(
+            "negative fixture: case_check_errors accepted a case-sensitive phase read"
+        )
 
 elif tag == "ADMP1.3":
     gate_g = require_block(
@@ -347,13 +367,27 @@ elif tag == "ADMP2.1":
         "principles catalogue validator",
     )
     require_text(
+        SNAP,
+        [
+            "principles_catalogs_missing_board_decision_tx(",
+            "principles_catalogs_missing_board_decision",
+        ],
+        "snapshot validation surface for principles board decisions",
+    )
+    require_text(
         ACTIONS,
         [
             "ArtifactBoardDecisionRequired",
             "architecture_board_decision_required",
-            "board_decision_id",
         ],
         "artefact approve action",
+    )
+    if "pub struct ApproveArtifactIn" in norm(ACTIONS):
+        errors.append("architecture.artifacts_approve added a public ApproveArtifactIn schema type")
+    require_text(
+        ACTIONS,
+        ["async fn architecture_artifacts_approve( tx: &mut PgConnection, ctx: HandlerCtx, input: ArtifactIdIn,"],
+        "architecture_artifacts_approve input",
     )
     require_block(
         PROFILE_GATES_TEST,
@@ -419,6 +453,11 @@ elif tag == "ADMP2.2":
         STORE,
         ["pub async fn active_architecture_board_problems_tx("],
         "active architecture board validator",
+    )
+    require_text(
+        SNAP,
+        ["active_architecture_board_problems_tx(", '"board_problems"'],
+        "snapshot validation surface for architecture board stubs",
     )
     require_block(
         BOARD_TEST,
@@ -565,6 +604,39 @@ elif tag == "ADMP3.1":
             "Phase ",
         ],
     )
+    require_text(
+        STORE,
+        ["pub async fn reconcile_adm_phases_tx("],
+        "ADM phase-node backfill reconciliation",
+    )
+    require_text(
+        read("apps/server/src/main.rs"),
+        ["reconcile_adm_phases_tx(", "reconcile_adm_phases"],
+        "CLI backfill path",
+    )
+    require_block(
+        PHASE_TEST,
+        "async fn reconcile_adm_phases_backfills_existing_declared_projects(",
+        "phase node backfill reconciliation test",
+        [
+            "reconcile_adm_phases_tx(",
+            "len(), 9",
+            "phase_node_count",
+            "ids.is_empty()",
+        ],
+    )
+    require_file(
+        "docs/evidence/architecture-preliminary/t9-phase-gate/phase-node-backfill-prepared.md",
+        [
+            "status: prepared",
+            "live-pending",
+            "reconcile_adm_phases_tx",
+            "--reconcile-adm-phases",
+            "72",
+            "no live backfill was run",
+        ],
+        "prepared phase-node backfill record",
+    )
     materialise_body = block(STORE, "pub async fn materialise_adm_phases_for_project_tx(")
     tampered_materialise = materialise_body.replace(
         'project_type_code == Some("architecture")',
@@ -605,15 +677,20 @@ elif tag == "ADMP3.2":
         ACTIONS,
         "async fn architecture_phases_advance(",
         "architecture_phases_advance",
-        ["ctx.approval_id", "advance.approval_id.to_string()"],
+        ["ctx.approval_id"],
     )
+    if "approval_id" in norm(block(ACTIONS, "pub struct PhaseAdvanceOut")):
+        errors.append(
+            "architecture.phases_advance output added a public approval_id schema field"
+        )
     progress = block(SNAP, "fn phase_progress(")
     require_text(
         progress,
         [
             "architecture_phase_not_accepted",
             'node.get("status")',
-            '"accepted"',
+            "phase_node_status_blocks",
+            "earlier_unaccepted_phase(",
             "evaluate_phase_gate(",
         ],
         "snapshot accepted-node gating",

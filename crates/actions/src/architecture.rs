@@ -724,17 +724,6 @@ async fn architecture_artifacts_update(
     .with_etag(etag_of(record.version)))
 }
 
-/// `architecture.artifacts_approve`'s input.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-pub struct ApproveArtifactIn {
-    /// The artefact to approve.
-    pub id: Uuid,
-    /// The approved architecture-board decision naming a principles catalogue, when the caller
-    /// cites one; the decision must be about this artefact.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub board_decision_id: Option<Uuid>,
-}
-
 /// `architecture.artifacts_approve`; the approval decision is recorded on the row.
 #[crate::action(
     name = "architecture.artifacts_approve",
@@ -750,7 +739,7 @@ pub struct ApproveArtifactIn {
 async fn architecture_artifacts_approve(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: ApproveArtifactIn,
+    input: ArtifactIdIn,
 ) -> Result<HandlerOutput<ArtifactOut>, ActionError> {
     let current = store::architecture::get_artifact_tx(&mut *tx, ctx.tenant, input.id)
         .await
@@ -764,7 +753,7 @@ async fn architecture_artifacts_approve(
         input.id,
         i64::try_from(expected.get()).unwrap_or(i64::MAX),
         ctx.actor_id,
-        input.board_decision_id,
+        None,
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
@@ -2297,8 +2286,6 @@ pub struct PhaseAdvanceOut {
     pub contract_id: Option<String>,
     /// The compliance review that evidenced the phase, for a review-gated phase (G/H).
     pub compliance_review_id: Option<String>,
-    /// The approved `architecture.phases_advance` approval that authorised the advance.
-    pub approval_id: String,
 }
 
 #[crate::action(
@@ -2350,7 +2337,6 @@ async fn architecture_phases_advance(
             .collect(),
         contract_id: advance.contract_id.map(|id| id.to_string()),
         compliance_review_id: advance.review_id.map(|id| id.to_string()),
-        approval_id: advance.approval_id.to_string(),
     }))
 }
 

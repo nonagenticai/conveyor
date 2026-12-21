@@ -350,13 +350,17 @@ export class Shell {
       return sheet;
     }
     const destructive = describe.effect === "destructive";
+    // A phase advance is a write gated in the store by an approved
+    // `architecture.phases_advance` approval for the project and phase; its id travels beside
+    // the input like a destructive action's.
+    const needsApproval = destructive || name === "architecture.phases_advance";
     let approvalId = "";
     const form = renderSchemaForm(describe.input, {
       initial: options.initial,
-      submitLabel: destructive ? "Submit with approval" : "Submit",
+      submitLabel: needsApproval ? "Submit with approval" : "Submit",
       onSubmit: async (values) => {
-        if (destructive && approvalId.trim() === "") {
-          throw new Error("an approval id is required for a destructive action");
+        if (needsApproval && approvalId.trim() === "") {
+          throw new Error("an approval id is required for this action");
         }
         // #1028: the key follows the action's declaration, not its name. `.create$` missed
         // runs.start, authoring.intake, meetings.schedule and the other non-idempotent writes;
@@ -368,7 +372,7 @@ export class Shell {
             this.api.invoke(name, values, {
               ifMatch: options.ifMatch,
               idempotencyKey: keyed ? crypto.randomUUID() : undefined,
-              approvalId: destructive ? approvalId.trim() : undefined,
+              approvalId: needsApproval ? approvalId.trim() : undefined,
             }),
           onDone: options.onDone,
           notify: (message, kind) => toast(message, kind),
@@ -385,7 +389,7 @@ export class Shell {
         ),
       );
     }
-    if (destructive) {
+    if (needsApproval) {
       const approval = /** @type {HTMLInputElement} */ (
         el("input", {
           id: "approval-id",

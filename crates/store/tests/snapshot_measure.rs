@@ -1445,6 +1445,7 @@ async fn phase_g_review_and_waiver_match_assert_phase_g() {
     );
 }
 
+// @verify=arch-snapshot-join.1
 /// conveyor#1575: G and H are gated by the project's live DELIVERY contract, whichever phase that
 /// contract names — the live rows name `f`. Keying the review by the contract's own `phase_code`
 /// left every G/H cell unevidenced, so the record contradicted an accepted `phases_advance("g")`.
@@ -1518,6 +1519,7 @@ async fn the_live_delivery_contract_evidences_the_g_and_h_phases() {
     );
 }
 
+// @verify=arch-snapshot-join.2
 /// The delivery contract's review evidences G on its own; H additionally needs the typed outcome.
 #[tokio::test]
 async fn a_delivery_review_without_an_outcome_leaves_h_unevidenced() {
@@ -1941,4 +1943,323 @@ async fn architecture_nonfunctional_requirements_carry_their_scope() {
     assert!(row["feature_id"].is_null(), "{row}");
     assert_eq!(row["target"], "p95 under 300 ms");
     assert_eq!(row["measurement"], "the gateway histogram, read weekly");
+}
+
+/// The measured 2026-12-18 baseline: 101 cells that the old artefact/live-contract shortcut showed
+/// evidenced are refused by the gate (1 A without its live SAW, 49 F without the approved
+/// implementation_migration_plan, 51 G without the gate's review/SoI), while 52 A cells and 4 F
+/// cells that satisfy the gate remain evidenced; all 6 "Preliminary" declarations are listed
+/// lowercase.
+#[tokio::test]
+async fn phase_progress_matches_the_measured_baseline_counts() {
+    const MEASURED_REFUSED: usize = 101;
+    const MEASURED_A_EVIDENCED: usize = 52;
+    const MEASURED_F_EVIDENCED: usize = 4;
+    const MEASURED_PRELIMINARY: usize = 6;
+    let (db, tenant, programme, _project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(
+        &db,
+        tenant,
+        serde_json::json!({}),
+        serde_json::json!({
+            "a": "statement_of_architecture_work",
+            "f": "delivery_contract",
+        }),
+    )
+    .await;
+
+    // 52 A-passing projects; 1 A project with mandatory artifacts but no live SAW.
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, programme_id, meta)
+         SELECT $1, 'A-OK-' || g::text, 'A OK ' || g::text, $2, $3
+           FROM generate_series(1, 52) g",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(serde_json::json!({"adm_phase": "a"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the 52 A-passing projects");
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, programme_id, meta)
+         VALUES ($1, 'A-NOSAW', 'A without SAW', $2, $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(serde_json::json!({"adm_phase": "a"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the A project without a SAW");
+    sqlx::query(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind, title,
+             status)
+         SELECT $1, p.id, t.id, t.phase_code, t.plateau, t.artifact_kind, t.key, 'approved'
+           FROM project p
+           JOIN artifact_type t
+             ON t.tenant_id = $1 AND t.phase_code = 'a' AND t.mandatory
+          WHERE p.tenant_id = $1 AND (p.key LIKE 'A-OK-%' OR p.key = 'A-NOSAW')",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("approve the A mandatory sets");
+    sqlx::query(
+        "INSERT INTO architecture_contract
+            (tenant_id, project_id, kind, phase_code, title, status)
+         SELECT $1, p.id, 'statement_of_architecture_work', 'a', 'SAW ' || p.key, 'live'
+           FROM project p
+          WHERE p.tenant_id = $1 AND p.key LIKE 'A-OK-%'",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("publish the A SAWs");
+
+    // 4 F-passing projects (mandatory plan + live delivery contract); 49 F projects with only
+    // the live delivery contract and no approved plan.
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, programme_id, meta)
+         SELECT $1, 'F-OK-' || g::text, 'F OK ' || g::text, $2, $3
+           FROM generate_series(1, 4) g",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(serde_json::json!({"adm_phase": "f"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the 4 F-passing projects");
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, programme_id, meta)
+         SELECT $1, 'F-NOPLAN-' || g::text, 'F no plan ' || g::text, $2, $3
+           FROM generate_series(1, 49) g",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(serde_json::json!({"adm_phase": "f"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the 49 F projects without a plan");
+    sqlx::query(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind, title,
+             status)
+         SELECT $1, p.id, t.id, t.phase_code, t.plateau, t.artifact_kind, t.key, 'approved'
+           FROM project p
+           JOIN artifact_type t
+             ON t.tenant_id = $1 AND t.phase_code = 'f' AND t.mandatory
+          WHERE p.tenant_id = $1 AND p.key LIKE 'F-OK-%'",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("approve the F mandatory plans");
+    sqlx::query(
+        "INSERT INTO architecture_contract
+            (tenant_id, project_id, kind, phase_code, title, status)
+         SELECT $1, p.id, 'delivery_contract', 'f', 'Delivery ' || p.key, 'live'
+           FROM project p
+          WHERE p.tenant_id = $1
+            AND (p.key LIKE 'F-OK-%' OR p.key LIKE 'F-NOPLAN-%')",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("publish the F delivery contracts");
+
+    // 51 G projects with a live delivery contract and a compliance review but no gate
+    // artefact/SoI: the old shortcut evidenced them, the gate refuses them.
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, programme_id, meta)
+         SELECT $1, 'G-NOREVIEW-' || g::text, 'G no gate evidence ' || g::text, $2, $3
+           FROM generate_series(1, 51) g",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(serde_json::json!({"adm_phase": "g"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the 51 G projects");
+    sqlx::query(
+        "INSERT INTO architecture_contract
+            (tenant_id, project_id, kind, phase_code, title, status)
+         SELECT $1, p.id, 'delivery_contract', 'f', 'Delivery ' || p.key, 'live'
+           FROM project p
+          WHERE p.tenant_id = $1 AND p.key LIKE 'G-NOREVIEW-%'",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("publish the G delivery contracts");
+    let review_by = reviewer(&db).await;
+    sqlx::query(
+        "INSERT INTO architecture_compliance_review
+            (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by)
+         SELECT $1, p.id, c.id, 'compliant', '[]'::jsonb, '[]'::jsonb, $2
+           FROM project p
+           JOIN architecture_contract c
+             ON c.tenant_id = p.tenant_id AND c.project_id = p.id
+            AND c.kind = 'delivery_contract'
+          WHERE p.tenant_id = $1 AND p.key LIKE 'G-NOREVIEW-%'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(review_by)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the G compliance reviews");
+
+    // 6 projects declaring Preliminary in mixed case.
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, programme_id, meta)
+         SELECT $1, 'PRELIM-' || g::text, 'Preliminary ' || g::text, $2, $3
+           FROM generate_series(1, 6) g",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(serde_json::json!({"adm_phase": "Preliminary"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the 6 Preliminary projects");
+
+    let data = snapshot(&db, tenant).await;
+    let mut a_evidenced = 0_usize;
+    let mut f_evidenced = 0_usize;
+    let mut preliminary_listed = 0_usize;
+    let mut refused_measured = 0_usize;
+    for index in 1..=MEASURED_A_EVIDENCED {
+        let key = format!("A-OK-{index}");
+        assert_eq!(
+            phase_cell(project_progress(&data, &key), "a")["state"],
+            "evidenced",
+            "the measured A pass {key} lost evidence"
+        );
+        a_evidenced += 1;
+    }
+    assert_eq!(
+        phase_cell(project_progress(&data, "A-NOSAW"), "a")["state"],
+        "not-evidenced",
+        "an A project without a live SAW was evidenced"
+    );
+    assert_eq!(
+        phase_cell(project_progress(&data, "A-NOSAW"), "a")["refusal"],
+        "architecture_contract_not_live"
+    );
+    refused_measured += 1;
+    for index in 1..=MEASURED_F_EVIDENCED {
+        let key = format!("F-OK-{index}");
+        assert_eq!(
+            phase_cell(project_progress(&data, &key), "f")["state"],
+            "evidenced",
+            "the measured F pass {key} lost evidence"
+        );
+        f_evidenced += 1;
+    }
+    for index in 1..=49 {
+        let key = format!("F-NOPLAN-{index}");
+        assert_eq!(
+            phase_cell(project_progress(&data, &key), "f")["state"],
+            "not-evidenced",
+            "an F project without its approved plan was evidenced"
+        );
+        assert_eq!(
+            phase_cell(project_progress(&data, &key), "f")["refusal"],
+            "architecture_artifact_missing"
+        );
+        refused_measured += 1;
+    }
+    for index in 1..=51 {
+        let key = format!("G-NOREVIEW-{index}");
+        assert_eq!(
+            phase_cell(project_progress(&data, &key), "g")["state"],
+            "not-evidenced",
+            "a G project without gate evidence was evidenced"
+        );
+        refused_measured += 1;
+    }
+    for index in 1..=MEASURED_PRELIMINARY {
+        let key = format!("PRELIM-{index}");
+        let row = project_progress(&data, &key);
+        assert_eq!(row["declared"]["adm_phase"], "preliminary", "{row}");
+        assert_eq!(
+            row["phases"]
+                .as_array()
+                .and_then(|rows| rows.first())
+                .map(|phase| phase["phase"].clone()),
+            Some(serde_json::json!("preliminary")),
+            "the Preliminary declaration disappeared: {row}"
+        );
+        preliminary_listed += 1;
+    }
+    assert_eq!(a_evidenced, 52);
+    assert_eq!(f_evidenced, 4);
+    assert_eq!(preliminary_listed, 6);
+    assert_eq!(refused_measured, MEASURED_REFUSED);
+}
+
+/// ADMP2.1/2.2 validation surface: the snapshot reports active architecture-board stubs and
+/// approved principles catalogues with no subject-bound board decision.
+#[tokio::test]
+async fn snapshot_reports_board_problems_and_unbound_principles_catalogues() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    let stub: Uuid = sqlx::query_scalar(
+        "INSERT INTO governance_body
+            (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,
+             members, status)
+         VALUES ($1, 'architecture_board', 'stub-board', 'Stub Board', 'Decides', '', '{}'::jsonb,
+                 '[]'::jsonb, 'active')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a stub board");
+    let type_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM artifact_type
+          WHERE tenant_id = $1 AND key = 'principles_catalog' AND phase_code = 'preliminary'
+          ORDER BY plateau LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a principles catalog type");
+    let catalogue: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind, title,
+             status)
+         VALUES ($1, $2, $3, 'preliminary', 'psa', 'principles_catalog', 'Unbound catalogue',
+                 'approved')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .bind(type_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert an unbound principles catalogue");
+
+    let data = snapshot(&db, tenant).await;
+    let problems = data.architecture["board_problems"]
+        .as_array()
+        .expect("board_problems is an array");
+    let stub_row = problems
+        .iter()
+        .find(|row| row["key"] == "stub-board")
+        .unwrap_or_else(|| panic!("the stub board is not reported: {problems:?}"));
+    assert_eq!(stub_row["id"], serde_json::json!(stub.to_string()));
+    let missing = stub_row["missing"].as_array().expect("missing fields");
+    for field in ["commissioning_authority", "decision_limits", "members"] {
+        assert!(
+            missing.iter().any(|item| item.as_str() == Some(field)),
+            "the stub board is not reported missing {field}: {stub_row}"
+        );
+    }
+    let unbound = data.architecture["principles_catalogs_missing_board_decision"]
+        .as_array()
+        .expect("principles_catalogs_missing_board_decision is an array");
+    assert!(
+        unbound.contains(&serde_json::json!(catalogue.to_string())),
+        "the unbound catalogue is not reported: {unbound:?}"
+    );
 }

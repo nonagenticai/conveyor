@@ -285,10 +285,17 @@ async fn phase_advance_requires_approval_and_records_the_accepted_node() {
 
     let (status, out) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(status, 200, "the gated advance was refused: {out}");
-    let approval_id = out["approval_id"]
-        .as_str()
-        .expect("the advance response carries its approval id")
-        .to_owned();
+    let approval_id: String = sqlx::query_scalar(
+        "SELECT id::text FROM approval
+          WHERE tenant_id = $1 AND project_id = $2
+            AND gate = 'architecture.phases_advance' AND status = 'approved'
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(uuid::Uuid::parse_str(&project).expect("a project id"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the phase-advance approval");
     let (node_status, evidence): (String, Value) = sqlx::query_as(
         "SELECT status, evidence FROM wbs_node
           WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
