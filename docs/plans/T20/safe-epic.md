@@ -103,7 +103,7 @@ taken at PI planning; the state column is the measured unit status, not a commit
 | PI-4 | Collaboration is structured; the queues are computed reads; no note moves a card | U4 | delivered (#1169, PR #1294) | `409 position_vacant`; a thread never decides; a consultation writes `C` or is refused |
 | PI-5 | A benefit resolves to its accountable seat; the sole-holder rule holds | U7 | delivered (#1194, PR #1309) | plan §8 U7 scenarios |
 | PI-6 | The chart, matrix and seat destinations render and refuse as specified | U5 | delivered (#1182, PR #1323) | Playwright: empty, error, happy, one refusal; the node is a URL |
-| PI-7 | Registration and T12's acceptance name the accountable seat per benefit | U6 | delivered (#1183, PR #1353) | `seed/programme.json` unchanged by T20; T12 re-run recorded in the tranche review |
+| PI-7 | Registration and T12's acceptance name the accountable seat per benefit | U6 | delivered (#1183, PR #1353) | `seed/programme.json` unchanged by T20; T12 re-run recorded in the tranche review — tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured) |
 
 ## Acceptance
 
@@ -121,7 +121,7 @@ the pass results remain to record. Nothing beyond that measured merge state is c
 | depends-on (seed) | T0, T1, T2, T9, T10, T19, P0 | model and contracts, plan spine, decision ladder, artefact repository, cadence and benefit profiles, approval primitive, programme gate |
 | related | T12 | the organisation-loop acceptance re-runs with the chart in place |
 | delivered by | #1130 (U1), #1136 (U2), #1141 (U3), #1169 (U4), #1182 (U5), #1183 (U6), #1194 (U7) | all merged on `origin/main`, measured 2026-12-07 (`evidence.md`) |
-| remaining (results, not units) | per-unit pass results, the live-Postgres apply, U2's HTTP proof, Playwright runs, the tranche-review copy and `docs/evidence/t20/` | all to record (`evidence.md`) |
+| remaining (results, not units) | per-unit pass results, the live-Postgres apply, U2's HTTP proof and Playwright runs | still to record (`evidence.md`); the tranche-review copy is recorded — tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured) |
 
 ## Inspect & adapt
 
