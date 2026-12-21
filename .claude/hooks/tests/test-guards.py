@@ -988,8 +988,10 @@ def main() -> int:
 
     # Odd quote count (5): a stray `"` around a quoted word inside the body.
     stray_quote = 'gh pr create --title "t" --body "Closes #1 He said "hey" and left'
-    # Same shape, quotes balanced (4): the control.
-    balanced_body = 'gh pr create --title "t" --body "Closes #1\n\n## Summary\n- x"'
+    # Same shape, quotes balanced (4): the control. `--head` is explicit so the guard does not
+    # depend on the checkout's branch: CI checks out a detached merge ref, where block-unissued-pr
+    # fails open by design (detached HEAD cannot open a PR) and this control would misread it.
+    balanced_body = 'gh pr create --head issue/1-x --title "t" --body "Closes #1\n\n## Summary\n- x"'
     # The shortest shape that reaches the same path.
     unterminated = 'gh pr create --body "unterminated'
 
