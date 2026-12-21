@@ -377,6 +377,10 @@ pub struct BenefitMetricOut {
     /// other reading is `on_track` when it meets the target in the improvement direction and
     /// `at_risk` otherwise.
     pub evaluation_status: String,
+    /// The derived realisation state (`realised | transitioned | baselined | unbaselined | retired`).
+    pub realisation_state: String,
+    /// True when the profile status disagrees with the derived realisation state.
+    pub status_disagreement: bool,
 }
 
 /// One programme-level risk row and its review state.
@@ -479,6 +483,8 @@ pub struct ProgrammeOut {
     pub gates: Vec<GateOut>,
     /// Every gate in the window with decided approvals and no rejection.
     pub never_refused: Vec<String>,
+    /// Profiles whose status disagrees with their derived realisation state.
+    pub benefit_status_disagreements: Vec<String>,
     pub tokens: i64,
     pub runs: i64,
     /// The RQ-1 rework reading: completed units, units returned from a gate, recorded defect
@@ -507,10 +513,27 @@ async fn metrics_programme(
         .await
         .map_err(|error| metrics_error(error, ctx.action))?;
     let (realised, planned) = benefit_totals(&rows);
+    let mut benefit_status_disagreements = Vec::new();
     let benefits = rows
         .into_iter()
         .map(|row| {
             let (variance, evaluation_status) = benefit_evaluation(&row);
+            let realisation_state = if row.status == "retired" {
+                "retired"
+            } else if row.post_measured_at.is_some() {
+                "realised"
+            } else if row.enacted_at.is_some() {
+                "transitioned"
+            } else if row.baseline.is_some() {
+                "baselined"
+            } else {
+                "unbaselined"
+            };
+            let status_disagreement =
+                !conveyor_domain::spine::benefit_status_agrees(&row.status, realisation_state);
+            if status_disagreement {
+                benefit_status_disagreements.push(row.reference.clone());
+            }
             BenefitMetricOut {
                 reference: row.reference,
                 status: row.status,
@@ -526,6 +549,8 @@ async fn metrics_programme(
                 realised: row.target.is_some() && row.post_measured_at.is_some(),
                 variance,
                 evaluation_status,
+                realisation_state: realisation_state.to_owned(),
+                status_disagreement,
             }
         })
         .collect();
@@ -645,6 +670,7 @@ async fn metrics_programme(
             .collect(),
         gates,
         never_refused,
+        benefit_status_disagreements,
         tokens,
         runs,
         rework,

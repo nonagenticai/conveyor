@@ -1879,6 +1879,52 @@ pub async fn review_tranche_tx(
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
     // Evidence is citation, not prose: every id must resolve inside the reviewed programme.
     resolve_tranche_review_evidence_tx(&mut *conn, tenant, reviewed.programme_id, evidence).await?;
+    // Re-recording a legacy incomplete review in place: a review whose stored evidence lacks
+    // one of the four §8.3 classes or carries no document_id is repaired by the same decision
+    // under a fresh approved gate, rather than refused as a second review. A complete review
+    // stays immutable (the duplicate check below still refuses a second decision).
+    let existing_sql = format!(
+        "SELECT {TRANCHE_REVIEW_COLUMNS} FROM programme_tranche_review
+          WHERE tenant_id = $1 AND tranche_id = $2 AND decision = $3
+          ORDER BY created_at, id
+          LIMIT 1
+          FOR UPDATE"
+    );
+    let existing: Option<TrancheReviewRecord> = sqlx::query_as(AssertSqlSafe(existing_sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(decision)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(existing) = existing
+        && (!tranche_review_has_evidence(&existing.evidence) || existing.document_id.is_none())
+    {
+        if decision == "close" {
+            assert_tranche_exit_set_met(&reviewed.exit_criteria, evidence)?;
+        }
+        ensure_parent_tx(&mut *conn, tenant, Parent::AppUser, reviewed_by)
+            .await
+            .map_err(PlanStoreError::Parent)?;
+        let sql = format!(
+            "UPDATE programme_tranche_review
+                SET evidence = $3, document_id = $4, reviewed_by = $5,
+                    reviewed_at = now(), version = version + 1
+              WHERE tenant_id = $1 AND id = $2
+              RETURNING {TRANCHE_REVIEW_COLUMNS}"
+        );
+        let repaired: TrancheReviewRecord = sqlx::query_as(AssertSqlSafe(sql))
+            .bind(tenant.as_uuid())
+            .bind(existing.id)
+            .bind(evidence)
+            .bind(document_id)
+            .bind(reviewed_by)
+            .fetch_one(&mut *conn)
+            .await?;
+        let current = get_tranche_tx(&mut *conn, tenant, repaired.tranche_id)
+            .await?
+            .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
+        return Ok(current);
+    }
     // A tranche close has one review, with two exceptions. (#526 v1-tr2-1) a tranche whose
     // honest review PAUSED it and which was then resumed under its approved `tranche.resume`
     // gate — back in `in_review` — records the second, dated review that can authorise its
@@ -2619,17 +2665,54 @@ pub struct NewBenefitProfile {
 }
 
 impl NewBenefitProfile {
-    /// The fields the completeness rule reads.
+    /// The fields the six-group completeness rule reads.
     fn fields(&self) -> BenefitProfileFields {
         BenefitProfileFields {
+            reference: self.reference.clone(),
+            description: self.description.clone(),
+            category: self.category.clone(),
+            objectives: self.objectives.clone(),
+            observable_outcome: self.observable_outcome.clone(),
+            kpis: self.kpis.clone(),
             baseline: self.baseline.clone(),
             target: self.target.clone(),
             measurement_method: self.measurement_method.clone(),
-            benefit_owner_job_id: self.benefit_owner_job_id,
+            financial_value: self.financial_value.clone(),
+            cost: self.cost.clone(),
             capabilities: self.capabilities.clone(),
+            preconditions: self.preconditions.clone(),
+            risks: self.risks.clone(),
+            owner_job_id: self.owner_job_id,
+            benefit_owner_job_id: self.benefit_owner_job_id,
             operational_area: self.operational_area.clone(),
         }
     }
+}
+
+/// A benefit profile's `register_item_id`, when named, must identify a `kind='benefit'`
+/// register row of the caller's tenant (§8.3: the register indexes the profile).
+async fn ensure_benefit_register_item_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    register_item_id: Uuid,
+) -> Result<(), PlanStoreError> {
+    let valid: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM project_register_item
+             WHERE tenant_id = $1 AND id = $2 AND kind = 'benefit'
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(register_item_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !valid {
+        return Err(PlanStoreError::Conflict {
+            what: "benefit profile",
+            why: "register_item_id must name a kind='benefit' register row of this tenant",
+        });
+    }
+    Ok(())
 }
 
 /// Insert a benefit profile, refusing an incomplete measurement record (D-T1-9).
@@ -2650,6 +2733,9 @@ pub async fn insert_benefit_tx(
     {
         ensure_job_tx(&mut *conn, tenant, owner).await?;
     }
+    if let Some(register_item_id) = new.register_item_id {
+        ensure_benefit_register_item_tx(&mut *conn, tenant, register_item_id).await?;
+    }
     let missing = benefit_profile_missing(&new.fields());
     if !missing.is_empty() {
         return Err(PlanStoreError::Illegal(
@@ -2660,6 +2746,15 @@ pub async fn insert_benefit_tx(
         // §8.3: the realization record is what proves an improvement. A row that does not exist
         // yet cannot carry one, so a profile is never born realized.
         return Err(PlanStoreError::Illegal(PlanError::BenefitBaselineMissing));
+    }
+    if new.status == "active" {
+        // §8.3: an active profile is approved through the `benefit_profile` gate. A new row has
+        // no gate yet, so creation is draft-only; activation follows the gate decision.
+        return Err(PlanStoreError::Illegal(
+            PlanError::BenefitProfileApprovalRequired {
+                status: "active".to_owned(),
+            },
+        ));
     }
     let sql = format!(
         "INSERT INTO benefit_profile
@@ -3007,7 +3102,8 @@ pub async fn benefit_is_approved_tx(
         "SELECT EXISTS (
             SELECT 1 FROM approval
              WHERE tenant_id = $1 AND gate = 'benefit_profile' AND status = 'approved'
-               AND meta->>'benefit_id' = $2::text
+               AND (meta->>'benefit_id' = $2::text
+                    OR meta->>'target' = ('benefit/' || $2::text))
         )",
     )
     .bind(tenant.as_uuid())
@@ -3140,6 +3236,15 @@ pub async fn update_benefit_tx(
     if current.status == "retired" {
         return Err(PlanStoreError::Illegal(PlanError::BenefitRetired));
     }
+    if matches!(patch.status.as_deref(), Some("active" | "realized"))
+        && !benefit_is_approved_tx(&mut *conn, tenant, id).await?
+    {
+        return Err(PlanStoreError::Illegal(
+            PlanError::BenefitProfileApprovalRequired {
+                status: patch.status.clone().unwrap_or_default(),
+            },
+        ));
+    }
     if patch.status.as_deref() == Some("realized") {
         // §8.3: a benefit whose baseline was never measured cannot claim an improvement, and a
         // realization is proved by readings, not timestamps. The claim must cite a measured
@@ -3194,18 +3299,53 @@ pub async fn update_benefit_tx(
     {
         ensure_job_tx(&mut *conn, tenant, owner).await?;
     }
+    if let Some(register_item_id) = patch.register_item_id {
+        ensure_benefit_register_item_tx(&mut *conn, tenant, register_item_id).await?;
+    }
     let fields = BenefitProfileFields {
+        reference: patch
+            .reference
+            .clone()
+            .unwrap_or_else(|| current.reference.clone()),
+        description: patch
+            .description
+            .clone()
+            .unwrap_or_else(|| current.description.clone()),
+        category: patch
+            .category
+            .clone()
+            .unwrap_or_else(|| current.category.clone()),
+        objectives: patch
+            .objectives
+            .clone()
+            .unwrap_or_else(|| current.objectives.clone()),
+        observable_outcome: patch
+            .observable_outcome
+            .clone()
+            .unwrap_or_else(|| current.observable_outcome.clone()),
+        kpis: patch.kpis.clone().unwrap_or_else(|| current.kpis.clone()),
         baseline: patch.baseline.clone().or_else(|| current.baseline.clone()),
         target: patch.target.clone().or_else(|| current.target.clone()),
         measurement_method: patch
             .measurement_method
             .clone()
             .unwrap_or_else(|| current.measurement_method.clone()),
-        benefit_owner_job_id: patch.benefit_owner_job_id.or(current.benefit_owner_job_id),
+        financial_value: patch
+            .financial_value
+            .clone()
+            .unwrap_or_else(|| current.financial_value.clone()),
+        cost: patch.cost.clone().unwrap_or_else(|| current.cost.clone()),
         capabilities: patch
             .capabilities
             .clone()
             .unwrap_or_else(|| current.capabilities.clone()),
+        preconditions: patch
+            .preconditions
+            .clone()
+            .unwrap_or_else(|| current.preconditions.clone()),
+        risks: patch.risks.clone().unwrap_or_else(|| current.risks.clone()),
+        owner_job_id: patch.owner_job_id.or(current.owner_job_id),
+        benefit_owner_job_id: patch.benefit_owner_job_id.or(current.benefit_owner_job_id),
         operational_area: patch
             .operational_area
             .clone()
@@ -3991,11 +4131,21 @@ async fn sync_transition_typed_values_tx(
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE benefit_transition t SET
+            baseline_measured_at = COALESCE(t.baseline_measured_at, (
+                SELECT m.measured_at FROM benefit_measurement m
+                 WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
+                   AND m.kind = 'baseline'
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1)),
             baseline_value = (
                 SELECT m.actual_value FROM benefit_measurement m
                  WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
                    AND m.kind = 'baseline'
                  ORDER BY m.measured_at DESC, m.id DESC LIMIT 1),
+            post_measured_at = COALESCE(t.post_measured_at, (
+                SELECT m.measured_at FROM benefit_measurement m
+                 WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
+                   AND m.kind = 'post'
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1)),
             post_value = (
                 SELECT m.actual_value FROM benefit_measurement m
                  WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
@@ -5081,44 +5231,38 @@ pub struct BacklogRefinement {
     pub flagged: i64,
 }
 
-/// Refine the programme's standing backlog for a `kind='refinement'` cadence.
-///
-/// Every open `deliverable` of every project in the cadence's programme is revalidated against
-/// the four typed WSJF inputs. A row is flagged stale, with its reason on `meta.refinement`,
-/// when the inputs do not score (a negative value or a zero-size job), when every value input
-/// is zero (it has no WSJF inputs at all), or when it has not moved for `meta.stale_after_days`
-/// (default 30). A row that scores again loses a previous flag. The score itself is never
-/// stored (D-T1-4); only the flag is, so the board can say why an item needs attention.
-///
-/// The cadence move to `materialised` belongs to the caller (the worker tick), so a failed
-/// refinement never marks the period done.
-pub async fn refine_backlog_tx(
+/// One item re-scored at a refinement, with the score recorded before it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RefinedItem {
+    /// The WBS node.
+    pub wbs_node_id: Uuid,
+    /// The score recomputed from the item's stored inputs.
+    pub score: f64,
+    /// The score the previous refinement recorded, when there was one.
+    pub prior_score: Option<f64>,
+}
+
+/// The outcome of one refinement cycle: the backlog revalidation plus the caller's re-scored
+/// items and the cadence state after the one materialising write.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CadenceRefinement {
+    /// The open deliverables revalidated.
+    pub revalidated: i64,
+    /// The rows flagged stale or unscorable.
+    pub flagged: i64,
+    /// The caller's re-scored items.
+    pub items: Vec<RefinedItem>,
+    /// The cadence state after the call (`materialised`).
+    pub state: String,
+}
+
+/// Revalidate every open deliverable of the cadence's programme and flag stale/unscorable rows.
+async fn refine_backlog_rows_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    cadence: &CadenceRecord,
     cadence_id: Uuid,
 ) -> Result<BacklogRefinement, PlanStoreError> {
-    let cadence = get_cadence_tx(&mut *conn, tenant, cadence_id)
-        .await?
-        .ok_or(PlanStoreError::NotFound {
-            what: "cadence row",
-        })?;
-    if cadence.kind != "refinement" {
-        return Err(PlanStoreError::Illegal(PlanError::CadenceWrongKind {
-            expected: "refinement",
-            actual: cadence.kind.clone(),
-        }));
-    }
-    if cadence.state == "materialised" {
-        return Ok(BacklogRefinement::default());
-    }
-    if cadence_move(&cadence.state, "materialised") != Some(CadenceWriter::Materialiser) {
-        return Err(PlanStoreError::Illegal(
-            PlanError::CadenceIllegalTransition {
-                from: cadence.state.clone(),
-                to: "materialised".to_owned(),
-            },
-        ));
-    }
     let stale_after_days = cadence
         .meta
         .get("stale_after_days")
@@ -5199,6 +5343,152 @@ pub async fn refine_backlog_tx(
     })
 }
 
+/// Refine the programme's standing backlog for a `kind='refinement'` cadence.
+///
+/// Every open `deliverable` of every project in the cadence's programme is revalidated against
+/// the four typed WSJF inputs. A row is flagged stale, with its reason on `meta.refinement`,
+/// when the inputs do not score (a negative value or a zero-size job), when every value input
+/// is zero (it has no WSJF inputs at all), or when it has not moved for `meta.stale_after_days`
+/// (default 30). A row that scores again loses a previous flag. The score itself is never
+/// stored (D-T1-4); only the flag is, so the board can say why an item needs attention.
+///
+/// The cadence move to `materialised` belongs to the caller (the worker tick), so a failed
+/// refinement never marks the period done.
+pub async fn refine_backlog_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+) -> Result<BacklogRefinement, PlanStoreError> {
+    let cadence = get_cadence_tx(&mut *conn, tenant, cadence_id)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "cadence row",
+        })?;
+    if cadence.kind != "refinement" {
+        return Err(PlanStoreError::Illegal(PlanError::CadenceWrongKind {
+            expected: "refinement",
+            actual: cadence.kind.clone(),
+        }));
+    }
+    if cadence.state == "materialised" {
+        return Ok(BacklogRefinement::default());
+    }
+    if cadence_move(&cadence.state, "materialised") != Some(CadenceWriter::Materialiser) {
+        return Err(PlanStoreError::Illegal(
+            PlanError::CadenceIllegalTransition {
+                from: cadence.state.clone(),
+                to: "materialised".to_owned(),
+            },
+        ));
+    }
+    refine_backlog_rows_tx(&mut *conn, tenant, &cadence, cadence_id).await
+}
+
+/// The ONE refinement implementation: called by the `cadences.refine` action and by the worker
+/// tick (`apps/server/src/cadence.rs`).
+///
+/// It re-scores the programme's open backlog (recording each item's WSJF history), revalidates
+/// and flags stale/unscorable rows, and moves the cadence to `materialised` in the same
+/// transaction. Caller-supplied `item_ids` are validated inside the cadence's programme and
+/// re-scored in addition to the backlog.
+pub async fn refine_cadence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+    item_ids: &[Uuid],
+) -> Result<CadenceRefinement, PlanStoreError> {
+    let cadence = get_cadence_tx(&mut *conn, tenant, cadence_id)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "cadence row",
+        })?;
+    if cadence.kind != "refinement" {
+        return Err(PlanStoreError::Illegal(PlanError::CadenceWrongKind {
+            expected: "refinement",
+            actual: cadence.kind.clone(),
+        }));
+    }
+    let backlog_ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT w.id
+           FROM wbs_node w
+           JOIN project p ON p.tenant_id = w.tenant_id AND p.id = w.project_id
+          WHERE w.tenant_id = $1 AND p.programme_id = $2
+            AND w.kind = 'deliverable' AND w.status = 'open'
+          ORDER BY w.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cadence.programme_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut ordered: Vec<Uuid> = Vec::new();
+    for id in item_ids.iter().copied().chain(backlog_ids) {
+        if !ordered.contains(&id) {
+            ordered.push(id);
+        }
+    }
+    let mut items = Vec::with_capacity(ordered.len());
+    for item_id in ordered {
+        let node = get_wbs_tx(&mut *conn, tenant, item_id)
+            .await?
+            .ok_or(PlanStoreError::NotFound { what: "WBS node" })?;
+        let programme = wbs_programme_tx(&mut *conn, tenant, item_id).await?;
+        if programme != Some(cadence.programme_id) {
+            return Err(PlanStoreError::Illegal(PlanError::WbsOutsideProgramme {
+                item_id,
+            }));
+        }
+        let inputs = node.inputs();
+        let score = match conveyor_domain::spine::wsjf(inputs) {
+            Ok(score) => score,
+            // An unscorable programme backlog row is flagged by the revalidation below, not a
+            // reason to abort the cycle. A caller that explicitly named an unscorable item still
+            // receives the typed refusal it always did.
+            Err(_) if !item_ids.contains(&item_id) => continue,
+            Err(error) => return Err(PlanStoreError::Illegal(error)),
+        };
+        let prior_score = record_wsjf_score_tx(&mut *conn, tenant, item_id, score, &inputs).await?;
+        items.push(RefinedItem {
+            wbs_node_id: item_id,
+            score,
+            prior_score,
+        });
+    }
+    let backlog = refine_backlog_rows_tx(&mut *conn, tenant, &cadence, cadence_id).await?;
+    let state = if cadence.state == "materialised" {
+        cadence.state.clone()
+    } else {
+        if cadence_move(&cadence.state, "materialised") != Some(CadenceWriter::Materialiser) {
+            return Err(PlanStoreError::Illegal(
+                PlanError::CadenceIllegalTransition {
+                    from: cadence.state.clone(),
+                    to: "materialised".to_owned(),
+                },
+            ));
+        }
+        sqlx::query(
+            "UPDATE programme_cadence
+                SET state = 'materialised', version = version + 1, updated_at = now(),
+                    meta = meta || jsonb_build_object('refined_at', now(),
+                                                      'revalidated', $3::bigint,
+                                                      'flagged', $4::bigint)
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(cadence_id)
+        .bind(backlog.revalidated)
+        .bind(backlog.flagged)
+        .execute(&mut *conn)
+        .await?;
+        "materialised".to_owned()
+    };
+    Ok(CadenceRefinement {
+        revalidated: backlog.revalidated,
+        flagged: backlog.flagged,
+        items,
+        state,
+    })
+}
+
 /// The evidence an accepted deliverable exhibits, normalised to the typed ref array a demo
 /// record carries.
 ///
@@ -5243,17 +5533,20 @@ pub async fn demo_evidence_tx(
     Ok(evidence)
 }
 
-/// Record a demo credit for one completed deliverable, or return the existing one.
+/// Record a demo credit as the designed approval row at gate `cadences.demo` (ADR 0030 §4),
+/// or return the record already raised for the pair.
 ///
-/// A credit needs the deliverable accepted (`wbs_node.status = 'accepted'`) and exhibiting at
-/// least one evidence ref — §5.4's `gate_evidence_missing` otherwise. The evidence is copied
-/// onto the credit, so the credit stands alone when the node later changes.
-pub async fn credit_demo_tx(
+/// A credit needs an accepted deliverable exhibiting typed evidence (`demo_evidence_tx`); the
+/// approval row carries `meta.cadence_id`, `meta.deliverable_id` and the copied `meta.evidence`.
+/// This is the ONE writer both the `cadences.demo`/`cadences.credit_demo` actions and the worker
+/// tick call; the superseded `programme_demo_credit` table is never written.
+pub async fn credit_demo_record_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     cadence_id: Uuid,
     deliverable_id: Uuid,
-) -> Result<Uuid, PlanStoreError> {
+    requested_by: Option<Uuid>,
+) -> Result<(crate::approval::ApprovalRecord, bool), PlanStoreError> {
     let cadence = get_cadence_tx(&mut *conn, tenant, cadence_id)
         .await?
         .ok_or(PlanStoreError::NotFound {
@@ -5266,31 +5559,49 @@ pub async fn credit_demo_tx(
         }));
     }
     let evidence = demo_evidence_tx(&mut *conn, tenant, deliverable_id).await?;
-    let inserted: Option<Uuid> = sqlx::query_scalar(
-        "INSERT INTO programme_demo_credit (tenant_id, cadence_id, deliverable_id, evidence)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (tenant_id, cadence_id, deliverable_id) DO NOTHING
-         RETURNING id",
-    )
-    .bind(tenant.as_uuid())
-    .bind(cadence_id)
-    .bind(deliverable_id)
-    .bind(&evidence)
-    .fetch_optional(&mut *conn)
-    .await?;
-    match inserted {
-        Some(id) => Ok(id),
-        None => sqlx::query_scalar(
-            "SELECT id FROM programme_demo_credit
-              WHERE tenant_id = $1 AND cadence_id = $2 AND deliverable_id = $3",
-        )
-        .bind(tenant.as_uuid())
-        .bind(cadence_id)
-        .bind(deliverable_id)
-        .fetch_one(&mut *conn)
-        .await
-        .map_err(PlanStoreError::Database),
+    if let Some(existing) =
+        crate::approval::find_demo_approval_tx(&mut *conn, tenant, cadence_id, deliverable_id)
+            .await
+            .map_err(PlanStoreError::Approval)?
+    {
+        return Ok((existing, false));
     }
+    let deliverable = get_wbs_tx(&mut *conn, tenant, deliverable_id)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "deliverable",
+        })?;
+    let mut new = crate::approval::NewApproval::new("cadences.demo", "demo");
+    new.project_id = Some(deliverable.project_id);
+    new.requested_by = requested_by;
+    new.meta = serde_json::json!({
+        "cadence_id": cadence_id.to_string(),
+        "deliverable_id": deliverable_id.to_string(),
+        "evidence": evidence,
+    });
+    let approval = crate::approval::insert_approval_tx(&mut *conn, tenant, &new)
+        .await
+        .map_err(PlanStoreError::Approval)?;
+    let record = crate::approval::get_approval_tx(&mut *conn, tenant, approval.id)
+        .await
+        .map_err(PlanStoreError::Approval)?
+        .ok_or(PlanStoreError::NotFound { what: "approval" })?;
+    Ok((record, true))
+}
+
+/// Record a demo credit for one completed deliverable, or return the existing one.
+///
+/// The worker tick's entry point: it delegates to [`credit_demo_record_tx`], so the approval
+/// row is the one record (ADR 0030 §4).
+pub async fn credit_demo_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+    deliverable_id: Uuid,
+) -> Result<Uuid, PlanStoreError> {
+    let (record, _created) =
+        credit_demo_record_tx(conn, tenant, cadence_id, deliverable_id, None).await?;
+    Ok(record.approval.id)
 }
 
 /// Whether an evidence array carries typed refs: every item is a non-empty string or an object
@@ -5518,6 +5829,64 @@ pub async fn propose_lesson_tx(
     } else {
         trimmed_key.to_owned()
     };
+    // An unlinked lesson with the same statement (no retro cadence yet) is ATTACHED to the
+    // caller's retro cadence instead of colliding: the programme's existing lesson record gains
+    // its retro reference without duplicating the row.
+    if let Some(attach_cadence) = cadence_id {
+        let unlinked: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM lesson
+              WHERE tenant_id = $1 AND cadence_id IS NULL
+                AND (fingerprint = $2 OR (fingerprint IS NULL AND btrim(statement) = $3))
+              ORDER BY created_at, id
+              LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&fingerprint)
+        .bind(statement)
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(PlanStoreError::Database)?;
+        if let Some(lesson_id) = unlinked {
+            let key_collision: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM lesson
+                     WHERE tenant_id = $1 AND id <> $2 AND cadence_id = $3
+                       AND btrim(finding_key) <> '' AND finding_key = $4
+                 )",
+            )
+            .bind(tenant.as_uuid())
+            .bind(lesson_id)
+            .bind(attach_cadence)
+            .bind(trimmed_key)
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(PlanStoreError::Database)?;
+            if key_collision {
+                return Err(PlanStoreError::Conflict {
+                    what: "lesson",
+                    why: "the cadence already has a lesson for this finding key",
+                });
+            }
+            sqlx::query(
+                "UPDATE lesson
+                    SET programme_id = COALESCE(programme_id, $4), cadence_id = $5,
+                        finding_key = $6, version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2
+                    AND cadence_id IS NULL
+                    AND ($3::uuid IS NULL OR programme_id IS NULL OR programme_id = $3)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(lesson_id)
+            .bind(programme_id)
+            .bind(programme_id)
+            .bind(attach_cadence)
+            .bind(trimmed_key)
+            .execute(&mut *conn)
+            .await
+            .map_err(PlanStoreError::Database)?;
+            return Ok(lesson_id);
+        }
+    }
     // Presence matches both the statement fingerprint and legacy pre-fingerprint rows
     // (`fingerprint IS NULL`, matched by their trimmed statement) as well as the cadence
     // finding key within this cadence. A retro lesson carries the same statement fingerprint as
@@ -6365,6 +6734,72 @@ pub async fn assert_programme_can_close_tx(
         return Err(PlanStoreError::Illegal(PlanError::PostClosureOwnerMissing));
     }
     Ok(())
+}
+
+/// Set `meta.post_closure_owner` on one benefits realization plan, validating the job exists in
+/// the tenant. The asset's status is untouched; `assert_programme_can_close_tx` reads the meta.
+pub async fn set_realization_plan_post_closure_owner_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    plan_id: Uuid,
+    owner_job_id: Uuid,
+) -> Result<(), PlanStoreError> {
+    // The post-closure owner is a durable job in the work queue (the same row the close gate
+    // checks), not a job_catalogue role. Refuse an id the tenant does not hold.
+    let job_exists: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM job WHERE tenant_id = $1 AND id = $2)")
+            .bind(tenant.as_uuid())
+            .bind(owner_job_id)
+            .fetch_one(&mut *conn)
+            .await?;
+    if !job_exists {
+        return Err(PlanStoreError::Illegal(PlanError::PostClosureOwnerMissing));
+    }
+    let current = crate::governance::get_asset_record_tx(&mut *conn, tenant, plan_id)
+        .await
+        .map_err(governance_asset_plan_error)?
+        .ok_or(PlanStoreError::NotFound {
+            what: "governed asset",
+        })?;
+    if current.kind != conveyor_domain::AssetKind::BenefitsRealizationPlan {
+        return Err(PlanStoreError::Conflict {
+            what: "governed asset",
+            why: "the asset is not a benefits_realization_plan",
+        });
+    }
+    let mut meta = match current.meta.clone() {
+        Value::Object(map) => map,
+        _ => serde_json::Map::new(),
+    };
+    meta.insert(
+        "post_closure_owner".to_owned(),
+        Value::String(owner_job_id.to_string()),
+    );
+    let patch = crate::governance::AssetPatch {
+        meta: Some(Value::Object(meta)),
+        ..Default::default()
+    };
+    crate::governance::update_asset_tx(&mut *conn, tenant, plan_id, current.version, &patch, None)
+        .await
+        .map_err(governance_asset_plan_error)?;
+    Ok(())
+}
+
+fn governance_asset_plan_error(error: crate::governance::GovernanceStoreError) -> PlanStoreError {
+    match error {
+        crate::governance::GovernanceStoreError::NotFound => PlanStoreError::NotFound {
+            what: "governed asset",
+        },
+        crate::governance::GovernanceStoreError::VersionMismatch { .. } => PlanStoreError::Stale {
+            what: "governed asset",
+        },
+        crate::governance::GovernanceStoreError::Database(inner) => PlanStoreError::Database(inner),
+        crate::governance::GovernanceStoreError::Parent(parent) => PlanStoreError::Parent(parent),
+        _ => PlanStoreError::Conflict {
+            what: "governed asset",
+            why: "the realization plan update was refused",
+        },
+    }
 }
 
 /// Close a programme: its decision record and its measurement owner must both exist.

@@ -289,8 +289,10 @@ async fn the_snapshot_carries_the_cadence_credits_lessons_and_audit_fields() {
     .await
     .expect("insert the deliverable");
     sqlx::query(
-        "INSERT INTO programme_demo_credit (tenant_id, cadence_id, deliverable_id, evidence)
-         VALUES ($1, $2, $3, '[{\"ref\": \"demo-1\"}]'::jsonb)",
+        "INSERT INTO approval (tenant_id, gate, kind, status, meta)
+         VALUES ($1, 'cadences.demo', 'demo', 'approved', jsonb_build_object(
+             'cadence_id', $2::text, 'deliverable_id', $3::text,
+             'evidence', '[{\"ref\": \"demo-1\"}]'::jsonb))",
     )
     .bind(f.tenant_id)
     .bind(cadence)

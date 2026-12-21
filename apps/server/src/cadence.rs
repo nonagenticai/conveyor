@@ -122,7 +122,7 @@ pub async fn tick(
         let mut tx = begin_scoped(pool, tenant).await?;
         let outcome = match kind.as_str() {
             "demo" => demo(&mut tx, tenant, cadence).await,
-            "refinement" => spine::refine_backlog_tx(&mut tx, tenant, cadence)
+            "refinement" => spine::refine_cadence_tx(&mut tx, tenant, cadence, &[])
                 .await
                 .map(|_| ()),
             _ => spine::open_retro_tx(&mut tx, tenant, cadence)
@@ -134,7 +134,7 @@ pub async fn tick(
                 sqlx::query(
                     "UPDATE programme_cadence
                         SET state = 'materialised', version = version + 1, updated_at = now()
-                      WHERE tenant_id = $1 AND id = $2",
+                      WHERE tenant_id = $1 AND id = $2 AND state <> 'materialised'",
                 )
                 .bind(tenant.as_uuid())
                 .bind(cadence)

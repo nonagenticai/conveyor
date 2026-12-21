@@ -86,16 +86,42 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the output");
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, 'software', 'Software')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert industry");
+    let owner_job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, title)
+         VALUES ($1, 'bcm', $2, 'Benefit owner') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(industry)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert job");
     let benefit: Uuid = sqlx::query_scalar(
-        "INSERT INTO benefit_profile (tenant_id, programme_id, reference, description,
-                                      baseline, operational_area, status)
-         VALUES ($1, $2, $3, 'a measurable improvement', $4, 'operations', 'active')
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference, description, category,
+                                      objectives, observable_outcome, kpis, baseline, target,
+                                      measurement_method, cost, capabilities, preconditions,
+                                      risks, owner_job_id, benefit_owner_job_id, operational_area,
+                                      status)
+         VALUES ($1, $2, $3, 'a measurable improvement', 'operations',
+                 '[\"improve operations\"]'::jsonb, 'operations improve', '[\"cycle time\"]'::jsonb,
+                 $4, '{\"value\": 5}'::jsonb, 'weekly timestamps',
+                 '{\"realization\": \"existing team\"}'::jsonb, '[\"delivery\"]'::jsonb,
+                 '[\"the review runs\"]'::jsonb, '[\"the measure stops\"]'::jsonb,
+                 $5, $5, 'operations', 'active')
          RETURNING id",
     )
     .bind(tenant_id)
     .bind(programme)
     .bind(format!("B-{}", Uuid::now_v7().simple()))
     .bind(json!({ "value": 10.0 }))
+    .bind(owner_job)
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the benefit profile");
@@ -122,6 +148,18 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the dependency");
+    // The profile carries its approved benefit_profile gate, so an update/realize attempt
+    // reaches the measurement guard rather than the approval gate.
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'benefit_profile', 'benefit', 'approved', 1,
+                 jsonb_build_object('benefit_id', $2::text))",
+    )
+    .bind(tenant_id)
+    .bind(benefit)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the benefit_profile gate");
     Fixture {
         tenant,
         programme,

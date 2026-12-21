@@ -93,7 +93,8 @@ async fn owner_job(pg: &support::Pg, seeded: &support::Seeded) -> uuid::Uuid {
     .expect("job")
 }
 
-/// Create one complete profile (the four measurement fields are mandatory).
+/// Create one complete six-group profile; an `active` profile is approved through its real
+/// `benefit_profile` gate before activation.
 async fn create_benefit(
     running: &support::Running,
     programme: &str,
@@ -111,13 +112,21 @@ async fn create_benefit(
                 "project_id": project,
                 "reference": reference,
                 "description": format!("{reference} benefit"),
+                "category": "delivery",
+                "objectives": ["deliver the measured improvement"],
+                "observable_outcome": "the measured outcome improves",
+                "kpis": ["cycle time"],
                 "baseline": {"value": 14, "measured_at": "2026-11-01"},
                 "target": {"value": 8},
                 "measurement_method": "card and run timestamps, weekly",
-                "benefit_owner_job_id": owner,
+                "cost": {"realization": "the existing delivery loop"},
                 "capabilities": ["delivery"],
+                "preconditions": ["the delivery loop keeps running"],
+                "risks": ["the measurement stops"],
+                "owner_job_id": owner,
+                "benefit_owner_job_id": owner,
                 "operational_area": "delivery",
-                "status": status,
+                "status": "draft",
             }),
             None,
             None,
@@ -126,7 +135,27 @@ async fn create_benefit(
         .await;
     assert_eq!(status_code, 201, "{body}");
     let out = output(&body);
-    (text(out, "id"), out["version"].as_i64().expect("a version"))
+    let id = text(out, "id");
+    let mut version = out["version"].as_i64().expect("a version");
+    if status == "active" {
+        support::approve_benefit_profile_gate(running, &id).await;
+        let etag = format!("\"{version}\"");
+        let (code, updated) = running
+            .invoke(
+                "benefits.update",
+                TOKEN,
+                json!({"id": id, "status": "active"}),
+                Some(etag.as_str()),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(code, 200, "{updated}");
+        version = output(&updated)["version"]
+            .as_i64()
+            .expect("the active profile version");
+    }
+    (id, version)
 }
 
 async fn get_benefit(running: &support::Running, id: &str) -> Value {
@@ -331,7 +360,7 @@ async fn an_approved_profile_needs_a_change_request() {
     assert_eq!(body["type"], "benefit_change_required", "{body}");
 
     let after = get_benefit(&running, &benefit).await;
-    assert_eq!(after["version"], 1, "the refusal wrote a row: {after}");
+    assert_eq!(after["version"], 2, "the refusal wrote a row: {after}");
     assert_eq!(
         after["baseline"]["value"], 14,
         "the refusal moved the baseline: {after}"
@@ -940,11 +969,19 @@ async fn a_created_benefit_cannot_start_realized() {
                 "programme_id": programme,
                 "reference": "BEN-01",
                 "description": "BEN-01 benefit",
+                "category": "delivery",
+                "objectives": ["deliver the measured improvement"],
+                "observable_outcome": "the measured outcome improves",
+                "kpis": ["cycle time"],
                 "baseline": {"value": 14, "measured_at": "2026-11-01"},
                 "target": {"value": 8},
                 "measurement_method": "card and run timestamps, weekly",
-                "benefit_owner_job_id": owner,
+                "cost": {"realization": "the existing delivery loop"},
                 "capabilities": ["delivery"],
+                "preconditions": ["the delivery loop keeps running"],
+                "risks": ["the measurement stops"],
+                "owner_job_id": owner,
+                "benefit_owner_job_id": owner,
                 "operational_area": "delivery",
                 "status": "realized",
             }),

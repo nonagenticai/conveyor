@@ -3263,6 +3263,9 @@ async fn architecture_and_benefits_acceptance() {
             "kpis": ["cycle time"],
             "baseline": {"value": 10.0, "unit": "hours"},
             "target": {"value": 15.0, "unit": "hours"},
+            "cost": {"realization": "the existing delivery loop"},
+            "preconditions": ["the delivery loop keeps running"],
+            "risks": ["the measurement stops"],
             // A benefit profile names the capabilities it improves (v1-p83-6's completeness rule).
             "capabilities": ["governed delivery loop"],
             "measurement_method": "the monthly operational report",
