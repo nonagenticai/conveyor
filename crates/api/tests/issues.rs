@@ -9,14 +9,170 @@
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+async fn register_repository(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    slug: &str,
+    alias: &str,
+    token: &str,
+) {
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the repository fixture");
+    let secret = conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        tenant,
+        alias,
+        token.as_bytes(),
+        "tenant",
+    )
+    .await
+    .expect("seal the repository credential");
+    conveyor_store::repository::create_repository_tx(
+        &mut tx,
+        tenant,
+        &conveyor_store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: format!("https://github.com/{slug}.git"),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: Some(secret.id),
+        },
+    )
+    .await
+    .expect("register the repository");
+    tx.commit().await.expect("commit the repository fixture");
+}
+
+async fn seeded_tenant(pg: &support::Pg) -> support::Seeded {
+    let seeded = support::seed(pg, "public", "alice", "Alice").await;
+    register_repository(
+        pg,
+        seeded.tenant,
+        "nonagenticai/conveyor",
+        "github.read",
+        "read-token",
+    )
+    .await;
+    seeded
+}
+
+/// A multi-repository GitHub stub: routes every `/repos/{owner}/{repo}` path and records which
+/// repository was hit and with which bearer.
+#[derive(Clone, Default)]
+struct StubRecorder {
+    repos: Arc<HashMap<String, (Value, Value)>>,
+    hits: Arc<Mutex<HashMap<String, usize>>>,
+    auth: Arc<Mutex<HashMap<String, String>>>,
+}
+
+impl StubRecorder {
+    fn record(&self, slug: &str, headers: &HeaderMap) {
+        *self
+            .hits
+            .lock()
+            .expect("stub hits")
+            .entry(slug.to_owned())
+            .or_insert(0) += 1;
+        if let Some(auth) = headers
+            .get(axum::http::header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+        {
+            self.auth
+                .lock()
+                .expect("stub auth")
+                .insert(slug.to_owned(), auth.to_owned());
+        }
+    }
+
+    fn hits_for(&self, slug: &str) -> usize {
+        self.hits
+            .lock()
+            .expect("stub hits")
+            .get(slug)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn total_hits(&self) -> usize {
+        self.hits.lock().expect("stub hits").values().sum()
+    }
+
+    fn auth_for(&self, slug: &str) -> Option<String> {
+        self.auth.lock().expect("stub auth").get(slug).cloned()
+    }
+}
+
+async fn scoped_issues(
+    State(stub): State<StubRecorder>,
+    Path((owner, repo)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Json<Value> {
+    let slug = format!("{owner}/{repo}");
+    stub.record(&slug, &headers);
+    Json(
+        stub.repos
+            .get(&slug)
+            .map(|(issues, _)| issues.clone())
+            .unwrap_or_else(|| json!([])),
+    )
+}
+
+async fn scoped_pulls(
+    State(stub): State<StubRecorder>,
+    Path((owner, repo)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Json<Value> {
+    let slug = format!("{owner}/{repo}");
+    stub.record(&slug, &headers);
+    Json(
+        stub.repos
+            .get(&slug)
+            .map(|(_, pulls)| pulls.clone())
+            .unwrap_or_else(|| json!([])),
+    )
+}
+
+async fn scoped_graphql(
+    State(stub): State<StubRecorder>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Json<Value> {
+    let owner = body["variables"]["owner"].as_str().unwrap_or("");
+    let name = body["variables"]["name"].as_str().unwrap_or("");
+    stub.record(&format!("{owner}/{name}"), &headers);
+    Json(empty_queue())
+}
+
+async fn start_scoped_stub(repos: HashMap<String, (Value, Value)>) -> (String, StubRecorder) {
+    let stub = StubRecorder {
+        repos: Arc::new(repos),
+        ..StubRecorder::default()
+    };
+    let app = Router::new()
+        .route("/repos/{owner}/{repo}/issues", get(scoped_issues))
+        .route("/repos/{owner}/{repo}/pulls", get(scoped_pulls))
+        .route("/graphql", post(scoped_graphql))
+        .with_state(stub.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("http://{address}"), stub)
+}
 
 /// The GraphQL answer for "no open pull requests".
 fn empty_queue() -> Value {
@@ -153,13 +309,17 @@ fn config(
     .expect("test config")
 }
 
-async fn signed_in_get(running: &support::Running, path: &str) -> reqwest::Response {
+async fn signed_in_as(running: &support::Running, token: &str, path: &str) -> reqwest::Response {
     reqwest::Client::new()
         .get(format!("{}{path}", running.base()))
-        .header(reqwest::header::AUTHORIZATION, "Bearer dev:alice")
+        .header(reqwest::header::AUTHORIZATION, format!("Bearer {token}"))
         .send()
         .await
         .expect("http request")
+}
+
+async fn signed_in_get(running: &support::Running, path: &str) -> reqwest::Response {
+    signed_in_as(running, "dev:alice", path).await
 }
 
 async fn anonymous_get(running: &support::Running, path: &str) -> reqwest::Response {
@@ -186,7 +346,7 @@ fn issue(number: u64, title: &str, state: &str) -> Value {
 #[tokio::test(flavor = "multi_thread")]
 async fn live_route_matches_github() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let issues = json!([
         issue(3, "the third", "open"),
         issue(2, "the second", "closed"),
@@ -236,7 +396,7 @@ async fn live_route_matches_github() {
 #[tokio::test(flavor = "multi_thread")]
 async fn merged_pr_marks_completion() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let issues = json!([
         issue(10, "closed by the body", "closed"),
         issue(11, "closed by the branch", "closed"),
@@ -300,7 +460,7 @@ async fn merged_pr_marks_completion() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_merged_pull_is_found_beyond_the_oldest_open_issue() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
 
     // The old stop compared the pull page with the oldest *open* issue. The open issue here is
     // newer than every pull on page 1, and the merged pull is on page 2: the old code stopped
@@ -431,7 +591,7 @@ async fn linked_graphql() -> Json<Value> {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_link_header_bounds_the_sweep() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let stub = LinkedStub {
         issue_last: 11,
         pull_last: 6,
@@ -478,7 +638,51 @@ async fn the_link_header_bounds_the_sweep() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn missing_token_serves_file_stale() {
+async fn a_repository_without_credential_refuses() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the repository fixture");
+    conveyor_store::repository::create_repository_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: "https://github.com/nonagenticai/conveyor.git".to_owned(),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: None,
+        },
+    )
+    .await
+    .expect("register the repository without a credential");
+    tx.commit().await.expect("commit the repository fixture");
+    let (base, stub) = start_scoped_stub(HashMap::new()).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("platform-token"), Some(&base), None))
+            .await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(response.status(), 503);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["type"], "issue-registry-unconfigured");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or("")
+            .contains("sealed credential"),
+        "{body}"
+    );
+    assert_eq!(
+        stub.total_hits(),
+        0,
+        "no GitHub request is made without a sealed credential"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn public_route_falls_back_to_committed_file_without_binding() {
     let pg = support::Pg::fresh().await;
     support::seed(&pg, "public", "alice", "Alice").await;
     let web_root = std::env::temp_dir().join(format!("conveyor-998-{}", uuid::Uuid::new_v4()));
@@ -496,10 +700,13 @@ async fn missing_token_serves_file_stale() {
     let running =
         support::Running::start_with_config(config(&pg, None, None, web_root.to_str())).await;
 
-    let response = signed_in_get(&running, "/api/issues").await;
+    let response = anonymous_get(&running, "/design/data/issues.json").await;
     assert_eq!(response.status(), 200);
     let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "file", "no token means the committed file");
+    assert_eq!(
+        body["source"], "file",
+        "no binding means the committed file"
+    );
     assert_eq!(body["stale"], true, "and it says so");
     assert!(body["age_seconds"].is_u64(), "with its age");
     assert_eq!(body["issues"].as_array().expect("rows").len(), 1);
@@ -509,7 +716,7 @@ async fn missing_token_serves_file_stale() {
 #[tokio::test(flavor = "multi_thread")]
 async fn redacts_titles_on_both_paths() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let raw = "at /Users/georgedekker/secret and a@b.com and ghp_ABCDEFGHIJKLMNOPQRSTUVWX and 10.1.2.3 via nonagenticai/gitops-production / strato-vps";
     let issues = json!([issue(20, raw, "open")]);
     let base = start_stub(issues, json!([])).await;
@@ -560,7 +767,7 @@ async fn redacts_titles_on_both_paths() {
 #[tokio::test(flavor = "multi_thread")]
 async fn unit_rows_publish_the_readiness_detail_on_both_paths() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let body = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../scripts/ci/tests/fixtures/unit_readiness/01-full.md"
@@ -671,17 +878,137 @@ async fn unit_rows_publish_the_readiness_detail_on_both_paths() {
 #[tokio::test(flavor = "multi_thread")]
 async fn signed_out_is_refused() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let running = support::Running::start_with_config(config(&pg, None, None, None)).await;
     let response = anonymous_get(&running, "/api/issues").await;
     assert_eq!(response.status(), 401, "the live route is signed in");
+}
+
+/// @verify=REPOSP1.1 — two tenants read their own repository issues; cache entries are separated
+/// by repository and each request uses its tenant's sealed credential.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_tenants_read_their_own_repository_issues() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "tenant-a", "alice", "Alice").await;
+    let bob = support::seed(&pg, "tenant-b", "bob", "Bob").await;
+    register_repository(&pg, alice.tenant, "acme/alpha", "github.read", "token-a").await;
+    register_repository(&pg, bob.tenant, "acme/beta", "github.read", "token-b").await;
+    let mut repos = HashMap::new();
+    repos.insert(
+        "acme/alpha".to_owned(),
+        (json!([issue(11, "alpha issue", "open")]), json!([])),
+    );
+    repos.insert(
+        "acme/beta".to_owned(),
+        (json!([issue(22, "beta issue", "open")]), json!([])),
+    );
+    let (base, stub) = start_scoped_stub(repos).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("platform-token"), Some(&base), None))
+            .await;
+
+    let alpha = signed_in_as(&running, "dev:alice", "/api/issues").await;
+    assert_eq!(alpha.status(), 200);
+    let alpha: Value = alpha.json().await.expect("json");
+    let alpha_rows = alpha["issues"].as_array().expect("rows");
+    assert_eq!(alpha_rows.len(), 1, "{alpha}");
+    assert_eq!(alpha_rows[0]["number"], 11);
+    assert_eq!(alpha["provenance"]["source"], "github:acme/alpha");
+    assert_eq!(alpha["provenance"]["tenant"], "tenant-a");
+
+    let beta = signed_in_as(&running, "dev:bob", "/api/issues").await;
+    assert_eq!(beta.status(), 200);
+    let beta: Value = beta.json().await.expect("json");
+    let beta_rows = beta["issues"].as_array().expect("rows");
+    assert_eq!(beta_rows.len(), 1, "{beta}");
+    assert_eq!(beta_rows[0]["number"], 22);
+    assert_eq!(beta["provenance"]["source"], "github:acme/beta");
+    assert_eq!(beta["provenance"]["tenant"], "tenant-b");
+    assert!(
+        !beta_rows.iter().any(|row| row["number"] == 11),
+        "tenant B never receives tenant A's repository issues"
+    );
+
+    // Asking tenant A again must return its own cached snapshot, not tenant B's.
+    let alpha_again: Value = signed_in_as(&running, "dev:alice", "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(alpha_again["issues"][0]["number"], 11);
+    assert_eq!(
+        stub.hits_for("acme/alpha"),
+        3,
+        "one issue page, one pull page and one queue call for alpha; the third read is cached"
+    );
+    assert_eq!(
+        stub.hits_for("acme/beta"),
+        3,
+        "one issue page, one pull page and one queue call for beta; the cache entry is separate"
+    );
+    assert_eq!(
+        stub.auth_for("acme/alpha").as_deref(),
+        Some("Bearer token-a"),
+        "the alpha read uses the bound sealed credential, not the platform token"
+    );
+    assert_eq!(
+        stub.auth_for("acme/beta").as_deref(),
+        Some("Bearer token-b"),
+        "the beta read uses its own bound sealed credential"
+    );
+}
+
+/// @verify=REPOSP1.2 — a tenant with no registered repository gets a named not-configured error,
+/// never the conveyor repository's issues.
+#[tokio::test(flavor = "multi_thread")]
+async fn tenant_without_registered_repository_is_refused() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "tenant-zero", "alice", "Alice").await;
+    let mut repos = HashMap::new();
+    repos.insert(
+        "nonagenticai/conveyor".to_owned(),
+        (json!([issue(1, "conveyor issue", "open")]), json!([])),
+    );
+    let (base, stub) = start_scoped_stub(repos).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("platform-token"), Some(&base), None))
+            .await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(response.status(), 503);
+    assert_eq!(
+        response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("application/problem+json")
+    );
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["type"], "issue-registry-unconfigured");
+    assert_eq!(body["status"], 503);
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or("")
+            .contains("no registered repository"),
+        "{body}"
+    );
+    assert!(
+        body.get("issues").is_none(),
+        "never the conveyor repository's issues"
+    );
+    assert_eq!(
+        stub.total_hits(),
+        0,
+        "an unregistered tenant makes no GitHub request"
+    );
 }
 
 /// P1.3: every issue row carries the pull requests that name it — open and merged.
 #[tokio::test(flavor = "multi_thread")]
 async fn issue_rows_carry_their_prs() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let issues = json!([
         issue(30, "in review", "open"),
         issue(31, "delivered", "closed"),
@@ -746,7 +1073,7 @@ async fn issue_rows_carry_their_prs() {
 #[tokio::test(flavor = "multi_thread")]
 async fn sweep_is_complete() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
 
     let mut first_page = Vec::new();
     for number in 1..=100u64 {
@@ -797,23 +1124,11 @@ async fn sweep_is_complete() {
     assert_eq!(last["merged"], true);
 }
 
-/// P1.2: a budget that cannot finish the sweep serves the committed file, not a short map.
+/// P1.2: a budget that cannot finish the sweep is an error, never a short map.
 #[tokio::test(flavor = "multi_thread")]
-async fn truncated_refresh_serves_stale() {
+async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    let web_root = std::env::temp_dir().join(format!("conveyor-1045-{}", uuid::Uuid::new_v4()));
-    let design = web_root.join("design/data");
-    std::fs::create_dir_all(&design).expect("temp root");
-    std::fs::write(
-        design.join("issues.json"),
-        serde_json::to_vec(&json!({
-            "schema": "issue-registry/v1",
-            "issues": [issue(999, "from the committed file", "open")],
-        }))
-        .expect("fixture"),
-    )
-    .expect("write the fixture");
+    seeded_tenant(&pg).await;
 
     // 40 pages that are always full: any budget below 40 truncates the sweep.
     let full_page: Vec<Value> = (1..=100u64)
@@ -821,39 +1136,29 @@ async fn truncated_refresh_serves_stale() {
         .collect();
     let issue_pages: Vec<Value> = (0..40).map(|_| json!(full_page.clone())).collect();
     let base = start_paged_stub(issue_pages, vec![json!([])]).await;
-    let running = support::Running::start_with_config(config(
-        &pg,
-        Some("read-token"),
-        Some(&base),
-        web_root.to_str(),
-    ))
-    .await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
 
-    let body: Value = signed_in_get(&running, "/api/issues")
-        .await
-        .json()
-        .await
-        .expect("json");
+    let response = signed_in_get(&running, "/api/issues").await;
     assert_eq!(
-        body["source"], "file",
+        response.status(),
+        502,
         "a truncated sweep must not be served as a github snapshot"
     );
-    assert_eq!(body["stale"], true);
-    let rows = body["issues"].as_array().expect("rows");
-    assert_eq!(
-        rows.len(),
-        1,
-        "the committed file is served, not a short map"
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["type"], "issue-registry-unavailable");
+    assert!(
+        body.get("issues").is_none(),
+        "no shortened issue list is served"
     );
-    assert_eq!(rows[0]["number"], 999);
-    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// P1.4/P3.1: both routes carry the same open-PR queue, including a label-only claim.
 #[tokio::test(flavor = "multi_thread")]
 async fn open_pulls_carry_merge_state() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
+    seeded_tenant(&pg).await;
     let issues = json!([
         issue(1045, "the delivery tree", "open"),
         json!({

@@ -8494,8 +8494,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // property for this family.
         //
         // `ops.ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
-        // answers the same typed `unconfigured` refusal on both transports (no
-        // `CONVEYOR_CI_TOKEN` in the test environment).
+        // answers the same typed `ci-unconfigured` refusal on both transports (the seeded
+        // tenant has no repository binding or sealed credential).
         expecting(
             plain(
                 "ops.pods",

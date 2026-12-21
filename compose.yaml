@@ -90,6 +90,11 @@ services:
       # The relay publishes the outbox here; unset means Postgres-only (the job arm drives).
       REDIS_URL: redis://redis:6380
       CONVEYOR_DEV_AUTH: "1"
+      # Development-only base64 32-byte sealing KEK for tenant secrets and repository
+      # credentials. GitHub, coding and licence endpoints stay disabled in dev: no repository
+      # credential is seeded, GITHUB_READ_TOKEN is unset, CONVEYOR_EXTERNAL_CODING_URL and
+      # LICENCES_BASE_URL are unset (see README "Development compose stack").
+      CONVEYOR_SECRET_KEK: "Y29udmV5b3ItZGV2LXNlYWxpbmcta2V5LTMyYnl0ZXM="
       APP_KEY: conveyor
       JOB_LEASE_SECS: "60"
     ports:
@@ -130,6 +135,8 @@ services:
       DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@db:5439/conveyor_dev
       REDIS_URL: redis://redis:6380
       CONVEYOR_DEV_AUTH: "1"
+      # Same development-only sealing KEK as the app; no live secret is required in dev.
+      CONVEYOR_SECRET_KEK: "Y29udmV5b3ItZGV2LXNlYWxpbmcta2V5LTMyYnl0ZXM="
       APP_KEY: conveyor
       JOB_LEASE_SECS: "60"
     depends_on:

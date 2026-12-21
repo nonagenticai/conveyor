@@ -8,8 +8,8 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
 use super::{
-    CiIn, CiOut, FluxIn, ListIn, ListOut, LogsIn, LogsOut, ci_refusal, client, items_of, limit_of,
-    name_of, refusal, selector_of, tail_of,
+    CiIn, CiOut, FluxIn, ListIn, ListOut, LogsIn, LogsOut, ci_store_refusal, client, items_of,
+    limit_of, name_of, refusal, selector_of, tail_of,
 };
 
 /// The query parameters a Kubernetes list read carries.
@@ -247,25 +247,59 @@ async fn ops_flux_status(
     agent_tier = "searchable"
 )]
 async fn ops_ci_status(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: CiIn,
 ) -> Result<HandlerOutput<CiOut>, ActionError> {
-    let config = conveyor_ops::ci::CiConfig::from_env().map_err(ci_refusal)?;
+    let binding = conveyor_store::repository::resolve_repository_binding_tx(
+        &mut *tx,
+        ctx.tenant,
+        None,
+        input.repo.as_deref(),
+    )
+    .await
+    .map_err(|error| ci_store_refusal(error, ctx.tenant))?;
+    let Some(binding) = binding else {
+        return Err(ActionError::ci_unconfigured(
+            ctx.tenant,
+            "no repository is registered for this tenant",
+        ));
+    };
+    let Some(slug) = binding.repository.github_slug() else {
+        return Err(ActionError::ci_unconfigured(
+            ctx.tenant,
+            &format!(
+                "the registered repository {:?} is not a GitHub repository URL",
+                binding.repository.url
+            ),
+        ));
+    };
+    let (alias, bytes) =
+        conveyor_store::repository::open_repository_credential_tx(&mut *tx, ctx.tenant, &binding)
+            .await
+            .map_err(|error| ci_store_refusal(error, ctx.tenant))?;
+    let Some(token) = conveyor_store::repository::credential_token(&bytes) else {
+        return Err(ActionError::ci_unconfigured(
+            ctx.tenant,
+            &format!("the sealed credential {alias:?} holds no usable bearer token"),
+        ));
+    };
+    let api_url = if ctx.sources.github_api_base.trim().is_empty() {
+        conveyor_ops::ci::DEFAULT_API_URL.to_owned()
+    } else {
+        ctx.sources.github_api_base.trim_end_matches('/').to_owned()
+    };
+    let config = conveyor_ops::ci::CiConfig::new(api_url, token, slug, alias);
     let limit = input
         .limit
         .unwrap_or(20)
         .clamp(1, conveyor_ops::ci::MAX_LIMIT);
-    let runs = conveyor_ops::ci::runs(
-        &config,
-        input.repo.as_deref(),
-        input.branch.as_deref(),
-        limit,
-    )
-    .await
-    .map_err(refusal)?;
+    let runs = conveyor_ops::ci::runs(&config, input.branch.as_deref(), limit)
+        .await
+        .map_err(refusal)?;
     Ok(HandlerOutput::ok(CiOut {
         repo: runs.repo,
+        credential_alias: runs.credential_alias,
         branch: runs.branch,
         count: runs.runs.len(),
         runs: runs.runs,

@@ -1,9 +1,10 @@
 #![forbid(unsafe_code)]
-//! `ops.ci_status` — GitHub Actions runs for one repository (`#170` P2, owner ruling 2026-11-16).
+//! `ops.ci_status` — GitHub Actions runs for one tenant-bound repository (`#170` P2, conveyor#3180).
 //!
-//! The credential is the platform's `CONVEYOR_CI_TOKEN`, not a tenant secret: CI status is estate
-//! metadata, and the action refuses visibly (`Unconfigured` ⇒ `503`) when the token is absent
-//! rather than answering an empty list that would read as "no failures".
+//! The repository and its credential come from the caller tenant's repository binding (a
+//! `repository` row with a sealed `secret` alias); there is no platform-wide default repository
+//! and no platform token. The action layer resolves the binding from Postgres and builds a
+//! [`CiConfig`]; this module only performs the bound read.
 
 use serde_json::Value;
 
@@ -12,70 +13,61 @@ use crate::OpsError;
 /// GitHub's public API.
 pub const DEFAULT_API_URL: &str = "https://api.github.com";
 
-/// The repository this estate's CI runs for, when the caller names none.
-pub const DEFAULT_REPO: &str = "nonagenticai/conveyor";
-
 /// The largest page the action will ask for.
 pub const MAX_LIMIT: u32 = 100;
 
 /// How much of an error body is kept.
 const BODY_CAP: usize = 2_000;
 
-fn trimmed(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
-}
-
-/// Everything a CI read needs.
+/// Everything a CI read needs — all of it from the tenant's repository binding.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CiConfig {
-    /// The API base URL (`CONVEYOR_CI_API_URL`, default GitHub).
+    /// The API base URL (`CONVEYOR_GITHUB_API_BASE`, default GitHub).
     pub api_url: String,
-    /// The bearer (`CONVEYOR_CI_TOKEN`). Required.
+    /// The bearer opened from the repository's sealed credential.
     pub token: String,
-    /// The repository used when the caller names none (`CONVEYOR_CI_REPO`).
-    pub default_repo: String,
+    /// The bound repository, as `owner/name`.
+    pub repo: String,
+    /// The sealed credential alias (`secret.name`) that supplied `token`.
+    pub credential_alias: String,
 }
 
 impl CiConfig {
-    /// Read from the process environment.
-    pub fn from_env() -> Result<Self, OpsError> {
-        Self::from_lookup(|key| std::env::var(key).ok())
-    }
-
-    /// Build from a lookup so the unconfigured path is testable.
-    pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Self, OpsError> {
-        let token = trimmed(get("CONVEYOR_CI_TOKEN")).ok_or(OpsError::Unconfigured)?;
-        Ok(Self {
-            api_url: trimmed(get("CONVEYOR_CI_API_URL"))
-                .unwrap_or_else(|| DEFAULT_API_URL.to_owned()),
-            token,
-            default_repo: trimmed(get("CONVEYOR_CI_REPO"))
-                .unwrap_or_else(|| DEFAULT_REPO.to_owned()),
-        })
+    /// Build from the tenant's resolved repository binding.
+    pub fn new(
+        api_url: impl Into<String>,
+        token: impl Into<String>,
+        repo: impl Into<String>,
+        credential_alias: impl Into<String>,
+    ) -> Self {
+        Self {
+            api_url: api_url.into(),
+            token: token.into(),
+            repo: repo.into(),
+            credential_alias: credential_alias.into(),
+        }
     }
 }
 
 /// One repository's recent workflow runs.
 #[derive(Debug)]
 pub struct CiRuns {
-    /// The repository asked for, as `owner/name`.
+    /// The repository read, as `owner/name`.
     pub repo: String,
+    /// The sealed credential alias used for the read.
+    pub credential_alias: String,
     /// The branch filter, when one was given.
     pub branch: Option<String>,
     /// The run objects, exactly as the API returned them.
     pub runs: Vec<Value>,
 }
 
-/// List recent workflow runs, newest first.
-pub async fn runs(
-    config: &CiConfig,
-    repo: Option<&str>,
-    branch: Option<&str>,
-    limit: u32,
-) -> Result<CiRuns, OpsError> {
-    let repo = trimmed(repo.map(str::to_owned)).unwrap_or_else(|| config.default_repo.clone());
+/// List recent workflow runs for the bound repository, newest first.
+pub async fn runs(config: &CiConfig, branch: Option<&str>, limit: u32) -> Result<CiRuns, OpsError> {
+    let repo = config.repo.trim().to_owned();
+    if repo.is_empty() {
+        return Err(OpsError::Unconfigured);
+    }
     let limit = limit.clamp(1, MAX_LIMIT);
     let mut url = reqwest::Url::parse(&format!(
         "{}/repos/{repo}/actions/runs",
@@ -127,6 +119,7 @@ pub async fn runs(
         .unwrap_or_default();
     Ok(CiRuns {
         repo,
+        credential_alias: config.credential_alias.clone(),
         branch: branch.map(str::to_owned),
         runs,
     })

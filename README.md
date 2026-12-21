@@ -247,6 +247,100 @@ defaults and may be omitted. The exact chapter fields (`source`, `seconds`, `nar
 `workflow_runs.start` input is the run's project parent and is separate from any
 `gate.project_id` an OTP-bearing `produce.walkthrough` node uses.
 
+## Runtime configuration
+
+Every runtime variable the service reads is listed here with its purpose, default and whether it
+is required. `crates/api/src/config.rs` (with `conveyor_auth::AuthConfig`), the sealed-credential
+store and the worker bus are the source; the acceptance check `scripts/ci/tests/repository_scope.sh
+REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
+
+| Variable | Purpose | Default | Required |
+|---|---|---|---|
+| `APP_ENV` | Runtime environment; development/dev/test/local enable dev auth | development | no |
+| `APP_KEY` | Application key the licence entitlement is looked up for | conveyor | no |
+| `BIND_ADDR` | Listen address of the HTTP server | 0.0.0.0:8930 | no |
+| `BILLING_BASE_URL` | Billing service base URL for cost and usage reads | — | no |
+| `BUNDLE_MINTER_CLIENT_ID` | Secure-apps client id for the platform bundle minter | — | no |
+| `BUNDLE_MINTER_CLIENT_SECRET` | Secure-apps client secret for the platform bundle minter | — | no |
+| `CONVEYOR_APPROVER_OIDC_CLIENT_ID` | Optional machine approver client id accepted as azp | — | no |
+| `CONVEYOR_BUILD_TIME` | RFC 3339 image build time reported by /version | — | no |
+| `CONVEYOR_DEPLOYED_DIGEST` | Serving image digest injected by the deployment | — | no |
+| `CONVEYOR_DEV_AUTH` | Development bearer auth dev:<login>; refused outside development APP_ENV | false | no |
+| `CONVEYOR_EXTERNAL_ASR_URL` | Transcription host base URL when the tenant has no service_endpoint row | — (transcription refuses 503) | no |
+| `CONVEYOR_EXTERNAL_CODING_URL` | Coding service base URL for coding_jobs calls | — (coding calls refuse 503) | no |
+| `CONVEYOR_EXTERNAL_TTS_URL` | Speech host base URL when the tenant has no service_endpoint row | — (speech refuses 503) | no |
+| `CONVEYOR_GAME_HOSTS` | Comma-separated game host names served the walk tree only | — (game host not configured) | no |
+| `CONVEYOR_GAME_OIDC_CLIENT_ID` | Second first-party azp for the Gemba Walk client | — | no |
+| `CONVEYOR_GAME_PUBLIC_URL` | Canonical game origin the /walk 308 redirect targets | derived from CONVEYOR_GAME_HOSTS | no |
+| `CONVEYOR_GITHUB_API_BASE` | GitHub API base URL for repository issue and CI reads | https://api.github.com | no |
+| `CONVEYOR_GIT_SHA` | Commit SHA the image was built from reported by /version | — | no |
+| `CONVEYOR_JOB_TOKEN_KEY` | 32-byte HMAC key for runner job tokens; unset is fail-closed | — (fail-closed) | no |
+| `CONVEYOR_OIDC_AUDIENCE` | Default OIDC audience and client id | conveyor | no |
+| `CONVEYOR_OIDC_CLIENT_ID` | OIDC client id accepted as azp | CONVEYOR_OIDC_AUDIENCE | no |
+| `CONVEYOR_OIDC_ISSUER` | OIDC issuer URL for identity verification | — | yes |
+| `CONVEYOR_OIDC_JWKS_URL` | OIDC JWKS endpoint overriding the issuer default | <issuer>/protocol/openid-connect/certs | no |
+| `CONVEYOR_PUBLIC_TENANT` | Tenant slug whose published rows the public design site serves | — (live window closed) | no |
+| `CONVEYOR_RUNNER_BASE_URL` | In-cluster base URL a dispatched runner pod calls back on | — (dispatch fail-closed) | no |
+| `CONVEYOR_RUNNER_IMAGES` | kind=image map for runner dispatch; absent kinds have no image | — (empty) | no |
+| `CONVEYOR_SECRET_KEK` | Base64 32-byte KEK sealing tenant secrets and repository credentials | — | yes |
+| `CONVEYOR_SESSION_CLIENT_ID` | Secure-apps client id for the session channel | — | no |
+| `CONVEYOR_SESSION_CLIENT_SECRET` | Secure-apps client secret for the session channel | — | no |
+| `CONVEYOR_SIGNUP_APPROVER_IDS` | Telegram user ids allowed to decide early-access signup | — | no |
+| `CONVEYOR_SIGNUP_DECIDER_AZP` | azp expected at the Telegram signup decision door | chat-bridge-signup-decider-fr | no |
+| `CONVEYOR_SIGNUP_DECIDER_ISSUER` | Issuer expected at the Telegram signup decision door | derived from KEYCLOAK_ADMIN_URL | no |
+| `CONVEYOR_SIGNUP_DECIDER_ROLE` | Realm role required at the Telegram signup decision door | fr-signup-decide | no |
+| `CONVEYOR_SIGNUP_ENABLED` | Master switch for the early-access signup routes | false | no |
+| `CONVEYOR_SIGNUP_INTAKE_AZP` | azp expected at the signup intake door | fr-signup-intake | no |
+| `CONVEYOR_SIGNUP_INTAKE_ISSUER` | Issuer expected at the signup intake door | derived from KEYCLOAK_ADMIN_URL | no |
+| `CONVEYOR_SIGNUP_INTAKE_ROLE` | Realm role required at the signup intake door | fr-signup-intake | no |
+| `CONVEYOR_SIGNUP_PUBLIC_URL` | Origin of the Open in conveyor signup deep link | — | no |
+| `CONVEYOR_SIGNUP_QUEUE_MAX_PENDING` | Pending signup rows past which intake refuses | 500 | no |
+| `CONVEYOR_SIGNUP_TELEGRAM_API_URL` | Telegram Bot API base for signup notifications | https://api.telegram.org | no |
+| `CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN` | Telegram bot token for signup notifications | — | no |
+| `CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID` | Telegram chat id for signup notifications | — | no |
+| `CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID` | Telegram forum topic id for signup notifications | — | no |
+| `CONVEYOR_WEB_ROOT` | Site root the committed design pack is read from | — (embedded pack) | no |
+| `DATABASE_LISTEN_URL` | Runtime direct Postgres URL for SSE LISTEN and doorbells | postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:5439/conveyor_dev | no |
+| `DATABASE_MIGRATE_URL` | Migration owner direct Postgres URL | postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:5439/conveyor_dev | no |
+| `DATABASE_URL` | Runtime Postgres URL through pgbouncer transaction pooling | postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:6439/conveyor_dev | no |
+| `GITHUB_READ_TOKEN` | Optional read-only GitHub token for non-tenant GitHub reads; not used for issue or CI tenant reads | — | no |
+| `JOB_LEASE_SECS` | Runner job lease seconds (minimum 1) | 60 | no |
+| `KEYCLOAK_ADMIN_CLIENT_ID` | Keycloak admin client id for the conveyor realm | — | no |
+| `KEYCLOAK_ADMIN_CLIENT_SECRET` | Keycloak admin client secret for the conveyor realm | — | no |
+| `KEYCLOAK_ADMIN_REALM` | Keycloak realm for admin operations | — | no |
+| `KEYCLOAK_ADMIN_URL` | Public Keycloak base URL for the conveyor realm | — | no |
+| `LICENCES_BASE_URL` | Licences service base URL for licence.sync; unset disables sync | — (sync disabled) | no |
+| `PROVISIONING_BASE_URL` | Platform provisioning service base URL | — | no |
+| `REDIS_URL` | Event bus Redis URL; unset runs Postgres-only with the job arm driving | — (bus consumer off) | no |
+| `SERVICE_CLIENT_ID` | Secure-apps S2S client id for token minting | — | no |
+| `SERVICE_CLIENT_SECRET` | Secure-apps S2S client secret for token minting | — | no |
+| `SERVICE_TOKEN_URL` | Secure-apps S2S token endpoint | — | no |
+| `TELEGRAM_GEORGE_USER_ID` | Legacy alias for CONVEYOR_SIGNUP_APPROVER_IDS | — | no |
+
+Repository issue reads (`GET /api/issues`) and `ops.ci_status` resolve the caller tenant's
+registered repository (`repository` row plus the sealed `secret` named by its
+`credential_secret_id`, the credential alias) — they never fall back to a platform repository
+or the retired `CONVEYOR_CI_TOKEN`. A tenant with no registered repository or no usable sealed
+credential gets the named `issue-registry-unconfigured` / `ci-unconfigured` refusal.
+
+### Development compose stack
+
+`compose.yaml` renders every variable `app` and `worker` read from the documented contract. Its
+dev-only values are not production secrets: `POSTGRES_PASSWORD`/`conveyor_*_dev` are the local
+roles from `scripts/db-roles.sql`, and `CONVEYOR_SECRET_KEK` is a base64 32-byte dev sealing
+key that exists only so repository and CI sealed credentials can be exercised locally.
+
+- **GitHub endpoint (disabled in dev):** `GITHUB_READ_TOKEN` is unset and no tenant repository
+  credential is seeded; `/api/issues` refuses `issue-registry-unconfigured` and `ops.ci_status`
+  refuses `ci-unconfigured`. Point `CONVEYOR_GITHUB_API_BASE` at a local stub when exercising
+  the repository binding locally.
+- **Coding endpoint (disabled in dev):** `CONVEYOR_EXTERNAL_CODING_URL` is unset, so coding
+  actions answer the typed 503 unconfigured refusal; a local stub URL can be supplied.
+- **Licence endpoint (disabled in dev):** `LICENCES_BASE_URL` is unset; `licence.sync` is
+  unavailable and every other job runs unaffected.
+- **Optional profile substitutions:** `${STRATA_RAG_IMAGE:-...}` and `${MLX_API_KEY:-}` always
+  resolve to their compose defaults; no live production credential is required.
+
 ## Licensing
 
 The code in this repository is Apache-2.0 and needs no licence key to build, test or run.

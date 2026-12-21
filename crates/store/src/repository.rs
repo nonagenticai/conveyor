@@ -85,9 +85,251 @@ pub enum RepositoryStoreError {
     /// A referenced parent does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
+    /// More than one repository is registered and no project context selects one.
+    #[error("more than one repository is registered ({count}); name the project or repository")]
+    Ambiguous {
+        /// How many repository rows this tenant holds.
+        count: usize,
+    },
+    /// An explicitly named repository is not registered in this tenant.
+    #[error("no repository {reference:?} is registered in this tenant")]
+    NotRegistered {
+        /// The repository slug or URL the caller named.
+        reference: String,
+    },
+    /// A registered repository has no sealed credential.
+    #[error("the repository {url:?} has no sealed credential")]
+    CredentialMissing {
+        /// The repository URL.
+        url: String,
+    },
+    /// A registered repository's sealed credential could not be opened.
+    #[error("the repository credential {alias:?} could not be opened: {reason}")]
+    CredentialUnavailable {
+        /// The secret name (the credential alias).
+        alias: String,
+        /// Why opening failed.
+        reason: String,
+    },
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+}
+
+/// A tenant's registered repository together with the alias of its sealed credential.
+///
+/// The repository row is the tenant's binding; `credential_alias` is the `secret.name` its
+/// `credential_secret_id` points at (the same alias the tool broker names). It is `None` when the
+/// repository row names no credential.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RepositoryBinding {
+    /// The bound repository row.
+    pub repository: RepositoryRecord,
+    /// The sealed credential alias (`secret.name`), when one is bound.
+    pub credential_alias: Option<String>,
+}
+
+/// Parse the GitHub `owner/name` slug from a registered repository URL or a bare slug.
+///
+/// Accepts `https://github.com/<owner>/<name>[.git]`, `http://github.com/...`,
+/// `git@github.com:<owner>/<name>.git` and bare `owner/name`. Anything else (another host, an extra
+/// path segment, a dot segment) is `None` — a repository that cannot be named in a GitHub API path.
+pub fn github_repo_slug(input: &str) -> Option<String> {
+    let trimmed = input.trim().trim_end_matches('/');
+    let path = trimmed
+        .strip_prefix("https://github.com/")
+        .or_else(|| trimmed.strip_prefix("http://github.com/"))
+        .or_else(|| trimmed.strip_prefix("git@github.com:"))
+        .unwrap_or(trimmed);
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let mut parts = path.split('/');
+    let owner = parts.next()?;
+    let name = parts.next()?;
+    if parts.next().is_some() || !valid_github_segment(owner) || !valid_github_segment(name) {
+        return None;
+    }
+    Some(format!("{owner}/{name}"))
+}
+
+fn valid_github_segment(segment: &str) -> bool {
+    !segment.is_empty()
+        && segment != "."
+        && segment != ".."
+        && segment
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
+}
+
+impl RepositoryRecord {
+    /// The GitHub `owner/name` slug this row names, when its URL is a GitHub repository.
+    pub fn github_slug(&self) -> Option<String> {
+        github_repo_slug(&self.url)
+    }
+}
+
+/// Resolve the tenant's repository binding.
+///
+/// * `project_id` — the repository linked to that project (`primary` preferred).
+/// * `repo` — an explicitly named repository; it must be registered by this tenant, and an
+///   unknown slug is [`RepositoryStoreError::NotRegistered`], never a fallback to another row.
+/// * neither — the tenant's default: the one repository, or the single repository linked as
+///   `primary` to a project. More than one unlinked repository is
+///   [`RepositoryStoreError::Ambiguous`] rather than a silent arbitrary pick.
+pub async fn resolve_repository_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    repo: Option<&str>,
+) -> Result<Option<RepositoryBinding>, RepositoryStoreError> {
+    let record = if let Some(reference) = repo.map(str::trim).filter(|repo| !repo.is_empty()) {
+        let wanted =
+            github_repo_slug(reference).ok_or_else(|| RepositoryStoreError::NotRegistered {
+                reference: reference.to_owned(),
+            })?;
+        let records = list_repositories_tx(&mut *conn, tenant).await?;
+        records
+            .into_iter()
+            .find(|record| {
+                record
+                    .github_slug()
+                    .is_some_and(|slug| slug.eq_ignore_ascii_case(&wanted))
+            })
+            .ok_or_else(|| RepositoryStoreError::NotRegistered {
+                reference: reference.to_owned(),
+            })?
+    } else if let Some(project_id) = project_id {
+        let linked = list_project_repositories_tx(&mut *conn, tenant, project_id).await?;
+        let mut first: Option<RepositoryRecord> = None;
+        let mut primary: Option<RepositoryRecord> = None;
+        for (record, role) in linked {
+            if first.is_none() {
+                first = Some(record.clone());
+            }
+            if role == "primary" {
+                primary = Some(record);
+            }
+        }
+        match primary.or(first) {
+            Some(record) => record,
+            None => return Ok(None),
+        }
+    } else {
+        let records = list_repositories_tx(&mut *conn, tenant).await?;
+        match records.len() {
+            0 => return Ok(None),
+            1 => records.into_iter().next().expect("one repository"),
+            count => {
+                let primaries = primary_linked_repository_ids_tx(&mut *conn, tenant).await?;
+                if primaries.len() == 1 {
+                    let id = primaries[0];
+                    records
+                        .into_iter()
+                        .find(|record| record.id == id)
+                        .ok_or(RepositoryStoreError::NotFound)?
+                } else {
+                    return Err(RepositoryStoreError::Ambiguous { count });
+                }
+            }
+        }
+    };
+    let credential_alias =
+        match credential_alias_tx(&mut *conn, tenant, record.credential_secret_id).await? {
+            Some(alias) => Some(alias),
+            None if record.credential_secret_id.is_some() => {
+                return Err(RepositoryStoreError::CredentialMissing {
+                    url: record.url.clone(),
+                });
+            }
+            None => None,
+        };
+    Ok(Some(RepositoryBinding {
+        repository: record,
+        credential_alias,
+    }))
+}
+
+async fn primary_linked_repository_ids_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<Uuid>, RepositoryStoreError> {
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT repository_id FROM project_repository
+          WHERE tenant_id = $1 AND role = 'primary'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(ids)
+}
+
+async fn credential_alias_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    secret_id: Option<Uuid>,
+) -> Result<Option<String>, RepositoryStoreError> {
+    let Some(secret_id) = secret_id else {
+        return Ok(None);
+    };
+    let name: Option<String> =
+        sqlx::query_scalar("SELECT name FROM secret WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(secret_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(name)
+}
+
+/// Open the sealed credential for a resolved repository binding, returning `(alias, bytes)`.
+///
+/// The plaintext never leaves the process that must use it; callers decode it with
+/// [`credential_token`] where a bearer token is what the upstream expects. A binding with no
+/// credential is [`RepositoryStoreError::CredentialMissing`]; a secret that cannot be opened is
+/// [`RepositoryStoreError::CredentialUnavailable`].
+pub async fn open_repository_credential_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    binding: &RepositoryBinding,
+) -> Result<(String, Vec<u8>), RepositoryStoreError> {
+    let Some(secret_id) = binding.repository.credential_secret_id else {
+        return Err(RepositoryStoreError::CredentialMissing {
+            url: binding.repository.url.clone(),
+        });
+    };
+    let Some(alias) = binding.credential_alias.clone() else {
+        return Err(RepositoryStoreError::CredentialMissing {
+            url: binding.repository.url.clone(),
+        });
+    };
+    match crate::secret::open_tx(&mut *conn, tenant, secret_id).await {
+        Ok(bytes) => Ok((alias, bytes)),
+        Err(error) => Err(RepositoryStoreError::CredentialUnavailable {
+            alias,
+            reason: error.to_string(),
+        }),
+    }
+}
+
+/// Decode a sealed credential's bytes into its bearer token string.
+///
+/// A raw BYO credential is stored as its token bytes; a licence-minted credential is the JSON
+/// envelope `{"token": "...", ...}`. Both shapes are accepted; a JSON envelope without a usable
+/// `token` member is refused rather than sent as a raw bearer.
+pub fn credential_token(bytes: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if trimmed.starts_with('{') {
+        let value: serde_json::Value = serde_json::from_str(trimmed).ok()?;
+        let token = value
+            .get("token")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|token| !token.is_empty())?;
+        return Some(token.to_owned());
+    }
+    Some(trimmed.to_owned())
 }
 
 const REPOSITORY_COLUMNS: &str = "id, provider, url, default_branch, installation_ref, \

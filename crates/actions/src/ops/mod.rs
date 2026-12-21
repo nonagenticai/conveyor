@@ -11,7 +11,7 @@
 //! | `ops.events` | events in one namespace, by label |
 //! | `ops.logs` | one pod's log tail (bounded, default 200 lines) |
 //! | `ops.flux_status` | the Flux `Kustomization` objects — the estate's reconciliation state |
-//! | `ops.ci_status` | recent GitHub Actions runs (platform `CONVEYOR_CI_TOKEN`) |
+//! | `ops.ci_status` | recent GitHub Actions runs for the tenant's bound repository |
 //!
 //! #172 adds the host family (`host.rs`): `ops.host_status`, `ops.host_logs` and the destructive
 //! `ops.host_restart_unit`, which reach a bare-metal host through its own fixed-verb agent rather
@@ -175,7 +175,8 @@ pub struct LogsOut {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CiIn {
-    /// `owner/name`; the configured default repository when omitted.
+    /// `owner/name` of a repository registered by this tenant; the tenant's bound repository when
+    /// omitted. There is no platform default repository.
     #[serde(default)]
     pub repo: Option<String>,
     /// One branch's runs.
@@ -189,8 +190,10 @@ pub struct CiIn {
 /// `ops.ci_status` output.
 #[derive(Clone, Debug, Serialize, JsonSchema)]
 pub struct CiOut {
-    /// The repository read.
+    /// The repository read, from the tenant's repository binding.
     pub repo: String,
+    /// The sealed credential alias (`secret.name`) the read used.
+    pub credential_alias: String,
     /// The branch filter, when one was given.
     pub branch: Option<String>,
     /// How many runs came back.
@@ -381,15 +384,43 @@ pub fn client() -> Result<conveyor_ops::Client, ActionError> {
     conveyor_ops::Client::from_env().map_err(refusal)
 }
 
-/// Map a CI-config failure: a missing platform token is its own typed refusal.
+/// Map a `ops.ci_status` store failure onto the action surface.
 ///
-/// `ops.ci_status` reads GitHub with `CONVEYOR_CI_TOKEN` and never opens a service base URL,
-/// so the generic "no base URL is configured for service \"ops\"" detail would be untrue and
-/// send the operator looking for an endpoint that does not exist.
-pub fn ci_refusal(error: OpsError) -> ActionError {
+/// A missing repository or sealed credential is the named `ci-unconfigured` refusal; a database
+/// failure is the scrubbed internal error; anything else keeps the ops family's mapping.
+pub fn ci_store_refusal(
+    error: conveyor_store::repository::RepositoryStoreError,
+    tenant: conveyor_domain::TenantId,
+) -> ActionError {
+    use conveyor_store::repository::RepositoryStoreError as E;
     match error {
-        OpsError::Unconfigured => ActionError::ci_unconfigured(),
-        other => refusal(other),
+        E::NotFound => ActionError::ci_unconfigured(tenant, "no repository is registered"),
+        E::NotRegistered { reference } => ActionError::ci_unconfigured(
+            tenant,
+            &format!("repository {reference:?} is not registered by this tenant"),
+        ),
+        E::Ambiguous { count } => ActionError::ci_unconfigured(
+            tenant,
+            &format!(
+                "{count} repositories are registered; name the repository explicitly or link one as primary"
+            ),
+        ),
+        E::CredentialMissing { url } => ActionError::ci_unconfigured(
+            tenant,
+            &format!("the registered repository {url:?} has no sealed credential"),
+        ),
+        E::CredentialUnavailable { alias, reason } => ActionError::ci_unconfigured(
+            tenant,
+            &format!("the sealed credential {alias:?} could not be opened: {reason}"),
+        ),
+        E::Database(error) => {
+            tracing::error!(%error, "ops.ci_status: repository binding read failed");
+            ActionError::internal()
+        }
+        other => {
+            tracing::error!(%error, "ops.ci_status: repository binding refused");
+            ActionError::new(503, "ci-unconfigured", other.to_string())
+        }
     }
 }
 
