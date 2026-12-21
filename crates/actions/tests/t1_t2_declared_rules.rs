@@ -1128,8 +1128,8 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
     assert_eq!(rung, "laya");
     assert_eq!(answer, "delivery");
     assert_eq!(
-        outcome, "refused",
-        "closed fail policy refused the low-confidence answer"
+        outcome, "escalated",
+        "the handover action escalates a below-threshold answer"
     );
     assert!(policy_version.unwrap_or(0) >= 1);
     assert_eq!(refinement_version, Some(1));
