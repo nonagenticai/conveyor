@@ -3,6 +3,8 @@
 #
 # @verify=endpoint-designpack-mirror — the design-pack data list is the one source for the action-data and index
 #   checks; the workflow copies no command literal of its own.
+# @verify=CI-LATENCY.2 — design-pack aggregator waits for balanced data groups and surfaces
+#   behind the single required context; surfaces are path-gated independently.
 #
 # The measured failure this prevents: on 2026-11-30 PRs #1056, #1057 and #1058 each ran the
 # declared local gate and each failed `design-pack` in CI, because the local gates did not run
@@ -16,8 +18,17 @@ chk() {
 }
 
 wf=.github/workflows/ci-public.yml
-chk "the workflow calls the data list" "$(grep -cF 'scripts/ci/design-pack.sh --data' "$wf" 2>/dev/null || true)" "1"
+chk "the workflow calls the data groups (not a copied command list)" \
+  "$(grep -cF 'scripts/ci/design-pack.sh --data-part "$GROUP"' "$wf" 2>/dev/null || true)" "1"
+chk "the parallel design-data matrix runs three groups" \
+  "$(grep -cF 'group: [1, 2, 3]' "$wf" 2>/dev/null || true)" "1"
+chk "the required design-pack context is an aggregator over the parallel sub-jobs" \
+  "$(grep -cF 'needs: [classify, design-data, design-surfaces]' "$wf" 2>/dev/null || true)" "1"
+chk "the surfaces job is path-gated on surfaces_needed" \
+  "$(grep -cF "needs.classify.outputs.surfaces_needed == 'true'" "$wf" 2>/dev/null || true)" "1"
 chk "the workflow calls the surfaces list" "$(grep -cF 'scripts/ci/design-pack.sh --surfaces' "$wf" 2>/dev/null || true)" "1"
+chk "design-data installs the database-derived bundle" \
+  "$(grep -cF 'PACK_DATA_REF: refs/heads/design-pack-data' "$wf" 2>/dev/null || true)" "3"
 # #2414: the PR/merge-queue data check must validate the ledger against the database-derived
 # bundle, not the lagging rolling design-pack-live ref; the data step carries PACK_DATA_REF.
 data_step="$(awk '/- name: the pack.s data and claims/{f=1} f{print} /run: bash scripts\/ci\/design-pack.sh --data/{f=0}' "$wf")"
@@ -30,6 +41,10 @@ chk "no data command is copied into the workflow" \
 # Every listed command's script exists (delegates to the list owner's own check).
 bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
+chk "the three data parts are balanced 73/73/73 and partition DATA" \
+  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "73/73/73" ] && echo yes || echo "$part_sizes")" "yes"
+chk "the data parts union equals the whole data list" \
+  "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 chk "the data list names the coverage check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
 # #1242/#1364: the gap ledger is built and verified from the data list, never committed.
@@ -136,6 +151,7 @@ chk "ci-flow.precheck.4 a failing precheck names the failing check" \
 if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.precheck.3 the precheck is a named subset of DATA and the workflow calls it"
   echo "ok: ci-flow.precheck.4 a failing design check fails the precheck inside the 120 s cap"
+  echo "ok: CI-LATENCY.2 the design-pack aggregator needs design-data and design-surfaces; the three data parts partition DATA and surfaces are path-gated"
 fi
 
 echo "design_pack test: passed=$pass failed=$fail"

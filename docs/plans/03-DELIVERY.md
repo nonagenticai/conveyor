@@ -412,7 +412,9 @@ gate.
 
 - Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
   `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
-  required status, no test suite). The PR suite (`ci-public.yml`) triggers only on `pull_request`,
+  required status; after fmt + clippy it runs the diff-scoped affected Rust tests via
+  `scripts/ci/preflight-affected-tests.sh` with Postgres 19 and Redis, and docs/scripts-only
+  diffs exit 0 without compiling). The PR suite (`ci-public.yml`) triggers only on `pull_request`,
   `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to "see CI" (the PR
   suite) is banned. The compile verdict arrives from the preflight triggered by the push you make
   anyway.
@@ -577,21 +579,32 @@ gh pr create --base main --head issue/N-<slug> \
   selection), on a hosted runner with the pinned toolchain, on
   the same events as `checks-fast`) runs before the shards, and both `checks-shard` and
   `checks-merge` wait on it; `checks-fast` (the always-on static gate, run on `pull_request` and
-  `merge_group`) carries clippy, doctests, audit, the remaining contract fixtures,
-  `check-skills.py` and the guard tests; package-partitioned `checks-shard` legs
-  (`scripts/ci/shard_packages.py`) run on `pull_request` and `merge_group` from the fail-closed
-  affected plan (`affected:N` legs or `full` four shards; a cheap `shard-plan` marker names the
-  plan); `checks-merge` is the `merge_group`-only aggregate over those shards and names a failed
+  `merge_group`) carries clippy, audit, the remaining contract fixtures, `check-skills.py` and
+  the guard tests; package-partitioned `checks-shard` legs (`scripts/ci/shard_packages.py`) run
+  on `pull_request` and `merge_group` from the fail-closed affected plan (`affected:N` legs or
+  `full` four shards), weighted by measured nextest runtime from run 50806429469 (shards
+  3237/3237/3294/3236, max/min 1.02; a cheap `shard-plan` marker names the plan); `checks-doc`
+  runs workspace doctests in its own job required by `checks-merge` and `checks`; `checks-merge`
+  is the `merge_group`-only aggregate over those shards and `checks-doc` and names a failed
   `checks-early` and a bad plan marker; `checks` is the required aggregate naming the verdict on
   `pull_request`, `merge_group` and `push: main`, naming a failed `checks-early` directly.
+  On a docs-only `merge_group` entry (classified from the real queued diff, base merge-base to
+  `MQ_HEAD`, with `docs/evidence/*` docs-only; unreadable/unowned/CI paths keep the full plan),
+  `checks-early`, `checks-fast`, `checks-shard` and `checks-doc` skip and the skipped
+  `shard-plan (docs-only)` marker records the waiver; `checks-merge`, `checks`, `verdict.py`
+  and `merge_proven.py` accept that skip only with the valid docs-only marker.
   `policy` carries lint, `dco`
-  (`id: dco`), evidence-ratchet and delivery-governance; `design-precheck`/`design-pack` are
-  path-gated on `design_needed`, the sibling `web`/`walk` workflows on their path gates, and
-  `lean-model` on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
+  (`id: dco`), evidence-ratchet and delivery-governance; `design-precheck`, `design-data`
+  (three parallel DATA partitions), `design-surfaces` (independently path-gated on
+  `surfaces_needed`) and the required `design-pack` aggregator over them are path-gated on
+  `design_needed`; the folded `web-gate`/`walk-gate` jobs own their classifiers and suites; and
+  `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
   (automatic on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml
-  --ref <branch>`) is the compile/lint verdict and writes no required status.
+  --ref <branch>`) is the compile/lint verdict, writes no required status, and runs conveyor's
+  diff-scoped affected tests after lint through `scripts/ci/preflight-affected-tests.sh`
+  (Postgres 19 + Redis provided by the reusable workflow; docs/scripts-only diffs skip).
 - **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
   merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and
@@ -616,10 +629,13 @@ gh pr create --base main --head issue/N-<slug> \
   `shard_packages.py --packages` assigns only that subset to the smallest safe `--of` in 1..4
   (non-empty groups, each selected target once, within the 1.5x weight bound, and no group
   heavier than the full four-shard assignment's heaviest group; otherwise it fails safe to the
-  full four-shard plan). The cheap
-  `shard-plan (full|affected:N)` job records the expected legs; `checks-merge`, `checks`, the
-  merge verdict and `merge_proven.py` accept only the declared shards and reject a missing,
-  extra, red, partial or unknown-marker run.
+  full four-shard plan). The cheap `shard-plan` job records the expected legs as
+  `shard-plan (full|affected:N|docs-only)`; `checks-merge`, `checks`, the merge verdict and
+  `merge_proven.py` accept only the declared shards and reject a missing, extra, red, partial
+  or unknown-marker run. A `docs-only` marker is valid only when classify proves the queued diff
+  is docs-only; it then waives the shards and `checks-doc` while the required contexts still
+  report. Shard weights use measured nextest runtimes (run 50806429469); the full four-shard
+  assignment weights are 3237/3237/3294/3236 (max/min 1.02).
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
@@ -639,8 +655,13 @@ gh pr create --base main --head issue/N-<slug> \
   no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
   (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
-  the ruleset together. `checks-early` (#2804) is internal: it gates the shards and is named
-  through `checks`, and the live required set stays nine.
+  the ruleset together. `checks-early` (#2804) and `checks-doc` are internal: they gate the
+  shards/aggregate and are named through `checks`, and the live required set stays nine.
+  Non-required workflows (`board.yml`, `delivery.yml`, `queue-alarm.yml`) may path-filter their
+  `pull_request` trigger; no workflow owning a required context carries a `paths:` filter so a
+  required job always reports. Same-repo PRs save rust-cache under the PR-scoped
+  `checks-pr-<n>` key; forks never save and the main/merge-group `checks` key is never written
+  by a PR.
 - **The merge queue batches cumulative groups under ALLGREEN/build 3.** Ruleset 27178695
   (`main`, verified 2026-12-17) carries only the `merge_queue` rule: merge method `SQUASH`,
   grouping strategy **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
@@ -666,14 +687,18 @@ gh pr create --base main --head issue/N-<slug> \
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.
   `image` and `service-image` skip at job level on `merge_group` (their required contexts report
   skipped, like `design-pack` on non-design queue diffs).
-- **A docs-only PR skips the checks and the build.** When every changed path is documentation
-  (`docs/**`, any `*.md`, `.claude/**`), the public CI's `classify` job marks the change as
-  non-code and `checks`, `image` and `service-image` are **created and skipped** — a job-level
-  `if`, never `paths-ignore`, which would leave the required contexts missing. (The private
-  archetype has its own classifier, gitops-production#5166.) Budget such an issue as one short
-  run, not a full suite — **this applies to the PR run only; the merge run is still a full suite
-  until #32.** One code path — a `Cargo.toml`, a migration, `.gitignore`, a workflow file — puts
-  the whole suite back.
+- **A docs-only PR or merge-queue entry skips the checks and the build.** When every changed
+  path is documentation (`docs/**` including `docs/evidence/*`, any `*.md`, `.claude/**`), the
+  public CI's `classify` job marks the change as non-code and `checks`, `image` and
+  `service-image` are **created and skipped** — a job-level `if`, never `paths-ignore`, which
+  would leave the required contexts missing. On `merge_group` the same docs predicate runs on the
+  real queued diff (base-branch merge-base..`MQ_HEAD`); a docs-only queue entry skips
+  `checks-early`, `checks-fast`, `checks-shard` and `checks-doc` with the explicit
+  `shard-plan (docs-only)` marker, while `checks-merge` and `checks` report success only when
+  that marker is valid. (The private archetype has its own classifier, gitops-production#5166.)
+  Budget such an issue as one short run, not a full suite. One code path — a `Cargo.toml`, a
+  migration, `.gitignore`, a workflow file — or an unreadable/unowned diff puts the whole suite
+  back.
 - **The service-image PR path gate (#2803, U3, live).** On a `pull_request`, `classify` computes
   `service_image_needed` with the fail-closed `scripts/ci/classify_paths.py service-image`
   predicate over the `docker/Dockerfile.service` inputs (`docker/Dockerfile.service`,

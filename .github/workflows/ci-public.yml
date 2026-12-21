@@ -31,9 +31,9 @@ on:
   # The main ruleset carries the merge_queue rule, and a queued PR is validated on a synthetic
   # merge-group ref: the queue waits for the required checks to appear on THAT ref. Without this
   # trigger those checks never run, and every queued PR sits in AWAITING_CHECKS forever (measured
-  # on this very PR before this line existed). classify treats any non-pull_request event as
-  # docs_only=false, and dco is pull_request-only and not a required context, so the queue runs
-  # the same gates the PR did.
+  # on this very PR before this line existed). classify applies the same docs-only predicate to
+  # merge_group (real queued diff) and records a docs-only plan marker; dco is pull_request-only
+  # and not a required context, so every non-docs queued entry runs the same gates the PR did.
   merge_group:
   push:
     branches: [main]
@@ -89,6 +89,9 @@ jobs:
       service_image_needed: ${{ steps.classify.outputs.service_image_needed }}
       # #2470: the two heavy conditional jobs run only when their inputs changed (or on main).
       design_needed: ${{ steps.classify.outputs.design_needed }}
+      # The surfaces half of design-pack: docs/design docs and surface sources, path-gated
+      # independently from the data checks.
+      surfaces_needed: ${{ steps.classify.outputs.surfaces_needed }}
       lean_needed: ${{ steps.classify.outputs.lean_needed }}
       # The game touch Playwright JUnit `test:web` scenarios need at a walk change.
       game_touch: ${{ steps.classify.outputs.game_touch }}
@@ -128,6 +131,7 @@ jobs:
             # #2470 fail safe: an unreadable or empty diff keeps both heavy jobs. A gate that
             # cannot see the diff has not seen that the paths are untouched.
             echo "design_needed=true"
+            echo "surfaces_needed=true"
             echo "lean_needed=true"
             # Fail safe: an unreadable or empty diff runs the game touch JUnit job, so its
             # `test:web` scenarios cannot be skipped by a failed diff read.
@@ -199,6 +203,7 @@ jobs:
           # on its own input and its `--self-test` carries the mutation control.
           {
             echo "design_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py design)"
+            echo "surfaces_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py surfaces)"
             echo "lean_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py lean)"
             echo "service_image_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py service-image)"
           } >> "$GITHUB_OUTPUT"
@@ -208,7 +213,7 @@ jobs:
               continue
             fi
             case "$path" in
-              seed/programme.json|docs/design/data/*|docs/design/docs/*) ;;
+              seed/programme.json|docs/design/data/*|docs/design/docs/*|docs/evidence/*) ;;
               *) generated_only=false ;;
             esac
           done <<< "$changed"
@@ -225,6 +230,49 @@ jobs:
             done <<< "$changed"
           fi
           echo "generated_only=$generated_only" >> "$GITHUB_OUTPUT"
+          # Docs-only fast path: the same docs predicate applies to a pull_request AND a
+          # merge_group. On the queue the diff is the real queued stack from the base branch
+          # merge-base, so a docs-only queued entry skips the code gates like a docs PR while
+          # every required context still reports. An unreadable/empty diff kept the fail-safe
+          # defaults above (docs_only=false, full four-shard plan).
+          docs_only=false
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
+            non_docs=0
+            while IFS= read -r path; do
+              if [ -z "$path" ]; then
+                continue
+              fi
+              # docs/* covers docs/design, docs/plans and docs/evidence/* (including the
+              # evidence records under docs/evidence/); .claude/* and any markdown file are
+              # docs-only too. Everything else (code, CI paths, unowned files) keeps the full
+              # fail-closed plan.
+              case "$path" in
+                docs/*|.claude/*|*.md) ;;
+                *) non_docs=1 ;;
+              esac
+            done <<< "$changed"
+            if [ "$non_docs" -eq 0 ]; then
+              docs_only=true
+            fi
+          fi
+          if [ "$docs_only" = "true" ]; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
+          # A docs-only merge_queue entry records the explicit docs-only plan marker; the
+          # shard-plan job is skipped for it and the proof helpers waive shards ONLY with this
+          # valid `shard-plan (docs-only)` marker. An unowned/CI-path diff is not docs_only and
+          # therefore still takes the fail-closed full plan below.
+          docs_only_mq=false
+          if [ "$EVENT_NAME" = "merge_group" ] && [ "$docs_only" = "true" ]; then
+            docs_only_mq=true
+            {
+              echo "shard_plan=docs-only"
+              echo "shard_of=4"
+              echo 'shard_matrix={"shard":[1,2,3,4]}'
+              echo 'shard_plan_matrix={"include":[{"label":"docs-only"}]}'
+              echo "shard_packages="
+            } >> "$GITHUB_OUTPUT"
+          fi
           # #1201: publish only the service images this push can change. A shared path selects
           # every row, an app tree selects that app's rows, anything else selects none. The
           # matrix is computed only for a push, the one event publish-service-images runs on.
@@ -236,7 +284,7 @@ jobs:
           # merge_group marker instead.
           # #2964: an affected-selection or shard-plan failure is surfaced (warning annotation +
           # step summary) instead of being discarded; the full four-shard defaults above stand.
-          if [ "$EVENT_NAME" != "push" ]; then
+          if [ "$EVENT_NAME" != "push" ] && [ "$docs_only_mq" != "true" ]; then
             sel_err_file="$(mktemp)"
             sel_status=0
             selection="$(python3 scripts/ci/affected.py --fail-closed --range "$diff_range" 2>"$sel_err_file")" || sel_status=$?
@@ -277,22 +325,6 @@ jobs:
               rm -f "$plan_out" "$plan_err_file"
             fi
           fi
-          if [ "$EVENT_NAME" != "pull_request" ]; then
-            exit 0
-          fi
-          non_docs=0
-          while IFS= read -r path; do
-            if [ -z "$path" ]; then
-              continue
-            fi
-            case "$path" in
-              docs/*|.claude/*|*.md) ;;
-              *) non_docs=1 ;;
-            esac
-          done <<< "$changed"
-          if [ "$non_docs" -eq 0 ]; then
-            echo "docs_only=true" >> "$GITHUB_OUTPUT"
-          fi
       # #2684: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
       # any lookup error or non-true answer writes false, so every gate still runs.
       - id: mergeproven
@@ -324,7 +356,10 @@ jobs:
   # the queue's run is the proof. A label that disagrees with classify's shard_of is a failure.
   shard-plan:
     needs: classify
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' }}
+    # The docs-only queue fast path skips the marker job too: the matrix still carries the
+    # `docs-only` label, so GitHub reports `shard-plan (docs-only)` as skipped and the proof
+    # helpers accept the missing shards only when that valid marker is present.
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && !(github.event_name == 'merge_group' && needs.classify.outputs.docs_only == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -363,6 +398,12 @@ jobs:
               fi
               if [ -z "${SHARD_PACKAGES}" ]; then
                 echo "::error::affected shard plan carries no selected packages"
+                exit 1
+              fi
+              ;;
+            docs-only)
+              if [ "${SHARD_OF}" != "4" ]; then
+                echo "::error::docs-only shard plan has shard_of=${SHARD_OF}, not 4"
                 exit 1
               fi
               ;;
@@ -513,6 +554,22 @@ jobs:
             exit 1
           fi
 
+      # Same-repo pull requests may save their own rust-cache under a PR-scoped key
+      # (`shared-key: checks-pr-<n>`). Forks never save (a fork head cannot write the base
+      # repository cache), and the main/merge-group entry written by the `shared-key: checks`
+      # step below stays on its own key, so a PR save can never overwrite or evict main's entry.
+      - name: rust-cache PR scope (same-repo pull requests only)
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks-pr-${{ github.event.pull_request.number }}
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -523,7 +580,7 @@ jobs:
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
       # No containers on the fast path: it keeps the PR gate quick and independent of Docker Hub.
-      # The doctests need the Postgres/Redis the shard starts, so they run there.
+      # Workspace doctests run in their own `checks-doc` job (which starts Postgres/Redis).
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
@@ -1188,19 +1245,84 @@ jobs:
           PACK_DATA_REF: refs/heads/design-pack-data
         run: bash scripts/ci/design-pack.sh --precheck
 
-  design-pack:
+  # PARALLEL DESIGN PACK (#latency). The required context is still the single `design-pack`
+  # job below, but it now aggregates three sub-jobs: `design-data` (the DATA list partitioned
+  # into three balanced matrix groups, each with its own checkout and RUNNER_TEMP), and
+  # `design-surfaces` (the browser SURFACES list, path-gated independently to docs/design docs
+  # and surface sources). Every DATA check and every SURFACES check still runs where it ran
+  # before; `design-precheck` still gates the shards on the fast subset.
+  design-data:
     needs: classify
-    # Runs when a design input changed, and on the merge queue so the pack is checked on the
-    # exact queued tree (#789). Classic protection on `main` requires the live nine contexts:
-    # no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
-    # (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). A red design-pack
-    # also reds `checks` through the skipped-shard branch. The setup measurement and the three
-    # killed runs are in the block above.
     if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
-    # needs the same read scopes the publisher grants it. Write is never granted: no push here.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    name: design-data (${{ matrix.group }})
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # The pack is a build output (#1215): the pages are rendered from source, so pandoc is a
+      # gate dependency. It is a pinned, sha256-verified upstream release asset (conveyor#2101),
+      # not a distro package: on 2026-12-10 a mirror without pandoc turned the merge queue's only
+      # test job red (run 48557610691, `E: Unable to locate package pandoc`). The installer is
+      # idempotent, so the old `command -v` guard is now its own first branch.
+      - name: pandoc (the pages are rendered from source)
+        run: bash scripts/ci/install-tool.sh pandoc
+      # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
+      # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
+      # locally and in CI; a check typed into a workflow is drift (measured 2026-11-30:
+      # #1056/#1057/#1058 all passed their local gate and failed `design-pack` here).
+      - name: the pack's data and claims (group ${{ matrix.group }})
+        env:
+          GROUP: ${{ matrix.group }}
+          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
+          # in flight, making the ledger fail against old output ids. Validate against the
+          # database-derived bundle (the same ref the publisher installs on dispatch) so the
+          # check compares the ledger to the live snapshot, not a stale shared snapshot. Push
+          # main also uses this bundle so a merge cannot red on a lagging live ref.
+          PACK_DATA_REF: refs/heads/design-pack-data
+          # #1675: report every failing gate, not only the first, so one PR-time run names all
+          # of them. The publish and local gates keep the fail-fast default.
+          DESIGN_PACK_REPORT_ALL: "1"
+        run: bash scripts/ci/design-pack.sh --data-part "$GROUP"
+      - name: the exact pack commit a publish would create (no push)
+        if: ${{ matrix.group == 1 }}
+        env:
+          # build-design-pack-ref.sh's commit-tree needs an identity; a GitHub runner has none.
+          GIT_AUTHOR_NAME: design pack publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: design pack publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          # #1675 re-audit: the publish writes control.json before it builds the commit; the dry
+          # run produces the same file (and fails the same way on an unreadable snapshot), so the
+          # commit it proves carries everything the publish would. Read-only; nothing is pushed.
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+          commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
+          echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
+
+  design-surfaces:
+    needs: classify
+    # Path-gated independently to docs/design docs and surface sources (`surfaces_needed`):
+    # a data-only/claims/decisions/seed change runs the data groups and skips the browser
+    # surfaces. On main it still runs when surfaces are touched; a proven push skips it.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' && needs.classify.outputs.surfaces_needed == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       checks: read
@@ -1239,56 +1361,18 @@ jobs:
           mkdir -p "$HOME/apt-archives/partial"
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
-      # The pack is a build output (#1215): the pages are rendered from source, so pandoc is a
-      # gate dependency. It is a pinned, sha256-verified upstream release asset (conveyor#2101),
-      # not a distro package: on 2026-12-10 a mirror without pandoc turned the merge queue's only
-      # test job red (run 48557610691, `E: Unable to locate package pandoc`). The installer is
-      # idempotent, so the old `command -v` guard is now its own first branch.
       - name: pandoc (the pages are rendered from source)
         run: bash scripts/ci/install-tool.sh pandoc
-      # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
-      # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
-      # locally and in CI; a check typed into this workflow is drift (measured 2026-11-30:
-      # #1056/#1057/#1058 all passed their local gate and failed `design-pack` here).
-      - name: the pack's data and claims
-        env:
-          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
-          # in flight, making the ledger fail against old output ids. Validate against the
-          # database-derived bundle (the same ref the publisher installs on dispatch) so the
-          # check compares the ledger to the live snapshot, not a stale shared snapshot. Push
-          # main also uses this bundle so a merge cannot red on a lagging live ref.
-          PACK_DATA_REF: refs/heads/design-pack-data
-          # #1675: report every failing gate, not only the first, so one PR-time run names all
-          # of them. The publish and local gates keep the fail-fast default.
-          DESIGN_PACK_REPORT_ALL: "1"
-        run: bash scripts/ci/design-pack.sh --data
-      - name: the exact pack commit a publish would create (no push)
-        env:
-          # build-design-pack-ref.sh's commit-tree needs an identity; a GitHub runner has none.
-          GIT_AUTHOR_NAME: design pack publisher
-          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
-          GIT_COMMITTER_NAME: design pack publisher
-          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
-          # #1675 re-audit: the publish writes control.json before it builds the commit; the dry
-          # run produces the same file (and fails the same way on an unreadable snapshot), so the
-          # commit it proves carries everything the publish would. Read-only; nothing is pushed.
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
-          commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
-          echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces
         # #2344's process-group trap reaps a leaked child, but cannot fire while the worker is
         # blocked: on run 48936495079 this step never returned (28m35s, completed_at null, no
         # failure) until the job cap. Healthy runs are 1.9-4.3 min, so 15 min is ~3x headroom;
         # the inner `timeout` fails visibly at 13 min and this cap is the backstop above it.
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
-          # The data step built the pack in this workspace; a second build would only re-render.
-          DESIGN_PACK_PREBUILT: "1"
+          # The surfaces job materialises the pack itself (its own workspace): fetch + bundle
+          # install + build, then the browser checkers run against the built pack.
+          PACK_DATA_REF: refs/heads/design-pack-data
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
           # #2378: Playwright creates its browser profile under os.tmpdir(), so pointing TMPDIR at
@@ -1318,6 +1402,42 @@ jobs:
         env:
           DESIGN_PACK_BROWSER_ROOT: ${{ runner.temp }}
         run: bash scripts/ci/design-pack-teardown.sh
+
+  # The required `design-pack` context. It runs no checks itself: it aggregates the parallel
+  # data groups and the surfaces job, preserving the one required context name classic
+  # protection requires. A failure in any sub-job is named here; a path-gated skip is checked.
+  design-pack:
+    needs: [classify, design-data, design-surfaces]
+    # Runs when a design input changed, and on the merge queue so the pack is checked on the
+    # exact queued tree (#789). Classic protection on `main` requires the live nine contexts:
+    # no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
+    # (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). A red design-pack
+    # also reds `checks` through the skipped-shard branch. `always()` lets the aggregate still
+    # report a failed sub-job as a red required context instead of skipping.
+    if: ${{ always() && !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: the design-pack data and surfaces sub-jobs passed
+        env:
+          DATA_RESULT: ${{ needs.design-data.result }}
+          SURFACES_RESULT: ${{ needs.design-surfaces.result }}
+          SURFACES_NEEDED: ${{ needs.classify.outputs.surfaces_needed }}
+        run: |
+          set -euo pipefail
+          if [ "${DATA_RESULT}" != "success" ]; then
+            echo "::error::design-data finished '${DATA_RESULT}', not 'success'"
+            exit 1
+          fi
+          if [ "${SURFACES_RESULT}" != "success" ] && [ "${SURFACES_RESULT}" != "skipped" ]; then
+            echo "::error::design-surfaces finished '${SURFACES_RESULT}', not 'success'"
+            exit 1
+          fi
+          if [ "${SURFACES_NEEDED}" = "true" ] && [ "${SURFACES_RESULT}" = "skipped" ]; then
+            echo "::error::design-surfaces was skipped although surfaces_needed=true"
+            exit 1
+          fi
+          echo "design-pack: data groups and surfaces passed"
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
@@ -1361,8 +1481,9 @@ jobs:
     # against ~114 GB free, run 49219288642). A `push` to main skips it: the merge queue already
     # proved the shards on the exact merged commit (#2635), and `merge-verdict` verifies the push
     # against that merge-queue run. The suite is also skipped on a docs-only or generated-only
-    # pull request. The matrix comes from classify's fail-closed plan (#2805): full/global/CI/
-    # unowned diffs run four legs; an affected selection runs only its planned legs.
+    # pull request or merge_queue entry. The matrix comes from classify's fail-closed plan
+    # (#2805): full/global/CI/unowned diffs run four legs; an affected selection runs only its
+    # planned legs; the four full legs are weighted by measured nextest runtime (#3281).
     # Admission control (#2101): 22 of the 35 open PRs are red on design-pack from one base
     # defect; 4 shards each is ~88 job-slots spent on runs that cannot merge, and `checks` is
     # already red for those PRs because design-pack is a required check. Since #2657 the gate is
@@ -1505,6 +1626,22 @@ jobs:
       # budget and caches DEPENDENCIES rather than the workspace's own crates, which is where the
       # 700 s went. `shared-key` is shared by both shards so they write ONE entry instead of two
       # half-entries competing for the same budget.
+      # Same-repo pull requests may save their own rust-cache under a PR-scoped key
+      # (`shared-key: checks-pr-<n>`). Forks never save (a fork head cannot write the base
+      # repository cache), and the main/merge-group entry written by the `shared-key: checks`
+      # step below stays on its own key, so a PR save can never overwrite or evict main's entry.
+      - name: rust-cache PR scope (same-repo pull requests only)
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks-pr-${{ github.event.pull_request.number }}
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
@@ -1649,11 +1786,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-      # Doctests are invisible to nextest, so they cannot be partitioned: shard 1 owns them.
-      # They run here, not in `checks-fast`, because they need the Postgres/Redis above.
-      - name: cargo test --doc
-        if: matrix.shard == 1
-        run: cargo test --doc --locked
+      # Doctests are invisible to nextest and run in their own `checks-doc` job (below), not in
+      # shard 1, so the shard wall is the measured-runtime-balanced suite alone.
 
       # The failure-time account (#1907): the same probes over the state a failed step left
       # behind. `if: failure()` only; it exits 0 either way, so the job's verdict stays the
@@ -1665,6 +1799,110 @@ jobs:
         run: |
           bash -c "$DISK_ACCOUNT" || true
           exit 0
+
+  # DOCTESTS IN THEIR OWN JOB. nextest does not see doctests, and keeping them in shard 1 made
+  # that shard measurably longer than its peers (run 50806429469: shard 1 46m31s against
+  # 24-29m). `checks-doc` runs the workspace doctests once per code event with the same
+  # Postgres/Redis services as a shard; `checks-shard` carries no doctest step. The required
+  # aggregate context names stay `checks-merge` and `checks`; both require checks-doc on a code
+  # run and accept its path-gated skip on docs-only/generated-only runs.
+  checks-doc:
+    needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_BUILD_JOBS: "4"
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379/
+      TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+      - name: reclaim the runner disk (toolchains this job does not use)
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
+            /usr/local/lib/node_modules /opt/google /usr/share/az_* /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
+          docker image prune -af || true
+      # Same-repo pull requests may save their own rust-cache under a PR-scoped key
+      # (`shared-key: checks-pr-<n>`). Forks never save (a fork head cannot write the base
+      # repository cache), and the main/merge-group entry written by the `shared-key: checks`
+      # step below stays on its own key, so a PR save can never overwrite or evict main's entry.
+      - name: rust-cache PR scope (same-repo pull requests only)
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks-pr-${{ github.event.pull_request.number }}
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
+      - name: start Postgres 19 and Redis
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
+          docker run -d --rm --name ci-doc-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --name ci-doc-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE"
+          docker run -d --name ci-doc-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec ci-doc-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-doc-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec ci-doc-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-doc-redis redis-cli ping
+          for _ in $(seq 1 60); do
+            docker exec ci-doc-redis-private redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-doc-redis-private redis-cli ping
+      - name: cargo test --doc
+        run: cargo test --doc --locked
 
   # THE WALK-GAME TOUCH JUNIT (`GEMBA-TOUCH.*`). The game's Playwright interaction specs are
   # `test:web` scenarios, and scenario-attest reads the Playwright JUnit at this PR head. The
@@ -1884,7 +2122,7 @@ jobs:
     # #2804: `checks-early` is a direct need so a cheap static failure is named here as a red
     # rather than only through the skipped shards. #2805: shard-plan is a direct need so a
     # missing/unknown plan marker is named here too.
-    needs: [classify, policy, checks-shard, checks-early, shard-plan]
+    needs: [classify, policy, checks-shard, checks-doc, checks-early, shard-plan]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1892,51 +2130,93 @@ jobs:
       - name: the queue's package-partitioned shards passed
         env:
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          DOC_RESULT: ${{ needs.checks-doc.result }}
           SHARD_PLAN_RESULT: ${{ needs.shard-plan.result }}
           SHARD_PLAN: ${{ needs.classify.outputs.shard_plan }}
           SHARD_OF: ${{ needs.classify.outputs.shard_of }}
           EARLY_RESULT: ${{ needs.checks-early.result }}
+          DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
         run: |
           set -euo pipefail
-          # The marker is validated before the generated-only shortcut: a red or unknown plan
-          # must not make the queue aggregate green.
-          if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
-            echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}' on the merge queue, not 'success'"
-            exit 1
-          fi
-          case "${SHARD_PLAN}" in
-            full)
-              if [ "${SHARD_OF}" != "4" ]; then
-                echo "::error::full shard plan names ${SHARD_OF} shards on the merge queue, not 4"
-                exit 1
-              fi
-              ;;
-            affected:[1-4])
-              want="${SHARD_PLAN#affected:}"
-              if [ "${SHARD_OF}" != "${want}" ]; then
-                echo "::error::affected shard plan '${SHARD_PLAN}' disagrees with shard_of=${SHARD_OF} on the merge queue"
-                exit 1
-              fi
-              ;;
-            *)
-              echo "::error::unknown shard plan '${SHARD_PLAN}' on the merge queue"
+          # The marker is validated before any shortcut: a red or unknown plan must not make
+          # the queue aggregate green. `docs-only` is the only valid marker for a docs-only
+          # queued entry, and its shard-plan job is skipped by design (conclusion skipped).
+          if [ "${SHARD_PLAN}" = "docs-only" ]; then
+            if [ "${DOCS_ONLY}" != "true" ]; then
+              echo "::error::docs-only shard plan on a non-docs-only queued diff"
               exit 1
-              ;;
-          esac
+            fi
+            if [ "${SHARD_PLAN_RESULT}" != "skipped" ] && [ "${SHARD_PLAN_RESULT}" != "success" ]; then
+              echo "::error::docs-only shard-plan finished '${SHARD_PLAN_RESULT}', not 'skipped'"
+              exit 1
+            fi
+            if [ "${SHARD_OF}" != "4" ]; then
+              echo "::error::docs-only shard plan names ${SHARD_OF} shards on the merge queue, not 4"
+              exit 1
+            fi
+          else
+            if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
+              echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}' on the merge queue, not 'success'"
+              exit 1
+            fi
+            case "${SHARD_PLAN}" in
+              full)
+                if [ "${SHARD_OF}" != "4" ]; then
+                  echo "::error::full shard plan names ${SHARD_OF} shards on the merge queue, not 4"
+                  exit 1
+                fi
+                ;;
+              affected:[1-4])
+                want="${SHARD_PLAN#affected:}"
+                if [ "${SHARD_OF}" != "${want}" ]; then
+                  echo "::error::affected shard plan '${SHARD_PLAN}' disagrees with shard_of=${SHARD_OF} on the merge queue"
+                  exit 1
+                fi
+                ;;
+              *)
+                echo "::error::unknown shard plan '${SHARD_PLAN}' on the merge queue"
+                exit 1
+                ;;
+            esac
+          fi
           if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ]; then
             echo "::error::checks-early finished '${EARLY_RESULT}' on the merge queue, not 'success'"
             exit 1
           fi
+          if [ "${DOCS_ONLY}" = "true" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
+              echo "::error::checks-shard finished '${SHARD_RESULT}' on a docs-only merge queue entry, not 'skipped'"
+              exit 1
+            fi
+            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ]; then
+              echo "::error::checks-doc finished '${DOC_RESULT}' on a docs-only merge queue entry, not 'skipped'"
+              exit 1
+            fi
+            echo "docs-only merge queue change: the shards and doctests were skipped by classify"
+            exit 0
+          fi
           if [ "${GENERATED_ONLY}" = "true" ]; then
-            echo "generated-only change: the shards were skipped by classify"
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
+              echo "::error::checks-shard finished '${SHARD_RESULT}' on a generated-only merge queue entry, not 'skipped'"
+              exit 1
+            fi
+            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ]; then
+              echo "::error::checks-doc finished '${DOC_RESULT}' on a generated-only merge queue entry, not 'skipped'"
+              exit 1
+            fi
+            echo "generated-only change: the shards and doctests were skipped by classify"
             exit 0
           fi
           if [ "${SHARD_RESULT}" != "success" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue, not 'success'"
             exit 1
           fi
-          echo "merge queue: the planned shards (${SHARD_PLAN}) passed on the merged diff"
+          if [ "${DOC_RESULT}" != "success" ]; then
+            echo "::error::checks-doc finished '${DOC_RESULT}' on the merge queue, not 'success'"
+            exit 1
+          fi
+          echo "merge queue: the planned shards (${SHARD_PLAN}) and doctests passed on the merged diff"
 
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
@@ -2022,7 +2302,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-early, checks-fast, checks-shard, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-early, checks-fast, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -2059,6 +2339,7 @@ jobs:
           EARLY_RESULT: ${{ needs.checks-early.result }}
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          DOC_RESULT: ${{ needs.checks-doc.result }}
           SHARD_PLAN_RESULT: ${{ needs.shard-plan.result }}
           SHARD_PLAN: ${{ needs.classify.outputs.shard_plan }}
           SHARD_OF: ${{ needs.classify.outputs.shard_of }}
@@ -2173,35 +2454,78 @@ jobs:
           # The marker is validated before the docs-only/generated-only shortcuts so a red plan
           # cannot be masked by classify.
           if [ "${EVENT_NAME}" != "push" ]; then
-            if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
-              echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}', not 'success'"
-              exit 1
-            fi
-            case "${SHARD_PLAN}" in
-              full)
-                if [ "${SHARD_OF}" != "4" ]; then
-                  echo "::error::full shard plan names ${SHARD_OF} shards, not 4"
-                  exit 1
-                fi
-                ;;
-              affected:[1-4])
-                want="${SHARD_PLAN#affected:}"
-                if [ "${SHARD_OF}" != "${want}" ]; then
-                  echo "::error::affected shard plan '${SHARD_PLAN}' disagrees with shard_of=${SHARD_OF}"
-                  exit 1
-                fi
-                ;;
-              *)
-                echo "::error::unknown shard plan '${SHARD_PLAN}'"
+            if [ "${SHARD_PLAN}" = "docs-only" ]; then
+              if [ "${EVENT_NAME}" != "merge_group" ] || [ "${DOCS_ONLY}" != "true" ]; then
+                echo "::error::docs-only shard plan on a non-docs-only ${EVENT_NAME} run"
                 exit 1
-                ;;
-            esac
+              fi
+              if [ "${SHARD_PLAN_RESULT}" != "skipped" ] && [ "${SHARD_PLAN_RESULT}" != "success" ]; then
+                echo "::error::docs-only shard-plan finished '${SHARD_PLAN_RESULT}', not 'skipped'"
+                exit 1
+              fi
+              if [ "${SHARD_OF}" != "4" ]; then
+                echo "::error::docs-only shard plan names ${SHARD_OF} shards, not 4"
+                exit 1
+              fi
+            else
+              if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
+                echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}', not 'success'"
+                exit 1
+              fi
+              case "${SHARD_PLAN}" in
+                full)
+                  if [ "${SHARD_OF}" != "4" ]; then
+                    echo "::error::full shard plan names ${SHARD_OF} shards, not 4"
+                    exit 1
+                  fi
+                  ;;
+                affected:[1-4])
+                  want="${SHARD_PLAN#affected:}"
+                  if [ "${SHARD_OF}" != "${want}" ]; then
+                    echo "::error::affected shard plan '${SHARD_PLAN}' disagrees with shard_of=${SHARD_OF}"
+                    exit 1
+                  fi
+                  ;;
+                *)
+                  echo "::error::unknown shard plan '${SHARD_PLAN}'"
+                  exit 1
+                  ;;
+              esac
+            fi
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
+            if [ "${EVENT_NAME}" = "merge_group" ]; then
+              if [ "${CHECKS_MERGE_RESULT}" != "success" ]; then
+                echo "::error::checks-merge finished '${CHECKS_MERGE_RESULT}' on a docs-only merge queue entry, not 'success'"
+                exit 1
+              fi
+              if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
+                echo "::error::checks-shard finished '${SHARD_RESULT}' on a docs-only merge queue entry, not 'skipped'"
+                exit 1
+              fi
+              if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ]; then
+                echo "::error::checks-doc finished '${DOC_RESULT}' on a docs-only merge queue entry, not 'skipped'"
+                exit 1
+              fi
+              if [ "${FAST_RESULT}" != "skipped" ] && [ "${FAST_RESULT}" != "success" ]; then
+                echo "::error::checks-fast finished '${FAST_RESULT}' on a docs-only merge queue entry, not 'skipped'"
+                exit 1
+              fi
+              echo "docs-only merge queue: the code gates were skipped by classify"
+              exit 0
+            fi
             echo "docs-only PR: the code gates were skipped by classify"
             exit 0
           fi
           if [ "${GENERATED_ONLY}" = "true" ] && [ "${EVENT_NAME}" != "push" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
+              echo "::error::checks-shard finished '${SHARD_RESULT}' on a generated-only change, not 'skipped'"
+              exit 1
+            fi
+            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ]; then
+              echo "::error::checks-doc finished '${DOC_RESULT}' on a generated-only change, not 'skipped'"
+              exit 1
+            fi
             echo "generated-only change: the code gates were skipped by classify"
             exit 0
           fi
@@ -2220,6 +2544,10 @@ jobs:
             fi
             if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue, not 'success'"
+              exit 1
+            fi
+            if [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-doc finished '${DOC_RESULT}' on the merge queue, not 'success'"
               exit 1
             fi
             # the attestation is a pull_request gate in the same way; skipped on the queue
@@ -2245,6 +2573,10 @@ jobs:
               echo "::error::checks-shard finished '${SHARD_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
+            if [ "${DOC_RESULT}" != "skipped" ] && [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-doc finished '${DOC_RESULT}' on a push, not 'skipped'"
+              exit 1
+            fi
             if [ "${proven_push}" = "true" ]; then
               echo "push: merge_proven=true — the merge queue proved this SHA; gate jobs skipped and merge-verdict checks the proof (#2684)"
             else
@@ -2261,6 +2593,10 @@ jobs:
             fi
             if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
               echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
+              exit 1
+            fi
+            if [ "${DOC_RESULT}" != "success" ] && [ "${DOC_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-doc finished '${DOC_RESULT}', not 'success'"
               exit 1
             fi
           fi

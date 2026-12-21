@@ -20,16 +20,25 @@ chk() {
 
 wf=.github/workflows/ci-public.yml
 publish=.github/workflows/design-pack-publish.yml
-job="$(awk '/^  design-pack:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
+data_job="$(awk '/^  design-data:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
+surfaces_job="$(awk '/^  design-surfaces:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
+aggregate_job="$(awk '/^  design-pack:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
 pub="$(awk '/^  publish:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$publish")"
 
 # P1: the cap. 30 matches design-pack-publish's job cap and covers the measured 16m14s setup
-# plus the checks, instead of the 20-minute cap that killed three PRs at 20m15s.
-chk "the design-pack job is present" "$([ -n "$job" ] && echo yes)" "yes"
-chk "the design-pack job has a 30-minute cap" \
-  "$(printf '%s\n' "$job" | grep -cx '    timeout-minutes: 30' || true)" "1"
+# plus the checks, instead of the 20-minute cap that killed three PRs at 20m15s. The parallel
+# design-data and design-surfaces sub-jobs each carry the 30-minute cap; the aggregator is cheap.
+chk "the design-data job is present" "$([ -n "$data_job" ] && echo yes)" "yes"
+chk "the design-surfaces job is present" "$([ -n "$surfaces_job" ] && echo yes)" "yes"
+chk "the required design-pack aggregator is present" "$([ -n "$aggregate_job" ] && echo yes)" "yes"
+chk "the design-data job has a 30-minute cap" \
+  "$(printf '%s\n' "$data_job" | grep -cx '    timeout-minutes: 30' || true)" "1"
+chk "the design-surfaces job has a 30-minute cap" \
+  "$(printf '%s\n' "$surfaces_job" | grep -cx '    timeout-minutes: 30' || true)" "1"
 chk "design-pack-publish keeps the same 30-minute cap" \
   "$(printf '%s\n' "$pub" | grep -cx '    timeout-minutes: 30' || true)" "1"
+
+job="$surfaces_job"
 
 # P2: one consolidated cache step carrying BOTH install paths under ONE pinned key. Two
 # separate caches let one restore while the other misses; the pair is restored or re-warmed
@@ -54,8 +63,8 @@ chk "the apt archive directory is the cached one" \
   "$(printf '%s\n' "$job" | grep -qF '$HOME/apt-archives/' && echo yes || true)" "yes"
 
 # No behaviour regression: the job still runs the one command list, both halves.
-chk "the job still runs the data list" \
-  "$(printf '%s\n' "$job" | grep -cF 'bash scripts/ci/design-pack.sh --data' || true)" "1"
+chk "the design-data job still runs the data groups" \
+  "$(printf '%s\n' "$data_job" | grep -cF 'bash scripts/ci/design-pack.sh --data-part "$GROUP"' || true)" "1"
 chk "the job still runs the surfaces list" \
   "$(printf '%s\n' "$job" | grep -cF 'bash scripts/ci/design-pack.sh --surfaces' || true)" "1"
 
