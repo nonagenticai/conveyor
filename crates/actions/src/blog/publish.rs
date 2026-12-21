@@ -2198,6 +2198,25 @@ mod tests {
     }
 
     #[test]
+    fn parse_register_entries_gates_register_edit_status_on_evidence() {
+        let text = "# Research questions\n\n\
+            RQ-1 — Determinism pays\n\n\
+            status: open\n\
+            articles: `lineage-article` (supports)\n";
+        let stances =
+            std::collections::BTreeMap::from([("RQ-1".to_owned(), "supports".to_owned())]);
+        let hypothesis =
+            parse_register_entries(text, &stances, "lineage-article", true, "hypothesis")
+                .expect("parse hypothesis entries");
+        assert_eq!(hypothesis[0].status, "open");
+        assert_eq!(hypothesis[0].article.as_deref(), Some("lineage-article"));
+        assert_eq!(hypothesis[0].evidence, vec!["supports".to_owned()]);
+        let measured = parse_register_entries(text, &stances, "lineage-article", true, "measured")
+            .expect("parse measured entries");
+        assert_eq!(measured[0].status, "supported");
+    }
+
+    #[test]
     fn a_register_edit_refuses_a_missing_rq_and_a_malformed_list() {
         let base = "# Research questions\n\n\
             RQ-1 — Determinism pays\n\n\
