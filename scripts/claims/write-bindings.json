@@ -2313,6 +2313,12 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
+    "architecture.assessments_remove": {
+      "class": "destructive",
+      "reason": "new action delivered in #3154 (duplicate maturity group removal, destructive + approval-gated); not yet served on the deployed manifest and not in a recorded ci-public run; its local test crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin exists on the branch; re-probe after the next deploy",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
     "architecture.iterations_focus_clear": {
       "class": "write",
       "reason": "parity sample asserts a refusal; no successful execution exists",

@@ -77,8 +77,14 @@ adopts; no score is re-typed from memory.
 **Recorded defect.** The receipt carries two `assessment_id`s with identical dimension rows
 (`01a1f2ca-fdf6-7698-b685-e1e94dd454be` and `01a1f2c2-3e8c-730f-906d-cd2baf65722a`), recorded as
 ART.16 in `docs/evidence/t9-live/README.md`. The baseline above is that single measured state; the
-duplicate group is a gap this model does not conceal (the `architecture.assessments_remove` action
-named by the README is not present in the code at `main@12ce8da82f`).
+duplicate group is a gap this model does not conceal. The removal path is now present in the code
+(#3154): `architecture.assessments_remove` (destructive, approval-gated) with
+`remove_duplicate_assessment_tx` removes a group only when another group in the tenant has the
+same stage and all nine identical scores, refusing a group with no identical twin; the local
+behavioural test is
+`crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin`.
+The live duplicate group is still measured as present: its removal is pending deployment and the
+governed live act, and no live removal receipt is claimed.
 
 ## 4. Milestones — Baseline, Stage 1, Stage 2
 
@@ -136,13 +142,20 @@ Deconflicted position:
 
 | Aspect | Where |
 |---|---|
-| Schema (9 dimensions, score 0–5, `assessed_at`, `stage`, `evidence`) | `migrations/0054_architecture.sql:309-335` |
+| Schema (9 dimensions, score 0–5, `assessed_at`, `stage`, `evidence`, `owner_role` default `architect`) | `migrations/0054_architecture.sql:309-335`; `migrations/0236_skill_assessment_links.sql` |
 | Domain vocabulary | `crates/domain/src/architecture.rs` `MATURITY_DIMENSIONS` |
-| Actions | `architecture.maturity_assess`, `architecture.maturity_plan`, `architecture.maturity_list` (`crates/actions/src/architecture.rs`) |
-| Test proving a dimension is required | `crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension` |
+| Actions | `architecture.maturity_assess`, `architecture.maturity_plan`, `architecture.maturity_list`, `architecture.assessments_remove` (destructive, approval-gated) |
+| Runtime owner | `architect` (seeded role in `seed/organisation.json`; `owner_role` defaults to `architect`; never a person or an approval) |
+| Test proving a dimension is required and driving `maturity_plan` | `crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension` (201, node ids, `wbs_node` milestone rows with `meta.assessment_id`, unknown assessment refused with no node) |
+| Duplicate removal behavioural test | `crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin` (twin groups → one retained baseline; non-duplicate refused 409 `architecture_assessment_not_duplicate`) |
+| Prepared dated target plan (pending) | `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (`status: pending`, exact `architecture.maturity_plan` input, dated milestones, no live claim) |
 | Recorded baseline receipt | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`maturity_list`) |
 | Duplicate assessment defect | `docs/evidence/t9-live/README.md` (ART.16) |
 
-**Open gaps.** The duplicate assessment group (ART.16) is unrepaired and the named removal action
-is absent on main; `architecture.maturity_plan` has registry entries but no behavioural test; no
-dated target plan has been recorded yet (the Board records it via `architecture.maturity_plan`).
+**Open gaps.** The duplicate assessment group (ART.16) is still present in the live tenant: the
+removal path (`architecture.assessments_remove`) and its local test exist in the code, while the
+live removal and receipt are pending deployment and the governed live act (no live receipt is
+claimed). `architecture.maturity_plan` has a behavioural test, and a prepared dated target plan
+exists at `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md`; no dated
+target plan has yet been recorded through the action (the Board records it via
+`architecture.maturity_plan`).

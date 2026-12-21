@@ -954,6 +954,9 @@ mod tests {
                 // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
                 // (0235_waiver_review_calendar.sql).
                 (235, "waiver review calendar".to_owned()),
+                // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
+                // runtime owner role on both assessment tables (0236_skill_assessment_links.sql).
+                (236, "skill assessment links".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

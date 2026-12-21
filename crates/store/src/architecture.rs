@@ -119,6 +119,28 @@ pub enum ArchitectureRule {
     /// A score is outside 0–5.
     #[error("the score {0} is outside 0–5")]
     ScoreOutOfRange(i32),
+    /// A skills assessment names no `job_key`; the position must be a `job_catalogue` row.
+    #[error("the skills assessment needs a job_key naming a job_catalogue position")]
+    SkillJobKeyRequired,
+    /// The `job_key` is not a `job_catalogue` position in this tenant.
+    #[error("the job_key {0:?} is not a job_catalogue position in this tenant")]
+    SkillJobKeyUnknown(String),
+    /// The recorded role does not match the catalogued position.
+    #[error("the role {role:?} does not match the job_catalogue position {job_key:?} ({title:?})")]
+    SkillRoleMismatch {
+        /// The role the caller recorded.
+        role: String,
+        /// The catalogue job key it named.
+        job_key: String,
+        /// The catalogue job's title.
+        title: String,
+    },
+    /// A duplicate maturity group is removed only against an identical retained group.
+    #[error(
+        "the maturity group is not a duplicate: it must carry all nine dimensions and share its \
+         stage and every score with another group in this tenant"
+    )]
+    AssessmentNotDuplicate,
     /// A waiver has no owner or no reassessment date.
     #[error("a waiver needs an accepting owner and a reassessment date")]
     WaiverNeedsOwnerAndDate,
@@ -514,6 +536,9 @@ pub struct WaiverRecord {
     pub version: i64,
 }
 
+/// The seeded runtime role that owns the maturity and skills assessments (#3154 P2).
+pub const ASSESSMENT_OWNER_ROLE: &str = "architect";
+
 /// One maturity dimension's score.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct MaturityRecord {
@@ -531,6 +556,8 @@ pub struct MaturityRecord {
     pub assessed_at: DateTime<Utc>,
     /// Evidence.
     pub evidence: Value,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
 }
 
 /// One skills category's proficiency.
@@ -552,6 +579,8 @@ pub struct SkillRecord {
     pub assessed_at: DateTime<Utc>,
     /// Evidence.
     pub evidence: Value,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
 }
 
 /// What a phase advance returns.
@@ -587,9 +616,10 @@ const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evid
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
     reassessment_at, status, closure_evidence, closed_by, closed_at, version";
-const MATURITY_COLUMNS: &str = "id, assessment_id, stage, dimension, score, assessed_at, evidence";
+const MATURITY_COLUMNS: &str = "id, assessment_id, stage, dimension, score, assessed_at, evidence, \
+    owner_role";
 const SKILL_COLUMNS: &str = "id, assessment_id, role, job_key, category, proficiency, \
-    assessed_at, evidence";
+    assessed_at, evidence, owner_role";
 
 /// One entry supplied by a create/update.
 #[derive(Clone, Debug)]
@@ -4708,8 +4738,8 @@ pub async fn assess_maturity_tx(
     for (dimension, score) in scores {
         let sql = format!(
             "INSERT INTO architecture_maturity
-                (tenant_id, assessment_id, stage, dimension, score, evidence)
-             VALUES ($1, $2, $3, $4, $5, $6)
+                (tenant_id, assessment_id, stage, dimension, score, evidence, owner_role)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
              ON CONFLICT (tenant_id, assessment_id, dimension) DO NOTHING
              RETURNING {MATURITY_COLUMNS}"
         );
@@ -4720,6 +4750,7 @@ pub async fn assess_maturity_tx(
             .bind(dimension)
             .bind(score)
             .bind(&evidence)
+            .bind(ASSESSMENT_OWNER_ROLE)
             .fetch_optional(&mut *conn)
             .await?;
         if let Some(row) = row {
@@ -4730,6 +4761,10 @@ pub async fn assess_maturity_tx(
 }
 
 /// Record all seven skills categories for one role.
+///
+/// The role and job key must resolve to a `job_catalogue` position in the caller's tenant: the
+/// job key is required, the position must exist, and the role must equal its `job_key` or its
+/// title (case-insensitive). A mismatch is refused before any row is written (#3154 P2).
 pub async fn assess_skills_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -4740,23 +4775,54 @@ pub async fn assess_skills_tx(
     evidence: Value,
 ) -> Result<Vec<SkillRecord>, ArchitectureStoreError> {
     require_scores("skills", &vocab::SKILL_CATEGORIES, scores)?;
+    let job_key = job_key.trim();
+    if job_key.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::SkillJobKeyRequired,
+        ));
+    }
+    let catalogue: Option<(String, String)> = sqlx::query_as(
+        "SELECT job_key, title FROM job_catalogue
+          WHERE tenant_id = $1 AND job_key = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job_key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((catalogue_key, title)) = catalogue else {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::SkillJobKeyUnknown(job_key.to_owned()),
+        ));
+    };
+    let role = role.trim();
+    if role != catalogue_key.as_str() && !role.eq_ignore_ascii_case(title.as_str()) {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::SkillRoleMismatch {
+                role: role.to_owned(),
+                job_key: catalogue_key,
+                title,
+            },
+        ));
+    }
     let mut rows = Vec::with_capacity(scores.len());
     for (category, proficiency) in scores {
         let sql = format!(
             "INSERT INTO architecture_skill_assessment
-                (tenant_id, assessment_id, role, job_key, category, proficiency, evidence)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
+                (tenant_id, assessment_id, role, job_key, category, proficiency, evidence,
+                 owner_role)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              ON CONFLICT (tenant_id, assessment_id, role, category) DO NOTHING
              RETURNING {SKILL_COLUMNS}"
         );
         let row: Option<SkillRecord> = sqlx::query_as(AssertSqlSafe(sql))
             .bind(tenant.as_uuid())
             .bind(assessment_id)
-            .bind(role.trim())
+            .bind(role)
             .bind(job_key)
             .bind(category)
             .bind(proficiency)
             .bind(&evidence)
+            .bind(ASSESSMENT_OWNER_ROLE)
             .fetch_optional(&mut *conn)
             .await?;
         if let Some(row) = row {
@@ -4764,6 +4830,82 @@ pub async fn assess_skills_tx(
         }
     }
     Ok(rows)
+}
+
+/// Remove one maturity assessment group when an identical group is retained (#3154 P1, ART.16).
+///
+/// The duplicate is removed only when the group carries all nine dimensions and another group in
+/// the same tenant carries the same stage and the same set of dimension scores. A group with no
+/// identical twin is the only copy and the removal is refused rather than deleting evidence.
+/// Returns the retained assessment group's id.
+pub async fn remove_duplicate_assessment_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    assessment_id: Uuid,
+) -> Result<Uuid, ArchitectureStoreError> {
+    let target: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT dimension, score FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id = $2
+          ORDER BY dimension",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    if target.is_empty() {
+        return Err(ArchitectureStoreError::NotFound("maturity assessment"));
+    }
+    if target.len() != vocab::MATURITY_DIMENSIONS.len() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::AssessmentNotDuplicate,
+        ));
+    }
+    let stage: String = sqlx::query_scalar(
+        "SELECT stage FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id = $2
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let candidates: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT DISTINCT assessment_id FROM architecture_maturity
+          WHERE tenant_id = $1 AND assessment_id <> $2 AND stage = $3
+          ORDER BY assessment_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(assessment_id)
+    .bind(stage.as_str())
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut retained: Option<Uuid> = None;
+    for candidate in candidates {
+        let rows: Vec<(String, i32)> = sqlx::query_as(
+            "SELECT dimension, score FROM architecture_maturity
+              WHERE tenant_id = $1 AND assessment_id = $2
+              ORDER BY dimension",
+        )
+        .bind(tenant.as_uuid())
+        .bind(candidate)
+        .fetch_all(&mut *conn)
+        .await?;
+        if rows == target {
+            retained = Some(candidate);
+            break;
+        }
+    }
+    let Some(retained) = retained else {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::AssessmentNotDuplicate,
+        ));
+    };
+    sqlx::query("DELETE FROM architecture_maturity WHERE tenant_id = $1 AND assessment_id = $2")
+        .bind(tenant.as_uuid())
+        .bind(assessment_id)
+        .execute(&mut *conn)
+        .await?;
+    Ok(retained)
 }
 
 /// List the maturity rows, newest assessment first; optionally one group or one stage.

@@ -141,6 +141,178 @@ async fn a_maturity_assessment_needs_every_dimension() {
         9,
         "{out}"
     );
+    assert_eq!(out["owner_role"], "architect", "{out}");
+
+    // The command-driven behavioural test: maturity_plan records the dated milestones under
+    // the capability project, naming the assessment in each wbs_node, and an unknown
+    // assessment is refused without writing a node.
+    let assessment_id =
+        Uuid::parse_str(out["assessment_id"].as_str().expect("the assessment id")).expect("a uuid");
+    let project = arch::project(&f.running, "architecture").await;
+    let milestones = [
+        "2026-12-19 — Baseline: the nine dimensions recorded at 2026-11-19",
+        "2027-01-15 — Stage 1: the adopted milestone definitions are met and reviewed",
+    ];
+    let planned = arch::created(
+        &f.running,
+        "architecture.maturity_plan",
+        json!({
+            "project_id": project,
+            "assessment_id": assessment_id,
+            "milestones": milestones,
+        }),
+        None,
+    )
+    .await;
+    let node_ids = planned["node_ids"].as_array().expect("node_ids");
+    assert_eq!(node_ids.len(), 2, "{planned}");
+    let project_id = Uuid::parse_str(&project).expect("the project id");
+    let assessment_text = assessment_id.to_string();
+    let rows: Vec<(String, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT kind, title, meta FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2
+            AND kind = 'milestone' AND meta->>'assessment_id' = $3
+          ORDER BY position, created_at, id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project_id)
+    .bind(assessment_text.as_str())
+    .fetch_all(&f.pg.super_pool)
+    .await
+    .expect("read the planned wbs_node rows");
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    for (index, (kind, title, meta)) in rows.iter().enumerate() {
+        assert_eq!(kind, "milestone", "{rows:?}");
+        assert_eq!(title, milestones[index], "{rows:?}");
+        assert_eq!(
+            meta["assessment_id"].as_str(),
+            Some(assessment_text.as_str()),
+            "{meta}"
+        );
+    }
+
+    let unknown = Uuid::now_v7();
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.maturity_plan",
+        json!({
+            "project_id": project,
+            "assessment_id": unknown,
+            "milestones": ["2027-01-15 — must not be written"],
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 404, "{refused}");
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2
+            AND kind = 'milestone' AND meta->>'assessment_id' = $3",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project_id)
+    .bind(assessment_text.as_str())
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count the project milestones");
+    assert_eq!(
+        count, 2,
+        "an unknown assessment wrote a wbs_node: {refused}"
+    );
+}
+
+#[tokio::test]
+async fn a_duplicate_maturity_group_is_removed_against_its_identical_twin() {
+    let f = arch::fixture().await;
+    let stage = "under development (baseline 2026-11-19)";
+    let scores: Vec<_> = DIMENSIONS
+        .iter()
+        .enumerate()
+        .map(|(index, key)| json!({ "key": key, "score": (index % 4) as i32 }))
+        .collect();
+    let duplicate = Uuid::now_v7();
+    let retained = Uuid::now_v7();
+    for id in [duplicate, retained] {
+        arch::created(
+            &f.running,
+            "architecture.maturity_assess",
+            json!({ "assessment_id": id, "stage": stage, "scores": scores }),
+            None,
+        )
+        .await;
+    }
+    // A different group is not a duplicate of anything, so its removal is refused.
+    let unique = Uuid::now_v7();
+    let different: Vec<_> = DIMENSIONS
+        .iter()
+        .map(|key| json!({ "key": key, "score": 1 }))
+        .collect();
+    arch::created(
+        &f.running,
+        "architecture.maturity_assess",
+        json!({ "assessment_id": unique, "stage": "baseline (other)", "scores": different }),
+        None,
+    )
+    .await;
+    let (status, refused) = f
+        .running
+        .invoke_gated(
+            &f.pg,
+            f.seeded.tenant,
+            "architecture.assessments_remove",
+            "dev:alice",
+            json!({ "assessment_id": unique, "reason": "not duplicated" }),
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        arch::output(&refused)["type"],
+        "architecture_assessment_not_duplicate",
+        "{refused}"
+    );
+
+    let (status, body) = f
+        .running
+        .invoke_gated(
+            &f.pg,
+            f.seeded.tenant,
+            "architecture.assessments_remove",
+            "dev:alice",
+            json!({ "assessment_id": duplicate, "reason": "ART.16 duplicate group" }),
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let removed = arch::output(&body);
+    assert_eq!(removed["removed"], duplicate.to_string(), "{removed}");
+    assert_eq!(removed["retained"], retained.to_string(), "{removed}");
+
+    let listed = arch::ok(
+        &f.running,
+        "architecture.maturity_list",
+        json!({ "stage": stage }),
+        None,
+    )
+    .await;
+    let items = listed["items"].as_array().expect("items");
+    assert_eq!(
+        items.len(),
+        1,
+        "the duplicate baseline group survived: {listed}"
+    );
+    assert_eq!(items[0]["assessment_id"], retained.to_string(), "{listed}");
+    let gone = arch::ok(
+        &f.running,
+        "architecture.maturity_list",
+        json!({ "assessment_id": duplicate }),
+        None,
+    )
+    .await;
+    assert!(
+        gone["items"].as_array().expect("items").is_empty(),
+        "the duplicate group was not removed: {gone}"
+    );
 }
 
 #[tokio::test]
@@ -153,7 +325,7 @@ async fn a_skills_assessment_names_its_role() {
     let (status, refused) = arch::call(
         &f.running,
         "architecture.skills_assess",
-        json!({ "role": "solution_architect", "job_key": "architect", "scores": six }),
+        json!({ "role": "Architect", "job_key": "architect", "scores": six }),
         None,
     )
     .await;
@@ -170,16 +342,109 @@ async fn a_skills_assessment_names_its_role() {
     let out = arch::created(
         &f.running,
         "architecture.skills_assess",
-        json!({ "role": "solution_architect", "job_key": "architect", "scores": all }),
+        json!({ "role": "Architect", "job_key": "architect", "scores": all }),
         None,
     )
     .await;
-    assert_eq!(out["role"], "solution_architect", "{out}");
+    assert_eq!(out["role"], "Architect", "{out}");
+    assert_eq!(out["job_key"], "architect", "{out}");
+    assert_eq!(out["owner_role"], "architect", "{out}");
     assert_eq!(
         out["categories"].as_array().expect("categories").len(),
         7,
         "{out}"
     );
+}
+
+#[tokio::test]
+async fn a_skills_assessment_links_its_role_and_job_key_to_the_catalogue() {
+    let f = arch::fixture().await;
+    let all: Vec<_> = SKILLS
+        .iter()
+        .map(|key| json!({ "key": key, "score": 3 }))
+        .collect();
+
+    // Unknown job_key.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.skills_assess",
+        json!({ "role": "Architect", "job_key": "no_such_job", "scores": all }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "job_key", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "job_key_not_found",
+        "{refused}"
+    );
+
+    // Empty job_key is required in practice.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.skills_assess",
+        json!({ "role": "Architect", "job_key": "  ", "scores": all }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "job_key", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "job_key_required",
+        "{refused}"
+    );
+
+    // A role that matches neither the catalogue job_key nor its title is refused.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.skills_assess",
+        json!({ "role": "solution_architect", "job_key": "architect", "scores": all }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "role", "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "role_job_mismatch",
+        "{refused}"
+    );
+
+    // A legacy free-text role row (recorded before the link) remains readable and carries the
+    // owner_role default `architect` without a backfill.
+    let legacy_group = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO architecture_skill_assessment
+             (tenant_id, assessment_id, role, job_key, category, proficiency)
+         VALUES ($1, $2, 'legacy free-text role', 'architect', 'general', 2)",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(legacy_group)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("insert a legacy free-text skills row");
+    let listed = arch::ok(
+        &f.running,
+        "architecture.skills_list",
+        json!({ "assessment_id": legacy_group }),
+        None,
+    )
+    .await;
+    let items = listed["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "{listed}");
+    assert_eq!(items[0]["role"], "legacy free-text role", "{listed}");
+    assert_eq!(items[0]["job_key"], "architect", "{listed}");
+    assert_eq!(items[0]["owner_role"], "architect", "{listed}");
+
+    // A valid catalogue job_key links and records the runtime owner.
+    let out = arch::created(
+        &f.running,
+        "architecture.skills_assess",
+        json!({ "role": "Architect", "job_key": "architect", "scores": all }),
+        None,
+    )
+    .await;
+    assert_eq!(out["job_key"], "architect", "{out}");
+    assert_eq!(out["owner_role"], "architect", "{out}");
 }
 
 #[tokio::test]
@@ -228,19 +493,29 @@ async fn maturity_list_returns_every_assessment_dimension() {
 #[tokio::test]
 async fn skills_list_returns_one_entry_per_role() {
     let f = arch::fixture().await;
+    arch::seed_job(
+        &f.pg,
+        f.seeded.tenant_id,
+        "solution_architect",
+        "Solution architect",
+    )
+    .await;
     let group = "018f0000-0000-7000-8000-000000000385";
     let all: Vec<_> = SKILLS
         .iter()
         .map(|key| json!({ "key": key, "score": 4 }))
         .collect();
-    for role in ["solution_architect", "delivery_lead"] {
+    for (role, job_key) in [
+        ("Architect", "architect"),
+        ("Solution architect", "solution_architect"),
+    ] {
         arch::created(
             &f.running,
             "architecture.skills_assess",
             json!({
                 "assessment_id": group,
                 "role": role,
-                "job_key": "architect",
+                "job_key": job_key,
                 "scores": all,
             }),
             None,
@@ -253,6 +528,7 @@ async fn skills_list_returns_one_entry_per_role() {
     assert_eq!(items.len(), 2, "{listed}");
     for item in items {
         assert_eq!(item["assessment_id"], group, "{listed}");
+        assert_eq!(item["owner_role"], "architect", "{listed}");
         assert_eq!(
             item["categories"].as_array().expect("categories").len(),
             7,
@@ -263,13 +539,14 @@ async fn skills_list_returns_one_entry_per_role() {
     let one = arch::ok(
         &f.running,
         "architecture.skills_list",
-        json!({ "role": "delivery_lead" }),
+        json!({ "role": "Solution architect" }),
         None,
     )
     .await;
     let items = one["items"].as_array().expect("items");
     assert_eq!(items.len(), 1, "{one}");
-    assert_eq!(items[0]["role"], "delivery_lead", "{one}");
+    assert_eq!(items[0]["role"], "Solution architect", "{one}");
+    assert_eq!(items[0]["job_key"], "solution_architect", "{one}");
 }
 
 #[tokio::test]

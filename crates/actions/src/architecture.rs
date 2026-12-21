@@ -143,6 +143,18 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ScoreOutOfRange(_) => {
                     invalid("scores", "score_out_of_range", detail)
                 }
+                ArchitectureRule::SkillJobKeyRequired => {
+                    invalid("job_key", "job_key_required", detail)
+                }
+                ArchitectureRule::SkillJobKeyUnknown(_) => {
+                    invalid("job_key", "job_key_not_found", detail)
+                }
+                ArchitectureRule::SkillRoleMismatch { .. } => {
+                    invalid("role", "role_job_mismatch", detail)
+                }
+                ArchitectureRule::AssessmentNotDuplicate => {
+                    ActionError::new(409, "architecture_assessment_not_duplicate", detail)
+                }
                 ArchitectureRule::WaiverNeedsOwnerAndDate => {
                     invalid("owner_user_id", "owner_and_date_required", detail)
                 }
@@ -3458,6 +3470,8 @@ pub struct MaturityOut {
     pub assessment_id: String,
     /// The stage.
     pub stage: String,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
     /// The dimensions.
     pub dimensions: Vec<ScoreOut>,
 }
@@ -3506,6 +3520,10 @@ async fn architecture_maturity_assess(
     Ok(HandlerOutput::created(MaturityOut {
         assessment_id: assessment_id.to_string(),
         stage: input.stage,
+        owner_role: rows
+            .first()
+            .map(|row| row.owner_role.clone())
+            .unwrap_or_else(|| store::architecture::ASSESSMENT_OWNER_ROLE.to_owned()),
         dimensions: rows
             .iter()
             .map(|row: &MaturityRecord| ScoreOut {
@@ -3541,6 +3559,10 @@ pub struct SkillsOut {
     pub assessment_id: String,
     /// The role.
     pub role: String,
+    /// The job key.
+    pub job_key: String,
+    /// The seeded runtime role that owns the assessment.
+    pub owner_role: String,
     /// The categories.
     pub categories: Vec<ScoreOut>,
 }
@@ -3581,6 +3603,14 @@ async fn architecture_skills_assess(
     Ok(HandlerOutput::created(SkillsOut {
         assessment_id: assessment_id.to_string(),
         role: input.role,
+        job_key: rows
+            .first()
+            .map(|row| row.job_key.clone())
+            .unwrap_or_else(|| input.job_key.trim().to_owned()),
+        owner_role: rows
+            .first()
+            .map(|row| row.owner_role.clone())
+            .unwrap_or_else(|| store::architecture::ASSESSMENT_OWNER_ROLE.to_owned()),
         categories: rows
             .iter()
             .map(|row: &SkillRecord| ScoreOut {
@@ -3588,6 +3618,63 @@ async fn architecture_skills_assess(
                 score: row.proficiency,
             })
             .collect(),
+    }))
+}
+
+/// `architecture.assessments_remove` — remove a duplicate maturity group (#3154 P1, ART.16).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssessmentRemoveIn {
+    /// The duplicate assessment group.
+    pub assessment_id: Uuid,
+    /// Why the group is the duplicate.
+    #[serde(default)]
+    pub reason: String,
+}
+
+/// The group removed and the identical group retained.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssessmentRemoveOut {
+    /// The removed assessment group.
+    pub removed: String,
+    /// The retained group the removal was proved against.
+    pub retained: String,
+    /// Why.
+    pub reason: String,
+}
+
+fn target_assessments_remove(input: &AssessmentRemoveIn) -> Result<String, String> {
+    Ok(format!("maturity_assessment/{}", input.assessment_id))
+}
+
+#[crate::action(
+    name = "architecture.assessments_remove",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant",
+    approval_target = "target_assessments_remove"
+)]
+async fn architecture_assessments_remove(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AssessmentRemoveIn,
+) -> Result<HandlerOutput<AssessmentRemoveOut>, ActionError> {
+    let retained = store::architecture::remove_duplicate_assessment_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.assessment_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(AssessmentRemoveOut {
+        removed: input.assessment_id.to_string(),
+        retained: retained.to_string(),
+        reason: input.reason,
     }))
 }
 
@@ -3684,6 +3771,7 @@ async fn architecture_maturity_list(
                 out.push(MaturityOut {
                     assessment_id: row.assessment_id.to_string(),
                     stage: row.stage.clone(),
+                    owner_role: row.owner_role.clone(),
                     dimensions: Vec::new(),
                 });
                 index_of.insert(row.assessment_id, out.len() - 1);
@@ -3746,6 +3834,8 @@ async fn architecture_skills_list(
                 out.push(SkillsOut {
                     assessment_id: row.assessment_id.to_string(),
                     role: row.role.clone(),
+                    job_key: row.job_key.clone(),
+                    owner_role: row.owner_role.clone(),
                     categories: Vec::new(),
                 });
                 index_of.insert(key, out.len() - 1);

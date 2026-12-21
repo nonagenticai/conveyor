@@ -3088,7 +3088,7 @@ async fn architecture_and_benefits_acceptance() {
         ALICE,
         "architecture.skills_assess",
         json!({
-            "role": "enterprise_architect",
+            "role": "Project manager",
             "job_key": "pm",
             "scores": [
                 {"key": "general", "score": 3},
@@ -3740,7 +3740,7 @@ async fn the_buildout_runs_under_the_capability() {
         ALICE,
         "architecture.skills_assess",
         json!({
-            "role": "enterprise_architect",
+            "role": "Project manager",
             "job_key": "pm",
             "scores": [
                 {"key": "general", "score": 3},

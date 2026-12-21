@@ -45,6 +45,7 @@ pub async fn fixture() -> Fixture {
     conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
         .await
         .expect("the production catalogue seed");
+    seed_job(&pg, seeded.tenant_id, "architect", "Architect").await;
     conveyor_actions::board::matrix::clear_cache();
     let binding = seed_pm_job(&pg, seeded.tenant_id).await;
     let running = support::Running::start(&pg).await;
@@ -58,6 +59,34 @@ pub async fn fixture() -> Fixture {
         delegation,
         owner,
     }
+}
+
+/// Seed one `job_catalogue` position so a skills assessment names a real catalogue job
+/// (#3154 P2). Returns the job row id.
+pub async fn seed_job(pg: &support::Pg, tenant_id: Uuid, job_key: &str, title: &str) -> Uuid {
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, 'software', 'Software')
+         ON CONFLICT (tenant_id, key) DO UPDATE SET name = excluded.name
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the industry");
+    sqlx::query_scalar(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, $2, $3, 'architecture', $4, 'active', '{}'::jsonb)
+         ON CONFLICT (tenant_id, job_key) DO UPDATE SET title = excluded.title
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(job_key)
+    .bind(industry)
+    .bind(title)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the job_catalogue row")
 }
 
 /// A third human in the tenant: the accepting owner of a waived finding, distinct from the

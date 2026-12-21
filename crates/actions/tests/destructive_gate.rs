@@ -158,6 +158,10 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
         ("cards.archive", json!({ "id": id })),
         ("architecture.artifacts_delete", json!({ "id": id })),
         (
+            "architecture.assessments_remove",
+            json!({ "assessment_id": id, "reason": "drill" }),
+        ),
+        (
             "custom_fields.clear_value",
             json!({ "card_id": id, "custom_field_id": other }),
         ),

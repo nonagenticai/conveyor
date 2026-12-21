@@ -369,7 +369,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_maturity",
-        "migrations: V2 shape present (11 columns, primary key, tenant_id)"
+        "migrations: V2 shape present (12 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE architecture_maturity ADD COLUMN owner_role"
       ]
     },
     {
@@ -380,7 +381,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_skill_assessment",
-        "migrations: V2 shape present (12 columns, primary key, tenant_id)"
+        "migrations: V2 shape present (13 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE architecture_skill_assessment ADD COLUMN owner_role"
       ]
     },
     {

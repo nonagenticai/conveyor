@@ -2687,6 +2687,43 @@ async fn seed_arch_type(pg: &support::Pg, ctx: &Ctx, key: &str) -> Uuid {
     .await
 }
 
+/// Two identical maturity assessment groups for the `assessments_remove` sample (#3154 P1).
+async fn seed_arch_duplicate_maturity(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
+    let duplicate = Uuid::now_v7();
+    let retained = Uuid::now_v7();
+    let dimensions = [
+        ("architecture_process", 2),
+        ("architecture_development", 1),
+        ("business_linkage", 1),
+        ("senior_management", 1),
+        ("operating_unit_participation", 1),
+        ("architecture_communication", 1),
+        ("it_security", 1),
+        ("architecture_governance", 1),
+        ("investment_strategy", 1),
+    ];
+    scoped(pg, ctx, async move |conn| {
+        for group in [duplicate, retained] {
+            for (dimension, score) in dimensions {
+                sqlx::query(
+                    "INSERT INTO architecture_maturity
+                         (tenant_id, assessment_id, stage, dimension, score)
+                     VALUES ($1, $2, 'parity', $3, $4)",
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(group)
+                .bind(dimension)
+                .bind(score)
+                .execute(&mut *conn)
+                .await
+                .expect("seed a maturity dimension");
+            }
+        }
+    })
+    .await;
+    (duplicate, retained)
+}
+
 /// One governance body row per round (the key is unique, so two rounds never share a row).
 async fn seed_arch_board(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     scoped(pg, ctx, async move |conn| {
@@ -4747,6 +4784,12 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.board_get" | "architecture.board_decide" => {
             let body = seed_arch_board(pg, ctx).await;
             ctx.push(sample.name, body);
+        }
+        "architecture.assessments_remove" => {
+            // Two identical groups per round; the sample removes the duplicate and keeps the twin.
+            let (duplicate, retained) = seed_arch_duplicate_maturity(pg, ctx).await;
+            ctx.push("architecture.assessments_remove.duplicate", duplicate);
+            ctx.push("architecture.assessments_remove.retained", retained);
         }
         "architecture.contracts_get"
         | "architecture.contracts_approve"
@@ -9614,11 +9657,24 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 201)
         },
+        {
+            // #3154 P1: the duplicate group is removed against its retained twin. The
+            // destructive gate is waived for this sample by the sweep's earned waiver.
+            let mut sample = plain("architecture.assessments_remove", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "assessment_id": ctx.pop("architecture.assessments_remove.duplicate"),
+                    "reason": "parity: duplicate of the retained group",
+                })
+            });
+            expecting(sample, 200)
+        },
         expecting(
             plain(
                 "architecture.skills_assess",
                 json!({
-                    "role": "solution_architect",
+                    "role": "Architect",
                     "job_key": "architect",
                     "scores": [
                         {"key": "general", "score": 4},
@@ -11531,6 +11587,17 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("seed the parity industry");
+    // #3154 P2: the skills assessment sample names the seeded `architect` job_catalogue row.
+    sqlx::query(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, 'architect', $2, 'architecture', 'Architect', 'active', '{}'::jsonb)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(org_industry)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the parity architect job");
     let org_department: Uuid = sqlx::query_scalar(
         "INSERT INTO department (tenant_id, name, industry_id, ordinal, is_primary)
          VALUES ($1, 'delivery', $2, 1, true) RETURNING id",
