@@ -146,6 +146,12 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertIn("check-t10-cadence-gate.py", rows[0].get("command", ""))
         self.assertIn("--self-test", rows[0].get("command", ""))
         self.assertEqual(rows[0].get("severity"), "P0")
+        self.assertIn("T10-live-governance", project["gate_checks"])
+        live_rows = [row for row in manifest["check"] if row.get("id") == "T10-live-governance"]
+        self.assertEqual(len(live_rows), 1)
+        self.assertEqual(live_rows[0].get("kind"), "command")
+        self.assertIn("t10_live_governance.sh", live_rows[0].get("command", ""))
+        self.assertEqual(live_rows[0].get("severity"), "P0")
 
         # Positive: the capability check exits 0 against the repository's named tests.
         completed = subprocess.run(
@@ -229,7 +235,7 @@ class DeclaredGateTests(unittest.TestCase):
         # Negative fixture for the manifest binding: dropping the check from gate_checks reds it.
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(', "T10-cadence-gate"]', "]")
+            text = MANIFEST.read_text(encoding="utf-8").replace(', "T10-cadence-gate"', "")
             path = pathlib.Path(tmp) / "T10.toml"
             path.write_text(text, encoding="utf-8")
             module.MANIFEST = path

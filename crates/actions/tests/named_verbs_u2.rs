@@ -85,7 +85,7 @@ async fn owner_job(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     .expect("job")
 }
 
-/// A complete, active profile: baseline, target, method, owner, capabilities and area.
+/// A complete six-group active profile approved through its `benefit_profile` gate.
 async fn create_benefit(
     running: &support::Running,
     programme: &str,
@@ -99,13 +99,22 @@ async fn create_benefit(
             json!({
                 "programme_id": programme,
                 "reference": reference,
+                "description": format!("{reference} benefit"),
+                "category": "delivery",
+                "objectives": ["deliver the measured improvement"],
+                "observable_outcome": "the measured outcome improves",
+                "kpis": ["cycle time"],
                 "baseline": {"value": 14, "measured_at": "2026-11-01"},
                 "target": {"value": 8},
                 "measurement_method": "card and run timestamps, weekly",
-                "benefit_owner_job_id": owner,
+                "cost": {"realization": "the existing delivery loop"},
                 "capabilities": ["delivery"],
+                "preconditions": ["the delivery loop keeps running"],
+                "risks": ["the measurement stops"],
+                "owner_job_id": owner,
+                "benefit_owner_job_id": owner,
                 "operational_area": "delivery",
-                "status": "active",
+                "status": "draft",
             }),
             None,
             None,
@@ -113,7 +122,21 @@ async fn create_benefit(
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    text(&body, "id")
+    let id = text(&body, "id");
+    let version = output(&body)["version"].as_i64().expect("a version");
+    support::approve_benefit_profile_gate(running, &id).await;
+    let (status, active) = running
+        .invoke(
+            "benefits.update",
+            TOKEN,
+            json!({"id": id, "status": "active"}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{active}");
+    id
 }
 
 async fn measure_post(running: &support::Running, benefit: &str, measured_at: &str) {

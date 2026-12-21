@@ -527,6 +527,51 @@ pub async fn reviewer_id(pg: &Pg) -> Uuid {
         .expect("the reviewer principal is seeded")
 }
 
+/// Open and approve the `benefit_profile` gate for one profile through the real actions:
+/// `dev:alice` requests, the distinct `dev:reviewer` approves, and the gate's target is
+/// `benefit/<id>`. Returns the approval id.
+pub async fn approve_benefit_profile_gate(running: &Running, benefit_id: &str) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "benefit_profile",
+                "kind": "benefit",
+                "target": format!("benefit/{benefit_id}"),
+                "description": format!("approve benefit profile {benefit_id}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 200 || status == 201,
+        "open the benefit_profile gate: {status} {body}"
+    );
+    let approval = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| {
+            body["id"]
+                .as_str()
+                .unwrap_or_else(|| panic!("approval id: {body}"))
+        })
+        .to_owned();
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": approval, "decision": "approve", "note": "BCM/SRO approval"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approve the benefit_profile gate: {decided}");
+    Uuid::parse_str(&approval).expect("approval id uuid")
+}
+
 /// The second distinct human [`seed`] provisions for the ops dual-control rule.
 pub async fn reviewer_two_id(pg: &Pg) -> Uuid {
     sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer2'")
