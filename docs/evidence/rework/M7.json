@@ -1,0 +1,182 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "M7's live project row is recorded with the measured snapshot status (draft); it closes only when the measured acceptance is green",
+      "detail": "project M7 is draft",
+      "id": "M7-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/merqi/M0/briefs/M7-cutover-decommission.md\")\nassert p.is_file(), \"brief absent: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert \"## Acceptance\" in t, \"brief lacks ## Acceptance\"\nfor ident in [\"M7.1\", \"M7.2\", \"M7.3\"]:\n    assert (\"@verify=\" + ident) in t, \"brief lacks @verify=\" + ident\nassert len(re.findall(\"^Verify:\", t, re.M)) >= 3, \"brief carries fewer Verify lines than scenarios\"\nprint(\"brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md\")\n'",
+      "description": "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md carries its Gherkin acceptance scenarios and Verify lines",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "M7-brief",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M7/retirement-parity.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/retirement-parity.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M7/retirement-parity.md\"\nprint(\"acceptance target present: docs/plans/merqi/M7/retirement-parity.md\")\n'",
+      "description": "a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/retirement-parity.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/retirement-parity.md",
+      "exit": 1,
+      "id": "M7.1",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/retirement-parity.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/retirement-parity.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M7/untouched-evidence.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M7/untouched-evidence.md\"\nprint(\"acceptance target present: docs/plans/merqi/M7/untouched-evidence.md\")\n'",
+      "description": "the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md",
+      "exit": 1,
+      "id": "M7.2",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M7/release-receipt.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/release-receipt.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M7/release-receipt.md\"\nprint(\"acceptance target present: docs/plans/merqi/M7/release-receipt.md\")\n'",
+      "description": "a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/release-receipt.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/release-receipt.md",
+      "exit": 1,
+      "id": "M7.3",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/release-receipt.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/release-receipt.md\n",
+      "stdout": ""
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "M7-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "M7-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "M7-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "M7-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-16",
+      "id": "M7-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero",
+      "id": "M7-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "M7-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "M7-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: mandatory_artefacts:M7, unpublished_declared_output:M7, project_class_outputs:M7, project_decision_record:M7",
+      "id": "M7-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "1 unresolved P0/P1 package(s): mandatory_artefacts:M7 (P1)",
+      "id": "M7-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "M7.1 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/retirement-parity.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/retirement-parity.md",
+    "M7.2 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md",
+    "M7.3 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M7/release-receipt.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M7/release-receipt.md",
+    "M7-baseline (P0): no project baseline",
+    "M7-contract (P0): no live board-approved delivery contract",
+    "M7-review (P0): no Phase-G compliance review for the project's live contract",
+    "M7-pi-cadence (P0): no PI cadence row for tranche-16",
+    "M7-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-b18e-7e18-a79a-85cd23088ef4: every value input is zero",
+    "M7-demo-credits (P0): no accepted deliverable to demo",
+    "M7-artefact-standard (P1): 4 mandatory artefact package(s) open: mandatory_artefacts:M7, unpublished_declared_output:M7, project_class_outputs:M7, project_decision_record:M7",
+    "M7-rework (P0): 1 unresolved P0/P1 package(s): mandatory_artefacts:M7 (P1)"
+  ],
+  "gate": "the old applications are retired and the drop register is signed with live probes passing",
+  "generated_at": "2026-12-20T17:34:11.306781+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/M7.toml",
+  "name": "w2v cutover and decommission",
+  "project": "M7",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

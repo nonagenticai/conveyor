@@ -8949,6 +8949,48 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "asset_template",
+      "definition": "The `asset_template` table stores Asset template records in the knowledge bounded context.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "tool_request",
+      "definition": "The `tool_request` table stores Tool request records in the knowledge bounded context.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "authoring_asset_id",
+      "definition": "Identifier of the referenced `authoring_asset` row associated with the record.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "effect_class",
+      "definition": "Requested effect class recorded on a Tool request row: read, write, spend or destructive.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "justification",
+      "definition": "Recorded justification for the requested tool on a Tool request row.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "published_target_id",
+      "definition": "Identifier of the owning aggregate row released by a published authoring asset.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "published_target_table",
+      "definition": "Name of the owning aggregate table released by a published authoring asset.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "api_format",
       "definition": "Wire API format used to call a tenant service, from the frozen contract format list.",
       "owner": "conveyor-inference-data-owner",
@@ -13256,6 +13298,182 @@
       ]
     },
     {
+      "table": "asset_template",
+      "context": "knowledge",
+      "created_in": "0234_authoring_materialisation.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `asset_template` table stores Asset template records in the knowledge bounded context.",
+      "glossary_term": "asset_template",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "authoring_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Asset template row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, authoring_asset_id)"
+          ],
+          "definition": "Tenant that owns the Asset template row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "authoring_asset_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references authoring_asset(id)",
+            "unique (tenant_id, authoring_asset_id)"
+          ],
+          "definition": "Identifier of the published `authoring_asset` row that released the Asset template row.",
+          "glossary_term": "authoring_asset_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(key) <> '')"
+          ],
+          "definition": "Stable natural key of the Asset template row within its scope.",
+          "glossary_term": "key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_type_code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(project_type_code) <> '')"
+          ],
+          "definition": "Project type code the Asset template row applies to.",
+          "glossary_term": "project_type_code",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Display title of the Asset template row.",
+          "glossary_term": "title",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(payload) = 'object')"
+          ],
+          "definition": "JSON template payload carried by the Asset template row.",
+          "glossary_term": "payload",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'published'",
+          "constraints": [
+            "check: (status IN ('published', 'retired'))"
+          ],
+          "definition": "Lifecycle status of the Asset template row (`published` or `retired`).",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Asset template row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Asset template row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Asset template row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "async_invocation",
       "context": "spine",
       "created_in": "0063_async_invocation.sql",
@@ -13763,6 +13981,7 @@
           "default": "'draft'",
           "constraints": [
             "check: (status <> 'published' OR published_at IS NOT NULL)",
+            "check: (status <> 'published' OR published_target_table IS NOT NULL) NOT VALID",
             "check: (status IN ('draft', 'reviewed', 'rejected', 'published'))"
           ],
           "definition": "Lifecycle status of the Authoring asset row.",
@@ -13860,6 +14079,33 @@
           ],
           "definition": "Identifier of the referenced `meeting_type` row associated with the Authoring asset row.",
           "glossary_term": "published_meeting_type_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "published_target_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Identifier of the owning aggregate row released by the published authoring asset.",
+          "glossary_term": "published_target_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "published_target_table",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (published_target_table IS NULL OR btrim(published_target_table) <> '')",
+            "check: (status <> 'published' OR published_target_table IS NOT NULL) NOT VALID"
+          ],
+          "definition": "Name of the owning aggregate table released by the published authoring asset.",
+          "glossary_term": "published_target_table",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -56645,7 +56891,7 @@
     {
       "table": "slot_sync_outbox",
       "context": "inference",
-      "created_in": "0234_slot_sync_outbox.sql",
+      "created_in": "0235_slot_sync_outbox.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "Provider-slot sync outbox: one pending update per (tenant, synced service), enqueued by the tenant_service_endpoint trigger and drained by the provider dispatch.",
@@ -56771,7 +57017,7 @@
     {
       "table": "slot_sync_state",
       "context": "inference",
-      "created_in": "0234_slot_sync_outbox.sql",
+      "created_in": "0235_slot_sync_outbox.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "Provider-slot sync state: the last successfully pushed endpoint token fingerprint, base URL, dialect and model per (tenant, synced service).",
@@ -63379,6 +63625,206 @@
           "definition": "Timestamp of the last update to the Tool promotion row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "tool_request",
+      "context": "knowledge",
+      "created_in": "0234_authoring_materialisation.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `tool_request` table stores Tool request records in the knowledge bounded context.",
+      "glossary_term": "tool_request",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "authoring_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Tool request row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, authoring_asset_id)"
+          ],
+          "definition": "Tenant that owns the Tool request row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "authoring_asset_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references authoring_asset(id)",
+            "unique (tenant_id, authoring_asset_id)"
+          ],
+          "definition": "Identifier of the published `authoring_asset` row that released the Tool request row.",
+          "glossary_term": "authoring_asset_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(key) <> '')"
+          ],
+          "definition": "Stable natural key of the Tool request row within its scope.",
+          "glossary_term": "key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tool_key",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Key of the tool requested by the Tool request row (intent only, never a binding).",
+          "glossary_term": "tool_key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "toolkit_key",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Key of the toolkit requested by the Tool request row (intent only, never a binding).",
+          "glossary_term": "toolkit_key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "effect_class",
+          "type": "text",
+          "nullable": false,
+          "default": "'read'",
+          "constraints": [
+            "check: (effect_class IN ('read', 'write', 'spend', 'destructive'))"
+          ],
+          "definition": "Requested effect class of the Tool request row: read, write, spend or destructive.",
+          "glossary_term": "effect_class",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "justification",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(justification) <> '')"
+          ],
+          "definition": "Recorded justification for the requested tool on the Tool request row.",
+          "glossary_term": "justification",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'requested'",
+          "constraints": [
+            "check: (status IN ('requested', 'accepted', 'refused'))"
+          ],
+          "definition": "Lifecycle status of the Tool request row: requested, accepted or refused.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(payload) = 'object')"
+          ],
+          "definition": "JSON payload carried by the Tool request row.",
+          "glossary_term": "payload",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Tool request row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Tool request row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Tool request row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }

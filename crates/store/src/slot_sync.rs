@@ -3,7 +3,7 @@
 //!
 //! Saving, clearing or deleting one of the six slot-synced `tenant_service_endpoint` rows
 //! (`embedding`, `reranker`, `llm_medium`, `ocr`, `vlm`, `asr`) enqueues one pending outbox row
-//! through the `tenant_service_endpoint_slot_sync` trigger installed by migration 0233. The
+//! through the `tenant_service_endpoint_slot_sync` trigger installed by migration 0235. The
 //! drainer reads the pending row, reads the current row and sealed token, and pushes the whole
 //! provider set to `strata_rag`/`strata_ingest` (`integrations::slot_sync`).
 //!
@@ -12,7 +12,7 @@
 //! stored secret. A cleared or deleted row sends `null` for the slot and clears this state.
 //!
 //! Every function takes the caller's already-scoped connection plus the tenant it binds. Both
-//! tables carry FORCE RLS (migration 0233).
+//! tables carry FORCE RLS (migration 0235).
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;

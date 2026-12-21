@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-21",
-    "git_sha": "74f61bbd5eb12216a690b85e34ba5c5defffaf47",
+    "git_sha": "ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1188,
-    "attrs": 1073,
+    "actions": 1191,
+    "attrs": 1076,
     "manual": 115
   },
   "provenance": {
     "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "afae4a54e8e872d9fd5848e6f13fd39ba891651f0943496883fa3aa64da1c99f",
-    "actions_json_sha256": "bbfdac9d51350c9232613b98cb8632753f338c46f6c258a4601f141bf8622d3f",
+    "actions_sha256": "ef3af2825e464d4eb8f7925ea3cefbcb0315ac555acd4bf2008a816f3353de67",
+    "actions_json_sha256": "8ac14e098f571b7fa996bc72d11ef98a446567240a4fabcca467ad863e0ce347",
     "scope_map_entries": 84
   },
   "routes": [
@@ -1303,6 +1303,21 @@
       "status": "absent"
     },
     {
+      "name": "approvals.escalate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "approvals.list",
       "source": "attr",
       "kind": "internal",
@@ -2076,6 +2091,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.draft_catalogue",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
         "organisation:write"
       ],
@@ -11987,6 +12017,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "pm.baseline",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"

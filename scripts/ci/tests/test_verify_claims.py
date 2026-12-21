@@ -1334,13 +1334,16 @@ class WriteProofs(unittest.TestCase):
         # bindings, and the memory-defects lane binds memory.digest_rebuild and
         # memory.record_expire to their knowledge_read_models tests:
         # plus prompt_findings.apply/prompt_recipes.discard and memory.digest_rebuild/
-        # memory.record_expire: 557 bindings and 130 residuals reproduce.
+        # memory.record_expire. Re-measured 2026-12-20 after #3143 binds the two new §10.4
+        # actions (approvals.escalate and pm.baseline) to crates/actions/tests/record_actions.rs
+        # and #3138's T17 slice binds its new authoring.draft_catalogue action:
+        # 560 bindings and 130 residuals reproduce.
 
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("557 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("560 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

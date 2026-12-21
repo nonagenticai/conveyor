@@ -15,7 +15,7 @@
 //! | `asr` | `strata_ingest` | `transcribe` |
 //!
 //! Saving, clearing or deleting one of those `tenant_service_endpoint` rows enqueues a pending
-//! `slot_sync_outbox` row (migration 0233 trigger). [`drain_pending`] pushes the provider set:
+//! `slot_sync_outbox` row (migration 0235 trigger). [`drain_pending`] pushes the provider set:
 //! `GET /api/tenant/providers`, replace only the mapped capability (other tenant registrations
 //! are preserved as strata reports them, without `api_key`), then `PUT /api/tenant/providers`.
 //! A capability left out or `null` removes the tenant registration (a clear or delete sends

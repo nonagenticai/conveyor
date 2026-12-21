@@ -1,4 +1,4 @@
--- 0234_slot_sync_outbox.sql — conveyor#3209 P2: the provider-slot sync outbox and last-pushed state.
+-- 0235_slot_sync_outbox.sql — conveyor#3209 P2: the provider-slot sync outbox and last-pushed state.
 --
 -- Expand only: two new tenant-scoped tables (`slot_sync_outbox`, `slot_sync_state`) with FORCE
 -- RLS, plus a trigger on `tenant_service_endpoint` that enqueues one pending update whenever a

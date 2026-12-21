@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! The provider-slot sync drainer: the `slot_sync_outbox` rows every endpoint save/delete enqueues
-//! (migration 0233) reach `strata_rag` / `strata_ingest` here.
+//! (migration 0235) reach `strata_rag` / `strata_ingest` here.
 //!
 //! The trigger runs inside the endpoint action's transaction, so the outbox row is visible only
 //! after that transaction commits. This task polls the active tenants on a short cadence and calls

@@ -1,0 +1,109 @@
+[project]
+key = "C2"
+name = "Data governance and management (the data maturity roadmap)"
+gate = "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios"
+gate_checks = ["C2-project", "C2-plan", "C2-governance", "C2-architecture", "C2-artefacts", "C2-baseline", "C2-contract", "C2-review", "C2-waivers", "C2-pi-cadence", "C2-wsjf", "C2-demo-credits", "C2-product", "C2-artefact-standard", "C2-rework"]
+
+[[check]]
+id = "C2-project"
+check = "project"
+status = "active"
+severity = "P0"
+description = "C2's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "C2-plan"
+kind = "command"
+severity = "P0"
+description = "docs/plans/maturity/C2-data-governance-and-management.md carries the five data-management deliverables and the acceptance section"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/maturity/C2-data-governance-and-management.md")
+assert p.is_file(), "missing C2 plan"
+t = p.read_text(encoding="utf-8")
+for needle in ("## 9. Acceptance", "## 4. Deliverables", "C2-D1", "C2-D2", "C2-D3", "C2-D4", "C2-D5"):
+    assert needle in t, "C2 plan lacks " + repr(needle)
+print("C2-plan: the C2 plan carries its five deliverables and acceptance section")
+''''
+
+[[check]]
+id = "C2-governance"
+kind = "command"
+severity = "P0"
+description = "every catalogued table resolves to an owner, a classification and a retention class in the data governance gate"
+command = '''python3 scripts/check-data-governance.py --check'''
+
+[[check]]
+id = "C2-architecture"
+kind = "command"
+severity = "P0"
+description = "every column has a definition and the catalogue, contexts and lifecycle checks are clean"
+command = '''python3 scripts/check-data-architecture.py --check'''
+
+[[check]]
+id = "C2-artefacts"
+kind = "command"
+severity = "P0"
+description = "the C2 typed architecture record and its data-managment determination pass model-artefacts.py --check"
+command = '''python3 -I scripts/model-artefacts.py --check --project C2'''
+
+[[check]]
+id = "C2-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "C2-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "C2-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "C2-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "C2-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "C2-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "C2-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "C2-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "C2-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "C2-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
