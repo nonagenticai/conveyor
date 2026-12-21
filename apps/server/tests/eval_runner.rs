@@ -988,3 +988,213 @@ async fn an_outbox_failure_rolls_back_the_slot_and_returns_a_retryable_failure()
         "a write-transaction retry is not an attempt failure"
     );
 }
+
+// ── context-manifest eval slot: idempotency and conflict mapping ─────────────────────────
+
+/// A prompt-subject fixture whose run snapshots `prompt_audit@1`.
+async fn prompt_subject_fixture(db: &common::TestDb, cases: &[&str]) -> fx::Fixture {
+    let fixture = fx::fixture(db, cases).await;
+    store::seed::prompts_for_tenant(&db.super_pool, fixture.tenant.as_uuid())
+        .await
+        .expect("seed the prompt catalogue");
+    sqlx::query(
+        "UPDATE eval
+            SET subject_kind = 'prompt', entry_action = 'completions.create',
+                prompt_ref = 'prompt_audit@1'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.eval_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("a prompt eval");
+    sqlx::query("UPDATE eval_run SET environment = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(fixture.tenant.as_uuid())
+        .bind(fixture.run_id)
+        .bind(json!({"entry_action": "completions.create", "prompt": "prompt_audit@1"}))
+        .execute(&db.super_pool)
+        .await
+        .expect("the environment snapshot");
+    fixture
+}
+
+/// Pre-record one eval slot call on the fixture's eval-run manifest.
+async fn insert_slot_manifest_call(
+    db: &common::TestDb,
+    fixture: &fx::Fixture,
+    prompt_ref: &str,
+    prompt_version: &str,
+    prompt_sha256: &str,
+) -> Uuid {
+    let manifest: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_context_manifest (tenant_id, eval_run_id)
+         VALUES ($1, $2) RETURNING id",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the eval-run manifest");
+    sqlx::query(
+        "INSERT INTO run_context_call
+             (tenant_id, manifest_id, call_index, action, prompt_ref, prompt_version,
+              prompt_sha256, eval_case_id, eval_rep, eval_attempt)
+         VALUES ($1, $2, 1, 'eval.prompt_subject', $3, $4, $5, $6, 0, 1)",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(manifest)
+    .bind(prompt_ref)
+    .bind(prompt_version)
+    .bind(prompt_sha256)
+    .bind(fixture.cases[0])
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the eval slot call");
+    manifest
+}
+
+/// Re-delivering an already-recorded eval slot with the same prompt identity is idempotent: the
+/// runner continues normally, no second manifest call is inserted, and the case records.
+#[tokio::test]
+async fn a_redelivered_eval_slot_manifest_is_idempotent_and_the_case_continues() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = prompt_subject_fixture(&db, &["classify: refund"]).await;
+    let compiled =
+        conveyor_actions::prompt::compile_for_audit(&db.runtime, fixture.tenant, "prompt_audit@1")
+            .await
+            .expect("the pinned literal recipe compiles");
+    let prompt_ref = format!("{}@{}", compiled.key, compiled.version);
+    insert_slot_manifest_call(
+        &db,
+        &fixture,
+        &prompt_ref,
+        &compiled.version,
+        &compiled.sha256,
+    )
+    .await;
+
+    run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        fixture.cases[0],
+        0,
+    )
+    .await
+    .expect("an idempotent re-delivery is not a failure");
+
+    let rows = fx::results(&db, &fixture).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0].status, "ok", "{rows:?}");
+    assert_eq!(rows[0].grade, json!({"label_accuracy": 1.0}), "{rows:?}");
+    let manifest_calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_call c
+           JOIN run_context_manifest m
+             ON m.id = c.manifest_id AND m.tenant_id = c.tenant_id
+          WHERE m.tenant_id = $1 AND m.eval_run_id = $2 AND c.eval_case_id = $3",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .bind(fixture.cases[0])
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count manifest calls");
+    assert_eq!(
+        manifest_calls, 1,
+        "the idempotent re-delivery inserts no second manifest call"
+    );
+    let ledger_calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inference_call WHERE tenant_id = $1 AND eval_run_id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count ledger rows");
+    assert_eq!(ledger_calls, 1, "the subject call ran normally");
+}
+
+/// A same-slot manifest recorded with a different prompt identity is a permanent harness
+/// conflict: the attempt is not retried, writes no result, and makes no model call.
+#[tokio::test]
+async fn a_conflicting_eval_slot_manifest_is_a_permanent_harness_failure() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = prompt_subject_fixture(&db, &["classify: refund"]).await;
+    let conflicting_sha = "c".repeat(64);
+    insert_slot_manifest_call(&db, &fixture, "copilot_system@1", "1", &conflicting_sha).await;
+
+    let failure = run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        fixture.cases[0],
+        0,
+    )
+    .await
+    .expect_err("a conflicting eval slot manifest is a typed conflict, not a retry");
+    assert!(
+        failure.permanent,
+        "a conflicting slot identity is permanent, never an endlessly retryable serving fault: \
+         {failure:?}"
+    );
+    assert!(
+        failure.message.contains("context_manifest_conflict"),
+        "the failure names the manifest conflict: {}",
+        failure.message
+    );
+    assert!(
+        failure.message.contains("harness"),
+        "the failure carries the harness class: {}",
+        failure.message
+    );
+    assert!(
+        failure.message.contains("eval slot"),
+        "the failure carries the conflict detail: {}",
+        failure.message
+    );
+
+    let errors = fx::attempt_errors(&db, &fixture).await;
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(
+        errors[0].1, "harness",
+        "a manifest conflict is harness, never serving: {errors:?}"
+    );
+    assert!(
+        fx::results(&db, &fixture).await.is_empty(),
+        "no slot was written"
+    );
+    let ledger_calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inference_call WHERE tenant_id = $1 AND eval_run_id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count ledger rows");
+    assert_eq!(
+        ledger_calls, 0,
+        "no model call is made when the manifest slot conflicts"
+    );
+    let recorded: Vec<(String, String)> = sqlx::query_as(
+        "SELECT c.prompt_ref, c.prompt_sha256
+           FROM run_context_call c
+           JOIN run_context_manifest m
+             ON m.id = c.manifest_id AND m.tenant_id = c.tenant_id
+          WHERE m.tenant_id = $1 AND m.eval_run_id = $2 AND c.eval_case_id = $3",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .bind(fixture.cases[0])
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the manifest calls");
+    assert_eq!(
+        recorded,
+        vec![("copilot_system@1".to_owned(), conflicting_sha)],
+        "the conflicting delivery inserts no second call and leaves the recorded row unchanged"
+    );
+}

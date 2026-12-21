@@ -93,9 +93,106 @@ pub enum ContextManifestError {
     /// Only some of the three eval slot fields were supplied.
     #[error("eval_case_id, eval_rep and eval_attempt must be set together or all NULL")]
     EvalSlotIncomplete,
+    /// The eval slot was already recorded for this manifest with a different prompt identity.
+    ///
+    /// The slot `(case, rep, attempt)` is one compiled call per manifest: re-delivering the same
+    /// prompt identity is idempotent, but a different recipe pin or compiled prompt at the same
+    /// slot is a conflict, not a second row.
+    #[error(
+        "eval slot case {eval_case_id} rep {eval_rep} attempt {eval_attempt} in manifest \
+         {manifest_id} is already recorded for {existing_prompt_ref} \
+         ({existing_prompt_sha256}), not {incoming_prompt_ref} ({incoming_prompt_sha256})"
+    )]
+    EvalSlotConflict {
+        /// The eval run's manifest.
+        manifest_id: Uuid,
+        /// The eval case.
+        eval_case_id: Uuid,
+        /// The repetition.
+        eval_rep: i32,
+        /// The attempt.
+        eval_attempt: i32,
+        /// The recipe pin already recorded.
+        existing_prompt_ref: String,
+        /// The recipe version already recorded.
+        existing_prompt_version: String,
+        /// The compiled prompt hash already recorded.
+        existing_prompt_sha256: String,
+        /// The recipe pin of the refused call.
+        incoming_prompt_ref: String,
+        /// The recipe version of the refused call.
+        incoming_prompt_version: String,
+        /// The compiled prompt hash of the refused call.
+        incoming_prompt_sha256: String,
+    },
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+}
+
+/// The stored identity of one already-recorded eval slot call.
+#[derive(FromRow)]
+struct RecordedEvalSlot {
+    id: Uuid,
+    prompt_ref: String,
+    prompt_version: String,
+    prompt_sha256: String,
+}
+
+/// Resolve a re-delivered eval slot against the call already recorded for it.
+///
+/// The same prompt identity (`prompt_ref`, `prompt_version`, `prompt_sha256`) is idempotent
+/// success returning the existing call row id; any difference is a typed conflict.
+fn resolve_recorded_eval_slot(
+    existing: RecordedEvalSlot,
+    manifest_id: Uuid,
+    eval_case_id: Uuid,
+    eval_rep: i32,
+    eval_attempt: i32,
+    call: &NewContextCall<'_>,
+) -> Result<Uuid, ContextManifestError> {
+    if existing.prompt_ref == call.prompt_ref
+        && existing.prompt_version == call.prompt_version
+        && existing.prompt_sha256 == call.prompt_sha256
+    {
+        return Ok(existing.id);
+    }
+    Err(ContextManifestError::EvalSlotConflict {
+        manifest_id,
+        eval_case_id,
+        eval_rep,
+        eval_attempt,
+        existing_prompt_ref: existing.prompt_ref,
+        existing_prompt_version: existing.prompt_version,
+        existing_prompt_sha256: existing.prompt_sha256,
+        incoming_prompt_ref: call.prompt_ref.to_owned(),
+        incoming_prompt_version: call.prompt_version.to_owned(),
+        incoming_prompt_sha256: call.prompt_sha256.to_owned(),
+    })
+}
+
+/// Read the call recorded for one eval slot in a manifest, if any.
+async fn find_recorded_eval_slot_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    manifest_id: Uuid,
+    eval_case_id: Uuid,
+    eval_rep: i32,
+    eval_attempt: i32,
+) -> Result<Option<RecordedEvalSlot>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, prompt_ref, prompt_version, prompt_sha256
+           FROM run_context_call
+          WHERE tenant_id = $1 AND manifest_id = $2
+            AND eval_case_id = $3 AND eval_rep = $4 AND eval_attempt = $5",
+    )
+    .bind(tenant.as_uuid())
+    .bind(manifest_id)
+    .bind(eval_case_id)
+    .bind(eval_rep)
+    .bind(eval_attempt)
+    .fetch_optional(&mut *conn)
+    .await
 }
 
 /// The fields one compiled call records.
@@ -233,6 +330,12 @@ pub async fn anchor_exists_tx(
 /// structural floor; this turns a missing or foreign anchor into a typed refusal). The call
 /// index is serialized per anchor with a transaction-scoped advisory lock, and an eval prompt
 /// subject's call also carries its `(case, rep, attempt)` slot.
+///
+/// Returns the id of the recorded call row. An eval slot is idempotent for re-delivery: the
+/// same `(manifest, case, rep, attempt)` with the same prompt identity (`prompt_ref`,
+/// `prompt_version`, `prompt_sha256`) returns the existing call row id without inserting a
+/// second call. The same slot with a different prompt identity is
+/// [`ContextManifestError::EvalSlotConflict`].
 pub async fn record_anchor_call_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -347,6 +450,10 @@ pub async fn record_anchor_call_tx(
         .fetch_one(&mut *conn)
         .await?;
 
+    let eval_slot = match (call.eval_case_id, call.eval_rep, call.eval_attempt) {
+        (Some(case_id), Some(rep), Some(attempt)) => Some((case_id, rep, attempt)),
+        _ => None,
+    };
     let call_index: i32 = sqlx::query_scalar(
         "SELECT COALESCE(MAX(call_index), 0) + 1
            FROM run_context_call WHERE tenant_id = $1 AND manifest_id = $2",
@@ -356,7 +463,10 @@ pub async fn record_anchor_call_tx(
     .fetch_one(&mut *conn)
     .await?;
     let missing = serde_json::to_value(&call.missing).unwrap_or_else(|_| json!([]));
-    let id: Uuid = sqlx::query_scalar(
+    // An eval slot is one call per `(manifest, case, rep, attempt)`; `DO NOTHING` turns a
+    // re-delivered (or, without the advisory lock, concurrently recorded) slot into zero rows,
+    // which the re-read below resolves to the existing call or a typed conflict.
+    let insert_sql = if eval_slot.is_some() {
         "INSERT INTO run_context_call
              (tenant_id, manifest_id, call_index, run_step_id, action, prompt_ref,
               prompt_version, prompt_sha256, model_ref, eligible_sources, eligible_memory,
@@ -364,30 +474,66 @@ pub async fn record_anchor_call_tx(
               eval_case_id, eval_rep, eval_attempt)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
                  $17, $18, $19)
-         RETURNING id",
+         ON CONFLICT (tenant_id, manifest_id, eval_case_id, eval_rep, eval_attempt)
+             WHERE eval_case_id IS NOT NULL
+         DO NOTHING
+         RETURNING id"
+    } else {
+        "INSERT INTO run_context_call
+             (tenant_id, manifest_id, call_index, run_step_id, action, prompt_ref,
+              prompt_version, prompt_sha256, model_ref, eligible_sources, eligible_memory,
+              entries, policy, budget, reconstructable, missing,
+              eval_case_id, eval_rep, eval_attempt)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
+                 $17, $18, $19)
+         RETURNING id"
+    };
+    let inserted: Option<Uuid> = sqlx::query_scalar(insert_sql)
+        .bind(tenant.as_uuid())
+        .bind(manifest_id)
+        .bind(call_index)
+        .bind(call.run_step_id)
+        .bind(call.action)
+        .bind(call.prompt_ref)
+        .bind(call.prompt_version)
+        .bind(call.prompt_sha256)
+        .bind(call.model_ref)
+        .bind(&call.eligible_sources)
+        .bind(&call.eligible_memory)
+        .bind(&call.entries)
+        .bind(&call.policy)
+        .bind(&call.budget)
+        .bind(call.reconstructable)
+        .bind(missing)
+        .bind(call.eval_case_id)
+        .bind(call.eval_rep)
+        .bind(call.eval_attempt)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(id) = inserted {
+        return Ok(id);
+    }
+    let Some((eval_case_id, eval_rep, eval_attempt)) = eval_slot else {
+        return Err(sqlx::Error::RowNotFound.into());
+    };
+    let existing = find_recorded_eval_slot_tx(
+        &mut *conn,
+        tenant,
+        manifest_id,
+        eval_case_id,
+        eval_rep,
+        eval_attempt,
     )
-    .bind(tenant.as_uuid())
-    .bind(manifest_id)
-    .bind(call_index)
-    .bind(call.run_step_id)
-    .bind(call.action)
-    .bind(call.prompt_ref)
-    .bind(call.prompt_version)
-    .bind(call.prompt_sha256)
-    .bind(call.model_ref)
-    .bind(&call.eligible_sources)
-    .bind(&call.eligible_memory)
-    .bind(&call.entries)
-    .bind(&call.policy)
-    .bind(&call.budget)
-    .bind(call.reconstructable)
-    .bind(missing)
-    .bind(call.eval_case_id)
-    .bind(call.eval_rep)
-    .bind(call.eval_attempt)
-    .fetch_one(&mut *conn)
-    .await?;
-    Ok(id)
+    .await?
+    .ok_or(sqlx::Error::RowNotFound)?;
+    resolve_recorded_eval_slot(
+        existing,
+        manifest_id,
+        eval_case_id,
+        eval_rep,
+        eval_attempt,
+        call,
+    )
 }
 
 /// Record one compiled call against a run, creating the run's parent manifest when needed.

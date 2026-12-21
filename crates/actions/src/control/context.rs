@@ -18,6 +18,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
 use super::runs::read_record;
+use super::store_error;
 
 /// `runs.context_get`'s input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -173,6 +174,13 @@ pub struct ContextManifestGetOut {
 
 /// Read any anchor's compiled context manifest (`run`, `conversation_turn`, `eval_run` or
 /// `prompt_audit`), including per-call eval slot attribution.
+///
+/// The declared `runs:read` scope is the floor checked at invocation; the handler then requires
+/// the anchor resource's own read scope — `runs:read` for a run, `evals:read` for an eval run,
+/// `inference:read` for a prompt audit (the scope `prompt_audits.get`/`list` declare) and
+/// `conversations:read` for a copilot conversation turn. A conversation turn additionally
+/// follows the copilot's per-user rule: a conversation owned by another user is the same `404`
+/// as an absent anchor, while a tenant-only conversation (`user_id IS NULL`) stays readable.
 #[crate::action(
     name = "context.manifest_get",
     version = 1,
@@ -202,6 +210,25 @@ async fn context_manifest_get(
             store::context_manifest::ContextAnchor::PromptAudit(input.anchor_id)
         }
     };
+    // Authorize by anchor kind before the existence read, so a caller lacking the anchor's scope
+    // cannot probe whether an id exists.
+    let required = match input.anchor_kind {
+        ContextAnchorKind::Run => crate::spec::Scope::RunsRead,
+        ContextAnchorKind::EvalRun => crate::spec::Scope::EvalsRead,
+        ContextAnchorKind::PromptAudit => crate::spec::Scope::InferenceRead,
+        ContextAnchorKind::ConversationTurn => crate::spec::Scope::ConversationsRead,
+    };
+    if !ctx.holds_scope(required) {
+        return Err(ActionError::new(
+            403,
+            "action-forbidden",
+            format!(
+                "{ACTION} on a {} anchor requires the {} scope",
+                anchor.kind(),
+                required.as_str()
+            ),
+        ));
+    }
     let exists = store::context_manifest::anchor_exists_tx(&mut *tx, ctx.tenant, anchor)
         .await
         .map_err(|error| {
@@ -210,6 +237,9 @@ async fn context_manifest_get(
         })?;
     if !exists {
         return Err(ActionError::resource_not_found(anchor.kind()));
+    }
+    if matches!(input.anchor_kind, ContextAnchorKind::ConversationTurn) {
+        authorize_conversation_turn(&mut *tx, &ctx, input.anchor_id, ACTION).await?;
     }
     let manifest = store::context_manifest::get_for_anchor_tx(&mut *tx, ctx.tenant, anchor)
         .await
@@ -279,6 +309,41 @@ async fn context_manifest_get(
         missing,
         calls,
     }))
+}
+
+/// Apply the copilot's per-user conversation rule to a turn anchor: another user's conversation
+/// is the same `404` as an absent turn (never disclosed), and a tenant-only conversation
+/// (`user_id IS NULL`) is readable by a caller holding `conversations:read`.
+async fn authorize_conversation_turn(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    turn_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let turn = store::copilot::turn(&mut *conn, ctx.tenant, turn_id)
+        .await
+        .map_err(|error| copilot_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("conversation_turn"))?;
+    let conversation = store::copilot::conversation(&mut *conn, ctx.tenant, turn.conversation_id)
+        .await
+        .map_err(|error| copilot_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("conversation_turn"))?;
+    if let Some(owner) = conversation.user_id
+        && owner != ctx.actor_id
+    {
+        return Err(ActionError::resource_not_found("conversation_turn"));
+    }
+    Ok(())
+}
+
+fn copilot_error(error: store::copilot::CopilotStoreError, action: &str) -> ActionError {
+    match error {
+        store::copilot::CopilotStoreError::Database(error) => store_error(error, action),
+        other => {
+            tracing::error!(%other, action, "context.manifest_get: read the turn's conversation");
+            ActionError::internal()
+        }
+    }
 }
 
 /// Read a run's compiled context manifest.

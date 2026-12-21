@@ -45,12 +45,13 @@ fn call() -> NewContextCall<'static> {
     }
 }
 
-/// One tenant plus a conversation turn, an eval run and a prompt audit to anchor to.
+/// One tenant plus a conversation turn, an eval run, its case and a prompt audit to anchor to.
 struct Anchors {
     tenant: Uuid,
     run: Uuid,
     turn: Uuid,
     eval_run: Uuid,
+    case_id: Uuid,
     audit: Uuid,
 }
 
@@ -102,6 +103,15 @@ async fn seed_anchors(pool: &PgPool, slug: &str) -> Anchors {
     .fetch_one(pool)
     .await
     .expect("insert eval run");
+    let case_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval_case (tenant_id, version_id, ordinal, input)
+         VALUES ($1, $2, 0, '{}') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(version_id)
+    .fetch_one(pool)
+    .await
+    .expect("insert eval case");
     let audit: Uuid = sqlx::query_scalar(
         "INSERT INTO prompt_audit (tenant_id, scope, target_model, prompt_ref, status)
          VALUES ($1, '{}'::jsonb, 'schema-model', 'prompt_audit@1', 'queued') RETURNING id",
@@ -115,6 +125,7 @@ async fn seed_anchors(pool: &PgPool, slug: &str) -> Anchors {
         run: seeded.run,
         turn,
         eval_run,
+        case_id,
         audit,
     }
 }
@@ -404,7 +415,7 @@ async fn eval_slot_constraints_and_anchor_extensions_are_enforced() {
         eval_manifest,
         1,
         &sha,
-        Some(Uuid::now_v7()),
+        Some(a.case_id),
         None,
         None,
     )
@@ -420,7 +431,7 @@ async fn eval_slot_constraints_and_anchor_extensions_are_enforced() {
         eval_manifest,
         2,
         &sha,
-        Some(Uuid::now_v7()),
+        Some(a.case_id),
         Some(-1),
         Some(1),
     )
@@ -435,7 +446,7 @@ async fn eval_slot_constraints_and_anchor_extensions_are_enforced() {
         eval_manifest,
         3,
         &sha,
-        Some(Uuid::now_v7()),
+        Some(a.case_id),
         Some(0),
         Some(0),
     )
@@ -446,7 +457,7 @@ async fn eval_slot_constraints_and_anchor_extensions_are_enforced() {
     );
 
     // A complete slot is accepted once per (manifest, case, rep, attempt).
-    let case_id = Uuid::now_v7();
+    let case_id = a.case_id;
     insert_call(
         &db.super_pool,
         a.tenant,
@@ -542,4 +553,98 @@ async fn eval_slot_constraints_and_anchor_extensions_are_enforced() {
         Err(ContextManifestError::AnchorNotFound { .. })
     ));
     tx.rollback().await.expect("roll back");
+}
+
+#[tokio::test]
+async fn eval_slot_requires_eval_run_anchor_and_eval_case_in_same_tenant() {
+    let db = support::TestDb::fresh().await;
+    let a = seed_anchors(&db.super_pool, "schema-slot-anchor-a").await;
+    let b = seed_anchors(&db.super_pool, "schema-slot-anchor-b").await;
+    let sha = "c".repeat(64);
+    let eval_manifest = insert_manifest(&db.super_pool, a.tenant, "eval_run_id", a.eval_run)
+        .await
+        .expect("eval manifest");
+    let turn_manifest = insert_manifest(&db.super_pool, a.tenant, "conversation_turn_id", a.turn)
+        .await
+        .expect("turn manifest");
+    let audit_manifest = insert_manifest(&db.super_pool, a.tenant, "prompt_audit_id", a.audit)
+        .await
+        .expect("audit manifest");
+
+    // A complete eval slot on a non-eval anchor is refused structurally by the trigger, not
+    // only by the store's Rust validation.
+    for (label, manifest) in [("turn", turn_manifest), ("audit", audit_manifest)] {
+        let refused = insert_call(
+            &db.super_pool,
+            a.tenant,
+            manifest,
+            1,
+            &sha,
+            Some(a.case_id),
+            Some(0),
+            Some(1),
+        )
+        .await;
+        let error = refused.expect_err("an eval slot on a non-eval anchor must be refused");
+        assert_eq!(
+            sqlstate(&error).as_deref(),
+            Some("23514"),
+            "{label}: expected check violation, got {error}"
+        );
+        assert!(
+            error.to_string().contains("eval_run-anchored"),
+            "{label}: the refusal names the required anchor: {error}"
+        );
+    }
+
+    // Tenant A's eval manifest cannot attribute tenant B's eval case (tenant-composite FK).
+    let foreign = insert_call(
+        &db.super_pool,
+        a.tenant,
+        eval_manifest,
+        1,
+        &sha,
+        Some(b.case_id),
+        Some(0),
+        Some(1),
+    )
+    .await;
+    let error = foreign.expect_err("a cross-tenant eval case must violate the composite FK");
+    assert_eq!(
+        sqlstate(&error).as_deref(),
+        Some("23503"),
+        "expected foreign-key violation, got {error}"
+    );
+
+    // A complete slot naming this tenant's case on the eval-run manifest is accepted.
+    insert_call(
+        &db.super_pool,
+        a.tenant,
+        eval_manifest,
+        1,
+        &sha,
+        Some(a.case_id),
+        Some(0),
+        Some(1),
+    )
+    .await
+    .expect("a complete eval slot on the eval-run manifest");
+
+    // Deleting the eval case cascades its slot-attributed call away (FK ON DELETE CASCADE).
+    sqlx::query("DELETE FROM eval_case WHERE tenant_id = $1 AND id = $2")
+        .bind(a.tenant)
+        .bind(a.case_id)
+        .execute(&db.super_pool)
+        .await
+        .expect("delete the eval case");
+    let remaining: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run_context_call WHERE manifest_id = $1")
+            .bind(eval_manifest)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the manifest calls");
+    assert_eq!(
+        remaining, 0,
+        "deleting the eval case removes its slot-attributed call row"
+    );
 }

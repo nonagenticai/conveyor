@@ -15,7 +15,7 @@
 --    of the four anchor columns to be set (`num_nonnulls(...) = 1`), so an unanchored or
 --    doubly-anchored manifest is refused by the database, not a Rust convention. Each anchor is
 --    a tenant-composite foreign key to its own row (`(tenant_id, <anchor>) -> (tenant_id, id)`,
---    ON DELETE CASCADE), so a cross-tenant anchor is refused structurally (AP-13); the three
+--    ON DELETE CASCADE), so a cross-tenant anchor is refused structurally (AP-13); the non-run
 --    target tables gain the `(tenant_id, id)` unique target they did not carry, and `run` gains
 --    the same target for the composite run FK beside the existing single-column run FK.
 --    Partial unique indexes give one manifest per anchor (the prior release's run uniqueness is
@@ -25,7 +25,13 @@
 --    `eval_attempt`) for an eval prompt subject's compiled call. They are all-or-none, the
 --    counter ranges mirror the eval slot tables (`rep >= 0`, `attempt >= 1`), and a partial unique
 --    index keeps one compiled call per `(manifest, case, rep, attempt)`. Every non-eval call
---    leaves all three NULL, which the all-or-none CHECK admits.
+--    leaves all three NULL, which the all-or-none CHECK admits. `eval_case_id` is a
+--    tenant-composite foreign key to `eval_case (tenant_id, id)` (ON DELETE CASCADE), so a
+--    cross-tenant case cannot be attributed structurally (AP-13); `eval_case` gains the
+--    `(tenant_id, id)` unique target. A BEFORE INSERT/UPDATE trigger refuses any eval-slot
+--    column on a manifest that is not `eval_run`-anchored: a CHECK cannot look at the parent row,
+--    so the guard is a trigger with SQLSTATE 23514 (the store still validates first to return the
+--    typed `EvalSlotRequiresEvalRun` error).
 --
 -- Every new column has a named reader: `context.manifest_get` returns the anchor and each call
 -- (including the eval slot fields), and `prompt_budgets.report` joins the non-run anchors.
@@ -35,10 +41,11 @@
 -- policy; the schema-wide runtime GRANT in scripts/grants-runtime.sql already covers both
 -- tables, so no grant is repeated or added here.
 
--- ── 1. Tenant-composite FK targets on the anchor tables ──────────────────────────────────
+-- ── 1. Tenant-composite FK targets (anchor rows and eval_case) ──────────────────────────
 -- The PK on `id` alone cannot back a composite `(tenant_id, id)` foreign key; these unique
 -- constraints are additive and every existing row satisfies them.
 ALTER TABLE conversation_turn ADD CONSTRAINT conversation_turn_tenant_id_key UNIQUE (tenant_id, id);
+ALTER TABLE eval_case         ADD CONSTRAINT eval_case_tenant_id_key         UNIQUE (tenant_id, id);
 ALTER TABLE eval_run          ADD CONSTRAINT eval_run_tenant_id_key          UNIQUE (tenant_id, id);
 ALTER TABLE prompt_audit      ADD CONSTRAINT prompt_audit_tenant_id_key      UNIQUE (tenant_id, id);
 ALTER TABLE run               ADD CONSTRAINT run_tenant_id_key               UNIQUE (tenant_id, id);
@@ -95,7 +102,43 @@ ALTER TABLE run_context_call
     ADD CONSTRAINT run_context_call_eval_rep_check
         CHECK (eval_rep IS NULL OR eval_rep >= 0),
     ADD CONSTRAINT run_context_call_eval_attempt_check
-        CHECK (eval_attempt IS NULL OR eval_attempt >= 1);
+        CHECK (eval_attempt IS NULL OR eval_attempt >= 1),
+    ADD CONSTRAINT run_context_call_eval_case_fk
+        FOREIGN KEY (tenant_id, eval_case_id)
+        REFERENCES eval_case (tenant_id, id) ON DELETE CASCADE;
+
+-- An eval slot is only valid on an eval-run-anchored manifest. A CHECK cannot read the parent
+-- row, so this BEFORE trigger is the structural backstop for a raw writer; the store checks the
+-- same invariant first and returns the typed `EvalSlotRequiresEvalRun` error instead.
+CREATE FUNCTION run_context_call_eval_slot_anchor_guard() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.eval_case_id IS NOT NULL
+       OR NEW.eval_rep IS NOT NULL
+       OR NEW.eval_attempt IS NOT NULL THEN
+        IF NOT EXISTS (
+            SELECT 1
+              FROM run_context_manifest m
+             WHERE m.tenant_id = NEW.tenant_id
+               AND m.id = NEW.manifest_id
+               AND m.eval_run_id IS NOT NULL
+        ) THEN
+            RAISE EXCEPTION
+                'eval slot columns require an eval_run-anchored manifest (manifest %, tenant %)',
+                NEW.manifest_id, NEW.tenant_id
+                USING ERRCODE = '23514',
+                      CONSTRAINT = 'run_context_call_eval_slot_anchor';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER run_context_call_eval_slot_anchor
+    BEFORE INSERT OR UPDATE OF eval_case_id, eval_rep, eval_attempt, manifest_id
+    ON run_context_call
+    FOR EACH ROW EXECUTE FUNCTION run_context_call_eval_slot_anchor_guard();
 
 -- One compiled call per eval slot in one eval run's manifest. `manifest_id` is already scoped
 -- by `tenant_id` and unique per eval run (`run_context_manifest_eval_run_unique`).

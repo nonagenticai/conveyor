@@ -865,3 +865,501 @@ async fn context_manifest_anchors_are_enforced_read_and_reported_for_non_run_cal
 
     running.shutdown().await;
 }
+
+async fn insert_run_anchor(pg: &support::Pg, tenant_id: Uuid, key: &str) -> Uuid {
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(key)
+    .bind(format!("Manifest run project {key}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert project for the run anchor");
+    sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status)
+         VALUES ($1, $2, 'succeeded') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert run anchor")
+}
+
+async fn insert_eval_run_anchor(pg: &support::Pg, tenant_id: Uuid, name: &str) -> Uuid {
+    let eval_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval (tenant_id, name, subject_kind, entry_action)
+         VALUES ($1, $2, 'completions', 'completions.create') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(name)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert eval for the eval_run anchor");
+    let version_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval_version (tenant_id, eval_id, version, digest)
+         VALUES ($1, $2, 1, $3) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(eval_id)
+    .bind(format!("digest-{name}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert eval version for the eval_run anchor");
+    sqlx::query_scalar(
+        "INSERT INTO eval_run (tenant_id, eval_id, version_id, variant)
+         VALUES ($1, $2, $3, 'baseline') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(eval_id)
+    .bind(version_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert eval_run anchor")
+}
+
+async fn insert_prompt_audit_anchor(pg: &support::Pg, tenant_id: Uuid, model: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO prompt_audit (tenant_id, scope, target_model, prompt_ref, status)
+         VALUES ($1, '{}'::jsonb, $2, 'prompt_audit@1', 'queued') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(model)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert prompt_audit anchor")
+}
+
+async fn insert_turn_anchor(pg: &support::Pg, tenant_id: Uuid, owner: Option<Uuid>) -> Uuid {
+    let conversation: Uuid = sqlx::query_scalar(
+        "INSERT INTO conversation (tenant_id, user_id, project_id)
+         VALUES ($1, $2, NULL) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert conversation for the turn anchor");
+    sqlx::query_scalar(
+        "INSERT INTO conversation_turn (tenant_id, conversation_id, seq, role, body)
+         VALUES ($1, $2, 1, 'assistant', '') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(conversation)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert conversation_turn anchor")
+}
+
+async fn record_anchor_manifest(
+    pg: &support::Pg,
+    tenant: conveyor_store::TenantId,
+    anchor: conveyor_store::context_manifest::ContextAnchor,
+    action: &str,
+    prompt_ref: &str,
+) -> Uuid {
+    let sha = "c".repeat(64);
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let call = conveyor_store::context_manifest::NewContextCall {
+        run_step_id: None,
+        action,
+        prompt_ref,
+        prompt_version: "1",
+        prompt_sha256: &sha,
+        model_ref: Some("m"),
+        eligible_sources: json!([]),
+        eligible_memory: json!([]),
+        entries: json!([]),
+        policy: json!({"prompt_ref": prompt_ref}),
+        budget: json!({"prompt_budget_chars": 1000, "rendered_chars": 100}),
+        reconstructable: true,
+        missing: Vec::new(),
+        eval_case_id: None,
+        eval_rep: None,
+        eval_attempt: None,
+    };
+    let id =
+        conveyor_store::context_manifest::record_anchor_call_tx(&mut tx, tenant, anchor, &call)
+            .await
+            .expect("record the anchor call");
+    tx.commit().await.expect("commit the manifest");
+    id
+}
+
+async fn seed_extra_member(pg: &support::Pg, slug: &str, login: &str, role: &str) -> Uuid {
+    let member = support::seed(pg, slug, login, login).await;
+    let mut tx = begin_scoped(&pg.owner, member.tenant).await.expect("scope");
+    sqlx::query("UPDATE membership SET role = $1 WHERE tenant_id = $2 AND user_id = $3")
+        .bind(role)
+        .bind(member.tenant_id)
+        .bind(member.user_id)
+        .execute(&mut *tx)
+        .await
+        .expect("set the membership role");
+    tx.commit().await.expect("commit the role");
+    member.user_id
+}
+
+/// `context.manifest_get` requires each anchor resource's own read scope in addition to the
+/// declared `runs:read` floor: `evals:read` for an eval run, `inference:read` for a prompt
+/// audit, `conversations:read` for a conversation turn and `runs:read` for a run. A role that
+/// does not hold the anchor's scope is refused with a typed `403` before any anchor lookup, and
+/// an allowed caller reads an anchor with no manifest as `has_manifest: false`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_manifest_get_requires_the_anchor_kinds_own_read_scope() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _carol = seed_extra_member(&pg, "dev-a", "carol", "viewer").await;
+    let _dave = seed_extra_member(&pg, "dev-a", "dave", "member").await;
+    let running = support::Running::start(&pg).await;
+
+    let run = insert_run_anchor(&pg, seeded.tenant_id, "MANRUN").await;
+    let eval_run = insert_eval_run_anchor(&pg, seeded.tenant_id, "manifest scope eval").await;
+    let audit = insert_prompt_audit_anchor(&pg, seeded.tenant_id, "manifest scope model").await;
+    let alice_turn = insert_turn_anchor(&pg, seeded.tenant_id, Some(seeded.user_id)).await;
+    let run_call = record_anchor_manifest(
+        &pg,
+        seeded.tenant,
+        conveyor_store::context_manifest::ContextAnchor::Run(run),
+        "agent.run",
+        "run_probe@1",
+    )
+    .await;
+    let turn_call = record_anchor_manifest(
+        &pg,
+        seeded.tenant,
+        conveyor_store::context_manifest::ContextAnchor::ConversationTurn(alice_turn),
+        "copilot.turn",
+        "turn_probe@1",
+    )
+    .await;
+
+    // The admin holds every anchor scope and reads a run manifest, a turn manifest, and the two
+    // anchors with no recorded manifest.
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            TOKEN,
+            json!({"anchor_kind": "run", "anchor_id": run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["has_manifest"], true, "{body}");
+    assert_eq!(
+        output(&body)["calls"][0]["id"],
+        run_call.to_string(),
+        "{body}"
+    );
+
+    for (kind, id) in [("eval_run", eval_run), ("prompt_audit", audit)] {
+        let (status, body) = running
+            .invoke(
+                "context.manifest_get",
+                TOKEN,
+                json!({"anchor_kind": kind, "anchor_id": id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{kind} as admin: {body}");
+        let manifest = output(&body);
+        assert_eq!(manifest["has_manifest"], false, "{kind}: {body}");
+        assert_eq!(
+            manifest["missing"],
+            json!(["no_context_manifest_recorded"]),
+            "{kind}: {body}"
+        );
+        assert!(
+            manifest["calls"].as_array().expect("calls").is_empty(),
+            "{kind}: {body}"
+        );
+    }
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            TOKEN,
+            json!({"anchor_kind": "conversation_turn", "anchor_id": alice_turn}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["has_manifest"], true, "{body}");
+    assert_eq!(
+        output(&body)["calls"][0]["id"],
+        turn_call.to_string(),
+        "{body}"
+    );
+
+    // A member holds `evals:read`; a viewer holds the open reads (`runs:read`,
+    // `inference:read`) but not `evals:read`.
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:dave",
+            json!({"anchor_kind": "eval_run", "anchor_id": eval_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "a member reads an eval_run anchor: {body}");
+    assert_eq!(output(&body)["has_manifest"], false, "{body}");
+
+    for (kind, id) in [("run", run), ("prompt_audit", audit)] {
+        let (status, body) = running
+            .invoke(
+                "context.manifest_get",
+                "dev:carol",
+                json!({"anchor_kind": kind, "anchor_id": id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "a viewer reads a {kind} anchor: {body}");
+    }
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:carol",
+            json!({"anchor_kind": "eval_run", "anchor_id": eval_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "a viewer lacks evals:read: {body}");
+    assert_eq!(body["type"], "action-forbidden", "{body}");
+
+    // Revoke the handler-checked scopes for the editable roles and prove each anchor's own
+    // scope is what refuses the call.
+    let (status, body) = running
+        .invoke(
+            "roles.policy_set",
+            TOKEN,
+            json!({"entries": [
+                {"role": "viewer", "scope": "inference:read", "allowed": false},
+                {"role": "viewer", "scope": "conversations:read", "allowed": false},
+                {"role": "member", "scope": "evals:read", "allowed": false},
+            ]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:carol",
+            json!({"anchor_kind": "prompt_audit", "anchor_id": audit}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "viewer without inference:read: {body}");
+    assert_eq!(body["type"], "action-forbidden", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:carol",
+            json!({"anchor_kind": "conversation_turn", "anchor_id": alice_turn}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "viewer without conversations:read: {body}");
+    assert_eq!(body["type"], "action-forbidden", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:dave",
+            json!({"anchor_kind": "eval_run", "anchor_id": eval_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "member without evals:read: {body}");
+    assert_eq!(body["type"], "action-forbidden", "{body}");
+
+    // The per-anchor check does not leak across anchors: `runs:read` is still held by the viewer,
+    // so a run anchor still reads.
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:carol",
+            json!({"anchor_kind": "run", "anchor_id": run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "viewer still holds runs:read: {body}");
+
+    // Withdrawing the declared `runs:read` floor refuses a run anchor at invocation.
+    let (status, body) = running
+        .invoke(
+            "roles.policy_set",
+            TOKEN,
+            json!({"entries": [
+                {"role": "viewer", "scope": "runs:read", "allowed": false},
+            ]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:carol",
+            json!({"anchor_kind": "run", "anchor_id": run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "viewer without runs:read: {body}");
+    assert_eq!(body["type"], "action-forbidden", "{body}");
+
+    running.shutdown().await;
+}
+
+/// A conversation-turn manifest belongs to its conversation: another same-tenant user reads the
+/// same `404` as an absent anchor (the copilot's per-user rule), a tenant-owned conversation
+/// (`user_id IS NULL`) stays readable, and an anchor from another tenant is always `404`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_manifest_get_enforces_conversation_ownership_and_tenant_isolation() {
+    let pg = support::Pg::fresh().await;
+    let a = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let _carol = seed_extra_member(&pg, "dev-a", "carol", "viewer").await;
+    let _dave = seed_extra_member(&pg, "dev-a", "dave", "member").await;
+    let running = support::Running::start(&pg).await;
+
+    let alice_turn = insert_turn_anchor(&pg, a.tenant_id, Some(a.user_id)).await;
+    let alice_call = record_anchor_manifest(
+        &pg,
+        a.tenant,
+        conveyor_store::context_manifest::ContextAnchor::ConversationTurn(alice_turn),
+        "copilot.turn",
+        "turn_probe@1",
+    )
+    .await;
+    let tenant_turn = insert_turn_anchor(&pg, a.tenant_id, None).await;
+    let bob_turn = insert_turn_anchor(&pg, b.tenant_id, Some(b.user_id)).await;
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            TOKEN,
+            json!({"anchor_kind": "conversation_turn", "anchor_id": alice_turn}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the owner reads the turn manifest: {body}");
+    assert_eq!(output(&body)["has_manifest"], true, "{body}");
+    assert_eq!(
+        output(&body)["calls"][0]["id"],
+        alice_call.to_string(),
+        "{body}"
+    );
+
+    // Same-tenant member and viewer alike: another user's conversation is the same 404 as an
+    // absent one, never a 403 that would disclose its existence.
+    for caller in ["dev:dave", "dev:carol"] {
+        let (status, body) = running
+            .invoke(
+                "context.manifest_get",
+                caller,
+                json!({"anchor_kind": "conversation_turn", "anchor_id": alice_turn}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 404, "{caller} reads another user's turn: {body}");
+        assert_eq!(body["type"], "not_found", "{body}");
+    }
+
+    // A tenant-only conversation (`user_id IS NULL`) is readable by a same-tenant member.
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:dave",
+            json!({"anchor_kind": "conversation_turn", "anchor_id": tenant_turn}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "a tenant-only conversation is readable: {body}"
+    );
+    assert_eq!(output(&body)["has_manifest"], false, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "context.manifest_get",
+            "dev:bob",
+            json!({"anchor_kind": "conversation_turn", "anchor_id": bob_turn}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "bob reads his own turn: {body}");
+
+    // Foreign-tenant anchors are 404 for every anchor kind, even for a caller holding all four
+    // anchor scopes.
+    let foreign = [
+        ("run", insert_run_anchor(&pg, b.tenant_id, "BBRUN1").await),
+        (
+            "eval_run",
+            insert_eval_run_anchor(&pg, b.tenant_id, "foreign tenant eval").await,
+        ),
+        (
+            "prompt_audit",
+            insert_prompt_audit_anchor(&pg, b.tenant_id, "foreign tenant model").await,
+        ),
+        ("conversation_turn", bob_turn),
+    ];
+    for (kind, id) in foreign {
+        let (status, body) = running
+            .invoke(
+                "context.manifest_get",
+                TOKEN,
+                json!({"anchor_kind": kind, "anchor_id": id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(
+            status, 404,
+            "a foreign-tenant {kind} anchor is a 404, not an empty manifest: {body}"
+        );
+        assert_eq!(body["type"], "not_found", "{body}");
+    }
+
+    running.shutdown().await;
+}

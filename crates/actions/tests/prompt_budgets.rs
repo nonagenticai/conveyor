@@ -509,6 +509,20 @@ async fn non_run_anchors_join_once_without_double_counting_and_audit_tokens_are_
     .fetch_one(&pg.super_pool)
     .await
     .expect("eval run");
+    let mut case_ids = Vec::new();
+    for ordinal in [0_i32, 1] {
+        let case_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO eval_case (tenant_id, version_id, ordinal, input)
+             VALUES ($1, $2, $3, '{}') RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(version_id)
+        .bind(ordinal)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("eval case");
+        case_ids.push(case_id);
+    }
     let audit: Uuid = sqlx::query_scalar(
         "INSERT INTO prompt_audit (tenant_id, scope, target_model, prompt_ref, status)
          VALUES ($1, '{}'::jsonb, 'audit-model', 'prompt_audit@1', 'queued') RETURNING id",
@@ -592,7 +606,7 @@ async fn non_run_anchors_join_once_without_double_counting_and_audit_tokens_are_
     }
 
     // Eval: two cases (same prompt hash) in one run; two manifest calls, two model calls.
-    for (call_index, case_id, attempt) in [(1_i32, Uuid::now_v7(), 1_i32), (2, Uuid::now_v7(), 1)] {
+    for (call_index, case_id, attempt) in [(1_i32, case_ids[0], 1_i32), (2, case_ids[1], 1)] {
         sqlx::query(
             "INSERT INTO run_context_call
                  (tenant_id, manifest_id, call_index, action, prompt_ref, prompt_version,

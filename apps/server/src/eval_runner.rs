@@ -411,6 +411,20 @@ async fn prompt_subject_request(
         .map(str::to_owned)
         .or_else(|| eval.model_ref.clone());
     let manifest_failure = |error: store::context_manifest::ContextManifestError| match error {
+        // A slot already recorded with a different prompt identity is a configuration conflict,
+        // not a transient service fault: retrying the same attempt would hit the same row.
+        conflict @ store::context_manifest::ContextManifestError::EvalSlotConflict { .. } => (
+            FailureClass::Harness,
+            format!("context_manifest_conflict: {conflict}"),
+        ),
+        store::context_manifest::ContextManifestError::Database(error)
+            if is_unique_violation(&error) =>
+        {
+            (
+                FailureClass::Harness,
+                format!("context_manifest_conflict: database: {error}"),
+            )
+        }
         store::context_manifest::ContextManifestError::Database(error) => (
             FailureClass::Serving,
             format!("context_manifest_write_failed: database: {error}"),
@@ -459,6 +473,14 @@ async fn prompt_subject_request(
         )
     })?;
     Ok((request, identity))
+}
+
+/// Whether a database error is a unique-constraint refusal (SQLSTATE 23505).
+fn is_unique_violation(error: &sqlx::Error) -> bool {
+    matches!(
+        error,
+        sqlx::Error::Database(database) if database.code().as_deref() == Some("23505")
+    )
 }
 
 /// Map a prompt-compile refusal onto the eval's failure class and a typed detail code.
