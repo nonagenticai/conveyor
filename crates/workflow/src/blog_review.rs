@@ -19,22 +19,35 @@
 //! is still an **explicit bounded chain**, and the fixer bound is unchanged:
 //!
 //! ```text
-//! check → claim_map → review_plan → [sentences: verify] → converge
-//!   ─┬─ ok: false → convergence_refuse (fails the run naming the sentences)
-//!    └─ ok: true  → editor → certify
+//! check → claim_map → review_plan → [sentences: verify] → converge → editor → certify
 //!   → clean (certify.accepted AND check.ok)
 //!   ├─ true  → render_clean (terminal render of the authored sections; zero fixer runs)
-//!   └─ false → fixable ─┬─ true  → target1 → fix1 → apply1 → render1 → check1 → editor1 → recheck1
+//!   └─ false → fixable ─┬─ true  → target1 → fix1 → apply1 → render1 → check1
+//!                       │            → claim_map1 → review_plan1 → [sentences1: verify1] → converge1
+//!                       │            → editor1 → recheck1
 //!                       └─ false → unaccepted_refuse (`review_terminal_unverifiable`, not a fix)
 //!   recheck1 ─┬─ Passed   → render_final1 (terminal)
-//!             ├─ Recheck  → target2 → fix2 → apply2 → render2 → check2 → editor2 → recheck2
+//!             ├─ Recheck  → target2 → fix2 → apply2 → render2 → check2
+//!             │            → claim_map2 → review_plan2 → [sentences2: verify2] → converge2
+//!             │            → editor2 → recheck2
 //!             └─ Terminal → terminal_refuse1 (fails the run)
 //!   recheck2 ─┬─ Passed   → render_final2 (terminal)
-//!             ├─ Recheck  → target3 → fix3 → apply3 → render3 → check3 → editor3 → recheck3
+//!             ├─ Recheck  → target3 → fix3 → apply3 → render3 → check3
+//!             │            → claim_map3 → review_plan3 → [sentences3: verify3] → converge3
+//!             │            → editor3 → recheck3
 //!             └─ Terminal → terminal_refuse2 (fails the run)
 //!   recheck3 ─┬─ Passed   → render_final3 (terminal)
 //!             └─ Terminal → terminal_refuse3 (fails the run)
 //! ```
+//!
+//! A failed convergence is a fixable failure, not an immediate refusal: `fixable` is true when
+//! `blog.review_converge` returned `ok: false`, so the failing sentence is sent to the bounded
+//! fixer (`target1` reports its beat, exact sentence and reason) and the fixed article is
+//! re-reviewed through a fresh claim map, review plan, sentence verifier loop, convergence, check
+//! and editor before its re-check. `recheckN` consumes the convergence alongside the check and
+//! editor verdict, so an article whose fact gate still fails is `StillFailing` and goes to the
+//! next attempt; only after three attempts does `terminal_refuse3` fail the run, naming the last
+//! verdict and finding (including the failed sentence and reason).
 //!
 //! A clean article (certified pass and a clean deterministic check) never enters a fixer: the
 //! `clean` branch renders the authored sections and terminates. Only an actually failing article
@@ -46,14 +59,16 @@
 //! names one beat — and returns the minimal per-beat dossier slice the research child stored
 //! (`beat_slices`), never the whole dossier. Anything underivable is a typed refusal.
 //!
-//! Each `applyN` consumes the previous attempt's corrected sections. After every apply the
-//! deterministic check AND the fresh L2 editor re-run on the whole fixed article: `renderN`
-//! (`blog.render`) renders the corrected sections, `checkN` (`blog.check`) checks that HTML with
-//! the vocabulary, and `editorN` (same editor agent/profile/prompt as `editor`, on the fixed
-//! article) produces the post-fix verdict. `recheckN` (`blog.review_recheck`) derives a valid
-//! `Attempt` from the typed `CheckReport` and the fresh editor verdict (clean check AND clearing
-//! verdict → `Passed`; otherwise `StillFailing { verdict: the editor's verdict, finding: the first
-//! error message or the editor's reason }`) and returns the `RecheckLoop::decision()`. The
+//! Each `applyN` consumes the previous attempt's corrected sections. After every apply the whole
+//! review re-runs on the fixed article: `renderN` (`blog.render`) renders the corrected sections,
+//! `checkN` (`blog.check`) checks that HTML with the vocabulary, `claim_mapN`/`review_planN`/
+//! `[sentencesN: verifyN]`/`convergeN` re-verify every unresolved factual sentence with a fresh
+//! claim map and deterministic convergence, and `editorN` (same editor agent/profile/prompt as
+//! `editor`, on the fixed article) produces the post-fix verdict. `recheckN`
+//! (`blog.review_recheck`) derives a valid `Attempt` from the typed `CheckReport`, the fresh
+//! editor verdict and `convergeN` (clean check AND clearing verdict AND `ok` convergence →
+//! `Passed`; otherwise `StillFailing`, naming the first error message, the editor's reason or the
+//! failed convergence sentence(s) and reason) and returns the `RecheckLoop::decision()`. The
 //! condition nodes compare the serialised `Decision` with `eq`: `Passed` routes to that attempt's
 //! terminal render (`render_finalN`, a `blog.render` of the latest corrected sections, whose
 //! `RenderOut` is the run's last succeeded output); `Recheck` routes to the next `target`/`fix`;
@@ -65,7 +80,7 @@
 //! Each terminal render's inputs add `contract` (`{{run.inputs.contract}}`, the `RenderContract`)
 //! and `questions` (the closing Q&A pairs the draft needs) to the existing review inputs. The
 //! corrected sections live in the latest `blog.review_fix` output (`ReviewFixOut.sections`), not
-//! in `RecheckLoop` (which carries only `attempts`/`last`/`passed`).
+//! in `RecheckLoop`.
 //!
 //! * `blog.review_plan` filters the claim map to its `unresolved` sentences (a `failed` sentence is
 //!   not re-verified — it fails the gate) and refuses above [`SENTENCE_CAP`] rather than truncating.
@@ -73,14 +88,15 @@
 //!   a claim map with nothing unresolved is a zero-iteration loop and the review proceeds.
 //! * `blog.review_converge` turns the claim map and the verdicts into `{ok, failing, resolved}`; an
 //!   open-question candidate fails, and any failed verdict fails the article. A non-`ok` result
-//!   routes `converge.ok` to `convergence_refuse` (`blog.split_refuse`, code
-//!   `convergence_failed`, detail the convergence document naming every failed sentence), so a
-//!   failed fact gate stops the run before the editor or any render.
+//!   makes the article `fixable`: the failing sentence's beat, exact text and reason feed the
+//!   bounded fixer, and the fixed article is re-verified through `claim_mapN`/`review_planN`/
+//!   `sentencesN`/`convergeN` before its re-check. A persistent failure ends at
+//!   `terminal_refuse3` naming the last verdict and the failed sentence(s).
 //! * `certify` (`blog.review_certify`) refuses the authoring run certifying its own draft
 //!   (`request_verdict` → `SameRun`), refuses a verdict without a quote (`validate_verdict`), and
 //!   refuses a draft whose convergence result is not `ok`.
-//! * exactly three `target`/`fix`/`apply`/`render`/`check`/`editor`/`recheck` triples exist; there
-//!   is no fourth attempt node, and `blog.review_recheck` refuses a fourth attempt
+//! * exactly three `target`/`fix`/`apply`/`render`/`check`/`review`/`editor`/`recheck` triples
+//!   exist; there is no fourth attempt node, and `blog.review_recheck` refuses a fourth attempt
 //!   (`recheck_exhausted`).
 //!
 //! The engine, not the editor, transitions the run. B01 publishes this document; it is disjoint
@@ -118,10 +134,15 @@ pub const EDITOR_SYSTEM: &str = r#"You are a fresh blog editor. Judge rows 3 (th
 /// The fact-verifier's system instruction.
 pub const VERIFIER_SYSTEM: &str = r#"You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows "we have not measured this"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"sentence": "<the exact sentence you judged>", "verdict": "<one of pass, fail, unverifiable>", "reason": "<why you decided>", "artefact": "<the dated artefact you relied on, or null>"}. A literal verdict "not_a_claim" is also accepted and clears the sentence."#;
 /// The fixer's system instruction.
-pub const FIXER_SYSTEM: &str = r#"You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"failing_beat": "<the failing beat id>", "replacement": "<the replacement text for exactly that beat>", "slice_claim_ids": ["<claim ids from the given slice>"]}."#;
+pub const FIXER_SYSTEM: &str = r#"You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"failing_beat": "<the failing beat id>", "replacement": "<the replacement text for exactly that beat>", "slice_claim_ids": ["<claim ids from the given slice>"]}."#;
 /// The fact-verifier's user prompt: exactly one sentence and its own candidate rows, and exactly
 /// one JSON verdict object with the fields [`VerifierVerdict`] deserialises.
 pub const VERIFIER_USER: &str = "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured), answer pass with reason not_a_claim. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted.";
+
+/// The fact-verifier user prompt bound to one sentence loop id (`sentences`, `sentences1`, …).
+fn verifier_user(loop_id: &str) -> String {
+    VERIFIER_USER.replace("loops.sentences.", &format!("loops.{loop_id}."))
+}
 
 // ── the deterministic plan (`blog.review_plan`) ───────────────────────────────────────────────
 
@@ -425,13 +446,13 @@ pub fn review_definition() -> Definition {
             WIDE,
         )
     };
-    let target_node = |id: &str, verdict: &str, check: &str, sections: &str| {
+    let target_node = |id: &str, verdict: &str, convergence: &str, check: &str, sections: &str| {
         action_node(
             id,
             "blog.review_target",
             json!({
                 "verdict": verdict,
-                "convergence": "{{nodes.converge.output}}",
+                "convergence": convergence,
                 "check": check,
                 "sections": sections,
                 "beat_slices": "{{run.inputs.beat_slices}}",
@@ -439,17 +460,64 @@ pub fn review_definition() -> Definition {
             }),
         )
     };
-    let fixer_node = |id: &str, attempt: usize, verdict: &str, target: &str| {
+    let fixer_node = |id: &str, attempt: usize, target: &str| {
         agent_node(
             id,
             agent_input(
                 NARROW,
                 FIXER_SYSTEM,
                 &format!(
-                    "Attempt {attempt}/3. Failing beat: {{{{nodes.{target}.output.beat}}}}. Verdict: {verdict}. Dossier slice: {{{{nodes.{target}.output.dossier_slice}}}}. Change only the failing beat. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."
+                    "Attempt {attempt}/3. Failing beat: {{{{nodes.{target}.output.beat}}}}. Current beat text: {{{{nodes.{target}.output.beat_text}}}}. Failure source: {{{{nodes.{target}.output.source}}}}. Failing evidence: {{{{nodes.{target}.output.evidence}}}}. Reason: {{{{nodes.{target}.output.reason}}}}. Dossier slice: {{{{nodes.{target}.output.dossier_slice}}}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."
                 ),
             ),
             NARROW,
+        )
+    };
+    let claim_map_node = |id: &str, render: &str| {
+        action_node(
+            id,
+            "blog.claim_map",
+            json!({
+                "slug": "{{run.inputs.slug}}",
+                "body": format!("{{{{nodes.{render}.output.body}}}}"),
+                "dossier_toml": "{{run.inputs.dossier_toml}}"
+            }),
+        )
+    };
+    let review_plan_node = |id: &str, claim_map: &str| {
+        action_node(
+            id,
+            "blog.review_plan",
+            json!({
+                "sentences": format!("{{{{nodes.{claim_map}.output.sentences}}}}")
+            }),
+        )
+    };
+    let review_ok_node = |id: &str, plan: &str| {
+        condition_node(
+            id,
+            &format!("{{{{nodes.{plan}.output.kind}}}}"),
+            json!("plan"),
+        )
+    };
+    let converge_node = |id: &str, claim_map: &str, loop_id: &str| {
+        action_node(
+            id,
+            "blog.review_converge",
+            json!({
+                "sentences": format!("{{{{nodes.{claim_map}.output.sentences}}}}"),
+                "verdicts": format!("{{{{loops.{loop_id}.outputs}}}}")
+            }),
+        )
+    };
+    let plan_split_refuse_node = |id: &str, plan: &str| {
+        action_node(
+            id,
+            "blog.split_refuse",
+            json!({
+                "kind": format!("{{{{nodes.{plan}.output.kind}}}}"),
+                "sentences": format!("{{{{nodes.{plan}.output.sentences}}}}")
+            }),
         )
     };
     let render_node = |id: &str, prefix: &str| {
@@ -495,14 +563,15 @@ pub fn review_definition() -> Definition {
             }),
         )
     };
-    let recheck_node = |id: &str, state: Value, check: &str, editor: &str| {
+    let recheck_node = |id: &str, state: Value, check: &str, editor: &str, convergence: &str| {
         action_node(
             id,
             "blog.review_recheck",
             json!({
                 "state": state,
                 "check": format!("{{{{nodes.{check}.output}}}}"),
-                "verdict": format!("{{{{nodes.{editor}.output.output}}}}")
+                "verdict": format!("{{{{nodes.{editor}.output.output}}}}"),
+                "convergence": format!("{{{{nodes.{convergence}.output}}}}")
             }),
         )
     };
@@ -557,6 +626,12 @@ pub fn review_definition() -> Definition {
                         right: json!("fail"),
                     },
                 ],
+            },
+            // A failed fact-verification convergence is a fixable failure: the failing sentence
+            // is sent to the bounded fixer rather than terminating the review immediately.
+            Predicate::Eq {
+                left: json!("{{nodes.converge.output.ok}}"),
+                right: json!(false),
             },
         ],
     };
@@ -613,17 +688,9 @@ pub fn review_definition() -> Definition {
                 "verdicts": "{{loops.sentences.outputs}}"
             }),
         ),
-        // A failed convergence is a terminal refusal: the run fails with `convergence_failed`
-        // naming every failed sentence, and no editor, certify or render node runs.
-        condition_node("converge.ok", "{{nodes.converge.output.ok}}", json!(true)),
-        action_node(
-            "convergence_refuse",
-            "blog.split_refuse",
-            json!({
-                "code": "convergence_failed",
-                "detail": "{{nodes.converge.output}}"
-            }),
-        ),
+        // A failed convergence is fixable, not an immediate terminal refusal: the editor and
+        // certify still run (certify refuses a non-ok convergence) and `fixable` sends the failing
+        // sentence to the bounded fixer chain below.
         editor_node(
             "editor",
             "{{run.inputs.body}}",
@@ -650,10 +717,11 @@ pub fn review_definition() -> Definition {
         // A clean article (certified pass AND deterministic check clean) goes straight to its
         // terminal render; nothing reaches a fixer. `clean` is the conjunction of both facts.
         condition_predicate_node("clean", clean_predicate),
-        // Only an actually failing article enters `fix1`: either the check is dirty on a certified
-        // pass (the deterministic finding failed) or certify returned `accepted: false` with the
-        // editor's `fail` verdict. An `unverifiable` certify result is neither and routes to the
-        // typed refusal, never to a fixer or a render.
+        // Only an actually failing article enters `fix1`: the check is dirty on a certified pass
+        // (the deterministic finding failed), certify returned `accepted: false` with the editor's
+        // `fail` verdict, or `blog.review_converge` returned `ok: false`. An `unverifiable` certify
+        // result with an ok convergence is none of these and routes to the typed refusal, never to
+        // a fixer or a render.
         condition_predicate_node("fixable", fixable_predicate),
         action_node(
             "unaccepted_refuse",
@@ -674,10 +742,11 @@ pub fn review_definition() -> Definition {
         target_node(
             "target1",
             "{{nodes.editor.output.output}}",
+            "{{nodes.converge.output}}",
             "{{nodes.check.output}}",
             "{{run.inputs.sections}}",
         ),
-        fixer_node("fix1", 1, "{{nodes.editor.output.output}}", "target1"),
+        fixer_node("fix1", 1, "target1"),
         apply_node(
             "apply1",
             "{{run.inputs.sections}}",
@@ -685,6 +754,23 @@ pub fn review_definition() -> Definition {
         ),
         render_node("render1", "nodes.apply1.output.sections"),
         check_node("check1", "render1"),
+        // Re-verify the fixed article: a fresh claim map, plan, one verifier per unresolved
+        // sentence and a deterministic convergence run before the re-check.
+        claim_map_node("claim_map1", "render1"),
+        review_plan_node("review_plan1", "claim_map1"),
+        review_ok_node("review1.ok", "review_plan1"),
+        loop_node(
+            "sentences1",
+            "{{nodes.review_plan1.output.items}}",
+            SENTENCE_CAP,
+        ),
+        agent_node(
+            "verify1",
+            agent_input(WIDE, VERIFIER_SYSTEM, &verifier_user("sentences1")),
+            WIDE,
+        ),
+        converge_node("converge1", "claim_map1", "sentences1"),
+        plan_split_refuse_node("split_refuse1", "review_plan1"),
         // B06 requires the L2 editor to re-run on the whole fixed article, not to reuse the
         // pre-fix verdict.
         editor_node(
@@ -692,7 +778,7 @@ pub fn review_definition() -> Definition {
             "{{nodes.render1.output.body}}",
             "{{nodes.check1.output.evidence.first_40_words}}",
         ),
-        recheck_node("recheck1", json!({}), "check1", "editor1"),
+        recheck_node("recheck1", json!({}), "check1", "editor1", "converge1"),
         condition_node(
             "passed1",
             "{{nodes.recheck1.output.decision}}",
@@ -706,10 +792,11 @@ pub fn review_definition() -> Definition {
         target_node(
             "target2",
             "{{nodes.editor1.output.output}}",
+            "{{nodes.converge1.output}}",
             "{{nodes.check1.output}}",
             "{{nodes.apply1.output.sections}}",
         ),
-        fixer_node("fix2", 2, "{{nodes.editor1.output.output}}", "target2"),
+        fixer_node("fix2", 2, "target2"),
         apply_node(
             "apply2",
             "{{nodes.apply1.output.sections}}",
@@ -717,6 +804,21 @@ pub fn review_definition() -> Definition {
         ),
         render_node("render2", "nodes.apply2.output.sections"),
         check_node("check2", "render2"),
+        claim_map_node("claim_map2", "render2"),
+        review_plan_node("review_plan2", "claim_map2"),
+        review_ok_node("review2.ok", "review_plan2"),
+        loop_node(
+            "sentences2",
+            "{{nodes.review_plan2.output.items}}",
+            SENTENCE_CAP,
+        ),
+        agent_node(
+            "verify2",
+            agent_input(WIDE, VERIFIER_SYSTEM, &verifier_user("sentences2")),
+            WIDE,
+        ),
+        converge_node("converge2", "claim_map2", "sentences2"),
+        plan_split_refuse_node("split_refuse2", "review_plan2"),
         editor_node(
             "editor2",
             "{{nodes.render2.output.body}}",
@@ -727,6 +829,7 @@ pub fn review_definition() -> Definition {
             json!("{{nodes.recheck1.output.state}}"),
             "check2",
             "editor2",
+            "converge2",
         ),
         condition_node(
             "passed2",
@@ -741,10 +844,11 @@ pub fn review_definition() -> Definition {
         target_node(
             "target3",
             "{{nodes.editor2.output.output}}",
+            "{{nodes.converge2.output}}",
             "{{nodes.check2.output}}",
             "{{nodes.apply2.output.sections}}",
         ),
-        fixer_node("fix3", 3, "{{nodes.editor2.output.output}}", "target3"),
+        fixer_node("fix3", 3, "target3"),
         apply_node(
             "apply3",
             "{{nodes.apply2.output.sections}}",
@@ -752,6 +856,21 @@ pub fn review_definition() -> Definition {
         ),
         render_node("render3", "nodes.apply3.output.sections"),
         check_node("check3", "render3"),
+        claim_map_node("claim_map3", "render3"),
+        review_plan_node("review_plan3", "claim_map3"),
+        review_ok_node("review3.ok", "review_plan3"),
+        loop_node(
+            "sentences3",
+            "{{nodes.review_plan3.output.items}}",
+            SENTENCE_CAP,
+        ),
+        agent_node(
+            "verify3",
+            agent_input(WIDE, VERIFIER_SYSTEM, &verifier_user("sentences3")),
+            WIDE,
+        ),
+        converge_node("converge3", "claim_map3", "sentences3"),
+        plan_split_refuse_node("split_refuse3", "review_plan3"),
         editor_node(
             "editor3",
             "{{nodes.render3.output.body}}",
@@ -762,6 +881,7 @@ pub fn review_definition() -> Definition {
             json!("{{nodes.recheck2.output.state}}"),
             "check3",
             "editor3",
+            "converge3",
         ),
         condition_node(
             "passed3",
@@ -803,9 +923,7 @@ pub fn review_definition() -> Definition {
         branch("sentences", "verify", EdgeWhen::Each),
         edge("verify", "sentences"),
         branch("sentences", "converge", EdgeWhen::Done),
-        edge("converge", "converge.ok"),
-        branch("converge.ok", "editor", EdgeWhen::True),
-        branch("converge.ok", "convergence_refuse", EdgeWhen::False),
+        edge("converge", "editor"),
         edge("editor", "certify"),
         edge("certify", "clean"),
         branch("clean", "render_clean", EdgeWhen::True),
@@ -816,7 +934,15 @@ pub fn review_definition() -> Definition {
         edge("fix1", "apply1"),
         edge("apply1", "render1"),
         edge("render1", "check1"),
-        edge("check1", "editor1"),
+        edge("check1", "claim_map1"),
+        edge("claim_map1", "review_plan1"),
+        edge("review_plan1", "review1.ok"),
+        branch("review1.ok", "sentences1", EdgeWhen::True),
+        branch("review1.ok", "split_refuse1", EdgeWhen::False),
+        branch("sentences1", "verify1", EdgeWhen::Each),
+        edge("verify1", "sentences1"),
+        branch("sentences1", "converge1", EdgeWhen::Done),
+        edge("converge1", "editor1"),
         edge("editor1", "recheck1"),
         edge("recheck1", "passed1"),
         branch("passed1", "render_final1", EdgeWhen::True),
@@ -827,7 +953,15 @@ pub fn review_definition() -> Definition {
         edge("fix2", "apply2"),
         edge("apply2", "render2"),
         edge("render2", "check2"),
-        edge("check2", "editor2"),
+        edge("check2", "claim_map2"),
+        edge("claim_map2", "review_plan2"),
+        edge("review_plan2", "review2.ok"),
+        branch("review2.ok", "sentences2", EdgeWhen::True),
+        branch("review2.ok", "split_refuse2", EdgeWhen::False),
+        branch("sentences2", "verify2", EdgeWhen::Each),
+        edge("verify2", "sentences2"),
+        branch("sentences2", "converge2", EdgeWhen::Done),
+        edge("converge2", "editor2"),
         edge("editor2", "recheck2"),
         edge("recheck2", "passed2"),
         branch("passed2", "render_final2", EdgeWhen::True),
@@ -838,7 +972,15 @@ pub fn review_definition() -> Definition {
         edge("fix3", "apply3"),
         edge("apply3", "render3"),
         edge("render3", "check3"),
-        edge("check3", "editor3"),
+        edge("check3", "claim_map3"),
+        edge("claim_map3", "review_plan3"),
+        edge("review_plan3", "review3.ok"),
+        branch("review3.ok", "sentences3", EdgeWhen::True),
+        branch("review3.ok", "split_refuse3", EdgeWhen::False),
+        branch("sentences3", "verify3", EdgeWhen::Each),
+        edge("verify3", "sentences3"),
+        branch("sentences3", "converge3", EdgeWhen::Done),
+        edge("converge3", "editor3"),
         edge("editor3", "recheck3"),
         edge("recheck3", "passed3"),
         branch("passed3", "render_final3", EdgeWhen::True),

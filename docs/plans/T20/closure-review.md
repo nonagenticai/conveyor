@@ -41,19 +41,22 @@ Closing T20 asserts, on live evidence and not on this pack:
    no card. The manifest and its checks measure this in §Outcome vs acceptance.
 2. **Every delivery unit is accepted on its own gate.** U1–U7 are merged on `origin/main` per the
    measured record (`evidence.md`); each §9 gate's result is in §Outcome vs acceptance. U5's walk
-   Organisation routes and U6's tranche-review copy remain exact NOT-RUN with their open follow-ups
-   (#3191 and #3193).
+   Organisation routes remain exact NOT-RUN with their open follow-up #3191; U6's tranche-review
+   copy is recorded in the tranche review via #3242 (issue #3193; live document
+   `01a29783-8ccc-722c-acdf-0780c3a02efe`, T12 re-run CI run `50740124212` at `ae6c9ae6f5`).
 3. **Every declared output is published.** All 17 expected outputs and the declared `closure-review`
    output carry published, readable live artefacts, read back in §Outputs. The pack's markdown file
    is not publication; a row is published only when the live record says so.
 4. **The Phase-G compliance review is recorded.** T20-A8 exists as a live verdict `01a29732-2df8-740a-9f70-e2a3e495ee71` against the
    live delivery contract (T20-A7), with its level (`consistent`) and follow-ups named.
 5. **The seat read is live.** `benefits.accountable_seat` resolves a benefit to its accountable seat
-   through the RACI `A` or the change chain's `approve` class; the behavioural group
-   `benefit-accountable-seat` is verified against the recorded CI runs.
+   through the RACI `A` or the change chain's `approve` class, and the §9 U6 gate records T12's
+   re-run naming the accountable seat per benefit in the tranche review: tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured).
+   The behavioural group `benefit-accountable-seat` is verified against the recorded CI runs.
 6. **The programme row is advanced through the programme's own path.** The live row remains
    `active`; no closure gate is opened because this review carries open items, and closure is
-   carried by the open tranche rollup #1256.
+   carried by the open tranche rollup #1256. The closing session records closure through
+   `delivery-unit` and reconciles it by `programme-sync`; this pack session does not write the row.
 
 Closing T20 does **not** assert benefit realization. The benefit section below stays unmeasured
 until a measurement is recorded by the owning role.
@@ -61,8 +64,9 @@ until a measurement is recorded by the owning role.
 **Hard precondition.** Closure needs both (a) the Phase-G compliance review recorded against the
 live delivery contract and (b) every declared output published. Both are met at 2026-12-21
 (review `01a29732-2df8-740a-9f70-e2a3e495ee71`; the 17 expected outputs and closure output `01a29733-6fdb-7671-be32-ff6023267143` published). Closure additionally
-requires every unit gate met and no open item (owner ruling 2026-12-11); U5 and U6 remain open
-(see §Open items), so T20 is not closed.
+requires every unit gate met and no open item (owner ruling 2026-12-11); U5's walk proof (#3191)
+and the record reconciliation (#3192) remain open (see §Open items), while U6's tranche-review
+copy was recorded via #3242, so T20 is not closed.
 
 ## Outcome vs acceptance
 
@@ -78,7 +82,7 @@ separate U7 row. The plan's §8 unit-state text is superseded by the measured re
 | U3 | delivered #1141 | the three refusals as three separate scenarios (`accountable_exists`, `responsible_required`, `dual_control_same_holder`) | PASS — three distinct scenarios in `raci.rs` / `raci_graph.rs`, passing in CI runs `48882598377@ec45089f26…` and `48889346712@d567247f98…`; behavioural groups `one-accountable` and `sole-holder` verified (`acceptance-suites.json`) |
 | U4 | delivered, #1169 (PR #1294) | a note cannot move a card; a thread resolves into a card or an approval, never a decision; a consultation writes a `C` row or is refused | PASS — `messages.rs` / `collaboration.rs` / `collaboration_graph.rs` pass in CI merge-group run `48889346712@d567247f98…` (7523/7523); migration 0122 tables and `message` seat columns live (`live-postgres-readback.md`); queue/working-set UI proven in the Playwright run |
 | U5 | delivered, #1182 (PR #1323) | the three `apps/web` destinations and the walk's Organisation routes proved with Playwright: empty, error, happy and one refusal each | PARTIAL — executed Playwright run `t20-web-3142-20261221T055359Z` at head `2aaaf2dd37…`: **22/22 passed** (org-chart 5, organisation 9, positions 4, raci 4; `playwright-run.json`); walk Organisation routes NOT-RUN, reason: separate open follow-up #3191 |
-| U6 | delivered, #1183 (PR #1353) | T12's re-run with the chart, naming the accountable seat per benefit, recorded in the tranche review; `seed/programme.json` unchanged by T20's own actions | PARTIAL — T12 re-run recorded in `docs/plans/T12/evidence.md` §"T20 re-run — the loop's benefits name their accountable seat"; seed check passes at the head (`t20_model_source.sh`, `t20_delivery.sh`); tranche-review copy NOT-RUN, reason: separate open follow-up #3193 |
+| U6 | delivered, #1183 (PR #1353) | T12's re-run with the chart, naming the accountable seat per benefit, recorded in the tranche review; `seed/programme.json` unchanged by T20's own actions | **PASS** — issue #3193 recorded in the tranche review via #3242: tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured); T12 re-run also in `docs/plans/T12/evidence.md` §"T20 re-run — the loop's benefits name their accountable seat"; seed check passes at the head (`t20_model_source.sh`, `t20_delivery.sh`) |
 | U7 | delivered, #1194 (PR #1309) | sole-holder two-seat case; `benefits.accountable_seat` via RACI `A` or change-chain `approve`; vacant seat `409 position_vacant`, none `409 no_authority_in_chain` | PASS — `benefits_accountability.rs`, `approval_policies.rs`, `development_project.rs`, `pm_self_approval.rs` passing in CI runs `48882598377@ec45089f26…` / `48889346712@d567247f98…`; behavioural groups `sole-holder` and `benefit-accountable-seat` verified (`acceptance-suites.json`) |
 
 ## Evidence
@@ -182,7 +186,7 @@ realization claim.
 ## Open items
 
 - U5's walk Organisation routes (`/organisation/chart`, `/organisation/raci`, `/organisation/positions/:id`) and the view-preset assertion are not proved by the four `apps/web` specs; NOT-RUN in this unit with reason: separate open follow-up #3191.
-- U6's tranche-review copy of T12's re-run is not recorded in the tranche review; NOT-RUN in this unit with reason: separate open follow-up #3193.
+- U6's tranche-review copy of T12's re-run was recorded in the tranche review via #3242 (issue #3193; live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, T12 re-run CI run `50740124212`); it is no longer an open item.
 - The plan §8/§12, seed `meta.issues`, T20→B7 benefit link and stale model-manifest wording reconciliation remains open follow-up #3192.
 
 ## Recommendation
@@ -190,9 +194,10 @@ realization claim.
 One recommendation: **do not close T20 in this session; keep the live row `active` and let the
 tranche rollup #1256 decide closure.** The condition relied on is the owner ruling of 2026-12-11:
 a closure review carries no open item and every unit gate is met on recorded evidence. On the
-evidence recorded here the T20 gate, U1–U4 and U7 pass; U5's walk proof (#3191) and U6's
-tranche-review copy (#3193) remain NOT-RUN with their open carriers, and the record reconciliation
-(#3192) remains open, so closure is not warranted yet. Live references: project row
+evidence recorded here the T20 gate, U1–U4 and U7 pass; U5's walk proof (#3191) remains NOT-RUN
+with its open carrier, and the record reconciliation (#3192) remains open; U6's tranche-review copy
+(#3193) is recorded in the tranche review via #3242 (live document `01a29783-8ccc-722c-acdf-0780c3a02efe`,
+T12 re-run CI run `50740124212`), so closure is not warranted yet. Live references: project row
 `01a249bc-6380-7de8-bf09-8367397aa880` (`active`), Phase-G compliance review `01a29732-2df8-740a-9f70-e2a3e495ee71`
 (`consistent`) on contract `01a25037-799b-7738-b75e-5edf39723a09`, closure-review output `01a29733-6fdb-7671-be32-ff6023267143`,
 published standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`, and tranche rollup #1256.

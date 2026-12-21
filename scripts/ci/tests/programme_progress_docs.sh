@@ -324,7 +324,7 @@ PY
     ;;
 
   PROGDOC.9)
-    E="docs/evidence/study-snapshot-2026-12-20"
+    E="docs/evidence/study-snapshot-2026-12-21"
     need "$E/figures.json" "the study figures exist"
     need "$E/README.md" "the study README exists"
     python3 -I - "$E/figures.json" <<'PY' && ok "the study figures satisfy their internal relations and name their manifest" || bad "the study figures disagree with their own relations"
