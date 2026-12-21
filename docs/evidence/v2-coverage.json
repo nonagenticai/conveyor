@@ -14,8 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 77,
-    "extend": 3
+    "exists": 79,
+    "extend": 1
   },
   "rows": [
     {
@@ -616,11 +616,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "approvals",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
         "actions: approval_policies.* found (approval_policies.list, approval_policies.get, approval_policies.set)",
-        "actions: approvals.* found (approvals.request, approvals.decide)",
-        "actions: approvals.* missing (approvals.escalate)"
+        "actions: approvals.* found (approvals.request, approvals.decide, approvals.escalate)"
       ]
     },
     {
@@ -655,10 +654,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "PM",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
-        "actions: pm.* found (pm.charter, pm.plan, pm.close)",
-        "actions: pm.* missing (pm.baseline)"
+        "actions: pm.* found (pm.charter, pm.plan, pm.baseline…)"
       ]
     },
     {
