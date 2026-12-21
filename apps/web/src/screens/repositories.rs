@@ -396,7 +396,7 @@ pub fn RepositoriesScreen() -> impl IntoView {
                                                     <td data-testid="repository-link-state">{link_text}</td>
                                                     <td>
                                                         <div class="row">
-                                                            {can_update.then(|| view! {
+                                                            {can_update.then(move || view! {
                                                                 <button
                                                                     type="button"
                                                                     class="btn small"
@@ -410,7 +410,7 @@ pub fn RepositoriesScreen() -> impl IntoView {
                                                                     "Update"
                                                                 </button>
                                                             })}
-                                                            {(can_unlink && linked_here && !project_for_unlink.is_empty()).then(|| view! {
+                                                            {(can_unlink && linked_here && !project_for_unlink.is_empty()).then(move || view! {
                                                                 <button
                                                                     type="button"
                                                                     class="btn small"
@@ -424,7 +424,7 @@ pub fn RepositoriesScreen() -> impl IntoView {
                                                                     "Unlink"
                                                                 </button>
                                                             })}
-                                                            {can_delete.then(|| view! {
+                                                            {can_delete.then(move || view! {
                                                                 <button
                                                                     type="button"
                                                                     class="btn small"
@@ -449,7 +449,7 @@ pub fn RepositoriesScreen() -> impl IntoView {
                         };
                         view! {
                             {rows_view}
-                            {(can_create && can_link).then(|| view! {
+                            {(can_create && can_link).then(move || view! {
                                 <form class="panel" data-testid="repository-connect-form" on:submit=on_connect>
                                     <h2>"Connect a repository"</h2>
                                     <div class="formrow">

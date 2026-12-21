@@ -399,11 +399,11 @@ pub fn IssuesScreen() -> impl IntoView {
                                             <p>
                                                 <StatusPill status=state/>
                                                 " "
-                                                {(!labels.is_empty()).then(|| view! {
+                                                {(!labels.is_empty()).then(move || view! {
                                                     <span class="muted">{format!("labels: {labels}")}</span>
                                                 })}
                                             </p>
-                                            {(!url.is_empty() && url != "—").then(|| view! {
+                                            {(!url.is_empty() && url != "—").then(move || view! {
                                                 <p><a href=url target="_blank" rel="noreferrer">"Open on GitHub ↗"</a></p>
                                             })}
                                             {project_view}

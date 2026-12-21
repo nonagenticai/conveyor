@@ -528,7 +528,7 @@ pub fn DevelopmentScreen() -> impl IntoView {
                 }
             }}
 
-            {ctx.has_action("development_projects.charter").then(|| view! {
+            {ctx.has_action("development_projects.charter").then(move || view! {
                 <form class="panel" data-testid="development-charter-form" on:submit=on_charter>
                     <h2>"Charter a development unit"</h2>
                     <div class="formrow">
@@ -723,7 +723,7 @@ pub fn DevelopmentScreen() -> impl IntoView {
                                                     <td class="mono">{text(&gate, "target")}</td>
                                                     <td>{reasons}</td>
                                                     <td>
-                                                        {pending.then(|| view! {
+                                                        {pending.then(move || view! {
                                                             <div class="row">
                                                                 <button
                                                                     type="button"
@@ -875,7 +875,7 @@ pub fn DevelopmentScreen() -> impl IntoView {
                             <section class="panel" data-testid="development-gates-panel">
                                 <h3>"Review, merge and deploy gates"</h3>
                                 <div class="row">
-                                    {ctx.has_action("development_projects.review_gate").then(|| view! {
+                                    {ctx.has_action("development_projects.review_gate").then(move || view! {
                                         <button
                                             type="button"
                                             class="btn small"
@@ -892,7 +892,7 @@ pub fn DevelopmentScreen() -> impl IntoView {
                                             "Open review gate"
                                         </button>
                                     })}
-                                    {ctx.has_action("development_projects.merge_gate").then(|| view! {
+                                    {ctx.has_action("development_projects.merge_gate").then(move || view! {
                                         <button
                                             type="button"
                                             class="btn small"
@@ -909,7 +909,7 @@ pub fn DevelopmentScreen() -> impl IntoView {
                                             "Open merge gate"
                                         </button>
                                     })}
-                                    {ctx.has_action("development_projects.deploy_gate").then(|| view! {
+                                    {ctx.has_action("development_projects.deploy_gate").then(move || view! {
                                         <button
                                             type="button"
                                             class="btn small"
@@ -938,7 +938,7 @@ pub fn DevelopmentScreen() -> impl IntoView {
                             <section class="panel" data-testid="development-close-panel">
                                 <h3>"Close and rollback"</h3>
                                 <div class="row">
-                                    {ctx.has_action("development_projects.close").then(|| view! {
+                                    {ctx.has_action("development_projects.close").then(move || view! {
                                         <button
                                             type="button"
                                             class="btn"
@@ -955,7 +955,7 @@ pub fn DevelopmentScreen() -> impl IntoView {
                                         </button>
                                     })}
                                 </div>
-                                {ctx.has_action("development_projects.rollback").then(|| view! {
+                                {ctx.has_action("development_projects.rollback").then(move || view! {
                                     <div data-testid="development-rollback-form">
                                         <div class="formrow">
                                             <label class="field">
