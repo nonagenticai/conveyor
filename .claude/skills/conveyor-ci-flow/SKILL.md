@@ -74,6 +74,16 @@ come from classic branch protection on
 `main` (nine contexts: `no-private-refs`, `image`, `secret-scan`, `service-image`, `walk-gate`,
 `web-gate`, `design-pack`, `checks-fast` and `checks`).
 
+Required-check topology (2026-12 audit finding 7; owner decision 5 — document it, change no
+protection and no workflow): "nine required" must not be read as "the queue enforces nine".
+On `merge_group` refs `image` and `service-image` are designed skips (`merge_proven.py`
+`DESIGNED_SKIP`; job-level `github.event_name != 'merge_group'`) and GitHub counts a skip as a
+pass, so the queue-effective set on the ci run is five: `no-private-refs`, `secret-scan`,
+`design-pack` (only when classify says `design_needed`), `checks-fast` and `checks`.
+`web-gate` and `walk-gate` are enforced in their sibling `web`/`walk` `merge_group` runs at the
+same SHA. Image builds still gate on `pull_request` refs (when classify says `image_needed`) and
+on push-to-`main` — that is where the image verdict is really produced.
+
 The queue grows one cumulative `merge_group` tree per entry. The queue ref
 `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the **last** partner and `<sha>` is the
 previous entry's commit, so `compare(<base branch>...head)` is the whole group and `classify`
