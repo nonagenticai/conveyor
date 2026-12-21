@@ -883,7 +883,8 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
     }
     seal_laya_token(&pg, seeded.tenant).await;
     let stub = support::LayaStub::start(laya_choice("bug")).await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
 
     // 1. Request classification.
     stub.set(laya_choice("bug"));
@@ -1100,7 +1101,8 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
     add_refinement(&pg, seeded.tenant, "project.type").await;
     seal_laya_token(&pg, seeded.tenant).await;
     let stub = support::LayaStub::start(laya_choice_with_confidence("delivery", 0.1)).await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
 
     let intent = format!("A project for {}", Uuid::now_v7().simple());
     let (status, refused) = running

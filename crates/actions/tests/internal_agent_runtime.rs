@@ -764,8 +764,8 @@ async fn a_configured_gate_precheck_records_a_laya_decision_with_its_pins() {
     let (pg, seeded, running) = fixture().await;
     let (router, _models) = stub_router().await;
     let (laya, hits) = stub_laya(Some(0.9)).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     seed_policy(&pg, &seeded, 0.5, "closed", "annotate").await;
     {
