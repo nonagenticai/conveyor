@@ -3716,7 +3716,8 @@ async fn load_review_slice(
     beat_slices: &std::collections::BTreeMap<String, String>,
     dossier_toml: Option<&str>,
 ) -> Result<(String, String), ActionError> {
-    let optional = !conveyor_workflow::blog::CORE_BEATS.contains(&beat);
+    let optional = conveyor_workflow::blog::DRAFT_BEATS.contains(&beat)
+        && !conveyor_workflow::blog::CORE_BEATS.contains(&beat);
     let Some(slice_id) = beat_slices.get(beat).filter(|id| !id.trim().is_empty()) else {
         if optional {
             return Ok((String::new(), String::new()));

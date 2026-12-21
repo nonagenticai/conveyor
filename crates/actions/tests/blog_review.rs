@@ -949,6 +949,11 @@ async fn review_target_handles_sparse_optional_slices() {
     assert_eq!(action_target.status, 200, "{}", action_target.body);
     assert_eq!(action_target.body["output"]["beat"], json!("action"));
     assert_eq!(action_target.body["output"]["dossier_slice"], json!(""));
+    assert_eq!(action_target.body["output"]["slice_document_id"], json!(""));
+    assert_eq!(
+        action_target.body["output"]["beat_text"],
+        json!("Measure the queue, not the station.")
+    );
     assert_eq!(
         action_target.body["output"]["evidence"],
         json!("Measure the queue, not the station.")
