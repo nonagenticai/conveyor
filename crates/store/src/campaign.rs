@@ -422,8 +422,15 @@ const CAMPAIGN_JOIN_SELECT: &str = "SELECT c.id, c.name, c.brief, c.accountable_
         (SELECT count(*) FROM lead l \
           WHERE l.tenant_id = c.tenant_id AND l.campaign_id = c.id) AS captured_leads, \
         (SELECT count(*) FROM lead l \
+           JOIN LATERAL ( \
+               SELECT lq.band \
+                 FROM lead_qualification lq \
+                WHERE lq.tenant_id = l.tenant_id AND lq.card_id = l.card_id \
+                ORDER BY lq.created_at DESC, lq.id DESC \
+                LIMIT 1 \
+           ) latest ON TRUE \
           WHERE l.tenant_id = c.tenant_id AND l.campaign_id = c.id \
-            AND l.qualification->>'qualified' = 'true') AS qualified_leads, \
+            AND latest.band = 'qualified') AS qualified_leads, \
         (SELECT count(*) FROM lead l \
            JOIN lead_handover h ON h.tenant_id = l.tenant_id AND h.card_id = l.card_id \
           WHERE l.tenant_id = c.tenant_id AND l.campaign_id = c.id) AS handed_over_leads \
@@ -435,9 +442,21 @@ const CAMPAIGN_JOIN_SELECT: &str = "SELECT c.id, c.name, c.brief, c.accountable_
        SELECT e.id AS element_id, e.model_id, e.name, e.kind \
          FROM trace_link tl \
          JOIN model_element e ON e.tenant_id = tl.tenant_id AND e.id = tl.to_id \
+         JOIN model m ON m.tenant_id = e.tenant_id AND m.id = e.model_id \
+         JOIN revision r ON r.tenant_id = m.tenant_id AND r.id = m.published_revision_id \
         WHERE tl.tenant_id = c.tenant_id \
           AND tl.from_type = 'campaign' AND tl.from_id = c.id \
           AND tl.to_type = 'model_element' AND tl.kind = 'realises' \
+          AND e.kind = 'course_of_action' \
+          AND r.entity_type = 'model' AND r.entity_id = m.id \
+          AND r.status = 'published' \
+          AND EXISTS ( \
+              SELECT 1 \
+                FROM jsonb_array_elements( \
+                         COALESCE(r.content->'elements', '[]'::jsonb) \
+                     ) AS element(value) \
+               WHERE element.value->>'id' = e.id::text \
+          ) \
         ORDER BY tl.created_at DESC, tl.id DESC \
         LIMIT 1 \
    ) coa ON TRUE";

@@ -58,11 +58,14 @@
 #                 branches and zero-write assertions are covered in `campaign_join.rs`.
 # @verify=CU4.7 `campaign.get` (input `{campaign_id}`) and `campaign.list` return the joined
 #                 strategy set, programme, project, course of action and derived lead counts
-#                 (`captured`, `qualified` from `lead.qualification->>'qualified' = 'true'`,
-#                 `handed_over` from `lead_handover`) computed by query with no stored count
-#                 column; both actions are registered in the registry mirrors and
-#                 `check-registry-invariants.py --check` exits 0; `campaign_join.rs` covers
-#                 the joins and counts 2/1/1.
+#                 (`captured`, `qualified` from the latest `lead_qualification.band = 'qualified'`
+#                 row per card — not the intake JSON — and `handed_over` from `lead_handover`)
+#                 computed by query with no stored count column; the course-of-action join
+#                 accepts only `kind = 'course_of_action'` elements present in the model's
+#                 published revision `content->'elements'`; both actions are registered in the
+#                 registry mirrors and `check-registry-invariants.py --check` exits 0;
+#                 `campaign_join.rs` covers the joins, counts 2/1/1, the authoritative
+#                 qualification source and the non-COA/unpublished COA join cases.
 # @verify=CU4.8 every `campaign.create` call site in `crates/actions/tests/campaign_lead.rs`
 #                 supplies the four new anchors, and the fixture helper creates a strategy set,
 #                 a published course-of-action element and a programme/project; no other test
@@ -638,12 +641,27 @@ def cu47_errors(action_src, store_src, test_src, migration_sql, actions_text, re
         "tl.to_type = 'model_element'",
         "tl.kind = 'realises'",
         "count(*)",
-        "l.qualification->>'qualified' = 'true'",
+        "lead_qualification lq",
+        "lq.tenant_id = l.tenant_id AND lq.card_id = l.card_id",
+        "ORDER BY lq.created_at DESC, lq.id DESC",
+        "latest.band = 'qualified'",
         "lead_handover h",
         "h.card_id = l.card_id",
+        "AND e.kind = 'course_of_action'",
+        "JOIN model m ON m.tenant_id = e.tenant_id AND m.id = e.model_id",
+        "JOIN revision r ON r.tenant_id = m.tenant_id AND r.id = m.published_revision_id",
+        "r.entity_type = 'model' AND r.entity_id = m.id",
+        "r.status = 'published'",
+        "content->'elements'",
+        "jsonb_array_elements",
+        "element.value->>'id' = e.id::text",
     ):
         if needle not in store_norm:
             errs.append(f"store campaign join lacks {needle!r}")
+    if re.search(r"qualification\s*->>\s*'qualified'", store_src):
+        errs.append(
+            "qualified count reads the intake qualification JSON instead of lead_qualification"
+        )
     if re.search(r"\bc\s*\.\s*(captured|qualified|handed_over|lead_count)", store_src):
         errs.append("campaign join reads a stored count column from campaign")
     if re.search(
@@ -674,6 +692,10 @@ def cu47_errors(action_src, store_src, test_src, migration_sql, actions_text, re
         "qualified",
         "handed_over",
         "lead_handover",
+        "lead_qualification",
+        "trace_links.create",
+        "qualified_count_reads_lead_qualification_not_intake_json",
+        "coa_join_reads_only_published_course_of_action_edges",
         "information_schema",
     ):
         if needle not in test_src:
@@ -970,13 +992,61 @@ elif tag == "CU4.7":
         error(f"check-registry-invariants.py --check exited {code}: {out.strip()}")
     if not cu47_errors(
         action_src,
-        store_src.replace("l.qualification->>'qualified' = 'true'", "l.qualification->>'qualified' = 'false'"),
+        store_src.replace("latest.band = 'qualified'", "latest.band = 'unqualified'"),
         test_src,
         migration_sql,
         actions_text,
         registry_src,
     ):
-        error("negative fixture: cu47_errors accepted a qualified count over the wrong predicate")
+        error("negative fixture: cu47_errors accepted a qualified count over the wrong band")
+    if not cu47_errors(
+        action_src,
+        store_src.replace("lead_qualification lq", "lead lq"),
+        test_src,
+        migration_sql,
+        actions_text,
+        registry_src,
+    ):
+        error(
+            "negative fixture: cu47_errors accepted a qualified count not reading "
+            "lead_qualification"
+        )
+    if not cu47_errors(
+        action_src,
+        store_src.replace("AND e.kind = 'course_of_action'", ""),
+        test_src,
+        migration_sql,
+        actions_text,
+        registry_src,
+    ):
+        error("negative fixture: cu47_errors accepted a CoA join without the kind filter")
+    if not cu47_errors(
+        action_src,
+        store_src.replace("r.status = 'published'", "r.status = 'draft'"),
+        test_src,
+        migration_sql,
+        actions_text,
+        registry_src,
+    ):
+        error(
+            "negative fixture: cu47_errors accepted a CoA join without the published-revision "
+            "filter"
+        )
+    if not cu47_errors(
+        action_src,
+        store_src.replace(
+            "element.value->>'id' = e.id::text",
+            "element.value->>'id' = '00000000-0000-0000-0000-000000000000'",
+        ),
+        test_src,
+        migration_sql,
+        actions_text,
+        registry_src,
+    ):
+        error(
+            "negative fixture: cu47_errors accepted a CoA join without the revision-content "
+            "membership check"
+        )
     if not cu47_errors(
         action_src,
         store_src,
@@ -1091,11 +1161,12 @@ elif tag == "CU4.6":
 elif tag == "CU4.7":
     print(
         "ok: CU4.7 campaign.get ({campaign_id}) and campaign.list return the joined strategy "
-        "set, programme, project and course of action with derived capture/qualification/"
-        "handover counts computed by query (no stored count column); both actions are in the "
-        "registry mirrors and check-registry-invariants.py --check is 0; campaign_join.rs "
-        "covers the joins and counts 2/1/1; negative fixtures refused (Rust compile/runtime "
-        "pending preflight)"
+        "set, programme, project and published course_of_action element with derived "
+        "capture/qualification/handover counts computed by query (qualified from the latest "
+        "lead_qualification band; no stored count column); both actions are in the registry "
+        "mirrors and check-registry-invariants.py --check is 0; campaign_join.rs covers the "
+        "joins, counts 2/1/1, the authoritative qualification source and the COA join filters; "
+        "negative fixtures refused (Rust compile/runtime pending preflight)"
     )
 else:
     print(

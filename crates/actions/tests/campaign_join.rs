@@ -105,6 +105,7 @@ struct CampaignAnchors {
     programme_id: Uuid,
     project_id: Uuid,
     strategy_set_id: Uuid,
+    course_of_action_model_id: Uuid,
     course_of_action_element_id: Uuid,
 }
 
@@ -223,12 +224,14 @@ async fn campaign_anchors(
         .await;
     assert_eq!(status, 201, "strategy.set_create: {set}");
     let strategy_set_id = Uuid::parse_str(&text(output(&set), "id")).expect("strategy set id");
-    let (_model_id, course_of_action_element_id) =
+    let (course_of_action_model_id, course_of_action_element_id) =
         model_with_element(running, "course_of_action", true).await;
     CampaignAnchors {
         programme_id,
         project_id,
         strategy_set_id,
+        course_of_action_model_id: Uuid::parse_str(&course_of_action_model_id)
+            .expect("course-of-action model id"),
         course_of_action_element_id,
     }
 }
@@ -546,7 +549,8 @@ async fn campaign_get_and_list_return_joins_and_derived_lead_counts() {
     assert_eq!(status, 201, "campaign.create: {created}");
     let campaign_id = text(output(&created), "campaign_id");
 
-    // Second lead on the campaign: qualified and handed over.
+    // Second lead on the campaign: qualified through lead.qualify and handed over. Its intake
+    // qualification JSON is deliberately not the source of the qualified count.
     let (status, intake) = running
         .invoke(
             "lead.intake",
@@ -560,7 +564,7 @@ async fn campaign_get_and_list_return_joins_and_derived_lead_counts() {
                 "accountable_seat": seeded.user_id,
                 "consent_to_contact": true,
                 "source": "join-test",
-                "qualification": {"qualified": true}
+                "qualification": {}
             }),
             None,
             None,
@@ -586,6 +590,22 @@ async fn campaign_get_and_list_return_joins_and_derived_lead_counts() {
         )
         .await;
     assert_eq!(status, 201, "lead.qualify: {qualified}");
+    let band: Option<String> = sqlx::query_scalar(
+        "SELECT band FROM lead_qualification
+          WHERE tenant_id = $1 AND card_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&card_id).expect("card id"))
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("read the qualification band");
+    assert_eq!(
+        band.as_deref(),
+        Some("qualified"),
+        "lead.qualify writes the authoritative lead_qualification row"
+    );
     let (status, handed) = running
         .invoke(
             "lead.handover",
@@ -649,11 +669,14 @@ async fn campaign_get_and_list_return_joins_and_derived_lead_counts() {
     .expect("campaign columns");
     for column in &columns {
         let low = column.to_ascii_lowercase();
+        let forbidden = matches!(
+            low.as_str(),
+            "captured" | "qualified" | "handed_over" | "lead_counts"
+        ) || low.ends_with("_count")
+            || low.ends_with("_counts")
+            || low.ends_with("_leads");
         assert!(
-            !low.contains("count")
-                && !low.contains("captured")
-                && !low.contains("qualified")
-                && !low.contains("handed"),
+            !forbidden,
             "campaign must not store a lead count column: {column}"
         );
     }
@@ -693,5 +716,259 @@ async fn campaign_get_and_list_return_joins_and_derived_lead_counts() {
     assert!(
         items.iter().all(|item| item["id"] != json!(other_campaign)),
         "campaign.list is tenant-scoped: {listed}"
+    );
+}
+
+/// @verify=CU4.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn qualified_count_reads_lead_qualification_not_intake_json() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let (status, created) = running
+        .invoke(
+            "campaign.create",
+            TOKEN,
+            campaign_create_input(
+                &seeded,
+                &board_id,
+                &intake_id,
+                &anchors,
+                "Qualification source campaign",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "campaign.create: {created}");
+    let campaign_id = text(output(&created), "campaign_id");
+    let qualified_rule = json!([
+        {"key": "budget", "weight": 100, "passed": true, "evidence": "budget confirmed"}
+    ]);
+
+    // Intake JSON says qualified, but no lead_qualification row exists: not counted.
+    let (status, intake) = running
+        .invoke(
+            "lead.intake",
+            TOKEN,
+            json!({
+                "name": "JSON-qualified lead",
+                "email": "json-qualified@example.test",
+                "board_id": board_id,
+                "list_id": intake_id,
+                "campaign_id": campaign_id,
+                "accountable_seat": seeded.user_id,
+                "consent_to_contact": true,
+                "source": "join-test",
+                "qualification": {"qualified": true}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.intake: {intake}");
+    let json_qualified_card = text(output(&intake), "card_id");
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    assert_eq!(output(&fetched)["lead_counts"]["captured"], json!(2));
+    assert_eq!(
+        output(&fetched)["lead_counts"]["qualified"],
+        json!(0),
+        "intake JSON alone is not a lead_qualification"
+    );
+
+    // lead.qualify writes the authoritative band: now qualified.
+    let (status, qualified) = running
+        .invoke(
+            "lead.qualify",
+            TOKEN,
+            json!({
+                "card_id": json_qualified_card,
+                "criteria": qualified_rule.clone(),
+                "threshold": 60
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.qualify: {qualified}");
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    assert_eq!(output(&fetched)["lead_counts"]["qualified"], json!(1));
+
+    // Intake JSON says not qualified, but lead.qualify records a qualified band: counted.
+    let (status, intake) = running
+        .invoke(
+            "lead.intake",
+            TOKEN,
+            json!({
+                "name": "JSON-unqualified lead",
+                "email": "json-unqualified@example.test",
+                "board_id": board_id,
+                "list_id": intake_id,
+                "campaign_id": campaign_id,
+                "accountable_seat": seeded.user_id,
+                "consent_to_contact": true,
+                "source": "join-test",
+                "qualification": {"qualified": false}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.intake: {intake}");
+    let not_qualified_card = text(output(&intake), "card_id");
+    let (status, qualified) = running
+        .invoke(
+            "lead.qualify",
+            TOKEN,
+            json!({
+                "card_id": not_qualified_card,
+                "criteria": qualified_rule,
+                "threshold": 60
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.qualify: {qualified}");
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    assert_eq!(output(&fetched)["lead_counts"]["captured"], json!(3));
+    assert_eq!(output(&fetched)["lead_counts"]["qualified"], json!(2));
+}
+
+/// @verify=CU4.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn coa_join_reads_only_published_course_of_action_edges() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let (status, created) = running
+        .invoke(
+            "campaign.create",
+            TOKEN,
+            campaign_create_input(
+                &seeded,
+                &board_id,
+                &intake_id,
+                &anchors,
+                "COA join campaign",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "campaign.create: {created}");
+    let campaign_id = text(output(&created), "campaign_id");
+
+    // A later campaign -> goal realises edge must not shadow the course-of-action element.
+    let (_goal_model, goal_element_id) = model_with_element(&running, "goal", true).await;
+    let (status, link) = running
+        .invoke(
+            "trace_links.create",
+            TOKEN,
+            json!({
+                "from_type": "campaign",
+                "from_id": campaign_id,
+                "to_type": "model_element",
+                "to_id": goal_element_id,
+                "kind": "realises"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "trace_links.create: {link}");
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    assert_eq!(
+        output(&fetched)["course_of_action"]["element_id"],
+        json!(anchors.course_of_action_element_id),
+        "a non-COA realises edge does not shadow the course of action"
+    );
+    assert_eq!(
+        output(&fetched)["course_of_action"]["kind"],
+        json!("course_of_action")
+    );
+
+    // Once the course-of-action element is no longer in the model's published revision content,
+    // the join returns null rather than a stale element.
+    let updated = sqlx::query(
+        "UPDATE revision
+            SET content = '{\"elements\":[]}'::jsonb
+          WHERE tenant_id = $1
+            AND id = (SELECT published_revision_id FROM model
+                       WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(anchors.course_of_action_model_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("empty the published revision elements");
+    assert_eq!(updated.rows_affected(), 1, "one published revision updated");
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    assert!(
+        output(&fetched)["course_of_action"].is_null(),
+        "an element absent from the published revision is not joined: {fetched}"
+    );
+    assert!(
+        output(&fetched)["course_of_action_element_id"].is_null(),
+        "{fetched}"
     );
 }
