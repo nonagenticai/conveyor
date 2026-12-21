@@ -544,7 +544,11 @@ coverage/evidence rows, compliance-review coverage (G-07: 100 of 151 live contra
 review, measured 2026-12-16), refusal counts and metering/billing rows (`02 §4B`; `02 §3b` C-19;
 `SPEC V2 §8.3`). The owner decided on 2026-12-19 to author the architecture KPI set / indicator
 catalogue (frequency, method, target) and the capability heat-map criteria as follow-ups under
-C-07/C-19/C-20 (P-BA-05); no KPI target is invented here.
+C-07/C-19/C-20 (P-BA-05); no KPI target is invented here. Both are **authored (#3121,
+2026-12-21)** in `05-model/KPI-HEATMAP-VIEW.md` §1–§2: the seven slide-49 indicators carry
+indicator, frequency, method and target columns with every unsourced value explicit GAP, and the
+heat-map cost/importance/maturity criteria and required data are recorded with their gaps
+(`KPI-GAP-01…KPI-GAP-08`).
 
 **Escalation and governance.** Decisions follow `AP-01` (rule → laya → generation → human), gates
 enforce dual control (`AP-03`), an unmet authority resolves through the position chain
@@ -568,7 +572,7 @@ the owner decided the PROPOSED items on 2026-12-19 (see §13).
 | Stakeholder viewpoints and views | Business-layer Mermaid views + model views supplied as DRAFT; stakeholder-map edges remain GAP | §14; `05-model/BUSINESS-VIEWPOINTS.md`; `docs/architecture/conveyor-strategy/` |
 | Architecture framework: adapted TOGAF and RCDA | TOGAF ADM applied (Phase A–H map in `ARCHITECTURE-VISION.md` §8); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 | `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` |
 | RACI accountability matrix | Supplied from existing owner seats/roles; **DECIDED 2026-12-19** — adopt and derive/create new roles and RACI in the conveyor development programme; unknown cells filled by the follow-up | §3 |
-| Architecture performance metrics and KPIs | Existing measures named in §10; KPI set **DECIDED 2026-12-19** — author as follow-up under C-07/C-19/C-20 (P-BA-05) | §10; `03-sources/06-framework-application.md` Table B #8 |
+| Architecture performance metrics and KPIs | Existing measures named in §10; KPI set **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §1 (targets GAP — no target invented) | §10; `05-model/KPI-HEATMAP-VIEW.md` §1; `03-sources/06-framework-application.md` Table B #8 |
 | Governance framework incl. governance and escalation processes | Mechanisms exist (decision ladder AP-01, Board, compliance review, waiver, position-chain escalation); Board charter, compliance categories/waiver cycle and contract chain **DECIDED 2026-12-19** — adopt all in C-19/C-02/C-U3 (P-BA-06) | §8; `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` Table B #4/#5 |
 
 ---
@@ -590,7 +594,7 @@ no invented artefact.
 | Catalog | Business Capabilities | Covered | §4 `C-01…C-22` |
 | Catalog | Value Stream Stages | Covered | §5 `ST-01…ST-14` |
 | Catalog | Driver/Goal/Objective | Covered in the package | `ARCHITECTURE-VISION.md` §2, §4; `05-model/conveyor-target.archimate.json` |
-| Catalog | Contract/Measure | Partial (decided 2026-12-19; KPI set follow-up) | §10 |
+| Catalog | Contract/Measure | Partial — KPI set **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §1 (frequency/method/target GAP — no target invented) | §10; `05-model/KPI-HEATMAP-VIEW.md` §1 |
 | Matrix | Business Interaction | Partial | process↔actor interactions in §8/§14 views; no separate interaction kind |
 | Matrix | Actor/Role | Covered (decided 2026-12-19) | §3; model view `view-actor-role-process` |
 | Matrix | Value Stream/Capability | Covered | §5 capability × stage matrix |
@@ -603,7 +607,7 @@ no invented artefact.
 | Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); authored as package content (#3116) in `05-model/STRATEGY-ARTEFACTS.md` §1 (cells GAP) | `05-model/STRATEGY-ARTEFACTS.md` §1; `03-sources/06-framework-application.md` Table C |
 | Diagram | Business Capability Map | Covered as DRAFT model view (bound) | `business_capability_map` binding; §4 |
 | Diagram | Value Stream Map | Covered as DRAFT view | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
-| Diagram | Goal/Objective/Service | **DECIDED 2026-12-19** — adopt as follow-up (P-BA-05); service metric per goal not yet authored | — |
+| Diagram | Goal/Objective/Service | **ADOPTED 2026-12-19** (`P-BA-05`); **authored** (#3121, 2026-12-21) as package view `05-model/KPI-HEATMAP-VIEW.md` §3 and `05-model/VIEWPOINTS.md` (h) — 12 goals ↔ 21 active services, 37 derived links; service metric per goal GAP | `05-model/KPI-HEATMAP-VIEW.md` §3; `05-model/VIEWPOINTS.md` (h) |
 | Diagram | Business Use Case | **Not adopted** — UML subject (`business_use_case` is a UML key), outside this ArchiMate Phase B | `archimate-modeller` skill |
 | Diagram | Organization Decomposition / Organization maps | Partial | §3 actor/role; department structure from `seed/organisation.json` only (as-is measurement `current-state §2.1`) |
 | Diagram | Process Flow | Partial — Mermaid process map in §8/§14; no BPMN process flow authored | — |

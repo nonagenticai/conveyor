@@ -3,7 +3,8 @@
 **Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). Sections (a)–(f)
 mirror the relationships in `conveyor-target.archimate.json` (143 elements, 217 relationships) and
 the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
-`STRATEGY-ARTEFACTS.md` and is a non-model template (the model stays 143 elements, 217
+`STRATEGY-ARTEFACTS.md` and is a non-model template; section (h) mirrors the Goal/Objective/Service
+view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model stays 143 elements, 217
 relationships, 4 views). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
@@ -16,6 +17,7 @@ relationships, 4 views). Mermaid node ids drop the hyphen from the canonical id
 - `-->|assignment|` = Strategy resource assignment in the model direction `resource -> capability` (71 edges from `capability-model.md` §4 via `01-prior/02` §3.8; not drawn in the diagrams below).
 - `-->|composition|` = Strategy composition in the model direction `value_stream -> stage` (a stage is a `value_stream` element with `meta.key='st-xx'`).
 - `-->|flow|` = Strategy flow between stages in the documented sequence.
+- In (h), `-->|via C-NN|` = the derived Goal/Objective/Service view link `business_service -> goal` through the stated `business_service -[realization]-> capability` (`BUSINESS-ARCHITECTURE.md` §6; 21 realization edges) and capability `meta.goals` (`00-decisions/02` §3b); no new ArchiMate relationship is added.
 - Dashed red nodes (`gap`) are **annotations only — not elements and not edges**; no ArchiMate relation is implied.
 - No Business-layer elements (business actor/role/process/function/service/object) are drawn: the package defines none. See `README.md` gap list.
 
@@ -569,4 +571,106 @@ flowchart LR
   CANVAS --- CONT
   SWOT --- BSC
   CONT --- TPL
+```
+---
+
+## (h) Goal/Objective/Service view — goals `GO-01…GO-12` served by the 21 active business services
+
+**Source:** `KPI-HEATMAP-VIEW.md` §3 (owner decision 2026-12-19, `P-BA-05`);
+`conveyor-target.archimate.json` goals `GO-01…GO-12` (`01-prior/02` §3.4) and capability
+`meta.goals`; `docs/architecture/conveyor-strategy/models/business_hld.archimate.json`
+business services `BS-01…BS-22` and 21 `business_service -[realization]-> capability` edges
+(`BUSINESS-ARCHITECTURE.md` §6); deck 1/2 slide 49 objective. **Not a model view:** no
+ArchiMate element, relationship or view is added to either model (the Motivation/Strategy
+model stays 143 elements, 217 relationships, 4 views; the Phase B model stays 162 elements,
+314 relationships, 5 views). Arrows are the derived view link `service -> goal` through the
+stated `business_service -[realization]-> capability` and capability `meta.goals` trace — the
+view states no direct `business_service -> goal` edge in any source, and none is invented.
+`BS-11` Sales is deferred and excluded; the service metric per goal is GAP (`KPI-GAP-07`); a
+live model-backed view is GAP (`KPI-GAP-08`).
+
+```mermaid
+flowchart TB
+  classDef obj fill:#f6ecd2,stroke:#8a6d1f,color:#111
+  classDef goal fill:#eee6f7,stroke:#6a3d9a,color:#111
+  classDef svc fill:#e2f0d9,stroke:#3b7a2a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  OBJ["Objective (slide 49): Business and IT configurations that support current and future strategies."]:::obj
+  subgraph GOALS["Goals GO-01..GO-12 (Motivation)"]
+    go01["GO-01 GO-01 Auditable decisions (B1)"]:::goal
+    go02["GO-02 GO-02 One model, one store; jobs not code paths (B5, B6)"]:::goal
+    go03["GO-03 GO-03 Governed delivery-item completion"]:::goal
+    go04["GO-04 GO-04 Benefits realised against frozen baselines"]:::goal
+    go05["GO-05 GO-05 Self-development under own gates (B3)"]:::goal
+    go06["GO-06 GO-06 CMMI-5 loop standing (B11)"]:::goal
+    go07["GO-07 GO-07 Tool estate governed through one broker (B2)"]:::goal
+    go08["GO-08 GO-08 Pull-based marketing and sales on governed runs (B8)"]:::goal
+    go09["GO-09 GO-09 Strategy-to-completed-work-package outcome chain"]:::goal
+    go10["GO-10 GO-10 Public, reviewable design record (B4)"]:::goal
+    go11["GO-11 GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12)"]:::goal
+    go12["GO-12 GO-12 Predictable delivery (B6)"]:::goal
+  end
+  subgraph SVCS["Business services BS-01..BS-22 (21 active; BS-11 deferred and excluded)"]
+    bs01["BS-01 Portfolio and programme management (C-01)"]:::svc
+    bs02["BS-02 Enterprise architecture design (ADM) (C-02)"]:::svc
+    bs03["BS-03 Project delivery (C-03)"]:::svc
+    bs04["BS-04 Work-package completion (C-04)"]:::svc
+    bs05["BS-05 Decision forums (C-05)"]:::svc
+    bs06["BS-06 Accountability assignment (RACI) (C-06)"]:::svc
+    bs07["BS-07 Measurement and improvement (C-07)"]:::svc
+    bs08["BS-08 Tool governance (C-08)"]:::svc
+    bs09["BS-09 Software delivery and operations (C-09)"]:::svc
+    bs10["BS-10 Marketing (C-10)"]:::svc
+    bs12["BS-12 Content production (C-12)"]:::svc
+    bs13["BS-13 Content analysis (C-13)"]:::svc
+    bs14["BS-14 Website review and redesign (C-14)"]:::svc
+    bs15["BS-15 Web presence (C-15)"]:::svc
+    bs16["BS-16 Knowledge and memory (C-16)"]:::svc
+    bs17["BS-17 Agent integration (C-17)"]:::svc
+    bs18["BS-18 Strategy and motivation modelling (C-18)"]:::svc
+    bs19["BS-19 Architecture governance and compliance (C-19)"]:::svc
+    bs20["BS-20 Capability-based planning (C-20)"]:::svc
+    bs21["BS-21 Benefits realisation management (C-21)"]:::svc
+    bs22["BS-22 Data architecture and ownership (C-22)"]:::svc
+  end
+  gapbs11["GAP: BS-11 Sales is DEFERRED with C-11; absent from the view"]:::gap
+
+  bs01 -->|via C-01| go09
+  bs01 -->|via C-01| go12
+  bs02 -->|via C-02| go01
+  bs02 -->|via C-02| go09
+  bs03 -->|via C-03| go04
+  bs03 -->|via C-03| go09
+  bs04 -->|via C-04| go01
+  bs04 -->|via C-04| go03
+  bs05 -->|via C-05| go01
+  bs05 -->|via C-05| go09
+  bs06 -->|via C-06| go01
+  bs06 -->|via C-06| go09
+  bs07 -->|via C-07| go05
+  bs07 -->|via C-07| go06
+  bs08 -->|via C-08| go07
+  bs09 -->|via C-09| go03
+  bs09 -->|via C-09| go05
+  bs10 -->|via C-10| go08
+  bs12 -->|via C-12| go08
+  bs13 -->|via C-13| go08
+  bs14 -->|via C-14| go08
+  bs15 -->|via C-15| go08
+  bs15 -->|via C-15| go10
+  bs16 -->|via C-16| go01
+  bs16 -->|via C-16| go06
+  bs17 -->|via C-17| go11
+  bs17 -->|via C-17| go12
+  bs18 -->|via C-18| go01
+  bs18 -->|via C-18| go09
+  bs19 -->|via C-19| go01
+  bs20 -->|via C-20| go04
+  bs20 -->|via C-20| go09
+  bs21 -->|via C-21| go01
+  bs21 -->|via C-21| go04
+  bs22 -->|via C-22| go01
+  bs22 -->|via C-22| go02
+  bs22 -->|via C-22| go12
 ```

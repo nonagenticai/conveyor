@@ -206,6 +206,20 @@ def check_table_c() -> None:
         fail("table C strategy artefacts: " + " | ".join(detail[:4]))
 
 
+def check_kpi_heatmap_view() -> None:
+    """The authored KPI set, heat-map criteria and Goal/Objective/Service view (#3121) pass."""
+    script = ROOT / "05-model/check_kpi_heatmap_view.py"
+    if not script.is_file():
+        fail("05-model/check_kpi_heatmap_view.py missing")
+        return
+    completed = subprocess.run(
+        [sys.executable, "-I", str(script)], capture_output=True, text=True, cwd=str(ROOT)
+    )
+    if completed.returncode != 0:
+        detail = ((completed.stdout or "") + (completed.stderr or "")).strip().splitlines()
+        fail("KPI/heat-map/Goal-Objective-Service view: " + " | ".join(detail[:4]))
+
+
 def main() -> int:
     entries = check_manifest()
     links = check_links()
@@ -213,6 +227,7 @@ def main() -> int:
     ids = check_ids()
     tops = check_self_contained()
     check_table_c()
+    check_kpi_heatmap_view()
     if FAIL:
         print(f"FAIL ({len(FAIL)} problem(s))")
         for f in FAIL:
@@ -220,7 +235,7 @@ def main() -> int:
         return 1
     print(f"PASS: {entries} manifest entries verified; {links} links; {blocks} mermaid blocks; "
           f"{ids} ID references in range and defined; {tops} top-level docs self-contained; "
-          "Table C strategy artefacts checked")
+          "Table C strategy artefacts checked; KPI/heat-map/Goal-Objective-Service view checked")
     return 0
 
 

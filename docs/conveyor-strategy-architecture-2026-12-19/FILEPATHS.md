@@ -31,6 +31,7 @@
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/05-repo-evidence.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/OUT-CATALOGUE.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/STRATEGY-ARTEFACTS.md`
@@ -45,6 +46,7 @@
 - `docs/conveyor-strategy-architecture-2026-12-19/04-originals/ADM-Applied-on-Architecture-Capability.pptx`
 - `docs/conveyor-strategy-architecture-2026-12-19/04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatmap_view.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/ALL-DOCUMENTS.md`

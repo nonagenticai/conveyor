@@ -186,3 +186,43 @@ Verification: `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|T
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Architecture buildout slice #3121 (2026-12-21)
+
+- **`05-model/KPI-HEATMAP-VIEW.md`** (NEW) — DRAFT package content authored from the package
+  sources for the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 (`DECISION-REGISTER.md`
+  §2a, §2b; Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13):
+  - `KPI.1` **architecture KPI/measure set** under `C-07`/`C-19`/`C-20` — deck 1/2 slide 49
+    objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07` with indicator,
+    frequency, method and target columns (every unsourced value explicit GAP — no target
+    invented), plus 5 grounded measures present today (`BUSINESS-ARCHITECTURE.md` §10).
+  - `KPI.2` **capability heat-map criteria** (articles §4, §5) — fill colour = rolled-up total IT
+    cost (operational run cost + change investment, customer-usage allocation); line width =
+    weighted strategic importance; assessment criteria cost, strategic importance, maturity,
+    efficiency, priority, complexity, adaptability; 9 named required-data items; five-step method
+    cross-referenced to `STRATEGY-ARTEFACTS.md` §4.3.
+  - `KPI.3` **Goal/Objective/Service view** — 12 goals `GO-01…GO-12` linked to the 21 active
+    business services through the stated `business_service -[realization]-> capability` edges
+    (`BUSINESS-ARCHITECTURE.md` §6) and capability `meta.goals` (`00-decisions/02` §3b): 37
+    derived links, `BS-11` deferred and excluded, service metric per goal GAP; no direct
+    service→goal edge invented.
+  - 8 gaps `KPI-GAP-01…KPI-GAP-08`; reference package content only — no model element, edge,
+    view, table, migration or live `models.*` call (both models unchanged: 143/217/4 and
+    162/314/5).
+- **`05-model/check_kpi_heatmap_view.py`** (NEW) — offline checker (structure, counts, source
+  wording, no-invented-target GAP rule, required-data names, the Goal↔Service matrix recomputed
+  from the two models, unchanged model counts, no legacy principle ids; optional path argument
+  for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_kpi_heatmap_view.py` as part of the package check.
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`** (new section (h) Goal/Objective/Service
+  view), **`TRACEABILITY.md`** (new section (j)), **`GLOSSARY.md`** (ID family, terms,
+  do-not-confuse pairs), **`BUSINESS-ARCHITECTURE.md`** §10–§12, **`INDEX.md`** — counts, pointers
+  and gaps updated.
+- **`scripts/ci/tests/arch_kpi_heatmap_view.sh`** (NEW) — `KPI.1`–`KPI.3` harness with negative
+  fixtures.
+
+Verification: `bash scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1|KPI.2|KPI.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_kpi_heatmap_view.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`.

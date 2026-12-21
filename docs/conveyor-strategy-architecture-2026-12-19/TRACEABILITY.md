@@ -364,3 +364,48 @@ No source assigns conveyor content to a horizon cell; nothing is invented.
 |---|---|---|
 | BIAN | articles §5 step 2 (banking industry template) | reference only — no content copied; no banking tenant (TC-GAP-08) |
 | Business Architecture Guild | articles §5 step 2 (generic and industry capability templates) | reference only — no content copied; no mapping to `C-01…C-22` (TC-GAP-08) |
+
+---
+
+## (j) Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (owner-decided 2026-12-19; authored #3121)
+
+Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models are unchanged: the Motivation/Strategy model 143 elements / 217 relationships / 4 views, the Phase B model 162 elements / 314 relationships / 5 views.
+
+### (j.1) Decision → authored artefact
+
+| Decision (2026-12-19) | Scenario | Authored in | Gaps |
+|---|---|---|---|
+| Table B #8 — Architecture KPI set (D1 S49; D2 S49) | `KPI.1` | `KPI-HEATMAP-VIEW.md` §1 — 1 objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07`, 5 grounded measures; every frequency/method/target GAP (no target invented) | KPI-GAP-01, KPI-GAP-02 |
+| Table B #9 / articles §4, §5 — Capability heat-map assessment | `KPI.2` | `KPI-HEATMAP-VIEW.md` §2 — cost (colour), strategic importance (line width), maturity + efficiency/priority/complexity/adaptability; 9 required-data items; five-step method | KPI-GAP-03…KPI-GAP-06 |
+| `P-BA-05` — Goal/Objective/Service view (`BUSINESS-ARCHITECTURE.md` §12 diagram) | `KPI.3` | `KPI-HEATMAP-VIEW.md` §3; `VIEWPOINTS.md` (h) — 12 goals `GO-01…GO-12` ↔ 21 active business services, 37 derived links; service metric per goal GAP | KPI-GAP-07, KPI-GAP-08 |
+
+### (j.2) Goal → business services matrix (derived: `business_service -[realization]-> capability`, capability `meta.goals`)
+
+| Goal | Name | Serving business services (via capability) |
+|---|---|---|
+| `GO-01` | GO-01 Auditable decisions (B1) | `BS-02`, `BS-04`, `BS-05`, `BS-06`, `BS-16`, `BS-18`, `BS-19`, `BS-21`, `BS-22` |
+| `GO-02` | GO-02 One model, one store; jobs not code paths (B5, B6) | `BS-22` |
+| `GO-03` | GO-03 Governed delivery-item completion | `BS-04`, `BS-09` |
+| `GO-04` | GO-04 Benefits realised against frozen baselines | `BS-03`, `BS-20`, `BS-21` |
+| `GO-05` | GO-05 Self-development under own gates (B3) | `BS-07`, `BS-09` |
+| `GO-06` | GO-06 CMMI-5 loop standing (B11) | `BS-07`, `BS-16` |
+| `GO-07` | GO-07 Tool estate governed through one broker (B2) | `BS-08` |
+| `GO-08` | GO-08 Pull-based marketing and sales on governed runs (B8) | `BS-10`, `BS-12`, `BS-13`, `BS-14`, `BS-15` |
+| `GO-09` | GO-09 Strategy-to-completed-work-package outcome chain | `BS-01`, `BS-02`, `BS-03`, `BS-05`, `BS-06`, `BS-18`, `BS-20` |
+| `GO-10` | GO-10 Public, reviewable design record (B4) | `BS-15` |
+| `GO-11` | GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12) | `BS-17` |
+| `GO-12` | GO-12 Predictable delivery (B6) | `BS-01`, `BS-17`, `BS-22` |
+
+37 links; all 12 goals and all 21 active services covered; `BS-11` Sales deferred with `C-11` and excluded. No direct `business_service → goal` edge is stated in any source; the view link is the derivation only (no invented edge).
+
+### (j.3) Capability heat-map criteria → required data (articles §4, §5)
+
+| Criterion | Required data | Status in conveyor today |
+|---|---|---|
+| Cost (articles §4 fill colour) | operational cost of existing systems (run); investment in new IT (change); system → capability allocation; customer-usage allocation factor | GAP — no IT cost per capability in any source (KPI-GAP-03) |
+| Strategic importance (articles §4 line width) | company strategic long-term goals; capability → goal relevance weights; weighted-average method | PARTIAL — `GO-01…GO-12` and capability `meta.goals` exist (`00-decisions/02` §3b); five-goal selection and weights GAP (KPI-GAP-04) |
+| Maturity (articles §5) | as-is maturity; required (to-be) level; evidence across people, processes, technology, and information | PARTIAL — capability `meta.maturity:{as_is,to_be}` 0–5 (`00-decisions/03` §3.3); `00-decisions/02` §3a as-is→to-be column; four-dimension breakdown GAP (KPI-GAP-05) |
+| Efficiency / priority / complexity (articles §5) | assessment data | GAP — criteria named only (KPI-GAP-05) |
+| Adaptability (articles §5) | changes in demand, regulation, or customer needs | GAP — approach named only (KPI-GAP-05) |
+
+**Resolution (#3121, 2026-12-21).** The three `P-BA-05` follow-ups are authored as package content in `05-model/KPI-HEATMAP-VIEW.md`: the KPI set under `C-07`/`C-19`/`C-20` (no target invented; every unsourced frequency, method and target is GAP), the capability heat-map criteria with the required data named, and the Goal/Objective/Service view derived from the stated service→capability realization and capability→goal trace. 8 gaps `KPI-GAP-01…KPI-GAP-08` remain; no model, schema, migration or live call is added.
