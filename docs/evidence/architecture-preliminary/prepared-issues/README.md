@@ -1,24 +1,22 @@
 ---
 document: evidence/architecture-preliminary/prepared-issues/README
 version: 1
-status: prepared
-held: held — owner approval required
+status: opened
+held: opened on GitHub 2026-12-21 (owner-approved architecture buildout session)
 owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_issue: 3120
-rationale: prepared GitHub issue bodies for REF.2 and the R-04 catalogue adoption (DBT.4); held — owner approval required — no live GitHub issue has been opened; no waiver is granted.
+rationale: prepared GitHub issue bodies for REF.2 and the R-04 catalogue adoption (DBT.4); opened on GitHub 2026-12-21 with owner approval; no waiver is granted.
 ---
 
-# Prepared GitHub issue bodies — held (owner approval required)
+# Prepared GitHub issue bodies — opened on GitHub 2026-12-21 (owner-approved)
 
-**Status: prepared — held — owner approval required. No GitHub issue has been opened; no live tenant or DB state was
-written.** Each written compliance-review report (REF.2, conveyor#3120) has one prepared GitHub
-issue body here; the R-04 full capability catalogue adoption (DBT.4, conveyor#3117) has its prepared
-issue body `r04-capability-catalogue-adoption.md`. The GitHub write is held by owner instruction
-(no live GitHub writes until the owner approves); an owner-approved session opens these issues and
-records their real numbers.
+**Status: opened on GitHub 2026-12-21 (owner-approved architecture buildout session).** Each written
+compliance-review report (REF.2, conveyor#3120) has one GitHub issue opened from its prepared body
+here; the R-04 full capability catalogue adoption (DBT.4, conveyor#3117) is opened as conveyor#3298.
+No waiver is granted; no live tenant or DB state was written.
 
 ## Files
 
@@ -42,6 +40,33 @@ records their real numbers.
 - `refactor-t19.md` — prepared issue body for report `docs/evidence/architecture-preliminary/p-series-refactor/report-t19.md` (review `01a27ff0-0626-75c1-8f65-ff0e4f7f2e81`, T19).
 - `refactor-spec-v2.md` — prepared issue body for report `docs/evidence/architecture-preliminary/p-series-refactor/report-spec-v2.md` (review `01a2800e-a419-704e-9ba9-1425db10df30`, SPEC-V2).
 - `refactor-t19f.md` — prepared issue body for report `docs/evidence/architecture-preliminary/p-series-refactor/report-t19f.md` (review `01a27f9a-1dc3-731e-92c6-80d66cab5992`, T19F).
+
+
+## Opened GitHub issues (2026-12-21)
+
+Owner approval 2026-12-21: the held bodies were opened on GitHub (`unit`, `T9`):
+
+| Prepared file | Opened issue |
+|---|---|
+| `r04-capability-catalogue-adoption.md` | #3298 |
+| `refactor-s06.md` | #3299 |
+| `refactor-s06b.md` | #3300 |
+| `refactor-s06c.md` | #3301 |
+| `refactor-s06d.md` | #3302 |
+| `refactor-s08.md` | #3303 |
+| `refactor-s10.md` | #3304 |
+| `refactor-s11.md` | #3305 |
+| `refactor-s13.md` | #3306 |
+| `refactor-s15.md` | #3307 |
+| `refactor-s16.md` | #3308 |
+| `refactor-s17.md` | #3309 |
+| `refactor-s19.md` | #3310 |
+| `refactor-spec-v2.md` | #3311 |
+| `refactor-t0.md` | #3312 |
+| `refactor-t12.md` | #3313 |
+| `refactor-t17.md` | #3314 |
+| `refactor-t19.md` | #3315 |
+| `refactor-t19f.md` | #3316 |
 
 ## Duplicate check (read-only, 2026-12-21)
 

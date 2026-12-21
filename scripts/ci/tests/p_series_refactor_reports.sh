@@ -13,8 +13,9 @@
 #                 review records, live-record replay and rework documents); each report names the
 #                 review, the stale ids and their AP-## replacements verified against the PF-1 v5
 #                 crosswalk, with source citations; live DB verification is marked pending.
-# @verify=REF.2 each written report has one prepared GitHub issue body (local file, held — owner
-#                 approval required; not opened), checked against the read-only duplicate check,
+# @verify=REF.2 each written report has one GitHub issue opened on 2026-12-21 from its
+#                 prepared body (opened with owner approval; opened_issue recorded), checked against the
+#                 read-only duplicate check,
 #                 carrying the mapping and stating explicitly that no waiver is granted.
 set -euo pipefail
 
@@ -126,8 +127,8 @@ if data.get("schema") != "wp5-p-series-refactor-reports/v1":
     error(f"reports.json schema is {data.get('schema')!r}")
 if data.get("issue") != 3120:
     error("reports.json issue is not 3120")
-if "held" not in json.dumps(data) or "owner approval required" not in json.dumps(data):
-    error("reports.json does not mark the set held — owner approval required")
+if "opened" not in json.dumps(data) or "2026-12-21" not in json.dumps(data):
+    error("reports.json does not record the issues opened on 2026-12-21 with owner approval")
 if "live-pending" not in json.dumps(data):
     error("reports.json does not mark the reports live-pending")
 if "no waiver" not in json.dumps(data).lower():
@@ -137,6 +138,9 @@ if "gh issue list" not in str(dc.get("method", "")).lower() or "no existing open
     error("reports.json lacks the read-only duplicate check record")
 
 reports = data.get("reports") or []
+for rep in reports:
+    if not isinstance(rep.get("opened_issue"), int):
+        error(f"reports.json report {rep.get('project')} lacks the opened GitHub issue number")
 if not reports:
     error("reports.json carries no reports")
 projects = [r.get("project") for r in reports]
@@ -464,12 +468,15 @@ except (json.JSONDecodeError, OSError) as exc:
 def prepared_body_errors(text, report):
     errs = []
     low = text.lower()
-    if "held — owner approval required" not in text and "held - owner approval required" not in text:
-        errs.append("prepared issue body lacks the held — owner approval required marker")
-    if "not opened on github" not in low:
-        errs.append("prepared issue body does not state that it is not opened on GitHub")
-    if "no github issue has been opened" not in low:
-        errs.append("prepared issue body does not state that no GitHub issue has been opened")
+    if "opened on github" not in low:
+        errs.append("prepared issue body does not state that it is opened on GitHub")
+    opened = report.get("opened_issue")
+    if not isinstance(opened, int):
+        errs.append("report carries no opened GitHub issue number")
+    elif f"opened_issue: {opened}" not in text:
+        errs.append(f"prepared issue body does not record its opened GitHub issue #{opened}")
+    if "2026-12-21" not in text:
+        errs.append("prepared issue body does not date the opening 2026-12-21")
     if "prepared" not in low:
         errs.append("prepared issue body is not marked prepared")
     if "no waiver is granted" not in low:
@@ -523,8 +530,8 @@ for rel in sorted(actual):
     text = (ROOT / rel).read_text(encoding="utf-8", errors="ignore")
     if re.search(r"\bgh issue create\b", text):
         error(f"{rel} carries a live gh issue create command")
-    if "not opened on github" not in text.lower():
-        error(f"{rel} lacks the not-opened marker")
+    if "opened on github" not in text.lower():
+        error(f"{rel} lacks the opened marker")
     if "waiver is granted" in text.lower() and "no waiver is granted" not in text.lower():
         error(f"{rel} claims a waiver is granted")
 
@@ -532,7 +539,7 @@ for rel in sorted(actual):
 readme = read(str(ISSUES_README.relative_to(ROOT)))
 if readme:
     low = readme.lower()
-    for phrase in ("held — owner approval required", "no waiver is granted", "gh issue list", "2026-12-21", "no existing open issue"):
+    for phrase in ("opened on github", "no waiver is granted", "gh issue list", "2026-12-21", "no existing open issue"):
         if phrase not in low:
             error(f"prepared-issues README lacks {phrase!r}")
     if "r04-capability-catalogue-adoption.md" not in readme:
@@ -545,9 +552,9 @@ if readme:
 # Negative fixtures: tampered prepared body must fail the same check.
 probe = reports[0]
 text = (ROOT / probe["prepared_issue"]).read_text(encoding="utf-8", errors="ignore")
-no_held = text.replace("held — owner approval required", "").replace("held - owner approval required", "")
-if not prepared_body_errors(no_held, probe):
-    error("negative fixture: prepared_body_errors accepted a body without the held marker")
+no_opened = text.replace("opened on GitHub", "")
+if not prepared_body_errors(no_opened, probe):
+    error("negative fixture: prepared_body_errors accepted a body without the opened marker")
 waiver = re.sub(r"no waiver is granted", "A waiver is granted", text, flags=re.I)
 if not prepared_body_errors(waiver, probe):
     error("negative fixture: prepared_body_errors accepted a body claiming a waiver")
@@ -560,8 +567,8 @@ if errors:
         print("FAIL:", e)
     raise SystemExit(1)
 print(
-    f"ok: REF.2 {len(reports)} prepared GitHub issue bodies (one per written report, held — owner approval required; "
-    "not opened), no waiver granted, duplicate check recorded"
+    f"ok: REF.2 {len(reports)} GitHub issues opened on 2026-12-21 from the prepared bodies (one per written report), "
+    "no waiver granted, duplicate check recorded"
 )
 PY
   then

@@ -74,7 +74,7 @@ database was queried and live DB verification is pending**. **No waiver is grant
   `docs/evidence/rework/S06c/` and `docs/evidence/rework/S16/`.
 - Approved records are immutable: the refactor is a new document/version through the governed action
   path, never an in-place edit; the recorded review levels are unchanged.
-- **No waiver is granted.** Each prepared GitHub issue body is held — owner approval required; no GitHub issue was opened.
+- **No waiver is granted.** Each prepared GitHub issue body was opened on GitHub 2026-12-21 (conveyor#3299–#3316) with owner approval.
 
 ## Verify
 

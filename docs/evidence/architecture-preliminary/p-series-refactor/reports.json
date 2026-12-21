@@ -4,7 +4,7 @@
  "work_package": "WP-5",
  "decision": "R-03",
  "decision_source": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1/§1a (2026-12-19)",
- "held": "held — owner approval required",
+ "held": "opened on GitHub 2026-12-21 (owner-approved architecture buildout session)",
  "status": "prepared — live-pending",
  "waiver": "none — no waiver is granted (owner decision R-03: no waiver; refactor from written reports that become GitHub issues)",
  "crosswalk": {
@@ -149,7 +149,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3299
   },
   {
    "project": "S06b",
@@ -205,7 +206,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06b.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06b.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3300
   },
   {
    "project": "S06c",
@@ -255,7 +257,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06c.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06c.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3301
   },
   {
    "project": "S06d",
@@ -311,7 +314,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s06d.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s06d.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3302
   },
   {
    "project": "S08",
@@ -367,7 +371,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s08.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s08.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3303
   },
   {
    "project": "S10",
@@ -423,7 +428,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s10.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s10.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3304
   },
   {
    "project": "S11",
@@ -479,7 +485,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s11.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s11.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3305
   },
   {
    "project": "S13",
@@ -535,7 +542,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s13.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s13.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3306
   },
   {
    "project": "S15",
@@ -591,7 +599,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s15.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s15.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3307
   },
   {
    "project": "S16",
@@ -641,7 +650,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s16.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s16.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3308
   },
   {
    "project": "S17",
@@ -697,7 +707,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s17.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s17.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3309
   },
   {
    "project": "S19",
@@ -753,7 +764,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-s19.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-s19.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3310
   },
   {
    "project": "T0",
@@ -818,7 +830,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t0.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t0.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3312
   },
   {
    "project": "T12",
@@ -848,7 +861,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t12.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t12.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3313
   },
   {
    "project": "T17",
@@ -904,7 +918,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t17.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t17.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3314
   },
   {
    "project": "T19",
@@ -939,7 +954,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t19.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t19.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3315
   },
   {
    "project": "SPEC-V2",
@@ -1007,7 +1023,8 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-spec-v2.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-spec-v2.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3311
   },
   {
    "project": "T19F",
@@ -1063,8 +1080,33 @@
    ],
    "report": "docs/evidence/architecture-preliminary/p-series-refactor/report-t19f.md",
    "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/refactor-t19f.md",
-   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions."
+   "finding": "The live compliance review row's own findings text contains no retired principle id; the retired citation is in the review's reviewed record (the Statement of Architecture Work, contract or artefact) which is the subject the refactor re-versions.",
+   "opened_issue": 3316
   }
  ],
- "live_pending": "prepared — live-pending: no live database read was made; the architecture_compliance_review rows are immutable approved history and are not edited in place; the refactor records new versions/documents through the governed action path after owner approval. No GitHub issue was opened (held — owner approval required)."
+ "live_pending": "prepared — live-pending: no live database read was made; the architecture_compliance_review rows are immutable approved history and are not edited in place; the refactor records new versions/documents through the governed action path after owner approval. No GitHub issue was opened (held — owner approval required).",
+ "opened": {
+  "date": "2026-12-21",
+  "parent_issue": 3120,
+  "issues": {
+   "S06": 3299,
+   "S06b": 3300,
+   "S06c": 3301,
+   "S06d": 3302,
+   "S08": 3303,
+   "S10": 3304,
+   "S11": 3305,
+   "S13": 3306,
+   "S15": 3307,
+   "S16": 3308,
+   "S17": 3309,
+   "S19": 3310,
+   "T0": 3312,
+   "T12": 3313,
+   "T17": 3314,
+   "T19": 3315,
+   "SPEC-V2": 3311,
+   "T19F": 3316
+  }
+ }
 }

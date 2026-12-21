@@ -15,8 +15,8 @@
 #                 `business_capability` drop is NOT executed here (no drop migration) and stays
 #                 gated on DU4 #3165 after one release with no reader; `capability.code` stays
 #                 tenant-unique (`capability_tenant_code_key`).
-# @verify=DBT.4 the R-04 full capability catalogue adoption is prepared as a GitHub issue body
-#                 (held — owner approval required; not opened) listing C-01…C-22 (22 defined, 21
+# @verify=DBT.4 the R-04 full capability catalogue adoption GitHub issue (opened as conveyor#3298 on
+#                 2026-12-21) lists C-01…C-22 (22 defined, 21
 #                 active, C-11 DEFERRED until M3 per R-11) with sources, adoption date 2026-12-19
 #                 and the read-only duplicate check.
 set -euo pipefail
@@ -392,10 +392,12 @@ def r04_errors(text):
     source_names = SOURCE_NAMES
     source_domains = SOURCE_DOMAINS
     n = norm(text).lower()
-    if "held — owner approval required" not in text and "held - owner approval required" not in text:
-        errs.append("prepared issue body lacks the held — owner approval required marker")
-    if "not opened on github" not in n:
-        errs.append("prepared issue body does not state that no GitHub issue has been opened")
+    if "opened on github" not in n:
+        errs.append("prepared issue body does not state that it is opened on GitHub")
+    if "opened_issue: 3298" not in text:
+        errs.append("prepared issue body does not record its opened GitHub issue #3298")
+    if "2026-12-21" not in text:
+        errs.append("prepared issue body does not date the opening 2026-12-21")
     if "prepared" not in n:
         errs.append("prepared issue body is not marked prepared")
     present = {f"C-{m}" for m in re.findall(r"\bC-(\d{2})\b", text)}
@@ -476,16 +478,16 @@ if trace:
 remainder = read(REMAINDER)
 if remainder and "r04-capability-catalogue-adoption.md" not in remainder:
     error("db-truth remainder record does not reference the prepared R-04 issue body")
-if "held" not in remainder.lower():
-    error("db-truth remainder record does not mark the R-04 issue body held")
+if "3298" not in remainder or "opened" not in remainder.lower():
+    error("db-truth remainder record does not name the opened R-04 issue #3298")
 
 # Negative fixtures: tampering the prepared body must fail the same check.
 tampered = re.sub(r"^\|\s*C-11\s*\|[^\n]*$", "", body, flags=re.M)
 if not r04_errors(tampered):
     error("negative fixture: r04_errors accepted a body without C-11")
-tampered2 = body.replace("held — owner approval required", "").replace("held - owner approval required", "")
+tampered2 = body.replace("opened on GitHub", "")
 if not r04_errors(tampered2):
-    error("negative fixture: r04_errors accepted a body without the held marker")
+    error("negative fixture: r04_errors accepted a body without the opened marker")
 if SOURCE_NAMES:
     first_name = SOURCE_NAMES.get("C-01", "")
     tampered_name = body.replace(first_name, first_name.replace("Portfolio", "Programme"), 1)
@@ -504,7 +506,7 @@ if errors:
         print("FAIL:", e)
     raise SystemExit(1)
 print(
-    "ok: DBT.4 R-04 full capability catalogue adoption issue body prepared (held, not opened) "
+    "ok: DBT.4 R-04 full capability catalogue adoption issue opened on 2026-12-21 as conveyor#3298 "
     "with C-01…C-22, 22 defined / 21 active / C-11 DEFERRED until M3 per R-11 and sources"
 )
 PY

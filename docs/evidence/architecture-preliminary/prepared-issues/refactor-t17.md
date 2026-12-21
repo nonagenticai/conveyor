@@ -1,18 +1,19 @@
-<!-- prepared — held — owner approval required; NOT opened on GitHub -->
+<!-- opened on GitHub 2026-12-21 as conveyor#3314 (owner-approved) -->
 ---
 document: evidence/architecture-preliminary/prepared-issues/refactor-t17
 version: 1
-status: prepared
-held: held — owner approval required
+status: opened
+held: opened on GitHub 2026-12-21 as conveyor#3314 (owner-approved)
+opened_issue: 3314
 category: issue-body
 related_issue: 3120
 issue_title: "[ARCH] Refactor compliance review 01a2800f-5d59-7270-a3e5-9e7d2a7f4767 (T17) — retired principle citations to AP-01…AP-33"
-rationale: prepared GitHub issue body for the written report of compliance review 01a2800f-5d59-7270-a3e5-9e7d2a7f4767 (T17); no waiver is granted; held — owner approval required — no GitHub issue has been opened.
+rationale: prepared GitHub issue body for the written report of compliance review 01a2800f-5d59-7270-a3e5-9e7d2a7f4767 (T17); no waiver is granted; opened on GitHub 2026-12-21 as conveyor#3314 with owner approval.
 ---
 
 # [ARCH] Refactor compliance review 01a2800f-5d59-7270-a3e5-9e7d2a7f4767 (T17) — retired principle citations to AP-01…AP-33
 
-> **Status: prepared — held — owner approval required. Not opened on GitHub. No waiver is granted.**
+> **Status: opened on GitHub as this issue on 2026-12-21 (owner-approved architecture buildout session). No waiver is granted.**
 
 ## Goal
 
@@ -65,5 +66,5 @@ unit).
 
 ## Status and approval
 
-- **held — owner approval required** — this body is a local prepared file; no GitHub issue has been opened.
+- **opened on GitHub 2026-12-21 as conveyor#3314** — this body is the prepared body, opened with owner approval.
 - No waiver is granted.

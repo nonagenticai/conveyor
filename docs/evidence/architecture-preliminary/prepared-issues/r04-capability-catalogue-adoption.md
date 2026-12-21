@@ -1,18 +1,19 @@
-<!-- prepared — held — owner approval required; NOT opened on GitHub -->
+<!-- opened on GitHub 2026-12-21 as conveyor#3298 (owner-approved) -->
 ---
 document: evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption
 version: 1
-status: prepared
-held: held — owner approval required
+status: opened
+held: opened on GitHub 2026-12-21 as conveyor#3298 (owner-approved)
+opened_issue: 3298
 category: issue-body
 related_issue: 3117
 issue_title: "[ARCH] Adopt the full capability catalogue C-01…C-22 (22 defined, 21 active, C-11 DEFERRED until M3) — R-04"
-rationale: prepared GitHub issue body for the R-04 full capability catalogue adoption (conveyor#3117 DBT.4); held — owner approval required — no GitHub issue has been opened.
+rationale: prepared GitHub issue body for the R-04 full capability catalogue adoption (conveyor#3117 DBT.4); opened on GitHub 2026-12-21 as conveyor#3298 with owner approval.
 ---
 
 # [ARCH] Adopt the full capability catalogue C-01…C-22 (22 defined, 21 active, C-11 DEFERRED until M3) — R-04
 
-> **Status: prepared — live-pending — held — owner approval required. Not opened on GitHub.** Owner decision R-04 (2026-12-19) requires
+> **Status: opened on GitHub as this issue on 2026-12-21 (owner-approved architecture buildout session).** Owner decision R-04 (2026-12-19) requires
 > the full capability catalogue to be adopted through a dedicated GitHub issue; this is the
 > prepared body. Duplicate check (read-only `gh issue list --state open --search 'capability
 > catalogue adopt R-04'`, 2026-12-21): no existing open issue covers this adoption (#3117 is the
@@ -84,5 +85,5 @@ capability domains and the "one definition, two usages" rule, with adoption date
 
 ## Status and approval
 
-- **held — owner approval required** — local prepared body; no GitHub issue has been opened.
+- **opened on GitHub 2026-12-21 as conveyor#3298** — this body is the prepared body, opened with owner approval.
 - The owner approves and opens the issue; the adoption record is not fabricated here.

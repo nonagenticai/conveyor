@@ -65,7 +65,7 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
 ## 4. R-04 full capability catalogue adoption issue (DBT.4)
 
 - Prepared GitHub issue body: `docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md`,
-  **held — owner approval required** (not opened; no live GitHub write).
+  **opened on GitHub 2026-12-21 as conveyor#3298** (owner-approved architecture buildout session; no live DB write).
 - Content: the full catalogue **C-01…C-22** — **22 defined**, **21 active** (`C-01…C-10`,
   `C-12…C-22`), **C-11 DEFERRED until M3 per R-11** — the 7 L1 default domains, one definition /
   two usages, adoption date 2026-12-19 (R-04), with sources.
