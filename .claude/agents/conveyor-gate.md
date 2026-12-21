@@ -30,9 +30,10 @@ Then run exactly one of, from the worktree:
   suite; a green run on a Rust diff can legitimately take hours in check 2b (`--test-threads=1`,
   do not kill it at the 10-minute card budget — the budget bounds your turns and reported output,
   not the gate's wall clock). Start it right after merging `origin/main`;
-- `bash scripts/ci/early-gate.sh` — the local pre-commit static gate (~2–3 s offline: shell and
-  Python syntax, actionlint when present, merge_proven/commit_msg_signoff/board fixtures); install
-  the checked-in hooks with `python3 scripts/install-hooks.sh`;
+- `bash scripts/ci/early-gate.sh` — the local pre-commit static gate (offline; takes several
+  seconds and the wall time varies with machine load: shell and Python syntax, actionlint when
+  present, merge_proven/commit_msg_signoff/board fixtures); install the checked-in hooks with
+  `bash scripts/install-hooks.sh`;
 - `preflight.yml` — the compile/lint verdict: it runs automatically on a push to `issue/**`,
   `lane/**`, `slice/**` (or `gh workflow run preflight.yml --ref <branch>`), and you read one
   bounded conclusion (≤10 min) rather than compiling locally;
