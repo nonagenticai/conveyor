@@ -60,7 +60,7 @@ command = '''REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh'''
 id = "T20-chart-projections"
 kind = "command"
 severity = "P0"
-description = "the four org charts are one graph read at four scopes: crates/actions/tests/positions.rs::the_chain_and_the_chart_read_the_same_graph and ::the_chart_carries_the_raci_overlay_of_its_scope. The web proof apps/web/e2e/org-chart.spec.ts is the web-gate's and is recorded NOT-RUN in the DoD, not claimed here. Measured in ci runs 48882598377 (ec45089f26, per-test PASS lines) and 48889346712 (d567247f98, merged tree, 7523/7523)"
+description = "the four org charts are one graph read at four scopes: crates/actions/tests/positions.rs::the_chain_and_the_chart_read_the_same_graph and ::the_chart_carries_the_raci_overlay_of_its_scope. The web proof apps/web/e2e/org-chart.spec.ts, organisation.spec.ts, positions.spec.ts and raci.spec.ts executed at the delivery head in Playwright run t20-web-3142-20261221T055359Z: 22/22 passed (docs/evidence/t20/closure/playwright-run.json); the walk's Organisation routes remain open follow-up #3191. Measured in ci runs 48882598377 (ec45089f26, per-test PASS lines) and 48889346712 (d567247f98, merged tree, 7523/7523)"
 command = '''T20_CI_EVIDENCE='48882598377@ec45089f26a8976f44f360115423396183dba640 48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445' bash scripts/ci/tests/t20_behavioural.sh chart-projections'''
 
 [[check]]

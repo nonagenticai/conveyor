@@ -1,0 +1,32 @@
+# live Postgres readback raw results — 2026-12-21T05:44:48Z — head 2aaaf2dd37a1053a04ed87af047cb2b6f2887920
+
+## _sqlx_migrations 119,121,122
+119|organisation position|t|2026-12-01 07:03:01.729207+01|5058af3d1915c71a177fd9343b3b5fca72bd45830016af3f21a57e08d25ee2f457fbc115f6bd041dd2a5e201811d4155
+121|organisation raci|t|2026-12-01 16:28:50.190342+01|69816cc8fc885bc3e2b388a6b273fbea9ef7b38b9639400661f20d82cc566c1480214440f58cb3042f57cf8063969db7
+122|collaboration|t|2026-12-02 15:21:24.173003+01|a384f7623381356ed39e56f0f6b55f711bc134b9108d9e7924c1b2938b7656e6f14777ff71b5752f1993550dbf5890e5
+
+## max(version)|count
+233|228
+
+## tables relname|rowsecurity|forcerowsecurity
+collaboration_request|t|t
+message|t|t
+message_thread|t|t
+position|t|t
+position_authority|t|t
+position_delegation|t|t
+raci_assignment|t|t
+
+## message seat columns column|type|nullable
+from_position_id|uuid|YES
+intent|text|YES
+thread_id|uuid|YES
+to_position_id|uuid|YES
+
+## column counts table|count
+collaboration_request|13
+message_thread|14
+position|23
+position_authority|8
+position_delegation|10
+raci_assignment|10

@@ -1,0 +1,11 @@
+{
+  "description": "Publish the T20 closure-review output 01a29733-6fdb-7671-be32-ff6023267143 recording the 2026-12-21 closure evidence for issue #3142.",
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+  "proposed_input": {
+    "id": "01a29733-6fdb-7671-be32-ff6023267143",
+    "publish": true
+  },
+  "target": "document/01a29733-6fdb-7671-be32-ff6023267143"
+}

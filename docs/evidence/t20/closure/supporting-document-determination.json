@@ -1,0 +1,68 @@
+{
+  "class_closure": [
+    "closure-review"
+  ],
+  "class_now": [
+    "project-brief",
+    "evidence",
+    "inception-analysis",
+    "architecture-analysis",
+    "architecture-design",
+    "architecture-artifact",
+    "statement-of-architecture-work",
+    "delivery-contract",
+    "compliance-review",
+    "project-wbs",
+    "project-baseline",
+    "project-registers",
+    "change-control",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done"
+  ],
+  "class_when": {
+    "track": "v2"
+  },
+  "determination": "No live output class is added: the applicable class v2-built (track v2) requires the 17 expected_outputs categories in its `now` set and `closure-review` in its `closure` set; neither benefit-profile nor epic appears in either set. msp-profile.md and safe-epic.md remain supporting pack documents outside the 17 expected-output categories.",
+  "matches_expected_outputs": true,
+  "output_class": "v2-built",
+  "project": "T20",
+  "project_expected_outputs": [
+    "project-brief",
+    "evidence",
+    "inception-analysis",
+    "architecture-analysis",
+    "architecture-design",
+    "architecture-artifact",
+    "statement-of-architecture-work",
+    "delivery-contract",
+    "compliance-review",
+    "project-wbs",
+    "project-baseline",
+    "project-registers",
+    "change-control",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done"
+  ],
+  "schema": "t20-supporting-document-determination/v1",
+  "snapshot": "origin/design-pack-live@b0644595 (snapshot git_sha e78c8420f0bb5b77ac24e4b775b0c00302233699)",
+  "standard_version": 7,
+  "supporting_documents": [
+    {
+      "category": "benefit-profile",
+      "category_in_standard": true,
+      "path": "docs/plans/T20/msp-profile.md",
+      "required_by_class": false
+    },
+    {
+      "category": "epic",
+      "category_in_standard": true,
+      "path": "docs/plans/T20/safe-epic.md",
+      "required_by_class": false
+    }
+  ],
+  "track": "v2"
+}

@@ -1,0 +1,24 @@
+{
+  "approvals": 0,
+  "card_id": null,
+  "created_at": "2026-12-21T06:05:06.011386Z",
+  "decisions": [],
+  "description": "Publish the T20 closure-review output 01a29733-6fdb-7671-be32-ff6023267143 recording the 2026-12-21 closure evidence for issue #3142.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a29734-2379-772b-a0f7-9d6adb15e223",
+  "kind": "document.publish",
+  "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+  "proposed_input": {
+    "id": "01a29733-6fdb-7671-be32-ff6023267143",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "pending",
+  "target": "document/01a29733-6fdb-7671-be32-ff6023267143",
+  "version": 1
+}
