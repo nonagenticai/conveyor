@@ -69,7 +69,6 @@ pub struct TenantRow {
     pub id: Uuid,
     pub name: String,
     pub keycloak_realm: Option<String>,
-    pub byo_mode: String,
     pub archived_at: Option<DateTime<Utc>>,
     pub kind: String,
     pub cost_centre: Option<String>,
@@ -80,11 +79,11 @@ pub struct TenantRow {
     pub created_at: DateTime<Utc>,
 }
 
-const SELECT_TENANT: &str = "SELECT t.id, t.name, t.keycloak_realm, t.byo_mode, t.archived_at, \
+const SELECT_TENANT: &str = "SELECT t.id, t.name, t.keycloak_realm, t.archived_at, \
      t.kind, t.cost_centre, t.budget_currency::text AS budget_currency, t.owner_key, \
      t.external_ref, t.created_at FROM tenants t";
 
-const RETURNING_TENANT: &str = "RETURNING id, name, keycloak_realm, byo_mode, archived_at, kind, \
+const RETURNING_TENANT: &str = "RETURNING id, name, keycloak_realm, archived_at, kind, \
      cost_centre, budget_currency::text AS budget_currency, owner_key, external_ref, created_at";
 
 /// The reference's `_TENANT_NAME_SHAPE`, decided by hand rather than by a regex crate:
@@ -527,8 +526,7 @@ pub async fn create_tenant(
         .ok_or(TenantWriteError::Database(sqlx::Error::RowNotFound))
 }
 
-/// `DatabaseManager.ensure_tenant` with the route's inputs (tenant-wide BYO mode is not
-/// part of this body; a `kind='service'` row is still born `local_allowed`, migration 033).
+/// `DatabaseManager.ensure_tenant` with the route's inputs.
 pub struct EnsureTenant<'a> {
     pub id: Uuid,
     pub name: &'a str,
@@ -601,26 +599,18 @@ pub async fn ensure_tenant(
         return Err(TenantWriteError::NameTaken);
     }
     let kind = new.kind.unwrap_or("unclassified");
-    // `byo_mode` is INSERT-only and not in this body. The captured column default is
-    // 'byo_required'; a `kind='service'` row is born 'local_allowed' (migration 033).
-    let byo_mode = if kind == "service" {
-        "local_allowed"
-    } else {
-        "byo_required"
-    };
     let mut tx = pool.begin().await?;
     let inserted = sqlx::query(
         "INSERT INTO tenants
-             (id, name, keycloak_realm, owner_key, kind, byo_mode, cost_centre,
+             (id, name, keycloak_realm, owner_key, kind, cost_centre,
               budget_currency, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, now())",
     )
     .bind(new.id)
     .bind(new.name)
     .bind(new.keycloak_realm)
     .bind(new.owner_key)
     .bind(kind)
-    .bind(byo_mode)
     .bind(new.cost_centre)
     .bind(new.budget_currency)
     .execute(&mut *tx)

@@ -370,9 +370,13 @@ test("@verify=studio-voice-1 @verify=studio-voice-2 a voice submit is a real doc
       await expect(document.locator("audio, video, a[download]").first()).toBeVisible();
       await expect(notice).toBeHidden();
     } else {
-      // The engine's refusal detail is "no base URL is configured for service …"
-      // (crates/actions/src/invoke.rs:669); a typed unconfigured wording is accepted too.
-      await expect(notice).toContainText(/no base URL is configured|unconfigured/i);
+      // A catalogued BYO service refuses through the tenant-services contract
+      // ("no tenant service registration exists for …"); deployment-only services keep the
+      // "no base URL is configured for service …" detail, and a typed unconfigured wording is
+      // accepted too.
+      await expect(notice).toContainText(
+        /no tenant service registration exists|no tenant credential is sealed|no base URL is configured|unconfigured/i,
+      );
       await expect(document).toBeHidden();
     }
   }
@@ -412,8 +416,11 @@ test("@verify=studio-asr-1 @verify=studio-asr-2 the transcribe pane picks a stor
     // A configured engine returned a stored transcript; that is the success shape.
     await expect(notice).toBeHidden();
   } else {
-    // Unconfigured engine: the refusal is the engine's own wording, and no text is invented.
-    await expect(notice).toContainText(/no base URL is configured|unconfigured/i);
+    // Unconfigured engine: the refusal is the server's own wording (the tenant-services
+    // contract's missing-registration detail), and no text is invented.
+    await expect(notice).toContainText(
+      /no tenant service registration exists|no tenant credential is sealed|no base URL is configured|unconfigured/i,
+    );
     await expect(text).toBeHidden();
   }
 
@@ -486,10 +493,10 @@ test("@verify=studio-captions-2 the captions pane renders media.captions once gr
       "the stored export is readable through the document read path",
     ).toBeVisible();
   } else {
-    // No ASR host or no sealed licence (and a silent WAV carries no speech): the server's own
-    // refusal is shown verbatim and no export document is fabricated.
+    // No ASR registration, no sealed credential or no speech in the silent WAV: the server's
+    // own refusal is shown verbatim and no export document is fabricated.
     await expect(notice).toContainText(
-      /no base URL is configured|sealed "licence\.token"|no segment carrying speech text/i,
+      /no tenant service registration exists|no tenant credential is sealed|no base URL is configured|sealed "licence\.token"|no segment carrying speech text/i,
     );
     await expect(document).toBeHidden();
   }
