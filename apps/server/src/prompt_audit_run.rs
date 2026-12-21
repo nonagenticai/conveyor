@@ -303,14 +303,37 @@ pub async fn run(
     Ok(())
 }
 
+/// Why recording an audit's context-manifest calls failed.
+enum AuditManifestError {
+    /// The manifest store refused the write or read.
+    Store(store::context_manifest::ContextManifestError),
+    /// A call for the same action is already recorded with a different identity.
+    Conflict(String),
+}
+
+impl From<store::context_manifest::ContextManifestError> for AuditManifestError {
+    fn from(error: store::context_manifest::ContextManifestError) -> Self {
+        Self::Store(error)
+    }
+}
+
+impl From<sqlx::Error> for AuditManifestError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Store(store::context_manifest::ContextManifestError::Database(
+            error,
+        ))
+    }
+}
+
 /// Record the audit's compiled prompts in the audit's context manifest and return the compiled
 /// instruction prompt.
 ///
 /// The manifest is anchored to the `prompt_audit` row and recorded before the audit's model call
 /// (AP-07/AP-08). The copilot inventory compile (when the scope includes the copilot surface) is
 /// recorded first, then the audit's own instruction. Both calls land in one transaction: a failed
-/// write leaves no orphan call for a prompt the model never received, and a retry does not
-/// accumulate duplicate calls.
+/// write leaves no orphan call for a prompt the model never received. A retry that re-enters after
+/// the model call failed re-reads the manifest and reuses an existing call with the same action
+/// and prompt identity, so a retry never accumulates duplicate calls.
 async fn record_audit_manifests(
     pool: &PgPool,
     tenant: TenantId,
@@ -318,11 +341,15 @@ async fn record_audit_manifests(
     copilot: Option<conveyor_actions::prompt::CompiledWithManifest>,
     instruction: conveyor_actions::prompt::CompiledWithManifest,
     target_model: &str,
-) -> Result<conveyor_domain::prompt::CompiledPrompt, store::context_manifest::ContextManifestError>
-{
-    let mut tx = store::begin_scoped(pool, tenant)
-        .await
-        .map_err(store::context_manifest::ContextManifestError::Database)?;
+) -> Result<conveyor_domain::prompt::CompiledPrompt, AuditManifestError> {
+    let mut tx = store::begin_scoped(pool, tenant).await?;
+    // Serialize manifest recording for this audit so a concurrent retry re-reads the calls the
+    // first attempt committed instead of inserting a duplicate set.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))")
+        .bind(format!("prompt_audit_manifest:{}", tenant.as_uuid()))
+        .bind(audit_id.to_string())
+        .execute(&mut *tx)
+        .await?;
     if let Some(compiled) = copilot
         && let Err(error) = record_audit_manifest_tx(
             &mut tx,
@@ -353,14 +380,41 @@ async fn record_audit_manifests(
             return Err(error);
         }
     };
-    tx.commit()
-        .await
-        .map_err(store::context_manifest::ContextManifestError::Database)?;
+    tx.commit().await?;
     Ok(instruction)
+}
+
+/// The prompt identity already recorded for one action on an audit's context manifest, when any.
+async fn recorded_audit_call_tx(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    audit_id: Uuid,
+    action: &str,
+) -> Result<Option<(String, String, String, Option<String>)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT c.prompt_ref, c.prompt_version, c.prompt_sha256, c.model_ref
+           FROM run_context_manifest m
+           JOIN run_context_call c
+             ON c.manifest_id = m.id AND c.tenant_id = m.tenant_id
+          WHERE m.tenant_id = $1
+            AND m.prompt_audit_id = $2
+            AND c.action = $3
+          ORDER BY c.call_index
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .bind(action)
+    .fetch_optional(&mut *conn)
+    .await
 }
 
 /// Record one compiled prompt in the audit's context manifest transaction and return the compiled
 /// prompt.
+///
+/// A retry re-enters with the manifest already written by the prior attempt (the model call then
+/// failed). An existing call for this action with the same prompt identity is reused rather than
+/// inserted a second time; a different identity for the same action is a permanent conflict.
 async fn record_audit_manifest_tx(
     conn: &mut sqlx::PgConnection,
     tenant: TenantId,
@@ -368,10 +422,25 @@ async fn record_audit_manifest_tx(
     action: &str,
     compiled: conveyor_actions::prompt::CompiledWithManifest,
     model_ref: Option<&str>,
-) -> Result<conveyor_domain::prompt::CompiledPrompt, store::context_manifest::ContextManifestError>
-{
+) -> Result<conveyor_domain::prompt::CompiledPrompt, AuditManifestError> {
     let conveyor_actions::prompt::CompiledWithManifest { prompt, manifest } = compiled;
     let prompt_ref = format!("{}@{}", prompt.key, prompt.version);
+    if let Some((recorded_ref, recorded_version, recorded_sha, recorded_model)) =
+        recorded_audit_call_tx(&mut *conn, tenant, audit_id, action).await?
+    {
+        if recorded_ref == prompt_ref
+            && recorded_version == prompt.version
+            && recorded_sha == prompt.sha256
+            && recorded_model.as_deref() == model_ref
+        {
+            return Ok(prompt);
+        }
+        return Err(AuditManifestError::Conflict(format!(
+            "{action} is already recorded for {recorded_ref} sha256:{recorded_sha} model \
+             {recorded_model:?}, not {prompt_ref} sha256:{} model {model_ref:?}",
+            prompt.sha256
+        )));
+    }
     let call = store::context_manifest::NewContextCall {
         run_step_id: None,
         action,
@@ -402,13 +471,18 @@ async fn record_audit_manifest_tx(
 
 /// Classify a context-manifest write failure the way the audit treats a compiled-prompt failure:
 /// a database failure is retryable so the job re-enters with the audit still `running`, while
-/// any other manifest refusal is permanent.
-fn classify_manifest_failure(error: store::context_manifest::ContextManifestError) -> JobFailure {
+/// any other manifest refusal or identity conflict is permanent.
+fn classify_manifest_failure(error: AuditManifestError) -> JobFailure {
     match error {
-        store::context_manifest::ContextManifestError::Database(error) => {
-            JobFailure::retryable(format!("context manifest: database: {error}"))
+        AuditManifestError::Store(store::context_manifest::ContextManifestError::Database(
+            error,
+        )) => JobFailure::retryable(format!("context manifest: database: {error}")),
+        AuditManifestError::Store(error) => {
+            JobFailure::permanent(format!("context manifest: {error}"))
         }
-        error => JobFailure::permanent(format!("context manifest: {error}")),
+        AuditManifestError::Conflict(detail) => {
+            JobFailure::permanent(format!("context manifest: {detail}"))
+        }
     }
 }
 
@@ -419,7 +493,7 @@ async fn manifest_failure(
     pool: &PgPool,
     tenant: TenantId,
     audit_id: Uuid,
-    error: store::context_manifest::ContextManifestError,
+    error: AuditManifestError,
 ) -> JobFailure {
     let failure = classify_manifest_failure(error);
     if failure.permanent {
@@ -925,16 +999,16 @@ mod tests {
     use conveyor_store::context_manifest::ContextManifestError;
 
     use super::{
-        classify_manifest_failure, manifest_failure, parse_findings, recipe_identity,
-        render_inventory, scan,
+        AuditManifestError, classify_manifest_failure, manifest_failure, parse_findings,
+        recipe_identity, render_inventory, scan,
     };
 
-    /// A database failure while writing the manifest is retryable; any other manifest refusal is
-    /// permanent, and neither drops the reason from the job failure.
+    /// A database failure while writing the manifest is retryable; any other manifest refusal or
+    /// identity conflict is permanent, and none drops the reason from the job failure.
     #[test]
     fn manifest_write_failures_are_classified_retryable_or_permanent() {
-        let retryable = classify_manifest_failure(ContextManifestError::Database(
-            sqlx::Error::Protocol("db down".to_owned()),
+        let retryable = classify_manifest_failure(AuditManifestError::Store(
+            ContextManifestError::Database(sqlx::Error::Protocol("db down".to_owned())),
         ));
         assert!(!retryable.permanent, "{retryable:?}");
         assert!(
@@ -943,16 +1017,29 @@ mod tests {
             retryable.message
         );
 
-        let permanent = classify_manifest_failure(ContextManifestError::AnchorNotFound {
-            kind: "prompt_audit",
-            id: uuid::Uuid::nil(),
-        });
+        let permanent = classify_manifest_failure(AuditManifestError::Store(
+            ContextManifestError::AnchorNotFound {
+                kind: "prompt_audit",
+                id: uuid::Uuid::nil(),
+            },
+        ));
         assert!(permanent.permanent, "{permanent:?}");
         assert!(
             permanent.message.contains("context manifest")
                 && permanent.message.contains("does not exist in this tenant"),
             "the manifest refusal reason is carried: {}",
             permanent.message
+        );
+
+        let conflict = classify_manifest_failure(AuditManifestError::Conflict(
+            "prompt_audit.run already recorded".to_owned(),
+        ));
+        assert!(conflict.permanent, "{conflict:?}");
+        assert!(
+            conflict.message.contains("context manifest")
+                && conflict.message.contains("already recorded"),
+            "the conflict reason is carried: {}",
+            conflict.message
         );
     }
 
@@ -972,7 +1059,9 @@ mod tests {
             &pool,
             tenant,
             audit_id,
-            ContextManifestError::Database(sqlx::Error::Protocol("db down".to_owned())),
+            AuditManifestError::Store(ContextManifestError::Database(sqlx::Error::Protocol(
+                "db down".to_owned(),
+            ))),
         )
         .await;
         assert!(!retryable.permanent, "{retryable:?}");
@@ -987,10 +1076,10 @@ mod tests {
             &pool,
             tenant,
             audit_id,
-            ContextManifestError::AnchorNotFound {
+            AuditManifestError::Store(ContextManifestError::AnchorNotFound {
                 kind: "prompt_audit",
                 id: audit_id,
-            },
+            }),
         )
         .await;
         assert!(permanent.permanent, "{permanent:?}");

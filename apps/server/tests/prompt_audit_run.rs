@@ -84,6 +84,54 @@ async fn stub_with_reason(answer: String, finish_reason: &'static str) -> String
     base
 }
 
+/// A stub that answers 500 on the first model call and the given answer on the next.
+async fn stub_transient_failure_then(answer: String) -> String {
+    let attempts = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(move || {
+            let answer = answer.clone();
+            let attempts = attempts.clone();
+            async move {
+                let attempt = attempts.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if attempt == 0 {
+                    return (
+                        axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                        axum::Json(json!({"error": "transient upstream failure"})),
+                    );
+                }
+                (
+                    axum::http::StatusCode::OK,
+                    axum::Json(json!({
+                        "id": "chatcmpl-audit",
+                        "model": "audit-model",
+                        "choices": [{
+                            "index": 0,
+                            "message": {"role": "assistant", "content": answer},
+                            "finish_reason": "stop"
+                        }],
+                        "usage": {
+                            "prompt_tokens": 20,
+                            "completion_tokens": 10,
+                            "total_tokens": 30,
+                            "cache_creation_input_tokens": 0,
+                            "cache_read_input_tokens": 0
+                        }
+                    })),
+                )
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
 #[tokio::test]
 async fn the_run_persists_findings_and_marks_the_audit_succeeded() {
     let db = common::TestDb::fresh().await;
@@ -982,6 +1030,93 @@ async fn an_inventory_failure_leaves_no_orphan_manifest_call() {
         bodies.lock().expect("captured requests").is_empty(),
         "the model is not called when inventory fails"
     );
+}
+
+async fn manifest_calls_for_audit(
+    db: &common::TestDb,
+    tenant: TenantId,
+    audit_id: Uuid,
+) -> Vec<(i32, String)> {
+    sqlx::query_as(
+        "SELECT c.call_index, c.action
+           FROM run_context_manifest m
+           JOIN run_context_call c
+             ON c.manifest_id = m.id AND c.tenant_id = m.tenant_id
+          WHERE m.tenant_id = $1 AND m.prompt_audit_id = $2
+          ORDER BY c.call_index",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the audit manifest calls")
+}
+
+/// A retry after a transient upstream model failure re-enters the run with the audit's manifest
+/// already recorded; the recorded calls are reused rather than duplicated.
+#[tokio::test]
+async fn a_retry_after_a_transient_model_failure_does_not_duplicate_manifest_calls() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) = seed_audit(&db).await;
+    let base = stub_transient_failure_then(json!({"findings": []}).to_string()).await;
+    set_router(&base);
+
+    let failure = prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect_err("the first model call answers 500");
+    assert!(
+        !failure.permanent,
+        "an upstream 5xx stays retryable: {failure:?}"
+    );
+    let (status, error) = audit_status(&db, audit_id).await;
+    assert_eq!(
+        status, "running",
+        "a transient model failure leaves the audit for the retry"
+    );
+    assert!(error.is_none(), "no error is recorded on a running audit");
+
+    let expected = vec![
+        (1, "prompt_audit.copilot".to_owned()),
+        (2, "prompt_audit.run".to_owned()),
+    ];
+    assert_eq!(
+        manifest_calls_for_audit(&db, tenant, audit_id).await,
+        expected,
+        "the manifest is recorded before the failed model call"
+    );
+
+    prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect("the retry succeeds");
+
+    let (status, error) = audit_status(&db, audit_id).await;
+    assert_eq!(status, "succeeded");
+    assert!(error.is_none());
+    assert_eq!(
+        manifest_calls_for_audit(&db, tenant, audit_id).await,
+        expected,
+        "the retry reuses the recorded calls instead of inserting duplicates"
+    );
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest
+          WHERE tenant_id = $1 AND prompt_audit_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count manifest rows");
+    assert_eq!(manifests, 1, "the retry does not create a second manifest");
 }
 
 /// The sweep is tenant-scoped: reconciling tenant A must not touch tenant B's orphan.
