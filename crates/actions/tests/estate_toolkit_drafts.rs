@@ -123,9 +123,7 @@ fn draft_record_problems(manifests: &[ToolkitManifest], doc: &Value) -> Vec<Stri
                 manifest.status
             ));
         }
-        if decision == "draft_by_design"
-            && !row.get("reason").is_some_and(|reason| non_empty(reason))
-        {
+        if decision == "draft_by_design" && !row.get("reason").is_some_and(non_empty) {
             problems.push(format!(
                 "draft toolkit {toolkit:?} is kept a draft without a stated reason"
             ));
@@ -290,14 +288,14 @@ fn catalogue_problems(manifests: &[ToolkitManifest], doc: &Value) -> Vec<String>
         }
     }
     if let Some(discovery) = subjects.get("discovery") {
-        if let Some(manifest) = map.get("discovery") {
-            if discovery.get("status").and_then(Value::as_str) != Some(manifest.status.as_str()) {
-                problems.push(format!(
-                    "catalogue discovery status {:?} disagrees with seed/toolkits/discovery.json {:?}",
-                    discovery.get("status"),
-                    manifest.status
-                ));
-            }
+        if let Some(manifest) = map.get("discovery")
+            && discovery.get("status").and_then(Value::as_str) != Some(manifest.status.as_str())
+        {
+            problems.push(format!(
+                "catalogue discovery status {:?} disagrees with seed/toolkits/discovery.json {:?}",
+                discovery.get("status"),
+                manifest.status
+            ));
         }
         if !discovery
             .get("governing_decision")
