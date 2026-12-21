@@ -235,7 +235,7 @@ else
 fi
 
 NEXTEST_LOG="$tmp/nextest.argv2" GUARD_LOG="$tmp/guard.argv2" \
-  MERGE_GATE_NEXTEST=0 NEXTEST_BIN="$tmp/nextest-stub" \
+  MERGE_GATE_NEXTEST=0 GATE_LOCAL_NEXTEST=0 NEXTEST_BIN="$tmp/nextest-stub" \
   bash -c 'source "$1"; shift; run_package_tests "conveyor-api conveyor-pack"' _ "$tmp/helper.sh"
 
 expected2="$tmp/guard.expected"
