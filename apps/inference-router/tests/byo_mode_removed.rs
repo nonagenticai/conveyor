@@ -129,7 +129,7 @@ fn legacy_document_parses_and_canonical_omits_byo_mode() {
     assert!(canonical.contains("\"setup\":\"local\""), "{canonical}");
 }
 
-/// @verify=P4.2
+/// @verify=TSVC.P4.2
 #[tokio::test]
 async fn legacy_policy_is_normalized() {
     let db = common::fresh().await;
