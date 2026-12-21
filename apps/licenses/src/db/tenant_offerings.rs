@@ -9,7 +9,7 @@
 //! | [`list_offerings`] | `models.py:6200`, `main.py:9504` |
 //! | [`resolve_tenant_for_app_setting`] | `main.py:710` (the per-app write guard) |
 //! | [`authorize_app_admin`] | `main.py:874` |
-//! | [`set_tenant_app_byo_mode`] / [`clear_tenant_app_byo_mode`] | `models.py:6111`, `models.py:6305` |
+//! | [`set_tenant_app_posture`] / [`clear_tenant_app_posture`] | `models.py:6111`, `models.py:6305` |
 //! | [`get_offering`] | `models.py:6405` |
 //! | [`provision_tenant_offering`] | `main.py:8458-8621` |
 //! | [`unprovision_tenant_offering`] | `main.py:8631-8661` |
@@ -60,7 +60,7 @@ pub const MARKUP_RULE_PROVISION_FAILURE_MARKER: &str = "MARKUP_RULE_PROVISION_FA
 
 /// The per-app setting actions that only REMOVE state: a revoked bundle licence still admits the
 /// tenant owner for these (offboarding cleanup), never for a set/provision (`main.py:707`).
-const CLEAR_ACTIONS: [&str; 2] = ["tenant_app_byo_mode_clear", "tenant_offering_unprovision"];
+const CLEAR_ACTIONS: [&str; 1] = ["tenant_offering_unprovision"];
 
 /// `_OFFERING_USAGE_FIELDS`, in the reference's order — the keys the markup body carries.
 const OFFERING_USAGE_FIELDS: [&str; 6] = [
@@ -179,7 +179,6 @@ pub struct OfferingRow {
     pub app_id: Uuid,
     pub code: String,
     pub name: String,
-    pub byo_mode: String,
     pub markup_pct: Option<f64>,
     pub surcharge_input_per_1m_usd: Option<f64>,
     pub surcharge_output_per_1m_usd: Option<f64>,
@@ -191,7 +190,7 @@ pub struct OfferingRow {
     pub included_allowance_usd: Option<f64>,
 }
 
-const SELECT_OFFERING: &str = "SELECT o.id, o.app_id, o.code, o.name, o.byo_mode, \
+const SELECT_OFFERING: &str = "SELECT o.id, o.app_id, o.code, o.name, \
      o.markup_pct::float8 AS markup_pct, \
      o.surcharge_input_per_1m_usd::float8 AS surcharge_input_per_1m_usd, \
      o.surcharge_output_per_1m_usd::float8 AS surcharge_output_per_1m_usd, \
@@ -257,24 +256,22 @@ impl OfferingRow {
 pub struct PostureWrite {
     pub tenant_id: Uuid,
     pub tenant_name: String,
-    pub byo_mode: String,
-    pub prior_byo_mode: Option<String>,
+    pub prior_existed: bool,
     pub prior_offering_code: Option<String>,
 }
 
-/// `DatabaseManager.set_tenant_app_byo_mode` — upsert the per-(tenant, app) posture override.
+/// Upsert the per-(tenant, app) offering provenance row.
 ///
 /// Returns the prior values captured **inside the same statement** as the write, which is what
-/// makes the upsert undoable: `prior_byo_mode = None` means the row was created (the undo is a
-/// delete), a string means it was overwritten (the undo is to write that value back).
+/// makes the upsert undoable: `prior_existed = false` means the row was created (the undo is a
+/// delete), otherwise the prior `offering_code` is written back.
 ///
 /// `None` means the tenant or the app key does not exist — the route answers
 /// `404 "Tenant or app not found"`, exactly as the reference does.
-pub async fn set_tenant_app_byo_mode(
+pub async fn set_tenant_app_posture(
     pool: &PgPool,
     tenant_id: Uuid,
     app_key: &str,
-    byo_mode: &str,
     offering_code: Option<&str>,
 ) -> Result<Option<PostureWrite>, sqlx::Error> {
     let mut tx = pool.begin().await?;
@@ -298,26 +295,25 @@ pub async fn set_tenant_app_byo_mode(
     // One statement: the CTE reads the PRE-write snapshot, and the upsert writes. `prior` and the
     // INSERT therefore cannot disagree about what was there, and no other session can slip a write
     // between them.
-    let row: (Option<String>, Option<String>) = sqlx::query_as(
+    let row: (bool, Option<String>) = sqlx::query_as(
         "WITH prior AS (
-             SELECT byo_mode, offering_code
+             SELECT offering_code, true AS existed
                FROM tenant_app_byo_mode
               WHERE tenant_id = $1 AND app_id = $2
          ), upsert AS (
              INSERT INTO tenant_app_byo_mode
-                 (tenant_id, app_id, byo_mode, offering_code, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, now(), now())
+                 (tenant_id, app_id, offering_code, created_at, updated_at)
+             VALUES ($1, $2, $3, now(), now())
              ON CONFLICT (tenant_id, app_id) DO UPDATE
-                 SET byo_mode = EXCLUDED.byo_mode,
-                     offering_code = EXCLUDED.offering_code,
+                 SET offering_code = EXCLUDED.offering_code,
                      updated_at = now()
              RETURNING tenant_id
          )
-         SELECT prior.byo_mode, prior.offering_code FROM upsert LEFT JOIN prior ON true",
+         SELECT COALESCE(prior.existed, false), prior.offering_code
+           FROM upsert LEFT JOIN prior ON true",
     )
     .bind(tenant_id)
     .bind(app_id)
-    .bind(byo_mode)
     .bind(offering_code)
     .fetch_one(&mut *tx)
     .await?;
@@ -325,16 +321,15 @@ pub async fn set_tenant_app_byo_mode(
     Ok(Some(PostureWrite {
         tenant_id,
         tenant_name,
-        byo_mode: byo_mode.to_owned(),
-        prior_byo_mode: row.0,
+        prior_existed: row.0,
         prior_offering_code: row.1,
     }))
 }
 
-/// `DatabaseManager.clear_tenant_app_byo_mode` — delete the per-product override.
+/// Delete the per-product provenance row.
 ///
 /// True iff a row was removed. An unknown app key deletes nothing and answers false.
-pub async fn clear_tenant_app_byo_mode(
+pub async fn clear_tenant_app_posture(
     pool: &PgPool,
     tenant_id: Uuid,
     app_key: &str,
@@ -351,11 +346,10 @@ pub async fn clear_tenant_app_byo_mode(
     Ok(deleted.rows_affected() > 0)
 }
 
-/// `main.py::_restore_tenant_app_posture` — undo one [`set_tenant_app_byo_mode`] write.
+/// `main.py::_restore_tenant_app_posture` — undo one [`set_tenant_app_posture`] write.
 ///
-/// `prior` is the captured `prior_byo_mode`: `None` means this request CREATED the row, so the
-/// undo is a delete; a string means it overwrote an existing override, so the undo writes that
-/// value (and its offering code) back.
+/// `prior_existed = false` means this request CREATED the row, so the undo is a delete;
+/// otherwise the undo writes the prior offering code back.
 ///
 /// A rollback that does nothing is logged at ERROR — the caller's very next act is a 502 claiming
 /// the posture was restored, and silence would make that claim the misinformation. A database
@@ -365,33 +359,28 @@ pub async fn restore_tenant_app_posture(
     pool: &PgPool,
     tenant_id: Uuid,
     app_key: &str,
-    prior_byo_mode: Option<&str>,
+    prior_existed: bool,
     prior_offering_code: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    match prior_byo_mode {
-        None => {
-            if !clear_tenant_app_byo_mode(pool, tenant_id, app_key).await? {
-                tracing::error!(
-                    tenant = %tenant_id,
-                    app = app_key,
-                    "posture rollback CLEARED NOTHING — the override row this request created is \
-                     already gone; the 502 claims a rollback that did not happen"
-                );
-            }
+    if !prior_existed {
+        if !clear_tenant_app_posture(pool, tenant_id, app_key).await? {
+            tracing::error!(
+                tenant = %tenant_id,
+                app = app_key,
+                "posture rollback CLEARED NOTHING — the override row this request created is \
+                 already gone; the 502 claims a rollback that did not happen"
+            );
         }
-        Some(prior) => {
-            if set_tenant_app_byo_mode(pool, tenant_id, app_key, prior, prior_offering_code)
-                .await?
-                .is_none()
-            {
-                tracing::error!(
-                    tenant = %tenant_id,
-                    app = app_key,
-                    prior,
-                    "posture rollback FAILED: the tenant or app no longer resolves"
-                );
-            }
-        }
+    } else if set_tenant_app_posture(pool, tenant_id, app_key, prior_offering_code)
+        .await?
+        .is_none()
+    {
+        tracing::error!(
+            tenant = %tenant_id,
+            app = app_key,
+            prior = ?prior_offering_code,
+            "posture rollback FAILED: the tenant or app no longer resolves"
+        );
     }
     Ok(())
 }
@@ -401,7 +390,6 @@ pub async fn restore_tenant_app_posture(
 pub struct OfferingRecordRow {
     pub app_key: String,
     pub app_name: String,
-    pub byo_mode: String,
     pub offering_code: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -423,7 +411,7 @@ pub async fn list_offerings(
         return Ok(None);
     }
     let rows = sqlx::query_as(
-        "SELECT a.key AS app_key, a.name AS app_name, t.byo_mode, t.offering_code, \
+        "SELECT a.key AS app_key, a.name AS app_name, t.offering_code, \
                 t.created_at, t.updated_at
            FROM tenant_app_byo_mode t
            JOIN app a ON a.id = t.app_id
@@ -647,7 +635,6 @@ pub struct ProvisionResult {
     pub tenant_name: String,
     pub app_key: String,
     pub code: String,
-    pub byo_mode: String,
     pub markup_rule_provisioned: bool,
     pub access_charge_provisioned: bool,
 }
@@ -705,9 +692,9 @@ pub async fn provision_tenant_offering(
         .map_err(|error| database_fault(error, "get_offering"))?
         .ok_or_else(|| Refusal::detail(StatusCode::NOT_FOUND, "Offering not found"))?;
 
-    let posture = set_tenant_app_byo_mode(pool, tenant.id, app_key, &offering.byo_mode, Some(code))
+    let posture = set_tenant_app_posture(pool, tenant.id, app_key, Some(code))
         .await
-        .map_err(|error| database_fault(error, "set_tenant_app_byo_mode"))?
+        .map_err(|error| database_fault(error, "set_tenant_app_posture"))?
         .ok_or_else(|| Refusal::detail(StatusCode::NOT_FOUND, "Tenant or app not found"))?;
 
     let usage = offering.usage();
@@ -747,7 +734,7 @@ pub async fn provision_tenant_offering(
                 pool,
                 posture.tenant_id,
                 app_key,
-                posture.prior_byo_mode.as_deref(),
+                posture.prior_existed,
                 posture.prior_offering_code.as_deref(),
             )
             .await
@@ -804,7 +791,7 @@ pub async fn provision_tenant_offering(
                 pool,
                 posture.tenant_id,
                 app_key,
-                posture.prior_byo_mode.as_deref(),
+                posture.prior_existed,
                 posture.prior_offering_code.as_deref(),
             )
             .await
@@ -837,7 +824,6 @@ pub async fn provision_tenant_offering(
         tenant = %posture.tenant_id,
         app = app_key,
         code,
-        byo = offering.byo_mode,
         markup_rule = markup_rule_provisioned,
         access_charge = access_charge_provisioned,
         "Offering provisioned"
@@ -847,17 +833,15 @@ pub async fn provision_tenant_offering(
         tenant_name: posture.tenant_name,
         app_key: app_key.to_owned(),
         code: code.to_owned(),
-        byo_mode: offering.byo_mode,
         markup_rule_provisioned,
         access_charge_provisioned,
     })
 }
 
-/// `unprovision_tenant_offering` — clear the per-(tenant, product) posture override, reverting to
-/// the tenant-wide `byo_mode`. Idempotent.
+/// `unprovision_tenant_offering` — clear the per-(tenant, product) posture override. Idempotent.
 ///
 /// The billing markup rule is left in place: billing exposes no markup-rule delete, and
-/// re-provisioning overwrites it. Markup only bills BYO usage, which the reverted posture governs.
+/// re-provisioning overwrites it.
 pub async fn unprovision_tenant_offering(
     pool: &PgPool,
     user: &User,
@@ -873,9 +857,9 @@ pub async fn unprovision_tenant_offering(
         "tenant_offering_unprovision",
     )
     .await?;
-    let cleared = clear_tenant_app_byo_mode(pool, tenant.id, app_key)
+    let cleared = clear_tenant_app_posture(pool, tenant.id, app_key)
         .await
-        .map_err(|error| database_fault(error, "clear_tenant_app_byo_mode"))?;
+        .map_err(|error| database_fault(error, "clear_tenant_app_posture"))?;
     tracing::info!(
         tenant = %name_or_id,
         app = app_key,

@@ -5,7 +5,7 @@
 //! `produce.speech`; each call must reach the **tenant's registered destination** carrying the
 //! **tenant's sealed credential**, the result is linked into the project's media bin, and no
 //! credential appears in a response, an event or a log. A tenant that registered no destination
-//! gets the typed `action-service-unconfigured` refusal before anything is sent.
+//! gets the typed contract `unconfigured` refusal before anything is sent.
 //!
 //! The log half is the transport's redaction rule, proved by `studio/providers.rs`'s unit test;
 //! the events and the recorded responses are read back here.
@@ -838,7 +838,7 @@ async fn a_missing_destination_is_a_typed_refusal_for_every_kind() {
             .await
             .expect_err("no destination is configured");
         assert_eq!(refused.status, 503, "{kind}: {refused:?}");
-        assert_eq!(refused.code, "action-service-unconfigured", "{kind}");
+        assert_eq!(refused.code, "unconfigured", "{kind}");
     }
     assert_eq!(
         fx.providers.image_hits() + fx.providers.speech_hits() + fx.providers.video_hits(),
