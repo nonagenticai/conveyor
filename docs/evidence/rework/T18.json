@@ -112,14 +112,14 @@
       "check": null,
       "command": "python3 scripts/build-v2-coverage.py --check",
       "description": "the V2 coverage record is current with the source (routes and named specs)",
-      "detail": "exit 1: build-v2-coverage: stale output(s): /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/wave2-3142/docs/evidence/v2-coverage.json, /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/wave2-3142/docs/evidence/v2-coverage.md; re-run without --check",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T18-coverage",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "build-v2-coverage: stale output(s): /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/wave2-3142/docs/evidence/v2-coverage.json, /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/wave2-3142/docs/evidence/v2-coverage.md; re-run without --check\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "build-v2-coverage: both outputs are current\n"
     },
     {
       "check": null,
@@ -155,7 +155,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T18-coverage' did not pass; the gate check 'T18-artefact-standard' did not pass",
+      "detail": "the gate check 'T18-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -163,12 +163,11 @@
     }
   ],
   "failures": [
-    "T18-coverage (P0): exit 1: build-v2-coverage: stale output(s): /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/wave2-3142/docs/evidence/v2-coverage.json, /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/wave2-3142/docs/evidence/v2-coverage.md; re-run without --check",
     "T18-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-t18:T18",
-    "gate (P0): the gate check 'T18-coverage' did not pass; the gate check 'T18-artefact-standard' did not pass"
+    "gate (P0): the gate check 'T18-artefact-standard' did not pass"
   ],
   "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture",
-  "generated_at": "2026-12-21T08:31:20.721322+00:00",
+  "generated_at": "2026-12-21T08:35:49.936845+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T18.toml",
   "name": "The real V2 UI",
