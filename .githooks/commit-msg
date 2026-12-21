@@ -7,7 +7,7 @@
 # is not a standalone required context). The Claude PreToolUse guard `block-unsigned-commit.py`
 # covers a `git commit` typed in a Claude session; this hook covers every git client on the machine.
 #
-# Install once per clone:   python3 scripts/install-hooks.sh
+# Install once per clone:   bash scripts/install-hooks.sh
 # Sign a commit:            git commit -s -m "..."
 # The sanctioned writer:    ~/.claude/scripts/commit-with-retry.sh "..."   (signs off by default)
 #
