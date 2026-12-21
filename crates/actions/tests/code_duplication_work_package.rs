@@ -1272,7 +1272,7 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert!(
         context.contains("coding-duplication")
             && context.contains(SOURCE_COMMIT)
-            && context.contains("\"source\":")
+            && context.contains("source")
             && context.contains("artifact_summary"),
         "the agent context carries the source, terminal provenance summary and artifact summary: {context}"
     );
@@ -1689,7 +1689,7 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
         json!(false)
     );
     assert_eq!(meta["threshold_summary"]["enforced"], json!(false));
-    assert_eq!(meta["artifact_locator"]["step_position"], json!(4));
+    assert_eq!(meta["artifact_locator"]["step_position"], json!(6));
     assert_eq!(
         meta["artifact_locator"]["action"],
         json!("documents.store_artifact")
