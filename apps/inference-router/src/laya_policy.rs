@@ -478,15 +478,10 @@ pub fn derive_policy(
         return chosen;
     }
 
-    let mut unchanged = base;
-    unchanged.mode = PolicyMode::Off;
-    unchanged.enabled = false;
-    unchanged.version = version;
-    unchanged.evidence = json!({
-        "backoff": true,
-        "reason": "no_candidate_clears_quality_floor",
-    });
-    unchanged
+    // No candidate clears the floor (for example only disagreeing judged samples). With no
+    // eligible judged evidence there is no basis to change an audited policy: preserve the
+    // previous policy exactly, never auto-disable it.
+    base
 }
 
 fn policy_from_row(row: &sqlx::postgres::PgRow) -> Result<LayaPolicy, sqlx::Error> {

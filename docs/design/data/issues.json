@@ -3,15 +3,607 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-20T21:01:42Z"
+    "generated_at": "2026-12-21T01:21:58Z"
   },
   "issues": [
+    {
+      "number": 3220,
+      "title": "fix: B-023 review fact-gate failure feeds the bounded fixer and re-verifies",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3220",
+      "updatedAt": "2026-12-20T22:48:24Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "BLOG-PROGRAMME",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the B-023 blog pilot operator, I want a failed fact-verification sentence to feed the bounded fixer with its exact text and reason and the review to re-verify the fixed article until convergence or the three-attempt bound, so that a single unsupported sentence is corrected before review instead of terminating the article at `convergence_refuse`.",
+        "scenarios": [
+          {
+            "key": "BRC.1",
+            "name": "One unsupported sentence fails convergence, is fixed, and review re-verifies",
+            "part": "P1",
+            "given": [
+              "a review graph whose first convergence fails on one unsupported sentence in an article beat"
+            ],
+            "when": [
+              "the review runs and the fixer rewrites that beat"
+            ],
+            "then": [
+              "the review reaches target1 with the sentence's beat, exact sentence and reason",
+              "the fixer prompt carries the exact sentence, reason and minimal beat slice",
+              "blog.review_fix applies the fixer's edit to that beat only",
+              "claim_map, review_plan, the sentence verifier loop and review_converge re-run on the fixed body",
+              "a passing re-verification, clean check and passing editor render the corrected article"
+            ]
+          },
+          {
+            "key": "BRC.2",
+            "name": "A clean check and passing editor do not pass while convergence fails",
+            "part": "P2",
+            "given": [
+              "a fixed article whose blog.check is clean and whose fresh editor verdict passes"
+            ],
+            "when": [
+              "blog.review_recheck runs with a convergence that still fails one sentence"
+            ],
+            "then": [
+              "the attempt is StillFailing naming the failed sentence and reason",
+              "the decision routes to the next bounded fixer attempt rather than Passed"
+            ]
+          },
+          {
+            "key": "BRC.3",
+            "name": "A sentence that stays unsupported fails the review after three bounded attempts",
+            "part": "P3",
+            "given": [
+              "a review whose re-verification keeps failing the same unsupported sentence"
+            ],
+            "when": [
+              "the review runs its three bounded fix attempts"
+            ],
+            "then": [
+              "exactly three fix and re-check attempts run",
+              "the run ends Failed at terminal_refuse3 naming the last verdict and the failed sentence",
+              "no final render node runs"
+            ]
+          },
+          {
+            "key": "BRC.4",
+            "name": "An above-cap unresolved plan refuses before any verifier or fixer",
+            "part": "P3",
+            "given": [
+              "a claim map with more unresolved sentences than SENTENCE_CAP"
+            ],
+            "when": [
+              "blog.review runs"
+            ],
+            "then": [
+              "review.ok is false and split_refuse fails the run",
+              "no verifier, target or fixer node runs"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; touches `crates/workflow/src/blog_review.rs`, `crates/actions/src/blog/mod.rs` (review target/recheck only), `crates/blog/src/review.rs`, `seed/processes/workflows/catalogue.yaml` (`blog.review` only), the review workflow/action/pipeline/seam tests, `served-spec.lock.json` if the action schema moves, and one new workflow test; #3215 and #3216 touch different catalogue workflows and code hunks.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (failed convergence sentence reaches the fixer with exact text/reason and re-verification loops bounded at three attempts); exact prompt wording and test helper layout are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the live B-023 review child failure `01a29573-923d-7cda-ac12-416c74f9300e` at `convergence_refuse` on one unsupported sentence `\"The mechanism operates in two layers.\"`, unblocking review and publish for the pilot article.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@e0e362a2e157a43aa6f61b2b42581022e5764491`, measured 2026-12-20; the live run trace, work graph edges, action functions, review types and seed row are named above.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one review workflow graph, its target/recheck action seam and re-check loop state, mirrored seed row and focused tests.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a `@verify` id and a repository test target: BRC.1\u2013BRC.4 in `crates/workflow/tests/blog_review.rs` and `crates/actions/tests/blog_review.rs`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "BRC.1",
+            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed, blog_fanout 5 passed, blog_handoff 10 passed)",
+            "evidenced": true,
+            "verify": "crates/workflow/tests/blog_review.rs::convergence_failure_feeds_the_fixer_and_reverifies"
+          },
+          {
+            "scenario": "BRC.2",
+            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-actions --test blog_review --locked` (9 passed)",
+            "evidenced": true,
+            "verify": "crates/actions/tests/blog_review.rs::recheck_fails_on_non_ok_convergence"
+          },
+          {
+            "scenario": "BRC.3",
+            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed)",
+            "evidenced": true,
+            "verify": "crates/workflow/tests/blog_review.rs::unfixable_convergence_refuses_after_three_attempts"
+          },
+          {
+            "scenario": "BRC.4",
+            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed)",
+            "evidenced": true,
+            "verify": "crates/workflow/tests/blog_review.rs::split_plan_still_refuses_without_fixer"
+          }
+        ],
+        "routes": [
+          {
+            "id": "BRC.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "BRC.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "BRC.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "BRC.4",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3217,
+      "title": "ci: gate-affected fails fast, orders cheap checks first and narrows check 2",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3217",
+      "updatedAt": "2026-12-20T22:27:07Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor delivery session, I want `gate-affected.sh` to fail fast on cheap failures and run only the matched tests for a changed constant, so that a stale lock or false-positive constant does not cost a four-hour pre-PR gate.",
+        "scenarios": [
+          {
+            "key": "gate-fail-fast",
+            "name": "A stale served-spec lock refuses before clippy and the tests",
+            "part": "P1",
+            "given": [
+              "a branch that changes a served-spec source and has a stale served-spec.lock.json"
+            ],
+            "when": [
+              "scripts/ci/gate-affected.sh runs"
+            ],
+            "then": [
+              "check 1c fails and the gate exits non-zero before clippy and check 2b"
+            ]
+          },
+          {
+            "key": "gate-array-literal",
+            "name": "An array literal that grows does not select tests",
+            "part": "P1",
+            "given": [
+              "a diff that appends a value to a const array literal"
+            ],
+            "when": [
+              "gate-affected.sh extracts changed constants"
+            ],
+            "then": [
+              "no old number is emitted and check 2 selects nothing"
+            ]
+          },
+          {
+            "key": "gate-matched-target",
+            "name": "A changed constant runs only its matched test target",
+            "part": "P1",
+            "given": [
+              "a changed const whose old value a test file still carries"
+            ],
+            "when": [
+              "gate-affected.sh maps the matched test files to cargo targets"
+            ],
+            "then": [
+              "only the owning package's matched target runs, not the reverse-dependency closure"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only `scripts/ci/gate-affected.sh`, `scripts/ci/tests/gate_affected_scope.sh`, `docs/plans/03-DELIVERY.md`, `.claude/skills/issue-verify/SKILL.md` and `.claude/agents/conveyor-gate.md`; no other unit's files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (fail-fast ordering, check-2 narrowing) is fixed; helper names, messages and fixture structure stay delivery decisions.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the 4h10m\u20134h15m stall measured on #3148/#3149 and the false-positive check-2 selection measured on the `RESERVED_GAPS` edit.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@94882ab3d7` measured 2026-12-20; the five files above are named and the local fixture already exercises the behaviour.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one gate script, its fixture, and two docs/skill notes; one issue, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "three scenarios carry `@verify=gate-fail-fast`, `@verify=gate-array-literal`, `@verify=gate-matched-target`, all proved by `bash scripts/ci/tests/gate_affected_scope.sh` and the gate's `--self-test`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "gate-fail-fast",
+            "evidence": "local branch `fix/gate-affected-fail-fast` at `1fe1e44ec1`: `bash scripts/ci/tests/gate_affected_scope.sh` \u2192 exit 0 (stale lock scenario stops before clippy/check 2b)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_affected_scope.sh"
+          },
+          {
+            "scenario": "gate-array-literal",
+            "evidence": "same commit: `bash scripts/ci/gate-affected.sh --self-test` \u2192 passed=33 failed=0; scope fixture array-growth scenario \u2192 ok",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_affected_scope.sh"
+          },
+          {
+            "scenario": "gate-matched-target",
+            "evidence": "same commit: scope fixture asserts `-p demo-pkg --test value -- --test-threads=1` and narrowed route \u2192 ok",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_affected_scope.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "gate-fail-fast",
+            "route": "harness"
+          },
+          {
+            "id": "gate-array-literal",
+            "route": "harness"
+          },
+          {
+            "id": "gate-matched-target",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3216,
+      "title": "fix: B-023 divergent authoring synthesise template crashes when optional beat slices are absent",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3216",
+      "updatedAt": "2026-12-21T01:21:21Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "BLOG-PROGRAMME",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the B-023 blog pilot operator, I want the divergent authoring synthesiser prompt to resolve and still require all seven beats when research omits optional slices, so that a run whose outline supplies only the core beats and some optional beats reaches the draft, shape guard and render instead of failing at synthesise template planning.",
+        "scenarios": [
+          {
+            "key": "BOS.1",
+            "name": "A sparse plan omitting evidence and action still resolves the synthesiser prompt",
+            "part": "P1",
+            "given": [
+              "a framings plan whose beat_slices map carries only the four core beats and classical, omitting optional evidence and action"
+            ],
+            "when": [
+              "the divergent authoring synthesise template is resolved for that plan"
+            ],
+            "then": [
+              "template resolution succeeds with no unknown-path error",
+              "the user message carries the classical slice text and requires all seven sections in order from the merge plan and winning core without inventing a claim marker or citation for an empty optional slice"
+            ]
+          },
+          {
+            "key": "BOS.2",
+            "name": "Present optional slices render in the synthesiser prompt and seed matches Rust",
+            "part": "P1",
+            "given": [
+              "a framings plan carrying classical, evidence and action slice texts for all seven beats"
+            ],
+            "when": [
+              "the Rust builder and seeded catalogue synthesise templates resolve for the plan"
+            ],
+            "then": [
+              "each user message carries the classical, evidence and action slice TOMLs",
+              "the seeded synthesise template equals the Rust builder template"
+            ]
+          },
+          {
+            "key": "BOS.3",
+            "name": "A seven-beat draft from a sparse plan passes shape while a draft omitting an absent optional beat fails",
+            "part": "P2",
+            "given": [
+              "a sparse plan omitting evidence and action slices and its resolved synthesiser prompt"
+            ],
+            "when": [
+              "blog.check_shape evaluates a draft with all seven sections in order and another draft lacking the evidence or action section"
+            ],
+            "then": [
+              "the complete draft passes and the incomplete draft is refused"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; edits only `crates/workflow/src/blog.rs` (synthesiser prompt and template), `seed/processes/workflows/catalogue.yaml` (`blog.divergent_authoring` only) and the new `crates/workflow/tests/blog_optional_slices.rs`; #3215 touches different code files and a different catalogue workflow.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (template resolves with sparse optional beat slices and still requires seven sections); exact fallback wording and test helper structure are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the live B-023 divergent authoring child failure `01a29557-d546-77fa-940f-7162c1336539` at `synthesise` with `$/messages/1/content: the path does not exist`, unblocking the draft, shape guard, render and publish PR.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@f1e5834d91de1de7552c3f5597ac5452a17551a3`, measured 2026-12-20; live plan keys, prompt constants, seed row and all touched files are named above.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; one prompt constant/template, its mirrored catalogue row and one workflow test file.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a `@verify` id and a repository test target in the new `crates/workflow/tests/blog_optional_slices.rs`: BOS.1, BOS.2 and BOS.3.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "BOS.1",
+            "evidence": "passed at ef392b23d6: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_optional_slices --test blog_authoring_contract --test blog_divergent --test blog_divergent_identity --locked` (22 passed, 3 new)",
+            "evidenced": true,
+            "verify": "crates/workflow/tests/blog_optional_slices.rs::missing_optional_slices_resolve_synthesiser_template"
+          },
+          {
+            "scenario": "BOS.2",
+            "evidence": "passed at ef392b23d6: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_optional_slices --test blog_authoring_contract --test blog_divergent --test blog_divergent_identity --locked` (22 passed, 3 new)",
+            "evidenced": true,
+            "verify": "crates/workflow/tests/blog_optional_slices.rs::present_optional_slices_render_in_synthesiser_template"
+          },
+          {
+            "scenario": "BOS.3",
+            "evidence": "passed at ef392b23d6: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_optional_slices --test blog_authoring_contract --test blog_divergent --test blog_divergent_identity --locked` (22 passed, 3 new)",
+            "evidenced": true,
+            "verify": "crates/workflow/tests/blog_optional_slices.rs::missing_optional_slices_keep_seven_section_shape"
+          }
+        ],
+        "routes": [
+          {
+            "id": "BOS.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "BOS.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "BOS.3",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3215,
+      "title": "fix: B-023 research capture document_id must be a stored capture UUID, not a 40-hex blob SHA",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3215",
+      "updatedAt": "2026-12-20T22:34:52Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "BLOG-PROGRAMME",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the B-023 blog pilot operator, I want the researcher contract and research compose/dossier merge seam to require an exact capture document UUID and deterministically resolve or refuse a hash or repository path, so that a fresh B-023 research child completes its dossier merge instead of failing `action-invalid-input` on a 40-hex blob SHA.",
+        "scenarios": [
+          {
+            "key": "B023C.1",
+            "name": "The researcher prompts require a capture UUID and forbid hash or path ids",
+            "part": "P1",
+            "given": [
+              "the Rust RESEARCHER_SYSTEM and RESEARCHER_USER builders and the seeded blog.research researcher prompts"
+            ],
+            "when": [
+              "both are read"
+            ],
+            "then": [
+              "both require capture.document_id to be the exact 36-character UUID returned by research.web_capture",
+              "both forbid a git blob SHA, content hash, commit SHA or repository path as document_id",
+              "both require research.web_capture for a repository document when no stored capture document exists"
+            ]
+          },
+          {
+            "key": "B023C.2",
+            "name": "An unresolved 40-hex blob SHA is refused typed while a stored capture UUID succeeds",
+            "part": "P2",
+            "given": [
+              "a typed research reference whose capture.document_id is the 40-hex git blob SHA of docs/design/GEMBA-WALK-PRESENCE.md with no stored capture document for it"
+            ],
+            "when": [
+              "blog.research_compose or blog.dossier_merge runs"
+            ],
+            "then": [
+              "it refuses with a typed capture_document_id_invalid 422 naming the source and document_id field",
+              "no dossier document is stored",
+              "a reference whose capture.document_id is the stored capture document UUID merges and keeps that UUID on the source"
+            ]
+          },
+          {
+            "key": "B023C.3",
+            "name": "A stored capture hash or repository path resolves only deterministically and keeps the artefact rule",
+            "part": "P2",
+            "given": [
+              "stored capture documents with a known git blob SHA, sha256 and repository URL"
+            ],
+            "when": [
+              "a research reference names the matching 40-hex blob SHA, sha256 or repository path as capture.document_id"
+            ],
+            "then": [
+              "compose/merge maps it to the matching stored capture document UUID and the merged source carries that UUID",
+              "an ambiguous or unmatched value refuses typed with no dossier stored",
+              "a repository-path claim without a matching repo_path artefact still refuses artefact_missing"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; touches `crates/workflow/src/blog_research.rs`, `crates/actions/src/blog/mod.rs`, `seed/processes/workflows/catalogue.yaml`, `served-spec.lock.json` and the named tests; independent of every open lane.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (UUID-only contract, typed refusal or deterministic resolution, no fabricated documents); prompt wording and resolver implementation are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the live B-023 research child failure `action-invalid-input` on a 40-hex blob SHA that leaves no dossier or publish PR.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@f1e5834d91de1de7552c3f5597ac5452a17551a3`, measured 2026-12-20; live run, tool outputs, merged input and source files are named above.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; two seams (prompt contract, compose/merge capture id validation and deterministic resolution) plus the mirrored seed and served-spec lock.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a `@verify` id and a repository test target: B023C.1 in `crates/workflow/tests/blog_research.rs`, B023C.2 and B023C.3 in `crates/actions/tests/blog_capture_document.rs`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "B023C.1",
+            "evidence": "passed at 51ce442fdb: `cargo-guard.py test -p conveyor-workflow --test blog_research --locked` (21 passed)",
+            "evidenced": true,
+            "verify": "crates/workflow/tests/blog_research.rs::researcher_prompt_requires_capture_uuid"
+          },
+          {
+            "scenario": "B023C.2",
+            "evidence": "passed at 51ce442fdb: `cargo-guard.py test -p conveyor-actions --test blog_capture_document --locked` (7 passed)",
+            "evidenced": true,
+            "verify": "crates/actions/tests/blog_capture_document.rs::capture_document_id_40hex_refused_and_uuid_accepted"
+          },
+          {
+            "scenario": "B023C.3",
+            "evidence": "passed at 51ce442fdb: `cargo-guard.py test -p conveyor-actions --test blog_capture_document --locked` (7 passed)",
+            "evidenced": true,
+            "verify": "crates/actions/tests/blog_capture_document.rs::capture_document_id_resolves_stored_hash_and_repo_path"
+          }
+        ],
+        "routes": [
+          {
+            "id": "B023C.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "B023C.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "B023C.3",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3209,
       "title": "feat: BYO tenant service registration and retirement of byo_mode",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3209",
-      "updatedAt": "2026-12-20T18:06:10Z",
+      "updatedAt": "2026-12-20T21:27:03Z",
       "labels": [
         {
           "name": "unit",
@@ -577,17 +1169,17 @@
     {
       "number": 3206,
       "title": "fix(inference-router): Laya residual quality/budget defects from the #3105/#3194 audit",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3206",
-      "updatedAt": "2026-12-20T17:22:55Z",
+      "updatedAt": "2026-12-20T23:34:38Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "readiness": {
@@ -702,7 +1294,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "touches only `apps/inference-router/src/router/completions.rs`, `apps/inference-router/src/laya.rs`, `apps/inference-router/src/laya_policy.rs`, `apps/inference-router/src/laya_worker.rs` and the new `apps/inference-router/tests/laya_residual.rs`; its only typed ordering edge is `blocked-by #3199`.",
+            "evidence": "touches only `apps/inference-router/src/router/completions.rs`, `apps/inference-router/src/laya.rs`, `apps/inference-router/src/laya_policy.rs`, `apps/inference-router/src/laya_worker.rs` and the new `apps/inference-router/tests/laya_residual.rs`; it builds on the merged #3199 `classify_within_for`/tool-rubric client.",
             "met": true
           },
           {
@@ -824,7 +1416,7 @@
       "title": "feat(media): media.jeveration_text_to_image external action over the Jeveration model host",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3200",
-      "updatedAt": "2026-12-20T18:48:22Z",
+      "updatedAt": "2026-12-20T21:27:19Z",
       "labels": [
         {
           "name": "unit",
@@ -1064,9 +1656,9 @@
     {
       "number": 3199,
       "title": "feat(inference-router): Laya tool rubric, 4096-token state cap and policy admin API",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3199",
-      "updatedAt": "2026-12-20T18:47:24Z",
+      "updatedAt": "2026-12-20T21:39:46Z",
       "labels": [
         {
           "name": "unit",
@@ -4878,7 +5470,7 @@
       "title": "Architecture buildout \u2014 long-lift lane and next-session plan (preliminary follow-ups \u2192 model core)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3176",
-      "updatedAt": "2026-12-20T13:02:24Z",
+      "updatedAt": "2026-12-20T21:27:08Z",
       "labels": [
         {
           "name": "T9",
@@ -8921,7 +9513,7 @@
       "title": "arch: C-U1 domain vocabulary 9\u21927 and DB-truth 21-capability catalogue (0232)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3147",
-      "updatedAt": "2026-12-20T13:02:54Z",
+      "updatedAt": "2026-12-20T21:27:05Z",
       "labels": [
         {
           "name": "unit",
@@ -9289,7 +9881,7 @@
       "title": "arch: P-U1 re-author PF-1 v5 principles catalogue (AP-01\u2026AP-33) with repo re-key",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3146",
-      "updatedAt": "2026-12-20T13:02:52Z",
+      "updatedAt": "2026-12-20T21:27:06Z",
       "labels": [
         {
           "name": "unit",
@@ -9482,7 +10074,7 @@
       "title": "T0/T3: programme record truth \u2014 acceptance manifests for the 15 unmanifested projects and the two missing \u00a710.4 actions",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3143",
-      "updatedAt": "2026-12-20T17:16:09Z",
+      "updatedAt": "2026-12-20T22:56:44Z",
       "labels": [
         {
           "name": "unit",
@@ -9639,43 +10231,43 @@
         "dod": [
           {
             "scenario": "RECP1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t0_record_manifests.sh RECP1.1` exit 0 at the PR head (all 15 manifests bind executable checks and `verify-project.py --self-test` exits 0)",
+            "evidence": "`bash scripts/ci/tests/t0_record_manifests.sh RECP1.1` \u2192 exit 0 at `1334727a3e` (PR #3214): 15 manifests declare executable gate checks and `verify-project.py --self-test` exits 0",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t0_record_manifests.sh RECP1.1"
           },
           {
             "scenario": "RECP1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t0_record_manifests.sh RECP1.2` exit 0 at the PR head (A1 and M1 manifests, measured receipts, claims rows not HONEST-EMPTY)",
+            "evidence": "`bash scripts/ci/tests/t0_record_manifests.sh RECP1.2` \u2192 exit 0 at `1334727a3e`: A1 and M1 pin closed, bind the closure checks and disclose measured verdicts",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t0_record_manifests.sh RECP1.2"
           },
           {
             "scenario": "RECP1.3",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t0_record_manifests.sh RECP1.3` exit 0 at the PR head (M8 manifest, receipt-derived claims verdict)",
+            "evidence": "`bash scripts/ci/tests/t0_record_manifests.sh RECP1.3` \u2192 exit 0 at `1334727a3e`: M8 names manifest and receipt and its claims verdict follows the receipt",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t0_record_manifests.sh RECP1.3"
           },
           {
             "scenario": "RECP1.4",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t0_record_manifests.sh RECP1.4` exit 0 at the PR head (remaining 12 manifests, receipts, all 15 claims rows manifest-bearing, existing ledger gates green)",
+            "evidence": "`bash scripts/ci/tests/t0_record_manifests.sh RECP1.4` \u2192 exit 0 at `1334727a3e`: remaining 12 manifests, the 15 claims rows and the existing ledger gates",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t0_record_manifests.sh RECP1.4"
           },
           {
             "scenario": "RECP2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t0_record_actions.sh RECP2.1` exit 0 at the PR head (`approvals.escalate` registered, served over HTTP/MCP, escalation opens a linked approval)",
+            "evidence": "`bash scripts/ci/tests/t0_record_actions.sh RECP2.1` \u2192 exit 0 at `1334727a3e`: `approvals.escalate` opens a linked escalation approval and refuses unknown/terminal sources; Rust test `record_actions.rs::an_escalation_opens_a_linked_approval_and_leaves_the_source_pending` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t0_record_actions.sh RECP2.1"
           },
           {
             "scenario": "RECP2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t0_record_actions.sh RECP2.2` exit 0 at the PR head (`pm.baseline` registered, charter-gated baseline path, refusals)",
+            "evidence": "`bash scripts/ci/tests/t0_record_actions.sh RECP2.2` \u2192 exit 0 at `1334727a3e`: `pm.baseline` shares the charter-gated path and refuses unauthorised or change-less replacement; Rust test in `record_actions.rs` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t0_record_actions.sh RECP2.2"
           },
           {
             "scenario": "RECP2.3",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t0_record_actions.sh RECP2.3` exit 0 at the PR head (registry mirrors, parity samples, served-spec lock and design-pack index consistent for both actions)",
+            "evidence": "`bash scripts/ci/tests/t0_record_actions.sh RECP2.3` \u2192 exit 0 at `1334727a3e`: registry mirrors (1191 actions), served-spec lock regenerated from the built binary, design-pack index repinned, v2-coverage/walk/claims agree",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t0_record_actions.sh RECP2.3"
           }
@@ -10287,7 +10879,7 @@
       "title": "T1/T2: enforce the declared rules \u2014 shared_config inheritance, full trace chain, rule-based app-side INVEST DoR, mandatory laya and seeded decision policies",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3140",
-      "updatedAt": "2026-12-20T08:41:56Z",
+      "updatedAt": "2026-12-20T21:27:10Z",
       "labels": [
         {
           "name": "unit",
@@ -10574,7 +11166,7 @@
       "title": "T15: tools.publish requires a passing recorded replay and an unskippable binding ceiling",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3139",
-      "updatedAt": "2026-12-20T17:16:08Z",
+      "updatedAt": "2026-12-20T22:56:43Z",
       "labels": [
         {
           "name": "unit",
@@ -10686,25 +11278,25 @@
         "dod": [
           {
             "scenario": "PUBP1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t15_publish_contract.sh PUBP1.1` exit 0 at the PR head (publish refused with no passing recorded replay, no version written)",
+            "evidence": "`bash scripts/ci/tests/t15_publish_contract.sh PUBP1.1` \u2192 exit 0 at `1334727a3e` (PR #3214); proving Rust test `crates/actions/tests/tool_authoring.rs::publication_refuses_a_draft_with_no_passing_recorded_replay` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t15_publish_contract.sh PUBP1.1"
           },
           {
             "scenario": "PUBP1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t15_publish_contract.sh PUBP1.2` exit 0 at the PR head (failing replay recorded and refused; passing replay persisted at content hash and admits publication)",
+            "evidence": "`bash scripts/ci/tests/t15_publish_contract.sh PUBP1.2` \u2192 exit 0 at `1334727a3e`; proving Rust tests `a_failing_replay_is_recorded_and_a_passing_replay_admits_publication` and `publication_requires_a_passing_replay_for_every_operation` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t15_publish_contract.sh PUBP1.2"
           },
           {
             "scenario": "PUBP2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t15_publish_contract.sh PUBP2.1` exit 0 at the PR head (publish without `binding_id` is refused; no version or approval written)",
+            "evidence": "`bash scripts/ci/tests/t15_publish_contract.sh PUBP2.1` \u2192 exit 0 at `1334727a3e`; proving Rust test `publishing_without_a_binding_is_refused_without_a_version_or_gate` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t15_publish_contract.sh PUBP2.1"
           },
           {
             "scenario": "PUBP2.2",
-            "evidence": "pending delivery \u2014 `crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling` passes at the PR head (403 `effect_ceiling` on a destructive draft under a write binding; no version written)",
+            "evidence": "`bash scripts/ci/tests/t15_publish_contract.sh PUBP2.2` \u2192 exit 0 at `1334727a3e`; extended Rust test `the_publishing_job_cannot_widen_its_own_effect_ceiling` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling"
           }
@@ -10738,7 +11330,7 @@
       "title": "T16/T17: procedure ingestion and authoring \u2014 Visio/draw.io conversion, publish materialising the asset, the drafting pipeline",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3138",
-      "updatedAt": "2026-12-20T17:16:11Z",
+      "updatedAt": "2026-12-20T22:56:45Z",
       "labels": [
         {
           "name": "unit",
@@ -10923,55 +11515,55 @@
         "dod": [
           {
             "scenario": "T16P1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.1` \u2192 exit 0 at `1334727a3e` (PR #3214); Rust test `procedure_bpmn.rs::a_drawio_export_becomes_a_procedure_draft` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public; T16 content-bound evidence refreshed (gate-evidence run 50664351315)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.1"
           },
           {
             "scenario": "T16P1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.2` \u2192 exit 0 at `1334727a3e`; Rust test `procedure_bpmn.rs::a_visio_export_becomes_a_procedure_draft` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public; T16 content-bound evidence refreshed",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.2"
           },
           {
             "scenario": "T16P1.3",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.3` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.3` \u2192 exit 0 at `1334727a3e`; Rust test `procedure_bpmn.rs::a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T16P1.3"
           },
           {
             "scenario": "T17P2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.1` \u2192 exit 0 at `1334727a3e`; Rust test `authoring.rs::a_reviewed_organisation_asset_publishes_its_owning_row` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.1"
           },
           {
             "scenario": "T17P2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.2` \u2192 exit 0 at `1334727a3e`; Rust test `authoring.rs::job_procedure_and_policy_publish_through_their_owning_actions` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.2"
           },
           {
             "scenario": "T17P2.3",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.3` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.3` \u2192 exit 0 at `1334727a3e`; Rust test `authoring.rs::every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P2.3"
           },
           {
             "scenario": "T17P3.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.1` \u2192 exit 0 at `1334727a3e`; Rust test `authoring.rs::a_brief_and_documents_draft_the_catalogue_through_the_authoring_procedure` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.1"
           },
           {
             "scenario": "T17P3.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.2` \u2192 exit 0 at `1334727a3e`; Rust test `authoring.rs::the_authoring_pipeline_is_a_seeded_procedure_that_generates_payloads` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.2"
           },
           {
             "scenario": "T17P3.3",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.3` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.3` \u2192 exit 0 at `1334727a3e`; Rust test `authoring.rs::the_authoring_pipeline_cannot_publish_self_review_or_skip_dependencies` compiled by preflight.yml run 50678444939 and executed in PR-head ci-public",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t16_t17_ingest_authoring.sh T17P3.3"
           }
@@ -11859,7 +12451,7 @@
       "title": "T13: prove the tool platform \u2014 real S3 round trip, broker-only coding path, sealed credentials, per-tool metrics",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3133",
-      "updatedAt": "2026-12-19T15:51:40Z",
+      "updatedAt": "2026-12-20T21:27:12Z",
       "labels": [
         {
           "name": "unit",
@@ -12844,7 +13436,7 @@
       "title": "ci: refresh the T16/T2/T4 content-bound gate evidence after main c22141cb45 changed support/mod.rs",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3122",
-      "updatedAt": "2026-12-20T08:41:52Z",
+      "updatedAt": "2026-12-20T21:27:09Z",
       "labels": [
         {
           "name": "unit",
@@ -234150,7 +234742,7 @@
       "title": "ci: the image build is the merge-latency critical path at 19\u201325 min \u2014 cache the release compiles",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/915",
-      "updatedAt": "2026-12-20T17:15:39Z",
+      "updatedAt": "2026-12-20T23:35:48Z",
       "labels": [
         {
           "name": "unit",
