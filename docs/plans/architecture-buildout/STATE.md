@@ -307,6 +307,23 @@ files updated with `opened_issue`, `reports.json` opened map, `prepared-issues/R
 opened table; REF.2 and DBT.4 harnesses assert the opened state (both 0); linked from #3120
 and #3117. Commit `1beb939beb`.
 
+### WP-8 audit + compile fixes (session 6, after `3d04145e01`)
+
+- `validator-deep` over `9cf4071672..3d04145e01`: **PASS-WITH-FINDINGS** — content grounded
+  (156/230/4 = draft 143/217/4 + 13 AP; AP-21…33 match catalogue.v5.json; 21 capabilities match
+  `capability_catalogue.rs`; ST-14 composition/flow only; no retired ids/bindings); findings:
+  CU9.2 programme-anchor check conditional and `tranche_id` unchecked (Medium), names/draft edges
+  only key-checked (Low), a no-op loop in the BA1.1 harness (Low), dirty shared worktree.
+- `8221cfb4fd` (shared worktree, concurrent WP-8 pass): closes the audit findings — extends the
+  Business layer model (162→164 elements, br-39/br-40) and RACI JSON, hardens both harnesses
+  (anchor/tranche-id checks + negative fixtures, source-name and edge checks), rebuilds the
+  package docs/MANIFEST. Re-ran: CU9.1–3 = 0/0/0; BA1.1–2 = 0/0; early-gate 0; check-principles
+  0; check_package 0; check_business_model 0; model-artefacts 0; cargo fmt --check 0.
+- Preflight `50896782618` for `3cc49cbe36` failed on E0382 in
+  `crates/store/tests/architecture_board.rs` (is_conflict consumed the results before the assert
+  message) → `8e8af09533` fixes it with `matches!` on the reference; lane pushed to
+  `8e8af09533`; preflight `50898475727` pending.
+
 ### Handoff (session 6)
 
 - **DONE**: lane reconciliation + push (`debf0e6587`, `9cf4071672`, `3cc49cbe36`); #3184 live
