@@ -22,7 +22,10 @@
 #                 `models.publish`) exist in `crates/actions/src/model/` and the Rust test
 #                 `crates/actions/tests/arch_model_bindings.rs::cu6_live_authoring_and_committed_mirror`
 #                 covers CU6.1; the mirror checker accepts a manifest whose content_hash equals the
-#                 published revision hash. Live publish/hash stays live-pending.
+#                 published revision hash. Live publish/hash stays live-pending: the committed
+#                 manifest must carry status/content_hash/published_revision_id as live-pending,
+#                 and this harness prints LIVE-PENDING — CU6.1 is NOT accepted until the live act
+#                 runs (validator-deep 2026-12-22).
 # @verify=CU6.2 `scripts/check-programme-model-mirror.py --published-hash` fails named when the
 #                 mirror `content_hash` differs from the published revision `content_hash`; the
 #                 committed manifest does not claim a fabricated hash while publish is pending;
@@ -192,8 +195,24 @@ if tag == "CU6.1":
                          "--published-hash", "a" * 64])
         if code != 0:
             error(f"mirror checker rejected a matching published hash: {out.strip()[:300]}")
-    if "live-pending" not in json.dumps(manifest.get("live") or {}):
-        error("manifest does not mark the live publish/hash live-pending")
+    # Live clause (validator-deep 2026-12-22): the static mirror is committed, but no live
+    # `models.validate`/`models.publish` has run. The manifest must say so honestly, and this
+    # harness must never read as CU6.1 accepted — the live publish/content_hash equality is
+    # pending until the owner authorises the live act.
+    if manifest.get("status") != "live-pending":
+        error("manifest status must be live-pending while the live publish has not run")
+    if manifest.get("content_hash") is not None:
+        error("manifest content_hash must be null while the live publish has not run")
+    if manifest.get("published_revision_id") is not None:
+        error("manifest published_revision_id must be null while the live publish has not run")
+    live = manifest.get("live") or {}
+    for key in ("models_validate", "models_publish", "content_hash"):
+        if live.get(key) != "live-pending":
+            error(f"manifest live.{key} must be live-pending")
+    live_pending_note = (
+        "LIVE-PENDING: CU6.1 static mirror ok; the live models.validate/models.publish/"
+        "content_hash clause has not run (no live work) — CU6.1 is NOT accepted until it does"
+    )
 
 elif tag == "CU6.2":
     require_test("CU6.2", "cu6_mirror_hash_mismatch_fails_named")
@@ -345,6 +364,8 @@ if ERRORS:
     for message in ERRORS:
         print(f"FAIL: {message}")
     sys.exit(1)
+if tag == "CU6.1":
+    print(f"NOTE: {live_pending_note}")
 print(f"ok: {tag} programme model bindings scenario passed")
 PY
   then

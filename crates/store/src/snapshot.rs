@@ -2565,7 +2565,8 @@ fn stale_bound_artifact_refusal(
             None => " (the model has no published revision)".to_owned(),
         };
         let detail = format!(
-            "the approved artefact {artifact_id} is bound to model {model_raw} at graph hash              {graph_hash:?}, which is no longer the published revision{current}"
+            "the approved artefact {artifact_id} is bound to model {model_raw} at graph hash \
+             {graph_hash:?}, which is no longer the published revision{current}"
         );
         return Some(("architecture_artifact_model_stale".to_owned(), detail));
     }
