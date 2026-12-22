@@ -141,15 +141,61 @@ if served_numbers != ref_numbers:
     )
 def canonical(rows):
     return sorted(json.dumps(row, sort_keys=True) for row in rows)
-if canonical(served_rows) != canonical(ref_rows):
+
+def normalize_labels(labels):
+    if not isinstance(labels, list):
+        return labels
+    return sorted(
+        (str(label.get("name", "")), str(label.get("color", "")))
+        if isinstance(label, dict) else (str(label), "")
+        for label in labels
+    )
+
+def common_projection(row):
+    """The fields both the committed file and the GitHub read path emit, normalized."""
+    if not isinstance(row, dict):
+        return row
+    state = row.get("state")
+    projected = {
+        "number": row.get("number"),
+        "title": row.get("title"),
+        "state": state.lower() if isinstance(state, str) else state,
+        "url": row.get("url"),
+        "updatedAt": row.get("updatedAt"),
+        "labels": normalize_labels(row.get("labels")),
+    }
+    if row.get("readiness") is not None:
+        projected["readiness"] = row.get("readiness")
+    return projected
+
+def projected_canonical(rows):
+    return sorted(json.dumps(common_projection(row), sort_keys=True) for row in rows)
+
+if projected_canonical(served_rows) != projected_canonical(ref_rows):
     sys.exit(
-        "DATAISSUES.5: served rows differ from the design-pack-live rows beyond the issue "
-        f"numbers; receipt={receipt}"
+        "DATAISSUES.5: served rows differ from the design-pack-live rows on the common "
+        f"projection fields (number, title, state, url, updatedAt, labels, readiness); receipt={receipt}"
     )
 if served.get("source") not in ("file", "github"):
     sys.exit(f"DATAISSUES.5: source {served.get('source')!r} is not file or github; receipt={receipt}")
+if served.get("source") == "file" and canonical(served_rows) != canonical(ref_rows):
+    sys.exit(
+        "DATAISSUES.5: the file-sourced rows differ from the design-pack-live file beyond the "
+        f"common projection; receipt={receipt}"
+    )
 if not isinstance(served.get("stale"), bool):
     sys.exit(f"DATAISSUES.5: stale {served.get('stale')!r} is not a boolean; receipt={receipt}")
+if served.get("source") == "github":
+    required = {"number", "title", "state", "url", "updatedAt", "labels"}
+    malformed = [
+        row.get("number")
+        for row in served_rows
+        if not isinstance(row, dict) or not required.issubset(row.keys())
+    ]
+    if malformed:
+        sys.exit(f"DATAISSUES.5: github-sourced rows lack required fields: {malformed[:5]}; receipt={receipt}")
+    if served.get("stale") is not False:
+        sys.exit(f"DATAISSUES.5: a fresh github snapshot must report stale=false; receipt={receipt}")
 age = served.get("age_seconds")
 if not isinstance(age, int) or age > 120:
     sys.exit(f"DATAISSUES.5: age_seconds {age!r} exceeds 120; receipt={receipt}")

@@ -353,9 +353,11 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
                             "issue-registry-repository-ambiguous: tenant {slug} has {count} \
                              registered repositories; set CONVEYOR_PUBLIC_REPOSITORY to name one"
                         ),
-                        other => format!(
-                            "issue-registry-repository-unresolved: tenant {slug}: {}",
-                            other.reason()
+                        // Public and unauthenticated: a stable generic code, never the raw
+                        // store/credential detail (that stays in the server log below).
+                        _ => format!(
+                            "issue-registry-repository-unresolved: tenant {slug}; \
+                             repository binding could not be resolved"
                         ),
                     };
                     tracing::warn!(

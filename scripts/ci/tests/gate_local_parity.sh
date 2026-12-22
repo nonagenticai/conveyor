@@ -80,6 +80,7 @@ if [ "\${1:-}" = "--print-target" ]; then printf '%s\n' "$SB/target"; exit 0; fi
   printf 'CALL %s\n' "\$*"
   printf 'TEST_DATABASE_URL=%s\n' "\${TEST_DATABASE_URL:-}"
   printf 'REDIS_URL=%s\n' "\${REDIS_URL:-}"
+  printf 'TEST_REDIS_PRIVATE_URL=%s\n' "\${TEST_REDIS_PRIVATE_URL:-}"
   printf 'CARGO_PROFILE_DEV_DEBUG=%s\n' "\${CARGO_PROFILE_DEV_DEBUG:-}"
   printf 'CARGO_PROFILE_TEST_DEBUG=%s\n' "\${CARGO_PROFILE_TEST_DEBUG:-}"
 } >> "$SB/guard-env.log"
@@ -116,15 +117,21 @@ case "${1:-}" in
     n="$(cat "$FAKE_DOCKER_COUNT" 2>/dev/null || echo 0)"
     n=$((n + 1))
     echo "$n" > "$FAKE_DOCKER_COUNT"
+    case "$*" in
+      *postgres:19*) port=15432 ;;
+      *)
+        r="$(cat "$FAKE_DOCKER_REDIS_COUNT" 2>/dev/null || echo 0)"
+        r=$((r + 1))
+        echo "$r" > "$FAKE_DOCKER_REDIS_COUNT"
+        if [ "$r" -eq 1 ]; then port=16379; else port=16380; fi
+        ;;
+    esac
+    printf 'cid%s %s\n' "$n" "$port" >> "$FAKE_DOCKER_PORTS"
     echo "cid$n"
     ;;
   exec) exit 0 ;;
   port)
-    case "${3:-}" in
-      5432/tcp) echo "127.0.0.1:15432" ;;
-      6379/tcp) echo "127.0.0.1:16379" ;;
-      *) echo "127.0.0.1:19999" ;;
-    esac
+    awk -v cid="$2" '$1 == cid { print "127.0.0.1:" $2 }' "$FAKE_DOCKER_PORTS"
     ;;
   rm) printf '%s\n' "$*" >> "$FAKE_DOCKER_CLEANUP" ;;
 esac
@@ -138,7 +145,7 @@ run_gate_affected() { # extra env assignments after `--`? simply reads globals s
   ( cd "$REPO" && env \
       -u BASE -u HEAD -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       -u MERGE_GATE_NEXTEST -u NEXTEST_BIN -u GATE_NATIVE_SERVICES -u GATE_SERVICES_RUNTIME \
-      -u TEST_DATABASE_URL -u REDIS_URL \
+      -u TEST_DATABASE_URL -u REDIS_URL -u TEST_REDIS_PRIVATE_URL \
       -u CARGO_PROFILE_DEV_DEBUG -u CARGO_PROFILE_TEST_DEBUG \
       PATH="$BIN:$PATH" \
       CARGO_GUARD="$BIN/cargo-guard" \
@@ -147,12 +154,18 @@ run_gate_affected() { # extra env assignments after `--`? simply reads globals s
       FAKE_DOCKER_CALLS="$SB/docker-calls" \
       FAKE_DOCKER_CLEANUP="$SB/docker-cleanup" \
       FAKE_DOCKER_COUNT="$SB/docker-count" \
+      FAKE_DOCKER_PORTS="$SB/docker-ports" \
+      FAKE_DOCKER_REDIS_COUNT="$SB/docker-redis-count" \
       "$@" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1 || rc=$?
   return "$rc"
 }
 
 sandbox_cleanup() { [ -n "${SB:-}" ] && rm -rf "$SB"; SB=""; }
+reset_fake_state() {
+  rm -f "$SB/guard-env.log" "$SB/docker-calls" "$SB/docker-count" "$SB/docker-cleanup" \
+    "$SB/docker-ports" "$SB/docker-redis-count"
+}
 
 # ── GATELOCAL.1 ──────────────────────────────────────────────────────────────────────────────
 scenario_1() {
@@ -174,7 +187,13 @@ scenario_1() {
   has "$SB/guard-env.log" 'REDIS_URL=redis://127.0.0.1:16379/' \
     && ok "GATELOCAL.1 child tests receive REDIS_URL for the ephemeral Redis" \
     || bad "GATELOCAL.1 child tests did not receive the ephemeral REDIS_URL"
+  want "GATELOCAL.1 starts a private Redis beside the shared one" \
+    "$(grep -c 'library/redis:8.10.1-alpine' "$SB/docker-calls" 2>/dev/null || true)" "2"
+  has "$SB/guard-env.log" 'TEST_REDIS_PRIVATE_URL=redis://127.0.0.1:16380/' \
+    && ok "GATELOCAL.1 child tests receive TEST_REDIS_PRIVATE_URL for the private Redis" \
+    || bad "GATELOCAL.1 child tests did not receive the ephemeral TEST_REDIS_PRIVATE_URL"
   has "$SB/docker-cleanup" 'rm -f cid1' && has "$SB/docker-cleanup" 'rm -f cid2' \
+    && has "$SB/docker-cleanup" 'rm -f cid3' \
     && ok "GATELOCAL.1 services are stopped when the gate exits" \
     || bad "GATELOCAL.1 services were not torn down ($(tr '\n' ' ' < "$SB/docker-cleanup" 2>/dev/null || true))"
   sandbox_cleanup
@@ -201,10 +220,32 @@ scenario_2() {
   has "$SB/guard-env.log" "REDIS_URL=$caller_redis" \
     && ok "GATELOCAL.2 child tests receive the caller REDIS_URL unchanged" \
     || bad "GATELOCAL.2 REDIS_URL was changed or missing"
+  if grep -qx 'TEST_REDIS_PRIVATE_URL=' "$SB/guard-env.log"; then
+    ok "GATELOCAL.2 starts no private Redis when both caller URLs are set"
+  else
+    bad "GATELOCAL.2 started or invented TEST_REDIS_PRIVATE_URL with caller URLs"
+  fi
 
-  # Partial caller env: TEST_DATABASE_URL set, REDIS_URL unset -> only Redis is provisioned;
-  # the caller URL is used unchanged.
-  rm -f "$SB/guard-env.log" "$SB/docker-calls" "$SB/docker-count" "$SB/docker-cleanup"
+  # A caller-supplied private Redis URL is preserved unchanged; no service starts.
+  reset_fake_state
+  local caller_priv="redis://127.0.0.1:5997/9"
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" REDIS_URL="$caller_redis" \
+    TEST_REDIS_PRIVATE_URL="$caller_priv" || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.2 gate passes with a caller TEST_REDIS_PRIVATE_URL" \
+    || { bad "GATELOCAL.2 caller-private gate exit $rc"; cat "$SB/out.log"; }
+  if [ -s "$SB/docker-calls" ]; then
+    bad "GATELOCAL.2 started a service runtime with caller private Redis ($(tr '\n' ' ' < "$SB/docker-calls"))"
+  else
+    ok "GATELOCAL.2 starts no service with caller private Redis"
+  fi
+  has "$SB/guard-env.log" "TEST_REDIS_PRIVATE_URL=$caller_priv" \
+    && ok "GATELOCAL.2 keeps the caller TEST_REDIS_PRIVATE_URL unchanged" \
+    || bad "GATELOCAL.2 TEST_REDIS_PRIVATE_URL was changed or missing"
+
+  # Partial caller env: TEST_DATABASE_URL set, REDIS_URL unset -> Redis and its private companion
+  # are provisioned; the caller URL is used unchanged.
+  reset_fake_state
   rc=0
   run_gate_affected TEST_DATABASE_URL="$caller_db" || rc=$?
   [ "$rc" -eq 0 ] && ok "GATELOCAL.2 gate passes with only a caller TEST_DATABASE_URL" \
@@ -217,15 +258,34 @@ scenario_2() {
   has "$SB/docker-calls" 'library/redis:8.10.1-alpine' \
     && ok "GATELOCAL.2 partial-env provisions Redis when REDIS_URL is unset" \
     || bad "GATELOCAL.2 partial-env did not provision Redis when REDIS_URL is unset"
+  want "GATELOCAL.2 partial-env provisions the private Redis companion" \
+    "$(grep -c 'library/redis:8.10.1-alpine' "$SB/docker-calls" 2>/dev/null || true)" "2"
   has "$SB/guard-env.log" "TEST_DATABASE_URL=$caller_db" \
     && ok "GATELOCAL.2 partial-env keeps the caller TEST_DATABASE_URL unchanged" \
     || bad "GATELOCAL.2 partial-env TEST_DATABASE_URL was changed or missing"
   has "$SB/guard-env.log" 'REDIS_URL=redis://127.0.0.1:16379/' \
     && ok "GATELOCAL.2 partial-env child tests receive the ephemeral REDIS_URL" \
     || bad "GATELOCAL.2 partial-env child tests did not receive the ephemeral REDIS_URL"
+  has "$SB/guard-env.log" 'TEST_REDIS_PRIVATE_URL=redis://127.0.0.1:16380/' \
+    && ok "GATELOCAL.2 partial-env child tests receive the ephemeral TEST_REDIS_PRIVATE_URL" \
+    || bad "GATELOCAL.2 partial-env child tests did not receive the ephemeral TEST_REDIS_PRIVATE_URL"
+
+  # Partial caller env with a caller private Redis URL: the private URL wins and only the shared
+  # Redis is provisioned.
+  reset_fake_state
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" \
+    TEST_REDIS_PRIVATE_URL="$caller_priv" || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.2 partial-env passes with caller private Redis" \
+    || { bad "GATELOCAL.2 partial-env+private gate exit $rc"; cat "$SB/out.log"; }
+  want "GATELOCAL.2 partial-env+private starts only the shared Redis" \
+    "$(grep -c 'library/redis:8.10.1-alpine' "$SB/docker-calls" 2>/dev/null || true)" "1"
+  has "$SB/guard-env.log" "TEST_REDIS_PRIVATE_URL=$caller_priv" \
+    && ok "GATELOCAL.2 partial-env+private keeps the caller TEST_REDIS_PRIVATE_URL" \
+    || bad "GATELOCAL.2 partial-env+private TEST_REDIS_PRIVATE_URL was changed or missing"
 
   # Mirror case: REDIS_URL set, TEST_DATABASE_URL unset -> only PostgreSQL is provisioned.
-  rm -f "$SB/guard-env.log" "$SB/docker-calls" "$SB/docker-count" "$SB/docker-cleanup"
+  reset_fake_state
   rc=0
   run_gate_affected REDIS_URL="$caller_redis" || rc=$?
   [ "$rc" -eq 0 ] && ok "GATELOCAL.2 gate passes with only a caller REDIS_URL" \
@@ -244,6 +304,11 @@ scenario_2() {
   has "$SB/guard-env.log" 'TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:15432/postgres' \
     && ok "GATELOCAL.2 partial-env (redis) child tests receive the ephemeral TEST_DATABASE_URL" \
     || bad "GATELOCAL.2 partial-env (redis) child tests did not receive the ephemeral TEST_DATABASE_URL"
+  if grep -qx 'TEST_REDIS_PRIVATE_URL=' "$SB/guard-env.log"; then
+    ok "GATELOCAL.2 partial-env (redis) starts no private Redis"
+  else
+    bad "GATELOCAL.2 partial-env (redis) invented TEST_REDIS_PRIVATE_URL"
+  fi
   sandbox_cleanup
 }
 

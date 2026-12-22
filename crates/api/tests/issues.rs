@@ -1441,6 +1441,61 @@ async fn public_tenant_ambiguous_binding_is_surfaced() {
     let _ = std::fs::remove_dir_all(&web_root);
 }
 
+/// #3373 review: the public fallback warning is a stable generic code and tenant slug; an
+/// unconfigured binding's raw credential/store detail stays in the server log.
+#[tokio::test(flavor = "multi_thread")]
+async fn public_tenant_unresolved_binding_warning_is_generic() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the repository fixture");
+    conveyor_store::repository::create_repository_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: "https://github.com/nonagenticai/conveyor.git".to_owned(),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: None,
+        },
+    )
+    .await
+    .expect("register the repository without a credential");
+    tx.commit().await.expect("commit the repository fixture");
+    let web_root =
+        std::env::temp_dir().join(format!("conveyor-3373-unresolved-{}", uuid::Uuid::new_v4()));
+    write_committed_registry(&web_root, 7, "from the committed file");
+    let (base, stub) = start_scoped_stub(HashMap::new()).await;
+    let running = support::Running::start_with_config(config_with(
+        &pg,
+        Some("platform-token"),
+        Some(&base),
+        web_root.to_str(),
+        None,
+        Some("/nonexistent-design-pack-root-for-3373-unresolved"),
+    ))
+    .await;
+
+    let response = anonymous_get(&running, "/design/data/issues.json").await;
+    assert_eq!(response.status(), 200);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "file");
+    assert_eq!(body["stale"], true);
+    assert_eq!(body["issues"][0]["number"], 7);
+    let warning = body["warning"]
+        .as_str()
+        .expect("the unresolved binding is surfaced in a payload warning");
+    assert_eq!(
+        warning,
+        "issue-registry-repository-unresolved: tenant public; repository binding could not be resolved",
+        "the public warning carries no raw store or credential detail"
+    );
+    assert_eq!(stub.total_hits(), 0, "no GitHub request is made");
+    let _ = std::fs::remove_dir_all(&web_root);
+}
+
 /// @verify=DATAISSUES.3 — the committed-file fallback serves the design-pack root's rows when
 /// both the design-pack root and the image web root carry issues.json.
 #[tokio::test(flavor = "multi_thread")]

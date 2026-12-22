@@ -1123,8 +1123,14 @@ if [ "$NEED_TEST_SERVICES" = 1 ]; then
   fi
   NEED_SERVICES_PG=0
   NEED_SERVICES_REDIS=0
+  NEED_SERVICES_PRIVATE_REDIS=0
   [ -n "${TEST_DATABASE_URL:-}" ] || NEED_SERVICES_PG=1
   [ -n "${REDIS_URL:-}" ] || NEED_SERVICES_REDIS=1
+  # The FLUSHALL rehearsal needs its own Redis (#3332). Provision it beside a provisioned shared
+  # Redis unless the caller already named one, matching gate.sh's TEST_REDIS_PRIVATE_URL.
+  if [ "$NEED_SERVICES_REDIS" = 1 ] && [ -z "${TEST_REDIS_PRIVATE_URL:-}" ]; then
+    NEED_SERVICES_PRIVATE_REDIS=1
+  fi
   if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ]; then
     echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged (no services started)"
   else
@@ -1153,7 +1159,7 @@ if [ "$NEED_TEST_SERVICES" = 1 ]; then
     else
       echo "==> starting ephemeral Redis on a private random local port ($SERVICE_RUNTIME)"
     fi
-    if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" 0; then
+    if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" "$NEED_SERVICES_PRIVATE_REDIS"; then
       echo "REFUSED $REFUSE_CHECK_NAME: failed to start ephemeral PostgreSQL 19/Redis ($SERVICE_RUNTIME); set TEST_DATABASE_URL and REDIS_URL to already-running services"
       failed=1; record_failure "$REFUSE_FAILURE"
       gate_services_cleanup
@@ -1164,9 +1170,13 @@ if [ "$NEED_TEST_SERVICES" = 1 ]; then
     fi
     if [ "$NEED_SERVICES_REDIS" = 1 ]; then
       export REDIS_URL="redis://127.0.0.1:${GATE_SERVICES_REDIS_PORT}/"
+      if [ "$NEED_SERVICES_PRIVATE_REDIS" = 1 ]; then
+        export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${GATE_SERVICES_PRIVATE_REDIS_PORT}/"
+      fi
     fi
     echo "    TEST_DATABASE_URL=$TEST_DATABASE_URL"
     echo "    REDIS_URL=${REDIS_URL:-}"
+    echo "    TEST_REDIS_PRIVATE_URL=${TEST_REDIS_PRIVATE_URL:-}"
   fi
 fi
 
