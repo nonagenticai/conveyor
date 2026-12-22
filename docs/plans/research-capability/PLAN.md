@@ -485,6 +485,25 @@ review lifecycle; no HTTP client couples the two apps).
 
 ## R10 — Surfaces (web and Gemba Walk)
 
+**Status (2026-12-22): implemented on `lane/research-capability`, committed locally; static gates
+green; compile/browser validation deferred (see `NEXT-SESSION.md`).** Owner decisions at pickup:
+six top-level console routes (not a tabbed `/research`); a new **research room** on existing floor
+T1 (no new building level); all 77 `research.*` actions named explicitly in the walk screen
+catalog — none left to the generic console. Re-scope: the research room is a ninth room in
+`ROOMS` (`scripts/build-walk-coverage.py`), the walk-world home room on T1
+(`crates/walk-world/data/building.json`), a game room on level 3 (T1) in
+`crates/walk-game/data/building.json`, six rooms on T1 in `apps/web/src/status.rs` (`BUILDING`) and
+a `Research` `NAV` group; the census re-freeze added six routes (`/research/protocols`,
+`/research/corpus`, `/research/screening`, `/research/evidence`, `/research/analysis`,
+`/research/outputs`) and the 71 actions since R1 (census 1200 → 1271 actions). Console screens
+live in `apps/web/src/screens/research.rs`; the walk porting client adds
+`apps/walk/src/destinations/research-*.js`, `router/routes/research.js` and
+`features/research.feature`; specs `apps/web/e2e/research.spec.ts` and
+`apps/walk/e2e/research/research.spec.ts`. Deferred to the deep-validation step: the served-spec
+lock regeneration, the `walk-action-map.json` grants for the research scenarios and
+`walk-grounding-check.py --actions` (the lock still carries only the 8 pre-existing `research.*`
+actions).
+
 **Objective.** Research work is visible and drivable in the operator UI and the game UI through the
 existing contract; no new building level.
 
@@ -496,8 +515,14 @@ existing contract; no new building level.
 
 **Acceptance.**
 - `@verify=R10.1` every research action is reachable and schema-rendered in the walk parity
-  instrument.
-- `@verify=R10.2` a claim trace renders claim → evidence → source → document hash in the web UI.
+  instrument — all 77 `research.*` actions are named explicitly in the six research screens of
+  `crates/walk-game/data/screens.json` (asserted natively by
+  `crates/walk-game/tests/research_catalog.rs` and statically by
+  `python3 scripts/build-walk-coverage.py --check --game`, gaps 0).
+- `@verify=R10.2` a claim trace renders claim → evidence → source → document hash in the web UI —
+  `/research/evidence?claim=<id>` renders `research.claim_trace` (claim, evidence link, source,
+  document id and document hash) in `apps/web/src/screens/research.rs`; the spec
+  `apps/web/e2e/research.spec.ts` asserts it.
 
 ---
 

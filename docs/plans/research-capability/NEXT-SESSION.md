@@ -21,6 +21,12 @@ python3 scripts/check-data-architecture.py --check
 python3 scripts/check-data-governance.py --check
 python3 -I scripts/check-agent-wiring.py && python3 -I scripts/check-agent-wiring.py --self-test
 bash scripts/ci/early-gate.sh
+# surfaces (R10): the walk census, the route grounding, the UI parity ledger and the walk tests
+python3 scripts/build-walk-coverage.py --check --game
+python3 scripts/build-walk-coverage.py --self-test
+python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json
+python3 scripts/build-ui-parity.py --check
+(cd apps/walk && npm test)
 ```
 
 `check-data-architecture.py --check` was missing from the R1 list and R1 left it red (three
@@ -29,7 +35,7 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-22, after R9-B)
+## Where things stand (2026-12-22, after R10)
 
 - R0 (design + plan) committed on the lane, baseline `origin/main@e14904175c`.
 - **R1–R8** implemented and committed locally (see git log and the sections below; unchanged from
@@ -93,10 +99,40 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
   - Catalogue + glossary for the three tables (341 tables); tests
     `crates/store/tests/research_compat.rs` (`@verify=R9.4`–`R9.6`) and
     `crates/actions/tests/research_compat.rs`.
+- **R10 implemented on the lane, committed locally, static gates green (owner decisions,
+  2026-12-22: full R10 in one session; six top-level console routes; a new research room on T1;
+  all 77 `research.*` actions named explicitly in the walk catalog):**
+  - `apps/web/src/screens/research.rs` — six destinations `/research/protocols|corpus|screening|evidence|analysis|outputs`;
+    every read goes through `research.*` gated on the manifest, every write opens `ActionSheet`;
+    `/research/evidence?claim=<id>` renders the claim trace (claim → evidence → source →
+    document hash, `research.claim_trace`). `app.rs` routes + `destination_label`; `status.rs`
+    `Research` NAV group and six T1 rooms in `BUILDING`; `apps/web/e2e/research.spec.ts`
+    (`@verify=R10.1`, `R10.2`).
+  - Walk — `scripts/build-walk-coverage.py` (`ROOMS` gains `research`, six `ROUTES` rows);
+    `crates/walk-world/data/building.json` home room `research` on T1;
+    `crates/walk-game/data/building.json` research room on level 3 (T1) and its `building.rs`
+    room-count test (72 → 73); `crates/walk-game/data/destinations.json` six rows;
+    `crates/walk-game/data/screens.json` six screens at level 3 naming all 77 `research.*`
+    actions (reads with `@` placeholder chains; the rest as action buttons);
+    `crates/walk-game/tests/research_catalog.rs` (`@verify=R10.1`); census re-frozen
+    (`docs/evidence/walk-census.json`, routes 88, actions 1271) and `apps/walk/data/world.json`
+    regenerated; `apps/walk/src/destinations/research-*.js` six destinations + common helpers,
+    `apps/walk/src/router/routes/research.js` composed in `registry.js`,
+    `apps/walk/features/research.feature` (six `@route` scenarios),
+    `apps/walk/e2e/research/research.spec.ts`; `docs/evidence/ui-parity.{json,md}` regenerated.
+  - Static gates green: the walk set above (`--check --game` 0 gaps; grounding 88 routes/0
+    unmapped; `--self-test` 0 failing; `ui-parity --check`; `apps/walk` node tests 85 pass).
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
   - `served-spec.lock.json` is **stale** — 71 new research/strategy actions since R1 (63 through
     R8 + 2 in R9-A + 6 in R9-B) change the served OpenAPI (regenerate with the server's `--print-openapi
-    --write-lock` flags before any PR).
+    --write-lock` flags before any PR). Then add the `walk-action-map.json` grants for the six
+    research scenarios and run `python3 -I scripts/ci/walk-grounding-check.py --actions --served
+    served-spec.lock.json` (it cannot pass while the lock carries only the 8 pre-existing
+    `research.*` actions).
+  - Compile/run: `apps/web` (the new `screens/research.rs` and `status.rs` tests), `crates/walk-game`
+    (`research_catalog.rs`, the `building.rs` room-count test), the walk client `tsc --noEmit`
+    (`apps/walk`, no `node_modules` installed), and the Playwright specs
+    `apps/web/e2e/research.spec.ts` + `apps/walk/e2e/research/research.spec.ts`.
   - Run `cargo test -p conveyor-store --test integration research_profile`,
     `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`,
     `research_output`, `research_legal`, `research_tools`, `research_consumers`,
@@ -124,17 +160,20 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 ## First steps
 
+**R0–R10 are all implemented on the lane** (local commits, static gates green). No slice is
+outstanding. The next step is the **deep-validation step**, only when the owner asks for it:
+
 1. Read `README.md`, `PLAN.md` and `SCIENTIFIC-COMPAT.md`; `git status` in the worktree (expect a
-   clean tree at the R9-A commit).
-2. Start **R10 — surfaces (web and Gemba Walk)** per `PLAN.md`: `apps/web` research destinations
-   (protocol, corpus, screening queue, evidence/claim trace, analysis runs, outputs) with census
-   and Playwright specs, and the Gemba Walk research rooms/role presets. Static gates; a local
-   commit.
-3. Update the served-spec lock and run the deferred compile/test/gate validation only when the
-   owner asks for the deep-validation step (single PR for the lane).
+   clean tree at the R10 commit).
+2. Compile and run the deferred tests (list above), regenerate `served-spec.lock.json`, add the
+   research grants to `docs/evidence/walk-action-map.json`, run `walk-grounding-check.py --actions`
+   and `bash scripts/ci/gate-affected.sh`.
+3. Fix whatever the compile proves wrong (the whole lane's Rust has never been compiled), then
+   push the lane HEAD to `issue/<lead-n>-<slug>` and open exactly **one** non-draft PR
+   (`Closes #3423` is not a delivery unit; use the unit issue's `Closes` line).
 4. Do not create the canonical regulatory model: the ADR + seated legal-governance owner gate
    stays closed; the seat remains vacant unless the owner appoints a holder.
-5. After each slice: the static gates above, then a local commit.
+5. After any change: the static gates above, then a local commit.
 
 ## Boundaries that must not drift
 

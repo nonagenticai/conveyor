@@ -493,6 +493,42 @@
       "view": "IssuesScreen",
       "room": "portfolio",
       "owner": "T18"
+    },
+    {
+      "path": "/research/protocols",
+      "view": "ResearchProtocolsScreen",
+      "room": "research",
+      "owner": "R10"
+    },
+    {
+      "path": "/research/corpus",
+      "view": "ResearchCorpusScreen",
+      "room": "research",
+      "owner": "R10"
+    },
+    {
+      "path": "/research/screening",
+      "view": "ResearchScreeningScreen",
+      "room": "research",
+      "owner": "R10"
+    },
+    {
+      "path": "/research/evidence",
+      "view": "ResearchEvidenceScreen",
+      "room": "research",
+      "owner": "R10"
+    },
+    {
+      "path": "/research/analysis",
+      "view": "ResearchAnalysisScreen",
+      "room": "research",
+      "owner": "R10"
+    },
+    {
+      "path": "/research/outputs",
+      "view": "ResearchOutputsScreen",
+      "room": "research",
+      "owner": "R10"
     }
   ]
 }

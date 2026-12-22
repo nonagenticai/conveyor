@@ -1,0 +1,172 @@
+//! @verify=R10.1 — the research room's catalog (R10, conveyor#3423): the six research
+//! destinations parse, every one of the 77 `research.*` actions is named explicitly on a
+//! screen's reads or actions, and the room's destination rows match the census.
+
+use walk_game::destinations::screens;
+
+const RESEARCH_PATHS: [&str; 6] = [
+    "/research/protocols",
+    "/research/corpus",
+    "/research/screening",
+    "/research/evidence",
+    "/research/analysis",
+    "/research/outputs",
+];
+
+const RESEARCH_ACTIONS: [&str; 77] = [
+    "research.analysis_get",
+    "research.analysis_run",
+    "research.analysis_spec",
+    "research.appraise_draft",
+    "research.artifact_lookup",
+    "research.book_query",
+    "research.citation_verify",
+    "research.claim_accept",
+    "research.claim_link_evidence",
+    "research.claim_list",
+    "research.claim_propose",
+    "research.claim_reject",
+    "research.claim_supersede",
+    "research.claim_trace",
+    "research.corpus_add",
+    "research.corpus_create",
+    "research.corpus_get",
+    "research.corpus_seal",
+    "research.dedupe_cluster",
+    "research.dedupe_list",
+    "research.dedupe_resolve",
+    "research.evidence_capture",
+    "research.evidence_get",
+    "research.evidence_list",
+    "research.export_verify",
+    "research.extract_propose",
+    "research.flow",
+    "research.import_create",
+    "research.import_get",
+    "research.manifest_build",
+    "research.mapping_accept",
+    "research.mapping_list",
+    "research.mapping_propose",
+    "research.media_search",
+    "research.media_transcript",
+    "research.observation_accept",
+    "research.observation_list",
+    "research.observation_propose",
+    "research.observation_reject",
+    "research.observation_supersede",
+    "research.output_compile",
+    "research.output_export",
+    "research.output_get",
+    "research.output_prepare",
+    "research.output_publish",
+    "research.papers_search",
+    "research.profile_activate",
+    "research.profile_create",
+    "research.profile_get",
+    "research.profile_pin",
+    "research.profile_version",
+    "research.protocol_create",
+    "research.protocol_get",
+    "research.protocol_list",
+    "research.protocol_lock",
+    "research.protocol_version",
+    "research.quarantine_list",
+    "research.repo_read",
+    "research.repo_snapshot",
+    "research.screen_adjudicate",
+    "research.screen_assign",
+    "research.screen_complete",
+    "research.screen_conflicts",
+    "research.screen_decide",
+    "research.screen_decisions",
+    "research.screen_policy_get",
+    "research.screen_policy_set",
+    "research.screen_queue",
+    "research.screen_score",
+    "research.screen_unblind",
+    "research.search_strategy",
+    "research.snapshot_verify",
+    "research.source_capture",
+    "research.source_get",
+    "research.source_register",
+    "research.source_resolve",
+    "research.web_capture",
+];
+
+#[test]
+fn the_research_screens_parse_and_cover_every_research_action() {
+    let catalog = screens::load();
+    let mut named: Vec<String> = Vec::new();
+    for path in RESEARCH_PATHS {
+        let screen = catalog
+            .iter()
+            .find(|screen| screen.path == path)
+            .unwrap_or_else(|| panic!("the catalog has a {path} screen"));
+        assert_eq!(
+            screen.level,
+            Some(3),
+            "{path}: the research room is on T1 (level 3)"
+        );
+        assert!(!screen.title.is_empty(), "{path}: a title");
+        for read in screen.read_specs() {
+            assert!(
+                read.action.starts_with("research."),
+                "{path}: read {} is a research action",
+                read.action
+            );
+            named.push(read.action);
+        }
+        for action in &screen.actions {
+            assert!(
+                action.action.starts_with("research."),
+                "{path}: screen action {} is a research action",
+                action.action
+            );
+            named.push(action.action.clone());
+        }
+    }
+    named.sort();
+    named.dedup();
+    let mut expected: Vec<String> = RESEARCH_ACTIONS
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect();
+    expected.sort();
+    assert_eq!(
+        named, expected,
+        "every research.* action in the registry is named explicitly in the research catalog"
+    );
+}
+
+#[test]
+fn the_research_destinations_rows_match_the_census_room() {
+    let document: serde_json::Value =
+        serde_json::from_str(include_str!("../data/destinations.json"))
+            .expect("destinations.json parses");
+    let routes = document["routes"].as_array().expect("routes");
+    let research: Vec<&serde_json::Value> = routes
+        .iter()
+        .filter(|row| {
+            row["path"]
+                .as_str()
+                .is_some_and(|path| path.starts_with("/research/"))
+        })
+        .collect();
+    assert_eq!(research.len(), RESEARCH_PATHS.len());
+    for row in research {
+        assert_eq!(
+            row["room"].as_str(),
+            Some("research"),
+            "the research room row"
+        );
+        assert_eq!(
+            row["owner"].as_str(),
+            Some("R10"),
+            "owned by the research slice R10"
+        );
+        assert!(
+            RESEARCH_PATHS.contains(&row["path"].as_str().unwrap_or("")),
+            "a censused research path"
+        );
+    }
+}

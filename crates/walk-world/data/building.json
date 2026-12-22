@@ -21,6 +21,7 @@
     { "id": "organisation", "label": "Staff services", "floor": "T1", "zone": "change", "home": true, "x": -5.0, "z": 0.0, "w": 8.0, "d": 8.0 },
     { "id": "procedures", "label": "Programme office", "floor": "T1", "zone": "change", "home": true, "x": 0.0, "z": 0.0, "w": 8.0, "d": 8.0 },
     { "id": "t1-kata", "label": "Kata management", "floor": "T1", "zone": "kata", "home": false, "x": 5.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "research", "label": "Research office", "floor": "T1", "zone": "arch", "home": true, "x": 10.0, "z": 0.0, "w": 8.0, "d": 8.0 },
     { "id": "measure", "label": "Service metrics", "floor": "O2", "zone": "ops", "home": true, "x": -4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
     { "id": "knowledge", "label": "Service knowledge", "floor": "O2", "zone": "arch", "home": true, "x": 4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
     { "id": "operations", "label": "Team floor", "floor": "O1", "zone": "ops", "home": true, "x": -4.0, "z": 0.0, "w": 8.0, "d": 8.0 },

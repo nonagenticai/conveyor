@@ -76,7 +76,8 @@ ROUTE_DIR = WALK / "src/router/routes"
 SPEC_DIR = WALK / "e2e"
 WORLD = WALK / "data/world.json"
 
-# The eight wings of SPEC §4. The world's rooms are the wings; the walls are the routes.
+# The eight wings of SPEC §4 plus the research room (R10, conveyor#3423): the world's rooms are
+# the wings; the walls are the routes.
 ROOMS: tuple[dict[str, str], ...] = (
     {"id": "portfolio", "label": "Portfolio & plan"},
     {"id": "organisation", "label": "Organisation"},
@@ -86,6 +87,7 @@ ROOMS: tuple[dict[str, str], ...] = (
     {"id": "measure", "label": "Measure & improve"},
     {"id": "operations", "label": "Operations"},
     {"id": "utilities", "label": "Utilities"},
+    {"id": "research", "label": "Research"},
 )
 
 # One row per `apps/web` route pattern: (room, owning issue, the walk spec that asserts it).
@@ -196,6 +198,14 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/repositories": ("portfolio", "T18", "e2e/development-surfaces.spec.ts"),
     "/development": ("portfolio", "T18", "e2e/development-surfaces.spec.ts"),
     "/issues": ("portfolio", "T18", "e2e/development-surfaces.spec.ts"),
+    # R10, conveyor#3423 — the research room: the six research capability destinations on the
+    # research room's wall, asserted in `e2e/research/research.spec.ts`.
+    "/research/protocols": ("research", "R10", "e2e/research/research.spec.ts"),
+    "/research/corpus": ("research", "R10", "e2e/research/research.spec.ts"),
+    "/research/screening": ("research", "R10", "e2e/research/research.spec.ts"),
+    "/research/evidence": ("research", "R10", "e2e/research/research.spec.ts"),
+    "/research/analysis": ("research", "R10", "e2e/research/research.spec.ts"),
+    "/research/outputs": ("research", "R10", "e2e/research/research.spec.ts"),
 }
 
 ATTR_RE = re.compile(r"#\[crate::action\((.*?)\)\]", re.S)

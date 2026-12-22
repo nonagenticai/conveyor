@@ -4790,7 +4790,7 @@
     {
       "path": "/proofs",
       "title": "Proofs",
-      "lede": "The tenant's proof catalogue — certificates and named gaps kept separate from proofs.",
+      "lede": "The tenant's proof catalogue \u2014 certificates and named gaps kept separate from proofs.",
       "level": 3,
       "reads": [
         {
@@ -4800,11 +4800,26 @@
           },
           "title": "Proof certificates",
           "columns": [
-            {"label": "Theorem", "key": "theorem"},
-            {"label": "Verdict", "key": "verdict"},
-            {"label": "Link grade", "key": "link_grade"},
-            {"label": "Trust", "key": "trust"},
-            {"label": "Subject", "key": "subject_type"}
+            {
+              "label": "Theorem",
+              "key": "theorem"
+            },
+            {
+              "label": "Verdict",
+              "key": "verdict"
+            },
+            {
+              "label": "Link grade",
+              "key": "link_grade"
+            },
+            {
+              "label": "Trust",
+              "key": "trust"
+            },
+            {
+              "label": "Subject",
+              "key": "subject_type"
+            }
           ]
         }
       ]
@@ -5240,6 +5255,871 @@
               "key": "state"
             }
           ]
+        }
+      ]
+    },
+    {
+      "path": "/research/protocols",
+      "title": "Research protocols",
+      "lede": "The field-neutral protocol and profile register: profile versions pinned to projects and protocols locked before screening.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "research.protocol_list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Protocols",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "action": "research.profile_create",
+          "label": "New profile",
+          "input": {}
+        },
+        {
+          "action": "research.profile_version",
+          "label": "Profile version",
+          "input": {}
+        },
+        {
+          "action": "research.profile_activate",
+          "label": "Activate profile",
+          "input": {}
+        },
+        {
+          "action": "research.profile_get",
+          "label": "Profile detail",
+          "input": {}
+        },
+        {
+          "action": "research.profile_pin",
+          "label": "Pin profile to project",
+          "input": {}
+        },
+        {
+          "action": "research.protocol_create",
+          "label": "New protocol",
+          "input": {}
+        },
+        {
+          "action": "research.protocol_get",
+          "label": "Protocol detail",
+          "input": {}
+        },
+        {
+          "action": "research.protocol_version",
+          "label": "Protocol version",
+          "input": {}
+        },
+        {
+          "action": "research.protocol_lock",
+          "label": "Lock protocol version",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "path": "/research/corpus",
+      "title": "Research corpus",
+      "lede": "Sources captured into the corpus, the sealed corpus versions and the dedupe clusters that propose survivorship.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "research.protocol_list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Protocols",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "research.protocol_get",
+          "input": {
+            "protocol_id": "@0:/protocols/0/id"
+          },
+          "title": "Protocol",
+          "columns": [
+            {
+              "label": "Protocol",
+              "key": "protocol.title"
+            },
+            {
+              "label": "Locked version",
+              "key": "locked_version.version_no"
+            },
+            {
+              "label": "Status",
+              "key": "locked_version.status"
+            }
+          ]
+        },
+        {
+          "action": "research.dedupe_list",
+          "input": {
+            "protocol_version_id": "@1:/locked_version/id"
+          },
+          "title": "Dedupe clusters",
+          "columns": [
+            {
+              "label": "Cluster",
+              "key": "cluster_key"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "action": "research.source_register",
+          "label": "Register source",
+          "input": {}
+        },
+        {
+          "action": "research.source_resolve",
+          "label": "Resolve identifier",
+          "input": {}
+        },
+        {
+          "action": "research.source_get",
+          "label": "Source detail",
+          "input": {}
+        },
+        {
+          "action": "research.source_capture",
+          "label": "Capture source",
+          "input": {}
+        },
+        {
+          "action": "research.corpus_create",
+          "label": "New corpus",
+          "input": {}
+        },
+        {
+          "action": "research.corpus_get",
+          "label": "Corpus detail",
+          "input": {}
+        },
+        {
+          "action": "research.corpus_add",
+          "label": "Add to corpus",
+          "input": {}
+        },
+        {
+          "action": "research.corpus_seal",
+          "label": "Seal corpus",
+          "input": {}
+        },
+        {
+          "action": "research.search_strategy",
+          "label": "Search strategy",
+          "input": {}
+        },
+        {
+          "action": "research.citation_verify",
+          "label": "Verify citation",
+          "input": {}
+        },
+        {
+          "action": "research.extract_propose",
+          "label": "Extract proposal",
+          "input": {}
+        },
+        {
+          "action": "research.appraise_draft",
+          "label": "Appraise draft",
+          "input": {}
+        },
+        {
+          "action": "research.dedupe_cluster",
+          "label": "Dedupe cluster",
+          "input": {}
+        },
+        {
+          "action": "research.web_capture",
+          "label": "Web capture",
+          "input": {}
+        },
+        {
+          "action": "research.papers_search",
+          "label": "Papers search",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "path": "/research/screening",
+      "title": "Research screening",
+      "lede": "The PRISMA screening queue, stage counts, conflicts and the screening policy \u2014 the blinded decision view, never another reviewer's content.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "research.screen_policy_get",
+          "input": {},
+          "title": "Screening policy",
+          "columns": [
+            {
+              "label": "Policy",
+              "key": "policy.id"
+            },
+            {
+              "label": "Status",
+              "key": "policy.status"
+            },
+            {
+              "label": "Reversible audit",
+              "key": "policy.reversible_audit"
+            }
+          ]
+        },
+        {
+          "action": "research.protocol_list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Protocols",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "research.protocol_get",
+          "input": {
+            "protocol_id": "@1:/protocols/0/id"
+          },
+          "title": "Protocol",
+          "columns": [
+            {
+              "label": "Protocol",
+              "key": "protocol.title"
+            },
+            {
+              "label": "Locked version",
+              "key": "locked_version.version_no"
+            },
+            {
+              "label": "Status",
+              "key": "locked_version.status"
+            }
+          ]
+        },
+        {
+          "action": "research.screen_queue",
+          "input": {
+            "protocol_version_id": "@2:/locked_version/id"
+          },
+          "title": "Queue",
+          "columns": [
+            {
+              "label": "Assignment",
+              "key": "assignment_id"
+            },
+            {
+              "label": "Source",
+              "key": "source_id"
+            },
+            {
+              "label": "Stage",
+              "key": "stage"
+            },
+            {
+              "label": "Round",
+              "key": "round_number"
+            },
+            {
+              "label": "Reviewer",
+              "key": "reviewer_position_id"
+            },
+            {
+              "label": "Status",
+              "key": "assignment_status"
+            },
+            {
+              "label": "Decision",
+              "key": "decision"
+            }
+          ]
+        },
+        {
+          "action": "research.screen_decisions",
+          "input": {
+            "protocol_version_id": "@2:/locked_version/id"
+          },
+          "title": "Decisions (blinded)",
+          "columns": [
+            {
+              "label": "Source",
+              "key": "source_id"
+            },
+            {
+              "label": "Stage",
+              "key": "stage"
+            },
+            {
+              "label": "Round",
+              "key": "round_number"
+            },
+            {
+              "label": "Blinded",
+              "key": "blinded"
+            },
+            {
+              "label": "Decision",
+              "key": "decision"
+            },
+            {
+              "label": "Reason",
+              "key": "reason_code"
+            }
+          ]
+        },
+        {
+          "action": "research.screen_conflicts",
+          "input": {
+            "protocol_version_id": "@2:/locked_version/id"
+          },
+          "title": "Conflicts",
+          "columns": [
+            {
+              "label": "Conflict",
+              "key": "id"
+            },
+            {
+              "label": "Source",
+              "key": "source_id"
+            },
+            {
+              "label": "Stage",
+              "key": "stage"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Blinded",
+              "key": "blinded"
+            }
+          ]
+        },
+        {
+          "action": "research.flow",
+          "input": {
+            "protocol_version_id": "@2:/locked_version/id"
+          },
+          "title": "Flow",
+          "columns": [
+            {
+              "label": "Completed",
+              "key": "completed"
+            },
+            {
+              "label": "Content hash",
+              "key": "content_hash"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "action": "research.screen_assign",
+          "label": "Assign screeners",
+          "input": {}
+        },
+        {
+          "action": "research.screen_decide",
+          "label": "Record decision",
+          "input": {}
+        },
+        {
+          "action": "research.screen_score",
+          "label": "Score priority",
+          "input": {}
+        },
+        {
+          "action": "research.screen_unblind",
+          "label": "Unblind conflict",
+          "input": {}
+        },
+        {
+          "action": "research.screen_adjudicate",
+          "label": "Adjudicate conflict",
+          "input": {}
+        },
+        {
+          "action": "research.screen_complete",
+          "label": "Complete screening",
+          "input": {}
+        },
+        {
+          "action": "research.screen_policy_set",
+          "label": "Set policy",
+          "input": {}
+        },
+        {
+          "action": "research.dedupe_resolve",
+          "label": "Resolve dedupe",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "path": "/research/evidence",
+      "title": "Research evidence",
+      "lede": "The evidence \u2192 observation \u2192 claim spine, the terminology mappings and the claim trace: claim \u2192 evidence \u2192 source \u2192 document hash.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "research.claim_list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Claims",
+          "columns": [
+            {
+              "label": "Claim",
+              "key": "id"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Statement",
+              "key": "statement"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Interpretation",
+              "key": "interpretation_state"
+            }
+          ]
+        },
+        {
+          "action": "research.claim_trace",
+          "input": {
+            "claim_id": "@0:/claims/0/id"
+          },
+          "title": "Claim trace",
+          "columns": [
+            {
+              "label": "Claim",
+              "key": "claim.statement"
+            },
+            {
+              "label": "Resolvable",
+              "key": "resolvable"
+            },
+            {
+              "label": "Interpretation",
+              "key": "claim.interpretation_state"
+            }
+          ]
+        },
+        {
+          "action": "research.evidence_list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Evidence",
+          "columns": [
+            {
+              "label": "Evidence",
+              "key": "id"
+            },
+            {
+              "label": "Source",
+              "key": "research_source_id"
+            },
+            {
+              "label": "Document",
+              "key": "document_id"
+            },
+            {
+              "label": "Locator",
+              "key": "locator"
+            },
+            {
+              "label": "Content hash",
+              "key": "content_hash"
+            }
+          ]
+        },
+        {
+          "action": "research.evidence_get",
+          "input": {
+            "evidence_id": "@2:/evidence/0/id"
+          },
+          "title": "Evidence detail",
+          "columns": [
+            {
+              "label": "Evidence",
+              "key": "id"
+            },
+            {
+              "label": "Content hash",
+              "key": "content_hash"
+            },
+            {
+              "label": "Locator",
+              "key": "locator"
+            }
+          ]
+        },
+        {
+          "action": "research.observation_list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Observations",
+          "columns": [
+            {
+              "label": "Observation",
+              "key": "id"
+            },
+            {
+              "label": "Subject",
+              "key": "subject"
+            },
+            {
+              "label": "Field",
+              "key": "field"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "action": "research.evidence_capture",
+          "label": "Capture evidence",
+          "input": {}
+        },
+        {
+          "action": "research.observation_propose",
+          "label": "Propose observation",
+          "input": {}
+        },
+        {
+          "action": "research.observation_accept",
+          "label": "Accept observation",
+          "input": {}
+        },
+        {
+          "action": "research.observation_reject",
+          "label": "Reject observation",
+          "input": {}
+        },
+        {
+          "action": "research.observation_supersede",
+          "label": "Supersede observation",
+          "input": {}
+        },
+        {
+          "action": "research.claim_propose",
+          "label": "Propose claim",
+          "input": {}
+        },
+        {
+          "action": "research.claim_accept",
+          "label": "Accept claim",
+          "input": {}
+        },
+        {
+          "action": "research.claim_reject",
+          "label": "Reject claim",
+          "input": {}
+        },
+        {
+          "action": "research.claim_supersede",
+          "label": "Supersede claim",
+          "input": {}
+        },
+        {
+          "action": "research.claim_link_evidence",
+          "label": "Link evidence",
+          "input": {}
+        },
+        {
+          "action": "research.mapping_propose",
+          "label": "Propose mapping",
+          "input": {}
+        },
+        {
+          "action": "research.mapping_accept",
+          "label": "Accept mapping",
+          "input": {}
+        },
+        {
+          "action": "research.mapping_list",
+          "label": "Mappings",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "path": "/research/analysis",
+      "title": "Research analysis",
+      "lede": "Content-addressed analysis specs and their runs, the reproducibility manifest and the snapshot verification.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "research.analysis_get",
+          "input": {
+            "limit": 20
+          },
+          "title": "Analysis runs",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "run_id"
+            },
+            {
+              "label": "Spec",
+              "key": "spec_id"
+            },
+            {
+              "label": "Engine",
+              "key": "engine"
+            },
+            {
+              "label": "Version",
+              "key": "engine_version"
+            },
+            {
+              "label": "Result hash",
+              "key": "result_hash"
+            }
+          ]
+        },
+        {
+          "action": "research.manifest_build",
+          "input": {
+            "run_id": "@0:/runs/0/run_id"
+          },
+          "title": "Reproducibility manifest",
+          "columns": []
+        },
+        {
+          "action": "research.snapshot_verify",
+          "input": {
+            "run_id": "@0:/runs/0/run_id"
+          },
+          "title": "Snapshot verification",
+          "columns": []
+        }
+      ],
+      "actions": [
+        {
+          "action": "research.analysis_spec",
+          "label": "New analysis spec",
+          "input": {}
+        },
+        {
+          "action": "research.analysis_run",
+          "label": "Run analysis",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "path": "/research/outputs",
+      "title": "Research outputs",
+      "lede": "Prepared, compiled and published research outputs, bulk import batches with quarantine, and sealed export bundles.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "research.output_get",
+          "input": {
+            "limit": 20
+          },
+          "title": "Outputs",
+          "columns": [
+            {
+              "label": "Output",
+              "key": "output_id"
+            },
+            {
+              "label": "Template",
+              "key": "template_name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Snapshot hash",
+              "key": "snapshot_hash"
+            }
+          ]
+        },
+        {
+          "action": "research.import_get",
+          "input": {
+            "limit": 20
+          },
+          "title": "Import batches",
+          "columns": [
+            {
+              "label": "Batch",
+              "key": "id"
+            },
+            {
+              "label": "Source system",
+              "key": "source_system"
+            },
+            {
+              "label": "Records",
+              "key": "record_count"
+            },
+            {
+              "label": "Imported",
+              "key": "imported_count"
+            },
+            {
+              "label": "Quarantined",
+              "key": "quarantined_count"
+            }
+          ]
+        },
+        {
+          "action": "research.quarantine_list",
+          "input": {
+            "batch_id": "@1:/batches/0/id"
+          },
+          "title": "Quarantine",
+          "columns": [
+            {
+              "label": "Record",
+              "key": "id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Reason",
+              "key": "quarantine_reason"
+            },
+            {
+              "label": "Hash",
+              "key": "record_hash"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "action": "research.output_prepare",
+          "label": "Prepare output",
+          "input": {}
+        },
+        {
+          "action": "research.output_compile",
+          "label": "Compile output",
+          "input": {}
+        },
+        {
+          "action": "research.output_publish",
+          "label": "Publish output",
+          "input": {}
+        },
+        {
+          "action": "research.output_export",
+          "label": "Seal export",
+          "input": {}
+        },
+        {
+          "action": "research.import_create",
+          "label": "Import batch",
+          "input": {}
+        },
+        {
+          "action": "research.export_verify",
+          "label": "Verify export",
+          "input": {}
+        },
+        {
+          "action": "research.media_search",
+          "label": "Media search",
+          "input": {}
+        },
+        {
+          "action": "research.media_transcript",
+          "label": "Media transcript",
+          "input": {}
+        },
+        {
+          "action": "research.repo_read",
+          "label": "Repo read",
+          "input": {}
+        },
+        {
+          "action": "research.repo_snapshot",
+          "label": "Repo snapshot",
+          "input": {}
+        },
+        {
+          "action": "research.artifact_lookup",
+          "label": "Artifact lookup",
+          "input": {}
+        },
+        {
+          "action": "research.book_query",
+          "label": "Book query",
+          "input": {}
         }
       ]
     }
