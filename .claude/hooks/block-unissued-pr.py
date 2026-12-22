@@ -153,7 +153,12 @@ def split_simple(command: str) -> list[str]:
             buf = []
             i += 2
             continue
-        elif ch in ";|\n":
+        elif ch == "(" and i > 0 and command[i - 1] == "$":
+            # `$(` opens a command substitution, not a new simple command. Splitting on it
+            # would expose the substituted command word and defeat the `--help` exemption
+            # the substitution scan governs. (conveyor#3318)
+            buf.append(ch)
+        elif ch in ";|&()\n":
             parts.append("".join(buf))
             buf = []
             i += 1
@@ -236,6 +241,41 @@ def _pr_create(tokens: list[str]) -> bool:
         return False
     rest = tokens[1:]
     return len(rest) >= 2 and rest[0] == "pr" and rest[1] == "create"
+
+
+def _pr_create_rest(tokens: list[str]) -> bool:
+    """Whether this simple command creates a pull request through the REST API.
+
+    `gh api -X POST repos/OWNER/REPO/pulls …` and its `curl` equivalent create a pull request
+    without the `gh pr create` shape the token scan recognises, so they used to sail through
+    every PR-creation guard (conveyor#3256).
+
+    The scope stops at that shape and at this repository: a read, a POST to any other endpoint,
+    or another repository's `pulls` collection is not this guard's subject. An explicit POST
+    method is required — `curl -d …` without `-X POST` is not recognised. Building a general
+    command interpreter is a different unit.
+    """
+    if not tokens:
+        return False
+    word = tokens[0]
+    if word not in ("gh", "curl") and not (word.endswith("/gh") or word.endswith("/curl")):
+        return False
+    rest = tokens[1:]
+    posted = False
+    prev = None
+    for tok in rest:
+        if prev in ("-X", "--request") and tok.upper() == "POST":
+            posted = True
+        elif tok in ("-XPOST", "--request=POST"):
+            posted = True
+        prev = tok
+    if not posted:
+        return False
+    for tok in rest:
+        match = re.search(r"repos/([^/\s]+)/([^/\s]+)/pulls/?$", tok.rstrip("/"))
+        if match and f"{match.group(1)}/{match.group(2)}".lower() == REPO.lower():
+            return True
+    return False
 
 
 def _pr_edit(tokens: list[str]) -> bool:
@@ -370,7 +410,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 return ok, reason
             continue
         editing = _pr_edit(toks)
-        if not (_pr_create(toks) or editing):
+        if not (_pr_create(toks) or _pr_create_rest(toks) or editing):
             continue
 
         repo_arg = _flag(toks, "-R", "--repo")

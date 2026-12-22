@@ -2,7 +2,7 @@
 # install-hooks.sh — point this clone's git hooks at the checked-in `.githooks/` directory.
 #
 # The hooks are version-controlled, so a clone opts in once instead of copying files by hand:
-#   python3 scripts/install-hooks.sh
+#   bash scripts/install-hooks.sh
 #
 # It sets `core.hooksPath=.githooks`, checks the hooks the repo ships are executable, links the
 # shared local-CI hook libraries installed in `<git-common-dir>/hooks/` into `.githooks/` (a
