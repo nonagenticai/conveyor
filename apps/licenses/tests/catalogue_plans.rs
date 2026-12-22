@@ -1202,6 +1202,7 @@ async fn list_regions_defaults_to_active_only() {
 }
 
 #[tokio::test]
+// @verify=P2.1
 async fn patch_region_updates_name_and_active_keeps_code() {
     let db = seeded().await;
     let (status, body) = patch(
@@ -1246,6 +1247,7 @@ async fn patch_region_updates_name_and_active_keeps_code() {
 }
 
 #[tokio::test]
+// @verify=P2.2
 async fn patch_region_refuses_code_change() {
     let db = seeded().await;
     let (status, body) = patch(
@@ -1298,6 +1300,7 @@ async fn patch_region_refuses_code_change() {
 }
 
 #[tokio::test]
+// @verify=P2.3
 async fn patch_region_requires_admin_and_existing_region() {
     let db = seeded().await;
     let (status, body) = patch(

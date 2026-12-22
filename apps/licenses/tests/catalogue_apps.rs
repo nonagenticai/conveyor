@@ -861,6 +861,7 @@ async fn delete_app_guards_ids_roles_and_the_confirmation_type() {
 }
 
 #[tokio::test]
+// @verify=P1.1
 async fn patch_app_updates_mutable_fields_and_keeps_key() {
     let db = seeded().await;
     let (status, body) = patch(
@@ -909,6 +910,7 @@ async fn patch_app_updates_mutable_fields_and_keeps_key() {
 }
 
 #[tokio::test]
+// @verify=P1.2
 async fn patch_app_refuses_key_change() {
     let db = seeded().await;
     for body in [json!({"key": "renamed"}), json!({"app_key": "renamed"})] {
@@ -958,6 +960,7 @@ async fn patch_app_refuses_key_change() {
 }
 
 #[tokio::test]
+// @verify=P1.3
 async fn patch_app_requires_admin_and_issuer() {
     let db = seeded().await;
     let (status, body) = patch(
@@ -999,6 +1002,7 @@ async fn patch_app_requires_admin_and_issuer() {
 }
 
 #[tokio::test]
+// @verify=P1.4
 async fn patch_app_issuer_rules_and_preservation() {
     let db = seeded().await;
     let (status, body) = patch(
@@ -1075,6 +1079,7 @@ async fn patch_app_issuer_rules_and_preservation() {
 }
 
 #[test]
+// @verify=P2.4
 fn app_and_region_updates_are_routes_and_openapi_operations() {
     let routes = conveyor_licenses::router::ROUTES;
     assert!(routes.contains(&("PATCH", "/apps/{app_id}")));
