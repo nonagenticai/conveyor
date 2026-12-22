@@ -1241,7 +1241,7 @@ async fn prv_p2_3_retried_provisioning_does_not_duplicate() {
         .expect("load")
         .expect("signup row");
     assert_eq!(saved.tenant_id, Some(provisioning_tenant_id));
-    assert_eq!(saved.kc_user_id.is_some(), true);
+    assert!(saved.kc_user_id.is_some());
     assert_eq!(saved.steps_attempts, 0);
 }
 

@@ -892,7 +892,7 @@ fn turnceil_4_thirty_two_turn_probe_is_measured_against_the_threshold() {
 
 // ── #1954 — the seed status matches the live record ─────────────────────────────────────────
 
-fn find_projects<'a>(node: &'a Value) -> Option<&'a Vec<Value>> {
+fn find_projects(node: &Value) -> Option<&Vec<Value>> {
     match node {
         Value::Object(map) => {
             if let Some(Value::Array(projects)) = map.get("projects") {

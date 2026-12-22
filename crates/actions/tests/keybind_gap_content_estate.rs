@@ -2179,7 +2179,7 @@ async fn m5t_p6_1_the_endpoint_row_is_tenant_isolated_and_its_secret_is_write_on
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let _bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
     let running = support::Running::start(&pg).await;
 
     let (enabled, forced): (bool, bool) = sqlx::query_as(

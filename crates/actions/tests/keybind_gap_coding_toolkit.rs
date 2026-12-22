@@ -950,8 +950,7 @@ async fn codet_4_coding_toolkit_publishes_above_v2_and_a_fresh_binding_pins_it()
         .filter_map(|row| row["toolkit_version"].as_i64())
         .collect();
     assert!(
-        versions.iter().any(|value| *value == version)
-            && versions.iter().all(|value| *value <= version),
+        versions.contains(&version) && versions.iter().all(|value| *value <= version),
         "toolkits.list answers coding at {version}: {versions:?}"
     );
     assert!(

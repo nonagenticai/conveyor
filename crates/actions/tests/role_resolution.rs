@@ -97,7 +97,7 @@ async fn seed_binding(pg: &support::Pg, tenant_id: Uuid, seed: BindingSeed<'_>) 
 
 /// Card, run, binding, position and assignment row counts for the tenant.
 async fn side_effect_counts(pg: &support::Pg, tenant_id: Uuid) -> Vec<(&'static str, i64)> {
-    const TABLES: [(&'static str, &'static str); 5] = [
+    const TABLES: [(&str, &str); 5] = [
         ("card", "SELECT count(*) FROM card WHERE tenant_id = $1"),
         ("run", "SELECT count(*) FROM run WHERE tenant_id = $1"),
         (
