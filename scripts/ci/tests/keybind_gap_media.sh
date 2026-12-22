@@ -18,10 +18,21 @@
 #   crates/actions/tests/keybind_gap_walkthrough.rs -> MED.REC.3, MED.REC.4
 # This harness asserts those dedicated tests exist with their tags and asserts the actual source
 # contract each scenario names (the constants, range refusals, frame injection/stripping and mux
-# branches in the Rust source). IMG-PREP.3.1 executes the real offline mirror check
-# (scripts/check-registry-invariants.py --check) and asserts every committed mirror names
-# media.prepare_image. The Rust tests themselves are compiled/executed by cargo-guard/CI, never
-# by this offline harness.
+# branches in the Rust source). It also EXECUTES real offline repo tools:
+#   - scripts/check-registry-invariants.py --check and --self-test
+#   - node docs/design/scripts/check-coverage.cjs and --self-test
+#   - scripts/ci/walk-grounding-check.py --actions --served served-spec.lock.json
+#   - scripts/verify-claims.py --check, scripts/verify-claims.py --writes --bindings ...
+#   - scripts/claims/generate-write-bindings.py --check, action-residuals.py --check/--self-test
+#   - scripts/build-coverage.py --check, scripts/ci/check-claims-feed.py
+#   - scripts/ci/served-spec-lock.sh --self-test
+#   - real ffmpeg/ffprobe on temporary fixtures: keybind_gap_3411/media_ffmpeg_contract.py
+#     (quiet and loud loudnorm masters for MED.MUX.1/2, subtitle-only copy+mux for MED.MUX.3)
+#   - node executing the production frame script embedded in record.rs:
+#     keybind_gap_3411/record_frame_script_check.mjs (MED.REC.6)
+# The Rust tests themselves are compiled/executed by cargo-guard/CI, never by this offline
+# harness; the Rust-only duration/refusal branches remain static source+test contract assertions
+# beside the executed gates above.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -66,8 +77,57 @@ bad() {
   fails=$((fails + 1))
 }
 
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/keybind-gap-media.XXXXXX")"
+trap 'if [ -n "${WORK:-}" ]; then rm -rf "$WORK"; fi' EXIT
+
+# Run a real repository tool once per harness run; cache its exit status and output so the
+# shared gates are not repeated for every key. Failure output is shown on stderr.
+cached() {
+  local name="$1"
+  shift
+  local rcfile="$WORK/$name.rc" logfile="$WORK/$name.log"
+  if [ ! -f "$rcfile" ]; then
+    local rc=0
+    "$@" >"$logfile" 2>&1 || rc=$?
+    printf '%s\n' "$rc" > "$rcfile"
+  fi
+  local rc
+  rc="$(cat "$rcfile")"
+  if [ "$rc" -ne 0 ]; then
+    printf 'keybind_gap_media: %s failed (exit %s)\n' "$name" "$rc" >&2
+    cat "$logfile" >&2
+  fi
+  return "$rc"
+}
+
+# Real repo checks over the action registry mirrors and claim/coverage records.
+registry_invariants() {
+  cached reg-check python3 -I scripts/check-registry-invariants.py --check &&
+  cached reg-self python3 -I scripts/check-registry-invariants.py --self-test
+}
+
+design_checks() {
+  registry_invariants &&
+  cached coverage-check node docs/design/scripts/check-coverage.cjs &&
+  cached coverage-self node docs/design/scripts/check-coverage.cjs --self-test &&
+  cached walk-grounding python3 -I scripts/ci/walk-grounding-check.py --actions \
+    --served served-spec.lock.json &&
+  cached claims-check python3 -I scripts/verify-claims.py --check &&
+  cached residuals-check python3 -I scripts/claims/action-residuals.py --check &&
+  cached residuals-self python3 -I scripts/claims/action-residuals.py --self-test &&
+  cached build-coverage python3 scripts/build-coverage.py --check &&
+  cached claims-feed python3 -I scripts/ci/check-claims-feed.py &&
+  cached served-lock-self bash scripts/ci/served-spec-lock.sh --self-test
+}
+
+write_binding_checks() {
+  cached binding-map python3 -I scripts/claims/generate-write-bindings.py --check &&
+  cached binding-writes python3 -I scripts/verify-claims.py --writes \
+    --bindings scripts/claims/write-bindings.json
+}
+
 # Static source + dedicated-test checks for the media keys (offline, read-only).
-check_media() {
+check_media_static() {
   python3 -I - "$ROOT" "$1" <<'PY'
 import json
 import pathlib
@@ -107,6 +167,48 @@ WALK_RS = "crates/actions/src/produce/walkthrough.rs"
 RECORD_TEST = "apps/media/tests/keybind_gap_media_record.rs"
 MUX_TEST = "apps/media/tests/keybind_gap_media_mux.rs"
 WALK_TEST = "crates/actions/tests/keybind_gap_walkthrough.rs"
+
+ACTION_FOR = {
+    "MED.REC.1": "media.record_browser",
+    "MED.REC.2": "media.record_browser",
+    "MED.REC.3": "produce.walkthrough",
+    "MED.REC.4": "produce.walkthrough",
+    "MED.REC.5": "media.record_browser",
+    "MED.REC.6": "media.record_browser",
+    "MED.REC.7": "media.record_browser",
+    "MED.MUX.1": "media.mux_video",
+    "MED.MUX.2": "media.mux_video",
+    "MED.MUX.3": "media.mux_video",
+    "IMG-PREP.3.1": "media.prepare_image",
+}
+
+action = ACTION_FOR.get(key)
+if action is None:
+    fail(f"unknown key {key}")
+
+# The committed action mirrors, design-pack data and its written proof binding for the action
+# this scenario belongs to. The executed companion checks (registry/coverage/claims/write
+# bindings) validate these same records with the real repo tools.
+actions = json.loads(read("docs/design/data/actions.json")).get("actions")
+need(isinstance(actions, list), "docs/design/data/actions.json carries an actions list")
+need(action in actions, f"docs/design/data/actions.json names {action}")
+lock = json.loads(read("served-spec.lock.json"))
+operations = lock.get("operations") or {}
+need(
+    f"POST /api/actions/{action}/invocations" in operations,
+    f"served-spec.lock.json names the {action} invocation operation",
+)
+coverage = read("docs/design/data/coverage.json")
+need(
+    f'"action:{action}"' in coverage,
+    f"the design-pack data (coverage.json) carries action:{action}",
+)
+bindings = json.loads(read("scripts/claims/write-bindings.json"))
+binding = (bindings.get("bindings") or {}).get(action)
+need(
+    isinstance(binding, dict) and isinstance(binding.get("target"), str) and binding.get("target"),
+    f"write-bindings.json binds {action} to an executing test target",
+)
 
 if key == "MED.REC.1":
     source = read(RECORD_RS)
@@ -314,9 +416,46 @@ else:
 PY
 }
 
+# Check one media key: the executed repo/contract checks for its class plus the static source
+# and dedicated-tagged-test assertion.
+check_media() {
+  local key="$1"
+  case "$key" in
+    MED.REC.1|MED.REC.2|MED.REC.3|MED.REC.4|MED.REC.5|MED.REC.6|MED.REC.7|\
+    MED.MUX.1|MED.MUX.2|MED.MUX.3|IMG-PREP.3.1) ;;
+    *)
+      printf 'keybind_gap_media: unknown key %s\n' "$key" >&2
+      return 1
+      ;;
+  esac
+  design_checks || return 1
+  write_binding_checks || return 1
+  case "$key" in
+    MED.MUX.1)
+      cached mux-quiet python3 -I scripts/ci/tests/keybind_gap_3411/media_ffmpeg_contract.py quiet \
+        || return 1
+      ;;
+    MED.MUX.2)
+      cached mux-loud python3 -I scripts/ci/tests/keybind_gap_3411/media_ffmpeg_contract.py loud \
+        || return 1
+      ;;
+    MED.MUX.3)
+      cached mux-subtitle \
+        python3 -I scripts/ci/tests/keybind_gap_3411/media_ffmpeg_contract.py subtitle \
+        || return 1
+      ;;
+    MED.REC.6)
+      cached record-frame-script \
+        node scripts/ci/tests/keybind_gap_3411/record_frame_script_check.mjs \
+        || return 1
+      ;;
+  esac
+  check_media_static "$key"
+}
+
 check_img_prep_31() {
-  if ! python3 -I scripts/check-registry-invariants.py --check >/dev/null 2>&1; then
-    echo "IMG-PREP.3.1: scripts/check-registry-invariants.py --check failed" >&2
+  if ! registry_invariants; then
+    echo "IMG-PREP.3.1: scripts/check-registry-invariants.py --check/--self-test failed" >&2
     return 1
   fi
   check_media IMG-PREP.3.1
@@ -332,7 +471,7 @@ if [ "$part_2958" -eq 1 ]; then
   case "$only" in
     ""|media|2958|KBR.MEDIA.2958|MED.REC.1)
       if check_media MED.REC.1; then
-        ok "MED.REC.1" "record.rs accepts a 600000 ms clip; dedicated tagged test present"
+        ok "MED.REC.1" "record.rs accepts a 600000 ms clip; dedicated tagged test present; executed registry/coverage/claims/write-binding gates pass"
       else
         bad "MED.REC.1" "record.rs ten-minute acceptance or dedicated test missing"
       fi
@@ -341,7 +480,7 @@ if [ "$part_2958" -eq 1 ]; then
   case "$only" in
     ""|media|2958|KBR.MEDIA.2958|MED.REC.2)
       if check_media MED.REC.2; then
-        ok "MED.REC.2" "record.rs refuses 600001 ms naming 100 and 600000; dedicated tagged test present"
+        ok "MED.REC.2" "record.rs refuses 600001 ms naming 100 and 600000; dedicated tagged test present; executed registry/coverage/claims/write-binding gates pass"
       else
         bad "MED.REC.2" "record.rs ten-minute refusal or dedicated test missing"
       fi
@@ -350,7 +489,7 @@ if [ "$part_2958" -eq 1 ]; then
   case "$only" in
     ""|media|2958|KBR.MEDIA.2958|MED.REC.3)
       if check_media MED.REC.3; then
-        ok "MED.REC.3" "walkthrough.rs accepts a 180000 ms clip; dedicated tagged test present"
+        ok "MED.REC.3" "walkthrough.rs accepts a 180000 ms clip; dedicated tagged test present; executed registry/coverage/claims/write-binding gates pass"
       else
         bad "MED.REC.3" "walkthrough.rs 180 s acceptance or dedicated test missing"
       fi
@@ -359,7 +498,7 @@ if [ "$part_2958" -eq 1 ]; then
   case "$only" in
     ""|media|2958|KBR.MEDIA.2958|MED.REC.4)
       if check_media MED.REC.4; then
-        ok "MED.REC.4" "walkthrough.rs refuses 600001 ms naming the 100..600000 range; dedicated tagged test present"
+        ok "MED.REC.4" "walkthrough.rs refuses 600001 ms naming the 100..600000 range; dedicated tagged test present; executed registry/coverage/claims/write-binding gates pass"
       else
         bad "MED.REC.4" "walkthrough.rs ten-minute refusal or dedicated test missing"
       fi
@@ -368,7 +507,7 @@ if [ "$part_2958" -eq 1 ]; then
   case "$only" in
     ""|media|2958|KBR.MEDIA.2958)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.MEDIA.2958" "all four #2958 scenario keys are bound to tagged dedicated tests and the 600 s source contract"
+        ok "KBR.MEDIA.2958" "all four #2958 scenario keys are bound to tagged dedicated tests and the 600 s source contract; executed repo gates pass"
       else
         bad "KBR.MEDIA.2958" "one or more #2958 scenario keys are not bound"
       fi
@@ -386,7 +525,7 @@ if [ "$part_2959" -eq 1 ]; then
   case "$only" in
     ""|media|2959|KBR.MEDIA.2959|MED.MUX.1)
       if check_media MED.MUX.1; then
-        ok "MED.MUX.1" "mux.rs masters quiet narration to -14 LUFS/-1 dBTP; dedicated tagged test present"
+        ok "MED.MUX.1" "mux.rs masters quiet narration to -14 LUFS/-1 dBTP; executed ffmpeg two-pass master fixture passes; dedicated tagged test present"
       else
         bad "MED.MUX.1" "quiet-narration master or dedicated test missing"
       fi
@@ -395,7 +534,7 @@ if [ "$part_2959" -eq 1 ]; then
   case "$only" in
     ""|media|2959|KBR.MEDIA.2959|MED.MUX.2)
       if check_media MED.MUX.2; then
-        ok "MED.MUX.2" "mux.rs attenuates loud narration to -14 LUFS/-1 dBTP; dedicated tagged test present"
+        ok "MED.MUX.2" "mux.rs attenuates loud narration to -14 LUFS/-1 dBTP; executed ffmpeg two-pass master fixture passes; dedicated tagged test present"
       else
         bad "MED.MUX.2" "loud-narration master or dedicated test missing"
       fi
@@ -404,7 +543,7 @@ if [ "$part_2959" -eq 1 ]; then
   case "$only" in
     ""|media|2959|KBR.MEDIA.2959|MED.MUX.3)
       if check_media MED.MUX.3; then
-        ok "MED.MUX.3" "mux.rs copies the video audio and adds mov_text with language; dedicated tagged test present"
+        ok "MED.MUX.3" "mux.rs copies the video audio and adds mov_text with language; executed ffmpeg subtitle-only fixture passes (ADTS sha256 + ffprobe); dedicated tagged test present"
       else
         bad "MED.MUX.3" "subtitle-only audio copy or dedicated test missing"
       fi
@@ -413,7 +552,7 @@ if [ "$part_2959" -eq 1 ]; then
   case "$only" in
     ""|media|2959|KBR.MEDIA.2959)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.MEDIA.2959" "all three #2959 scenario keys are bound to tagged dedicated tests and the mux master contract"
+        ok "KBR.MEDIA.2959" "all three #2959 scenario keys are bound to tagged dedicated tests, the mux master contract and executed ffmpeg fixtures"
       else
         bad "KBR.MEDIA.2959" "one or more #2959 scenario keys are not bound"
       fi
@@ -440,7 +579,7 @@ if [ "$part_2960" -eq 1 ]; then
   case "$only" in
     ""|media|2960|KBR.MEDIA.2960|MED.REC.6)
       if check_media MED.REC.6; then
-        ok "MED.REC.6" "record.rs strips the CSP meta tag when bypass_csp is set; dedicated tagged test present"
+        ok "MED.REC.6" "record.rs strips the CSP meta tag when bypass_csp is set; embedded frame script executed under node; dedicated tagged test present"
       else
         bad "MED.REC.6" "CSP meta strip or dedicated test missing"
       fi
@@ -458,7 +597,7 @@ if [ "$part_2960" -eq 1 ]; then
   case "$only" in
     ""|media|2960|KBR.MEDIA.2960)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.MEDIA.2960" "all three #2960 scenario keys are bound to tagged dedicated tests and the frame-injection contract"
+        ok "KBR.MEDIA.2960" "all three #2960 scenario keys are bound to tagged dedicated tests and the frame-injection contract; executed repo gates pass"
       else
         bad "KBR.MEDIA.2960" "one or more #2960 scenario keys are not bound"
       fi
@@ -476,7 +615,7 @@ if [ "$part_2744" -eq 1 ]; then
   case "$only" in
     ""|media|2744|KBR.MEDIA.2744|IMG-PREP.3.1)
       if check_img_prep_31; then
-        ok "IMG-PREP.3.1" "media.prepare_image is on every registry mirror and check-registry-invariants.py --check passes"
+        ok "IMG-PREP.3.1" "media.prepare_image is on every registry mirror; check-registry-invariants.py --check/--self-test, check-coverage, walk-grounding, claims and write-binding checks executed"
       else
         bad "IMG-PREP.3.1" "registry invariant check or a media.prepare_image mirror failed"
       fi
@@ -485,7 +624,7 @@ if [ "$part_2744" -eq 1 ]; then
   case "$only" in
     ""|media|2744|KBR.MEDIA.2744)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.MEDIA.2744" "the #2744 scenario key is bound and the registry invariants check passes"
+        ok "KBR.MEDIA.2744" "the #2744 scenario key is bound and the executed registry/coverage/claims/write-binding checks pass"
       else
         bad "KBR.MEDIA.2744" "the #2744 scenario key is not bound"
       fi

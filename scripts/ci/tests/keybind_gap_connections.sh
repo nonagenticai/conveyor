@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Gap unit #3414 — closed-unit @verify keys: connections, service endpoints and webscraper egress.
 # Offline, deterministic: no network, no gh, no DB, no Rust compile, no browser.
+# Executed offline checks run real repo tools: scripts/check-egress.py (--check/--self-test),
+# scripts/check-migration-ledger.py (--check/--self-test), scripts/check-data-architecture.py
+# (--check/--self-test), scripts/ci/gate-affected.sh --self-test (migration-edit refusal),
+# scripts/check-registry-invariants.py (--check/--self-test),
+# scripts/ci/tests/spec_covers_register.sh --byo, and scripts/ci/tests/service_connections_live.sh
+# (asserted to answer NOT-RUN exit 77 without CONVEYOR_BASE_URL/CONVEYOR_TOKEN).
 #
 # #2030 connections: the tenant service endpoint is probed, tuned and clearable
 # @verify=CONN.7
@@ -53,6 +59,47 @@ fail=0
 ok() { printf 'ok: %s %s\n' "$1" "$2"; }
 bad() { printf 'FAIL: %s %s\n' "$1" "$2"; fail=$((fail + 1)); }
 
+# Run a real repository tool offline; its output is shown only when it fails.
+run_check() {
+  local label="$1"
+  shift
+  local out rc
+  out="$("$@" 2>&1)"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf 'keybind_gap_connections: %s failed (exit %s)\n%s\n' "$label" "$rc" "$out" >&2
+  fi
+  return "$rc"
+}
+
+# Execute the real live-connections harness without credentials: it must refuse to pass
+# (exit 77, NOT-RUN) and name the first missing input, never report a fabricated pass.
+live_harness_refuses_without_inputs() {
+  local out rc
+  out="$(env -u CONVEYOR_BASE_URL -u CONVEYOR_TOKEN \
+    bash scripts/ci/tests/service_connections_live.sh 2>&1)"
+  rc=$?
+  if [ "$rc" -ne 77 ]; then
+    printf 'keybind_gap_connections: service_connections_live.sh expected exit 77, got %s\n%s\n' \
+      "$rc" "$out" >&2
+    return 1
+  fi
+  case "$out" in
+    *NOT-RUN*CONVEYOR_BASE_URL*) return 0 ;;
+    *)
+      printf 'keybind_gap_connections: service_connections_live.sh did not name the missing input\n%s\n' \
+        "$out" >&2
+      return 1
+      ;;
+  esac
+}
+
+# Execute the repository's BYO-surface contract checker over the M5T spec.
+byo_spec_check() {
+  run_check "spec_covers_register.sh --byo" \
+    bash scripts/ci/tests/spec_covers_register.sh --byo
+}
+
 case "$only" in
   ""|KBR.CONNECTIONS.2030|KBR.CONNECTIONS.2106|KBR.CONNECTIONS.1991|KBR.CONNECTIONS.2070|KBR.CONNECTIONS.2484|KBR.CONNECTIONS.2770) ;;
   *) printf 'keybind_gap_connections: unknown unit id: %s\n' "$only" >&2; exit 2 ;;
@@ -61,7 +108,8 @@ esac
 # ── #2030 checks ─────────────────────────────────────────────────────────────────────────────
 
 check_conn7() {
-  python3 -I scripts/check-egress.py --check >/dev/null 2>&1
+  run_check "check-egress.py --check" python3 -I scripts/check-egress.py --check &&
+  run_check "check-egress.py --self-test" python3 -I scripts/check-egress.py --self-test
 }
 
 check_conn8() {
@@ -101,6 +149,8 @@ PY
 }
 
 check_conn9() {
+  run_check "check-egress.py --check" python3 -I scripts/check-egress.py --check &&
+  live_harness_refuses_without_inputs &&
   python3 -I - <<'PY'
 import json
 from pathlib import Path
@@ -177,6 +227,7 @@ PY
 # ── #2106 checks ─────────────────────────────────────────────────────────────────────────────
 
 check_conn_p3_1() {
+  byo_spec_check &&
   python3 -I - <<'PY'
 import json
 from pathlib import Path
@@ -202,6 +253,7 @@ PY
 }
 
 check_conn_p4_1() {
+  run_check "check-egress.py --check" python3 -I scripts/check-egress.py --check &&
   python3 -I - <<'PY'
 from pathlib import Path
 
@@ -285,6 +337,8 @@ PY
 }
 
 check_conn_p5_2() {
+  live_harness_refuses_without_inputs &&
+  byo_spec_check &&
   python3 -I - <<'PY'
 import json
 from pathlib import Path
@@ -309,6 +363,12 @@ PY
 # ── #1991 / #2070 checks ─────────────────────────────────────────────────────────────────────
 
 check_write_refusal() {
+  run_check "check-data-architecture.py --check" \
+    python3 -I scripts/check-data-architecture.py --check &&
+  run_check "check-data-architecture.py --self-test" \
+    python3 -I scripts/check-data-architecture.py --self-test &&
+  run_check "check-migration-ledger.py --check" \
+    python3 -I scripts/check-migration-ledger.py --check &&
   python3 -I - <<'PY'
 import json
 from pathlib import Path
@@ -340,7 +400,10 @@ PY
 }
 
 check_0157_ledger() {
-  python3 -I scripts/check-migration-ledger.py --check >/dev/null 2>&1
+  run_check "check-migration-ledger.py --check" \
+    python3 -I scripts/check-migration-ledger.py --check &&
+  run_check "check-migration-ledger.py --self-test" \
+    python3 -I scripts/check-migration-ledger.py --self-test
 }
 
 
@@ -348,7 +411,10 @@ check_0157_ledger() {
 # ── #2484 checks ─────────────────────────────────────────────────────────────────────────────
 
 check_registry_invariants() {
-  python3 -I scripts/check-registry-invariants.py --check >/dev/null 2>&1
+  run_check "check-registry-invariants.py --check" \
+    python3 -I scripts/check-registry-invariants.py --check &&
+  run_check "check-registry-invariants.py --self-test" \
+    python3 -I scripts/check-registry-invariants.py --self-test
 }
 
 check_u8_p4_1() {
@@ -382,6 +448,7 @@ PY
 # ── #2770 checks ─────────────────────────────────────────────────────────────────────────────
 
 check_search_source() {
+  run_check "check-egress.py --check" python3 -I scripts/check-egress.py --check &&
   python3 -I - <<'PY'
 from pathlib import Path
 
@@ -418,7 +485,11 @@ PY
 
 
 
-check_bug0157_3() { check_0157_ledger && check_write_refusal; }
+check_bug0157_3() {
+  run_check "gate-affected.sh --self-test" bash scripts/ci/gate-affected.sh --self-test &&
+  check_0157_ledger &&
+  check_write_refusal
+}
 check_u8_p4_1_parts() { check_registry_invariants && check_u8_p4_1; }
 
 # ── dispatch ─────────────────────────────────────────────────────────────────────────────────
@@ -426,7 +497,7 @@ check_u8_p4_1_parts() { check_registry_invariants && check_u8_p4_1; }
 if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2030" ]; then
   part=0
   if check_conn7; then
-    ok "CONN.7" "only allowlisted transports call an HTTP client (scripts/check-egress.py --check)"
+    ok "CONN.7" "only allowlisted transports call an HTTP client (scripts/check-egress.py --check and --self-test executed)"
   else
     bad "CONN.7" "egress allowlist check failed"
     part=1
@@ -438,7 +509,7 @@ if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2030" ]; then
     part=1
   fi
   if check_conn9; then
-    ok "CONN.9" "gated live GPU probe and recorded tts/asr/image-gen reachable, video_gen unconfigured receipt"
+    ok "CONN.9" "executed check-egress --check and the live harness NOT-RUN gate (exit 77), plus static gated-probe and receipt assertions"
   else
     bad "CONN.9" "live GPU probe receipt check failed"
     part=1
@@ -450,7 +521,7 @@ if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2030" ]; then
     part=1
   fi
   if [ "$part" -eq 0 ]; then
-    ok "KBR.CONNECTIONS.2030" "the four unbound #2030 keys are literally tagged; CONN.7 runs check-egress, CONN.8-10 are static source/receipt assertions (the gated live probes remain runtime evidence)"
+    ok "KBR.CONNECTIONS.2030" "the four unbound #2030 keys are literally tagged; CONN.7 and CONN.9 execute repo checks, CONN.8 and CONN.10 remain static source/receipt assertions (Rust/Playwright/live evidence not runnable offline)"
   else
     bad "KBR.CONNECTIONS.2030" "one or more #2030 keys failed"
   fi
@@ -459,13 +530,13 @@ fi
 if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2106" ]; then
   part=0
   if check_conn_p3_1; then
-    ok "CONN.P3.1" "the tenant row wins and an absent row is typed unconfigured/standard_dependency"
+    ok "CONN.P3.1" "executed spec_covers_register.sh --byo plus static tenant-row precedence and catalogue assertions"
   else
     bad "CONN.P3.1" "tenant-row precedence check failed"
     part=1
   fi
   if check_conn_p4_1; then
-    ok "CONN.P4.1" "one bounded GET within 3 s, typed states, no redirects and no token echo"
+    ok "CONN.P4.1" "executed check-egress --check (probe.rs is a declared transport) plus static bounded/typed/secret-free probe assertions"
   else
     bad "CONN.P4.1" "bounded typed secret-free probe check failed"
     part=1
@@ -483,13 +554,13 @@ if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2106" ]; then
     part=1
   fi
   if check_conn_p5_2; then
-    ok "CONN.P5.2" "live receipts record typed vlm/ocr probe results and video_gen NOT-RUN with the exact command"
+    ok "CONN.P5.2" "executed live-harness NOT-RUN gate and spec_covers_register.sh --byo plus static receipt assertions for vlm/ocr and video_gen NOT-RUN"
   else
     bad "CONN.P5.2" "owner registration live receipt check failed"
     part=1
   fi
   if [ "$part" -eq 0 ]; then
-    ok "KBR.CONNECTIONS.2106" "the five unbound #2106 keys are literally tagged in the dedicated Rust tests and harness (static source/mirror checks here; the Rust tests execute in CI)"
+    ok "KBR.CONNECTIONS.2106" "the five unbound #2106 keys are literally tagged in the dedicated Rust tests and harness (P3.1/P4.1/P5.2 execute repo checks; P4.2/P5.1 remain static; the Rust tests execute in CI)"
   else
     bad "KBR.CONNECTIONS.2106" "one or more #2106 keys failed"
   fi
@@ -497,8 +568,8 @@ fi
 
 if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.1991" ]; then
   if check_write_refusal; then
-    ok "mig157.2" "migration 0157 stays https-only and the write edge refuses a plaintext destination"
-    ok "KBR.CONNECTIONS.1991" "the unbound #1991 key is literally tagged in the dedicated Rust test and harness (static migration/source checks here; the Rust test executes in CI)"
+    ok "mig157.2" "migration replay, catalogue and ledger checks executed; static https-only policy/migration/write-edge assertions hold"
+    ok "KBR.CONNECTIONS.1991" "the unbound #1991 key is literally tagged in the dedicated Rust test and harness (migration replay and ledger checks executed; source assertions static; the Rust test executes in CI)"
   else
     bad "mig157.2" "plaintext write refusal check failed"
     bad "KBR.CONNECTIONS.1991" "the #1991 key failed"
@@ -507,8 +578,8 @@ fi
 
 if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2070" ]; then
   if check_bug0157_3; then
-    ok "bug0157.3" "migration ledger consistent and the write path refuses a plaintext destination"
-    ok "KBR.CONNECTIONS.2070" "the unbound #2070 key is literally tagged in the dedicated Rust test and harness (migration ledger executed, source checks static; the Rust test executes in CI)"
+    ok "bug0157.3" "gate-affected --self-test executed the #2070 migration-edit refusal, migration ledger consistent, write path refuses a plaintext destination"
+    ok "KBR.CONNECTIONS.2070" "the unbound #2070 key is literally tagged in the dedicated Rust test and harness (gate-affected --self-test and migration ledger executed; source assertions static; the Rust test executes in CI)"
   else
     bad "bug0157.3" "migration ledger or plaintext write refusal check failed"
     bad "KBR.CONNECTIONS.2070" "the #2070 key failed"
@@ -517,8 +588,8 @@ fi
 
 if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2484" ]; then
   if check_u8_p4_1_parts; then
-    ok "U8.P4.1" "registry invariants hold and analyse.vision/analyse.ocr are in every mirror"
-    ok "KBR.CONNECTIONS.2484" "the unbound #2484 key is literally tagged; check-registry-invariants.py --check executes and the mirrors are asserted statically"
+    ok "U8.P4.1" "executed check-registry-invariants.py --check and --self-test; analyse.vision/analyse.ocr asserted in every mirror"
+    ok "KBR.CONNECTIONS.2484" "the unbound #2484 key is literally tagged; check-registry-invariants.py --check and --self-test execute and the mirrors are asserted statically"
   else
     bad "U8.P4.1" "registry invariant or mirror check failed"
     bad "KBR.CONNECTIONS.2484" "the #2484 key failed"
@@ -529,27 +600,27 @@ if [ -z "$only" ] || [ "$only" = "KBR.CONNECTIONS.2770" ]; then
   part=0
   if check_search_source && check_search_test \
       a_primary_provider_query_returns_titled_deduplicated_http_results "WS-SEARCH-BING-1"; then
-    ok "WS-SEARCH-BING-1" "primary provider query returns titled deduped http results within limit and is cached (static test-presence assertion; the Rust test executes in CI)"
+    ok "WS-SEARCH-BING-1" "primary provider query returns titled deduped http results within limit and is cached (executed check-egress --check plus static test-presence assertion; the Rust test executes in CI)"
   else
     bad "WS-SEARCH-BING-1" "search primary-provider test/artefact check failed"
     part=1
   fi
   if check_search_source && check_search_test \
       a_failed_primary_falls_back_once_and_all_failures_are_a_named_502 "WS-SEARCH-FALLBACK-2"; then
-    ok "WS-SEARCH-FALLBACK-2" "a failed primary falls back once and every provider failing is a named 502 (static test-presence assertion; the Rust test executes in CI)"
+    ok "WS-SEARCH-FALLBACK-2" "a failed primary falls back once and every provider failing is a named 502 (executed check-egress --check plus static test-presence assertion; the Rust test executes in CI)"
   else
     bad "WS-SEARCH-FALLBACK-2" "search fallback test/artefact check failed"
     part=1
   fi
   if check_search_source && check_search_test \
       malformed_queries_are_refused_before_any_fetch "WS-SEARCH-REFUSAL-3"; then
-    ok "WS-SEARCH-REFUSAL-3" "malformed queries are refused 422 before any fetch (static test-presence assertion; the Rust test executes in CI)"
+    ok "WS-SEARCH-REFUSAL-3" "malformed queries are refused 422 before any fetch (executed check-egress --check plus static test-presence assertion; the Rust test executes in CI)"
   else
     bad "WS-SEARCH-REFUSAL-3" "search refusal test/artefact check failed"
     part=1
   fi
   if [ "$part" -eq 0 ]; then
-    ok "KBR.CONNECTIONS.2770" "the three unbound #2770 keys are literally tagged in the dedicated Rust tests and harness (static source/test assertions here; the Rust tests execute in CI)"
+    ok "KBR.CONNECTIONS.2770" "the three unbound #2770 keys are literally tagged in the dedicated Rust tests and harness (check-egress --check executes; source/test assertions static; the Rust tests execute in CI)"
   else
     bad "KBR.CONNECTIONS.2770" "one or more #2770 keys failed"
   fi

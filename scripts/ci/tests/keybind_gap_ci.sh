@@ -12,12 +12,20 @@
 # `python3 scripts/ci/verify_id_audit.py scripts/ci/tests/keybind_gap_ci.sh` classes every
 # declared id emitted.
 #
+# The one exception is #1993 `suite-stays-green`: its scenario is the full Playwright suite's
+# CI outcome, so it runs only when asked (`KBR.CI.1993` / `suite-stays-green`, optional JUnit
+# report path) against the real JUnit report the `web` workflow writes — the post-suite step
+# in .github/workflows/web.yml runs this block. It is omitted from the no-argument offline
+# run (no report exists in checks-fast) and never reports ok without a report on disk.
+#
 # @verify=KBR.CI.1907
 # @verify=shard-disk.1
 # @verify=KBR.CI.1947
 # @verify=gate-reclaim.1
 # @verify=KBR.CI.1978
 # @verify=B3.1
+# @verify=KBR.CI.1993
+# @verify=suite-stays-green
 # @verify=KBR.CI.2044
 # @verify=packlint.1
 # @verify=KBR.CI.2193
@@ -37,7 +45,9 @@
 # @verify=KBR.CI.3281
 # @verify=CI-LATENCY.4
 #
-# Usage: bash scripts/ci/tests/keybind_gap_ci.sh [<id>]   (no argument checks every scenario)
+# Usage: bash scripts/ci/tests/keybind_gap_ci.sh [<id>] [<junit.xml>]
+#        (no argument checks every offline scenario; KBR.CI.1993/suite-stays-green reads the
+#         JUnit report at <junit.xml>, default apps/web/test-results/junit.xml)
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -45,7 +55,7 @@ cd "$ROOT" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|KBR.CI.1907|shard-disk.1|KBR.CI.1947|gate-reclaim.1|KBR.CI.1978|B3.1|KBR.CI.2044|packlint.1|KBR.CI.2193|PANDOC.1|KBR.CI.2546|CI-SHARD-SPLIT.1|CI-SHARD-SPLIT.2|CI-SHARD-SPLIT.3|KBR.CI.2570|BUILDSTATE.4-coverage-reads-index|BUILDSTATE.4-no-pinned-total|KBR.CI.2635|CI-COST.1|KBR.CI.2805|ci-flow.affected-shards.3|ci-flow.affected-shards.4|KBR.CI.3281|CI-LATENCY.4) ;;
+  ""|KBR.CI.1907|shard-disk.1|KBR.CI.1947|gate-reclaim.1|KBR.CI.1978|B3.1|KBR.CI.1993|suite-stays-green|KBR.CI.2044|packlint.1|KBR.CI.2193|PANDOC.1|KBR.CI.2546|CI-SHARD-SPLIT.1|CI-SHARD-SPLIT.2|CI-SHARD-SPLIT.3|KBR.CI.2570|BUILDSTATE.4-coverage-reads-index|BUILDSTATE.4-no-pinned-total|KBR.CI.2635|CI-COST.1|KBR.CI.2805|ci-flow.affected-shards.3|ci-flow.affected-shards.4|KBR.CI.3281|CI-LATENCY.4) ;;
   *) echo "keybind_gap_ci: unknown id: $only" >&2; exit 2 ;;
 esac
 
@@ -1041,6 +1051,66 @@ if [ -z "$only" ] || [ "$only" = "KBR.CI.2570" ] || [ "$only" = "BUILDSTATE.4-co
     ok "KBR.CI.2570" "closed-unit #2570 scenarios are bound"
   else
     bad "KBR.CI.2570" "closed-unit #2570 scenarios failed"
+  fi
+fi
+
+# ── #1993 — the full web suite stays green (suite-stays-green) ──────────────────────────────
+# Scenario: given the changed workflow and spec, when the full suite runs in CI, then it
+# reports 0 failures. The executed evidence is the JUnit XML the `web` workflow writes from
+# `npx playwright test --reporter=list,junit` (the unfiltered suite). web.yml runs this block
+# as a post-suite step with that report; locally run a full web suite first. Never ok
+# without a real report.
+if [ "$only" = "KBR.CI.1993" ] || [ "$only" = "suite-stays-green" ]; then
+  report="${2:-apps/web/test-results/junit.xml}"
+  wiring=0
+  if grep -qF 'npx playwright test --reporter=list,junit' .github/workflows/web.yml 2>/dev/null; then
+    wiring=1
+  fi
+  if [ ! -f "$report" ]; then
+    bad "suite-stays-green" "no JUnit report at $report — the full web suite has not run (web.yml runs this check after the suite)"
+    bad "KBR.CI.1993" "closed-unit #1993 scenario suite-stays-green has no executed suite report"
+  else
+    summary=$(python3 -I - "$report" <<'PY' 2>&1
+import sys
+import xml.etree.ElementTree as ET
+
+path = sys.argv[1]
+try:
+    root = ET.parse(path).getroot()
+except Exception as exc:  # noqa: BLE001 - surface any XML read error as the verdict
+    raise SystemExit(f"unreadable JUnit XML: {exc}")
+if root.tag == "testsuite":
+    suites = [root]
+elif root.tag == "testsuites":
+    suites = root.findall("testsuite")
+else:
+    suites = root.findall(".//testsuite")
+if not suites:
+    raise SystemExit(f"no testsuite element in {path}")
+tests = sum(int(s.get("tests", "0") or 0) for s in suites)
+failures = sum(int(s.get("failures", "0") or 0) for s in suites)
+errors = sum(int(s.get("errors", "0") or 0) for s in suites)
+skipped = sum(int(s.get("skipped", "0") or 0) for s in suites)
+if tests <= 0:
+    raise SystemExit(f"the report carries no tests: {path}")
+if failures or errors:
+    raise SystemExit(f"{tests} tests, {failures} failures, {errors} errors in {path}")
+print(f"{tests} tests, {skipped} skipped, 0 failures, 0 errors")
+PY
+)
+    py_rc=$?
+    if [ "$py_rc" -eq 0 ] && [ "$wiring" -eq 1 ]; then
+      ok "suite-stays-green" "the full Playwright suite report ($report) shows $summary; web.yml runs the unfiltered npx playwright test --reporter=list,junit"
+      ok "KBR.CI.1993" "closed-unit #1993 scenario suite-stays-green is bound to the executed post-suite JUnit check"
+    else
+      if [ "$py_rc" -ne 0 ]; then
+        bad "suite-stays-green" "the full suite JUnit report at $report is not green: $summary"
+      fi
+      if [ "$wiring" -ne 1 ]; then
+        bad "suite-stays-green" "web.yml does not run the unfiltered full Playwright suite with the JUnit reporter"
+      fi
+      bad "KBR.CI.1993" "closed-unit #1993 scenario suite-stays-green failed"
+    fi
   fi
 fi
 

@@ -333,6 +333,16 @@ jobs:
             PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml \
             npx playwright test --reporter=list,junit
 
+      # #1993 `suite-stays-green`: the executed verdict on the full suite is read from the
+      # JUnit report the step above just wrote (0 failures, 0 errors). It runs even when the
+      # suite failed so the verdict line names the report's counts; an absent report (a
+      # failure before Playwright starts) is a FAIL for this check, never an ok.
+      - name: the full suite stays green (read the executed JUnit)
+        if: ${{ always() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/tests/keybind_gap_ci.sh KBR.CI.1993 apps/web/test-results/junit.xml
+
       - name: server, worker and stub logs on failure
         if: ${{ failure() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
         run: |

@@ -11,13 +11,22 @@
 #
 # Binding status:
 #   PRB.3.1      bound — dedicated new node test apps/walk/src/destinations/keybind_gap_studio.test.js
-#                (executed by this harness; exercises the real Studio render against shell.rs PANES)
+#                plus apps/walk/src/panes.test.js (both executed by this harness; they exercise the
+#                real Studio render and pane extractor against shell.rs PANES)
 #   PKG-1.1..3.2 bound — #2741 was superseded by #2748 produce.package (and #2935 P4
 #                media.verify_recording; scene-list validation by #2746 produce.scene_plan). Each key
 #                maps to the current successor contract and a dedicated test in the NEW file
 #                crates/actions/tests/keybind_gap_film_package.rs (no legacy tag was added to the
 #                existing successor tests). The checks below assert the successor code paths and
-#                the tagged dedicated tests; check-registry-invariants.py --check runs too:
+#                the tagged dedicated tests, and EXECUTE real offline repo checks:
+#                scripts/check-registry-invariants.py --check/--self-test,
+#                node docs/design/scripts/check-coverage.cjs (--self-test),
+#                scripts/ci/walk-grounding-check.py --actions --served served-spec.lock.json,
+#                scripts/verify-claims.py --check and --writes --bindings ...,
+#                scripts/claims/generate-write-bindings.py --check,
+#                scripts/claims/action-residuals.py --check/--self-test,
+#                scripts/build-coverage.py --check, scripts/ci/check-claims-feed.py,
+#                scripts/ci/served-spec-lock.sh --self-test:
 #                  PKG-1.1 produce.package manifest assembly (films, scenes, file_map, totals)
 #                  PKG-1.2 produce.scene_plan duplicate scene id + duration mismatch refusals
 #                  PKG-1.3 produce.package unknown/inactive file-map document refusal by label
@@ -26,10 +35,10 @@
 #                  PKG-2.3 media.verify_recording secret and malformed JSON findings
 #                  PKG-3.1 produce.package conveyor.delivery/1 delivery manifest export
 #                  PKG-3.2 produce.package failed scan refuses export, stores no delivery manifest
-#   DECK-TH.5.1  bound — executed scripts/check-registry-invariants.py --check plus the deck schema
+#   DECK-TH.5.1  bound — executed repo gates above plus the panes node test, with the deck schema
 #                and mirror assertions below
-#   DT.P3.1      bound — executed scripts/check-registry-invariants.py --check plus the
-#                analyse.design_tokens registration and mirror assertions below
+#   DT.P3.1      bound — executed repo gates above plus the analyse.design_tokens registration and
+#                mirror assertions below
 #
 # Usage: bash scripts/ci/tests/keybind_gap_produce-decks.sh [KBR.PRODUCE.<issue>|PRB.3.1|PKG-*|DECK-TH.5.1|DT.P3.1|produce-decks|2064|2741|2742|2743]
 #        (no argument checks every part)
@@ -78,28 +87,60 @@ bad() {
   fails=$((fails + 1))
 }
 
-# Executes the dedicated offline node test for PRB.3.1.
-check_prb_31() {
-  local out rc
-  out="$(cd "$ROOT/apps/walk" && node --test src/destinations/keybind_gap_studio.test.js 2>&1)"
-  rc=$?
-  if [ "$rc" -ne 0 ]; then
-    printf '%s\n' "$out" >&2
-    return 1
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/keybind-gap-produce-decks.XXXXXX")"
+trap 'if [ -n "${WORK:-}" ]; then rm -rf "$WORK"; fi' EXIT
+
+# Run a real repository tool once per harness run; cache its exit status and output so the
+# shared gates are not repeated for every key. Failure output is shown on stderr.
+cached() {
+  local name="$1"
+  shift
+  local rcfile="$WORK/$name.rc" logfile="$WORK/$name.log"
+  if [ ! -f "$rcfile" ]; then
+    local rc=0
+    "$@" >"$logfile" 2>&1 || rc=$?
+    printf '%s\n' "$rc" > "$rcfile"
   fi
-  return 0
+  local rc
+  rc="$(cat "$rcfile")"
+  if [ "$rc" -ne 0 ]; then
+    printf 'keybind_gap_produce-decks: %s failed (exit %s)\n' "$name" "$rc" >&2
+    cat "$logfile" >&2
+  fi
+  return "$rc"
 }
 
-# Executes the repository's offline registry-invariants check.
+# Executes the dedicated offline node tests for PRB.3.1 and the deck pane.
+check_prb_31() {
+  cached walk-studio bash -c \
+    'cd apps/walk && node --test src/panes.test.js src/destinations/keybind_gap_studio.test.js'
+}
+
+# Executes the repository's offline registry-invariants check and its negative-control self-test.
 check_registry_invariants() {
-  local out rc
-  out="$(python3 -I scripts/check-registry-invariants.py --check 2>&1)"
-  rc=$?
-  if [ "$rc" -ne 0 ]; then
-    printf '%s\n' "$out" >&2
-    return 1
-  fi
-  return 0
+  cached registry-check python3 -I scripts/check-registry-invariants.py --check &&
+  cached registry-self-test python3 -I scripts/check-registry-invariants.py --self-test
+}
+
+# Real repo checks over the action registry mirrors and claim/coverage records.
+design_checks() {
+  check_registry_invariants &&
+  cached coverage-check node docs/design/scripts/check-coverage.cjs &&
+  cached coverage-self node docs/design/scripts/check-coverage.cjs --self-test &&
+  cached walk-grounding python3 -I scripts/ci/walk-grounding-check.py --actions \
+    --served served-spec.lock.json &&
+  cached claims-check python3 -I scripts/verify-claims.py --check &&
+  cached residuals-check python3 -I scripts/claims/action-residuals.py --check &&
+  cached residuals-self python3 -I scripts/claims/action-residuals.py --self-test &&
+  cached build-coverage python3 scripts/build-coverage.py --check &&
+  cached claims-feed python3 -I scripts/ci/check-claims-feed.py &&
+  cached served-lock-self bash scripts/ci/served-spec-lock.sh --self-test
+}
+
+write_binding_checks() {
+  cached binding-map python3 -I scripts/claims/generate-write-bindings.py --check &&
+  cached binding-writes python3 -I scripts/verify-claims.py --writes \
+    --bindings scripts/claims/write-bindings.json
 }
 
 # Static schema + mirror checks for DECK-TH.5.1 and DT.P3.1 (read-only, offline).
@@ -173,6 +214,42 @@ def mirror_checks(action):
     need("actions.json" in paths, "the design-pack index (docs/design/data/manifest.json) lists actions.json")
     coverage = read("docs/design/data/coverage.json")
     need(f'"action:{action}"' in coverage, f"the design-pack data (coverage.json) carries action:{action}")
+
+
+ACTION_FOR = {
+    "DECK-TH.5.1": ("decks.render", "media.generate_deck"),
+    "DT.P3.1": ("analyse.design_tokens",),
+    "PKG-1.1": ("produce.package",),
+    "PKG-1.2": ("produce.scene_plan",),
+    "PKG-1.3": ("produce.package",),
+    "PKG-2.1": ("media.verify_recording",),
+    "PKG-2.2": ("media.verify_recording",),
+    "PKG-2.3": ("media.verify_recording",),
+    "PKG-3.1": ("produce.package",),
+    "PKG-3.2": ("produce.package",),
+}
+
+
+def binding_checks(action):
+    bindings = json.loads(read("scripts/claims/write-bindings.json"))
+    binding = (bindings.get("bindings") or {}).get(action)
+    need(
+        isinstance(binding, dict)
+        and isinstance(binding.get("target"), str)
+        and binding.get("target"),
+        f"write-bindings.json binds {action} to an executing test target",
+    )
+    coverage = read("docs/design/data/coverage.json")
+    need(
+        f'"action:{action}"' in coverage,
+        f"the design-pack data (coverage.json) carries action:{action}",
+    )
+
+
+for action in ACTION_FOR.get(key, ()):
+    binding_checks(action)
+    if key.startswith("PKG-"):
+        mirror_checks(action)
 
 
 if key == "DECK-TH.5.1":
@@ -377,16 +454,16 @@ PY
 }
 
 check_deck_th_51() {
-  if ! check_registry_invariants; then
-    echo "DECK-TH.5.1: scripts/check-registry-invariants.py --check failed" >&2
+  if ! design_checks || ! write_binding_checks || ! check_prb_31; then
+    echo "DECK-TH.5.1: executed repo gates or walk panes node test failed" >&2
     return 1
   fi
   check_produce DECK-TH.5.1
 }
 
 check_dt_p31() {
-  if ! check_registry_invariants; then
-    echo "DT.P3.1: scripts/check-registry-invariants.py --check failed" >&2
+  if ! design_checks || ! write_binding_checks; then
+    echo "DT.P3.1: executed repo gates failed" >&2
     return 1
   fi
   check_produce DT.P3.1
@@ -394,8 +471,8 @@ check_dt_p31() {
 
 check_pkg_key() {
   local key="$1"
-  if ! check_registry_invariants; then
-    echo "$key: scripts/check-registry-invariants.py --check failed" >&2
+  if ! design_checks || ! write_binding_checks; then
+    echo "$key: executed registry/coverage/claims/write-binding gates failed" >&2
     return 1
   fi
   check_produce "$key"
@@ -411,7 +488,7 @@ if [ "$part_2064" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2064|KBR.PRODUCE.2064|PRB.3.1)
       if check_prb_31; then
-        ok "PRB.3.1" "the walk Studio overview lists every console pane and opens the captions pane (node test executed)"
+        ok "PRB.3.1" "the walk Studio overview lists every console pane and opens the captions pane (node tests executed: keybind_gap_studio.test.js and panes.test.js)"
       else
         bad "PRB.3.1" "the dedicated Studio render test failed"
       fi
@@ -420,7 +497,7 @@ if [ "$part_2064" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2064|KBR.PRODUCE.2064)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.PRODUCE.2064" "the #2064 scenario key is bound to the executed Studio render test"
+        ok "KBR.PRODUCE.2064" "the #2064 scenario key is bound to the executed Studio render and panes node tests"
       else
         bad "KBR.PRODUCE.2064" "the #2064 scenario key is not bound"
       fi
@@ -438,7 +515,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-1.1)
       if check_pkg_key PKG-1.1; then
-        ok "PKG-1.1" "produce.package manifest assembly carries the films/scenes/file_map/totals (successor of #2741) — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-1.1" "produce.package manifest assembly carries the films/scenes/file_map/totals (successor of #2741) — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-1.1" "PKG-1.1 successor-contract check or dedicated test failed"
       fi
@@ -447,7 +524,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-1.2)
       if check_pkg_key PKG-1.2; then
-        ok "PKG-1.2" "produce.scene_plan refuses duplicate scene ids and wrong scene duration totals by field — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-1.2" "produce.scene_plan refuses duplicate scene ids and wrong scene duration totals by field — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-1.2" "PKG-1.2 successor-contract check or dedicated test failed"
       fi
@@ -456,7 +533,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-1.3)
       if check_pkg_key PKG-1.3; then
-        ok "PKG-1.3" "produce.package refuses unknown/inactive file-map documents by their file label — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-1.3" "produce.package refuses unknown/inactive file-map documents by their file label — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-1.3" "PKG-1.3 successor-contract check or dedicated test failed"
       fi
@@ -465,7 +542,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-2.1)
       if check_pkg_key PKG-2.1; then
-        ok "PKG-2.1" "media.verify_recording passes a complete film with zero findings — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-2.1" "media.verify_recording passes a complete film with zero findings — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-2.1" "PKG-2.1 successor-contract check or dedicated test failed"
       fi
@@ -474,7 +551,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-2.2)
       if check_pkg_key PKG-2.2; then
-        ok "PKG-2.2" "media.verify_recording reports missing mark/screenshot and wrong fps by name — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-2.2" "media.verify_recording reports missing mark/screenshot and wrong fps by name — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-2.2" "PKG-2.2 successor-contract check or dedicated test failed"
       fi
@@ -483,7 +560,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-2.3)
       if check_pkg_key PKG-2.3; then
-        ok "PKG-2.3" "media.verify_recording reports secret-like text and malformed JSON by name — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-2.3" "media.verify_recording reports secret-like text and malformed JSON by name — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-2.3" "PKG-2.3 successor-contract check or dedicated test failed"
       fi
@@ -492,7 +569,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-3.1)
       if check_pkg_key PKG-3.1; then
-        ok "PKG-3.1" "produce.package exports the conveyor.delivery/1 manifest naming every package document — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-3.1" "produce.package exports the conveyor.delivery/1 manifest naming every package document — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-3.1" "PKG-3.1 successor-contract check or dedicated test failed"
       fi
@@ -501,7 +578,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741|PKG-3.2)
       if check_pkg_key PKG-3.2; then
-        ok "PKG-3.2" "produce.package refuses a failed scan naming both findings and stores no delivery manifest — static successor-contract check; the dedicated Rust test runs in CI"
+        ok "PKG-3.2" "produce.package refuses a failed scan naming both findings and stores no delivery manifest — source/mirror contract + dedicated tagged test; executed registry/coverage/claims/write-binding gates pass; Rust test runs in CI"
       else
         bad "PKG-3.2" "PKG-3.2 successor-contract check or dedicated test failed"
       fi
@@ -510,7 +587,7 @@ if [ "$part_2741" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2741|KBR.PRODUCE.2741)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.PRODUCE.2741" "all eight #2741 scenario keys are literally tagged in the dedicated successor test; static harness checks here, the Rust tests run in CI"
+        ok "KBR.PRODUCE.2741" "all eight #2741 scenario keys are literally tagged in the dedicated successor test; source/mirror contract checks and executed registry/coverage/claims/write-binding gates pass; Rust tests run in CI"
       else
         bad "KBR.PRODUCE.2741" "one or more #2741 scenario keys are not bound"
       fi
@@ -528,7 +605,7 @@ if [ "$part_2742" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2742|KBR.PRODUCE.2742|DECK-TH.5.1)
       if check_deck_th_51; then
-        ok "DECK-TH.5.1" "the deck schemas carry theme/format/stored-output and every mirror names the deck actions (static schema/mirror checks; check-registry-invariants.py --check executed)"
+        ok "DECK-TH.5.1" "the deck schemas carry theme/format/stored-output; mirrors, walk panes/Studio node tests and executed registry/coverage/claims/write-binding gates pass"
       else
         bad "DECK-TH.5.1" "a deck schema or registry mirror check failed"
       fi
@@ -537,7 +614,7 @@ if [ "$part_2742" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2742|KBR.PRODUCE.2742)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.PRODUCE.2742" "the #2742 scenario key is bound and the registry invariants check passes"
+        ok "KBR.PRODUCE.2742" "the #2742 scenario key is bound and the executed registry/coverage/claims/write-binding gates pass"
       else
         bad "KBR.PRODUCE.2742" "the #2742 scenario key is not bound"
       fi
@@ -555,7 +632,7 @@ if [ "$part_2743" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2743|KBR.PRODUCE.2743|DT.P3.1)
       if check_dt_p31; then
-        ok "DT.P3.1" "analyse.design_tokens is registered on every mirror (static check) and check-registry-invariants.py --check passes (executed)"
+        ok "DT.P3.1" "analyse.design_tokens is registered on every mirror and executed registry/coverage/claims/write-binding gates pass"
       else
         bad "DT.P3.1" "the design_tokens registration or a registry mirror check failed"
       fi
@@ -564,7 +641,7 @@ if [ "$part_2743" -eq 1 ]; then
   case "$only" in
     ""|produce-decks|2743|KBR.PRODUCE.2743)
       if [ "$fails" -eq "$fails_before" ]; then
-        ok "KBR.PRODUCE.2743" "the #2743 scenario key is bound and the registry invariants check passes"
+        ok "KBR.PRODUCE.2743" "the #2743 scenario key is bound and the executed registry/coverage/claims/write-binding gates pass"
       else
         bad "KBR.PRODUCE.2743" "the #2743 scenario key is not bound"
       fi

@@ -22,6 +22,7 @@ set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT" || exit 2
+export PYTHONDONTWRITEBYTECODE=1
 
 only="${1:-}"
 case "$only" in
@@ -41,45 +42,48 @@ runs() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 if runs KBR.C2SIGNUP.2796; then
   part_ok=1
 
-  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.1 >"$WORK/rup-c2-1.log" 2>&1; then
-    ok "RUP-C2.1" "governance rows, quality measures and the quality gate pass (data_governance.sh)"
+  if python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-C2.1 >"$WORK/rup-c2-1.log" 2>&1; then
+    ok "RUP-C2.1" "governance rows, quality measures and the quality gate pass (executed governance/quality/architecture CLIs with fixtures)"
   else
-    bad "RUP-C2.1" "c2_data_rollup.sh RUP-C2.1 failed"
+    bad "RUP-C2.1" "the executed governance/quality checks failed"
     part_ok=0
   fi
 
-  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.2 >"$WORK/rup-c2-2.log" 2>&1; then
-    ok "RUP-C2.2" "quality rules measure at read time and breaches name a recorded incident (data_governance_quality.sh)"
+  if python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-C2.2 >"$WORK/rup-c2-2.log" 2>&1; then
+    ok "RUP-C2.2" "quality rules measure at read time and breaches name a recorded incident (executed check-data-quality CLI on the fixture and a mutated temp fixture)"
   else
-    bad "RUP-C2.2" "c2_data_rollup.sh RUP-C2.2 failed"
+    bad "RUP-C2.2" "the executed quality read-time checks failed"
     part_ok=0
   fi
 
-  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.3 >"$WORK/rup-c2-3.log" 2>&1; then
-    ok "RUP-C2.3" "the lineage read model and provenance query trace evidence and name gaps (data_lineage.sh)"
+  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.3 >"$WORK/rup-c2-3.log" 2>&1 \
+     && python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-C2.3 >>"$WORK/rup-c2-3.log" 2>&1; then
+    ok "RUP-C2.3" "the lineage read model and provenance query trace evidence and name gaps (data_lineage.sh + executed registry/catalogue/artefact checks)"
   else
-    bad "RUP-C2.3" "c2_data_rollup.sh RUP-C2.3 failed"
+    bad "RUP-C2.3" "the lineage checks failed"
     part_ok=0
   fi
 
-  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.4 >"$WORK/rup-c2-4.log" 2>&1; then
-    ok "RUP-C2.4" "master entities, source-of-truth matrix and identity crosswalk hold one canonical key (master_data.sh)"
+  if python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-C2.4 >"$WORK/rup-c2-4.log" 2>&1; then
+    ok "RUP-C2.4" "master entities, source-of-truth matrix and identity crosswalk hold one canonical key (executed check-master-data CLI with fixtures)"
   else
-    bad "RUP-C2.4" "c2_data_rollup.sh RUP-C2.4 failed"
+    bad "RUP-C2.4" "the executed master-data checks failed"
     part_ok=0
   fi
 
-  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.5 >"$WORK/rup-c2-5.log" 2>&1; then
+  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.5 >"$WORK/rup-c2-5.log" 2>&1 \
+     && python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-C2.5 >>"$WORK/rup-c2-5.log" 2>&1; then
     ok "RUP-C2.5" "C2 is registered at tranche 15 with coherent seed, plan, inception and label gates"
   else
-    bad "RUP-C2.5" "c2_data_rollup.sh RUP-C2.5 failed"
+    bad "RUP-C2.5" "the C2 registration checks failed"
     part_ok=0
   fi
 
-  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.6 >"$WORK/rup-c2-6.log" 2>&1; then
-    ok "RUP-C2.6" "the served data surface exposes data.* actions and the destination invokes them (data_app_surface.sh)"
+  if bash scripts/ci/tests/c2_data_rollup.sh RUP-C2.6 >"$WORK/rup-c2-6.log" 2>&1 \
+     && python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-C2.6 >>"$WORK/rup-c2-6.log" 2>&1; then
+    ok "RUP-C2.6" "the served data surface exposes data.* actions and the destination invokes them (data_app_surface.sh + executed registry/artefact/walk checks)"
   else
-    bad "RUP-C2.6" "c2_data_rollup.sh RUP-C2.6 failed"
+    bad "RUP-C2.6" "the served data surface checks failed"
     part_ok=0
   fi
 
@@ -152,6 +156,7 @@ print(
 )
 PY
   bash scripts/ci/tests/web_no_fixture.sh apps/web/src/screens/data_governance.rs >>"$WORK/rup-c2-7.log" 2>&1 || rup_c2_7=1
+  python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-C2.7 >>"$WORK/rup-c2-7.log" 2>&1 || rup_c2_7=1
   if [ "$rup_c2_7" -eq 0 ]; then
     ok "RUP-C2.7" "the new Playwright test c2_destination_views_render_and_relate carries the @verify tag for RUP-C2.7, covers catalogue/governance/lineage/master-data populated/empty/error states and records the C2 artefact relation"
   else
@@ -171,7 +176,8 @@ if runs KBR.C2SIGNUP.2987; then
   part_ok=1
 
   if python3 -I scripts/ci/tests/keybind_gap_signup_cases.py RUP-SIGNUP.1 >"$WORK/rup-signup-1.log" 2>&1 \
-     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.1 >>"$WORK/rup-signup-1.log" 2>&1; then
+     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.1 >>"$WORK/rup-signup-1.log" 2>&1 \
+     && python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-SIGNUP.1 >>"$WORK/rup-signup-1.log" 2>&1; then
     ok "RUP-SIGNUP.1" "an intake request is queued (repeat already_pending, unsigned/closed refused) and announced on Telegram with Approve/Reject buttons"
   else
     bad "RUP-SIGNUP.1" "the intake/Telegram announce scenario failed"
@@ -179,7 +185,8 @@ if runs KBR.C2SIGNUP.2987; then
   fi
 
   if python3 -I scripts/ci/tests/keybind_gap_signup_cases.py RUP-SIGNUP.2 >"$WORK/rup-signup-2.log" 2>&1 \
-     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.2 >>"$WORK/rup-signup-2.log" 2>&1; then
+     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.2 >>"$WORK/rup-signup-2.log" 2>&1 \
+     && python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-SIGNUP.2 >>"$WORK/rup-signup-2.log" 2>&1; then
     ok "RUP-SIGNUP.2" "only the bound Telegram approver can decide: unbound users are refused with signup_approver_required and no decision is recorded"
   else
     bad "RUP-SIGNUP.2" "the Telegram approver binding scenario failed"
@@ -187,7 +194,8 @@ if runs KBR.C2SIGNUP.2987; then
   fi
 
   if python3 -I scripts/ci/tests/keybind_gap_signup_cases.py RUP-SIGNUP.3 >"$WORK/rup-signup-3.log" 2>&1 \
-     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.3 >>"$WORK/rup-signup-3.log" 2>&1; then
+     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.3 >>"$WORK/rup-signup-3.log" 2>&1 \
+     && python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-SIGNUP.3 >>"$WORK/rup-signup-3.log" 2>&1; then
     ok "RUP-SIGNUP.3" "approval provisions the tenant, admin user and one-time sealed licence token, sends the password email once and a repeat is an idempotent no-op"
   else
     bad "RUP-SIGNUP.3" "the approval-driven provisioning scenario failed"
@@ -195,7 +203,8 @@ if runs KBR.C2SIGNUP.2987; then
   fi
 
   if python3 -I scripts/ci/tests/keybind_gap_signup_cases.py RUP-SIGNUP.4 >"$WORK/rup-signup-4.log" 2>&1 \
-     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.4 >>"$WORK/rup-signup-4.log" 2>&1; then
+     && bash scripts/ci/tests/signup_rollup.sh RUP-SIGNUP.4 >>"$WORK/rup-signup-4.log" 2>&1 \
+     && python3 -I scripts/ci/tests/keybind_gap_3417/execute_checks.py RUP-SIGNUP.4 >>"$WORK/rup-signup-4.log" 2>&1; then
     ok "RUP-SIGNUP.4" "reject records the decision with decided_at/decided_by and creates no tenant"
   else
     bad "RUP-SIGNUP.4" "the reject decision scenario failed"

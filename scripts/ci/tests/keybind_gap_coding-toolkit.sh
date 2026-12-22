@@ -47,7 +47,19 @@ run_part() {
 
 run_py() {
   local script="$1" out rc
-  out="$(python3 -I "$script" 2>&1)"
+  out="$(PYTHONDONTWRITEBYTECODE=1 python3 -I "$script" 2>&1)"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf '%s\n' "$out" >&2
+    return 1
+  fi
+  return 0
+}
+
+run_py_args() {
+  local script="$1"; shift
+  local out rc
+  out="$(PYTHONDONTWRITEBYTECODE=1 python3 -I "$script" "$@" 2>&1)"
   rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$out" >&2
@@ -72,7 +84,8 @@ fi
 # P2 — #2092 TOOL.16: the broker refuses an exhausted/absent spend budget and a per-minute rate
 # burst 429 before dispatch; the T15 gate binds the spend test.
 if run_part KBR.CODING.2092 TOOL.16; then
-  if run_py scripts/ci/tests/keybind_gap_2092_tool_spend_budget.py; then
+  if run_py scripts/ci/tests/keybind_gap_2092_tool_spend_budget.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 2092; then
     ok "KBR.CODING.2092" "the toolkit catalogue spend and rate gates (TOOL.16) hold and are bound"
     ok "TOOL.16" "an exhausted/absent spend budget and a rate burst are refused 429 before the backend"
   else
@@ -83,7 +96,8 @@ fi
 
 # P3 — #2124 TOOL.16: the packaged toolkit contracts carry the same spend and rate gate.
 if run_part KBR.CODING.2124 TOOL.16; then
-  if run_py scripts/ci/tests/keybind_gap_2092_tool_spend_budget.py; then
+  if run_py scripts/ci/tests/keybind_gap_2092_tool_spend_budget.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 2124; then
     ok "KBR.CODING.2124" "the packaged toolkit spend and rate gates (TOOL.16) hold and are bound"
     ok "TOOL.16" "the packaged toolkit carries the 429 spend-budget and rate-limit refusals"
   else
@@ -95,7 +109,8 @@ fi
 # P4 — #2345 VOICES.1..3: speech.voices returns the catalogue with one default, explicit
 # language/gender metadata and a closed empty input.
 if run_part KBR.CODING.2345 VOICES.1 VOICES.2 VOICES.3; then
-  if run_py scripts/ci/tests/keybind_gap_2345_speech_voices.py; then
+  if run_py scripts/ci/tests/keybind_gap_2345_speech_voices.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 2345; then
     ok "KBR.CODING.2345" "the speech.voices catalogue contract (VOICES.1-3) holds"
     ok "VOICES.1" "the speech.voices catalogue is returned with exactly one default voice"
     ok "VOICES.2" "every speech.voices row carries its documented language and gender"
@@ -111,7 +126,8 @@ fi
 # P5 — #2379 CODET.4/CODET.5: the coding toolkit carries the typed create schema and the
 # fresh-binding drill pins the latest version.
 if run_part KBR.CODING.2379 CODET.4 CODET.5; then
-  if run_py scripts/ci/tests/keybind_gap_2379_coding_toolkit.py; then
+  if run_py scripts/ci/tests/keybind_gap_2379_coding_toolkit.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 2379; then
     ok "KBR.CODING.2379" "the coding toolkit typed create surface and fresh-binding drill hold"
     ok "CODET.4" "the coding toolkit publishes the typed create schema above v2 and the binding pins it"
     ok "CODET.5" "a fresh agent bound to the coding toolkit provisions a repository through the broker contract"
@@ -124,7 +140,8 @@ fi
 
 # P6 — #2410 CODET.8: the create tool's input carries the closed repo_read contract and kinds.
 if run_part KBR.CODING.2410 CODET.8; then
-  if run_py scripts/ci/tests/keybind_gap_2410_coding_read.py; then
+  if run_py scripts/ci/tests/keybind_gap_2410_coding_read.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 2410; then
     ok "KBR.CODING.2410" "the coding create schema carries the repo_read contract and kinds"
     ok "CODET.8" "the repo_file read contract is served and reachable through the coding create/poll routes"
   else
@@ -136,7 +153,8 @@ fi
 # P7 — #2453 M3-SALES-RUN / M3-SALES-REFUSAL: the converted sales procedure parks on its gate
 # and an ungated transition is refused.
 if run_part KBR.CODING.2453 M3-SALES-RUN M3-SALES-REFUSAL; then
-  if run_py scripts/ci/tests/keybind_gap_2453_sales.py; then
+  if run_py scripts/ci/tests/keybind_gap_2453_sales.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 2453; then
     ok "KBR.CODING.2453" "the sales procedure and gate refusal contract hold"
     ok "M3-SALES-RUN" "the sales procedure runs a lead to its gate with per-step evidence"
     ok "M3-SALES-REFUSAL" "an ungated transition is refused with a typed 409 conflict"
@@ -163,7 +181,8 @@ fi
 # P9 — #3031 COD-DUP4-CAPS: the capabilities probe and spec carry analyze_blocks, the block
 # thresholds and the duplication contract schemas.
 if run_part KBR.CODING.3031 COD-DUP4-CAPS; then
-  if run_py scripts/ci/tests/keybind_gap_3031_duplication_caps.py; then
+  if run_py scripts/ci/tests/keybind_gap_3031_duplication_caps.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 3031; then
     ok "KBR.CODING.3031" "the coding capabilities probe and spec carry the duplication contract"
     ok "COD-DUP4-CAPS" "the probe checks analyze_blocks, the block thresholds and the duplication schemas"
   else
@@ -175,7 +194,8 @@ fi
 # P10 — #3050 COD-DUP5-PROBE/DIGEST/PUBLISH: the probe assertions, the spec digest/lock/pin
 # mechanism and the 29-tool toolkit with the embedded duplication type.
 if run_part KBR.CODING.3050 COD-DUP5-PROBE COD-DUP5-DIGEST COD-DUP5-PUBLISH; then
-  if run_py scripts/ci/tests/keybind_gap_3050_duplication_surface.py; then
+  if run_py scripts/ci/tests/keybind_gap_3050_duplication_surface.py \
+     && run_py_args scripts/ci/tests/keybind_gap_3419/execute_checks.py 3050; then
     ok "KBR.CODING.3050" "the duplication dispatch surface, spec digest and published toolkit hold"
     ok "COD-DUP5-PROBE" "the capabilities probe and presence harness assert the duplication contract and jobs_artifacts"
     ok "COD-DUP5-DIGEST" "the spec names the duplication contracts and the digest pin equals sha256(SPEC_V2.md)"

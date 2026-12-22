@@ -12,7 +12,16 @@
 # `python3 scripts/ci/verify_id_audit.py scripts/ci/tests/keybind_gap_superseded-fixes.sh`
 # classes every declared id emitted.
 #
+# One mode is live on purpose: `readiness-endpoints-live` (#1917 P2) executes the issue's
+# read-only Verify probe (deployment readyReplicas/replicas = 2/2 and the public /health = 200)
+# and never reports ok without running it. It is invoked explicitly (`readiness-endpoints-live`
+# or `KBR.SUPERSEDED.1917`), omitted from the no-argument offline run, and KEYBIND_WITNESS=<path>
+# writes the executed probe receipt. `readiness-cause-recorded` (#1917 P3) stays unbound: there
+# is no incident card/postmortem record in the tree or the live record.
+#
 # @verify=KBR.SUPERSEDED.1914
+# @verify=KBR.SUPERSEDED.1917
+# @verify=readiness-endpoints-live
 # @verify=KBR.SUPERSEDED.1924
 # @verify=KBR.SUPERSEDED.1942
 # @verify=SESSRETRY.2
@@ -49,7 +58,7 @@ fi
 
 only="${1:-}"
 case "$only" in
-  ""|KBR.SUPERSEDED.1914|api-readiness-bounded|api-readiness-fails-on-a-dead-dependency|api-readiness-probe-headroom|readiness-probe-budget|KBR.SUPERSEDED.1924|P3.1.1|P3.2.1|KBR.SUPERSEDED.1942|SESSRETRY.2|TURNLEVER.1|TURNLEVER.2|KBR.SUPERSEDED.1954|seed-status.1|KBR.SUPERSEDED.2042|TURNCEIL.4) ;;
+  ""|KBR.SUPERSEDED.1914|api-readiness-bounded|api-readiness-fails-on-a-dead-dependency|api-readiness-probe-headroom|readiness-probe-budget|KBR.SUPERSEDED.1917|readiness-endpoints-live|KBR.SUPERSEDED.1924|P3.1.1|P3.2.1|KBR.SUPERSEDED.1942|SESSRETRY.2|TURNLEVER.1|TURNLEVER.2|KBR.SUPERSEDED.1954|seed-status.1|KBR.SUPERSEDED.2042|TURNCEIL.4) ;;
   *) echo "keybind_gap_superseded-fixes: unknown id: $only" >&2; exit 2 ;;
 esac
 
@@ -129,7 +138,7 @@ PY
 fi
 
 # ── #1917 P1 — readiness answers inside the 1 s probe budget (readiness-probe-budget) ───────
-if [ -z "$only" ] || [ "$only" = "readiness-probe-budget" ]; then
+if [ -z "$only" ] || [ "$only" = "readiness-probe-budget" ] || [ "$only" = "KBR.SUPERSEDED.1917" ]; then
   p=0
   if ! python3 -I - "$ROOT" <<'PY'
 import sys
@@ -160,6 +169,63 @@ PY
     ok "readiness-probe-budget" "the readiness route is cached/bounded and the dedicated new test asserts every one of 20 probes answers 200 inside the 1 s probe budget (static route check; dedicated Rust test runs via cargo-guard/CI; the live per-pod curl was the #1918 deployment fix)"
   else
     bad "readiness-probe-budget" "the readiness probe-budget check failed"
+  fi
+fi
+
+# ── #1917 P2 — the deployment is 2/2 ready and the public /health answers 200 ───────────────
+# Executes the issue's read-only Verify probe against the live deployment. Explicit mode only
+# (never part of the no-argument offline run); never ok without running the probe.
+if [ "$only" = "readiness-endpoints-live" ] || [ "$only" = "KBR.SUPERSEDED.1917" ]; then
+  live_ok=0
+  live_ssh="${KEYBIND_LIVE_SSH:-}"
+  live_key="${KEYBIND_LIVE_SSH_KEY:-}"
+  live_url="${KEYBIND_LIVE_HEALTH_URL:-https://conveyor.nonagentic.ai/health}"
+  checked_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  ready=""
+  code=""
+  if [ -z "$live_ssh" ] || [ -z "$live_key" ]; then
+    bad "readiness-endpoints-live" "KEYBIND_LIVE_SSH and KEYBIND_LIVE_SSH_KEY must name the control-plane ssh target (no private host is committed to this repo)"
+  else
+    ready=$(ssh -o ConnectTimeout=6 -o BatchMode=yes -i "$live_key" -o IdentitiesOnly=yes "$live_ssh" "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o jsonpath='{.status.readyReplicas}/{.status.replicas}'" 2>/dev/null || true)
+    code=$(curl -sS -m 8 -o /dev/null -w '%{http_code}' "$live_url" 2>/dev/null || true)
+    if [ "$ready" = "2/2" ] && [ "$code" = "200" ]; then
+      live_ok=1
+      ok "readiness-endpoints-live" "live probe at $checked_at: kubectl -n conveyor deploy conveyor ready $ready; GET $live_url -> HTTP $code (executed live probe)"
+    else
+      bad "readiness-endpoints-live" "live probe at $checked_at: ready replicas '${ready:-unreachable}' (want 2/2); GET $live_url -> '${code:-unreachable}' (want 200)"
+    fi
+  fi
+  if [ -n "${KEYBIND_WITNESS:-}" ]; then
+    python3 -I - "$KEYBIND_WITNESS" "$checked_at" "$ready" "$code" "$live_url" "$live_ok" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path, at, ready, code, url, ok = sys.argv[1:7]
+doc = {
+    "scenario": "readiness-endpoints-live",
+    "issue": 1917,
+    "checked_at": at,
+    "commands": [
+        "ssh <control-plane from KEYBIND_LIVE_SSH> sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml "
+        "kubectl -n conveyor get deploy conveyor -o jsonpath='{.status.readyReplicas}/{.status.replicas}'",
+        f"curl -sS -o /dev/null -w '%{{http_code}}' {url}",
+    ],
+    "observed": {"ready_replicas": ready or "unreachable", "health_http_code": code or "unreachable"},
+    "expected": {"ready_replicas": "2/2", "health_http_code": "200"},
+    "result": "ok" if ok == "1" else "FAIL",
+}
+target = Path(path)
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+PY
+  fi
+  if [ "$only" = "KBR.SUPERSEDED.1917" ]; then
+    if [ "$live_ok" -eq 1 ]; then
+      bad "KBR.SUPERSEDED.1917" "closed-unit #1917 is not fully bound: readiness-endpoints-live passed on the live probe, but readiness-cause-recorded has no incident card/postmortem record"
+    else
+      bad "KBR.SUPERSEDED.1917" "closed-unit #1917 scenarios are not all bound (live probe failed; readiness-cause-recorded has no incident record)"
+    fi
   fi
 fi
 
