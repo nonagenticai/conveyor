@@ -189,6 +189,24 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "campaign.diagnose": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 campaign diagnostics (WP-M5); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_diagnostics.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.diagnostics_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 campaign diagnostics (WP-M5); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_diagnostics.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.diagnostics_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 campaign diagnostics (WP-M5); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_diagnostics.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "campaign.get": {
       "class": "unclassified",
       "reason": "new read action delivered in #3159 (campaign.get); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_join.rs on the lane",
@@ -297,9 +315,21 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "contact.lead_links": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 typed CRM lead links (WP-M6); not yet served on the deployed manifest; integration test crates/actions/tests/crm_typed_links.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "contact.link_company": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.2 sales pipeline; not yet served on the deployed manifest; integration test crates/actions/tests/sales_pipeline.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contact.link_lead": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 typed CRM lead links (WP-M6); not yet served on the deployed manifest; integration test crates/actions/tests/crm_typed_links.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -318,6 +348,36 @@
     "context.manifest_get": {
       "class": "unclassified",
       "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.send": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.submit": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -597,6 +657,30 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "i18n.catalog_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "i18n.catalog_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "i18n.catalog_set": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "i18n.locale_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.5 locales; not yet served on the deployed manifest; integration test crates/actions/tests/locales_i18n.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "improvements.baseline_get": {
       "class": "unclassified",
       "reason": "new action delivered in #3342 C1-D1 improvement baseline; not yet served on the deployed manifest; integration test crates/actions/tests/improvements.rs on the lane",
@@ -661,6 +745,12 @@
       "class": "fixture",
       "reason": "input fixture absent (record_id: no discovery is declared for memory.record_get)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "metrics.data_maturity": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 H3 data-maturity read model (WP-S2); not yet served on the deployed manifest; integration test crates/actions/tests/data_maturity.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "models.compare": {
@@ -801,6 +891,24 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "pricing.basis_create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.basis_get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.basis_list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "principles.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): principles.list returned no rows",
@@ -847,6 +955,36 @@
       "class": "fixture",
       "reason": "input fixture absent (proof_id: no discovery is declared for proofs.reverify)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "proposal.create": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.list": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.send": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.submit": {
+      "class": "unclassified",
+      "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "research.book_query": {
@@ -936,6 +1074,48 @@
     "sdr.qualify": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.1 conversational SDR; not yet served on the deployed manifest; integration test crates/actions/tests/sdr.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.add_step": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.create": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.enroll": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.get": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.list": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.run_step": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "sequence.status": {
+      "class": "unclassified",
+      "reason": "new action delivered in C2 demand-generation sequences (WP-M4); not yet served on the deployed manifest; integration test crates/actions/tests/sequences.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
