@@ -5,7 +5,7 @@
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1
 #   bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2
-#   ... CU6.9
+#   ... CU6.12
 #
 # Reads committed files only — the programme model, its mirror manifest, the model binding code
 # and store queries, the Rust integration test source and the benefits.trace sources: no
@@ -65,6 +65,27 @@
 #                 `unlinked`, with B1–B12 read from `seed/programme-definition.json`;
 #                 `arch_model_bindings.rs::cu6_benefits_trace_over_published_model_and_b1_b12`
 #                 covers CU6.9.
+# @verify=CU6.10 the model store carries `programme_id` and `portfolio_id` through
+#                 `MODEL_COLUMNS`, `ModelRecord`, `NewModel`, `ModelPatch`, `create_model_tx` and
+#                 `update_model_tx` (set/clear semantics), resolves them as tenant-scoped parents
+#                 (`Parent::Programme`/`Parent::Portfolio`), validates at most one anchor
+#                 (`validate_model_anchors`) and maps 0242's `model_scope_anchor_check` refusal
+#                 to `ModelStoreError::MultipleAnchors`; the columns and CHECK already exist in
+#                 0242 (no new migration);
+#                 `arch_model_bindings.rs::cu6_store_carries_model_anchors_and_enforces_at_most_one`
+#                 covers CU6.10.
+# @verify=CU6.11 `models.create`/`models.update`/`models.get`/`models.list` accept and return
+#                 `programme_id`/`portfolio_id` (`ModelCreateIn`, `ModelUpdateIn`, `ModelOut`,
+#                 `model_out`); `models.update` supports absent-unchanged, null-clear and uuid-set;
+#                 `arch_model_bindings.rs::cu6_models_surface_create_and_output_carry_anchors`
+#                 covers CU6.11.
+# @verify=CU6.12 `models.create` and `models.update` refuse more than one anchor with the named
+#                 422 `model-anchor-conflict` (`at most one of project_id, programme_id and
+#                 portfolio_id`), foreign anchors are refused, an update that clears and sets an
+#                 anchor switches it atomically, and the DB `model_scope_anchor_check` refuses a
+#                 direct double-anchor insert with SQLSTATE `23514`;
+#                 `arch_model_bindings.rs::cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear`
+#                 covers CU6.12.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -97,6 +118,11 @@ STORE = "crates/store/src/model_binding.rs"
 TEST = "crates/actions/tests/arch_model_bindings.rs"
 BENEFIT_TRACE = "crates/actions/src/benefit_trace.rs"
 SEED = "seed/programme-definition.json"
+STORE_MODEL = "crates/store/src/model.rs"
+PARENT = "crates/store/src/parent.rs"
+MODELS = "crates/actions/src/model/models.rs"
+MODEL_MOD = "crates/actions/src/model/mod.rs"
+MIGRATION_0242 = "migrations/0242_strategy_architecture_join.sql"
 
 
 def error(message):
@@ -356,6 +382,125 @@ elif tag == "CU6.9":
         if f"B{n}" not in refs:
             error(f"{SEED} lacks B{n}")
 
+elif tag == "CU6.10":
+    require_test("CU6.10", "cu6_store_carries_model_anchors_and_enforces_at_most_one")
+    store_model = read(STORE_MODEL)
+    parent_source = read(PARENT)
+    migration = read(MIGRATION_0242)
+    if not store_model:
+        error(f"{STORE_MODEL} is missing")
+    for needle in (
+        "project_id, programme_id, portfolio_id",
+        "pub programme_id: Option<Uuid>",
+        "pub portfolio_id: Option<Uuid>",
+        "pub project_id: Option<Option<Uuid>>",
+        "pub programme_id: Option<Option<Uuid>>",
+        "pub portfolio_id: Option<Option<Uuid>>",
+        "INSERT INTO model (tenant_id, project_id, programme_id, portfolio_id, language,",
+        "Parent::Programme",
+        "Parent::Portfolio",
+        "validate_model_anchors(input.project_id, input.programme_id, input.portfolio_id)",
+        "validate_model_anchors(project_id, programme_id, portfolio_id)",
+        "MultipleAnchors",
+        "model_scope_anchor_check",
+        "CASE WHEN $5::boolean THEN $6::uuid ELSE project_id END",
+        "CASE WHEN $7::boolean THEN $8::uuid ELSE programme_id END",
+        "CASE WHEN $9::boolean THEN $10::uuid ELSE portfolio_id END",
+        "at most one of project_id, programme_id and portfolio_id may be set on a model",
+    ):
+        if needle not in store_model:
+            error(f"{STORE_MODEL} lacks {needle!r}")
+    if 'Portfolio => "portfolio"' not in parent_source:
+        error(f"{PARENT} does not resolve Parent::Portfolio")
+    # 0242 already carries the columns, composite FKs and the at-most-one CHECK: no new
+    # migration is needed for this surface.
+    for needle in (
+        "ALTER TABLE model ADD COLUMN programme_id uuid, ADD COLUMN portfolio_id uuid",
+        "model_programme_fk",
+        "model_portfolio_fk",
+        "num_nonnulls(project_id, programme_id, portfolio_id) <= 1",
+    ):
+        if needle not in migration:
+            error(f"{MIGRATION_0242} lacks {needle!r}")
+    for needle in (
+        "cu6_store_carries_model_anchors_and_enforces_at_most_one",
+        "ModelStoreError::MultipleAnchors",
+        "model_scope_anchor_check",
+    ):
+        if needle not in test_source:
+            error(f"{TEST} CU6.10 lacks {needle!r}")
+
+elif tag == "CU6.11":
+    require_test("CU6.11", "cu6_models_surface_create_and_output_carry_anchors")
+    documents = documents_source
+    models_source = read(MODELS)
+    for needle in (
+        "pub programme_id: Option<Uuid>",
+        "pub portfolio_id: Option<Uuid>",
+        "pub programme_id: Option<String>",
+        "pub portfolio_id: Option<String>",
+        "pub programme_id: Option<Option<Uuid>>",
+        "pub portfolio_id: Option<Option<Uuid>>",
+        "deserialize_present",
+        "deserialize_with = \"deserialize_present\"",
+    ):
+        if needle not in documents:
+            error(f"{DOCUMENTS} lacks {needle!r}")
+    for needle in (
+        "programme_id: record.programme_id.map(|id| id.to_string())",
+        "portfolio_id: record.portfolio_id.map(|id| id.to_string())",
+        "programme_id: input.programme_id",
+        "portfolio_id: input.portfolio_id",
+        "anchors_or_refuse(",
+        "input.project_id.unwrap_or(before.project_id)",
+        "input.programme_id.unwrap_or(before.programme_id)",
+        "input.portfolio_id.unwrap_or(before.portfolio_id)",
+        "items: rows.iter().map(model_out).collect()",
+        'name = "models.get"',
+        'name = "models.list"',
+    ):
+        if needle not in models_source:
+            error(f"{MODELS} lacks {needle!r}")
+    for needle in (
+        "cu6_models_surface_create_and_output_carry_anchors",
+        '"programme_id": programme_id',
+        '"portfolio_id": portfolio_id',
+        '"models.get"',
+        '"models.list"',
+    ):
+        if needle not in test_source:
+            error(f"{TEST} CU6.11 lacks {needle!r}")
+
+elif tag == "CU6.12":
+    require_test("CU6.12", "cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear")
+    models_source = read(MODELS)
+    model_mod = read(MODEL_MOD)
+    store_model = read(STORE_MODEL)
+    if "anchors_or_refuse(" not in model_mod or "pub fn anchor_conflict" not in model_mod:
+        error(f"{MODEL_MOD} lacks the named anchor conflict validation")
+    for needle in (
+        '"model-anchor-conflict"',
+        '"at_most_one_anchor"',
+        "at most one of project_id, programme_id and portfolio_id",
+        "ModelStoreError::MultipleAnchors => anchor_conflict()",
+    ):
+        if needle not in model_mod:
+            error(f"{MODEL_MOD} lacks {needle!r}")
+    if models_source.count("anchors_or_refuse(") < 2:
+        error(f"{MODELS} does not call anchors_or_refuse on create and update")
+    if "validate_model_anchors" not in store_model or "anchor_database_error" not in store_model:
+        error(f"{STORE_MODEL} does not validate anchors and map the constraint error")
+    for needle in (
+        "cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear",
+        '"model-anchor-conflict"',
+        '"at most one of project_id"',
+        '"models.update"',
+        "Value::Null",
+        "23514",
+    ):
+        if needle not in test_source:
+            error(f"{TEST} CU6.12 lacks {needle!r}")
+
 else:
     print(f"FAIL: {tag} unknown scenario")
     sys.exit(2)
@@ -374,9 +519,9 @@ PY
 }
 
 case "$scenario" in
-  CU6.1 | CU6.2 | CU6.3 | CU6.4 | CU6.5 | CU6.6 | CU6.7 | CU6.8 | CU6.9) run_check "$scenario" ;;
+  CU6.1 | CU6.2 | CU6.3 | CU6.4 | CU6.5 | CU6.6 | CU6.7 | CU6.8 | CU6.9 | CU6.10 | CU6.11 | CU6.12) run_check "$scenario" ;;
   *)
-    echo "usage: bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1|CU6.2|CU6.3|CU6.4|CU6.5|CU6.6|CU6.7|CU6.8|CU6.9" >&2
+    echo "usage: bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1|CU6.2|CU6.3|CU6.4|CU6.5|CU6.6|CU6.7|CU6.8|CU6.9|CU6.10|CU6.11|CU6.12" >&2
     exit 2
     ;;
 esac

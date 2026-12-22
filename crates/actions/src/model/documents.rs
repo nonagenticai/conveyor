@@ -20,7 +20,23 @@ pub use crate::board::views::IdIn as ModelIdIn;
 
 // ── model ───────────────────────────────────────────────────────────────────────────────
 
+/// Distinguish an ABSENT member from an explicit `null` on a nullable patch field.
+///
+/// Plain `Option<Option<T>>` cannot do it: serde maps JSON `null` to the OUTER `None`, so a
+/// patch that means "clear it" would read as "leave it". This keeps `null` as `Some(None)`.
+pub(crate) fn deserialize_present<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Option::<T>::deserialize(deserializer).map(Some)
+}
+
 /// Create a model.
+///
+/// The model is anchored to at most one of `project_id`, `programme_id` and `portfolio_id`
+/// (`model_scope_anchor_check`, 0242); naming more than one is refused `422`
+/// `model-anchor-conflict`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ModelCreateIn {
     /// The display title.
@@ -32,9 +48,15 @@ pub struct ModelCreateIn {
     /// The description.
     #[serde(default)]
     pub description: String,
-    /// Attach the model to a project in this tenant.
+    /// Attach the model to a project in this tenant. At most one anchor may be set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<Uuid>,
+    /// Attach the model to a programme in this tenant. At most one anchor may be set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// Attach the model to a portfolio in this tenant. At most one anchor may be set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
     /// Free-form metadata, read whole.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
@@ -67,6 +89,12 @@ pub struct ModelOut {
     /// The owning project, when attached.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
+    /// The owning programme, when attached.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<String>,
+    /// The owning portfolio, when attached.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<String>,
     /// `archimate` or `uml`.
     pub language: String,
     /// `3.2` or `2.5.1`.
@@ -104,9 +132,30 @@ pub struct ModelUpdateIn {
     /// The new description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// Attach the model to a project. Absent leaves the column unchanged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub project_id: Option<Uuid>,
+    /// Set or clear the project anchor. Absent leaves it unchanged; `null` clears it; a UUID
+    /// sets it. The resulting model carries at most one anchor.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub project_id: Option<Option<Uuid>>,
+    /// Set or clear the programme anchor. Absent leaves it unchanged; `null` clears it; a UUID
+    /// sets it. The resulting model carries at most one anchor.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub programme_id: Option<Option<Uuid>>,
+    /// Set or clear the portfolio anchor. Absent leaves it unchanged; `null` clears it; a UUID
+    /// sets it. The resulting model carries at most one anchor.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub portfolio_id: Option<Option<Uuid>>,
     /// Replace the metadata document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,

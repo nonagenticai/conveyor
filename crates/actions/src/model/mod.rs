@@ -80,6 +80,39 @@ pub fn profile_or_refuse(language: &str, version: &str) -> Result<&'static Profi
     })
 }
 
+/// A `422` when more than one of `project_id`, `programme_id` and `portfolio_id` is set on a
+/// model — the same invariant as 0242's `model_scope_anchor_check`.
+pub fn anchor_conflict() -> ActionError {
+    ActionError::new(
+        422,
+        "model-anchor-conflict",
+        "at most one of project_id, programme_id and portfolio_id may be set on a model",
+    )
+    .with_errors(vec![FieldError {
+        field: "programme_id".to_owned(),
+        code: "at_most_one_anchor".to_owned(),
+        detail: "set at most one of project_id, programme_id and portfolio_id; clear the current \
+                 anchor with null to move it"
+            .to_owned(),
+    }])
+}
+
+/// Refuse a set of effective anchors that names more than one scope.
+pub fn anchors_or_refuse(
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
+) -> Result<(), ActionError> {
+    let count = usize::from(project_id.is_some())
+        + usize::from(programme_id.is_some())
+        + usize::from(portfolio_id.is_some());
+    if count > 1 {
+        Err(anchor_conflict())
+    } else {
+        Ok(())
+    }
+}
+
 /// A `422` for a kind outside the model's profile.
 ///
 /// The problem carries `{field, value, ruleset}` in `errors[]` so a client can tell which
@@ -155,6 +188,7 @@ pub fn model_error(error: ModelStoreError, action: &str) -> ActionError {
             "invalid_value",
             format!("{value:?} is not a value this column accepts"),
         ),
+        ModelStoreError::MultipleAnchors => anchor_conflict(),
         ModelStoreError::HasChildren { count } => ActionError::new(
             409,
             "model-has-children",

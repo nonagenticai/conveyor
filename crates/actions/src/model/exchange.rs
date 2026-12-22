@@ -413,6 +413,8 @@ async fn models_import_xmi(
         ctx.tenant,
         &NewModel {
             project_id: input.project_id,
+            programme_id: None,
+            portfolio_id: None,
             language: document.language.clone(),
             language_version: document.language_version.clone(),
             title,

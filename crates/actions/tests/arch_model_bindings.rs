@@ -13,6 +13,9 @@
 //! scenario id CU6.7 `cu6_duplicate_traces_link_fails_named`
 //! scenario id CU6.8 `cu6_model_backed_phase_a_b_artefacts_advance`
 //! scenario id CU6.9 `cu6_benefits_trace_over_published_model_and_b1_b12`
+//! scenario id CU6.10 `cu6_store_carries_model_anchors_and_enforces_at_most_one`
+//! scenario id CU6.11 `cu6_models_surface_create_and_output_carry_anchors`
+//! scenario id CU6.12 `cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear`
 
 mod support;
 
@@ -23,6 +26,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use conveyor_store::begin_scoped;
+use conveyor_store::model::{
+    ModelPatch, ModelStoreError, NewModel, create_model_tx, get_model_tx, update_model_tx,
+};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -1304,4 +1311,574 @@ async fn cu6_benefits_trace_over_published_model_and_b1_b12() {
         }
     }
     let _ = model.course_of_action;
+}
+
+// ── CU6.10–CU6.12 — model programme / portfolio anchors (C-U6 residual) ──────────────────
+
+async fn anchor_programme(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name, owner_user_id)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!(
+        "Model anchor programme {}",
+        Uuid::now_v7().simple()
+    ))
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert programme")
+}
+
+async fn anchor_portfolio(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    let suffix = Uuid::now_v7().simple().to_string();
+    sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("anchor-{suffix}"))
+    .bind(format!("Model anchor portfolio {suffix}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert portfolio")
+}
+
+async fn anchor_project(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, $2, 'Model anchor project') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("MA-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert project")
+}
+
+fn sqlstate(error: &sqlx::Error) -> Option<String> {
+    error
+        .as_database_error()
+        .and_then(|database| database.code())
+        .map(|code| code.into_owned())
+}
+
+fn new_model(
+    title: &str,
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
+) -> NewModel {
+    NewModel {
+        project_id,
+        programme_id,
+        portfolio_id,
+        language: "archimate".to_owned(),
+        language_version: "3.2".to_owned(),
+        title: title.to_owned(),
+        description: String::new(),
+        meta: json!({}),
+    }
+}
+
+async fn model_count(pg: &support::Pg, tenant: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*)::bigint FROM model WHERE tenant_id = $1")
+        .bind(tenant)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count model rows")
+}
+
+/// @verify=CU6.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cu6_store_carries_model_anchors_and_enforces_at_most_one() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let programme_id = anchor_programme(&pg, &seeded).await;
+    let portfolio_id = anchor_portfolio(&pg, &seeded).await;
+    let project_id = anchor_project(&pg, &seeded).await;
+    let tenant = seeded.tenant;
+
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let on_programme = create_model_tx(
+        &mut tx,
+        tenant,
+        &new_model("Programme-anchored model", None, Some(programme_id), None),
+    )
+    .await
+    .expect("create model anchored to a programme");
+    assert_eq!(on_programme.programme_id, Some(programme_id));
+    assert_eq!(on_programme.portfolio_id, None);
+    assert_eq!(on_programme.project_id, None);
+
+    let on_portfolio = create_model_tx(
+        &mut tx,
+        tenant,
+        &new_model("Portfolio-anchored model", None, None, Some(portfolio_id)),
+    )
+    .await
+    .expect("create model anchored to a portfolio");
+    assert_eq!(on_portfolio.portfolio_id, Some(portfolio_id));
+    assert_eq!(on_portfolio.programme_id, None);
+    assert_eq!(on_portfolio.project_id, None);
+
+    // The store refuses two anchors before the statement runs.
+    let conflict = create_model_tx(
+        &mut tx,
+        tenant,
+        &new_model(
+            "Double-anchored model",
+            Some(project_id),
+            Some(programme_id),
+            None,
+        ),
+    )
+    .await;
+    assert!(
+        matches!(conflict, Err(ModelStoreError::MultipleAnchors)),
+        "create with two anchors: {conflict:?}"
+    );
+
+    // Update clears an anchor, then sets it again.
+    let cleared = update_model_tx(
+        &mut tx,
+        tenant,
+        on_programme.id,
+        on_programme.version,
+        &ModelPatch {
+            programme_id: Some(None),
+            ..ModelPatch::default()
+        },
+    )
+    .await
+    .expect("clear the programme anchor");
+    assert_eq!(cleared.programme_id, None);
+    let reset = update_model_tx(
+        &mut tx,
+        tenant,
+        on_programme.id,
+        cleared.version,
+        &ModelPatch {
+            programme_id: Some(Some(programme_id)),
+            ..ModelPatch::default()
+        },
+    )
+    .await
+    .expect("set the programme anchor again");
+    assert_eq!(reset.programme_id, Some(programme_id));
+
+    // Setting project while programme remains set is refused and writes nothing.
+    let refused = update_model_tx(
+        &mut tx,
+        tenant,
+        on_programme.id,
+        reset.version,
+        &ModelPatch {
+            project_id: Some(Some(project_id)),
+            ..ModelPatch::default()
+        },
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(ModelStoreError::MultipleAnchors)),
+        "update to two anchors: {refused:?}"
+    );
+    let unchanged = get_model_tx(&mut tx, tenant, on_programme.id)
+        .await
+        .expect("read after refusal")
+        .expect("model exists");
+    assert_eq!(unchanged.version, reset.version);
+    assert_eq!(unchanged.project_id, None);
+    assert_eq!(unchanged.programme_id, Some(programme_id));
+
+    // One patch may clear the programme anchor and set the project anchor together.
+    let switched = update_model_tx(
+        &mut tx,
+        tenant,
+        on_programme.id,
+        reset.version,
+        &ModelPatch {
+            project_id: Some(Some(project_id)),
+            programme_id: Some(None),
+            ..ModelPatch::default()
+        },
+    )
+    .await
+    .expect("move the anchor from programme to project");
+    assert_eq!(switched.project_id, Some(project_id));
+    assert_eq!(switched.programme_id, None);
+    let detached = update_model_tx(
+        &mut tx,
+        tenant,
+        on_programme.id,
+        switched.version,
+        &ModelPatch {
+            project_id: Some(None),
+            ..ModelPatch::default()
+        },
+    )
+    .await
+    .expect("clear the project anchor");
+    assert_eq!(detached.project_id, None);
+    tx.rollback().await.expect("rollback");
+
+    // 0242's model_scope_anchor_check refuses two anchors even with RLS bypassed.
+    let error = sqlx::query(
+        "INSERT INTO model
+             (tenant_id, language, language_version, title, programme_id, portfolio_id)
+         VALUES ($1, 'archimate', '3.2', 'Direct double anchor', $2, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_id)
+    .bind(portfolio_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect_err("model_scope_anchor_check refuses programme_id and portfolio_id together");
+    assert_eq!(sqlstate(&error).as_deref(), Some("23514"), "{error}");
+}
+
+/// @verify=CU6.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cu6_models_surface_create_and_output_carry_anchors() {
+    let (pg, running, seeded) = agent_fixture().await;
+    let programme_id = anchor_programme(&pg, &seeded).await;
+    let portfolio_id = anchor_portfolio(&pg, &seeded).await;
+
+    // Create anchored to a programme; create, get and list all carry the anchor.
+    let (status, created) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": format!("Programme anchor {}", Uuid::now_v7().simple()),
+                "language": "archimate",
+                "language_version": "3.2",
+                "programme_id": programme_id
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.create with programme_id: {created}");
+    let programme_model_id = text(output(&created), "id");
+    assert_eq!(
+        output(&created)["programme_id"],
+        json!(programme_id.to_string()),
+        "{created}"
+    );
+    assert!(output(&created)["portfolio_id"].is_null(), "{created}");
+    assert!(output(&created)["project_id"].is_null(), "{created}");
+
+    let (status, read) = running
+        .invoke(
+            "models.get",
+            TOKEN,
+            json!({"id": programme_model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.get programme anchor: {read}");
+    assert_eq!(
+        output(&read)["programme_id"],
+        json!(programme_id.to_string()),
+        "{read}"
+    );
+    assert!(output(&read)["portfolio_id"].is_null(), "{read}");
+
+    // Create anchored to a portfolio; the output carries it and no programme anchor.
+    let (status, created) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": format!("Portfolio anchor {}", Uuid::now_v7().simple()),
+                "language": "archimate",
+                "language_version": "3.2",
+                "portfolio_id": portfolio_id
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.create with portfolio_id: {created}");
+    let portfolio_model_id = text(output(&created), "id");
+    assert_eq!(
+        output(&created)["portfolio_id"],
+        json!(portfolio_id.to_string()),
+        "{created}"
+    );
+    assert!(output(&created)["programme_id"].is_null(), "{created}");
+    assert!(output(&created)["project_id"].is_null(), "{created}");
+
+    let (status, read) = running
+        .invoke(
+            "models.get",
+            TOKEN,
+            json!({"id": portfolio_model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.get portfolio anchor: {read}");
+    assert_eq!(
+        output(&read)["portfolio_id"],
+        json!(portfolio_id.to_string()),
+        "{read}"
+    );
+    assert!(output(&read)["programme_id"].is_null(), "{read}");
+
+    // models.list returns ModelOut items carrying the anchors too.
+    let (status, listed) = running
+        .invoke("models.list", TOKEN, json!({"limit": 50}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "models.list: {listed}");
+    let items = output(&listed)["items"]
+        .as_array()
+        .expect("models.list returns items");
+    let program_item = items
+        .iter()
+        .find(|item| item["id"] == json!(programme_model_id))
+        .unwrap_or_else(|| panic!("programme-anchored model missing from list: {listed}"));
+    assert_eq!(
+        program_item["programme_id"],
+        json!(programme_id.to_string()),
+        "{program_item}"
+    );
+    let portfolio_item = items
+        .iter()
+        .find(|item| item["id"] == json!(portfolio_model_id))
+        .unwrap_or_else(|| panic!("portfolio-anchored model missing from list: {listed}"));
+    assert_eq!(
+        portfolio_item["portfolio_id"],
+        json!(portfolio_id.to_string()),
+        "{portfolio_item}"
+    );
+}
+
+/// @verify=CU6.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
+    let (pg, running, seeded) = agent_fixture().await;
+    let programme_id = anchor_programme(&pg, &seeded).await;
+    let portfolio_id = anchor_portfolio(&pg, &seeded).await;
+    let project_id = anchor_project(&pg, &seeded).await;
+
+    // Two anchors on create are refused named and write no row.
+    let before = model_count(&pg, seeded.tenant_id).await;
+    for input in [
+        json!({
+            "title": format!("Double project/programme {}", Uuid::now_v7().simple()),
+            "language": "archimate",
+            "language_version": "3.2",
+            "project_id": project_id,
+            "programme_id": programme_id
+        }),
+        json!({
+            "title": format!("Double programme/portfolio {}", Uuid::now_v7().simple()),
+            "language": "archimate",
+            "language_version": "3.2",
+            "programme_id": programme_id,
+            "portfolio_id": portfolio_id
+        }),
+    ] {
+        let (status, refused) = running
+            .invoke("models.create", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 422, "two anchors must be refused 422: {refused}");
+        let body = refused.to_string();
+        assert!(
+            body.contains("model-anchor-conflict") && body.contains("at most one of project_id"),
+            "the refusal is not named: {refused}"
+        );
+    }
+    assert_eq!(
+        model_count(&pg, seeded.tenant_id).await,
+        before,
+        "refused double-anchor creates write no model row"
+    );
+
+    // A foreign tenant's programme or portfolio is refused and writes no row.
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let other_programme = anchor_programme(&pg, &other).await;
+    let other_portfolio = anchor_portfolio(&pg, &other).await;
+    for (field, foreign_id) in [
+        ("programme_id", other_programme),
+        ("portfolio_id", other_portfolio),
+    ] {
+        let mut input = json!({
+            "title": format!("Foreign {field} model {}", Uuid::now_v7().simple()),
+            "language": "archimate",
+            "language_version": "3.2"
+        });
+        input[field] = json!(foreign_id);
+        let (status, refused) = running
+            .invoke("models.create", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 404, "foreign {field} must refuse 404: {refused}");
+    }
+    assert_eq!(
+        model_count(&pg, seeded.tenant_id).await,
+        before,
+        "refused foreign-anchor creates write no model row"
+    );
+
+    // Create unanchored, then update sets, clears, refuses a double anchor and switches.
+    let (status, created) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": format!("Anchor update {}", Uuid::now_v7().simple()),
+                "language": "archimate",
+                "language_version": "3.2"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.create: {created}");
+    let model_id = text(output(&created), "id");
+    let version = output(&created)["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("model version in {created}"));
+
+    let (status, set) = running
+        .invoke(
+            "models.update",
+            TOKEN,
+            json!({"id": model_id, "programme_id": programme_id}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.update set programme: {set}");
+    assert_eq!(
+        output(&set)["programme_id"],
+        json!(programme_id.to_string()),
+        "{set}"
+    );
+    let version = output(&set)["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("version after set: {set}"));
+
+    // Explicit JSON null clears the anchor.
+    let (status, cleared) = running
+        .invoke(
+            "models.update",
+            TOKEN,
+            json!({"id": model_id, "programme_id": Value::Null}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.update clear programme: {cleared}");
+    assert!(
+        output(&cleared)["programme_id"].is_null(),
+        "programme_id must clear on null: {cleared}"
+    );
+    let version = output(&cleared)["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("version after clear: {cleared}"));
+
+    let (status, portfolio_set) = running
+        .invoke(
+            "models.update",
+            TOKEN,
+            json!({"id": model_id, "portfolio_id": portfolio_id}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.update set portfolio: {portfolio_set}");
+    assert_eq!(
+        output(&portfolio_set)["portfolio_id"],
+        json!(portfolio_id.to_string()),
+        "{portfolio_set}"
+    );
+    let version = output(&portfolio_set)["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("version after portfolio set: {portfolio_set}"));
+
+    // Setting a second anchor without clearing the first is refused named and writes nothing.
+    let (status, refused) = running
+        .invoke(
+            "models.update",
+            TOKEN,
+            json!({"id": model_id, "programme_id": programme_id}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "update to two anchors: {refused}");
+    let body = refused.to_string();
+    assert!(
+        body.contains("model-anchor-conflict") && body.contains("at most one of project_id"),
+        "the update refusal is not named: {refused}"
+    );
+    let (status, read) = running
+        .invoke(
+            "models.get",
+            TOKEN,
+            json!({"id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.get after refused update: {read}");
+    assert_eq!(
+        output(&read)["portfolio_id"],
+        json!(portfolio_id.to_string()),
+        "refused update must not change the anchor: {read}"
+    );
+    assert!(output(&read)["programme_id"].is_null(), "{read}");
+    assert_eq!(output(&read)["version"], json!(version), "{read}");
+
+    // A single patch can clear portfolio and set project.
+    let (status, switched) = running
+        .invoke(
+            "models.update",
+            TOKEN,
+            json!({
+                "id": model_id,
+                "portfolio_id": Value::Null,
+                "project_id": project_id
+            }),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.update switch to project: {switched}");
+    assert_eq!(
+        output(&switched)["project_id"],
+        json!(project_id.to_string()),
+        "{switched}"
+    );
+    assert!(output(&switched)["portfolio_id"].is_null(), "{switched}");
+
+    // 0242's CHECK is still the backstop for a direct write.
+    let error = sqlx::query(
+        "INSERT INTO model
+             (tenant_id, language, language_version, title, programme_id, portfolio_id)
+         VALUES ($1, 'archimate', '3.2', 'Direct double anchor', $2, $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_id)
+    .bind(portfolio_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect_err("model_scope_anchor_check refuses programme_id and portfolio_id together");
+    assert_eq!(sqlstate(&error).as_deref(), Some("23514"), "{error}");
 }
