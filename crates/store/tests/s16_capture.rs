@@ -215,6 +215,69 @@ async fn the_audits_own_call_does_not_re_trigger_the_cadence() {
     );
 }
 
+/// An eval audit's tier-3 reviewer writes `caller_kind='eval'`, the run id, `prompt_ref=None`
+/// and `call_role='audit'` (`apps/server/src/eval_audit.rs`). Audit calls are not prompt
+/// executions: the cadence excludes every `call_role='audit'` row (migration 0219's partial
+/// index predicate), so the eval auditor cannot advance the prompt audit's after_executions.
+#[tokio::test]
+async fn an_eval_audit_call_does_not_trigger_the_prompt_audit_cadence() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db, "s16-capture-eval-audit").await;
+    set_cadence(&db, tenant, 1).await;
+
+    let eval_audit = NewInferenceCall {
+        action_invocation_id: None,
+        trace_id: None,
+        correlation_id: Some("corr-eval-audit"),
+        caller_kind: "eval",
+        run_id: None,
+        run_step_id: None,
+        conversation_turn_id: None,
+        eval_run_id: Some(Uuid::now_v7()),
+        prompt_ref: None,
+        prompt_version: None,
+        prompt_sha256: None,
+        call_role: Some("audit"),
+        model: "alias",
+        served_model: Some("served"),
+        usage: None,
+        cache_status: CacheStatus::Unknown.as_str(),
+        usage_unit: None,
+        usage_units: None,
+        latency_ms: 7,
+        outcome: "ok",
+    };
+    let outcome = {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let outcome = capture_and_maybe_audit_tx(&mut tx, tenant, &eval_audit).await;
+        let count = conveyor_store::prompt_audit::calls_since_last_audit_tx(&mut tx, tenant)
+            .await
+            .expect("cadence count");
+        assert_eq!(
+            count, 0,
+            "the eval audit call is excluded from the cadence counter"
+        );
+        tx.commit().await.expect("commit");
+        outcome
+    };
+    assert!(outcome.recorded);
+    assert_eq!(
+        outcome.audit_started, None,
+        "an eval audit call must not trigger the prompt-audit cadence"
+    );
+
+    let ordinary = {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let outcome = capture_and_maybe_audit_tx(&mut tx, tenant, &call(None, None)).await;
+        tx.commit().await.expect("commit");
+        outcome
+    };
+    assert!(
+        ordinary.audit_started.is_some(),
+        "an ordinary execution still crosses the threshold"
+    );
+}
+
 #[tokio::test]
 async fn two_calls_crossing_the_threshold_together_start_exactly_one_audit() {
     let db = support::TestDb::fresh().await;

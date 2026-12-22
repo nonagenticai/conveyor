@@ -2017,6 +2017,48 @@ pub async fn require_approval_tx(
     Ok(id)
 }
 
+/// The execution-time half of SPEC_V2 §5.4 (TOGAF AP-03): the actor invoking a destructive
+/// action cannot be one of the approvers of the gate that authorises it.
+///
+/// `store::approval::record_decision_tx` already refuses the requester and the implementer as
+/// approvers; without this check an approver who is not the requester can decide the gate and
+/// then invoke the destructive action with its `approval_id`, both authorising and performing
+/// the effect. The check reads the gate's recorded approving decisions: a non-approver executor
+/// stays admitted, and a gate approved by distinct principals works as before (including the
+/// `required_decisions >= 2` quorum).
+///
+/// Scope: the destructive-action boundary (`enforce_destructive_gate` and the broker's
+/// destructive `tools.call` gate). Non-destructive approval_target gates (`kata.adopt`,
+/// `tranches.review`, `approval_policies.set`) and the autonomy-ceiling approval read in
+/// `invoke.rs` keep their existing separation checks and are not covered here.
+pub(crate) async fn refuse_approver_execution_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[approval_id])
+            .await
+            .map_err(|error| approval_error(error, action))?;
+    if decisions
+        .iter()
+        .any(|decision| decision.decision == "approve" && decision.approver_id == ctx.actor_id)
+    {
+        return Err(ActionError::new(
+            403,
+            "approver_cannot_execute",
+            format!(
+                "{action}: the actor who approved approval {approval_id} cannot invoke the \
+                 destructive action that approval gates (SPEC_V2 §5.4): the executor cannot be \
+                 an approver of the gate that judges its work; a different principal must \
+                 execute it"
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// The destructive ops actions that carry the dry-run predecessor rule.
 ///
 /// The four cluster writes and the incident mitigation wrapper. `ops.host_restart_unit` is a
@@ -2190,7 +2232,9 @@ pub async fn enforce_destructive_gate(
     if waived {
         return Ok(());
     }
-    require_approval_tx(tx, ctx, spec.static_name(), &target, ctx.approval_id).await?;
+    let approval_id =
+        require_approval_tx(tx, ctx, spec.static_name(), &target, ctx.approval_id).await?;
+    refuse_approver_execution_tx(tx, ctx, spec.static_name(), approval_id).await?;
     if OPS_CONTROLLED.contains(&spec.static_name()) {
         require_ops_dry_run_tx(tx, ctx, spec.static_name(), input).await?;
     }

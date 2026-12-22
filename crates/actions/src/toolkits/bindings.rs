@@ -497,12 +497,12 @@ pub struct BindingListIn {
     /// Only live (`true`) or disabled (`false`) grants.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
-    /// The shared page envelope; the list is capped at 200 and is not cursor-paged.
+    /// The shared pagination envelope: keyset pages of grants newest first.
     #[serde(default)]
     pub page: PageIn,
 }
 
-/// Every grant in the tenant, filtered by the target the caller names.
+/// One keyset page of grants in the tenant, filtered by the target the caller names.
 #[crate::action(
     name = "tool_bindings.list",
     version = 1,
@@ -519,23 +519,41 @@ async fn tool_bindings_list(
     ctx: HandlerCtx,
     input: BindingListIn,
 ) -> Result<Page<BindingOut>, ActionError> {
-    let limit = i64::from(input.page.limit.unwrap_or(50).clamp(1, 200));
-    let rows = store::tool::bindings_list(
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued".to_owned(),
+            )
+        })?),
+    };
+    let mut rows = store::tool::bindings_list(
         &mut *tx,
         ctx.tenant,
         input.job_binding_id,
         input.run_id,
         input.capability_agent_id,
         input.enabled,
-        limit,
+        cursor,
+        limit + 1,
     )
     .await
     .map_err(|error| {
         tracing::error!(%error, "tool_bindings.list: read the grants");
         ActionError::internal()
     })?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
     Ok(Page {
         items: rows.iter().map(out).collect(),
-        next_cursor: None,
+        next_cursor,
     })
 }

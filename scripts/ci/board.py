@@ -649,8 +649,13 @@ def plan(issues, prs, branches, blocker_state, now):
 
         # Rule P: the programme context. Forward-only: an issue created before the contract
         # changed is exempt (it gains the section at its next claim), and this rule never edits.
+        # The placeholder tightening (#3285) is forward-only on its own date: a unit created
+        # before it keeps the reading it was authored under.
         if UNIT in labels and issue["created"].date() >= PROGRAMME_SINCE:
-            gaps = programme_gaps(issue["body"])
+            gaps = programme_gaps(
+                issue["body"],
+                strict_values=issue["created"].date() >= contract.PROGRAMME_VALUES_SINCE,
+            )
             if gaps:
                 reports.append(
                     {
@@ -950,6 +955,7 @@ def readiness_verdict(
         require_story=story_required(created, number),
         require_routes=created >= ROUTE_SINCE,
         require_produced_gates=require_produced_gates,
+        strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
         issue_state=acceptance_state if require_produced_gates else None,
     )
     if gaps:
@@ -2100,6 +2106,53 @@ def self_test() -> int:
     else:
         failures += 1
         print(f"FAIL: contract — a filled DoD evidence cell: gaps {gaps!r}")
+
+    # The programme placeholder rule (#3285): `— (annotation)` is the template's blank dressed
+    # up, not a value. Strict (a unit created on/after PROGRAMME_VALUES_SINCE): a gap. An
+    # honest `none (reason)`: a value. Lenient (a unit created earlier — the #3267 shape the
+    # template itself taught): unchanged, forward-only.
+    annotated = contract_body("###").replace(
+        "| ADM phase/plateau | — (no architecture change) |",
+        "| ADM phase/plateau | — (no architecture change; whatever an author likes) |",
+    )
+    total += 1
+    gaps = contract_gaps(
+        annotated, require_invest=True, require_story=True, strict_programme_values=True
+    )
+    if "`Programme` rows: ADM phase/plateau" in gaps:
+        print("ok: contract — an annotated placeholder dash is not a filled value")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — an annotated placeholder dash is not a filled value: "
+            f"gaps {gaps!r}"
+        )
+    total += 1
+    honest_none = contract_body("###").replace(
+        "| ADM phase/plateau | — (no architecture change) |",
+        "| ADM phase/plateau | none (no architecture change) |",
+    )
+    gaps = contract_gaps(
+        honest_none, require_invest=True, require_story=True, strict_programme_values=True
+    )
+    if not any("Programme" in gap for gap in gaps):
+        print("ok: contract — an honest none declaration passes the strict rule")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — an honest none declaration passes the strict rule: "
+            f"gaps {gaps!r}"
+        )
+    total += 1
+    gaps = contract_gaps(contract_body("###"), require_invest=True, require_story=True)
+    if not any("Programme" in gap for gap in gaps):
+        print("ok: contract — a unit created before the rule date keeps the annotated value")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — a unit created before the rule date keeps the annotated value: "
+            f"gaps {gaps!r}"
+        )
     total += 1
     record = contract_json(7, ["x"])
     if (
@@ -2331,6 +2384,8 @@ def main() -> int:
             with open(args.contract_body, encoding="utf-8") as handle:
                 # Offline there is no creation date to apply the forward-only exemptions to, so
                 # the preview checks the full current contract: the shape a new unit must carry.
+                # The placeholder tightening (#3285) is part of that shape — an annotated `—
+                # (…)` is refused here too, so an author never learns it at the claim gate.
                 # The DoD evidence cell is deliberately not required here: it is filled at the PR
                 # head, and `pr_contract.py` refuses it unfilled where it can be judged (#2472).
                 gaps = contract_gaps(
@@ -2339,6 +2394,7 @@ def main() -> int:
                     require_story=True,
                     require_routes=True,
                     require_produced_gates=True,
+                    strict_programme_values=True,
                 )
         except OSError as error:
             print(f"board: {error}", file=sys.stderr)

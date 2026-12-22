@@ -13,9 +13,10 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::{ApprovalOut, RunOut};
+use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::walk_reads::WalkReads;
 use crate::sse;
 use crate::state::AppCtx;
@@ -52,51 +53,37 @@ fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
         let _tenant = ctx.tenant.get();
         let client = ctx.client();
 
-        let approvals = client
-            .invoke(
-                "approvals.list",
-                json!({ "status": "pending", "limit": 50 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        let approvals: Page<ApprovalOut> = serde_json::from_value(approvals)
-            .map_err(|error| ApiError::Network(format!("approvals: {error}")))?;
+        let approvals: Vec<ApprovalOut> = read_all_items(
+            &client,
+            "approvals.list",
+            json!({ "status": "pending", "limit": 50 }),
+        )
+        .await?;
 
-        let failed = client
-            .invoke(
-                "runs.list",
-                json!({ "status": "failed", "limit": 25 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        let failed: Page<RunOut> = serde_json::from_value(failed)
-            .map_err(|error| ApiError::Network(format!("runs (failed): {error}")))?;
+        let failed: Vec<RunOut> = read_all_items(
+            &client,
+            "runs.list",
+            json!({ "status": "failed", "limit": 25 }),
+        )
+        .await?;
 
-        let running = client
-            .invoke(
-                "runs.list",
-                json!({ "status": "running", "limit": 25 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        let running: Page<RunOut> = serde_json::from_value(running)
-            .map_err(|error| ApiError::Network(format!("runs (running): {error}")))?;
+        let running: Vec<RunOut> = read_all_items(
+            &client,
+            "runs.list",
+            json!({ "status": "running", "limit": 25 }),
+        )
+        .await?;
 
         // The two review sources: an action absent from the manifest is simply not read, so
         // the panel names itself empty rather than claiming "nothing is waiting".
         let requests = if ctx.has_action("documents.list") {
-            client
-                .invoke(
-                    "documents.list",
-                    json!({ "publish_requested": true, "limit": 50 }),
-                    InvokeOptions::default(),
-                )
-                .await
-                .map(|invocation| action_items(&invocation.output))
-                .unwrap_or_default()
+            read_all_rows(
+                &client,
+                "documents.list",
+                json!({ "publish_requested": true, "limit": 50 }),
+            )
+            .await
+            .unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -110,10 +97,10 @@ fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
             Vec::new()
         };
 
-        let mut runs = failed.items;
-        runs.extend(running.items);
+        let mut runs = failed;
+        runs.extend(running);
         Ok(TodayData {
-            approvals: approvals.items,
+            approvals,
             runs,
             requests,
             reviews,

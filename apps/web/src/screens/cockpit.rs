@@ -11,9 +11,10 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
 use serde_json::json;
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::{ApprovalOut, CardView, RunOut};
+use crate::screens::v2_data::read_all_items;
 use crate::screens::work_package::WorkPackagePanel;
 use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::sse;
@@ -40,29 +41,18 @@ pub fn Cockpit() -> impl IntoView {
         let value = client.get(&format!("/api/cards/{id}")).await?;
         let card: CardView = serde_json::from_value(value)
             .map_err(|error| ApiError::Network(format!("card: {error}")))?;
-        let runs = client
-            .invoke(
-                "runs.list",
-                json!({ "card_id": id, "limit": 50 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        let runs: Page<RunOut> = serde_json::from_value(runs)
-            .map_err(|error| ApiError::Network(format!("runs: {error}")))?;
-        let approvals = client
-            .invoke(
-                "approvals.list",
-                json!({ "card_id": id, "limit": 50 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        let approvals: Page<ApprovalOut> = serde_json::from_value(approvals)
-            .map_err(|error| ApiError::Network(format!("approvals: {error}")))?;
+        let runs: Vec<RunOut> =
+            read_all_items::<RunOut>(&client, "runs.list", json!({ "card_id": id, "limit": 50 }))
+                .await?;
+        let approvals: Vec<ApprovalOut> = read_all_items::<ApprovalOut>(
+            &client,
+            "approvals.list",
+            json!({ "card_id": id, "limit": 50 }),
+        )
+        .await?;
         // One policy read per distinct gate, not per row.
         let mut policies = BTreeMap::new();
-        for approval in &approvals.items {
+        for approval in &approvals {
             if policies.contains_key(&approval.gate) {
                 continue;
             }
@@ -71,8 +61,8 @@ pub fn Cockpit() -> impl IntoView {
         }
         Ok::<CockpitData, ApiError>(CockpitData {
             card,
-            runs: runs.items,
-            approvals: approvals.items,
+            runs,
+            approvals,
             policies,
         })
     });

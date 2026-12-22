@@ -140,12 +140,6 @@ class IgnoredMappedTests(unittest.TestCase):
         # T13's wire tests are un-ignored by #3133 so its gate is green; the T13 negative
         # fixture (a mapped test re-marked #[ignore] refused by name) lives in test_audit_t13.py.
         expected = {
-            "S16": (
-                ROOT / "scripts" / "check-s16-ledger-gate.py",
-                (
-                    "crates/actions/tests/inference_live.rs::one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model",
-                ),
-            ),
             "S17": (
                 ROOT / "scripts" / "check-s17-benchmark-gate.py",
                 (
@@ -166,6 +160,15 @@ class IgnoredMappedTests(unittest.TestCase):
                 file_part, name = ref.split("::", 1)
                 self.assertIn(file_part, output, f"{key} refusal must name {file_part}")
                 self.assertIn(name, output, f"{key} refusal must name {name}")
+
+        # S16 no longer maps an #[ignore]d live test; its hermetic mapping passes.
+        s16 = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "scripts" / "check-s16-ledger-gate.py"), "--self-test"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(s16.returncode, 0, s16.stdout + s16.stderr)
 
 
 class ReceiptBinding(unittest.TestCase):

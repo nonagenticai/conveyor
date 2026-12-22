@@ -24,7 +24,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, short_id};
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{int, read_all_rows, text};
 use crate::state::AppCtx;
 
 /// The record views the studio keeps distinct.
@@ -233,7 +233,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             if !trimmed.is_empty() {
                 input["card_id"] = Value::String(trimmed.to_owned());
             }
-            read_rows(&client, "memory.records_list", input).await
+            read_all_rows(&client, "memory.records_list", input).await
         }
     });
 

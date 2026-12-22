@@ -29,6 +29,7 @@ use crate::screens::cockpit::Cockpit;
 use crate::screens::copilot::CopilotScreen;
 use crate::screens::data_governance::DataGovernanceScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
+use crate::screens::development::DevelopmentScreen;
 use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
@@ -37,6 +38,7 @@ use crate::screens::governance::GovernanceScreen;
 use crate::screens::halt::HaltScreen;
 use crate::screens::improve::Improve;
 use crate::screens::improvement::Improvement;
+use crate::screens::issues::IssuesScreen;
 use crate::screens::jobs::JobsScreen;
 use crate::screens::knowledge::KnowledgeScreen;
 use crate::screens::measure::MeasureScreen;
@@ -59,6 +61,7 @@ use crate::screens::projects::{ProjectWorkspace, ProjectsIndex};
 use crate::screens::prompt_audit::PromptAuditScreen;
 use crate::screens::proofs::ProofsScreen;
 use crate::screens::recipes::RecipesScreen;
+use crate::screens::repositories::RepositoriesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
 use crate::screens::review::ReviewScreen;
 use crate::screens::risks::RisksScreen;
@@ -878,6 +881,9 @@ fn DestinationRoutes() -> impl IntoView {
             <Route path=path!("/projects") view=ProjectsIndex/>
             <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
             <Route path=path!("/projects/:project_id/wp/:card_id") view=WorkPackageBoardScreen/>
+            <Route path=path!("/repositories") view=RepositoriesScreen/>
+            <Route path=path!("/development") view=DevelopmentScreen/>
+            <Route path=path!("/issues") view=IssuesScreen/>
             <Route path=path!("/plan") view=PlanScreen/>
             <Route path=path!("/risks") view=RisksScreen/>
             <Route path=path!("/governance") view=GovernanceScreen/>

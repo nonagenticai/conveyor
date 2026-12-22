@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """#2084 P3 — the scratch-tenant probe for the destructive and spend actions.
 
-Every destructive (41) and spend (10) action this build serves is declared here with the
-fixture that proves it: setup -> approval (request + decide) -> invoke -> read-back -> cleanup,
+Every destructive (46) action this build serves and the measured spend (10) set are declared
+here with the fixture that proves it: setup -> approval (request + decide) -> invoke ->
+read-back -> cleanup,
 run through the operator path against ONE scratch tenant.  The programme tenant is refused
 before any invocation, by name and by slug, and the refusal is proven offline.
 
@@ -27,7 +28,7 @@ Modes
   --self-test                  offline; no network, no subprocess.  Proves the tenant guard
                                refuses `nonagentic` and every slug that is not the scratch
                                tenant BEFORE a transport is built (WRITE.6), that the fixture
-                               table is the measured 41 + 10 set with exact classes, and that a
+                               table is the measured 46 + 10 set with exact classes, and that a
                                setup -> approval -> invoke -> read-back -> cleanup round trip
                                writes the receipt WRITE.5 requires.  A residual can never be
                                reported as proven.
@@ -78,7 +79,11 @@ EVIDENCE_ROOT = (os.environ.get("SCRATCH_PROBES_EVIDENCE_ROOT")
 
 # ── the measured action sets (context for #2084, P3) ────────────────────────────────────
 
+#: The registry's `effect = "destructive"` set: parsed from the committed `#[crate::action(...)]`
+#: declarations and manual `ActionSpec`s under crates/actions/src (the same parse
+#: scripts/build-walk-coverage.py froze into docs/evidence/walk-census.json).
 DESTRUCTIVE_ACTIONS = frozenset({
+    "architecture.artifacts_delete", "authority.autonomy_set", "authority.halt_set",
     "benefits.delete", "benefits.unlink", "cadences.delete", "cards.archive",
     "channels.unbind", "comments.delete", "custom_fields.clear_value",
     "custom_fields.delete", "documents.delete", "eval_cases.delete",
@@ -86,7 +91,8 @@ DESTRUCTIVE_ACTIONS = frozenset({
     "model_elements.delete", "model_relationships.delete", "model_views.delete",
     "models.delete", "ops.k8s_flag_flip", "ops.host_restart_unit", "ops.mitigate",
     "ops.k8s_restart", "ops.k8s_rollback", "ops.k8s_scale", "pm.close",
-    "project_dependencies.delete", "projects.close", "registers.delete",
+    "project_dependencies.delete", "projects.close", "projects.deliverable_delete",
+    "prompt_recipes.discard", "registers.delete",
     "repositories.delete", "repositories.unlink", "secrets.delete", "secrets.rotate",
     "stakeholders.delete", "stakeholders.profile_delete", "task_lists.delete",
     "tasks.delete", "trace_links.delete", "tranches.delete", "view_connections.delete",
@@ -109,10 +115,12 @@ DRY_RUN_CAPABLE = frozenset({
 #: Destructive actions whose handler calls `require_precondition_with` (If-Match / `_version`)
 #: on the row it removes: their invoke input and any cleanup of them must carry `_version`.
 PRECONDITIONED_ACTIONS = frozenset({
-    "benefits.delete", "benefits.unlink", "cadences.delete", "cards.archive",
+    "architecture.artifacts_delete", "benefits.delete", "benefits.unlink",
+    "cadences.delete", "cards.archive",
     "cards.unarchive", "comments.delete", "custom_fields.delete", "documents.delete",
     "labels.delete", "model_elements.delete", "model_relationships.delete",
-    "model_views.delete", "models.delete", "registers.delete", "repositories.delete",
+    "model_views.delete", "models.delete", "projects.deliverable_delete",
+    "registers.delete", "repositories.delete",
     "secrets.delete", "secrets.rotate", "stakeholders.delete",
     "stakeholders.profile_delete", "task_lists.delete", "tasks.delete",
     "tranches.delete", "wbs.delete", "webhooks.delete",
@@ -314,7 +322,7 @@ def _benefit_profile_input(programme_index, job_index):
     }
 
 
-# ── the fixture table — 41 destructive + 10 spend ──────────────────────────────────────
+# ── the fixture table — 46 destructive + 10 spend ──────────────────────────────────────
 
 FIXTURES = [
     # ── spine: benefits ─────────────────────────────────────────────────────────────────
@@ -673,7 +681,44 @@ FIXTURES = [
         ),
     ),
 
+    # ── architecture ───────────────────────────────────────────────────────────────────
+    fixture(
+        "architecture.artifacts_delete", "destructive",
+        {"id": "${setup.2.id}", "_version": "${setup.2.version}"},
+        setup=[("projects.create", {"title": "scratch probe artifact ${stamp}",
+                                    "description": "scratch probe fixture (#2084 P3)"}),
+               ("architecture.types_create", {"key": "probe_arch_${stamp_lower}",
+                                              "name": "scratch probe artefact type ${stamp}",
+                                              "artifact_kind": "catalog",
+                                              "phase_code": "preliminary",
+                                              "plateau": "psa"}),
+               ("architecture.artifacts_create",
+                {"project_id": "${setup.0.id}",
+                 "artifact_type_id": "${setup.1.id}",
+                 "phase_code": "preliminary",
+                 "plateau": "psa",
+                 "artifact_kind": "catalog",
+                 "title": "scratch probe artefact ${stamp}"})],
+        read_back={"action": "architecture.artifacts_get",
+                   "input": {"id": "${setup.2.id}"}, "expect": "absent"},
+        note="the project and custom artefact type are prerequisites (types_create seeds the "
+             "tenant standard); the artefact row is hard-deleted and read back as not-found",
+    ),
+
     # ── projects ───────────────────────────────────────────────────────────────────────
+    fixture(
+        "projects.deliverable_delete", "destructive",
+        {"id": "${setup.1.id}", "_version": "${setup.1.version}"},
+        setup=[("projects.create", {"title": "scratch probe deliverable ${stamp}",
+                                    "description": "scratch probe fixture (#2084 P3)"}),
+               ("projects.deliverable_create",
+                {"project_id": "${setup.0.id}",
+                 "name": "scratch probe deliverable ${stamp}",
+                 "kind": "document",
+                 "description": "scratch probe deliverable"})],
+        read_back={"action": "projects.deliverable_get",
+                   "input": {"id": "${setup.1.id}"}, "expect": "absent"},
+    ),
     fixture(
         "projects.close", "destructive",
         {"id": "${setup.0.id}", "reason": "scratch probe close"},
@@ -694,6 +739,49 @@ FIXTURES = [
             "the prerequisite the scratch tenant lacks: pm.close asserts an ACTIVE job binding "
             "whose job_key is the PM job (pm/mod.rs assert_pm) and no served action mints a job "
             "binding, so the call cannot pass its first assertion"
+        ),
+    ),
+
+    # ── prompt recipes ────────────────────────────────────────────────────────────────
+    fixture(
+        "prompt_recipes.discard", "destructive",
+        {"key": "probe_discard_${stamp_lower}", "version": 1},
+        setup=[("prompt_recipes.create", {
+            "key": "probe_discard_${stamp_lower}",
+            "title": "scratch probe prompt ${stamp}",
+            "sections": [{"position": 1, "source_kind": "system", "required": True,
+                          "template": "Scratch probe prompt."}],
+        })],
+        read_back={"action": "prompt_recipes.get",
+                   "input": {"key": "probe_discard_${stamp_lower}", "version": 1},
+                   "expect": "absent"},
+    ),
+
+    # ── authority: the tenant kill switch and autonomy ceilings ───────────────────────
+    fixture(
+        "authority.halt_set", "destructive",
+        {"halted": True, "reason": "scratch probe halt"},
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: the handler is admin-only "
+            "(crates/actions/src/authority.rs authority_halt_set refuses any ctx.role != "
+            "Role::Admin with 403 admin_required), while the operator path the probe uses "
+            "always invokes as Role::KataExecutor (apps/server/src/admin/action.rs "
+            "ActionCaller::call_gated; main.rs ActionCommand::Invoke calls new_as), so no "
+            "pod-CLI call from the scratch tenant can clear the admin check"
+        ),
+    ),
+    fixture(
+        "authority.autonomy_set", "destructive",
+        {"scope_kind": "project",
+         "scope_id": "00000000-0000-0000-0000-000000000000",
+         "ceiling": "assist"},
+        residual_reason=(
+            "the prerequisite the scratch tenant lacks: the handler is admin-only "
+            "(crates/actions/src/authority.rs authority_autonomy_set refuses any ctx.role != "
+            "Role::Admin with 403 admin_required), while the operator path the probe uses "
+            "always invokes as Role::KataExecutor (apps/server/src/admin/action.rs "
+            "ActionCaller::call_gated; main.rs ActionCommand::Invoke calls new_as), so no "
+            "pod-CLI call from the scratch tenant can clear the admin check"
         ),
     ),
 

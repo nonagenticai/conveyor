@@ -71,7 +71,62 @@ MANIFEST = ROOT / "acceptance" / "programme" / "T14.toml"
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T14-toolkit-gate.json"
 LIVE = ROOT / "docs" / "evidence" / "t14" / "live"
 TOOLKITS = ROOT / "seed" / "toolkits"
+CATALOGUE = ROOT / "docs" / "evidence" / "t14" / "toolkit-catalogue.json"
+DRAFTS = ROOT / "docs" / "evidence" / "t14" / "estate-toolkit-drafts.json"
+OUTAGE_PROBE = "32-probe-outage-2.json"
 CHECK_ID = "T14-toolkit-gate"
+
+#: Every service and planned draft SPEC_V2 §12 T14 / §11.2 names, each with exactly one
+#: catalogue entry (a seed manifest status or an explicit recorded disposition).
+REQUIRED_CATALOGUE_SUBJECTS: tuple[str, ...] = (
+    "coding_fleet",
+    "strata_rag",
+    "strata_ingest",
+    "billing_and_licence_reads",
+    "webscraper",
+    "media_discovery",
+    "scientific_processor",
+    "lean4_prover",
+    "video_compiler",
+    "w2v_orchestrator",
+    "ops_read_tools",
+    "evidence_review",
+    "discovery",
+    "ahtapol_research_output",
+    "ahtapol_decision_modelling",
+    "ahtapol_guideline_registry",
+    "ahtapol_terminology_broker",
+    "ahtapol_r_stats_sidecar",
+)
+ALLOWED_CATALOGUE_STATUSES = frozenset({"published", "draft", "disposition"})
+ALLOWED_DISPOSITIONS = frozenset(
+    {
+        "absorbed",
+        "out_of_scope",
+        "internal_action",
+        "pending_action_registration",
+        "pending_draft_entry",
+        "pending_slice",
+    }
+)
+ALLOWED_DRAFT_DECISIONS = frozenset({"promoted", "draft_by_design"})
+ERROR_REFUSAL_STATUSES = frozenset(
+    {"error", "failed", "failure", "refused", "denied", "rejected"}
+)
+EXPECTED_EXTERNAL_TOOL: dict[str, str] = {
+    "coding": "coding.jobs_create",
+    "discovery": "discovery.search",
+    "image_gen": "image_gen.generate",
+    "media_discovery": "media_discovery.search",
+    "retrieval": "retrieval.query",
+    "scientific": "scientific.meta_analysis",
+    "speech": "speech.synthesize",
+    "transcription": "transcription.transcribe",
+    "webscraper": "webscraper.url_fetch",
+    "unlimited_svg": "unlimited_svg.generate",
+    "lean4": "lean4.check",
+    "github": "github.issues_get",
+}
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
 CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -383,26 +438,684 @@ def dated_dirs() -> list[Path]:
     return sorted(dirs, reverse=True)
 
 
-def published_toolkits() -> list[dict]:
-    rows = []
+def all_manifests() -> dict[str, dict]:
+    manifests: dict[str, dict] = {}
     for path in sorted(TOOLKITS.glob("*.json")):
         data = read_json(path)
-        if isinstance(data, dict) and data.get("status") == "published":
-            rows.append(data)
-    return rows
+        if isinstance(data, dict) and isinstance(data.get("key"), str):
+            manifests[data["key"]] = data
+    return manifests
+
+
+def published_toolkits() -> list[dict]:
+    return [data for data in all_manifests().values() if data.get("status") == "published"]
+
+
+def _nonempty_str(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _all_dated_dirs() -> list[Path]:
+    if not LIVE.is_dir():
+        return []
+    return sorted((path for path in LIVE.iterdir() if path.is_dir()), reverse=True)
+
+
+def catalogue_problems() -> list[str]:
+    """P1: every SPEC_V2 §12 T14 service/draft has exactly one recorded status or disposition."""
+    problems: list[str] = []
+    try:
+        doc = read_json(CATALOGUE)
+    except FileNotFoundError:
+        return [f"catalogue record {CATALOGUE.name} is missing"]
+    except json.JSONDecodeError as error:
+        return [f"catalogue record {CATALOGUE.name} is not JSON: {error}"]
+    if not isinstance(doc, dict):
+        return [f"catalogue record {CATALOGUE.name} is not a JSON object"]
+    if doc.get("schema") != "t14-toolkit-catalogue/v1":
+        problems.append(f"catalogue schema is {doc.get('schema')!r}, not 't14-toolkit-catalogue/v1'")
+    if not _nonempty_str(doc.get("recorded_at")):
+        problems.append("catalogue carries no recorded_at date")
+    entries = doc.get("entries")
+    if not isinstance(entries, list) or not entries:
+        return problems + ["catalogue carries no entries"]
+    manifests = all_manifests()
+    subjects: dict[str, dict] = {}
+    toolkits: dict[str, str] = {}
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            problems.append(f"catalogue entry {index} is not an object")
+            continue
+        subject = entry.get("subject")
+        if not _nonempty_str(subject):
+            problems.append(f"catalogue entry {index} names no subject")
+            continue
+        if subject in subjects:
+            problems.append(f"catalogue subject {subject!r} is recorded more than once")
+        subjects[subject] = entry
+        status = entry.get("status")
+        if status not in ALLOWED_CATALOGUE_STATUSES:
+            problems.append(
+                f"catalogue subject {subject!r} carries status {status!r}, not published/draft/disposition"
+            )
+        if not _nonempty_str(entry.get("governing_decision")):
+            problems.append(f"catalogue subject {subject!r} names no governing_decision")
+        if not _nonempty_str(entry.get("carried_by")):
+            problems.append(f"catalogue subject {subject!r} names no carried_by")
+        toolkit = entry.get("toolkit")
+        if status == "disposition":
+            if toolkit not in (None, ""):
+                problems.append(
+                    f"catalogue subject {subject!r} is a disposition but names toolkit {toolkit!r}"
+                )
+            disposition = entry.get("disposition")
+            if disposition not in ALLOWED_DISPOSITIONS:
+                problems.append(
+                    f"catalogue disposition {subject!r} carries {disposition!r}, not one of {sorted(ALLOWED_DISPOSITIONS)}"
+                )
+        else:
+            if not _nonempty_str(toolkit):
+                problems.append(f"catalogue subject {subject!r} with status {status!r} names no toolkit")
+                continue
+            manifest = manifests.get(toolkit)
+            if manifest is None:
+                problems.append(
+                    f"catalogue subject {subject!r} names toolkit {toolkit!r}, which has no seed/toolkits manifest"
+                )
+                continue
+            if toolkit in toolkits:
+                problems.append(
+                    f"manifest toolkit {toolkit!r} is recorded by both {toolkits[toolkit]!r} and {subject!r}"
+                )
+            toolkits[toolkit] = str(subject)
+            if manifest.get("status") != status:
+                problems.append(
+                    f"catalogue subject {subject!r} records toolkit {toolkit!r} as {status!r} "
+                    f"but seed/toolkits/{toolkit}.json declares {manifest.get('status')!r}"
+                )
+    for subject in REQUIRED_CATALOGUE_SUBJECTS:
+        if subject not in subjects:
+            problems.append(f"catalogue is missing SPEC_V2 §12 T14 subject {subject!r}")
+    for toolkit in sorted(manifests):
+        if toolkit not in toolkits:
+            problems.append(f"seed/toolkits manifest {toolkit!r} has no catalogue entry")
+    for subject in ("evidence_review", "ahtapol_research_output", "ahtapol_decision_modelling",
+                    "ahtapol_guideline_registry", "ahtapol_terminology_broker",
+                    "ahtapol_r_stats_sidecar"):
+        entry = subjects.get(subject)
+        if entry is not None:
+            if entry.get("status") != "disposition" or not str(entry.get("disposition", "")).startswith("pending_"):
+                problems.append(
+                    f"catalogue subject {subject!r} must record a pending draft/action-registration disposition"
+                )
+    for subject, wanted in (("video_compiler", "absorbed"), ("w2v_orchestrator", "out_of_scope")):
+        entry = subjects.get(subject)
+        if entry is not None and (entry.get("status") != "disposition" or entry.get("disposition") != wanted):
+            problems.append(f"catalogue subject {subject!r} must record the {wanted!r} disposition")
+    discovery = subjects.get("discovery")
+    if discovery is not None:
+        manifest = manifests.get("discovery")
+        if manifest is not None and discovery.get("status") != manifest.get("status"):
+            problems.append(
+                f"catalogue discovery status {discovery.get('status')!r} disagrees with "
+                f"seed/toolkits/discovery.json {manifest.get('status')!r}"
+            )
+        if "D56" not in str(discovery.get("governing_decision", "")):
+            problems.append("catalogue discovery entry does not record the D56/D60 entering-state decision")
+    return problems
+
+
+def draft_problems() -> list[str]:
+    """P1: the draft record matches the actual seed/toolkits draft set."""
+    problems: list[str] = []
+    try:
+        doc = read_json(DRAFTS)
+    except FileNotFoundError:
+        return [f"draft record {DRAFTS.name} is missing"]
+    except json.JSONDecodeError as error:
+        return [f"draft record {DRAFTS.name} is not JSON: {error}"]
+    if not isinstance(doc, dict):
+        return [f"draft record {DRAFTS.name} is not a JSON object"]
+    rows = doc.get("drafts")
+    if not isinstance(rows, list):
+        return [f"draft record {DRAFTS.name} carries no drafts array"]
+    manifests = all_manifests()
+    actual_drafts = {key for key, m in manifests.items() if m.get("status") == "draft"}
+    classified: set[str] = set()
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            problems.append(f"draft row {index} is not an object")
+            continue
+        toolkit = row.get("toolkit")
+        if not _nonempty_str(toolkit):
+            problems.append(f"draft row {index} names no toolkit")
+            continue
+        if toolkit in classified:
+            problems.append(f"draft record names toolkit {toolkit!r} more than once")
+        classified.add(toolkit)
+        manifest = manifests.get(toolkit)
+        if manifest is None:
+            problems.append(
+                f"draft record classifies {toolkit!r}, which has no current seed/toolkits manifest (removed or unknown)"
+            )
+            continue
+        decision = row.get("decision")
+        if decision not in ALLOWED_DRAFT_DECISIONS:
+            problems.append(
+                f"draft toolkit {toolkit!r} carries unclassified decision {decision!r}"
+            )
+            continue
+        if decision == "draft_by_design" and manifest.get("status") == "published":
+            problems.append(
+                f"published toolkit {toolkit!r} is classified draft_by_design in the draft record"
+            )
+        if manifest.get("status") != "draft":
+            problems.append(
+                f"draft record names {toolkit!r}, which is {manifest.get('status')!r} in seed/toolkits, not a current draft"
+            )
+        if decision == "draft_by_design" and not _nonempty_str(row.get("reason")):
+            problems.append(f"draft toolkit {toolkit!r} is kept a draft without a stated reason")
+        if decision == "promoted" and not row.get("promoted_version"):
+            problems.append(f"draft toolkit {toolkit!r} is promoted without promoted_version")
+    for toolkit in sorted(actual_drafts - classified):
+        problems.append(f"seed/toolkits draft toolkit {toolkit!r} is unclassified in the draft record")
+    return problems
+
+
+def _refusal_reason(document: object) -> str | None:
+    if not isinstance(document, dict):
+        return None
+    error = document.get("error")
+    if error not in (None, False, ""):
+        return f"error field {error!r}"
+    status = document.get("status")
+    if isinstance(status, str) and status.lower() in ERROR_REFUSAL_STATUSES:
+        return f"status {status!r}"
+    kind = document.get("type")
+    if isinstance(kind, str) and ("refus" in kind.lower() or "error" in kind.lower()):
+        return f"type {kind!r}"
+    return None
+
+
+def _external_success_problems(answer: dict, key: str, add) -> None:
+    """Required destination-answer fields per external toolkit (SPEC_V2 §11.2)."""
+    if key == "coding":
+        for field in ("id", "kind", "status"):
+            if not _nonempty_str(answer.get(field)):
+                add(f"destination answer has no {field}")
+    elif key == "discovery":
+        if not isinstance(answer.get("results"), list):
+            add("destination answer has no results list")
+        if not _is_int(answer.get("total")) or answer.get("total", -1) < 0:
+            add("destination answer has no non-negative total")
+        for field in ("sources_queried", "sources_failed"):
+            if not isinstance(answer.get(field), list):
+                add(f"destination answer has no {field} list")
+    elif key == "image_gen":
+        data = answer.get("data")
+        if not isinstance(data, list) or not data:
+            add("destination answer has no generated image data")
+        else:
+            first = data[0] if isinstance(data[0], dict) else {}
+            if not _nonempty_str(first.get("b64_json")):
+                add("generated image data has no b64_json")
+            for field in ("width", "height"):
+                if not _is_int(first.get(field)) or first.get(field, 0) <= 0:
+                    add(f"generated image data has no positive {field}")
+        document = answer.get("document")
+        if not isinstance(document, dict) or not _nonempty_str(document.get("content_type")):
+            add("destination answer has no stored document content_type")
+        if not _nonempty_str(answer.get("output_format")):
+            add("destination answer has no output_format")
+    elif key == "media_discovery":
+        if not _is_int(answer.get("total")) or answer.get("total", -1) < 0:
+            add("destination answer has no non-negative total")
+        for field in ("results", "sources_failed", "sources_queried", "sources_skipped", "sources_unknown"):
+            if not isinstance(answer.get(field), list):
+                add(f"destination answer has no {field} list")
+        if not _is_number(answer.get("search_time_ms")) or answer.get("search_time_ms", -1) < 0:
+            add("destination answer has no search_time_ms")
+    elif key == "retrieval":
+        if not isinstance(answer.get("results"), list):
+            add("destination answer has no results list")
+        routing = answer.get("routing")
+        if not isinstance(routing, dict) or not _nonempty_str(routing.get("mode_used")):
+            add("destination answer has no routing.mode_used")
+        if not isinstance(answer.get("timings_ms"), dict) or not answer.get("timings_ms"):
+            add("destination answer has no timings_ms")
+    elif key == "scientific":
+        for field in ("pooled_effect", "ci_lower", "ci_upper"):
+            if not _is_number(answer.get(field)):
+                add(f"destination answer has no numeric {field}")
+        if not _nonempty_str(answer.get("method")):
+            add("destination answer has no method")
+        weights = answer.get("study_weights")
+        if not isinstance(weights, list) or not weights:
+            add("destination answer has no study_weights")
+    elif key == "speech":
+        if not _nonempty_str(answer.get("audio_base64")):
+            add("destination answer has no audio_base64")
+        if not _is_number(answer.get("duration_sec")) or answer.get("duration_sec", 0) <= 0:
+            add("destination answer has no positive duration_sec")
+        if not _nonempty_str(answer.get("format")):
+            add("destination answer has no audio format")
+        document = answer.get("document")
+        if not isinstance(document, dict) or not _nonempty_str(document.get("content_type")):
+            add("destination answer has no stored audio document content_type")
+    elif key == "transcription":
+        if not _nonempty_str(answer.get("text")):
+            add("destination answer has no transcript text")
+        document = answer.get("document")
+        if not isinstance(document, dict) or not _nonempty_str(document.get("content_type")):
+            add("destination answer has no transcript document content_type")
+        usage = answer.get("usage")
+        if not isinstance(usage, dict) or not usage:
+            add("destination answer has no usage")
+    elif key == "webscraper":
+        if answer.get("status") != "completed":
+            add(f"destination answer status is {answer.get('status')!r}, not 'completed'")
+        if answer.get("error") is not None:
+            add("destination answer carries an error")
+        if not any(_nonempty_str(answer.get(field)) for field in ("html_content", "text_content", "markdown_content")):
+            add("destination answer has no page content")
+        if not _nonempty_str(answer.get("url")):
+            add("destination answer has no url")
+        metadata = answer.get("metadata")
+        if not isinstance(metadata, dict) or metadata.get("status_code") != 200:
+            add("destination answer has no metadata.status_code 200")
+    elif key == "unlimited_svg":
+        svg = answer.get("svg")
+        if not isinstance(svg, str) or not svg.startswith("<svg"):
+            add("destination answer is not an SVG document")
+        if not _is_int(answer.get("bytes")) or answer.get("bytes", 0) <= 0:
+            add("destination answer has no positive bytes")
+        if not _is_number(answer.get("seconds")) or answer.get("seconds", 0) <= 0:
+            add("destination answer has no positive seconds")
+        document = answer.get("document")
+        if not isinstance(document, dict) or document.get("content_type") != "image/svg+xml":
+            add("destination answer has no image/svg+xml document")
+    elif key == "lean4":
+        if answer.get("valid") is not True:
+            add("destination answer does not carry valid: true")
+        if not _nonempty_str(answer.get("stdout")):
+            add("destination answer has no stdout")
+        if not isinstance(answer.get("diagnostics"), list):
+            add("destination answer has no diagnostics list")
+    elif key == "github":
+        if not _is_int(answer.get("number")) or answer.get("number", 0) <= 0:
+            add("destination answer has no GitHub issue number")
+        if not _nonempty_str(answer.get("title")):
+            add("destination answer has no GitHub issue title")
+        if not _nonempty_str(answer.get("state")):
+            add("destination answer has no GitHub issue state")
+
+
+def _external_request_problems(manifest: dict, answer: dict, req: dict, payload: dict, add) -> None:
+    key = str(manifest.get("key"))
+    declared_tools = {
+        str(tool.get("key")) for tool in manifest.get("tools") or [] if isinstance(tool, dict)
+    }
+    declared_names = {f"{key}.{tool}" for tool in declared_tools}
+    expected = EXPECTED_EXTERNAL_TOOL.get(key)
+    if expected is None or expected not in declared_names:
+        add(f"gate mapping declares no valid expected tool for toolkit {key!r}")
+        return
+    if "tool" in req:
+        tool = req.get("tool")
+        if not _nonempty_str(tool):
+            add("recorded request names an empty tool")
+        elif tool not in declared_names:
+            add(f"recorded request names tool {tool!r}, which is not a tool of toolkit {key!r}")
+        elif tool != expected:
+            add(f"recorded request names tool {tool!r}, not the recorded {expected!r}")
+        if not _nonempty_str(req.get("run_id")):
+            add("recorded request names no run_id")
+    if key == "coding":
+        if not _nonempty_str(payload.get("kind")):
+            add("recorded request has no jobs kind")
+        elif payload.get("kind") != answer.get("kind"):
+            add(f"recorded request kind {payload.get('kind')!r} does not match answer kind {answer.get('kind')!r}")
+        if not isinstance(payload.get("input"), dict) or not payload.get("input"):
+            add("recorded request carries no coding job input")
+    elif key == "discovery":
+        if not _nonempty_str(payload.get("query")):
+            add("recorded request carries no discovery query")
+    elif key == "image_gen":
+        if not _nonempty_str(payload.get("prompt")):
+            add("recorded request carries no image prompt")
+    elif key == "media_discovery":
+        if not _nonempty_str(payload.get("query")):
+            add("recorded request carries no media search query")
+    elif key == "retrieval":
+        if not _nonempty_str(payload.get("query")):
+            add("recorded request carries no retrieval query")
+    elif key == "scientific":
+        studies = payload.get("studies")
+        if not isinstance(studies, list) or not studies:
+            add("recorded request carries no meta-analysis studies")
+    elif key == "speech":
+        if not _nonempty_str(payload.get("text")):
+            add("recorded request carries no speech text")
+    elif key == "transcription":
+        if not _nonempty_str(payload.get("document")):
+            add("recorded request names no source document")
+    elif key == "webscraper":
+        url = payload.get("url")
+        if not _nonempty_str(url):
+            add("recorded request carries no scrape url")
+        else:
+            wanted = url.rstrip("/")
+            candidates = {
+                str(answer.get("url") or "").rstrip("/"),
+                str(answer.get("final_url") or "").rstrip("/"),
+            }
+            if wanted not in candidates:
+                add(f"recorded request url {url!r} does not match the answer url {answer.get('url')!r}")
+    elif key == "unlimited_svg":
+        if not _nonempty_str(payload.get("document")):
+            add("recorded request names no source document")
+    elif key == "lean4":
+        if not _nonempty_str(payload.get("source")):
+            add("recorded request carries no Lean source")
+    elif key == "github":
+        op = payload.get("op")
+        if not _nonempty_str(op) or op not in declared_tools:
+            add(f"recorded request op {op!r} is not a declared tool of toolkit {key!r}")
+        elif f"{key}.{op}" != expected:
+            add(f"recorded request op {op!r} is not the recorded tool {expected!r}")
+        if not _nonempty_str(payload.get("repo")):
+            add("recorded request names no repository")
+        issue = payload.get("issue_number")
+        if not _is_int(issue) or issue <= 0:
+            add("recorded request names no issue_number")
+        elif _is_int(answer.get("number")) and answer.get("number") != issue:
+            add(f"recorded request issue_number {issue} does not match answer number {answer.get('number')}")
+
+
+def external_receipt_problems(
+    manifest: dict,
+    receipt: object,
+    request: object,
+    envelope: object = None,
+) -> list[str]:
+    """P3: an external live-call receipt must be a destination answer + matching request."""
+    key = str(manifest.get("key"))
+    problems: list[str] = []
+
+    def add(message: str) -> None:
+        problems.append(f"published external toolkit {key!r}: {message}")
+
+    if not isinstance(receipt, dict) or not receipt:
+        add("live-call receipt is not a non-empty JSON object")
+        return problems
+    answer = receipt
+    if (
+        isinstance(receipt.get("output"), dict)
+        and ("request_id" in receipt or "duration_ms" in receipt)
+    ):
+        reason = _refusal_reason(receipt)
+        if reason:
+            add(f"live-call receipt is an error/refusal envelope ({reason})")
+        if not _nonempty_str(receipt.get("request_id")):
+            add("envelope carries no engine request_id")
+        if not _is_number(receipt.get("duration_ms")):
+            add("envelope carries no engine duration_ms")
+        answer = receipt["output"]
+    else:
+        reason = _refusal_reason(receipt)
+        if reason:
+            add(f"live-call receipt is an error/refusal document ({reason})")
+    if not isinstance(answer, dict) or not answer:
+        add("destination answer is not a non-empty JSON object")
+        return problems
+    if envelope is not None:
+        if not isinstance(envelope, dict):
+            add("companion envelope is not a JSON object")
+        else:
+            if not (
+                _nonempty_str(envelope.get("request_id"))
+                or _nonempty_str(envelope.get("tool_call_id"))
+            ):
+                add("companion envelope names no request_id or tool_call_id")
+            if not _is_number(envelope.get("duration_ms")):
+                add("companion envelope carries no duration_ms")
+    if request is None:
+        add("matching recorded request input (-input.json) is missing")
+        return problems
+    if not isinstance(request, dict) or not request:
+        add("recorded request input is not a non-empty JSON object")
+        return problems
+    req = request.get("input") if isinstance(request.get("input"), dict) else request
+    payload = req.get("input") if isinstance(req.get("input"), dict) else req
+    if not isinstance(payload, dict) or not payload:
+        add("recorded request carries no input payload")
+        return problems
+    _external_success_problems(answer, key, add)
+    _external_request_problems(manifest, answer, req, payload, add)
+    return problems
+
+
+def external_call_problems(manifest: dict, day: Path) -> list[str]:
+    key = str(manifest.get("key"))
+    problems: list[str] = []
+    receipt_path = day / f"14-call-{key}.json"
+    if not receipt_path.is_file() or receipt_path.stat().st_size == 0:
+        return [
+            f"published external toolkit {key!r} has no non-empty live-call receipt "
+            f"{receipt_path.name} in {day.name}"
+        ]
+    try:
+        receipt = read_json(receipt_path)
+    except json.JSONDecodeError as error:
+        return [f"published external toolkit {key!r}: live-call receipt is not JSON: {error}"]
+    request = None
+    request_path = day / f"14-call-{key}-input.json"
+    if request_path.is_file() and request_path.stat().st_size > 0:
+        try:
+            request = read_json(request_path)
+        except json.JSONDecodeError as error:
+            problems.append(
+                f"published external toolkit {key!r}: recorded request input is not JSON: {error}"
+            )
+    envelope = None
+    envelope_path = day / f"14-call-{key}-envelope.json"
+    if envelope_path.is_file() and envelope_path.stat().st_size > 0:
+        try:
+            envelope = read_json(envelope_path)
+        except json.JSONDecodeError as error:
+            problems.append(
+                f"published external toolkit {key!r}: companion envelope is not JSON: {error}"
+            )
+    problems.extend(external_receipt_problems(manifest, receipt, request, envelope))
+    return problems
+
+
+def zero_use_problems(manifests: dict[str, dict], report: object) -> list[str]:
+    """P2: every published toolkit/tool version is present with the ToolUsage fields."""
+    problems: list[str] = []
+    if not isinstance(report, dict):
+        return ["the zero-use report is not a JSON object"]
+    window_days = report.get("window_days")
+    since = report.get("since")
+    if not _is_int(window_days) or not (1 <= window_days <= 365):
+        problems.append("the zero-use report names no valid window_days (1..365)")
+    if not _nonempty_str(since):
+        problems.append("the zero-use report names no window start (since)")
+    rows = report.get("rows")
+    if not isinstance(rows, list) or not rows:
+        return problems + ["the zero-use report carries no rows"]
+    covered: set[tuple[str, str]] = set()
+    seen: set[tuple[object, object, object]] = set()
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            problems.append(f"zero-use row {index} is not an object")
+            continue
+        toolkit = row.get("toolkit")
+        tool = row.get("tool")
+        label = f"{toolkit!r} tool {tool!r}"
+        for field in ("toolkit", "tool", "owner"):
+            if not _nonempty_str(row.get(field)):
+                problems.append(f"zero-use row {label} is missing required field {field!r}")
+        version = row.get("toolkit_version")
+        if not _is_int(version) or version < 1:
+            problems.append(f"zero-use row {label} is missing a positive toolkit_version")
+        calls = row.get("calls")
+        if not _is_int(calls) or calls < 0:
+            problems.append(f"zero-use row {label} has no non-negative integer calls")
+        zero_use = row.get("zero_use")
+        if not isinstance(zero_use, bool):
+            problems.append(f"zero-use row {label} is missing boolean zero_use")
+        elif _is_int(calls) and zero_use != (calls == 0):
+            problems.append(
+                f"zero-use row {label} has zero_use={zero_use} inconsistent with calls={calls}"
+            )
+        if _is_int(calls) and calls > 0 and not _nonempty_str(row.get("last_call_at")):
+            problems.append(
+                f"zero-use row {label} has calls={calls} without last_call_at"
+            )
+        if isinstance(toolkit, str) and isinstance(tool, str):
+            covered.add((toolkit, tool))
+            row_key = (toolkit, tool, version)
+            if row_key in seen:
+                problems.append(f"zero-use report repeats row {row_key}")
+            seen.add(row_key)
+    for key, manifest in sorted(manifests.items()):
+        if manifest.get("status") != "published":
+            continue
+        for tool in manifest.get("tools") or []:
+            if not isinstance(tool, dict) or not _nonempty_str(tool.get("key")):
+                continue
+            if (key, str(tool["key"])) not in covered:
+                problems.append(
+                    f"zero-use report is missing published toolkit {key!r} tool {tool['key']!r}"
+                )
+    zero_list = report.get("zero_use")
+    if isinstance(zero_list, list):
+        expected = {
+            (r.get("toolkit"), r.get("tool"), r.get("toolkit_version"))
+            for r in rows
+            if isinstance(r, dict) and r.get("zero_use") is True
+        }
+        actual = {
+            (r.get("toolkit"), r.get("tool"), r.get("toolkit_version"))
+            for r in zero_list
+            if isinstance(r, dict)
+        }
+        if actual != expected:
+            problems.append(
+                "the zero-use report's zero_use set does not match the rows flagged zero_use"
+            )
+    return problems
+
+
+def outage_call_problems(manifests: dict[str, dict], receipt: object, probe: object) -> list[str]:
+    """P4: the structured 409 tools.call refusal tied to the outage probe."""
+    problems: list[str] = []
+
+    def add(message: str) -> None:
+        problems.append(f"clause-4 outage call receipt: {message}")
+
+    if not isinstance(receipt, dict) or not receipt:
+        return ["clause-4 outage call receipt is missing, empty or not a structured JSON object"]
+    if receipt.get("schema") != "t14-outage-call/v1":
+        add(f"schema is {receipt.get('schema')!r}, not 't14-outage-call/v1'")
+    toolkit = receipt.get("toolkit")
+    tool = receipt.get("tool")
+    run_id = receipt.get("run_id")
+    status = receipt.get("status")
+    if not _nonempty_str(toolkit):
+        add("records no toolkit")
+    if not _nonempty_str(tool):
+        add("records no tool")
+    if not _nonempty_str(run_id):
+        add("records no run_id")
+    if status != 409 or isinstance(status, bool):
+        add(f"status is {status!r}, not the 409 refusal")
+    if not _nonempty_str(receipt.get("refusal_class")):
+        add("records no refusal_class")
+    if not _nonempty_str(receipt.get("reason")):
+        add("records no refusal reason")
+    if _nonempty_str(toolkit) and _nonempty_str(tool):
+        manifest = manifests.get(str(toolkit))
+        if manifest is None:
+            add(f"toolkit {toolkit!r} is not a seed/toolkits manifest")
+        else:
+            names = {
+                f"{toolkit}.{entry.get('key')}"
+                for entry in manifest.get("tools") or []
+                if isinstance(entry, dict)
+            }
+            actions = {
+                str(entry.get("action"))
+                for entry in manifest.get("tools") or []
+                if isinstance(entry, dict)
+            }
+            if tool not in names and tool not in actions:
+                add(f"tool {tool!r} is not a declared tool of toolkit {toolkit!r}")
+    probe_ref = receipt.get("probe_receipt")
+    if not _nonempty_str(probe_ref):
+        add("records no probe_receipt reference")
+    elif not (ROOT / str(probe_ref)).is_file():
+        add(f"probe_receipt {probe_ref!r} does not resolve")
+    unreachable = None
+    if isinstance(probe, dict):
+        for row in probe.get("toolkits") or []:
+            if (
+                isinstance(row, dict)
+                and row.get("probe") == "unreachable"
+                and _is_int(row.get("bindings_disabled"))
+                and row.get("bindings_disabled", 0) >= 1
+            ):
+                unreachable = row
+                if _nonempty_str(toolkit) and row.get("key") == toolkit:
+                    break
+    if unreachable is None:
+        add("the outage probe receipt records no unreachable toolkit whose bindings were disabled")
+    else:
+        if _nonempty_str(toolkit) and unreachable.get("key") != toolkit:
+            add(
+                f"probe unreachable toolkit is {unreachable.get('key')!r}, not {toolkit!r}"
+            )
+        if _nonempty_str(receipt.get("probe_toolkit")) and receipt.get("probe_toolkit") != unreachable.get("key"):
+            add(
+                f"probe_toolkit is {receipt.get('probe_toolkit')!r}, not the probe's {unreachable.get('key')!r}"
+            )
+        if _is_int(receipt.get("probe_bindings_disabled")) and receipt.get("probe_bindings_disabled") != unreachable.get("bindings_disabled"):
+            add(
+                f"probe_bindings_disabled is {receipt.get('probe_bindings_disabled')!r}, "
+                f"not the probe's {unreachable.get('bindings_disabled')!r}"
+            )
+    return problems
+
+
+def _newest_dated_file(name: str) -> Path | None:
+    for day in _all_dated_dirs():
+        path = day / name
+        if path.is_file():
+            return path
+    return None
 
 
 def receipt_problems() -> list[str]:
-    """The live receipts the declared gate relies on: probe, call, scale, zero-use, outage."""
-    problems: list[str] = []
+    """The live receipts the declared gate relies on: catalogue, probe, call, scale, zero-use, outage."""
+    problems: list[str] = catalogue_problems() + draft_problems()
     days = dated_dirs()
     if not days:
         try:
             label = LIVE.relative_to(ROOT)
         except ValueError:
             label = LIVE
-        return [f"no dated gate run under {label}"]
+        return problems + [f"no dated gate run under {label}"]
 
+    manifests = all_manifests()
     # Clause 1: each published toolkit has a live probe and one live call. An internal toolkit
     # has no HTTP destination; its "live" is the serve route's tools.call answer.
     toolkits = published_toolkits()
@@ -481,19 +1194,21 @@ def receipt_problems() -> list[str]:
             problems.append(f"published toolkit {key!r} has no live probe in a dated gate run")
 
         called = False
+        candidate_problems: list[str] = []
         for day in days:
-            call_path = day / f"14-call-{key}.json"
-            if not call_path.is_file() or call_path.stat().st_size == 0:
-                continue
-            try:
-                call = read_json(call_path)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(call, dict) and call:
+            day_problems = external_call_problems(toolkit, day)
+            if not day_problems:
                 called = True
                 break
+            if not candidate_problems or all(
+                "no non-empty live-call receipt" in problem for problem in candidate_problems
+            ):
+                candidate_problems = day_problems
         if not called:
-            problems.append(f"published toolkit {key!r} has no non-empty live-call receipt")
+            detail = "; ".join(candidate_problems[:4]) or "no dated live-call receipt"
+            problems.append(
+                f"published toolkit {key!r} has no content-verified live-call receipt: {detail}"
+            )
 
     # Clause 2: scientific_processor scaled up for its probe and call, then scaled back.
     # Each scale receipt records the deployment, replicas before and after and the exact
@@ -525,39 +1240,49 @@ def receipt_problems() -> list[str]:
     if not isinstance(call, dict) or call.get("pooled_effect") is None:
         problems.append("the scientific live-call receipt carries no pooled effect answer")
 
-    # Clause 3: a zero-use report exists and lists rows.
-    usage_path = LIVE / "2026-11-26" / "02b-zero-use-after.json"
-    try:
-        usage = read_json(usage_path)
-    except (FileNotFoundError, json.JSONDecodeError):
-        usage = None
-    rows = usage.get("rows") if isinstance(usage, dict) else None
-    if not isinstance(rows, list) or not rows:
-        problems.append("the zero-use report carries no rows")
+    # Clause 3: the newest checked-in zero-use report covers every published toolkit/tool version.
+    usage_path = _newest_dated_file("02b-zero-use-after.json")
+    if usage_path is None:
+        problems.append(
+            "no checked-in zero-use report (02b-zero-use-after.json) in a dated gate run"
+        )
+    else:
+        try:
+            usage = read_json(usage_path)
+        except json.JSONDecodeError as error:
+            problems.append(f"the zero-use report {usage_path.name} is not JSON: {error}")
+            usage = None
+        if usage is not None:
+            problems.extend(zero_use_problems(manifests, usage))
 
-    # Clause 4: a backend outage unbinds new runs (in-flight finish is the Rust test).
-    outage_probe = LIVE / "32-probe-outage-2.json"
+    # Clause 4: a backend outage unbinds new runs (in-flight finish is the Rust test); the
+    # structured 409 tools.call refusal is tied to the outage probe's toolkit.
+    outage_probe = LIVE / OUTAGE_PROBE
     try:
         probe = read_json(outage_probe)
     except (FileNotFoundError, json.JSONDecodeError):
         probe = None
-    unreachable = False
-    if isinstance(probe, dict):
-        for row in probe.get("toolkits") or []:
-            if (
-                isinstance(row, dict)
-                and row.get("probe") == "unreachable"
-                and isinstance(row.get("bindings_disabled"), int)
-                and row.get("bindings_disabled") >= 1
-            ):
-                unreachable = True
-                break
-    if not unreachable:
-        problems.append("the outage probe receipt records no unreachable toolkit whose bindings were disabled")
-    if not (LIVE / "33-call-outage-2.json").is_file() or (
-        LIVE / "33-call-outage-2.json"
-    ).stat().st_size == 0:
-        problems.append("the outage call receipt is missing or empty")
+        problems.append(f"missing or invalid outage probe receipt docs/evidence/t14/live/{OUTAGE_PROBE}")
+    outage_path = _newest_dated_file("33-call-outage-2.json")
+    if outage_path is None:
+        problems.append(
+            "clause-4 outage call receipt (33-call-outage-2.json) is missing from every dated gate run"
+        )
+    else:
+        text = read_text(outage_path)
+        if not text.strip():
+            problems.append(f"clause-4 outage call receipt {outage_path.name} is empty")
+        else:
+            try:
+                receipt = json.loads(text)
+            except json.JSONDecodeError as error:
+                problems.append(
+                    f"clause-4 outage call receipt {outage_path.name} is not structured JSON "
+                    f"(plain-text refusal refused): {error}"
+                )
+                receipt = None
+            if receipt is not None:
+                problems.extend(outage_call_problems(manifests, receipt, probe))
     return problems
 
 

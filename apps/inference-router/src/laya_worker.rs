@@ -15,8 +15,8 @@ use uuid::Uuid;
 
 use crate::config::{Config, LicenceToken};
 use crate::laya_policy::{
-    EvidenceSample, LayaPolicy, LayaPolicyCache, PolicyEvidence, QualitySummary, derive_policy,
-    load_policy_snapshot, store_policy,
+    EvidenceSample, LayaPolicy, LayaPolicyCache, PolicyEvidence, PolicyMode, QualitySummary,
+    derive_policy, load_policy_snapshot, quality_floor_backoff, store_default_policy, store_policy,
 };
 
 const LEASE_POLICY_UPDATER: &str = "policy_updater";
@@ -241,6 +241,46 @@ async fn recent_quality_summary(
     })
 }
 
+/// Read judged candidate/control quality samples across every tenant that resolves to the
+/// tenant-agnostic default for `traffic_class` in the evidence window. Tenants with any
+/// per-tenant override row for the same class are excluded.
+async fn recent_default_quality_summary(
+    pool: &PgPool,
+    traffic_class: crate::laya::TrafficClass,
+) -> Result<QualitySummary, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT count(*) FILTER (WHERE q.arm = 'candidate' AND q.judge_score IS NOT NULL)::bigint
+                    AS candidate_samples,
+                count(*) FILTER (WHERE q.arm = 'control' AND q.judge_score IS NOT NULL)::bigint
+                    AS control_samples,
+                avg(q.judge_score) FILTER (WHERE q.arm = 'candidate' AND q.judge_score IS NOT NULL)
+                    ::double precision AS candidate_avg,
+                avg(q.judge_score) FILTER (WHERE q.arm = 'control' AND q.judge_score IS NOT NULL)
+                    ::double precision AS control_avg
+           FROM inference_quality_sample q
+          WHERE q.traffic_class = $1
+            AND q.created_at >= now() - make_interval(hours => $2)
+            AND NOT EXISTS (
+                SELECT 1
+                  FROM inference_laya_policy p
+                 WHERE p.tenant_id = q.tenant_id
+                   AND p.traffic_class = q.traffic_class
+            )",
+    )
+    .bind(traffic_class.as_str())
+    .bind(EVIDENCE_WINDOW_HOURS)
+    .fetch_one(pool)
+    .await?;
+    let candidate_samples: i64 = row.try_get("candidate_samples")?;
+    let control_samples: i64 = row.try_get("control_samples")?;
+    Ok(QualitySummary {
+        candidate_samples: usize::try_from(candidate_samples.max(0)).unwrap_or(usize::MAX),
+        control_samples: usize::try_from(control_samples.max(0)).unwrap_or(usize::MAX),
+        candidate_avg: row.try_get("candidate_avg")?,
+        control_avg: row.try_get("control_avg")?,
+    })
+}
+
 async fn policy_updater_body(
     pool: &PgPool,
     cache: &LayaPolicyCache,
@@ -251,8 +291,12 @@ async fn policy_updater_body(
         Some(result) => result?,
         None => return Ok((0, true)),
     };
+    let crate::laya_policy::PolicySnapshot {
+        overrides,
+        defaults,
+    } = snapshot;
     let mut stored = 0usize;
-    for current in snapshot.overrides {
+    for current in overrides {
         if is_cancelled(shutdown) {
             return Ok((stored, true));
         }
@@ -318,6 +362,45 @@ async fn policy_updater_body(
         // The bounded write commits before a cancel takes effect, so an audited version is never
         // dropped half-way; cancellation is observed before the next unit of work.
         store_policy(pool, &derived).await?;
+        stored += 1;
+    }
+    for current in defaults {
+        if is_cancelled(shutdown) {
+            return Ok((stored, true));
+        }
+        if current.mode != PolicyMode::Enforce || !current.enabled {
+            continue;
+        }
+        let quality = match cancellable(
+            shutdown,
+            recent_default_quality_summary(pool, current.traffic_class),
+        )
+        .await
+        {
+            Some(result) => result?,
+            None => return Ok((stored, true)),
+        };
+        let Some(mut backed_off) = quality_floor_backoff(&current, &quality, current.quality_floor)
+        else {
+            continue;
+        };
+        if let Some(object) = backed_off.evidence.as_object_mut() {
+            object.insert("scope".to_owned(), Value::String("default".to_owned()));
+        }
+        if is_cancelled(shutdown) {
+            return Ok((stored, true));
+        }
+        store_default_policy(pool, &backed_off).await?;
+        crate::metrics::record_laya_quality_floor_breach(current.traffic_class.as_str());
+        tracing::warn!(
+            traffic_class = current.traffic_class.as_str(),
+            candidate_samples = quality.candidate_samples,
+            control_samples = quality.control_samples,
+            candidate_avg = ?quality.candidate_avg,
+            control_avg = ?quality.control_avg,
+            quality_floor = current.quality_floor,
+            "laya default policy backed off on quality-floor breach"
+        );
         stored += 1;
     }
     let refreshed = match cancellable(shutdown, load_policy_snapshot(pool)).await {

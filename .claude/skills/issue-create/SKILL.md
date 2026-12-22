@@ -88,7 +88,8 @@ live register, not a plan's status label, decides whether the project is propose
    Every body also carries the `## Programme` table exactly as
    `.github/ISSUE_TEMPLATE/unit.md`: `Tranche`, `Brief`, `ADM phase/plateau`, `Benefits`. Each
    value names a live row/document or `pending #N`; a bare `—` is empty (the template's ready
-   placeholder).
+   placeholder), and so is a `—` carrying a trailing annotation for units created on/after
+   2026-12-22 — where a field genuinely has no value, declare `none (reason)` (conveyor#3285).
 
 6. **Self-check before create** — all must pass; fix the body, do not create yet:
    - every required heading is present, including exactly one `## User story`;

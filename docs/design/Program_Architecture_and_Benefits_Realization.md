@@ -175,10 +175,10 @@ The programme does not only describe MSP and TOGAF; it runs under them. The figu
 from the installed design-pack-data bundle **4d317d19c9** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-21** (the snapshot generated stamp is 2026-12-21T08:18:20Z and its git
 sha is `6f9428ac72`; the bundle manifest carries generated_at 2026-12-21T08:18:20Z /
-git_sha `6f9428ac72bdeaf2eb153f92f6740631bf70af45`, migration **234** `authoring materialisation`,
-tenant `nonagentic`). The command, the transport and the sha256 of the four source projections
-are committed in `docs/evidence/study-snapshot-2026-12-21/figures.json`; no count below is typed
-from memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
+git_sha `6f9428ac72bdeaf2eb153f92f6740631bf70af45`, migration **234** `authoring materialisation`, tenant
+`nonagentic`). The command, the transport and the sha256 of the four source projections are
+committed in `docs/evidence/study-snapshot-2026-12-21/figures.json`; no count below is typed from
+memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
 bundle refresh: #1977 put the five guide-paired plans and their source document on the record
 (against the 15:12Z measure, documents moved 1,785→1,859, governed assets 277→283 and approved
 plan assets 1→6), the 19:29Z republish then published two rendered T20 architecture artefacts
@@ -214,14 +214,13 @@ record: documents 2,203→**2,204** (all published); projects 76→**81** (activ
 11→**10**, draft 2→**7**; ADM phase A 11→**12**, B 0→**1**, C 0→**1**, Preliminary 6→**8**;
 programme stage unset 1→**6**); projects without a live contract 23→**28**; tranches 17→**18**
 (planned 1→**2**; numbers 0–17); streams' cells 85→**90** and tranches 17→**18**; contracts,
-benefits, registers and iterations unchanged. **On 2026-12-21 the bundle 4d317d19c9** (snapshot
-`6f9428ac72`, generated 2026-12-21T08:18:20Z) re-measured the live record: documents
-2,204→**2,208** (all published); governed assets 310→**311**; benefit profiles draft 6→**4**,
-realized 3→**5** (active 4 unchanged); benefit-map links 18→**19**, measurements 31→**35**;
-realisation 8 `realised` and 5 `baselined` (4 `transitioned`→**0**); compliance reviews
-173→**174** (consistent 39→**40**; 100→**99** live contracts without a compliance review);
-benefit register open items 93→**99**; projects, tranches, streams, contracts, iterations and
-plan bindings unchanged.
+benefits, registers and iterations unchanged. **On 2026-12-21 the bundle 4d317d19c9** re-measured
+the live record: documents 2,204→**2,208** (all published); governed assets 310→**311**; benefit
+profiles realized 3→**5** and draft 6→**4**; links 18→**19**, measurements 31→**35**, realisation
+4→**8** `realised` and 5 `baselined` (the `transitioned` bucket is gone); compliance reviews
+173→**174** (consistent 39→**40**; live contracts without a compliance review 100→**99**); benefit
+register open 93→**99** (benefits 123→**129**); projects, tranches, contracts, streams, issues,
+iterations, dependencies and plan bindings unchanged.
 
 - **The programme carries 81 projects**: 10 closed, 61 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 7 draft (`BLOG-PROGRAMME`, `M7` and `ARCH-PRELIM`,
@@ -404,9 +403,9 @@ replace the charging system: `billing_service` remains the charging authority, a
 reconciliation compares its own derived figures with that roll-up and opens an incident on a
 difference; the transport and its TLS policy belong to the platform's external-action path. And it
 does not claim that every programme benefit is yet realized: the 2026-12-21 record reads 8
-`realised` and 5 `baselined` profiles (13 benefit profiles in all), and a baselined benefit is
-not promoted to realized without a post-transition reading — exactly what a benefits discipline
-is supposed to make visible.
+`realised` and 5 `baselined` profiles (13 benefit profiles in all), and a
+baselined benefit is not promoted to realized without a post-transition reading — exactly what
+a benefits discipline is supposed to make visible.
 
 ## 8. References
 

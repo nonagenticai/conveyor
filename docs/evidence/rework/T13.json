@@ -171,14 +171,14 @@
           "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
         },
         "source_files": {
-          "crates/actions/src/broker.rs": "sha256:48fd9f52663e43cfdabd7cf8cbe06f50c790a34ecbd4f1994219643cad18f708",
+          "crates/actions/src/broker.rs": "sha256:86b3aacba41091693ea585d955688dedb1b19166fb4e7325e70bd1600e83ba0f",
           "crates/actions/src/integrations/external.rs": "sha256:30cfe2a68ec26934b85f71b3291a9cbcde1a759f7b5fcbfa7cb27068e84cdf1b",
           "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
           "crates/actions/src/invoke.rs": "sha256:a799f7a6a059d17db1045ebe01aa40f35e37d6ef2f8bca5c924e0600f2752265",
           "crates/actions/src/storage.rs": "sha256:97c290d0104f504e10b7226433ed4d0bcbf15b321e5ac3b7007eeef929096758",
           "crates/actions/src/storage_actions.rs": "sha256:f87a9377ab6b3b6dcbf37c11057a40f1185cc2107c86dcc95a9897896df24fe8",
           "crates/actions/src/toolkits/usage.rs": "sha256:402e084aa3ba78dbaebfd4c14fa3c93aca37c7dff5b3db9af1ec164b2665ce56",
-          "crates/store/src/tool.rs": "sha256:dc98ea8e6a4c89284eaa134eda9b1a841d9df4496987bb6d9f170cb1e4f3518d",
+          "crates/store/src/tool.rs": "sha256:24576212e461ac146d09850bf63a41bbd7cb0a11610a2e62dd34243501a645ac",
           "docs/evidence/rework/T13/s3-wire-proof.json": "sha256:e5bd1e163d14131fd47bb80193a721858b435eb307cefe7f457802fe200d6a8c",
           "scripts/prove-s3.sh": "sha256:959ec410a40777611fa285dfa8529dac850d0ffac6ceb59a1a8fa7c8063c8ff0"
         },
@@ -234,7 +234,7 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-21T09:08:20.937371+00:00",
+  "generated_at": "2026-12-22T05:32:25.023927+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",

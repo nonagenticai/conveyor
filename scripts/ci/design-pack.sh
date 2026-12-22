@@ -510,6 +510,26 @@ DATA=(
   "bash scripts/ci/tests/studio_rollup.sh"
 )
 
+# The DATA list is partitioned into three contiguous, equal-sized groups for the parallel
+# `design-data` matrix job. Contiguous slices keep every producer/consumer pair ordered (for
+# example check-registers writes $RUNNER_TEMP/conformance/registers.json then
+# check-evidence-ratchet reads it), and each job has its own checkout and RUNNER_TEMP so groups
+# cannot race on shared outputs. Every DATA command runs in exactly one group; `--data` remains
+# the serial local/one-job list. `data_part_lines N` is the single source for both the runner
+# and the self-test's exact-partition assertion.
+DATA_PARTS=3
+data_part_lines() {
+  local part="$1" total=${#DATA[@]} start end count
+  case "$part" in
+    1|2|3) ;;
+    *) echo "design-pack: data part must be 1, 2 or 3 (got '$part')" >&2; return 2 ;;
+  esac
+  start=$(( (part - 1) * total / DATA_PARTS ))
+  end=$(( part * total / DATA_PARTS ))
+  count=$(( end - start ))
+  printf '%s\n' "${DATA[@]:start:count}"
+}
+
 # PRECHECK — the admission-control subset (#2657). `checks-shard` needs `design-precheck`
 # instead of the full `design-pack`, so the shards start at minute 2-3 rather than after the
 # ~12-minute pack. Every entry is also in DATA, and every entry passes on the data-only
@@ -554,11 +574,27 @@ SURFACES=(
 )
 
 MODE=""
+DATA_PART=""
 LIST=0
 NO_FETCH=0
-for arg in "$@"; do
+while [ "$#" -gt 0 ]; do
+  arg="$1"
+  shift
   case "$arg" in
     --data|--surfaces|--precheck) MODE="$arg" ;;
+    --data-part)
+      MODE="--data-part"
+      if [ "$#" -eq 0 ]; then
+        echo "design-pack: --data-part needs 1, 2 or 3" >&2
+        exit 2
+      fi
+      DATA_PART="$1"
+      shift
+      ;;
+    --data-part=*)
+      MODE="--data-part"
+      DATA_PART="${arg#--data-part=}"
+      ;;
     --list) LIST=1 ;;
     --self-test) MODE="self-test" ;;
     --no-fetch) NO_FETCH=1 ;;
@@ -570,6 +606,7 @@ done
 list_for() {
   case "$1" in
     --data) printf '%s\n' "${DATA[@]}" ;;
+    --data-part) data_part_lines "$DATA_PART" ;;
     --surfaces) printf '%s\n' "${SURFACES[@]}" ;;
     --precheck) printf '%s\n' "${PRECHECK[@]}" ;;
   esac
@@ -848,6 +885,18 @@ case "$MODE" in
     run_parallel_list surfaces "${SURFACES[@]}"
     echo "design-pack: surfaces OK"
     ;;
+  --data-part)
+    case "$DATA_PART" in 1|2|3) ;; *) echo "design-pack: data part must be 1, 2 or 3 (got '$DATA_PART')" >&2; exit 2 ;; esac
+    [ "$LIST" = 1 ] && { list_for --data-part; exit 0; }
+    build_pack
+    mapfile -t data_part_cmds < <(data_part_lines "$DATA_PART")
+    if [ "${#data_part_cmds[@]}" -eq 0 ]; then
+      echo "design-pack: data part ${DATA_PART} is empty" >&2
+      exit 2
+    fi
+    run_list "data-part-${DATA_PART}" "${data_part_cmds[@]}"
+    echo "design-pack: data part ${DATA_PART} OK"
+    ;;
   --precheck)
     [ "$LIST" = 1 ] && { list_for --precheck; exit 0; }
     # The precheck runs against the data-only snapshot: no source-derived rebuild (the 2m15s
@@ -877,6 +926,36 @@ case "$MODE" in
       fi
     done
     check "every precheck command is in DATA" "$not_in_data" "no"
+    # The three CI data parts must partition DATA exactly, in order, with balanced sizes.
+    partition_bad=no
+    joined_parts=""
+    declare -a part_sizes=()
+    for part in 1 2 3; do
+      part_cmds="$(data_part_lines "$part")"
+      part_count="$(printf '%s\n' "$part_cmds" | grep -c . || true)"
+      part_sizes+=("$part_count")
+      [ "$part_count" -gt 0 ] || partition_bad=yes
+      if [ -n "$joined_parts" ] && [ -n "$part_cmds" ]; then
+        joined_parts="${joined_parts}"$'\n'"${part_cmds}"
+      else
+        joined_parts="${joined_parts}${part_cmds}"
+      fi
+    done
+    if [ "$joined_parts" != "$(printf '%s\n' "${DATA[@]}")" ]; then
+      echo "FAIL [data parts do not partition DATA exactly]"
+      partition_bad=yes
+    fi
+    max_part="${part_sizes[0]}"
+    min_part="${part_sizes[0]}"
+    for size in "${part_sizes[@]}"; do
+      [ "$size" -gt "$max_part" ] && max_part="$size"
+      [ "$size" -lt "$min_part" ] && min_part="$size"
+    done
+    if [ "$min_part" -eq 0 ] || [ "$max_part" -gt $(( min_part + 1 )) ]; then
+      echo "FAIL [data parts are unbalanced: ${part_sizes[*]}]"
+      partition_bad=yes
+    fi
+    check "the three data parts partition DATA exactly and are balanced" "$partition_bad" "no"
     missing=no
     for cmd in "${DATA[@]}" "${PRECHECK[@]}" "${SURFACES[@]}"; do
       # The script the command runs: the first token that names a path.
@@ -893,7 +972,7 @@ case "$MODE" in
     drift=no
     yml="$(grep -v '^[[:space:]]*#' .github/workflows/ci-public.yml || true)"
     if printf '%s\n' "$yml" | grep -qF "build-coverage.py --check"; then drift=yes; fi
-    if ! grep -qF "scripts/ci/design-pack.sh --data" .github/workflows/ci-public.yml; then drift=yes; fi
+    if ! grep -qF "scripts/ci/design-pack.sh --data-part" .github/workflows/ci-public.yml; then drift=yes; fi
     if ! grep -qF "scripts/ci/design-pack.sh --precheck" .github/workflows/ci-public.yml; then drift=yes; fi
     check "ci-public calls this list, not a copy" "$drift" "no"
     check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${PRECHECK[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
@@ -906,7 +985,7 @@ case "$MODE" in
     [ "$failed" -eq 0 ]
     ;;
   *)
-    echo "design-pack: choose --data, --surfaces, --precheck or --self-test (--list prints without running)" >&2
+    echo "design-pack: choose --data, --data-part N, --surfaces, --precheck or --self-test (--list prints without running)" >&2
     exit 2
     ;;
 esac

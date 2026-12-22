@@ -7,12 +7,14 @@
 //! per-path diff. The queue is never silently dropped: a refusal holds it, and rebase replays
 //! it against the head after a dry run.
 
+use std::collections::HashSet;
+
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions, Problem};
+use crate::api::{ApiError, Client, InvokeOptions, Problem};
 use crate::state::AppCtx;
 
 use super::super::artifact::sleep_ms;
@@ -29,6 +31,59 @@ const AUTOSAVE_MS: i32 = 800;
 /// The presence heartbeat interval (§9.3: `studio.presence_report` every 15 s while the screen
 /// is open; the roster's TTL is 30 s, twice the interval).
 const PRESENCE_POLL_MS: i32 = 15_000;
+
+/// The most pages one `messages.list` walk follows before it stops.
+const MESSAGES_MAX_PAGES: usize = 50;
+
+/// Every page of one `messages.list` mode, reading its named list field (`threads` or
+/// `messages`). The action carries a mode-specific envelope rather than `items`, so the
+/// shared `read_all_rows` does not apply; the cursor travels as the flattened `cursor` input
+/// and a repeated cursor stops the walk.
+async fn read_messages_field(
+    client: &Client,
+    input: Value,
+    field: &str,
+) -> Result<Vec<Value>, ApiError> {
+    let mut all = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut seen = HashSet::new();
+    let mut body = input;
+    for _ in 0..MESSAGES_MAX_PAGES {
+        match cursor.as_deref() {
+            Some(next) if !next.is_empty() => {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                body["cursor"] = Value::String(next.to_owned());
+            }
+            _ => {
+                if let Some(object) = body.as_object_mut() {
+                    object.remove("cursor");
+                }
+            }
+        }
+        let invocation = client
+            .invoke("messages.list", body.clone(), InvokeOptions::default())
+            .await?;
+        all.extend(
+            invocation
+                .output
+                .get(field)
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default(),
+        );
+        cursor = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(all)
+}
 
 /// The editor's state. Every field is an `RwSignal`, so the struct is `Copy` and can move into
 /// every event handler and every async task.
@@ -432,19 +487,15 @@ impl EditorCtx {
             return;
         }
         let client = self.app.client();
-        let threads = client
-            .invoke(
-                "messages.list",
-                json!({"subject_kind": "card", "subject_id": card_id}),
-                InvokeOptions::default(),
-            )
-            .await;
+        let threads = read_messages_field(
+            &client,
+            json!({"subject_kind": "card", "subject_id": card_id}),
+            "threads",
+        )
+        .await;
         let thread = match threads {
-            Ok(invocation) => invocation
-                .output
-                .get("threads")
-                .and_then(Value::as_array)
-                .and_then(|rows| rows.first())
+            Ok(threads) => threads
+                .first()
                 .and_then(|row| serde_json::from_value::<ThreadRow>(row.clone()).ok()),
             Err(error) => {
                 self.comments_error.set(Some(error.to_string()));
@@ -457,27 +508,12 @@ impl EditorCtx {
             self.comments_error.set(None);
             return;
         };
-        match client
-            .invoke(
-                "messages.list",
-                json!({"thread_id": thread.id}),
-                InvokeOptions::default(),
-            )
-            .await
-        {
-            Ok(invocation) => {
-                let rows = invocation
-                    .output
-                    .get("messages")
-                    .and_then(Value::as_array)
-                    .map(|rows| {
-                        rows.iter()
-                            .filter_map(|row| {
-                                serde_json::from_value::<CommentRow>(row.clone()).ok()
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
+        match read_messages_field(&client, json!({"thread_id": thread.id}), "messages").await {
+            Ok(rows) => {
+                let rows = rows
+                    .iter()
+                    .filter_map(|row| serde_json::from_value::<CommentRow>(row.clone()).ok())
+                    .collect();
                 self.comments.set(rows);
                 self.comments_error.set(None);
             }

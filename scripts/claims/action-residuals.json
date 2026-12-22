@@ -255,6 +255,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "context.manifest_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "data.catalog_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no catalogue table \"verify-claims\" in this tenant)",
@@ -286,6 +292,12 @@
       "review_at": "2027-01-12"
     },
     "development_projects.deploy": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "development_projects.github_state": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -513,6 +525,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "ops.git_ci_status": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "ops.host_logs": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (\"verify-claims\" is not a registered host)",
@@ -532,33 +550,33 @@
       "review_at": "2027-01-12"
     },
     "ops.k8s_deployments": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "ops.k8s_events": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "ops.k8s_flux_status": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "ops.k8s_logs": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "ops.k8s_pods": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "ops.metrics": {
@@ -612,24 +630,6 @@
     "projects.deliverable_get": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for projects.deliverable_get)",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "prompt_budgets.report": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "prompt_recipes.diff": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "prompt_recipes.get": {
-      "class": "fixture",
-      "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no prompt version in this tenant)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
