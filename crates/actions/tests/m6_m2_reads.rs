@@ -1011,7 +1011,7 @@ async fn m2_free_pause_parks_without_gate_and_resume_requeues() {
 /// @verify=M6R.2 regenerate starts a new root process run and never mutates the source run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m2_regenerate_starts_new_run_and_reuses_checkpoint_reads() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, seeded) = fixture().await;
     let (_project, board, lane) = board_and_lane(&running, TOKEN).await;
     let card = create_card(&running, TOKEN, &board, &lane).await;
     let sop = support::publish_sop(&running, &format!("m2sop{}", Uuid::now_v7().simple())).await;
