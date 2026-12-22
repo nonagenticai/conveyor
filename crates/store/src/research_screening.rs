@@ -1608,6 +1608,14 @@ pub async fn score_propose_tx(
             "rank is a positive integer when present",
         ));
     }
+    if !matches!(
+        input.proposed_by_kind.as_str(),
+        "user" | "agent" | "service"
+    ) {
+        return Err(ResearchScreeningStoreError::Invalid(
+            "proposed_by_kind is user, agent or service",
+        ));
+    }
     let scorer = input.scorer.trim();
     if scorer.is_empty() {
         return Err(ResearchScreeningStoreError::Invalid(

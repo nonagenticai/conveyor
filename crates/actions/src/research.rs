@@ -6707,7 +6707,7 @@ async fn research_output_prepare(
             analysis_run_ids: input.analysis_run_ids,
             template_name: input.template_name,
             created_by: recorded_actor(ctx.actor_id),
-            created_by_kind: "user".to_owned(),
+            created_by_kind: proposed_kind(&ctx.actor_kind),
         },
     )
     .await

@@ -716,6 +716,26 @@ pub async fn run_insert_tx(
             "tolerances must be a JSON object",
         ));
     }
+    let spec_exists: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM research_analysis_spec WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(input.spec_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if spec_exists.is_none() {
+        return Err(ResearchAnalysisStoreError::NotFound(
+            "research analysis spec",
+        ));
+    }
+    let document_exists: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(input.result_document_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if document_exists.is_none() {
+        return Err(ResearchAnalysisStoreError::NotFound("document"));
+    }
     let sql = format!(
         "INSERT INTO research_analysis_run
              (tenant_id, spec_id, executor_kind, engine, engine_version, seed, tolerances,
