@@ -1,12 +1,15 @@
 # C1-baseline-model decision pack (conveyor#3342)
 
-**Status: DECISION PACK ONLY — OWNER DECISION REQUIRED.**
-No owner/approval row is written here. No edit has been applied to
-`acceptance/programme/C1.toml`, `docs/plans/maturity/C1-measurement-and-improvement.md`,
-`docs/decisions/`, `migrations/`, `docs/design/data/actions.json` or any crate.
-The proposed diffs in `proposed-diffs.md` are **not applied**; the harness
-`scripts/ci/tests/c1_baseline_model_decision.sh` is **not written** (authored only after the owner
-picks Option A or Option B).
+**Status: OWNER DECISION RECORDED 2026-12-22 — Option A chosen; implemented locally in WP-A1;
+live migration/API and preflight verdict pending.**
+The owner chose **Option A** on 2026-12-22: implement C1-D1 (`improvement_baseline` table +
+`improvements.baseline_upsert|get|list`). The decision is recorded in
+`docs/decisions/0041-c1-d1-improvement-baseline.md`; the plan §6/§7 and the manifest description
+now state the built disposition. No owner/approval row is written here, no live migration/API/DB
+action is claimed, and no Rust compile/runtime verdict is claimed (preflight pending). The
+measurements below are the decision pack's 2026-12-22 baseline and are kept as measured; see
+`## 6. Implementation status (WP-A1, 2026-12-22)`. The historical `proposed-diffs.md` is kept
+unapplied as the decision-pack record.
 
 Measured 2026-12-22 at `lane/architecture-buildout@e7dcfc43d1b8ca15ae94c095b53197fa5d7f5568`
 (shared local worktree; read-only commands only). Evidence files: `measured-facts.json`,
@@ -95,3 +98,33 @@ Does C1-D1 get built (`improvement_baseline` table migration 0245 + `improvement
 **Option B**?
 
 No owner/approval row, manifest edit, plan edit, decision record or migration is applied here.
+
+## 6. Implementation status (WP-A1, 2026-12-22)
+
+Owner decision: **Option A** (2026-12-22) — build C1-D1. Local implementation only; no live
+migration, API invocation, database write or Rust compile/runtime verdict is claimed here.
+
+- Migration `migrations/0250_improvement_baseline.sql` (the fixed number for WP-A1; the pack's
+  illustrative `0245` was superseded): `improvement_baseline` with the six subject kinds
+  (role, job, process, procedure, prompt, tool), append-only `version` per tenant/subject,
+  instrument kind/version, baseline measurement, noise band, split digest, pinned refs, pinned
+  `metric_threshold` (`threshold_level`, `threshold_version`), reasoning, source evidence,
+  ENABLE + FORCE RLS and the `tenant_isolation` policy.
+- `crates/store/src/improvements.rs` — tenant-scoped `_tx` upsert/get/list and instrument/threshold
+  lookups; `crates/actions/src/improvements.rs` — `improvements.baseline_upsert` (`kata:write`),
+  `improvements.baseline_get` and `improvements.baseline_list` (`kata:read`).
+- `crates/actions/tests/improvements.rs` — source-complete tests for versioning, filters,
+  pagination, refusals, tenant isolation and scopes; compile/runtime pending preflight.
+- `docs/decisions/0041-c1-d1-improvement-baseline.md`; plan §6/§7 updated to built with the
+  composition proof; `acceptance/programme/C1.toml` description cites decision 0041.
+- `scripts/ci/tests/c1_baseline_model_decision.sh` — static scenarios C1BL.1 and C1BL.2 (the
+  C1-baseline-model command passes statically once the generated registry snapshot contains the
+  three source-declared actions; negative fixtures refused).
+- Main-thread wiring still required (shared files outside WP-A1's allowlist): module lines in
+  `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`, migration ledger line `(250, …)` in
+  `crates/store/src/migrate.rs`, `improvement_baseline` in the append-only revoke list of
+  `scripts/grants-runtime.sql`, registry mirrors (`actions.json`, `registry.rs`, `parity_http_mcp.rs`,
+  `crates/api/src/lib.rs`), `crates/actions/tests/all.rs` module line, and the data-architecture
+  catalogue entry for the new table. The historical receipt `docs/evidence/rework/C1.json` is not
+  rewritten; `C1-baseline-model` runtime/verify-project evidence remains to be re-run after wiring
+  and preflight.

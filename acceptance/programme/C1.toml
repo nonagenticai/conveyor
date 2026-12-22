@@ -30,7 +30,7 @@ print("C1-plan: the C1 plan carries its four deliverables and acceptance section
 id = "C1-baseline-model"
 kind = "command"
 severity = "P0"
-description = "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1"
+description = "a standing process-performance baseline exists for the configuration subjects: the improvements.baseline_* actions and the improvement_baseline row named by C1-D1 (decision 0041, Option A — docs/decisions/0041-c1-d1-improvement-baseline.md)"
 command = '''python3 -c '
 import json, pathlib
 acts = set(json.loads(pathlib.Path("docs/design/data/actions.json").read_text(encoding="utf-8"))["actions"])
