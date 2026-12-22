@@ -10,7 +10,7 @@ measured: 2026-12-22
 # Research capability — delivery plan
 
 **Lane:** `lane/research-capability` · **Worktree:** `.worktrees/research-capability` ·
-**Design:** `README.md`
+**Tracking issue:** #3423 · **Design:** `README.md`
 
 Each slice is a commit group on the lane. A **major work item** (one or more slices that ship a
 coherent capability) is one PR: push the lane HEAD to `issue/<lead-n>-<slug>` and open one

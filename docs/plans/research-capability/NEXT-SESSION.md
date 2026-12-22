@@ -1,8 +1,7 @@
 # Research capability — next session (long-lift lane)
 
 **Lane:** `lane/research-capability` · **Worktree:** `.worktrees/research-capability` ·
-**Design:** `README.md` · **Plan:** `PLAN.md` · **Tracking issue:** the long-lift issue created with
-this lane (search `gh issue list --search "research capability long-lift"`).
+**Design:** `README.md` · **Plan:** `PLAN.md` · **Tracking issue:** #3423.
 
 ## Lane rule
 

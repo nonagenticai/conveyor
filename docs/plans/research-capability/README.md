@@ -10,7 +10,7 @@ measured: 2026-12-22
 # The research capability — design
 
 **Lane:** `lane/research-capability` · **Worktree:** `.worktrees/research-capability` ·
-**Plan:** `PLAN.md` · **Next session:** `NEXT-SESSION.md`
+**Tracking issue:** #3423 · **Plan:** `PLAN.md` · **Next session:** `NEXT-SESSION.md`
 
 One agentic research capability inside conveyor, usable for business (strategy, marketing, sales),
 healthcare research, legal research, computer-science research and any other field. It is **not a

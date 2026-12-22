@@ -126,7 +126,7 @@ lean4, inference and documents. Design: [`research-capability/README.md`](resear
 plan: [`research-capability/PLAN.md`](research-capability/PLAN.md); next session:
 [`research-capability/NEXT-SESSION.md`](research-capability/NEXT-SESSION.md). The work runs on the
 long-lived lane `lane/research-capability` (worktree `.worktrees/research-capability`) and is
-tracked by its own tracking issue; it is not a §12 `T##` slice.
+tracked by #3423; it is not a §12 `T##` slice.
 
 ## Programme `conveyor-buildout`
 
