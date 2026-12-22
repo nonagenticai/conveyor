@@ -2701,8 +2701,9 @@ window.installV2 = function (api, enterprise) {
       return `${p.total == null ? "?" : p.total} total · active ${p.active == null ? 0 : p.active} · paused ${p.paused == null ? 0 : p.paused} · closed ${p.closed == null ? 0 : p.closed} · archived ${p.archived == null ? 0 : p.archived} · draft ${p.draft == null ? 0 : p.draft}`;
     };
     const flagsCell = (rec) => {
-      // The reconciliation flags are rendered verbatim from tranche_reconciliation, e.g.
-      // tranches 15 and 16 carry review_missing and show it as a warning badge, never a false green.
+      // The reconciliation flags are rendered verbatim from tranche_reconciliation; for example a
+      // tranche with no recorded review carries review_missing and shows it as a warning badge,
+      // never a false green.
       const flags = list(rec && rec.flags);
       if (flags.length) {
         return flags

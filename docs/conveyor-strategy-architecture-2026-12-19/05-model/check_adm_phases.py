@@ -276,12 +276,12 @@ def read_text(path: Path, errors: list[str], label: str) -> str:
 
 
 def resolve_source(value: str) -> bool:
-    tokens = []
+    path_parts = []
     for match in PATH_TOKEN_RE.finditer(value):
-        token = match.group(0).rstrip(".,;:")
-        token = re.sub(r":\d+.*$", "", token)
-        tokens.append(token)
-    return bool(tokens) and all((ROOT / token).exists() for token in tokens)
+        part = match.group(0).rstrip(".,;:")
+        part = re.sub(r":\d+.*$", "", part)
+        path_parts.append(part)
+    return bool(path_parts) and all((ROOT / part).exists() for part in path_parts)
 
 
 def check_sources(node, errors: list[str], where: str = "payload") -> None:
@@ -301,10 +301,10 @@ def check_sources(node, errors: list[str], where: str = "payload") -> None:
 def cited_paths(value: str) -> list[str]:
     out: list[str] = []
     for match in PATH_TOKEN_RE.finditer(value or ""):
-        token = match.group(0).rstrip(".,;:")
-        token = re.sub(r":\d+.*$", "", token)
-        if token and token not in out:
-            out.append(token)
+        part = match.group(0).rstrip(".,;:")
+        part = re.sub(r":\d+.*$", "", part)
+        if part and part not in out:
+            out.append(part)
     return out
 
 
@@ -341,9 +341,9 @@ def check_grounding(source: str, name_text: str, value_text: str, label: str, er
     texts = file_texts(paths, errors, label)
     if not texts:
         return
-    for token in sorted(set(VERSION_TOKEN_RE.findall(f"{name_text or ''} {value_text or ''}"))):
-        if not any(token in content for _path, content in texts):
-            errors.append(f"{label}: version token {token!r} does not occur in its cited source {paths}")
+    for version_value in sorted(set(VERSION_TOKEN_RE.findall(f"{name_text or ''} {value_text or ''}"))):
+        if not any(version_value in content for _path, content in texts):
+            errors.append(f"{label}: version token {version_value!r} does not occur in its cited source {paths}")
     words = _name_words(name_text)
     if not words:
         words = _name_words(value_text)
@@ -368,7 +368,7 @@ def principle_violations(text: str) -> list[str]:
 def load_seed_standard(errors: list[str]) -> dict[str, tuple[str, str, str, str, bool]]:
     text = read_text(ROOT / STORE_REL, errors, STORE_REL)
     header = re.search(
-        r"let rows: \[\(&str, &str, &str, &str, &str, bool(?:, Option<&str>)?\); (\d+)\] = \[",
+        r"let rows: \[[^\]]*; (\d+)\] = \[",
         text,
     )
     if not header:
@@ -2383,50 +2383,50 @@ def main() -> int:
                 errors.append(f"ADM-PHASES.md §9.5 has no bounded-context row for {ctx}")
             elif int(row.group(1)) != want:
                 errors.append(f"ADM-PHASES.md §9.5 row {ctx} count {row.group(1)} != pinned {want}")
-        doc_tokens = set()
-        doc_tokens.update(i.get("id") for i in baseline if isinstance(i, dict) and i.get("id"))
-        doc_tokens.update(i.get("id") for i in target if isinstance(i, dict) and i.get("id"))
-        doc_tokens.update(e.get("axis_a") for e in d_entries if isinstance(e, dict) and e.get("axis_a"))
-        doc_tokens.update(r.get("prior_id") for r in recon if isinstance(r, dict) and r.get("prior_id"))
-        doc_tokens.update(e.get("axis_a") for e in ga_entries if isinstance(e, dict) and e.get("axis_a"))
-        doc_tokens.update(e.get("axis_a") for e in cs_entries if isinstance(e, dict) and e.get("axis_a"))
-        doc_tokens.update(t_ids)
+        doc_markers = set()
+        doc_markers.update(i.get("id") for i in baseline if isinstance(i, dict) and i.get("id"))
+        doc_markers.update(i.get("id") for i in target if isinstance(i, dict) and i.get("id"))
+        doc_markers.update(e.get("axis_a") for e in d_entries if isinstance(e, dict) and e.get("axis_a"))
+        doc_markers.update(r.get("prior_id") for r in recon if isinstance(r, dict) and r.get("prior_id"))
+        doc_markers.update(e.get("axis_a") for e in ga_entries if isinstance(e, dict) and e.get("axis_a"))
+        doc_markers.update(e.get("axis_a") for e in cs_entries if isinstance(e, dict) and e.get("axis_a"))
+        doc_markers.update(t_ids)
         for art in h_by_key.values():
             for entry in art.get("entries", []) or []:
                 if isinstance(entry, dict) and entry.get("axis_a"):
-                    doc_tokens.add(entry["axis_a"])
-        doc_tokens.update(e.get("axis_a") for e in sh_entries if isinstance(e, dict) and e.get("axis_a"))
-        doc_tokens.update(e.get("axis_a") for e in rq_entries if isinstance(e, dict) and e.get("axis_a"))
-        doc_tokens.update(e.get("axis_a") for e in f_entries if isinstance(e, dict) and e.get("axis_a"))
-        doc_tokens.update(e.get("axis_a") for e in g_entries if isinstance(e, dict) and e.get("axis_a"))
+                    doc_markers.add(entry["axis_a"])
+        doc_markers.update(e.get("axis_a") for e in sh_entries if isinstance(e, dict) and e.get("axis_a"))
+        doc_markers.update(e.get("axis_a") for e in rq_entries if isinstance(e, dict) and e.get("axis_a"))
+        doc_markers.update(e.get("axis_a") for e in f_entries if isinstance(e, dict) and e.get("axis_a"))
+        doc_markers.update(e.get("axis_a") for e in g_entries if isinstance(e, dict) and e.get("axis_a"))
         for term in (phase_p.get("terminology_register") or {}).get("terms", []) or []:
             if isinstance(term, dict) and term.get("id"):
-                doc_tokens.add(term["id"])
+                doc_markers.add(term["id"])
         plan_doc = phase_p.get("capability_project_plan") or {}
         for entry in plan_doc.get("entries", []) or []:
             if isinstance(entry, dict) and entry.get("id"):
-                doc_tokens.add(entry["id"])
+                doc_markers.add(entry["id"])
         for wp in plan_doc.get("work_packages", []) or []:
             if isinstance(wp, dict) and wp.get("id"):
-                doc_tokens.add(wp["id"])
+                doc_markers.add(wp["id"])
         for art_b in phase_b.get("artefacts", []) or []:
             if isinstance(art_b, dict):
                 for entry in art_b.get("entries", []) or []:
                     if isinstance(entry, dict) and entry.get("axis_a"):
-                        doc_tokens.add(entry["axis_a"])
+                        doc_markers.add(entry["axis_a"])
         for art_c in phase_c.get("artefacts", []) or []:
             if isinstance(art_c, dict):
                 for entry in art_c.get("entries", []) or []:
                     if isinstance(entry, dict) and entry.get("axis_a"):
-                        doc_tokens.add(entry["axis_a"])
+                        doc_markers.add(entry["axis_a"])
         for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_b", "phase_f",
                            "phase_g", "phase_preliminary", "phase_c"):
             for gap in (data.get(phase_name) or {}).get("gaps", []) or []:
                 if isinstance(gap, dict) and gap.get("id"):
-                    doc_tokens.add(gap["id"])
-        for token in sorted(doc_tokens):
-            if token not in doc_text:
-                errors.append(f"ADM-PHASES.md: does not name {token}")
+                    doc_markers.add(gap["id"])
+        for marker in sorted(doc_markers):
+            if marker not in doc_text:
+                errors.append(f"ADM-PHASES.md: does not name {marker}")
         low_doc = doc_text.lower()
         for needle in ("prepared — live-pending", "no approval", "content_hash"):
             if needle not in low_doc:

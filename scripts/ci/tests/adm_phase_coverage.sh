@@ -158,7 +158,7 @@ def positive_fixture(mutate, label):
 def parse_standard():
     text = read(STORE_REL)
     header = re.search(
-        r"let rows: \[\(&str, &str, &str, &str, &str, bool(?:, Option<&str>)?\); (\d+)\] = \[",
+        r"let rows: \[[^\]]*; (\d+)\] = \[",
         text,
     )
     if not header:

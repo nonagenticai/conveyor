@@ -35,7 +35,7 @@ Machine-readable evidence: [`evidence.json`](evidence.json). Exact prepared comm
 | Prepared row key / title | `spec-d100` / `D100 — PF-1 v5 principles catalogue — AP-01…AP-33` |
 | Prepared row status | `approved` (`status_line: approved`, date `2026-12-20`) |
 | Prepared `meta.content_sha256` | `880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8` |
-| Published pack `docs/design/data/artefacts.json` | `generated_at` `2026-12-21T08:18:20Z`, 311 governed assets, 118 `adr` rows, last spec key `spec-d99`, **`spec-d100` absent** |
+| Published pack `docs/design/data/artefacts.json` | `generated_at` `2026-12-21T20:41:58.858628+00:00`, 311 governed assets, 118 `adr` rows, last spec key `spec-d99`, **`spec-d100` absent** |
 | `python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr` | exit 0 — 1 P1 finding `adr_missing_row adr-0041`, `adr_rows` 118 (the 2026-12-21 published pack lacks the ADR 0041 row; live-pending until refresh). **Also not a clean pass for D100**: `check_adrs` compares file-backed `docs/decisions/*.md` rows only; for SPEC `spec-dNN` rows it iterates keys/status only and never checks presence or content against SPEC |
 | `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 1 — the 17 self-test checks and `pack adr rows 118 >= 111` checks pass, then `check-registers` reports 1 P1 finding `adr_missing_row adr-0041` on the 118-row published pack (live-pending until the pack refresh; the seed test's pin checks are the 110-row / 41-adr register). Does not check SPEC rows in the pack |
 | Live register (issue #3183 baseline, `decisions.list` 2026-12-20) | 118 rows, `spec-d99` last SPEC decision row, no `spec-d100` and no `adr-0041`; not re-read here — `live-pending` |

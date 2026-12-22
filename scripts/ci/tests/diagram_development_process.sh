@@ -103,7 +103,7 @@ BPMN_KEYS = frozenset({"process_flow"})
 UML_FAMILIES = frozenset({"class", "package", "component", "use_case", "sequence"})
 
 SEED_RE = re.compile(
-    r"let rows: \[\(&str, &str, &str, &str, &str, bool(?:, Option<&str>)?\); (?P<count>\d+)\] = \["
+    r"let rows: \[[^\]]*; (?P<count>\d+)\] = \["
     r"(?P<body>.*?)\n\s*\];",
     re.S,
 )

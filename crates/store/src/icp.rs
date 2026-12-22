@@ -612,19 +612,22 @@ pub struct IcpEvidenceRecord {
     pub meta: Value,
 }
 
+/// The row tuple `latest_icp_evidence_tx` reads from `document`.
+type IcpEvidenceRow = (
+    Uuid,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Value,
+);
+
 /// The tenant's latest active `analyse.icp` evidence document (`meta.kind = 'icp'`), if any.
 pub async fn latest_icp_evidence_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Option<IcpEvidenceRecord>, sqlx::Error> {
-    let row: Option<(
-        Uuid,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        Value,
-    )> = sqlx::query_as(
+    let row: Option<IcpEvidenceRow> = sqlx::query_as(
         "SELECT id, title, body, object_key, content_hash, meta
                FROM document
               WHERE tenant_id = $1

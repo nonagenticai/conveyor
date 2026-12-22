@@ -726,12 +726,24 @@ pub struct ArtifactPatch {
     pub replace_entries: bool,
 }
 
+/// One starter artefact-standard row: `(key, name, artifact_kind, phase_code, plateau,
+/// mandatory, chart_extent)`.
+type StandardSeedRow<'a> = (
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+    bool,
+    Option<&'a str>,
+);
+
 /// Insert the starter artefact standard if the tenant has none; returns rows inserted.
 pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool, Option<&str>); 47] = [
+    let rows: [StandardSeedRow<'_>; 47] = [
         (
             "principles_catalog",
             "Principles Catalog",

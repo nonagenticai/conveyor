@@ -38143,7 +38143,7 @@
       "remediation_issue": "#2997",
       "source": "published outputs index",
       "subject": "tranche-review",
-      "title": "31 tranche-review outputs",
+      "title": "32 tranche-review outputs",
       "verdict": "PROVEN",
       "verified_by": "verify-claims --outputs --recategorize"
     },
@@ -103972,6 +103972,22 @@
       "source": "published outputs index",
       "subject": "01a29792-4362-726f-bdb3-8c7a9d1eb9dc",
       "title": "Tranche 1 review \u2014 continue and authorise tranche 2",
+      "verdict": "UNPROVEN",
+      "verified_by": null
+    },
+    {
+      "category": "tranche-review",
+      "claim": "the tranche-review 'Tranche 16 review \u2014 continue (Tranche 17 \u2014 Architecture buildout authorised)' is true of the live record",
+      "claimed_status": "unrecorded",
+      "evidence": null,
+      "id": "output:01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+      "kind": "output",
+      "probe": "read the page fact by fact against the live record and map each acceptance row to a PROVEN action or screen claim",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2997",
+      "source": "published outputs index",
+      "subject": "01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+      "title": "Tranche 16 review \u2014 continue (Tranche 17 \u2014 Architecture buildout authorised)",
       "verdict": "UNPROVEN",
       "verified_by": null
     },

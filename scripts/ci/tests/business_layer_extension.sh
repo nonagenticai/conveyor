@@ -1160,7 +1160,7 @@ def ba13_errors(root):
             if needle not in text:
                 errs.append(f"migration 0243 lacks {needle!r}")
     arch = read(root, "crates/store/src/architecture.rs")
-    if "[(&str, &str, &str, &str, &str, bool, Option<&str>); 47]" not in arch:
+    if not re.search(r"let rows: \[[^\]]*; 47\] = \[", arch):
         errs.append("seed_standard_tx row count is not 47")
     start = arch.find("pub async fn seed_standard_tx")
     block = arch[start:start + 16000] if start >= 0 else ""

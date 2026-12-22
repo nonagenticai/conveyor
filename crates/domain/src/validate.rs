@@ -1422,7 +1422,8 @@ mod tests {
         for (diagram_kind, allowed, disallowed) in families {
             let elements: Vec<SnapshotElement> = allowed
                 .iter()
-                .map(|kind| element(*kind, Uuid::now_v7(), *kind))
+                .copied()
+                .map(|kind| element(kind, Uuid::now_v7(), kind))
                 .collect();
             let allowed_ids: Vec<Uuid> = elements.iter().map(|entry| entry.id).collect();
 

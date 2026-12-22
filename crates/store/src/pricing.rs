@@ -21,10 +21,10 @@
 //! human decision, with the accepted terms snapshot + sha256 hash and `e_signature_claimed`
 //! pinned false by the schema.
 //!
-//! Every query takes the caller's tenant explicitly and binds `tenant_id`, on top of the ENABLE
-//! + FORCE row-level security policy (`migrations/0260_pricing_acceptance.sql`). This module is
-//! transaction-only (`_tx`): the action layer opens the scoped transaction and every write and
-//! its audit rows commit together.
+//! Every query takes the caller's tenant explicitly and binds `tenant_id`, on top of the
+//! ENABLE + FORCE row-level security policy (`migrations/0260_pricing_acceptance.sql`). This
+//! module is transaction-only (`_tx`): the action layer opens the scoped transaction and every
+//! write and its audit rows commit together.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -396,6 +396,10 @@ pub async fn get_quote_tx(
 }
 
 /// One keyset page of quote snapshots, newest first.
+///
+/// The filters are independent optional ANDs plus the keyset cursor and limit; a filter struct
+/// would be one more place to forget a field.
+#[allow(clippy::too_many_arguments)]
 pub async fn list_quotes_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
