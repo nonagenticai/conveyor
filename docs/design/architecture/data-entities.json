@@ -1204,7 +1204,7 @@
     },
     {
       "term": "business_capability",
-      "definition": "A business capability (SAFe/TOGAF, SPEC_V2 §8.2): an ability the organisation needs. A feature realises one through a trace_link(kind=realises) edge.",
+      "definition": "A business capability (SAFe/TOGAF, SPEC_V2 \u00a78.2): an ability the organisation needs. A feature realises one through a trace_link(kind=realises) edge.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
     },
@@ -1360,7 +1360,7 @@
     },
     {
       "term": "capability",
-      "definition": "The AI-agent capability aggregate (SPEC_V2 §4.5): what an agent can be asked to do. The business capability is business_capability (SPEC_V2 §8.2).",
+      "definition": "The AI-agent capability aggregate (SPEC_V2 \u00a74.5): what an agent can be asked to do. The business capability is business_capability (SPEC_V2 \u00a78.2).",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
     },
@@ -2488,7 +2488,7 @@
     },
     {
       "term": "dependency_registry",
-      "definition": "The estate dependencies the operations reads probe (§10, D78). Platform fact: no tenant_id, no RLS, no seeded rows.",
+      "definition": "The estate dependencies the operations reads probe (\u00a710, D78). Platform fact: no tenant_id, no RLS, no seeded rows.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
     },
@@ -3550,7 +3550,7 @@
     },
     {
       "term": "gate_kind",
-      "definition": "The global approval-gate vocabulary (SPEC_V2 §8.2 D79): every distinct gate with its SAFe value boundary (team, programme_increment, portfolio) or other. Reference data shared by every tenant; approval.gate references it, and the auto-register trigger keeps it complete by construction.",
+      "definition": "The global approval-gate vocabulary (SPEC_V2 \u00a78.2 D79): every distinct gate with its SAFe value boundary (team, programme_increment, portfolio) or other. Reference data shared by every tenant; approval.gate references it, and the auto-register trigger keeps it complete by construction.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
     },
@@ -3808,7 +3808,7 @@
     },
     {
       "term": "host_registry",
-      "definition": "The bare-metal hosts conveyor may reach (§10.4.1). Platform fact: no tenant_id, no RLS.",
+      "definition": "The bare-metal hosts conveyor may reach (\u00a710.4.1). Platform fact: no tenant_id, no RLS.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
     },
@@ -5176,7 +5176,7 @@
     },
     {
       "term": "nonfunctional_requirement",
-      "definition": "A measurable quality constraint on exactly one scope: programme, project or feature (enabler). quality_attribute is ISO/IEC 25010; target and measurement are required. An enabler traces to the architecture artefacts it builds through trace_link (SPEC_V2 §8.2 D79).",
+      "definition": "A measurable quality constraint on exactly one scope: programme, project or feature (enabler). quality_attribute is ISO/IEC 25010; target and measurement are required. An enabler traces to the architecture artefacts it builds through trace_link (SPEC_V2 \u00a78.2 D79).",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
     },
@@ -9246,7 +9246,7 @@
       "store": "minio",
       "kind": "object-store",
       "owner": "platform-storage-owner",
-      "boundary": "Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 §11.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256.",
+      "boundary": "Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 \u00a711.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256.",
       "retention_class": "tenant-lifetime",
       "access_path": "crates/actions/src/integrations/objects.rs and crates/actions/src/storage.rs through the storage adapter's S3 API; no bucket administration or S3 credential in a job."
     },
@@ -19242,7 +19242,7 @@
       "created_in": "0145_safe_work_items.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
-      "definition": "A business capability (SAFe/TOGAF, SPEC_V2 §8.2): an ability the organisation needs. A feature realises one through a trace_link(kind=realises) edge.",
+      "definition": "A business capability (SAFe/TOGAF, SPEC_V2 \u00a78.2): an ability the organisation needs. A feature realises one through a trace_link(kind=realises) edge.",
       "glossary_term": "business_capability",
       "owner": "conveyor-delivery-data-owner",
       "classification": "confidential",
@@ -19584,7 +19584,7 @@
       "created_in": "0020_capability.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
-      "definition": "The AI-agent capability aggregate (SPEC_V2 §4.5): what an agent can be asked to do. The business capability is business_capability (SPEC_V2 §8.2).",
+      "definition": "The AI-agent capability aggregate (SPEC_V2 \u00a74.5): what an agent can be asked to do. The business capability is business_capability (SPEC_V2 \u00a78.2).",
       "glossary_term": "capability",
       "owner": "conveyor-inference-data-owner",
       "classification": "confidential",
@@ -20940,7 +20940,7 @@
           "constraints": [
             "references feature(id)"
           ],
-          "definition": "The SAFe feature this card (story) delivers (SPEC_V2 §8.2). The store requires the feature to be in the board project's tranche (the ART); a project with no tranche cannot link one.",
+          "definition": "The SAFe feature this card (story) delivers (SPEC_V2 \u00a78.2). The store requires the feature to be in the board project's tranche (the ART); a project with no tranche cannot link one.",
           "glossary_term": "feature_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -28599,7 +28599,7 @@
       "created_in": "0152_dependency_registry.sql",
       "tenancy": "none",
       "lifecycle_class": "configuration",
-      "definition": "The estate dependencies the operations reads probe (§10, D78). Platform fact: no tenant_id, no RLS, no seeded rows.",
+      "definition": "The estate dependencies the operations reads probe (\u00a710, D78). Platform fact: no tenant_id, no RLS, no seeded rows.",
       "glossary_term": "dependency_registry",
       "owner": "conveyor-platform-data-owner",
       "classification": "internal",
@@ -28723,7 +28723,7 @@
       "created_in": "0268_dev_gate_set.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
-      "definition": "The `dev_gate_set` table stores, one row per tenant repository, the protected paths, required checks and auto-merge flag that arm the repository's development review, merge and deploy gate set (conveyor#3326, SPEC_V2 §9.3).",
+      "definition": "The `dev_gate_set` table stores, one row per tenant repository, the protected paths, required checks and auto-merge flag that arm the repository's development review, merge and deploy gate set (conveyor#3326, SPEC_V2 \u00a79.3).",
       "glossary_term": "dev_gate_set",
       "owner": "conveyor-delivery-data-owner",
       "classification": "internal",
@@ -30461,7 +30461,7 @@
           "constraints": [
             "references value_stream(id)"
           ],
-          "definition": "The value stream the epic is funded from (SPEC_V2 §8.2). The store requires the stream to be in the epic's portfolio.",
+          "definition": "The value stream the epic is funded from (SPEC_V2 \u00a78.2). The store requires the stream to be in the epic's portfolio.",
           "glossary_term": "value_stream_id",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
@@ -33810,7 +33810,7 @@
       "created_in": "0149_gate_kind.sql",
       "tenancy": "none",
       "lifecycle_class": "configuration",
-      "definition": "The global approval-gate vocabulary (SPEC_V2 §8.2 D79): every distinct gate with its SAFe value boundary (team, programme_increment, portfolio) or other. Reference data shared by every tenant; approval.gate references it, and the auto-register trigger keeps it complete by construction.",
+      "definition": "The global approval-gate vocabulary (SPEC_V2 \u00a78.2 D79): every distinct gate with its SAFe value boundary (team, programme_increment, portfolio) or other. Reference data shared by every tenant; approval.gate references it, and the auto-register trigger keeps it complete by construction.",
       "glossary_term": "gate_kind",
       "owner": "conveyor-platform-data-owner",
       "classification": "confidential",
@@ -35560,7 +35560,7 @@
       "created_in": "0048_host_registry.sql",
       "tenancy": "none",
       "lifecycle_class": "configuration",
-      "definition": "The bare-metal hosts conveyor may reach (§10.4.1). Platform fact: no tenant_id, no RLS.",
+      "definition": "The bare-metal hosts conveyor may reach (\u00a710.4.1). Platform fact: no tenant_id, no RLS.",
       "glossary_term": "host_registry",
       "owner": "conveyor-platform-data-owner",
       "classification": "internal",
@@ -40494,7 +40494,7 @@
           "constraints": [
             "check: (score BETWEEN 0 AND 100)"
           ],
-          "definition": "Weighted percentage score of the qualification, 0–100.",
+          "definition": "Weighted percentage score of the qualification, 0\u2013100.",
           "glossary_term": "score",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -40508,7 +40508,7 @@
           "constraints": [
             "check: (threshold BETWEEN 0 AND 100)"
           ],
-          "definition": "Score threshold the qualification was compared with, 0–100.",
+          "definition": "Score threshold the qualification was compared with, 0\u2013100.",
           "glossary_term": "threshold",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -45414,7 +45414,7 @@
       "created_in": "0148_safe_runway.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
-      "definition": "A measurable quality constraint on exactly one scope: programme, project or feature (enabler). quality_attribute is ISO/IEC 25010; target and measurement are required. An enabler traces to the architecture artefacts it builds through trace_link (SPEC_V2 §8.2 D79).",
+      "definition": "A measurable quality constraint on exactly one scope: programme, project or feature (enabler). quality_attribute is ISO/IEC 25010; target and measurement are required. An enabler traces to the architecture artefacts it builds through trace_link (SPEC_V2 \u00a78.2 D79).",
       "glossary_term": "nonfunctional_requirement",
       "owner": "conveyor-delivery-data-owner",
       "classification": "confidential",
@@ -48280,7 +48280,7 @@
           "nullable": false,
           "default": "''",
           "constraints": [],
-          "definition": "The converter that produced the draft (`prose@1`, `bpmn@1`, …), so a re-ingest is reproducible (T16, #85).",
+          "definition": "The converter that produced the draft (`prose@1`, `bpmn@1`, \u2026), so a re-ingest is reproducible (T16, #85).",
           "glossary_term": "converter_version",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -48828,7 +48828,7 @@
           "constraints": [
             "references tool(id)"
           ],
-          "definition": "The published tool this step was rebound to (§11.6.3); NULL until a tool exists for its action.",
+          "definition": "The published tool this step was rebound to (\u00a711.6.3); NULL until a tool exists for its action.",
           "glossary_term": "tool_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -49409,7 +49409,7 @@
           "constraints": [
             "references programme_tranche(id)"
           ],
-          "definition": "The ART (programme_tranche) the cadence belongs to (SPEC_V2 §8.2). The action requires one for kind=pi; other kinds may leave it null.",
+          "definition": "The ART (programme_tranche) the cadence belongs to (SPEC_V2 \u00a78.2). The action requires one for kind=pi; other kinds may leave it null.",
           "glossary_term": "tranche_id",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
@@ -63796,7 +63796,7 @@
           "constraints": [
             "check: (jsonb_typeof(verify) = 'object')"
           ],
-          "definition": "The write verification declaration (§11.3): verdict + checks, or read_back naming a read tool in this toolkit. `{}` on a non-writing tool.",
+          "definition": "The write verification declaration (\u00a711.3): verdict + checks, or read_back naming a read tool in this toolkit. `{}` on a non-writing tool.",
           "glossary_term": "verify",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
