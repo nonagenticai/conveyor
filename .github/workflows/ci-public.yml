@@ -618,6 +618,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/tests/issue_registry_fresh.sh
 
+      # #3344: the derived-data currency checks — coverage.js staleness names the real
+      # committed record, the registry refresh reacts to issue edits, and DATA-DIA.1 refuses
+      # a stale pre-rendered SVG against its .mmd source.
+      - name: studio derived-data currency checks
+        run: bash scripts/ci/tests/studio_derived_data_checks.sh
+
       - name: per-path destination stub fixtures
         run: bash scripts/ci/tests/stub_paths.sh
 
