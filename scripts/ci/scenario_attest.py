@@ -212,15 +212,114 @@ def _exec_env() -> dict[str, str]:
     return env
 
 
-def run_command(command: str, timeout: int) -> tuple[int, str, str]:
-    """Run one declared acceptance command bounded from the repository root.
+# A Verify command is parsed into an argv list and never handed to a shell: every token must be
+# a plain path/flag token with no quotes, substitutions, redirection, globbing or shell operators.
+SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9._/:@+=,%-]+$")
+SAFE_COMMAND_RE = re.compile(r"^[A-Za-z0-9._/:@+=,%-]+(?: [A-Za-z0-9._/:@+=,%-]+)*$")
+HARNESS_CMD_PATH_RE = re.compile(r"^scripts/ci/tests/(?P<file>[A-Za-z0-9_.-]+\.sh)$")
+SCRIPT_TARGET_PATH_RE = re.compile(r"^(?:scripts|docs/design/scripts)/[A-Za-z0-9._/-]+$")
+
+
+def _safe_tokens(command: str) -> tuple[list[str] | None, str]:
+    """Split a Verify command into strict argv tokens, or refuse it fail-closed."""
+    cmd = (command or "").strip().strip("`").strip()
+    if not cmd:
+        return None, "the Verify command is empty"
+    if not SAFE_COMMAND_RE.fullmatch(cmd):
+        return None, (
+            "the Verify command contains shell metacharacters, quotes, unusual whitespace or "
+            "tokens outside the safe allowlist"
+        )
+    tokens = cmd.split(" ")
+    if any(not SAFE_TOKEN_RE.fullmatch(token) for token in tokens):
+        return None, "the Verify command contains a token outside the safe allowlist"
+    return tokens, ""
+
+
+def _parse_harness(
+    command: str, root: Path | None = None
+) -> tuple[list[str] | None, Path | None, str, str]:
+    """(argv, harness path, harness name, error) for a strict `bash scripts/ci/tests/x.sh [f]`."""
+    tokens, error = _safe_tokens(command)
+    if tokens is None:
+        return None, None, "", error
+    if len(tokens) not in (2, 3) or tokens[0] != "bash":
+        return None, None, "", (
+            "malformed harness command: expected `bash scripts/ci/tests/<file>.sh [filter]`"
+        )
+    match = HARNESS_CMD_PATH_RE.fullmatch(tokens[1])
+    if not match:
+        return None, None, "", (
+            "malformed harness path: expected `scripts/ci/tests/<file>.sh`"
+        )
+    name = match.group("file")
+    if len(tokens) == 3 and not SAFE_TOKEN_RE.fullmatch(tokens[2]):
+        return None, None, name, f"the harness filter `{tokens[2]}` is not a safe token"
+    base = ((root or REPO_ROOT) / "scripts" / "ci" / "tests").resolve()
+    path = (base / name).resolve()
+    if path.parent != base:
+        return None, None, name, "the harness path escapes scripts/ci/tests"
+    return tokens, path, name, ""
+
+
+def _parse_script(
+    command: str, root: Path | None = None
+) -> tuple[list[str] | None, Path | None, str, str]:
+    """(argv, script path, relative path, error) for a strict repository script command."""
+    tokens, error = _safe_tokens(command)
+    if tokens is None:
+        return None, None, "", error
+    head = tokens[0]
+    if head in ("python", "python3"):
+        index = 2 if len(tokens) > 1 and tokens[1] == "-I" else 1
+    elif head in ("node", "bash"):
+        index = 1
+    elif head.startswith("./") or head.startswith("scripts/"):
+        index = 0
+    else:
+        return None, None, "", (
+            "the script route names no repository script: expected `python3 -I scripts/...`, "
+            "`node docs/design/scripts/...`, `bash scripts/...` or `./scripts/...`"
+        )
+    if index >= len(tokens):
+        return None, None, "", "the script route names no repository script path"
+    raw = tokens[index]
+    rel = raw[2:] if raw.startswith("./") else raw
+    if not SCRIPT_TARGET_PATH_RE.fullmatch(rel):
+        return None, None, "", f"the script path `{raw}` is not a repository script path"
+    if any(part in ("", ".", "..") for part in rel.split("/")):
+        return None, None, "", f"the script path `{raw}` is not a clean repository path"
+    if head in ("python", "python3"):
+        if not (rel.startswith("scripts/") or rel.startswith("docs/design/scripts/")):
+            return None, None, "", f"the script path `{raw}` is not a repository script path"
+    elif head == "node":
+        if not rel.startswith("docs/design/scripts/"):
+            return None, None, "", f"the script path `{raw}` is not a documentation script path"
+    else:
+        if not rel.startswith("scripts/"):
+            return None, None, "", f"the script path `{raw}` is not under scripts/"
+    root_dir = (root or REPO_ROOT).resolve()
+    path = (root_dir / rel).resolve()
+    try:
+        path.relative_to(root_dir)
+    except ValueError:
+        return None, None, "", f"the script path `{raw}` escapes the repository root"
+    return tokens, path, rel, ""
+
+
+def run_command(argv: list[str], timeout: int) -> tuple[int, str, str]:
+    """Run one validated argv bounded from the repository root; never through a shell.
 
     (exit code, stdout, the last stderr line). The timeout is a failure, never a pass: an
     acceptance that did not finish proves nothing.
     """
+    if not isinstance(argv, (list, tuple)) or not argv or any(
+        not isinstance(token, str) or not SAFE_TOKEN_RE.fullmatch(token) for token in argv
+    ):
+        return 127, "", "refused: the command is not a safe argv list"
     try:
         proc = subprocess.run(
-            ["bash", "-c", command],
+            list(argv),
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -236,16 +335,24 @@ def run_command(command: str, timeout: int) -> tuple[int, str, str]:
     return proc.returncode, proc.stdout or "", stderr[-1] if stderr else ""
 
 
-def run_harness(command: str, ids: list[str], timeout: int) -> dict[str, tuple[bool, str]]:
+def run_harness(
+    command: str, ids: list[str], timeout: int, root: Path | None = None
+) -> dict[str, tuple[bool, str]]:
     """Run one declared `scripts/ci/tests/*.sh` harness and read its `ok: <id>` lines.
 
     Bounded on purpose: CI already runs these scripts; this is the same execution, with the ids
     it printed harvested instead of re-typed into the PR body. A scenario printed as lettered
     sub-cases passes only when every sub-case it printed passed **and the script exited 0**: a
     harness that prints `ok:` and then fails (`fail=1; exit 1`) has not proved its scenarios.
+    A malformed command is refused without execution.
     """
     out: dict[str, tuple[bool, str]] = {}
-    code, stdout, note = run_command(command, timeout)
+    argv, _path, _name, parse_error = _parse_harness(command, root)
+    if argv is None:
+        for verify_id in ids:
+            out[verify_id] = (False, f"refused malformed harness command: {parse_error}")
+        return out
+    code, stdout, note = run_command(argv, timeout)
     rows: list[tuple[str, bool, str]] = []
     for line in stdout.splitlines():
         match = ID_LINE_RE.match(line)
@@ -272,21 +379,21 @@ def run_harness(command: str, ids: list[str], timeout: int) -> dict[str, tuple[b
     return out
 
 
-def run_script(command: str, timeout: int) -> tuple[bool, str]:
+def run_script(command: str, timeout: int, root: Path | None = None) -> tuple[bool, str]:
     """Execute one repository script; the exit code is the proof."""
-    code, _stdout, note = run_command(command, timeout)
+    argv, _path, _rel, parse_error = _parse_script(command, root)
+    if argv is None:
+        return False, f"refused malformed Verify command: {parse_error}"
+    code, _stdout, note = run_command(argv, timeout)
     if code == 0:
         return True, "passed (exit 0)"
     return False, f"the script exited {code}" + (f": {note}" if note else "")
 
 
 def _harness_path(command: str, root: Path | None = None) -> tuple[Path | None, str]:
-    """The harness file a `bash scripts/ci/tests/x.sh [filter]` command names."""
-    match = contract.HARNESS_RE.match((command or "").strip().strip("`").strip())
-    if not match:
-        return None, ""
-    name = match.group("file")
-    return (root or REPO_ROOT) / "scripts" / "ci" / "tests" / name, name
+    """The harness file a strict `bash scripts/ci/tests/x.sh [filter]` command names."""
+    _argv, path, name, _error = _parse_harness(command, root)
+    return path, name
 
 
 def _harness_kind(command: str, root: Path | None = None) -> tuple[dict, str]:
@@ -311,10 +418,6 @@ def _harness_kind(command: str, root: Path | None = None) -> tuple[dict, str]:
     return harness_kinds.classify_path(path, root or REPO_ROOT), text
 
 
-SCRIPT_TARGET_RE = re.compile(
-    r"^(?:python3?(?:\s+-I)?\s+|node\s+|bash\s+|(?:\./)?)"
-    r"(?P<path>(?:scripts|docs/design/scripts)/\S+)"
-)
 WEB_SPEC_CASE_RE = re.compile(r"\.spec\.(?:ts|tsx|js|jsx)(?:::?\b|$)")
 
 
@@ -325,22 +428,19 @@ def _script_kind(command: str, root: Path | None = None) -> tuple[dict, str]:
     refused unless the target is a real executed test runner/module — a helper script that greps
     source, reads receipts or drives fixtures cannot attest a UI/live scenario by exiting 0.
     """
-    cmd = (command or "").strip().strip("`").strip()
-    match = SCRIPT_TARGET_RE.match(cmd)
-    if not match:
+    argv, path, rel, parse_error = _parse_script(command, root)
+    if argv is None or path is None:
         return (
             {
-                "harness": "",
-                "name": "",
+                "harness": rel,
+                "name": Path(rel).name if rel else "",
                 "kind": "source-seam",
                 "source": "derived",
-                "reason": "the script route names no repository script path",
+                "reason": parse_error or "the script route names no repository script path",
                 "signals": {},
             },
             "",
         )
-    rel = match.group("path").strip("\"'")
-    path = (root or REPO_ROOT) / rel
     if not path.is_file():
         return (
             {
@@ -516,6 +616,55 @@ def produced_results(
     return rows, notes
 
 
+def _junit_refusal_for(verify_id: str, cases: dict[str, list[dict]]) -> str:
+    """A failed/skipped JUnit case carrying the scenario's `@verify` tag, or '' when none."""
+    marker = f"@verify={verify_id}"
+    token = re.compile(
+        rf"(?<![A-Za-z0-9._:/-]){re.escape(marker)}(?![A-Za-z0-9._:/-])"
+    )
+    found: list[dict] = []
+    for node, hits in cases.items():
+        for case in hits:
+            if token.search(node) or token.search(str(case.get("classname") or "")):
+                found.append(case)
+    if any(case["failed"] for case in found):
+        return "failed in the JUnit results"
+    if any(case["skipped"] for case in found):
+        return "skipped in the JUnit results"
+    return ""
+
+
+def _route_produces_records(
+    route: str, command: str, verify_id: str, repo_root: Path | None
+) -> bool:
+    """Whether this route may be proved by a produced `unit-verification/v1` record.
+
+    The `produced` route always may; a `harness`/`script` route only for a live/produced
+    scenario, and only with a well-formed command. JUnit-backed test routes never may, so a
+    produced row cannot overrule a skipped, failed or absent test outcome.
+    """
+    if route == "produced":
+        return True
+    if route not in ("harness", "script"):
+        return False
+    if route == "harness":
+        argv, _path, _name, parse_error = _parse_harness(command, repo_root)
+        _info, source_text = _harness_kind(command, repo_root)
+    else:
+        argv, _path, _rel, parse_error = _parse_script(command, repo_root)
+        _info, source_text = _script_kind(command, repo_root)
+    if argv is None or parse_error:
+        return False
+    scenario = harness_kinds.scenario_kind(
+        verify_id,
+        command,
+        route,
+        repo_root or REPO_ROOT,
+        context_text=harness_kinds.header_text(source_text),
+    )
+    return scenario in ("live", "produced")
+
+
 def declares_acceptance_blocked(issue_body: str) -> str | None:
     """The `acceptance-blocked-by` issue number the Dependencies table names, or None.
 
@@ -571,21 +720,71 @@ def attest(
             continue
         if verify_id in produced:
             source = produced[verify_id]
-            row["kind"] = str(source.get("kind") or "produced")
+            row_kind = str(source.get("kind") or "produced")
             if source.get("_head_sha") != head_sha:
+                row["kind"] = row_kind
                 row["detail"] = (
                     f"produced at {source.get('_head_sha') or 'no commit'}, not at the head "
                     f"{head_sha} ({source.get('_source')})"
                 )
-            elif source.get("_producer") not in PRODUCERS:
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            if source.get("_producer") not in PRODUCERS:
+                row["kind"] = row_kind
                 row["detail"] = (
                     f"producer `{source.get('_producer') or 'none'}` is not allow-listed "
                     f"(one of {', '.join(sorted(PRODUCERS))})"
                 )
-            else:
-                row["passed"] = bool(source.get("passed")) and not source.get("skipped")
-                row["detail"] = str(source.get("detail") or "a produced unit-verification row")
-        elif route == "produced":
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            raw_passed = source.get("passed")
+            raw_skipped = source.get("skipped", False)
+            if not isinstance(raw_passed, bool):
+                row["kind"] = row_kind
+                row["detail"] = (
+                    f"produced row passed is {raw_passed!r}, not a JSON boolean"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            if raw_skipped is not False and raw_skipped is not None:
+                row["kind"] = row_kind
+                row["detail"] = (
+                    "produced row is skipped, not a passing result"
+                    if raw_skipped is True
+                    else f"produced row skipped is {raw_skipped!r}, not boolean false"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            if _route_produces_records(route, command, verify_id, repo_root):
+                row["kind"] = row_kind
+                if not raw_passed:
+                    row["detail"] = str(source.get("detail") or "produced row did not pass")
+                    row["evidence"] = row["detail"]
+                    rows.append(row)
+                    continue
+                conflict = _junit_refusal_for(verify_id, cases)
+                if conflict:
+                    row["detail"] = (
+                        f"produced row conflicts with the JUnit results for `{verify_id}`: "
+                        f"{conflict}"
+                    )
+                    row["evidence"] = row["detail"]
+                    rows.append(row)
+                    continue
+                row["passed"] = True
+                row["detail"] = str(
+                    source.get("detail") or "a produced unit-verification row"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
+            # A valid produced row never overrules a JUnit/cargo test outcome or a non-live
+            # route: fall through to that route's own proof.
+        if route == "produced":
             row["kind"] = "produced"
             if acceptance_blocker:
                 row["deferred"] = True
@@ -618,9 +817,23 @@ def attest(
             row.update(passed=passed, deferred=deferred, detail=detail)
         elif route in ("harness", "script"):
             if route == "harness":
+                parsed_argv, _harness_file, _harness_name, parse_error = _parse_harness(
+                    command, repo_root
+                )
                 info, source_text = _harness_kind(command, repo_root)
             else:
+                parsed_argv, _script_file, _script_rel, parse_error = _parse_script(
+                    command, repo_root
+                )
                 info, source_text = _script_kind(command, repo_root)
+            if parsed_argv is None or parse_error:
+                row["detail"] = (
+                    "malformed Verify command refused without execution: "
+                    f"{parse_error or 'unsafe command shape'}"
+                )
+                row["evidence"] = row["detail"]
+                rows.append(row)
+                continue
             kind = info["kind"]
             scenario = harness_kinds.scenario_kind(
                 verify_id,
@@ -662,7 +875,7 @@ def attest(
                 continue
             if route == "harness":
                 if run_exec:
-                    verdict = run_harness(command, [verify_id], timeout).get(verify_id)
+                    verdict = run_harness(command, [verify_id], timeout, repo_root).get(verify_id)
                     row.update(
                         passed=bool(verdict and verdict[0]),
                         detail=verdict[1] if verdict else "the harness named nothing",
@@ -672,7 +885,7 @@ def attest(
                         f"run with --run-exec to execute the `{route}` route (harness kind: {kind})"
                     )
             elif run_exec:
-                passed, detail = run_script(command, timeout)
+                passed, detail = run_script(command, timeout, repo_root)
                 row.update(passed=passed, detail=detail)
             else:
                 row["detail"] = (
@@ -760,6 +973,18 @@ def self_test() -> int:
     check("an absent node is refused", not record["scenarios"][2]["passed"], record["scenarios"][2]["detail"])
     check("the record schema is stable", record["schema"] == SCHEMA)
     check("gaps name unit_scenario_unverified", all("unit_scenario_unverified" in gap for gap in gaps_of(record)))
+    produced_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — live",
+            "@verify=SA.4",
+            "Scenario: a live outcome",
+            "  Given a live receipt",
+            "  When attested",
+            "  Then a produced record at the head attests it",
+            "Verify: `live: service_endpoint.test`",
+        ]
+    )
     produced = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "result.json"
     produced.write_text(
         json.dumps(
@@ -767,14 +992,142 @@ def self_test() -> int:
                 "schema": SCHEMA,
                 "head_sha": "abc1234",
                 "producer": "lean-model",
-                "scenarios": [{"id": "SA.3", "kind": "lean", "passed": True}],
+                "scenarios": [{"id": "SA.4", "kind": "live", "passed": True}],
             }
         ),
         encoding="utf-8",
     )
-    record = attest(issue, "", "abc1234", [temp], [produced])
-    check("a produced result at the head attests by id", record["scenarios"][2]["passed"], repr(record["scenarios"][2]))
-    check("a produced result cannot overrule a failed test kind", record["scenarios"][1]["passed"] is False)
+    record = attest(produced_issue, "", "abc1234", [], [produced])
+    check(
+        "a produced result at the head attests its live id",
+        record["scenarios"][0]["passed"],
+        repr(record["scenarios"][0]),
+    )
+    overlap_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — overlap",
+            "@verify=OV.1",
+            "Scenario: skipped",
+            "  Given a skipped test",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `crates/x/tests/a.rs::test_skipped`",
+            "@verify=OV.2",
+            "Scenario: failed",
+            "  Given a failed test",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `crates/x/tests/a.rs::test_failed`",
+        ]
+    )
+    overlap = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "overlap.json"
+    overlap.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "head_sha": "abc1234",
+                "producer": "lean-model",
+                "scenarios": [
+                    {"id": "OV.1", "kind": "lean", "passed": True},
+                    {"id": "OV.2", "kind": "lean", "passed": True},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = attest(overlap_issue, "", "abc1234", [temp], [overlap])
+    check(
+        "a produced row cannot overrule a skipped JUnit test",
+        not record["scenarios"][0]["passed"] and "skipped" in record["scenarios"][0]["detail"],
+        repr(record["scenarios"][0]),
+    )
+    check(
+        "a produced row cannot overrule a failed JUnit test",
+        not record["scenarios"][1]["passed"] and "failed" in record["scenarios"][1]["detail"],
+        repr(record["scenarios"][1]),
+    )
+    not_bool = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "not-bool.json"
+    not_bool.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "head_sha": "abc1234",
+                "producer": "acceptance",
+                "scenarios": [
+                    {"id": "SA.4", "kind": "live", "passed": "false"},
+                    {"id": "SA.5", "kind": "live", "passed": "true"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = attest(produced_issue, "", "abc1234", [], [not_bool])
+    check(
+        "a produced row with string passed (false or true) is refused",
+        not record["scenarios"][0]["passed"]
+        and "not a JSON boolean" in record["scenarios"][0]["detail"],
+        repr(record["scenarios"][0]),
+    )
+    # Injection fixtures: malformed Verify commands are refused fail-closed and never executed.
+    inject_root = Path(tempfile.mkdtemp(prefix="attest-inject-"))
+    (inject_root / "scripts/ci/tests").mkdir(parents=True)
+    (inject_root / "scripts/ci").mkdir(parents=True, exist_ok=True)
+    marker = inject_root / "executed-marker"
+    harness_script = inject_root / "scripts/ci/tests/verify_key_bindings.sh"
+    harness_script.write_text(
+        "#!/usr/bin/env bash\n"
+        f"printf 'executed\\n' > '{marker}'\n"
+        "echo 'ok: SC.1'\n",
+        encoding="utf-8",
+    )
+    script_file = inject_root / "scripts/ci/inject_probe.py"
+    script_file.write_text(
+        "#!/usr/bin/env python3\n"
+        f"open({str(marker)!r}, 'w').write('executed')\n"
+        "print('ok: SC.2')\n",
+        encoding="utf-8",
+    )
+    inject_filter = "x;printf${IFS}$'ok:\\x20SC.1\\n';exit${IFS}0"
+    inject_path = "scripts/ci/inject_probe.py;printf${IFS}$'ok:\\x20SC.2\\n';exit${IFS}0"
+    inject_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — injection",
+            "@verify=SC.1",
+            "Scenario: filtered harness",
+            "  Given a harness",
+            "  When attested",
+            "  Then the malformed filter is refused",
+            f"Verify: `bash scripts/ci/tests/verify_key_bindings.sh {inject_filter}`",
+            "@verify=SC.2",
+            "Scenario: script path",
+            "  Given a script",
+            "  When attested",
+            "  Then the malformed path is refused",
+            f"Verify: `python3 {inject_path}`",
+        ]
+    )
+    record = attest(
+        inject_issue, "", "abc1234", [], [], run_exec=True, repo_root=inject_root
+    )
+    check(
+        "a metacharacter harness filter is refused without execution",
+        not record["scenarios"][0]["passed"]
+        and "refused without execution" in record["scenarios"][0]["detail"],
+        repr(record["scenarios"][0]),
+    )
+    check(
+        "a metacharacter script path is refused without execution",
+        not record["scenarios"][1]["passed"]
+        and "refused without execution" in record["scenarios"][1]["detail"],
+        repr(record["scenarios"][1]),
+    )
+    check(
+        "the injection fixtures never executed a command",
+        not marker.exists(),
+        f"marker exists: {marker}",
+    )
     stale = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "stale.json"
     stale.write_text(
         json.dumps(

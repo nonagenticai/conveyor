@@ -50,6 +50,29 @@ MAX_REGISTRY_LAG = datetime.timedelta(days=1)
 
 # Zero-count failure phrases are a healthy outcome ("2 passed; 0 failed"), not a failure state.
 ZERO_FAIL_RE = re.compile(r"\b(?:0|zero|no)\s+fail(?:ed|ures?)?\b", re.IGNORECASE)
+# Outcome words a receipt line can claim. Negation or future/obligation wording before one of
+# these is a refusal, even with intervening words (`not yet measured`, `has not been measured`,
+# `will be measured`, `needs to be measured`, ...). `NOT OWED` is not an outcome word: it stays
+# an exercised outcome below.
+_SEP = r"[\s-]+"
+_OUTCOME = r"(?:MEASURED|PASS(?:ED|ES|ING)?|EXECUTED|TESTED|APPROVED|MITIGATED|RUN|RUNNING)"
+_NEGATION_MODIFIERS = (
+    "YET|BEEN|CURRENTLY|NOW|EVER|FULLY|ACTUALLY|REALLY|TRULY|PROPERLY|SUCCESSFULLY|FORMALLY"
+    "|INDEPENDENTLY|ALREADY|BEING|STILL|PREVIOUSLY|RECENTLY|BE|TO"
+)
+_FUTURE_MODIFIERS = "CURRENTLY|YET|ALSO|STILL|FULLY|PROPERLY|SUCCESSFULLY|BE|DO|BEING"
+NEGATED_OUTCOME_RE = re.compile(
+    rf"\bNOT(?:{_SEP}(?:{_NEGATION_MODIFIERS}))*{_SEP}{_OUTCOME}\b",
+    re.IGNORECASE,
+)
+FUTURE_OUTCOME_RE = re.compile(
+    rf"\b(?:TO{_SEP}BE|WILL{_SEP}BE|WILL|SHALL{_SEP}BE|SHALL|NEEDS?{_SEP}TO{_SEP}BE"
+    rf"|MUST{_SEP}BE|MUST|HAS{_SEP}TO{_SEP}BE|HAVE{_SEP}TO{_SEP}BE"
+    rf"|IS{_SEP}TO{_SEP}BE|ARE{_SEP}TO{_SEP}BE|REMAINS?{_SEP}TO{_SEP}BE"
+    rf"|STILL{_SEP}TO{_SEP}BE|YET{_SEP}TO{_SEP}BE|OWES?{_SEP}TO{_SEP}BE)"
+    rf"(?:{_SEP}(?:{_FUTURE_MODIFIERS}))*{_SEP}{_OUTCOME}\b",
+    re.IGNORECASE,
+)
 BLOCKED_RE = re.compile(
     r"\b(?:GATED|NOT[\s-]RUN|UNPROVEN|NEEDS[\s-]LIVE|UNMEASURED"
     r"|NOT[\s-]+(?:MEASURED|PASS(?:ED|ING)?|EXECUTED|TESTED|APPROVED|MITIGATED)"
@@ -69,7 +92,11 @@ EXERCISED_RE = re.compile(
 def classify_line(line: str) -> str:
     """`blocked`, `exercised` or `neutral` for one receipt line."""
     text = ZERO_FAIL_RE.sub("0-ok", line)
-    if BLOCKED_RE.search(text):
+    if (
+        BLOCKED_RE.search(text)
+        or NEGATED_OUTCOME_RE.search(text)
+        or FUTURE_OUTCOME_RE.search(text)
+    ):
         return "blocked"
     if EXERCISED_RE.search(text):
         return "exercised"
@@ -357,14 +384,72 @@ def status_for_marker(text: str, marker: str) -> tuple[str, str]:
     return "exercised", f"line {number} records `{marker}`: {line[:160]}"
 
 
+def self_test() -> int:
+    failures = total = 0
+
+    def check(name: str, condition: bool, detail: str = "") -> None:
+        nonlocal failures, total
+        total += 1
+        if condition:
+            print(f"ok: {name}")
+        else:
+            failures += 1
+            print(f"FAIL: {name}{': ' + detail if detail else ''}")
+
+    blocked_phrases = [
+        "not yet measured",
+        "NOT YET PASSED",
+        "has not been measured",
+        "not yet executed",
+        "NOT YET APPROVED",
+        "to be measured",
+        "will be measured",
+        "needs to be measured",
+        "to be executed",
+        "NOT YET MITIGATED",
+        "has not yet been measured",
+        "was not currently tested",
+        "must be executed",
+        "is to be measured",
+        "has not been approved",
+    ]
+    for phrase in blocked_phrases:
+        line = f"- REL.5 — {phrase}"
+        result = classify_line(line)
+        check(f"blocked: {phrase}", result == "blocked", result)
+    exercised_lines = [
+        "- REL.5 — MEASURED: programme acceptance recorded",
+        "Measured 2026-12-15 — 2 passed; 0 failed",
+        "- homepage — NOT OWED",
+        "- S07 — PASS on every snapshot check",
+        "- lifecycle mitigated — MEASURED",
+        "- STATUS — exit 0",
+    ]
+    for line in exercised_lines:
+        result = classify_line(line)
+        check(f"exercised: {line}", result == "exercised", result)
+    neutral = classify_line("- REL.5 — a plain note with no outcome")
+    check("neutral: a plain mention", neutral == "neutral", neutral)
+    for phrase in ("not yet measured", "will be measured"):
+        status, detail = status_for_id(f"- REL.5 — {phrase}\n", "REL.5")
+        check(f"status blocked: {phrase}", status == "blocked", f"{status}: {detail}")
+    print(f"{total - failures} passing, {failures} failing")
+    return 1 if failures else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--receipt", required=True, metavar="PATH")
+    parser.add_argument("--receipt", default="", metavar="PATH")
     parser.add_argument("--id", dest="scenario_id", default="", metavar="ID")
     parser.add_argument("--marker", default="", metavar="TEXT")
     parser.add_argument("--waivers", default=str(DEFAULT_WAIVERS), metavar="PATH")
     parser.add_argument("--issues", default=str(DEFAULT_ISSUES), metavar="PATH")
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        return self_test()
+    if not args.receipt:
+        parser.error("the following argument is required: --receipt")
     if bool(args.scenario_id) == bool(args.marker):
         print("receipt_status: give exactly one of --id or --marker", file=sys.stderr)
         return 2

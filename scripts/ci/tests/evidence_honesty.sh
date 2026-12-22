@@ -504,13 +504,23 @@ MD
 - RESL.6 — TO FILL
 - UI.16 — DECISION-REQUIRED
 - SEED.3 — HANDED-OFF
+- NT.1 — not yet measured
+- NT.2 — NOT YET PASSED
+- NT.3 — has not been measured
+- NT.4 — not yet executed
+- NT.5 — NOT YET APPROVED
+- NT.6 — to be measured
+- NT.7 — will be measured
+- NT.8 — needs to be measured
+- NT.9 — to be executed
+- NT.10 — NOT YET MITIGATED
 - RESL.1 — MEASURED: first
 - RESL.1 — FAILED: rerun failed
 MD
   neg_ok=0
   if python3 -I scripts/ci/receipt_status.py --receipt "$TMP/h3-neg.md" --id REL.5 >/dev/null 2>&1; then neg_ok=0; else
     ok_count=0
-    for id in REL.6 REL.7 REL.8 RESL.6 UI.16 SEED.3 RESL.1; do
+    for id in REL.6 REL.7 REL.8 RESL.6 UI.16 SEED.3 NT.1 NT.2 NT.3 NT.4 NT.5 NT.6 NT.7 NT.8 NT.9 NT.10 RESL.1; do
       if python3 -I scripts/ci/receipt_status.py --receipt "$TMP/h3-neg.md" --id "$id" >/dev/null 2>&1; then
         ok_count=$((ok_count + 1))
       fi
