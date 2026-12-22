@@ -523,6 +523,9 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      - name: local lane truth fixtures
+        run: bash scripts/ci/tests/lane_truth.sh
+
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
 

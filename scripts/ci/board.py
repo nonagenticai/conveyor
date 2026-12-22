@@ -3583,6 +3583,66 @@ def self_test() -> int:
     else:
         failures += 1
         print(f"FAIL: queue guard forward-only exemption: {old_code} {old_gaps!r}")
+    total += 1
+    closed_link = none_body.replace("Package | none", "Package | #9999")
+    gaps = contract_gaps(
+        closed_link, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("#9999" in gap and "not an open" in gap for gap in gaps):
+        print("ok: queue guard — a linked package that is not open is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — non-open package link passed: {gaps!r}")
+    total += 1
+    self_body = package_body.replace("#3409", "#9500")
+    gaps = contract_gaps(
+        self_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("itself" in gap for gap in gaps):
+        print("ok: queue guard — a self-referencing package is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — self-referencing package passed: {gaps!r}")
+    total += 1
+    no_reason = contract_body("###").replace(
+        "| Benefits | enabling — no direct benefit |",
+        "| Benefits | enabling — no direct benefit |\n| Package | none |",
+    )
+    gaps = contract_gaps(
+        no_reason, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("needs a reason" in gap for gap in gaps):
+        print("ok: queue guard — a bare Package: none is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — bare none passed: {gaps!r}")
+    total += 1
+    prose_open = [
+        {
+            "number": 3409,
+            "body": "prose with and/or, N/A and a date 2026/12/22 only",
+        }
+    ]
+    prose_body = none_body + "\n\nProse only: and/or, N/A, measured 2026/12/22.\n"
+    gaps = contract_gaps(
+        prose_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=prose_open, current=9500,
+    )
+    if not gaps and not contract.referenced_paths("and/or N/A 2026/12/22"):
+        print("ok: queue guard — prose slashes and dates are not duplicate scope")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — prose slash became scope: {gaps!r}")
+    total += 1
+    found = contract.referenced_paths("see `scripts/ci/board.py` and docs/plans/03-DELIVERY.md")
+    if found == {"scripts/ci/board.py", "docs/plans/03-DELIVERY.md"}:
+        print("ok: queue guard — repository paths are recognised")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — repository paths missed: {sorted(found)}")
 
     # The per-scenario DoD evidence (#2472): ten rows that all read `to fill` satisfy the shape
     # and prove nothing. The unfilled cell is a gap; a filled one is not.

@@ -163,8 +163,19 @@ PRODUCED_GATE_SINCE = dt.date(2026, 12, 16)
 QUEUE_GUARD_SINCE = dt.date(2026, 12, 23)
 PACKAGE_FIELD = "Package"
 PACKAGE_LINK_RE = re.compile(r"^#(\d+)\b")
-PACKAGE_NONE_RE = re.compile(r"^none\s*(?:[—–:-]\s*(.*)|\(([^)]*)\))\s*$", re.IGNORECASE)
+PACKAGE_NONE_RE = re.compile(r"^none(?:\s*(?:[—–:-]\s*(.*)|\(([^)]*)\)))?\s*$", re.IGNORECASE)
 REPO_PATH_RE = re.compile(r"(?<![\w./-])([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)(?::[A-Za-z0-9_<>.,-]+)?")
+# Duplicate-scope scope is a repository *path*, not any slash: prose ratios (`and/or`, `N/A`) and
+# dates (`2026/12/22`) must never create a candidate. A token counts only under a real repository
+# root or with a file extension.
+REPO_PATH_ROOTS = (
+    ".claude/", ".github/", "apps/", "crates/", "docs/", "migrations/", "scripts/", "seed/",
+)
+FILE_EXTENSION_RE = re.compile(
+    r"\.(?:py|sh|rs|md|json|jsonl|ya?ml|toml|ts|tsx|js|cjs|mjs|sql|html|css|txt|lock|svg|png|"
+    r"wasm|proto|cfg|csv)$"
+)
+DATE_TOKEN_RE = re.compile(r"^\d{4}/\d{1,2}(?:/\d{1,2})?$")
 
 # The `Verify:` line's command binding. The template puts the tag above the scenario and the
 # `Verify:` line below its steps; both the DoR gate and the attestation read this one parser.
@@ -1257,13 +1268,19 @@ def readiness_detail(body: str) -> dict:
 
 
 def referenced_paths(body: str) -> set[str]:
-    """Repository paths a unit body names (Code/Test references and inline backticks)."""
+    """Repository paths a unit body names (Code/Test references and inline backticks).
+
+    Only path-shaped tokens count: a known repository root prefix or a file extension. Prose
+    slashes and dates are not scope (`and/or`, `N/A`, `2026/12/22`).
+    """
     paths: set[str] = set()
     for token in REPO_PATH_RE.findall(body or ""):
         token = token.strip("./")
         if not token or token.startswith(("www.", "http", "github.com")):
             continue
-        if "/" not in token:
+        if "/" not in token or DATE_TOKEN_RE.match(token):
+            continue
+        if not (token.startswith(REPO_PATH_ROOTS) or FILE_EXTENSION_RE.search(token)):
             continue
         paths.add(token)
     return paths

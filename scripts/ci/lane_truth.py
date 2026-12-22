@@ -11,8 +11,12 @@ worktrees, branch names, commit subjects and the committed issue registry (plus 
 bodies) and reports those contradictions read-only.
 
 USAGE
-    python3 scripts/ci/lane_truth.py [--repo .] [--gh] [--json] [--check]
+    python3 scripts/ci/lane_truth.py [--repo .] [--gh] [--json] [--check] [--reconcile]
     python3 scripts/ci/lane_truth.py --self-test
+
+`--reconcile` is a read-only report: for each contradiction it prints the one deterministic
+repair (a `status:ready` → `status:claimed` edit) and the decisions a person must make. It never
+runs `gh` and never changes any file or label.
 
 EXIT CODES
     0  no contradiction (or --self-test passed)
@@ -294,6 +298,46 @@ def load_issues(root: str, issues_path: str | None, use_gh: bool, gh_repo: str) 
     return issues
 
 
+def reconcile(report: dict, gh_repo: str = "nonagenticai/conveyor") -> dict:
+    """Read-only repair plan over the report's findings. Never executes `gh`.
+
+    A `status:ready` issue with proven local work has one deterministic repair: move it to
+    `status:claimed`. Every other contradiction needs a person's decision and is listed as manual.
+    """
+    auto: list[dict] = []
+    manual: list[dict] = []
+    decisions = {
+        "claimed_without_work": "confirm or release the claim; no local branch, worktree or commit carries it",
+        "duplicate_local_work": "one issue carries commits in more than one worktree; consolidate first",
+        "duplicate_package_candidate": "package duplicates commits already carried locally; needs-human decision",
+        "lane_without_issue": "lane commits name no issue; attach to a claimed unit or stop the lane",
+    }
+    for finding in report.get("findings", []):
+        kind = finding.get("kind")
+        if kind == "ready_with_local_work":
+            number = finding["issue"]
+            worktrees = finding.get("worktrees") or []
+            auto.append(
+                {
+                    "issue": number,
+                    "kind": kind,
+                    "branch": worktrees[0]["branch"] if worktrees else "",
+                    "command": (
+                        f"gh issue edit {number} --repo {gh_repo} "
+                        "--remove-label status:ready --add-label status:claimed"
+                    ),
+                    "reason": finding.get("detail", ""),
+                }
+            )
+            continue
+        entry = {"kind": kind, "detail": finding.get("detail", "")}
+        if "issue" in finding:
+            entry["issue"] = finding["issue"]
+        entry["decision"] = decisions.get(kind, "review the contradiction")
+        manual.append(entry)
+    return {"schema": "lane-truth-reconcile/v1", "reads_only": True, "auto": auto, "manual": manual}
+
+
 def self_test() -> int:
     issues = [
         {"number": 10, "title": "ready", "state": "OPEN", "labels": [{"name": "unit"}, {"name": "status:ready"}]},
@@ -318,6 +362,17 @@ def self_test() -> int:
     if not wanted.issubset(kinds):
         print(f"FAIL: lane_truth self-test missing {sorted(wanted - kinds)} in {sorted(kinds)}")
         return 1
+    plan = reconcile(report, "owner/repo")
+    issue10 = [item for item in plan["auto"] if item["issue"] == 10]
+    if (
+        not plan["reads_only"]
+        or len(issue10) != 1
+        or "--remove-label status:ready --add-label status:claimed" not in issue10[0]["command"]
+        or not any(item.get("issue") == 11 for item in plan["manual"])
+        or any(item.get("issue") == 10 for item in plan["manual"])
+    ):
+        print(f"FAIL: lane_truth reconcile self-test: {plan!r}")
+        return 1
     print("ok: lane_truth self-test")
     return 0
 
@@ -330,6 +385,11 @@ def main() -> int:
     parser.add_argument("--gh-repo", default="nonagenticai/conveyor")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument(
+        "--reconcile",
+        action="store_true",
+        help="read-only: print the deterministic label repair for each contradiction and the decisions",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -347,6 +407,9 @@ def main() -> int:
         if issue.get("body")
     }
     report = analyze(worktrees, issues, branches=branches, bodies=bodies)
+    plan = reconcile(report, args.gh_repo) if args.reconcile else None
+    if plan is not None:
+        report["reconcile"] = plan
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
@@ -364,6 +427,13 @@ def main() -> int:
             print("no contradiction")
         for finding in report["findings"]:
             print(f"  [{finding['kind']}] {finding['detail']}")
+        if plan is not None:
+            print("# reconcile (read-only; nothing was executed)")
+            for item in plan["auto"]:
+                print(f"  [apply] #{item['issue']} ({item['branch']}): {item['command']}")
+            for item in plan["manual"]:
+                label = f"#{item['issue']} " if "issue" in item else ""
+                print(f"  [manual] {label}[{item['kind']}] {item['decision']}")
     return 1 if args.check and report["contradictions"] else 0
 
 

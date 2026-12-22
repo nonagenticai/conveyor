@@ -10,7 +10,7 @@
 #   - ast.parse over scripts/ci/**/*.py (no __pycache__ written)
 #   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise)
 #   - the preflight reusable-workflow SHA pin against scripts/ci/workflow-pins.json
-#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, install_hooks.sh,
+#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, lane_truth.sh, install_hooks.sh,
 #     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh and the push-range hook suite
 #     (.claude/hooks/tests/test-unfinished-push-range.py)
 #
@@ -368,6 +368,7 @@ check_py_fixture() {
 check_fixture merge_proven scripts/ci/tests/merge_proven.sh
 check_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh
 check_fixture board scripts/ci/tests/board.sh
+check_fixture lane_truth scripts/ci/tests/lane_truth.sh
 check_fixture install_hooks scripts/ci/tests/install_hooks.sh
 check_fixture hook_lib_link scripts/ci/tests/hook_lib_link.sh
 check_fixture install_hooks_libs scripts/ci/tests/install_hooks_libs.sh

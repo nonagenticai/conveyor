@@ -72,6 +72,122 @@ case "$out" in
   *) bad "QG.1 queue-regeneration guard fixture did not run" ;;
 esac
 
+# QG.1 through the offline contract CLI: a new unit must name an open package or say why none
+# fits, and a `none` that duplicates an open unit's referenced repository path is refused naming
+# that unit. The prose-only case proves slashes in words and dates are not scope.
+if wants QG.1; then
+  qg_tmp="$(mktemp -d)"
+  cat >"$qg_tmp/template.md" <<'EOF'
+## Goal
+Make the queue-regeneration guard refuse a duplicate of an open unit's scope.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Tranche | 0 |
+| Brief | docs/plans/03-DELIVERY.md |
+| ADM phase/plateau | none (no architecture change) |
+| Benefits | enabling — a regenerated queue is refused before it exists |
+| Package | __PACKAGE__ |
+
+## References
+
+| Kind | Reference | Resolves at |
+|---|---|---|
+| Code | scripts/ci/board.py | main@fb79df18003abbf387153a0df999ce1303783c61 |
+
+## Baseline
+- Code: `main@fb79df18003abbf387153a0df999ce1303783c61`, measured 2026-12-22.
+
+## User story
+As a conveyor maintainer, I want the queue-regeneration guard proven through the offline CLI, so that a new unit cannot silently duplicate an open unit's scope.
+
+## Parts and acceptance criteria
+
+### P1 — the guard accepts a linked package and refuses a duplicate
+@verify=QG.1
+Scenario: a new unit must name an open package or justify none
+  Given an open unit holding `scripts/ci/board.py`
+  When the offline contract check reads a new unit that references the same path
+  Then the missing Package declaration is refused and none must name the open unit
+Verify: `bash scripts/ci/tests/board.sh QG.1`
+
+## Dependencies
+
+| Relation | Issue | Why | State |
+|---|---|---|---|
+| related | #3409 | this unit | open |
+
+## Definition of ready
+
+- [x] **Independent** — the fixture is offline and reads only its own temp files.
+- [x] **Negotiable** — the fixture wording is settled at delivery.
+- [x] **Valuable** — proves the queue guard through the CLI.
+- [x] **Estimable** — one fixture block, baseline main@fb79df18003abbf387153a0df999ce1303783c61.
+- [x] **Small** — one test section in board.sh.
+- [x] **Testable** — QG.1 runs this fixture matrix.
+
+## Definition of done
+
+| Acceptance scenario | Evidence at completion | Verify: |
+|---|---|---|
+| QG.1 | local 2026-12-22: the fixture matrix exits 0 | `bash scripts/ci/tests/board.sh QG.1` |
+EOF
+  python3 - "$qg_tmp" <<'PY'
+import json, pathlib, sys
+tmp = pathlib.Path(sys.argv[1])
+template = (tmp / "template.md").read_text()
+(tmp / "open.json").write_text(json.dumps([
+    {"number": 3409, "body": "## References\n| Code | `scripts/ci/board.py` | main@abc |"}
+]))
+for name, package in {
+    "linked": "#3409",
+    "none-dup": "none — no other open unit covers this record field",
+    "not-open": "#9999",
+    "bare-none": "none",
+}.items():
+    (tmp / f"{name}.md").write_text(template.replace("__PACKAGE__", package))
+(tmp / "missing.md").write_text(template.replace("| Package | __PACKAGE__ |\n", ""))
+PY
+  qg_run() {
+    qg_rc=0
+    qg_out=$($B --contract-body "$qg_tmp/$1.md" --open-issues "$qg_tmp/open.json" \
+      --tranche-table "$tranche_fixture" 2>&1) || qg_rc=$?
+  }
+  qg_run missing
+  if [ "$qg_rc" -eq 1 ] && [[ "$qg_out" == *"Package"* ]]; then
+    ok "QG.1 missing Package is refused naming the Package gap"
+  else
+    bad "QG.1 missing Package exited $qg_rc: $qg_out"
+  fi
+  qg_run none-dup
+  if [ "$qg_rc" -eq 1 ] && [[ "$qg_out" == *"#3409"* ]] && [[ "$qg_out" == *"duplicates open unit/work package scope"* ]]; then
+    ok "QG.1 a none duplicating an open unit's path names the open unit"
+  else
+    bad "QG.1 duplicate-scope none exited $qg_rc: $qg_out"
+  fi
+  qg_run linked
+  if [ "$qg_rc" -eq 0 ]; then
+    ok "QG.1 Package: #<open> is accepted"
+  else
+    bad "QG.1 Package link to an open unit exited $qg_rc: $qg_out"
+  fi
+  qg_run not-open
+  if [ "$qg_rc" -eq 1 ] && [[ "$qg_out" == *"not an open unit/work package"* ]]; then
+    ok "QG.1 a package link to a non-open issue is refused"
+  else
+    bad "QG.1 non-open package link exited $qg_rc: $qg_out"
+  fi
+  qg_run bare-none
+  if [ "$qg_rc" -eq 1 ] && [[ "$qg_out" == *"needs a reason"* ]]; then
+    ok "QG.1 a bare Package: none is refused for the missing reason"
+  else
+    bad "QG.1 bare none exited $qg_rc: $qg_out"
+  fi
+  rm -rf "$qg_tmp"
+fi
+
 # The programme placeholder fixtures (#3285) actually ran: the strict rule, the honest none and
 # the forward-only exemption are this unit's acceptance, so a silently skipped case is a red.
 # @verify=PROGVAL.1

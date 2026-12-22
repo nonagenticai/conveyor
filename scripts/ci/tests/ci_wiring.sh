@@ -62,6 +62,12 @@ grep -q 'bash scripts/ci/tests/pr_state.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the pr_state fixtures in a CI step"; fail=1; }
 grep -q 'bash scripts/ci/tests/session_review.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the session-review fixtures in a CI step"; fail=1; }
+# #3377: a fixture nothing runs is not a gate. ci-public.yml runs the lane-truth fixture beside
+# the board contract fixtures, and early-gate runs it on every commit.
+grep -q 'bash scripts/ci/tests/lane_truth.sh' .github/workflows/ci-public.yml \
+  || { echo "FAIL: ci-public.yml does not run the lane_truth fixtures in a CI step"; fail=1; }
+grep -q 'check_fixture lane_truth scripts/ci/tests/lane_truth.sh' scripts/ci/early-gate.sh \
+  || { echo "FAIL: early-gate.sh does not run the lane_truth fixtures"; fail=1; }
 
 [ "$fail" -eq 0 ] || exit 1
 
