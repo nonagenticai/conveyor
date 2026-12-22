@@ -65,6 +65,13 @@ case "$out" in
   *) bad "the missing-DoD-row fixture did not run" ;;
 esac
 
+# @verify=QG.1
+case "$out" in
+  *"queue guard — a new unit without a Package declaration is refused"*)
+    ok "QG.1 queue-regeneration guard fixture ran" ;;
+  *) bad "QG.1 queue-regeneration guard fixture did not run" ;;
+esac
+
 # The programme placeholder fixtures (#3285) actually ran: the strict rule, the honest none and
 # the forward-only exemption are this unit's acceptance, so a silently skipped case is a red.
 # @verify=PROGVAL.1

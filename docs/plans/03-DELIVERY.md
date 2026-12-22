@@ -65,9 +65,13 @@ line per absorbed unit. "One plan = one issue" is the same rule at plan granular
 `07-BDD-DELIVERY.md` states the unit-level contract the record enforces.
 - ⭐ **The queue does not regenerate (owner direction, 2026-12-01).** A new audit finding, kata or
   plan remainder joins an open work package or a register row; it never opens a new unit. A
-  standalone unit is opened only when no package fits, and the reason is written in the issue. The
-  measured failure this prevents: 237 units created against 244 closed in the seven days to
-  2026-12-01 — the queue at equilibrium, not draining.
+  standalone unit is opened only when no package fits, and the reason is written in the issue:
+  every `unit` issue created on/after 2026-12-23 carries a `Package` row —
+  `Package: #<n>` naming the open unit/work package it joins, or
+  `Package: none — <reason>` when none fits. `board.py --contract` refuses a missing declaration
+  and refuses `none` when the new body's referenced repository paths overlap an open unit's scope,
+  naming that unit to join. The measured failure this prevents: 237 units created against 244
+  closed in the seven days to 2026-12-01 — the queue at equilibrium, not draining.
 - ⭐ **The programme issue carries rollups, not units (owner direction, 2026-12-02).** #784's
   direct sub-issues are a small set of `rollup` issues — the tranche rollups (`T0`–`T13`), the
   GEMBA-WALK rollup, the asset-authoring register rollup and the programme rollup. Every unit is a

@@ -156,6 +156,16 @@ ROUTE_SINCE = dt.date(2026, 12, 15)
 # merge: #2539 is still open on 2026-12-15, so units created that day are not retroactively
 # reddened.
 PRODUCED_GATE_SINCE = dt.date(2026, 12, 16)
+# The queue-regeneration guard (owner direction 2026-12-01: "the queue does not regenerate").
+# A new unit joins an open work package or register row; a standalone unit only when none fits,
+# with the reason in the body. Forward-only from the day after the rule lands so existing units
+# are not reddened retroactively.
+QUEUE_GUARD_SINCE = dt.date(2026, 12, 23)
+PACKAGE_FIELD = "Package"
+PACKAGE_LINK_RE = re.compile(r"^#(\d+)\b")
+PACKAGE_NONE_RE = re.compile(r"^none\s*(?:[—–:-]\s*(.*)|\(([^)]*)\))\s*$", re.IGNORECASE)
+REPO_PATH_RE = re.compile(r"(?<![\w./-])([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+)(?::[A-Za-z0-9_<>.,-]+)?")
+
 # The `Verify:` line's command binding. The template puts the tag above the scenario and the
 # `Verify:` line below its steps; both the DoR gate and the attestation read this one parser.
 VERIFY_LINE_RE = re.compile(r"^\s*[*_`]*verify\s*:\s*(.+?)\s*$", re.IGNORECASE)
@@ -1246,6 +1256,90 @@ def readiness_detail(body: str) -> dict:
     }
 
 
+def referenced_paths(body: str) -> set[str]:
+    """Repository paths a unit body names (Code/Test references and inline backticks)."""
+    paths: set[str] = set()
+    for token in REPO_PATH_RE.findall(body or ""):
+        token = token.strip("./")
+        if not token or token.startswith(("www.", "http", "github.com")):
+            continue
+        if "/" not in token:
+            continue
+        paths.add(token)
+    return paths
+
+
+def package_declaration(body: str) -> str | None:
+    """The raw `Package:` value from the Programme table or a standalone Package line."""
+    for line in (body or "").splitlines():
+        match = re.match(r"^\s*\|\s*Package\s*\|\s*(.*?)\s*\|\s*$", line, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()
+        match = re.match(r"^\s*[*_`]*Package[*_`]*\s*:\s*(.+?)\s*$", line, re.IGNORECASE)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def package_gaps(
+    body: str,
+    open_issues: list[dict] | None = None,
+    *,
+    current: int | None = None,
+) -> list[str]:
+    """The queue-regeneration guard: package declaration and duplicate-scope check.
+
+    A new unit declares `Package: #<n>` (an open unit/work package) or `Package: none — <reason>`.
+    When it declares `none`, any open unit that shares a referenced repository path is a duplicate
+    candidate and the gap names it. This is a pure function; `board.py` supplies the open queue.
+    """
+    raw = package_declaration(body)
+    if raw is None or not raw.strip() or raw.strip().strip("`").strip() in UNDONE_DOD_CELLS:
+        return [
+            "a `Package` declaration: `Package: #<n>` naming the open unit/work package it "
+            "joins, or `Package: none — <reason>`"
+        ]
+    value = raw.strip().strip("`").strip()
+    link = PACKAGE_LINK_RE.match(value)
+    if link:
+        number = int(link.group(1))
+        if current is not None and number == int(current):
+            return [f"`Package` #{number} names the issue itself"]
+        if open_issues is not None and not any(
+            int(item.get("number", -1)) == number for item in open_issues
+        ):
+            return [f"`Package` #{number} is not an open unit/work package"]
+        return []
+    none = PACKAGE_NONE_RE.match(value)
+    if none:
+        reason = (none.group(1) or none.group(2) or "").strip()
+        if not reason:
+            return ["`Package: none` needs a reason: `Package: none — <why no package fits>`"]
+        if open_issues is not None:
+            mine = referenced_paths(body)
+            candidates: list[tuple[int, list[str]]] = []
+            for item in open_issues:
+                number = int(item.get("number", -1))
+                if current is not None and number == int(current):
+                    continue
+                shared = mine & referenced_paths(item.get("body") or "")
+                if shared:
+                    candidates.append((number, sorted(shared)))
+            if candidates:
+                named = ", ".join(
+                    f"#{number} ({', '.join(paths[:3])})" for number, paths in candidates[:5]
+                )
+                return [
+                    "`Package: none` duplicates open unit/work package scope: "
+                    f"{named} — join it with `Package: #<n>` or record why none fits"
+                ]
+        return []
+    return [
+        f"`Package` value {value!r} must be `#<n>` naming an open unit/work package or "
+        "`none — <reason>`"
+    ]
+
+
 def contract_gaps(
     body: str,
     require_invest: bool = False,
@@ -1254,6 +1348,9 @@ def contract_gaps(
     require_routes: bool = False,
     require_produced_gates: bool = False,
     strict_programme_values: bool = False,
+    require_package: bool = False,
+    open_issues: list[dict] | None = None,
+    current: int | None = None,
     issue_state=None,
     tranche_table=None,
     tranche_source: str | None = None,
@@ -1320,4 +1417,6 @@ def contract_gaps(
     if require_story:
         gaps.extend(story_gaps(body))
         gaps.extend(scenario_gaps(body))
+    if require_package:
+        gaps.extend(package_gaps(body, open_issues, current=current))
     return gaps

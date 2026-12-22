@@ -1820,8 +1820,17 @@ def claim_check(
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
     ready_code, gaps, message = readiness_verdict(
-        repo, raw, check_blockers=True, tranche=tranche
+        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
     )
     if ready_code != 0:
         print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
@@ -1959,7 +1968,11 @@ def online_tranche_context(explicit: dict | None) -> dict | None:
 
 
 def readiness_verdict(
-    repo: str, raw: dict, check_blockers: bool = False, tranche: dict | None = None
+    repo: str,
+    raw: dict,
+    check_blockers: bool = False,
+    tranche: dict | None = None,
+    open_issues: list[dict] | None = None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
@@ -1994,6 +2007,9 @@ def readiness_verdict(
         require_routes=created >= ROUTE_SINCE,
         require_produced_gates=require_produced_gates,
         strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
+        require_package=created >= contract.QUEUE_GUARD_SINCE,
+        open_issues=open_issues,
+        current=number,
         issue_state=acceptance_state if require_produced_gates else None,
         tranche_table=tranche_kwargs.get("tranche_table"),
         tranche_source=tranche_kwargs.get("tranche_source"),
@@ -2054,8 +2070,11 @@ def not_ready_rows(repo: str, tranche: dict | None = None) -> list[dict]:
     action is the top row rather than whichever number a session happened to open.
     """
     rows: list[dict] = []
-    for issue in open_unit_issues(repo):
-        code, gaps, _ = readiness_verdict(repo, issue, tranche=tranche)
+    issues = open_unit_issues(repo)
+    for issue in issues:
+        code, gaps, _ = readiness_verdict(
+            repo, issue, tranche=tranche, open_issues=issues
+        )
         if code == 1:
             rows.append({"issue": issue["number"], "title": issue["title"], "gaps": gaps})
     rows.sort(key=lambda row: (len(row["gaps"]), row["issue"]))
@@ -2123,7 +2142,7 @@ def dor_metrics(repo: str, as_json: bool = False, tranche: dict | None = None) -
     histogram: dict[str, int] = {}
     not_ready = 0
     for issue in issues:
-        code, gaps, _ = readiness_verdict(repo, issue, tranche=tranche)
+        code, gaps, _ = readiness_verdict(repo, issue, tranche=tranche, open_issues=issues)
         if code != 1:
             continue
         not_ready += 1
@@ -2166,8 +2185,17 @@ def check_dor(
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
     code, gaps, message = readiness_verdict(
-        repo, raw, check_blockers=True, tranche=tranche
+        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
     )
     if as_json:
         print(json.dumps(contract_json(number, gaps if code == 1 else [])))
@@ -2264,8 +2292,17 @@ def branch_claim(repo: str, ref: str, tranche: dict | None = None) -> int:
         # The issue may not exist yet (a branch pushed before its issue): not this gate's error.
         print(f"#{number}: issue unreadable; the PR gate is the authority")
         return 0
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
     code, gaps, message = readiness_verdict(
-        repo, raw, check_blockers=True, tranche=tranche
+        repo, raw, check_blockers=True, tranche=tranche, open_issues=guard_issues
     )
     if code == 1:
         try:
@@ -2304,7 +2341,18 @@ def check_contract(
         return 2
     if tranche is None:
         tranche = tranche_context(DEFAULT_TRANCHE_SOURCE)
-    code, gaps, message = readiness_verdict(repo, raw, tranche=tranche)
+    try:
+        guard_issues = (
+            open_unit_issues(repo)
+            if parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            else None
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    code, gaps, message = readiness_verdict(
+        repo, raw, tranche=tranche, open_issues=guard_issues
+    )
     if gaps and apply:
         mark_not_ready(repo, number, contract_message(gaps, number))
         message = f"#{number}: not ready — {len(gaps)} gap(s) named in the issue comment."
@@ -3458,6 +3506,83 @@ def self_test() -> int:
         else:
             failures += 1
             print(f"FAIL: contract — {name}: gaps {gaps!r}")
+
+    # The queue-regeneration guard (owner direction 2026-12-01): a new unit joins an open work
+    # package or says why none fits; a `none` that duplicates an open unit's referenced path is
+    # refused naming that unit. Forward-only; existing units created earlier are exempt.
+    package_body = contract_body("###").replace(
+        "| Benefits | enabling — no direct benefit |",
+        "| Benefits | enabling — no direct benefit |\n| Package | #3409 |",
+    )
+    open_fixture = [
+        {
+            "number": 3409,
+            "body": "## References\n| Code | `scripts/ci/board.py` | main@abc |",
+        }
+    ]
+    total += 1
+    if not contract_gaps(
+        package_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    ):
+        print("ok: queue guard — a unit linked to an open package passes")
+    else:
+        failures += 1
+        print("FAIL: queue guard — linked package was refused")
+    total += 1
+    none_body = contract_body("###").replace(
+        "| Benefits | enabling — no direct benefit |",
+        "| Benefits | enabling — no direct benefit |\n"
+        "| Package | none — no other open unit covers this record field |",
+    )
+    gaps = contract_gaps(
+        none_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if not gaps:
+        print("ok: queue guard — an honest none with a reason passes")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — honest none was refused: {gaps!r}")
+    total += 1
+    missing = contract_gaps(
+        contract_body("###"), require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("Package" in gap for gap in missing):
+        print("ok: queue guard — a new unit without a Package declaration is refused")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — missing Package passed: {missing!r}")
+    total += 1
+    duplicate_body = (
+        none_body
+        + "\n\n## References (extra)\n| Code | `scripts/ci/board.py` | main@abc |\n"
+    )
+    gaps = contract_gaps(
+        duplicate_body, require_invest=True, require_story=True,
+        require_package=True, open_issues=open_fixture, current=9500,
+    )
+    if any("#3409" in gap for gap in gaps):
+        print("ok: queue guard — a none that duplicates an open unit names the package")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard — duplicate scope not named: {gaps!r}")
+    total += 1
+    old_raw = {
+        "number": 9501,
+        "labels": [{"name": UNIT}],
+        "createdAt": "2026-12-22T00:00:00Z",
+        "body": contract_body("###"),
+    }
+    old_code, old_gaps, _ = readiness_verdict(
+        "fixture/repo", old_raw, open_issues=open_fixture
+    )
+    if old_code in (0, 1) and not any("Package" in gap for gap in old_gaps):
+        print("ok: queue guard is forward-only for units created before 2026-12-23")
+    else:
+        failures += 1
+        print(f"FAIL: queue guard forward-only exemption: {old_code} {old_gaps!r}")
 
     # The per-scenario DoD evidence (#2472): ten rows that all read `to fill` satisfy the shape
     # and prove nothing. The unfilled cell is a gap; a filled one is not.
@@ -4820,6 +4945,14 @@ def main() -> int:
         help="the same contract check over a body file (offline; tests and previews)",
     )
     parser.add_argument(
+        "--open-issues",
+        metavar="PATH",
+        help=(
+            "with --contract-body: a JSON list of open unit issues (number/body) used by the "
+            "queue-regeneration package guard"
+        ),
+    )
+    parser.add_argument(
         "--tranche-table",
         metavar="PATH",
         help=(
@@ -4929,6 +5062,10 @@ def main() -> int:
                     "tranche_source": "--tranche-table",
                     "tranche_error": "no tranche table supplied to --contract-body",
                 }
+                open_issues = None
+                if args.open_issues:
+                    with open(args.open_issues, encoding="utf-8") as open_handle:
+                        open_issues = json.load(open_handle)
                 gaps = contract_gaps(
                     handle.read(),
                     require_invest=True,
@@ -4936,11 +5073,13 @@ def main() -> int:
                     require_routes=True,
                     require_produced_gates=True,
                     strict_programme_values=True,
+                    require_package=open_issues is not None,
+                    open_issues=open_issues,
                     tranche_table=tranche_kwargs.get("tranche_table"),
                     tranche_source=tranche_kwargs.get("tranche_source"),
                     tranche_error=tranche_kwargs.get("tranche_error"),
                 )
-        except OSError as error:
+        except (OSError, json.JSONDecodeError) as error:
             print(f"board: {error}", file=sys.stderr)
             return 2
         if args.json:
