@@ -28,6 +28,16 @@ originals in `04-originals/`; `03-sources/03-articles-digest.md` §3, §4, §5, 
 `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C;
 `BUSINESS-ARCHITECTURE.md` §1–§2, §13; `05-model/README.md`.
 
+**Output-standard mapping (added 2026-12-22).** The seven strategic-artefact categories this page
+grounds were added to `seed/output-standard.json` on 2026-12-22 as grounded templates (categories
+and templates only; `due: false`; no live rows, no approvals): `business-model-canvas` (§1),
+`target-operating-model` and `go-to-market` (`BUSINESS-ARCHITECTURE.md` §2; Workshop 2 in §3),
+`three-horizon-planning` (§2.1), `enterprise-continuum` (§4), `swot-balanced-scorecard`
+(§2.2–§2.3) and `strategic-workshop-sequence` (§3). The templates cite the authored cells and
+keep every unanswered horizon cell, SWOT slot, Balanced Scorecard target and workshop field as
+explicit GAP; the LMA-AS-1 recorded gap (#3116 Table C) is closed. TC-GAP-09 (live publication)
+stays open.
+
 ## 0. Authored artefacts — counts
 
 | Part | Scenario | Authored artefact | Counts |

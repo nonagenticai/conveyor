@@ -62,8 +62,10 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
 
 Still absent or designed after the local build-out below:
 
-- No `go-to-market`, BMC or operating-model category in `seed/output-standard.json` (recorded
-  gap in `docs/plans/procedures/line-management-architecture-procedures.md` §4); the local web
+- `go-to-market`, BMC and operating-model categories were absent from `seed/output-standard.json`
+  until 2026-12-22 (recorded gap in
+  `docs/plans/procedures/line-management-architecture-procedures.md` §4, now closed; the seven
+  strategic templates were added, `due: false`); the local web
   console route `/strategy/go-to-market` was built by WP-M8/C3 (`apps/web/src/screens/strategy.rs`,
   `apps/web/e2e/strategy-rooms.spec.ts`) while the Gemba Walk room/census remains pending the
   peer re-freeze; no live automated strategy → campaign → measurement loop, live
@@ -221,9 +223,10 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7`
   mirrors (`docs/design/data/actions.json`, `crates/actions/tests/registry.rs`,
   `crates/actions/tests/parity_http_mcp.rs`, `crates/api/src/lib.rs`). Preflight/compile
   verification remains pending.
-- **Seed output-standard gap (pending owner/peer coordination):** `seed/output-standard.json`
-  carries no `go-to-market`, BMC or operating-model category; peer-owned and not edited by this
-  build-out (recorded under Pending owner/peer coordination below).
+- **Seed output-standard gap (closed 2026-12-22):** `seed/output-standard.json` carries the
+  `go-to-market`, BMC and operating-model categories since 2026-12-22 (grounded templates,
+  `due: false`, no live rows); this build-out did not edit the seed (see Pending owner/peer
+  coordination below).
 
 ## Live-pending
 
@@ -241,15 +244,17 @@ database row was written.
 - No live `gtm.*` action, GTM engine procedure row or engine run is shipped or claimed; the 14
   local `gtm.*` actions exist in `docs/design/data/actions.json`, `crates/actions/src/gtm.rs` and
   `crates/actions/tests/gtm.rs` at HEAD as local source only, live-pending and preflight pending.
-- No `go-to-market` / BMC / operating-model output-standard category is claimed and no live Gemba
-  Walk room route is claimed (the local `/strategy/go-to-market` web route is local source only;
-  walk census re-freeze pending).
+- No live `go-to-market` / BMC / operating-model output-standard document is claimed (the
+  categories were added 2026-12-22 as templates only, `due: false`), and no live Gemba Walk room
+  route is claimed (the local `/strategy/go-to-market` web route is local source only; walk census
+  re-freeze pending).
 - No sales pipeline (ruling 26), no book plan or book GTM (ruling 29), no Python port and no
   live state is claimed.
 - The local build-out is not compiled or runtime-verified yet (preflight pending); no live
   `gtm.*` invocation, procedure row, cadence or measurement exists.
-- `seed/output-standard.json` is not edited and no `go-to-market`/BMC/operating-model category is
-  claimed.
+- `seed/output-standard.json` was not edited by this build-out; the
+  `go-to-market`/BMC/operating-model categories landed separately on 2026-12-22 as templates only,
+  and no live output is claimed.
 
 ## Local implementation (landed locally; preflight pending)
 
@@ -286,9 +291,11 @@ Behaviour guaranteed in source:
 
 ## Pending owner/peer coordination
 
-- **Output-standard categories (peer-owned):** `seed/output-standard.json` has no
-  `go-to-market`, BMC (business model canvas) or operating-model category. This file was not
-  edited here (peer-owned); adding the categories is pending owner/peer coordination. WP-M8/C3
+- **Output-standard categories (closed 2026-12-22):** `seed/output-standard.json` now carries
+  `go-to-market`, BMC (business model canvas) and operating-model categories
+  (`business-model-canvas`, `target-operating-model`, `go-to-market`) added on 2026-12-22 as
+  grounded templates (`due: false`, no live rows); this file was not edited by that change, and
+  no pending owner/peer coordination remains for the categories. WP-M8/C3
   landed the local `/strategy/go-to-market` web route (`apps/web/src/screens/strategy.rs`); the
   Gemba Walk room route remains the honest gate recorded in
   `docs/plans/merqi/M0/owner-vision-coverage.md` until Stream D re-freezes the walk census.

@@ -95,13 +95,15 @@ plus new drafts in §4; the full capability pack is
 
 - **Owner**: `enterprise_architect` proposes; the Board/owner approves (`architecture.artifacts_approve`
   by a distinct approver).
-- **Artefact families and categories** (`seed/output-standard.json`, 86 categories):
+- **Artefact families and categories** (`seed/output-standard.json`, 93 categories):
   `architecture-principles`, `adm-profile`, `artifact-standard`, `architecture-governance-log`,
   `architecture-capability`, `architecture-analysis`, `architecture-design`,
   `architecture-artifact`, `architecture-artifact-instance`, `maturity-assessment`,
   `skills-assessment`, `phase-preliminary`, `phase-a`, `phase-b`, `phase-c`, `phase-d`,
   `phase-e`, `phase-f`, `candidate-solutions`, `gap-analysis`, `benefits-diagram`,
-  `project-context-diagram`.
+  `project-context-diagram`, `business-model-canvas`, `target-operating-model`, `go-to-market`,
+  `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`,
+  `strategic-workshop-sequence`.
 - **Required metadata**: the common metadata of
   `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §3 (owner, reviewer,
   review date, version, purpose, stakeholders, scope, project, published document; diagram
@@ -183,6 +185,12 @@ Feature: Line-management architecture assigns its procedures, artifacts and stan
     Given the line-management capability and PR-LMA-03
     When the procedure's owner seat, gates and outputs are read
     Then the lead seat is enterprise_architect and the outputs are the review calendar and maturity/skills assessments
+
+  @verify=ARCHROLE.LMA.4
+  Scenario: The strategic-architecture artefacts have grounded output-standard categories
+    Given the seven strategic-artefact categories and seed/output-standard.json
+    When the categories, their templates and LMA-AS-1 are read
+    Then business-model-canvas, target-operating-model, go-to-market, three-horizon-planning, enterprise-continuum, swot-balanced-scorecard and strategic-workshop-sequence each exist as a category with a template and required headings, LMA-AS-1 names them, and an unanswered template cell stays GAP
 ```
 
 ```gherkin
@@ -231,9 +239,13 @@ roles, dispositions, skills and CLAUDE.md rows statically.
 
 - No procedure is published (`procedures.publish` pending, owner/Board act); no live
   `architecture_artifact`, contract, approval or waiver row is written.
-- The strategy artefact categories for BMC, operating model and go-to-market have no
-  `seed/output-standard.json` category yet (the #3116 Table C gap recorded in the game spec);
-  PR-LMA-01 names them as strategic artefacts without inventing a category.
+- The strategic-artefact categories for Business Model Canvas, target operating model,
+  go-to-market, three-horizon planning, Enterprise Continuum, SWOT and Balanced Scorecard, and
+  the strategic-workshop sequence were added to `seed/output-standard.json` on 2026-12-22 as
+  grounded templates (`business-model-canvas`, `target-operating-model`, `go-to-market`,
+  `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`,
+  `strategic-workshop-sequence`); templates only, no live artefact or approval row is claimed —
+  the #3116 Table C gap is closed.
 - No live agent rows are created: the role texts and the role-text evidence carry `agent_id`
   null (live-pending), and the migration-free seed change awaits the owner-approved re-seed.
 - The runtime `seed_organisation` counts and the agent-wiring census change with the three added

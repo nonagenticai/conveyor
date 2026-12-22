@@ -430,6 +430,41 @@
       "check": "generate-standards.py --check#work-package-spec",
       "spec": "§5.8",
       "standard": "Delivery"
+    },
+    "business-model-canvas": {
+      "check": "generate-standards.py --check#business-model-canvas",
+      "spec": "§8.1",
+      "standard": "TOGAF"
+    },
+    "target-operating-model": {
+      "check": "generate-standards.py --check#target-operating-model",
+      "spec": "§8.1",
+      "standard": "TOGAF"
+    },
+    "go-to-market": {
+      "check": "generate-standards.py --check#go-to-market",
+      "spec": "§8.1",
+      "standard": "TOGAF"
+    },
+    "three-horizon-planning": {
+      "check": "generate-standards.py --check#three-horizon-planning",
+      "spec": "§8.1",
+      "standard": "TOGAF"
+    },
+    "enterprise-continuum": {
+      "check": "generate-standards.py --check#enterprise-continuum",
+      "spec": "§8.1",
+      "standard": "TOGAF"
+    },
+    "swot-balanced-scorecard": {
+      "check": "generate-standards.py --check#swot-balanced-scorecard",
+      "spec": "§8.1",
+      "standard": "TOGAF"
+    },
+    "strategic-workshop-sequence": {
+      "check": "generate-standards.py --check#strategic-workshop-sequence",
+      "spec": "§8.1",
+      "standard": "TOGAF"
     }
   },
   "description": "Every audit rule's output category, live source and verifier, and every output-standard category's standard, spec and verifier (WP11). The checker enforces: no orphan rule or category, a known verifier (a registry name, a manifest clause, or generate-standards.py --check for a category), a standard/spec that matches its source, and a source that resolves (or an explicitly live-only projection that is still absent from the committed pack).",

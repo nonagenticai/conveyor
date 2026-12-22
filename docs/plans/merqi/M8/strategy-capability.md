@@ -53,7 +53,9 @@ Each element is a governed conveyor document with a version, written through the
 `documents.publish` / `documents.get` / `documents.list`. A strategy set is one set document
 plus its claims and brand identity for one subject tenant; the strategy documents are created
 with no output-standard category (`category` null) and M8 adds no category to
-`seed/output-standard.json`.
+`seed/output-standard.json`. (The strategic-architecture categories `business-model-canvas`,
+`target-operating-model` and `go-to-market` were added later, on 2026-12-22; M8's strategy
+documents still carry no category.)
 
 ## Design
 
@@ -73,7 +75,8 @@ with no output-standard category (`category` null) and M8 adds no category to
   carry the guarded `REVOKE UPDATE, DELETE` block in `scripts/grants-runtime.sql`.
 - Document categories: M8 adds no category to `seed/output-standard.json`; the strategy documents
   are created with no category and are governed through document revisions and the publish
-  approval gate rather than a programme template.
+  approval gate rather than a programme template. (The strategic categories were added later, on
+  2026-12-22; M8's documents remain uncategorised.)
 
 ### Evidence citation
 

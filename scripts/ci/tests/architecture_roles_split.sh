@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # conveyor architecture role split (owner direction 2026-12-22) — ARCHROLE.1, ARCHROLE.2,
-# ARCHROLE.3, ARCHROLE.LMA.1–3 and ARCHROLE.CMA.1–3.
+# ARCHROLE.3, ARCHROLE.LMA.1–4 and ARCHROLE.CMA.1–3.
 #
 # The split of the architecture roles into strategic, enterprise (future domain and system),
 # programme and solution (project), and the two architecture capabilities with their own
@@ -9,14 +9,14 @@
 #   - change-management architecture (non-continuous; programmes/projects, MSP/SAFe) — CMA-AS-1.
 #
 # Reads committed files only: seed/organisation.json, seed/role-agents.json,
-# seed/role-dispositions.json, docs/evidence/agent-wiring/role-text.json, the two skills,
-# CLAUDE.md, the disposition doc, the design doc and the two procedure documents. No network,
-# no clock, no database, no cargo compile.
+# seed/role-dispositions.json, seed/output-standard.json, docs/evidence/agent-wiring/role-text.json,
+# the two skills, CLAUDE.md, the disposition doc, the design doc and the two procedure documents.
+# No network, no clock, no database, no cargo compile.
 #
 # Run from anywhere in the repository:
 #   bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.1
 #   bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.2
-#   ... ARCHROLE.3, ARCHROLE.4, ARCHROLE.LMA.1, ARCHROLE.LMA.2, ARCHROLE.LMA.3,
+#   ... ARCHROLE.3, ARCHROLE.4, ARCHROLE.LMA.1, ARCHROLE.LMA.2, ARCHROLE.LMA.3, ARCHROLE.LMA.4,
 #       ARCHROLE.CMA.1, ARCHROLE.CMA.2, ARCHROLE.CMA.3
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
@@ -48,6 +48,12 @@
 # @verify=ARCHROLE.LMA.3 PR-LMA-03 architecture governance calendar and maturity cycle: lead seat
 #                 enterprise_architect, review calendar, maturity/skills assessments and dated
 #                 target plan outputs.
+# @verify=ARCHROLE.LMA.4 the seven strategic-artefact categories (business-model-canvas,
+#                 target-operating-model, go-to-market, three-horizon-planning,
+#                 enterprise-continuum, swot-balanced-scorecard, strategic-workshop-sequence)
+#                 exist in seed/output-standard.json categories and templates, each template has
+#                 required headings present in its skeleton with declared sources and explicit
+#                 GAP cells, LMA-AS-1 names them, and missing/tampered categories fail closed.
 # @verify=ARCHROLE.CMA.1 PR-CMA-01 just-in-time architecture decision: lead seat
 #                 solution_architect, ADR (adr-register) traced to the delivery contract/artefact,
 #                 Board decision only when a contract, principle or deviation changes.
@@ -94,6 +100,16 @@ NEW_ROLES = (
 LMA_DOC = "docs/plans/procedures/line-management-architecture-procedures.md"
 CMA_DOC = "docs/plans/procedures/change-management-architecture-procedures.md"
 DESIGN_DOC = "docs/plans/architecture/architecture-roles-and-capabilities.md"
+OUTPUT_STANDARD_REL = "seed/output-standard.json"
+STRATEGIC_CATEGORIES = (
+    "business-model-canvas",
+    "target-operating-model",
+    "go-to-market",
+    "three-horizon-planning",
+    "enterprise-continuum",
+    "swot-balanced-scorecard",
+    "strategic-workshop-sequence",
+)
 
 
 def error(message):
@@ -183,6 +199,93 @@ def standard_metadata_problems(name, text):
         problems.append(f"{name}: required metadata is not named")
     if "artifact-taxonomy-and-metadata.md" not in text:
         problems.append(f"{name}: the common metadata standard is not cited")
+    return problems
+
+
+def heading_key(value):
+    return " ".join(str(value).split()).strip().lower()
+
+
+def skeleton_headings(markdown):
+    found = set()
+    fence = None
+    for line in markdown.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            marker = stripped[0]
+            if fence is None:
+                fence = marker
+            elif fence == marker:
+                fence = None
+            continue
+        if fence is not None or not stripped.startswith("#"):
+            continue
+        level = len(stripped) - len(stripped.lstrip("#"))
+        rest = stripped[level:]
+        if level > 6 or not rest[:1].isspace():
+            continue
+        text = rest.strip().rstrip("#").strip()
+        if text:
+            found.add(heading_key(text))
+    return found
+
+
+def strategic_category_problems(standard):
+    problems = []
+    if not isinstance(standard, dict):
+        return ["seed/output-standard.json is not an object"]
+    categories = standard.get("categories")
+    templates = standard.get("templates")
+    if not isinstance(categories, list):
+        problems.append("categories is not a list")
+        categories = []
+    if not isinstance(templates, dict):
+        problems.append("templates is not an object")
+        templates = {}
+    for category in STRATEGIC_CATEGORIES:
+        if category not in categories:
+            problems.append(f"category {category!r} is missing from categories")
+        template = templates.get(category)
+        if not isinstance(template, dict):
+            problems.append(f"category {category!r} has no template")
+            continue
+        required = template.get("required")
+        if not isinstance(required, list) or not required:
+            problems.append(f"template {category!r} has no required headings")
+            continue
+        skeleton = template.get("skeleton")
+        if not isinstance(skeleton, str) or not skeleton.strip():
+            problems.append(f"template {category!r} has no skeleton")
+            continue
+        present = skeleton_headings(skeleton)
+        sources = template.get("sources") if isinstance(template.get("sources"), dict) else {}
+        for heading in required:
+            if not isinstance(heading, str) or not heading.strip():
+                problems.append(f"template {category!r} has an empty required heading")
+                continue
+            if heading_key(heading) not in present:
+                problems.append(
+                    f"template {category!r} skeleton lacks required heading {heading!r}"
+                )
+            if not sources.get(heading):
+                problems.append(
+                    f"template {category!r} required heading {heading!r} has no source"
+                )
+        if "GAP" not in skeleton:
+            problems.append(f"template {category!r} does not mark unanswered content GAP")
+    return problems
+
+
+def strategic_standard_problems(text):
+    problems = []
+    standard = section(text, "## 4. Artefact standard LMA-AS-1", "\n### Gherkin")
+    if not standard:
+        return [f"{LMA_DOC} has no LMA-AS-1 section"]
+    for category in STRATEGIC_CATEGORIES:
+        if category not in standard:
+            problems.append(f"LMA-AS-1 does not name category {category!r}")
+    if "recorded gap" in standard.lower():
+        problems.append("LMA-AS-1 still records a gap instead of naming the categories")
     return problems
 
 
@@ -396,6 +499,44 @@ elif tag == "ARCHROLE.LMA.3":
         if token not in block:
             error(f"PR-LMA-03 lacks {token!r}")
 
+elif tag == "ARCHROLE.LMA.4":
+    standard = load(OUTPUT_STANDARD_REL)
+    if not standard:
+        error(f"{OUTPUT_STANDARD_REL} is missing or unreadable")
+    for problem in strategic_category_problems(standard):
+        error(problem)
+    lma = read(LMA_DOC)
+    for problem in strategic_standard_problems(lma):
+        error(problem)
+    for category in STRATEGIC_CATEGORIES:
+        if category not in design:
+            error(f"{DESIGN_DOC} does not name strategic category {category!r}")
+    # Fail-closed negative fixtures: a missing category, a missing template, an empty required
+    # list, a skeleton that invents content instead of GAP, and an LMA-AS-1 table that drops a
+    # category each must be refused.
+    if standard:
+        missing_category = json.loads(json.dumps(standard))
+        missing_category["categories"].remove("business-model-canvas")
+        if not strategic_category_problems(missing_category):
+            error("negative fixture: a missing strategic category was not flagged")
+        missing_template = json.loads(json.dumps(standard))
+        missing_template["templates"].pop("go-to-market", None)
+        if not strategic_category_problems(missing_template):
+            error("negative fixture: a missing strategic template was not flagged")
+        empty_required = json.loads(json.dumps(standard))
+        empty_required["templates"]["three-horizon-planning"]["required"] = []
+        if not strategic_category_problems(empty_required):
+            error("negative fixture: a template with no required headings was not flagged")
+        invented = json.loads(json.dumps(standard))
+        invented["templates"]["swot-balanced-scorecard"]["skeleton"] = (
+            "# SWOT and Balanced Scorecard\n\n## Strengths\n\nINVENTED CONTENT\n"
+        )
+        if not strategic_category_problems(invented):
+            error("negative fixture: a skeleton without GAP was not flagged")
+    tampered_lma = lma.replace("business-model-canvas", "removed-category")
+    if tampered_lma != lma and not strategic_standard_problems(tampered_lma):
+        error("negative fixture: an LMA-AS-1 table missing a category was not flagged")
+
 elif tag == "ARCHROLE.CMA.1":
     cma = read(CMA_DOC)
     block = section(cma, "### PR-CMA-01")
@@ -451,11 +592,11 @@ PY
 }
 
 case "$scenario" in
-  ARCHROLE.1 | ARCHROLE.2 | ARCHROLE.3 | ARCHROLE.4 | ARCHROLE.LMA.1 | ARCHROLE.LMA.2 | ARCHROLE.LMA.3 | ARCHROLE.CMA.1 | ARCHROLE.CMA.2 | ARCHROLE.CMA.3)
+  ARCHROLE.1 | ARCHROLE.2 | ARCHROLE.3 | ARCHROLE.4 | ARCHROLE.LMA.1 | ARCHROLE.LMA.2 | ARCHROLE.LMA.3 | ARCHROLE.LMA.4 | ARCHROLE.CMA.1 | ARCHROLE.CMA.2 | ARCHROLE.CMA.3)
     run_check "$scenario"
     ;;
   *)
-    echo "usage: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.1|ARCHROLE.2|ARCHROLE.3|ARCHROLE.4|ARCHROLE.LMA.1..3|ARCHROLE.CMA.1..3" >&2
+    echo "usage: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.1|ARCHROLE.2|ARCHROLE.3|ARCHROLE.4|ARCHROLE.LMA.1..4|ARCHROLE.CMA.1..3" >&2
     exit 2
     ;;
 esac

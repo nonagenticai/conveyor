@@ -102,11 +102,11 @@ file adds the three procedures that were missing.
 | owner | enterprise architect proposes; Board/owner approves by a distinct approver |
 | scope | strategic and enterprise architecture artefacts at the continuous strategic and tactical levels |
 | seed rows | the 41 `artifact_type` rows (`crates/store/src/architecture.rs:722`); mandatory per phase/plateau through the ADM profile |
-| categories | `architecture-principles`, `adm-profile`, `artifact-standard`, `architecture-governance-log`, `architecture-capability`, `architecture-analysis`, `architecture-design`, `architecture-artifact`, `architecture-artifact-instance`, `maturity-assessment`, `skills-assessment`, `phase-preliminary`, `phase-a`, `phase-b`, `phase-c`, `phase-d`, `phase-e`, `phase-f`, `candidate-solutions`, `gap-analysis`, `benefits-diagram`, `project-context-diagram` |
+| categories | `architecture-principles`, `adm-profile`, `artifact-standard`, `architecture-governance-log`, `architecture-capability`, `architecture-analysis`, `architecture-design`, `architecture-artifact`, `architecture-artifact-instance`, `maturity-assessment`, `skills-assessment`, `phase-preliminary`, `phase-a`, `phase-b`, `phase-c`, `phase-d`, `phase-e`, `phase-f`, `candidate-solutions`, `gap-analysis`, `benefits-diagram`, `project-context-diagram`, `business-model-canvas`, `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`, `strategic-workshop-sequence` |
 | required metadata | the common metadata of `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §3 (owner, reviewer, review date, version, purpose, stakeholders, scope, project, published document); a diagram also carries `meta.viewpoint` and `document_id`; a catalog/matrix carries its entries |
 | traceability | `trace_link` to the capability/value stream/goal it serves; principle citations through `capability.meta.principles` and the `AP-01…AP-33` entries |
 | gate | the ADM phase-gate rule (`architecture.phases_advance` / snapshot `phase_progress`); stale model-bound artefacts refuse (`architecture_artifact_model_stale`) |
-| recorded gap | BMC / operating model / go-to-market have no `seed/output-standard.json` category yet (#3116 Table C); the artefacts are named here without inventing a category |
+| strategic categories | `business-model-canvas`, `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard` and `strategic-workshop-sequence` were added to `seed/output-standard.json` on 2026-12-22 as grounded templates (authored documents, `due: false`, no live rows); the #3116 Table C gap is closed |
 
 ### Gherkin
 
@@ -130,12 +130,23 @@ Feature: Line-management architecture assigns its procedures, artifacts and stan
     Given the line-management capability and PR-LMA-03
     When the procedure's owner seat, gates and outputs are read
     Then the lead seat is enterprise_architect and the outputs are the review calendar, maturity/skills assessments and a dated target plan
+
+  @verify=ARCHROLE.LMA.4
+  Scenario: The strategic-architecture artefacts have grounded output-standard categories
+    Given the seven strategic-artefact categories and seed/output-standard.json
+    When the categories, their templates and LMA-AS-1 are read
+    Then business-model-canvas, target-operating-model, go-to-market, three-horizon-planning, enterprise-continuum, swot-balanced-scorecard and strategic-workshop-sequence each exist as a category with a template and required headings, LMA-AS-1 names them, and an unanswered template cell stays GAP
 ```
 
 ## 5. What this does not claim
 
 - No procedure is published (`procedures.publish` pending, an owner/Board act); no live artefact
   or approval row is written.
-- The artefact categories for BMC / operating model / go-to-market stay absent from
-  `seed/output-standard.json` (the #3116 Table C gap); no category is invented here.
+- The strategic-artefact categories for Business Model Canvas, target operating model,
+  go-to-market, three-horizon planning, Enterprise Continuum, SWOT and Balanced Scorecard, and
+  the strategic-workshop sequence were added to `seed/output-standard.json` on 2026-12-22 as
+  grounded templates (`business-model-canvas`, `target-operating-model`, `go-to-market`,
+  `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`,
+  `strategic-workshop-sequence`); templates only, no live row or approval — the #3116 Table C
+  gap is closed.
 - `domain_architect` and `system_architect` are active bound roles (2026-12-22); no live agent row is created yet (role-text evidence agent_id null, live-pending).
