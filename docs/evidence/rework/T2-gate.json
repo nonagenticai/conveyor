@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T2",
   "gate": "decision-ladder",
-  "commit": "811554ef5bd37abd13ddce601488533ae4147162",
+  "commit": "22fa65c4ed46d6f4c2cdcc4c1c0ff2823d44cee8",
   "commands": [
     [
       "cargo",
@@ -112,7 +112,7 @@
     "crates/actions/tests/documents_compose_gate.rs": "sha256:972de3907a0d60e9ba2ee78b8b55f17982d1f302db2f9bb67deccd79ed8f183e",
     "crates/actions/tests/ladder_human_gate.rs": "sha256:ba322057cdb3efb9ea1b0498f48029e5cf009fbf8784041dfac0ec0b0d530dd4",
     "crates/actions/tests/refinement_gate.rs": "sha256:4d6437af7cd2a6942977ea927cb3eb5c087b3801a6b91274b39063103d51c632",
-    "crates/actions/tests/support/mod.rs": "sha256:10d6b2f04ee46b017eb9dc7206c41ca64c6fbc3e4657eefd1728ab8a54e308de"
+    "crates/actions/tests/support/mod.rs": "sha256:ac548673a3c9b34a456c19d4a4d6e13b0811bb6e12b8bdc47d445c9d0458c0dc"
   },
   "source_files": {
     "crates/actions/src/ladder/mod.rs": "sha256:1c0938d0d6934a7e029c54746009f842c9aa0fe424b178513fc72f664848ee96",
@@ -120,10 +120,10 @@
     "crates/actions/src/documents/actions.rs": "sha256:212f5ec4452052cf640763bd425bc4ab88c371f22262737988989d090849cf0a",
     "crates/actions/src/documents/mod.rs": "sha256:0552243635811e50517036ae8bde7c2b84bfa20f093a37efc486f44a9d798e97",
     "crates/actions/src/control/approvals.rs": "sha256:82d9af03cf0c7a45d7cd496c902e5d8062fd19cff82e188c165269c11796d85d",
-    "crates/actions/src/invoke.rs": "sha256:650277cd3a9523e79b0a306cb7c78754597202c725ddae0c2bb57e798d8b0d6d",
+    "crates/actions/src/invoke.rs": "sha256:4b60a7ed3909a2c3c2c75ff43e1baf9c5e3cedc6896e8cf2921a08a4d3fecf84",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/store/src/ladder.rs": "sha256:c4b69f81d3c76faa5e316af24c41561a6a8a1c5e98ad5d8f2c7616c2406e54c8"
   },
-  "output_digest": "sha256:09baa33b71efe9402b4f6dd24250d0aefb3d2168d3696c6be6a44088d3ba70c6",
-  "ran_at": "2026-12-22T05:39:43.377160+00:00"
+  "output_digest": "sha256:7b424770f6f060307c8fe21203cc97d812575985b445ede3d263001c85837aa2",
+  "ran_at": "2026-12-22T08:03:59.697681+00:00"
 }
