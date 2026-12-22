@@ -1,11 +1,11 @@
 # CONVEYOR-STRATEGY — DRAFT Phase B business architecture
 
 **Status:** DRAFT model, **owner-decided 2026-12-19** (`P-BA-01`, `P-BA-08`;
-`DECISION-REGISTER.md` §2a). Not a published `architecture_artifact`, no `content_hash`, no
-`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row. No live
-`models.*` / `architecture.artifacts_*` apply was run. Publication route decided 2026-12-19: keep
-the separate Phase B draft; create the 3 missing `artifact_type` rows via DB/migration (not a seed
-file); bind the 4 other views; publish/reconcile at C-U9/C-U6.
+`DECISION-REGISTER.md` §2a), with **BA1.3 landed locally in WP-14 (#3164)**: the three missing
+`artifact_type` rows are created by DB migration 0243 and all 5 views are bound (manifest lists 5
+artefact bindings). Still not a published `architecture_artifact`: no `content_hash`, no
+`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no live database row. No live
+`models.*` / `architecture.artifacts_*` apply was run.
 
 This directory is the conveyor-tool source of record for the Phase B business model
 (`scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY`, offline). It contains:
@@ -14,17 +14,17 @@ This directory is the conveyor-tool source of record for the Phase B business mo
 |---|---|
 | `manifest.json` | `model-artefacts/v1` manifest (model, bindings, sources); no live `project_id` (offline draft) |
 | `models/business_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase B model (`phase_code: b`, `plateau: hld`): 164 elements (21 active capabilities, 3 value streams, 14 stages; 11 business actors; 40 business roles; 14 business functions; 19 business processes; 21 business services; 21 business objects) and 318 relationships; 5 `archimate_view` objects |
-| `artefacts/business_capability_map.json` | The one declared binding: `view-business-capability-map` (`business_capability_map`, viewpoint "Capability Map") |
+| `artefacts/business_capability_map.json` | Binding: `view-business-capability-map` (`business_capability_map`, viewpoint "Capability Map") |
+| `artefacts/business_footprint.json` | Binding: `view-business-footprint` (`business_footprint`, viewpoint "Business Footprint") |
+| `artefacts/functional_decomposition.json` | Binding: `view-functional-decomposition` (`functional_decomposition`, viewpoint "Functional Decomposition") |
+| `artefacts/actor_role_process.json` | Binding: `view-actor-role-process` (`business_footprint`, viewpoint "Business Footprint") |
+| `artefacts/value_stream_stages.json` | Binding: `view-value-stream-process` (`value_stream_stages`, viewpoint "Value Stream") |
 
-**Unbound draft views (4):** `view-business-footprint` (Business Footprint),
-`view-functional-decomposition` (Functional Decomposition), `view-actor-role-process` (Business
-Footprint), `view-value-stream-process` (Value Stream). The seeded `artifact_type` standard
-(`crates/store/src/architecture.rs` `seed_standard_tx`) currently has only
-`business_capability_map` for Phase B, so offline `--check` accepts these views but a live apply
-would have no type row; creating the `business_footprint` / `functional_decomposition` /
-`value_stream_stages` rows via DB/migration (not a seed file) is part of `P-BA-08`
-(owner-decided 2026-12-19). The manifest names only the declared binding; the four views are listed here and in
-the model, not as artefacts.
+**Bound views (5):** all five model views are bound, one binding each. The three former missing
+`artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`)
+are created by DB migration `migrations/0243_phase_b_business_artifact_types.sql` and seeded for
+new tenants by `crates/store/src/architecture.rs` `seed_standard_tx` (P-BA-08, BA1.3 WP-14
+#3164). The model remains an offline draft until a live publish (live-pending).
 
 **Rules applied.** Profile `conveyor-archimate-3.2-v1` (32 element kinds / 11 relationship kinds;
 Business kinds: `business_actor`, `business_role`, `business_process`, `business_function`,

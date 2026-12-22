@@ -128,7 +128,7 @@ def positive_fixture(mutate, label):
 def parse_standard():
     text = read(STORE_REL)
     try:
-        segment = text.split("let rows: [(&str, &str, &str, &str, &str, bool); 38] = [", 1)[1].split("];", 1)[0]
+        segment = text.split("let rows: [(&str, &str, &str, &str, &str, bool); 41] = [", 1)[1].split("];", 1)[0]
     except IndexError:
         error(f"{STORE_REL}: seed_standard_tx array not found")
         return {}
@@ -240,8 +240,8 @@ if tag == "ADMC.1":
         error(f"check_model.py exited {code}: {out.strip().splitlines()[:3]}")
     standard = parse_standard()
     elem_kinds, rel_kinds = parse_profile()
-    if len(standard) != 38:
-        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 38")
+    if len(standard) != 41:
+        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 41")
     if len(elem_kinds) != 32 or len(rel_kinds) != 11:
         error(f"profile parsed {len(elem_kinds)} kinds / {len(rel_kinds)} relationships, expected 32 / 11")
     for kind in TECH_KINDS:

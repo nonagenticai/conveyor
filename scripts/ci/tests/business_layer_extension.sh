@@ -4,10 +4,11 @@
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.1
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.2
+#   bash scripts/ci/tests/business_layer_extension.sh BA1.3
 # Reads committed docs, the offline Phase B model and the programme strategy model only: no
 # network, no clock, no database, no cargo compile. BA1.3 (the C-U6/model-binding/DB half: 3
-# artifact_type rows + 4 view bindings) is deferred to WP-14 (#3164) and is NOT implemented or
-# asserted here; no migration/artifact_type/view binding is required.
+# artifact_type rows via migration 0243 + the 4 remaining view bindings, 5 bound total) landed
+# locally in WP-14 (#3164).
 # BA1.1 asserts the destination: docs/architecture/programme/models/programme_strategy.archimate.json
 # meta.business_layer.model must resolve to the Business-layer model; if that reference has not
 # landed yet the scenario fails with a clear message (expected from WP-8, #3151 C-U9).
@@ -1117,6 +1118,120 @@ def ba12_negative_fixtures():
     return errs
 
 
+def ba13_project_errors(root):
+    errs = []
+    base = Path(root) / "docs/architecture/conveyor-strategy"
+    try:
+        manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+        model = json.loads((base / "models/business_hld.archimate.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"BA1.3 records unreadable: {exc}"]
+    views = {v.get("key"): v for v in model.get("views") or []}
+    arts = manifest.get("artefacts") or []
+    if len(arts) != 5:
+        errs.append(f"manifest declares {len(arts)} artefact bindings, expected 5")
+    bound = set()
+    for rel in arts:
+        path = base / rel
+        if not path.is_file():
+            errs.append(f"manifest names missing binding {rel}")
+            continue
+        try:
+            binding = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errs.append(f"{rel} is not JSON: {exc}")
+            continue
+        view_key = binding.get("view")
+        view = views.get(view_key)
+        if view is None:
+            errs.append(f"{rel}: view {view_key!r} is not in business_hld.archimate.json")
+            continue
+        bound.add(view_key)
+        if binding.get("artifact_type_key") != view.get("artifact_type_key"):
+            errs.append(f"{rel}: artifact_type_key {binding.get('artifact_type_key')!r} differs from the view's {view.get('artifact_type_key')!r}")
+        if binding.get("entries_from_view") is not True:
+            errs.append(f"{rel}: entries_from_view must be true")
+        if not str(binding.get("authoring_key") or "").strip():
+            errs.append(f"{rel}: authoring_key is required")
+    if bound != set(views):
+        errs.append(f"bound views {sorted(bound)} != the model's {sorted(views)}")
+    return errs
+
+
+def ba13_errors(root):
+    errs = ba13_project_errors(root)
+    mig = Path(root) / "migrations/0243_phase_b_business_artifact_types.sql"
+    if not mig.is_file():
+        errs.append("migration 0243_phase_b_business_artifact_types.sql is missing")
+    else:
+        text = mig.read_text(encoding="utf-8")
+        for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
+            if f"'{key}'" not in text:
+                errs.append(f"migration 0243 does not create artifact_type {key}")
+        for needle in ("NO FORCE ROW LEVEL SECURITY", "FORCE ROW LEVEL SECURITY",
+                       "ON CONFLICT (tenant_id, key, phase_code, plateau) DO NOTHING"):
+            if needle not in text:
+                errs.append(f"migration 0243 lacks {needle!r}")
+    arch = read(root, "crates/store/src/architecture.rs")
+    if "[(&str, &str, &str, &str, &str, bool); 41]" not in arch:
+        errs.append("seed_standard_tx row count is not 41")
+    start = arch.find("pub async fn seed_standard_tx")
+    block = arch[start:start + 16000] if start >= 0 else ""
+    for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
+        if f'"{key}"' not in block:
+            errs.append(f"seed_standard_tx does not seed {key}")
+    mig_src = read(root, "crates/store/src/migrate.rs")
+    if '(243, "phase b business artifact types".to_owned())' not in mig_src:
+        errs.append("migrate.rs ledger lacks (243, phase b business artifact types)")
+    try:
+        record = json.loads(read(root, "docs/evidence/record/evidence/T9-acceptance-record-2026-11-25.json"))
+    except json.JSONDecodeError as exc:
+        errs.append(f"T9 acceptance record is not JSON: {exc}")
+        record = {}
+    rows = record.get("rows") or []
+    if len(rows) != 41:
+        errs.append(f"T9 acceptance record has {len(rows)} rows, expected 41")
+    by_key = {(r.get("key"), r.get("phase_code")): r for r in rows if isinstance(r, dict)}
+    for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
+        row = by_key.get((key, "b"))
+        if not row or row.get("artifact_kind") != "diagram" or row.get("plateau") != "hld" or row.get("mandatory") is not False:
+            errs.append(f"T9 acceptance record lacks the b/hld diagram non-mandatory row for {key}")
+    doc = read(root, DOC_REL)
+    if "landed locally in WP-14 (#3164)" not in doc:
+        errs.append("BUSINESS-ARCHITECTURE.md does not record BA1.3 landing locally in WP-14 (#3164)")
+    if Path(root).resolve() == Path.cwd().resolve():
+        import subprocess
+        run = subprocess.run(
+            ["python3", "-I", "scripts/model-artefacts.py", "--check", "--project", "CONVEYOR-STRATEGY"],
+            capture_output=True, text=True)
+        if run.returncode != 0:
+            errs.append(f"model-artefacts.py --check --project CONVEYOR-STRATEGY failed: {run.stderr.strip()[:300]}")
+    return errs
+
+
+def ba13_negative_fixtures():
+    errs = []
+    with tempfile.TemporaryDirectory() as raw:
+        td = Path(raw)
+        shutil.copytree(Path.cwd() / "docs/architecture/conveyor-strategy", td / "docs/architecture/conveyor-strategy")
+        manifest_path = td / "docs/architecture/conveyor-strategy/manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["artefacts"] = manifest["artefacts"][:-1]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        if not ba13_project_errors(td):
+            errs.append("negative fixture: ba13_project_errors accepted 4 bindings")
+    with tempfile.TemporaryDirectory() as raw:
+        td = Path(raw)
+        shutil.copytree(Path.cwd() / "docs/architecture/conveyor-strategy", td / "docs/architecture/conveyor-strategy")
+        binding_path = td / "docs/architecture/conveyor-strategy/artefacts/functional_decomposition.json"
+        binding = json.loads(binding_path.read_text(encoding="utf-8"))
+        binding["artifact_type_key"] = "business_footprint"
+        binding_path.write_text(json.dumps(binding), encoding="utf-8")
+        if not ba13_project_errors(td):
+            errs.append("negative fixture: ba13_project_errors accepted a binding type differing from its view")
+    return errs
+
+
 # ── dispatch ──────────────────────────────────────────────────────────────────────────────
 if tag == "BA1.1":
     for problem in ba11_errors(ROOT):
@@ -1127,6 +1242,11 @@ elif tag == "BA1.2":
     for problem in ba12_errors(ROOT):
         error(problem)
     for problem in ba12_negative_fixtures():
+        error(problem)
+elif tag == "BA1.3":
+    for problem in ba13_errors(ROOT):
+        error(problem)
+    for problem in ba13_negative_fixtures():
         error(problem)
 else:
     print(f"FAIL: {tag} unknown scenario")
@@ -1145,16 +1265,22 @@ if tag == "BA1.1":
         "C-11/BS-11 absent, ST-14 composition/flow-only; capability_stage_matrix in "
         "business_layer_raci.json matches §5 and the model stages; programme strategy model "
         "meta.business_layer.model points to this Business-layer model; §13 records BA1.1/BA1.2 "
-        "landed locally in WP-8 and BA1.3 deferred to WP-14 (#3164), prepared-only; negative "
-        "fixtures refused"
+        "landed locally in WP-8 and BA1.3 landed locally in WP-14 (#3164); negative fixtures refused"
     )
-else:
+elif tag == "BA1.2":
     print(
         "ok: BA1.2 business_layer_raci.json (business-layer-raci/v1) has new roles BR-39/BR-40 "
         "with resolvable sources, 21 active capability rows with exactly one A and >=1 R "
         "(R != A), all BR ids resolve to §3.2, C-18..C-22 have A seats, C-11 absent, §3.3 rows "
         "agree with the JSON, seats not users, and live raci_assignment rows are live-pending; "
         "negative fixtures refused"
+    )
+else:
+    print(
+        "ok: BA1.3 migration 0243 creates business_footprint, functional_decomposition and "
+        "value_stream_stages (41-row standard, T9 acceptance record regenerated), the manifest "
+        "binds 5 views (4 new bindings), model-artefacts --check --project CONVEYOR-STRATEGY "
+        "passes, BUSINESS-ARCHITECTURE records the landing locally; negative fixtures refused"
     )
 PY
   then
@@ -1163,9 +1289,9 @@ PY
 }
 
 case "$scenario" in
-  BA1.1 | BA1.2) run_check "$scenario" ;;
+  BA1.1 | BA1.2 | BA1.3) run_check "$scenario" ;;
   *)
-    echo "usage: bash scripts/ci/tests/business_layer_extension.sh BA1.1|BA1.2" >&2
+    echo "usage: bash scripts/ci/tests/business_layer_extension.sh BA1.1|BA1.2|BA1.3" >&2
     exit 2
     ;;
 esac
