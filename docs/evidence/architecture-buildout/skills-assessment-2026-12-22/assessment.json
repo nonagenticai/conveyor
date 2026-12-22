@@ -1,0 +1,1304 @@
+{
+  "schema": "conveyor.architecture.skills-assessment.prepared.v1",
+  "document": "architecture/evidence/skills-assessment-2026-12-22",
+  "title": "Prepared architecture skills assessment — six bound architecture roles and fifteen architecture harness skills",
+  "status": "live-pending",
+  "prepared": "2026-12-22",
+  "not_a_live_assessment": true,
+  "framework": {
+    "doc": "docs/plans/architecture/preliminary/architecture-skills-framework.md",
+    "gap_citation": "docs/plans/architecture/preliminary/architecture-skills-framework.md:100",
+    "roles_gap_citation": "docs/plans/architecture/preliminary/architecture-skills-framework.md:103",
+    "categories_citation": "crates/domain/src/architecture.rs:58",
+    "categories": [
+      "general",
+      "business",
+      "architecture",
+      "programme_management",
+      "it_knowledge",
+      "technical",
+      "legal"
+    ],
+    "scale": {
+      "min": 0,
+      "max": 5,
+      "citation": "migrations/0054_architecture.sql:347",
+      "labels": [
+        "none",
+        "initial",
+        "under development",
+        "defined",
+        "managed",
+        "measured"
+      ],
+      "labels_citation": "docs/plans/architecture/preliminary/architecture-maturity-model.md:56"
+    },
+    "stage_mapping_citation": "docs/plans/architecture/preliminary/architecture-skills-framework.md:65",
+    "surface_citation": "docs/plans/architecture/preliminary/architecture-skills-framework.md:95"
+  },
+  "gap": {
+    "statement": "Gaps recorded, not concealed: (1) the harness skills are not assessed and are not job_catalogue positions; (3) no dated skills assessment has been adopted for the bound runtime roles.",
+    "citations": [
+      "docs/plans/architecture/preliminary/architecture-skills-framework.md:100",
+      "docs/plans/architecture/preliminary/architecture-skills-framework.md:103"
+    ],
+    "live_adoption_pending": "live adoption via architecture.skills_assess is pending; this pack is prepared evidence only, Board/owner-pending."
+  },
+  "adoption": {
+    "action": "architecture.skills_assess",
+    "action_citation": "docs/plans/architecture/preliminary/architecture-skills-framework.md:115",
+    "status": "pending",
+    "owner_role": "architect",
+    "owner_role_citation": "migrations/0239_skill_assessment_links.sql:19",
+    "board_or_owner_adoption": "pending",
+    "live_assessment_row_written": false,
+    "note": "No architecture_skill_assessment row is written by this pack. Live adoption via architecture.skills_assess is pending; the Board/owner decides; this assessment is prepared, not live."
+  },
+  "rubric": {
+    "kind": "proposed draft levels for Board/owner adoption; not a measured proficiency",
+    "citation": "docs/plans/architecture/preliminary/architecture-skills-framework.md:78",
+    "levels": {
+      "1": "awareness: category named only as an input or constraint",
+      "2": "contributes under a named seat or procedure with bounded read/input duties",
+      "3": "owns a procedure or artefact in the category with write grants",
+      "4": "owns the category's standard or several procedures/gates",
+      "5": "category anchor (not proposed here; requires measured evidence)"
+    },
+    "missing_evidence": "GAP (level null): no committed scope evidence; never guessed"
+  },
+  "rows": [
+    {
+      "key": "strategic_architect",
+      "kind": "bound_role",
+      "surface": "runtime",
+      "title": "Strategic architect",
+      "job_key": "strategic_architect",
+      "skill": "strategic-architect",
+      "disposition": "bound",
+      "disposition_citation": "seed/role-dispositions.json:172",
+      "role_citation": "seed/organisation.json:207",
+      "charter_citation": "seed/organisation.json:214",
+      "skill_citation": ".claude/skills/strategic-architect/SKILL.md:3",
+      "live_state": "bound runtime role; role-text agent_id null (live-pending; live re-seed owner-approved and pending); no live skills assessment recorded",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "seed/organisation.json:214",
+          "basis": "Owns the line-management strategic architecture seat; prepares Board/owner review under PR-LMA-01 and escalates gate decisions."
+        },
+        "business": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:3",
+          "basis": "Owns business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts, strategy sets and campaign links."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:89",
+          "basis": "Authors one ArchiMate 3.2 Motivation/Strategy model validated and traced with models.validate/traceability and typed artefacts under LMA-AS-1."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:90",
+          "basis": "PR-LMA-01 outputs the strategic roadmap; plans and gates strategic work under Board/owner review, no programme contract ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:22",
+          "basis": "Allowlist includes capabilities.portfolio, strategy.set_create, campaign.create, value_streams.*, models.traceability and trace_links.create."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": "seed/organisation.json:214",
+          "reason": "GAP/unmeasured: no committed evidence of software engineering, security or data-exchange scope in the role charter, skill or allowlist; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": "seed/organisation.json:214",
+          "reason": "GAP/unmeasured: no committed evidence of data-protection, contract, procurement or fraud scope in the role charter or skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "enterprise_architect",
+      "kind": "bound_role",
+      "surface": "runtime",
+      "title": "Enterprise architect",
+      "job_key": "enterprise_architect",
+      "skill": "enterprise-architect",
+      "disposition": "bound",
+      "disposition_citation": "seed/role-dispositions.json:176",
+      "role_citation": "seed/organisation.json:283",
+      "charter_citation": "seed/organisation.json:290",
+      "skill_citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+      "live_state": "bound runtime role; role-text agent_id null (live-pending; live re-seed owner-approved and pending); no live skills assessment recorded",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "seed/organisation.json:290",
+          "basis": "Owns the governance calendar, Board support and maturity/skills cycle; prepares distinct-approver gates under PR-LMA-02/03."
+        },
+        "business": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+          "basis": "Owns the enterprise baseline and target, gap closure, plateau/roadmap and the tailored ADM profile."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+          "basis": "Owns the artefact taxonomy and standard, the tailored ADM profile and the repository (LMA-AS-1; PR-LMA-02/03)."
+        },
+        "programme_management": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:92",
+          "basis": "PR-LMA-03 owns the governance calendar and maturity/skills cycle with a dated target plan; PR-ARCH-06 plateau planning with the programme manager."
+        },
+        "it_knowledge": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:27",
+          "basis": "Allowlist includes architecture.repository_search, profile_get/tailor, procedures.* and the full models.*/model_views.* surface; owns the repository."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": "seed/organisation.json:290",
+          "reason": "GAP/unmeasured: no committed evidence of software engineering, security or data-exchange scope in the enterprise role charter or skill; not guessed."
+        },
+        "legal": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:20",
+          "basis": "Holds architecture.contracts_request/supersede and waivers_list for the governance cycle; contract review awareness only, no procurement/data-protection evidence."
+        }
+      }
+    },
+    {
+      "key": "domain_architect",
+      "kind": "bound_role",
+      "surface": "runtime",
+      "title": "Domain architect",
+      "job_key": "domain_architect",
+      "skill": "domain-architect",
+      "disposition": "bound",
+      "disposition_citation": "seed/role-dispositions.json:180",
+      "role_citation": "seed/organisation.json:1220",
+      "charter_citation": "seed/organisation.json:1227",
+      "skill_citation": ".claude/skills/domain-architect/SKILL.md:3",
+      "live_state": "bound runtime role; role-text agent_id null (live-pending; live re-seed owner-approved and pending); no live skills assessment recorded",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "seed/organisation.json:1227",
+          "basis": "Authors one bounded domain under the enterprise architect seat; never approves or decides."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:3",
+          "basis": "Describes the domain baseline/target, artefacts and views under enterprise standards; bounded domain input, no business-case ownership claimed."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:100",
+          "basis": "Validates models with models.validate and models.traceability, authors typed artefacts, views and trace links under the enterprise standard."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:3",
+          "basis": "Runs PR-LMA-02/03 inputs within the line-management capability; no programme/tranche contract or gate ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:18",
+          "basis": "Allowlist includes architecture.profile_get, architecture.repository_search, models.*, view_objects.create and trace_links.create."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": "seed/organisation.json:1227",
+          "reason": "GAP/unmeasured: no committed evidence of software engineering, security or data-management scope in the domain charter or skill; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": "seed/organisation.json:1227",
+          "reason": "GAP/unmeasured: no committed evidence of data-protection, contract, procurement or fraud scope in the domain charter or skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "programme_architect",
+      "kind": "bound_role",
+      "surface": "runtime",
+      "title": "Programme architect",
+      "job_key": "programme_architect",
+      "skill": "programme-architect",
+      "disposition": "bound",
+      "disposition_citation": "seed/role-dispositions.json:168",
+      "role_citation": "seed/organisation.json:1333",
+      "charter_citation": "seed/organisation.json:1340",
+      "skill_citation": ".claude/skills/programme-architect/SKILL.md:3",
+      "live_state": "bound runtime role; role-text agent_id null (live-pending; live re-seed owner-approved and pending); no live skills assessment recorded",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "seed/organisation.json:1340",
+          "basis": "Runs the change-management architecture of a programme/tranche and staffs its Architecture Board; prepares Board/owner decisions without signing."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:3",
+          "basis": "Runs programme/tranche architecture under MSP/SAFe and business change; bounded business-change input, no business-case ownership claimed."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:3",
+          "basis": "Owns CMA-AS-1 artefacts, the ADM phase advance, Phase-G compliance review, waivers/PDCA and the architecture contract chain."
+        },
+        "programme_management": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:141",
+          "basis": "PR-CMA-03 sets up the programme architecture contract chain in its tranche; PR-ARCH-11/12/13 run compliance, waiver/PDCA and phase advance."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:51",
+          "basis": "Allowlist includes models.validate/traceability/impact, features.*, nonfunctional_requirements.*, architecture.repository_search and procedures.*."
+        },
+        "technical": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:53",
+          "basis": "Creates NFRs and validates architectural models and reviews; no software engineering, security or data-exchange ownership evidence."
+        },
+        "legal": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:141",
+          "basis": "Owns contract set-up (the contract kind decides the gate) and waiver/PDCA review; contract review at the gate, no procurement/data-protection evidence."
+        }
+      }
+    },
+    {
+      "key": "system_architect",
+      "kind": "bound_role",
+      "surface": "runtime",
+      "title": "System architect",
+      "job_key": "system_architect",
+      "skill": "system-architect",
+      "disposition": "bound",
+      "disposition_citation": "seed/role-dispositions.json:184",
+      "role_citation": "seed/organisation.json:1141",
+      "charter_citation": "seed/organisation.json:1148",
+      "skill_citation": ".claude/skills/system-architect/SKILL.md:3",
+      "live_state": "bound runtime role; role-text agent_id null (live-pending; live re-seed owner-approved and pending); no live skills assessment recorded",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "seed/organisation.json:1148",
+          "basis": "Designs one system's architecture inside a delivery under the solution architect; never approves or decides."
+        },
+        "business": {
+          "level": null,
+          "mark": "GAP",
+          "citation": "seed/organisation.json:1148",
+          "reason": "GAP/unmeasured: no committed evidence of business-case, business-process or strategic-planning scope in the system charter or skill; not guessed."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:3",
+          "basis": "Designs the system's elements, views and typed artefacts, validates/traces models and links artefacts under PR-CMA-01/02 inputs."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:3",
+          "basis": "Works inside a delivery sprint/PI and contributes ADR and runway-enabler inputs; no programme/tranche contract ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:47",
+          "basis": "Allowlist includes models.traceability/validate, model_elements/relationships, features.*, nonfunctional_requirements.* and trace_links.*."
+        },
+        "technical": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:32",
+          "basis": "Owns the system elements/views, non-functional requirements and runway enablers (features.create, nonfunctional_requirements.create) under the delivery contract."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": "seed/organisation.json:1148",
+          "reason": "GAP/unmeasured: no committed evidence of data-protection, procurement or fraud scope in the system charter or skill; contract request is an input only."
+        }
+      }
+    },
+    {
+      "key": "solution_architect",
+      "kind": "bound_role",
+      "surface": "runtime",
+      "title": "Solution architect",
+      "job_key": "solution_architect",
+      "skill": "solution-architect",
+      "disposition": "bound",
+      "disposition_citation": "seed/role-dispositions.json:96",
+      "role_citation": "seed/organisation.json:376",
+      "charter_citation": "seed/organisation.json:383",
+      "skill_citation": ".claude/skills/solution-architect/SKILL.md:3",
+      "live_state": "bound runtime role; role-text agent_id 01a28b3f-0918-76ba-a994-7b33184ae2f5 (bound); no live skills assessment recorded",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:3",
+          "basis": "Designs one delivery and hands the design to the build; escalates contract approval and design authority to the Architecture Board and programme architect."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:47",
+          "basis": "Owns analysis/architecture inception and design options for one delivery; bounded business-case input, no strategic-planning ownership claimed."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:35",
+          "basis": "Produces analysis/inception, options and typed artefacts; drives architecture.artifacts_*, contract request and phase advance."
+        },
+        "programme_management": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:47",
+          "basis": "Runs RCDA, just-in-time architecture in sprint/PI and runway-enabler intake; requests the delivery contract and advances phases (PR-ARCH-09/10, PR-CMA-01)."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:47",
+          "basis": "Works within the ADM profile and artefact standard, models.validate/compare/traceability/completeness and the delivery contract."
+        },
+        "technical": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:3",
+          "basis": "Designs the delivery architecture and options with NFR/runway-enabler inputs (PR-ARCH-10, PR-CMA-01/02); no security/engineering standard ownership claimed."
+        },
+        "legal": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:68",
+          "basis": "Requests the delivery contract and honours the contract-kind gate; never approves its own contract (distinct approver); no procurement/data-protection ownership evidence."
+        }
+      }
+    },
+    {
+      "key": "programme-architect",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Programme Architect",
+      "job_key": null,
+      "skill": "programme-architect",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:14",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:14",
+      "charter_citation": ".claude/skills/programme-architect/SKILL.md:3",
+      "skill_citation": ".claude/skills/programme-architect/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:3",
+          "basis": "Programme/tranche change-management playbook; prepares Board/owner gates, never signs."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:3",
+          "basis": "Runs change-management architecture under MSP/SAFe and business change; bounded business-change input."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:3",
+          "basis": "Runs the architecture contract chain, ADM phase advance, Phase-G compliance review, waiver/PDCA and runway under CMA-AS-1."
+        },
+        "programme_management": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:141",
+          "basis": "PR-CMA-03 contract set-up and PR-ARCH-11/12/13 compliance, waiver/PDCA and phase advance."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:51",
+          "basis": "Allowlist includes models.validate/traceability/impact, features.*, nonfunctional_requirements.* and procedures.*."
+        },
+        "technical": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/programme-architect/SKILL.md:53",
+          "basis": "Creates NFRs and validates architectural models and reviews; no software engineering or security ownership evidence."
+        },
+        "legal": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:141",
+          "basis": "Contract kind decides the gate; waiver/PDCA review under CMA-AS-1; contract review at the gate only."
+        }
+      }
+    },
+    {
+      "key": "solution-architect",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Solution Architect",
+      "job_key": null,
+      "skill": "solution-architect",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:15",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:15",
+      "charter_citation": ".claude/skills/solution-architect/SKILL.md:3",
+      "skill_citation": ".claude/skills/solution-architect/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:3",
+          "basis": "Designs the delivery and hands it to the build; Board approves, programme-architect runs Phase-G compliance."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:47",
+          "basis": "Analysis/architecture inception and design options for one delivery; bounded business input."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:35",
+          "basis": "Typed artefacts, design options, inception analysis and phase advance within CMA-AS-1."
+        },
+        "programme_management": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:47",
+          "basis": "RCDA decision cycle, just-in-time architecture and runway-enabler intake; delivery contract request."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:47",
+          "basis": "Works within the ADM profile, artefact standard, model validation/traceability and the delivery contract."
+        },
+        "technical": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:3",
+          "basis": "Designs delivery architecture and options including NFR/runway-enabler inputs; no security/engineering standard ownership."
+        },
+        "legal": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/solution-architect/SKILL.md:68",
+          "basis": "Requests the delivery contract under the contract-kind gate; never approves its own contract."
+        }
+      }
+    },
+    {
+      "key": "strategic-architect",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Strategic Architect",
+      "job_key": null,
+      "skill": "strategic-architect",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:16",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:16",
+      "charter_citation": ".claude/skills/strategic-architect/SKILL.md:3",
+      "skill_citation": ".claude/skills/strategic-architect/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:3",
+          "basis": "Line-management strategic architecture playbook; prepares Board/owner review, never approves or decides."
+        },
+        "business": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:3",
+          "basis": "Authors business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts under PR-LMA-01/LMA-AS-1."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:89",
+          "basis": "Models the Motivation/Strategy layers in ArchiMate 3.2, validates/traces with models.* and authors typed artefacts."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:90",
+          "basis": "Outputs the strategic roadmap under PR-LMA-01; no programme contract ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:22",
+          "basis": "Allowlist includes capabilities.portfolio, strategy.set_create, campaign.create, value_streams.* and models.traceability."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-exchange scope in the playbook; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/strategic-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the playbook; not guessed."
+        }
+      }
+    },
+    {
+      "key": "enterprise-architect",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Enterprise Architect",
+      "job_key": null,
+      "skill": "enterprise-architect",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:17",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:17",
+      "charter_citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+      "skill_citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+          "basis": "Line-management enterprise architecture playbook; governs the standard and prepares distinct-approver gates."
+        },
+        "business": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+          "basis": "Enterprise baseline and target, gap closure, plateau/roadmap and tailored ADM profile."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+          "basis": "Owns artefact taxonomy/standard, ADM profile and repository under LMA-AS-1 (PR-LMA-02/03)."
+        },
+        "programme_management": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": "docs/plans/architecture/architecture-roles-and-capabilities.md:92",
+          "basis": "Governance calendar and maturity/skills cycle with a dated target plan; plateau planning with the programme manager."
+        },
+        "it_knowledge": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:27",
+          "basis": "Allowlist includes repository_search, profile_get/tailor, procedures.* and the full models.*/model_views.* surface."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-exchange scope in the playbook; not guessed."
+        },
+        "legal": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/enterprise-architect/SKILL.md:20",
+          "basis": "Holds contracts_request/supersede and waivers_list for the governance cycle; contract review awareness only."
+        }
+      }
+    },
+    {
+      "key": "domain-architect",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Domain Architect",
+      "job_key": null,
+      "skill": "domain-architect",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:18",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:18",
+      "charter_citation": ".claude/skills/domain-architect/SKILL.md:3",
+      "skill_citation": ".claude/skills/domain-architect/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:3",
+          "basis": "Bounded domain architecture playbook under the enterprise seat; never approves or decides."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:3",
+          "basis": "Domain baseline/target, artefacts and views under enterprise standards; bounded domain input."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:100",
+          "basis": "Validates models and traces; authors typed artefacts, views and trace links under the enterprise standard."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:3",
+          "basis": "Runs PR-LMA-02/03 inputs within line-management architecture; no programme ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/domain-architect/SKILL.md:18",
+          "basis": "Allowlist includes profile_get, repository_search, models.*, view_objects.create and trace_links.create."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/domain-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-management scope in the playbook; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/domain-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the playbook; not guessed."
+        }
+      }
+    },
+    {
+      "key": "system-architect",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "System Architect",
+      "job_key": null,
+      "skill": "system-architect",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:19",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:19",
+      "charter_citation": ".claude/skills/system-architect/SKILL.md:3",
+      "skill_citation": ".claude/skills/system-architect/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:3",
+          "basis": "System architecture playbook inside a delivery under the solution seat; never approves or decides."
+        },
+        "business": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/system-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no business-case, business-process or strategic-planning scope in the playbook; not guessed."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:3",
+          "basis": "System elements, views and typed artefacts; validates/traces models and links artefacts (PR-CMA-01/02 inputs)."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:3",
+          "basis": "Sprint/PI just-in-time architecture and runway-enabler inputs; no programme/tranche contract ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:47",
+          "basis": "Allowlist includes models.traceability/validate, model_elements/relationships, features.*, nonfunctional_requirements.* and trace_links.*."
+        },
+        "technical": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/system-architect/SKILL.md:32",
+          "basis": "Owns system elements/views, non-functional requirements and runway enablers under the delivery contract."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/system-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, procurement or fraud scope in the playbook; contract request is an input only."
+        }
+      }
+    },
+    {
+      "key": "archimate-modeller",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Archimate Modeller",
+      "job_key": null,
+      "skill": "archimate-modeller",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:20",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:20",
+      "charter_citation": ".claude/skills/archimate-modeller/SKILL.md:3",
+      "skill_citation": ".claude/skills/archimate-modeller/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:60",
+          "basis": "Decision rights bound the modeller: decides model elements/relationships/layout/viewpoint, never Board approval, new type, phase advance or waiver; prepares for a distinct approver."
+        },
+        "business": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no business-case, business-process or strategic-planning scope in the modeller skill; not guessed."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:37",
+          "basis": "Turns an ADM diagram key into a profile-legal ArchiMate 3.2 model, published revision, rendered document and typed diagram artefact."
+        },
+        "programme_management": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no programme/tranche planning or contract scope; phase advance is never the modeller's; not guessed."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:50",
+          "basis": "Works with the 61 kinds, 11 relationships, registry legality matrix, renderer, XMI and model/view actions (profile_get, models.*, documents.*)."
+        },
+        "technical": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:52",
+          "basis": "Imports/exports XMI and drives the deterministic SVG/PNG/PDF render contract; bounded data-exchange/rendering scope, no engineering/security ownership."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the modeller skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "uml-modeller",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Uml Modeller",
+      "job_key": null,
+      "skill": "uml-modeller",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:21",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:21",
+      "charter_citation": ".claude/skills/uml-modeller/SKILL.md:3",
+      "skill_citation": ".claude/skills/uml-modeller/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/uml-modeller/SKILL.md:64",
+          "basis": "Decision rights bound the modeller: decides UML family/elements/relationships/layout, never Board approval, new type, phase advance or waiver; prepares for a distinct approver."
+        },
+        "business": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/uml-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no business-case, business-process or strategic-planning scope; the skill covers software structure and behaviour only."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/uml-modeller/SKILL.md:37",
+          "basis": "Turns a UML diagram key into a UML 2.5.1 model within the 10-kind profile, a rendered document and a typed diagram artefact."
+        },
+        "programme_management": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/uml-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no programme/tranche planning or contract scope in the UML modeller skill; not guessed."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/uml-modeller/SKILL.md:55",
+          "basis": "Works with the 10 kinds, 9 relationships, 5 families, profile, XMI and model/view actions."
+        },
+        "technical": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/uml-modeller/SKILL.md:54",
+          "basis": "UML software structure/behaviour modelling, XMI import and deterministic render contract; bounded technical modelling scope."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/uml-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the UML modeller skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "bpmn-modeller",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "BPMN Modeller",
+      "job_key": null,
+      "skill": "bpmn-modeller",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:22",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:22",
+      "charter_citation": ".claude/skills/bpmn-modeller/SKILL.md:3",
+      "skill_citation": ".claude/skills/bpmn-modeller/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:55",
+          "basis": "Decision rights: decides BPMN structure/step order/process key; never source approval (human procedures.review_source gate) or artefact approval."
+        },
+        "business": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:3",
+          "basis": "Authors business process flows, event diagrams and SOP drafts as BPMN 2.0 XML with a validated procedure and human review gate."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:3",
+          "basis": "Produces a typed architecture artefact where the standard names a process-flow key; validates drafts and the process-flow bridge."
+        },
+        "programme_management": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no programme/tranche planning or contract scope in the BPMN modeller skill; not guessed."
+        },
+        "it_knowledge": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:45",
+          "basis": "Reads the BPMN reader's accepted subset and drives procedures.*/processes.* actions; bounded procedure/process tooling."
+        },
+        "technical": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:62",
+          "basis": "Parses BPMN 2.0 XML constructs/prefixes/sequence flows and validates through the ingest/validate contracts; bounded format scope."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the BPMN modeller skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "strategy-architect",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Strategy Architect",
+      "job_key": null,
+      "skill": "strategy-architect",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:44",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:44",
+      "charter_citation": ".claude/skills/strategy-architect/SKILL.md:3",
+      "skill_citation": ".claude/skills/strategy-architect/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategy-architect/SKILL.md:69",
+          "basis": "Authors and links; never approves or decides; the Architecture Board, owner and named gate approver sign."
+        },
+        "business": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategy-architect/SKILL.md:61",
+          "basis": "Authors the programme Motivation and Strategy architecture (drivers, goals, capabilities, value streams, courses of action) and binds strategy sets, campaigns and benefits."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategy-architect/SKILL.md:61",
+          "basis": "One profile-legal ArchiMate 3.2 Motivation/Strategy model validated, published and traced; typed artefacts under the standard."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategy-architect/SKILL.md:63",
+          "basis": "Binds strategy sets, campaign links, trace links and benefit traces; contributes at programme level, no programme contract ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/strategy-architect/SKILL.md:61",
+          "basis": "Authors, validates and publishes one profile-legal model with models.* and trace/capability/value-stream links."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/strategy-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-exchange scope in the strategy-architect skill; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/strategy-architect/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the strategy-architect skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "architecture-maturity",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Architecture Maturity",
+      "job_key": null,
+      "skill": "architecture-maturity",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:39",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:39",
+      "charter_citation": ".claude/skills/architecture-maturity/SKILL.md:3",
+      "skill_citation": ".claude/skills/architecture-maturity/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-maturity/SKILL.md:47",
+          "basis": "Decision rights: checks assessment groups and evidence, never adopts a target score or rewrites a recorded group; the Board records the plan."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-maturity/SKILL.md:36",
+          "basis": "Binds the seven Skills Framework categories including business and the maturity-stage mapping; assessment method only, no business-case ownership."
+        },
+        "architecture": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-maturity/SKILL.md:24",
+          "basis": "Assesses the nine maturity dimensions and seven skills categories through architecture.* actions; method ownership, not a modelling role."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-maturity/SKILL.md:27",
+          "basis": "Dated target plans are recorded as WBS milestones via architecture.maturity_plan; the Board records the plan."
+        },
+        "it_knowledge": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-maturity/SKILL.md:38",
+          "basis": "Reads the schema, domain vocabulary and recorded baseline receipt; drives the assessment actions."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/architecture-maturity/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-exchange scope in the architecture-maturity skill; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/architecture-maturity/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the architecture-maturity skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "architecture-rcda",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Architecture RCDA",
+      "job_key": null,
+      "skill": "architecture-rcda",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:40",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:40",
+      "charter_citation": ".claude/skills/architecture-rcda/SKILL.md:3",
+      "skill_citation": ".claude/skills/architecture-rcda/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-rcda/SKILL.md:73",
+          "basis": "Decision rights: prioritises the concern backlog and records evidence; never decides contract/principle/deviation changes or its own approval."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-rcda/SKILL.md:80",
+          "basis": "Orders architectural concerns by risk and cost and records researched options (PR-ARCH-09); bounded business-priority input."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-rcda/SKILL.md:87",
+          "basis": "Records an ADR governed asset or typed architecture artefact with links and trace; runs the adopted RCDA practice under PR-ARCH-09."
+        },
+        "programme_management": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-rcda/SKILL.md:35",
+          "basis": "Carries the architecture-runway increment beside user features as an enabler with a measurable NFR and a trace to its artefact (PR-ARCH-10/PR-CMA-02)."
+        },
+        "it_knowledge": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-rcda/SKILL.md:18",
+          "basis": "Allowlist includes governed_assets.*, nonfunctional_requirements.*, features.*, trace_links.* and Board/review reads."
+        },
+        "technical": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-rcda/SKILL.md:49",
+          "basis": "Requires measurable NFRs (ISO/IEC 25010 attribute, target, measurement, one scope) and enabler kinds; bounded technical-requirement evidence."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/architecture-rcda/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the RCDA skill; Board decides contract/principle changes, not the author."
+        }
+      }
+    },
+    {
+      "key": "architecture-board-operation",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Architecture Board Operation",
+      "job_key": null,
+      "skill": "architecture-board-operation",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:41",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:41",
+      "charter_citation": ".claude/skills/architecture-board-operation/SKILL.md:3",
+      "skill_citation": ".claude/skills/architecture-board-operation/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-board-operation/SKILL.md:32",
+          "basis": "Operates the Board charter, membership, decision limits and sittings; checks quorum/distinct approver and cannot approve on its own behalf."
+        },
+        "business": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/architecture-board-operation/SKILL.md:3",
+          "reason": "GAP/unmeasured: no business-case, business-process or strategic-planning scope in the board-operation skill; not guessed."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-board-operation/SKILL.md:22",
+          "basis": "Operates the governance_body(kind=architecture_board), compliance reviews (six levels), waivers/PDCA and contract decisions; records what the Board decides."
+        },
+        "programme_management": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-board-operation/SKILL.md:36",
+          "basis": "Runs compliance review/waiver PDCA cycles, governance calendar decisions and reassessment dates through board actions."
+        },
+        "it_knowledge": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-board-operation/SKILL.md:48",
+          "basis": "Allowlist includes architecture.board_*, waivers_list, reviews_*, contracts_get/list and artifacts_get/list; schema governance_body/review/waiver/contract."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/architecture-board-operation/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-exchange scope in the board-operation skill; not guessed."
+        },
+        "legal": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/architecture-board-operation/SKILL.md:36",
+          "basis": "Prepares and records contract, compliance-review and waiver decisions under the Board charter and distinct approver rule; contract-gate review only."
+        }
+      }
+    },
+    {
+      "key": "artifact-taxonomy",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Artifact Taxonomy",
+      "job_key": null,
+      "skill": "artifact-taxonomy",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:42",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:42",
+      "charter_citation": ".claude/skills/artifact-taxonomy/SKILL.md:3",
+      "skill_citation": ".claude/skills/artifact-taxonomy/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/artifact-taxonomy/SKILL.md:56",
+          "basis": "Decision rights: resolves artefact kind/type/phase/plateau and metadata; approval stays with a distinct approver, never the author."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/artifact-taxonomy/SKILL.md:31",
+          "basis": "Classifies artefacts by TOGAF type/kind/phase/plateau across business and architecture domains; taxonomy method only."
+        },
+        "architecture": {
+          "level": 4,
+          "mark": "proposed",
+          "citation": ".claude/skills/artifact-taxonomy/SKILL.md:21",
+          "basis": "Owns the architecture artefact taxonomy and mandatory metadata: TOGAF chart inventory, 38-type standard, kind/phase/plateau and metadata rules."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/artifact-taxonomy/SKILL.md:47",
+          "basis": "Enforces phase/plateau mandatory metadata and phase gates; blocks approvals missing metadata/entries/document_id/viewpoint; no programme contract ownership."
+        },
+        "it_knowledge": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/artifact-taxonomy/SKILL.md:50",
+          "basis": "Drives architecture.types_create/profile_get/repository_search/artifacts_* and documents.get/list; reads the tenant standard and schema."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/artifact-taxonomy/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-exchange scope in the artifact-taxonomy skill; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/artifact-taxonomy/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the artifact-taxonomy skill; not guessed."
+        }
+      }
+    },
+    {
+      "key": "principles-author",
+      "kind": "harness_skill",
+      "surface": "harness",
+      "title": "Principles Author",
+      "job_key": null,
+      "skill": "principles-author",
+      "harness_only": true,
+      "disposition": "harness-only",
+      "disposition_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:43",
+      "role_citation": "docs/plans/inception/agent-layer/harness-role-skills.md:43",
+      "charter_citation": ".claude/skills/principles-author/SKILL.md:3",
+      "skill_citation": ".claude/skills/principles-author/SKILL.md:3",
+      "live_state": "harness-only playbook; no job_catalogue position (framework gap (1)); architecture.skills_assess cannot record it today; live adoption pending Board/owner decision",
+      "categories": {
+        "general": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/principles-author/SKILL.md:59",
+          "basis": "Decision rights: resolves principle entry content/derivation/citations; the Board adopts or approves the catalogue, never the author."
+        },
+        "business": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/principles-author/SKILL.md:22",
+          "basis": "Maintains the AP-01…AP-33 catalogue with rationale, implications, category, origin, enforcement and derivation links to benefits B1–B6."
+        },
+        "architecture": {
+          "level": 3,
+          "mark": "proposed",
+          "citation": ".claude/skills/principles-author/SKILL.md:22",
+          "basis": "Authors and maintains the governed principles_catalog artefact, hash-bound snapshot and SPEC §3 projection with the AP-01…AP-33 vocabulary."
+        },
+        "programme_management": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/principles-author/SKILL.md:70",
+          "basis": "Entries carry derivation links to benefits B1–B6 and realization evidence paths; contributes to governance gates, no programme contract ownership."
+        },
+        "it_knowledge": {
+          "level": 2,
+          "mark": "proposed",
+          "citation": ".claude/skills/principles-author/SKILL.md:84",
+          "basis": "Drives check-principles.py citation lint and artefact/model/document reads; bounded tooling scope."
+        },
+        "technical": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/principles-author/SKILL.md:3",
+          "reason": "GAP/unmeasured: no software engineering, security or data-exchange scope in the principles-author skill; not guessed."
+        },
+        "legal": {
+          "level": null,
+          "mark": "GAP",
+          "citation": ".claude/skills/principles-author/SKILL.md:3",
+          "reason": "GAP/unmeasured: no data-protection, contract, procurement or fraud scope in the principles-author skill; not guessed."
+        }
+      }
+    }
+  ]
+}
