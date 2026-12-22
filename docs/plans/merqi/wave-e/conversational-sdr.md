@@ -47,19 +47,24 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `docs/plans/merqi/V2-ROADMAP.md` and measured in
   `docs/plans/web-presence/site-parity-inventory.md` (§1, §2.2, §3.1); it is not a conveyor
   action or crate in this repository.
+- Local Wave E.1 build-out landed in this worktree (source-complete; runtime/preflight pending;
+  shared registration is the main thread's step):
+  `crates/store/src/sdr.rs`, `crates/actions/src/sdr.rs`, `crates/actions/tests/sdr.rs`,
+  `migrations/0248_sdr_conversation.sql`, `scripts/ci/tests/merqi_wave_e_sdr.sh`.
 
 ## What is absent or designed
 
-- Absent at HEAD: no `sdr.*` action namespace (0 names in `docs/design/data/actions.json`), no
-  `website.*` action namespace (0 names), no webchat or widget route/asset in `crates/api/` or
-  `apps/web/`, no conversation export action in conveyor (only `conversations.upsert` and
-  `conversations.import_turns`), no SDR conversation policy or qualification loop, and no
-  conversation-to-handover procedure.
-- Designed locally (not built): an SDR conversation is an external agent-platform session whose
-  transcript is stored in conveyor via `conversations.upsert` + `conversations.import_turns`,
-  with the conversation anchored to its subject (`migrations/0223_conversation_surface.sql`); a
-  lead raised in conversation goes through `lead.capture` → `lead.qualify` → `lead.handover` with
-  consent enforced; the agent platform owns the webchat runtime and conveyor owns the record.
+- Absent or designed at HEAD: `website.*` action namespace (0 names in
+  `docs/design/data/actions.json`), no webchat or widget route/asset in `crates/api/` or
+  `apps/web/`, and the external `agent` platform owns the SDR runtime. Before this local
+  build-out no `sdr.*` action existed (0 names); the local source family and migration `0248`
+  now exist in the worktree, runtime/preflight pending and not live.
+- Designed locally (not built live): an SDR conversation is an external agent-platform session
+  whose transcript is stored in conveyor via `conversations.upsert` +
+  `conversations.import_turns`, with the conversation anchored to its subject
+  (`migrations/0223_conversation_surface.sql`); a lead raised in conversation goes through
+  `lead.capture` → `lead.qualify` → `lead.handover` with consent enforced; the agent platform
+  owns the webchat runtime and conveyor owns the record.
 
 ## Local definition
 
@@ -96,9 +101,41 @@ Feature: a conversational SDR transcript becomes a qualified, consented lead han
     When the definition is checked
     Then no sdr.* or website.* action is claimed as shipped
     And the live clause is marked live-pending with no live writes
+
+  @verify=WVE.1.4
+  Scenario: the SDR policy is stored, read back and validated fail-closed
+    Given a tenant with no SDR policy
+    When sdr.policy_set stores a valid policy and sdr.policy_get reads it back
+    Then the policy carries its threshold, channels, required criteria and true no_outbound_send
+    And an invalid policy or a missing policy on sdr.qualify is refused before any row
+
+  @verify=WVE.1.5
+  Scenario: the SDR qualification loop enforces policy, suppression and rule validation
+    Given a tenant SDR policy and a web_chat conversation anchored to a lead card
+    When sdr.qualify scores the criteria against the policy
+    Then both a lead_qualification row and an sdr_qualification snapshot exist
+    And a disallowed channel, missing required criterion, invalid rule or suppressed address is refused
+
+  @verify=WVE.1.6
+  Scenario: the conversation-to-handover procedure fails closed and never self-approves
+    Given an SDR-qualified conversation and a lead without consent, an unqualified band or a suppressed address
+    When sdr.handover runs
+    Then the request is refused and no handover row or outbound send is written
+    And a machine principal naming itself as owner is refused with sdr_self_approval
+
+  @verify=WVE.1.7
+  Scenario: SDR records are tenant-isolated under FORCE RLS
+    Given two tenants, one with a policy, exported conversation, qualification and handover
+    When the second tenant reads or acts on the first tenant's ids and external ids
+    Then every read or write is refused or returns nothing
+    And FORCE RLS hides every SDR table from the schema owner without a tenant scope
 ```
 
 Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1`
+Verify (local SDR harness): `bash scripts/ci/tests/merqi_wave_e_sdr.sh`
+Verify (local Rust tests, runtime/preflight pending — not run/compiled in this session):
+`crates/actions/tests/sdr.rs` binds the same WVE.1.1–WVE.1.7 ids; `cargo test -p conveyor-actions
+--test sdr` is the preflight/CI command, never a local gate.
 
 ## Dependencies and blockers
 
@@ -110,6 +147,11 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1`
   `lead.*` (#2916 shipped Wave D D4), Wave D live proof, M4, M8 strategy and claims.
 - **Live blockers:** **#3164** (C-U6 published-model bindings), **#3337** (tenant A strategy +
   brand content package), the Wave D live run and owner approval.
+- **Local build-out registration (main thread):** `crates/actions/src/lib.rs` (`pub mod sdr;`),
+  `crates/store/src/lib.rs` (`pub mod sdr;`), `crates/store/src/migrate.rs` ledger line
+  `(248, "sdr conversation".to_owned()),`, `docs/design/data/actions.json`,
+  `crates/actions/tests/registry.rs` expected set, `crates/actions/tests/parity_http_mcp.rs`
+  samples and the guarded append-only block in `scripts/grants-runtime.sql`.
 
 ## Live-pending
 
@@ -119,7 +161,123 @@ Blocked by owner approval, #3164, #3337 and the Wave D live run.
 
 ## Non-claims
 
-- SDR is not shipped, not live and not a V1 capability (ruling 26 deferred it).
-- No `sdr.*` or `website.*` action exists in this repository; the agent site channel is on the
+- SDR is not live and not a V1 capability (ruling 26 deferred it); the local source family landing
+  in this worktree is runtime/preflight pending and unregistered until the main thread adds the
+  module and ledger lines.
+- No `sdr.*` or `website.*` action is claimed live or shipped; the agent site channel is on the
   external `agent` platform and is not claimed to run in conveyor.
-- No live conversation, lead, qualification or handover row is claimed.
+- No live conversation, lead, qualification, export or handover row is claimed.
+
+## Local implementation (build-out) — runtime/preflight pending
+
+Landed locally in the shared worktree only; compile/runtime verdict belongs to preflight/CI and
+is **not claimed** here.
+
+- **Actions** (`crates/actions/src/sdr.rs`): `sdr.policy_set`, `sdr.policy_get`,
+  `sdr.conversation_export`, `sdr.qualify`, `sdr.handover` — all `kind = "internal"`,
+  `tenancy = "tenant"`, `effect` read/write (never send), no approval row written or decided.
+- **Store** (`crates/store/src/sdr.rs`): policy upsert/read, content-hashed export insert/replay,
+  ordered conversation-turn read, append-only SDR qualification snapshots and the conversation
+  handover link; every query binds `tenant_id`.
+- **Migration** `migrations/0248_sdr_conversation.sql`: `sdr_policy`,
+  `sdr_conversation_export`, `sdr_qualification`, `sdr_handover`, each with RLS ENABLE + FORCE
+  and a `tenant_isolation` policy; `no_outbound_send` pinned true by CHECK on the policy and
+  handover tables; `sdr_conversation_export` unique on `(tenant_id, conversation_id,
+  content_hash)`; `sdr_handover` unique on `(tenant_id, conversation_id)`.
+- **Tests** (`crates/actions/tests/sdr.rs`): source-complete scenarios WVE.1.1–WVE.1.7; runtime
+  pending preflight — never claimed compiled or run in this session.
+- **Harness** (`scripts/ci/tests/merqi_wave_e_sdr.sh`): offline static assertions for
+  WVE.1.1–WVE.1.7, printing `ok: <id>` and exiting 0 on pass.
+- **BDD delivery item** (below): story, Gherkin `@verify`, INVEST Definition of Ready and
+  per-scenario Definition of Done with local commands and observed exit codes.
+
+## BDD delivery item
+
+**Story**
+
+As a tenant's marketing operator, I want a web_chat SDR conversation to export, qualify and hand
+over a consented lead through the existing lead seam, so that the deferred conversational SDR
+capability is locally ready to activate without a second conversation store, outbound send or
+live claim.
+
+**Gherkin acceptance criteria**
+
+```gherkin
+Feature: a conversational SDR transcript becomes a qualified, consented lead handover
+
+  @verify=WVE.1.1
+  Scenario: a conversation exports as one ordered tenant transcript
+    Given a web_chat conversation with imported turns
+    When sdr.conversation_export runs and is replayed
+    Then the export carries the ordered turns and content hash
+    And the replay writes nothing and returns the same snapshot
+
+  @verify=WVE.1.2
+  Scenario: a conversation lead qualifies and hands over with consent
+    Given an SDR policy, a web_chat conversation and a consented lead card
+    When sdr.qualify and sdr.handover run with an active owner
+    Then one lead_qualification and one lead_handover row carry the score, evidence and source
+    And the existing lead.handover_get read returns the same handover
+
+  @verify=WVE.1.3
+  Scenario: the SDR stays local and not live
+    Given the local Wave E.1 definition and source
+    When the definition and harness are checked
+    Then live_status remains live-pending with no live writes
+    And no website.* or send action is declared
+
+  @verify=WVE.1.4
+  Scenario: the SDR policy is validated fail-closed
+    Given a tenant with no SDR policy
+    When sdr.policy_get or sdr.qualify is called, or an invalid policy is set
+    Then the missing policy refuses 409 and invalid settings refuse 422
+    And a valid policy is stored with version 1 and no_outbound_send true
+
+  @verify=WVE.1.5
+  Scenario: the qualification loop enforces policy and suppression
+    Given a policy with an allowed channel and required criteria
+    When sdr.qualify runs on a disallowed channel, missing criterion or suppressed lead
+    Then it refuses and writes no qualification row
+    And a valid run writes a lead_qualification row and an sdr_qualification snapshot
+
+  @verify=WVE.1.6
+  Scenario: handover refuses unsafe and self-approved handovers
+    Given a qualified conversation whose lead lacks consent, is unqualified or suppressed
+    When sdr.handover runs, including as a machine principal naming itself
+    Then each request is refused with no handover row and no outbound send
+    And the machine self-approval refusal is sdr_self_approval
+
+  @verify=WVE.1.7
+  Scenario: SDR records are tenant-isolated
+    Given two tenants and SDR rows in the first
+    When the second tenant reads or acts on the first tenant's ids
+    Then every access is refused or empty
+    And FORCE RLS hides every SDR table from the schema owner without a tenant scope
+```
+
+**INVEST Definition of Ready**
+
+| Criterion | Question | Evidence |
+|---|---|---|
+| Independent | Does it land without another unit's files? | The six SDR files are self-contained; only the main thread's shared registration lines (`lib.rs`, `migrate.rs`, `actions.json`, registry/parity tests, grants) are external. |
+| Negotiable | Is the outcome fixed while the implementation is settled at delivery? | Fixed outcomes are the WVE.1.1–WVE.1.7 scenarios; action/store internals remain implementation detail. |
+| Valuable | Does the `so that` name a benefit or a named gap? | Removes the deferred conversational SDR gap locally: export, policy/qualification loop and conversation-to-handover with no second store or outbound send. |
+| Estimable | Are the baseline, the files and the acceptance command named? | Baseline: existing `conversations.*`/`lead.*` seams; files listed under Local implementation; harness `scripts/ci/tests/merqi_wave_e_sdr.sh`. |
+| Small | One unit, one branch, one PR. | One Wave E.1 work package on lane `lane/architecture-buildout`; five actions, four tables, one migration, one test file, one harness. |
+| Testable | Does every scenario carry `@verify`? | Every scenario above carries `@verify=WVE.1.1`–`@verify=WVE.1.7`, bound in `crates/actions/tests/sdr.rs` and the offline harness. |
+
+**Definition of Done — one row per scenario**
+
+| Scenario | Evidence at completion | Verify: |
+|---|---|---|
+| WVE.1.1 | `sdr_conversation_export` RLS + content-hash key, ordered turn read, idempotent replay; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.1` — exit 0 |
+| WVE.1.2 | reused `lead_qualification`/`lead_handover` rows, card meta/comment/event, zero send rows; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.2` — exit 0 |
+| WVE.1.3 | `live_status: live-pending`, no live writes, no website.* or send action; definitions harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.3` and `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1` — exit 0 |
+| WVE.1.4 | policy upsert with version bump, threshold/channel/criteria validation, fail-closed 409; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.4` — exit 0 |
+| WVE.1.5 | policy/suppression/rule refusals with no rows, dual qualification writes; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.5` — exit 0 |
+| WVE.1.6 | consent/band/suppression/owner/self-approval refusals, advisory locks, no approval/send; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.6` — exit 0 |
+| WVE.1.7 | four tables RLS ENABLE+FORCE + tenant_isolation, tenant-bound queries, FORCE RLS owner test; harness green | `bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.7` — exit 0 |
+
+Rust source/test evidence (`crates/actions/tests/sdr.rs`) is source-complete and runtime/preflight
+pending: compile and runtime verdict belongs to the repository's GitHub-hosted preflight and CI,
+not to this local session; no compiled or runtime pass is claimed.
