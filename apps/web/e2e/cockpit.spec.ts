@@ -175,3 +175,37 @@ test("a refused run start is reported while the queued run still appears", async
   await expect(runs.locator(".pill", { hasText: /queued/i })).toBeVisible();
   await expect(runs.getByRole("button", { name: "Start" })).toBeVisible();
 });
+
+test("a start refused with 409 conflict is not reported as a failure", async ({
+  page,
+  request,
+}) => {
+  const title = `e2e cockpit start conflict ${Date.now()}`;
+  const fixture = await createBoardCard(request, title);
+  // The worker can claim the pending `run.execute` and move the run out of `queued` between
+  // `runs.create` and `runs.start`; `runs.start` then answers 409 Conflict. Reproduce that
+  // response deterministically while `runs.create` hits the real API.
+  await page.route("**/api/actions/runs.start/invocations", (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        status: 409,
+        title: "Conflict",
+        detail: "run is running; only a queued run can start",
+        type: "conflict",
+      }),
+    }),
+  );
+
+  await page.goto(`/card/${fixture.card.id}`);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await page.getByRole("button", { name: "New run" }).click();
+
+  // The conflict is benign: the created run row appears (the real worker may claim it, so the
+  // status may be queued, running or finished) and no start-failure toast is shown.
+  const runs = page.locator(".cockpit section.panel", { hasText: "Runs" });
+  await expect(runs.locator(".row-card")).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator(".toast", { hasText: "starting it failed" })).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
