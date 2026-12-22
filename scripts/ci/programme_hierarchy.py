@@ -404,13 +404,16 @@ def resolve_issue(issue: dict, record: dict[str, Any], config: LinkConfig | None
                     project_keys.append(label[len(config.project_key_prefix):])
 
     gaps: list[Gap] = []
+    # An unknown explicit `project:<key>` label is named even when a known project-key label is
+    # also present, so the typo is never silently ignored.
+    unknown_explicit = [key for key in explicit_project_keys if key not in known_keys]
+    if unknown_explicit:
+        _gap(gaps, "unknown_project", f"unknown project key: {', '.join(unknown_explicit)}")
     project = None
     if len(project_keys) > 1:
         _gap(gaps, "multiple_projects", f"more than one project-key label: {', '.join(project_keys)}")
     elif not project_keys:
-        if explicit_project_keys:
-            _gap(gaps, "unknown_project", f"unknown project key: {', '.join(explicit_project_keys)}")
-        else:
+        if not explicit_project_keys:
             _gap(gaps, "no_project", "no project-key label")
     else:
         project = known_keys.get(project_keys[0])
@@ -740,7 +743,11 @@ def audit(
 
 
 def check_violations(tree: dict[str, Any], since: str = DEFAULT_SINCE) -> list[str]:
-    """Issue-level hierarchy gaps for issues created on/after `since` (plus unstamped)."""
+    """Issue-level hierarchy gaps for issues with a creation date on/after `since`.
+
+    Forward-only: an issue whose creation date the record does not carry is never made a
+    violation by a rule it may predate.
+    """
     violations: list[str] = []
     for row in tree.get("issues", []):
         created = row.get("created_at")

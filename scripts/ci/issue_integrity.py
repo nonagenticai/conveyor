@@ -85,6 +85,18 @@ import reconcile_delivery_links as rdl  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
+
+class InstrumentFailure(Exception):
+    """A GitHub read or instrument precondition failed; the gate must exit 2, never a verdict."""
+
+
+def _gh_json(args: list[str]) -> Any:
+    """`rdl.gh_json` raises SystemExit on failure; convert it so the workflow reads exit 2."""
+    try:
+        return rdl.gh_json(args)
+    except SystemExit as error:
+        raise InstrumentFailure(str(error)) from error
+
 # Forward-only dates (docs/plans/03-DELIVERY.md "Closure rule" and "Hierarchy binding").
 CLOSURE_SINCE = dt.date(2026, 12, 22)
 HIERARCHY_SINCE = dt.date(2026, 12, 22)
@@ -101,8 +113,6 @@ CLOSING_REF_RE = re.compile(
 # Recorded completion/disposition patterns. Documented verbatim in the module docstring.
 DUPLICATE_OF_RE = re.compile(r"\bduplicate\s+of\s+#(\d+)\b", re.IGNORECASE)
 SUPERSEDE_BY_RE = re.compile(r"\b(?:superseded|replaced)\s+by\s+#(\d+)\b", re.IGNORECASE)
-OWNER_DECISION_RE = re.compile(r"\bowner\s+decision\b", re.IGNORECASE)
-DECISION_NUMBER_RE = re.compile(r"\bdecision\s*:?\s*#(\d+)\b", re.IGNORECASE)
 NOT_PLANNED_BECAUSE_RE = re.compile(
     r"\bnot\s+planned\s+because\b[^\n]{0,240}?#(\d+)\b", re.IGNORECASE
 )
@@ -110,7 +120,7 @@ DECISION_MARKER = "<!-- decision -->"
 # A line-leading decision with a reference is accepted as a completion decision; a passing
 # mention of "owner decision" in a brief's prose is not completion evidence on its own.
 DECISION_LINE_RE = re.compile(
-    r"^\s*(?:[-*]\s*)?(?:\*\*)?(?:owner\s+)?decision(?:\*\*)?\s*[:—–-]\s*[^\n]*#\d+",
+    r"^\s*(?:[-*]\s*)?(?:\*\*)?(?:owner\s+)?decision(?:\*\*)?\s*(?:[:—–-]\s*)?[^\n]*#\d+",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -477,18 +487,31 @@ def _decision_reason(texts: list[str]) -> str | None:
     return None
 
 
+OWNER_DECISION_LINE_RE = re.compile(
+    r"^\s*(?:[-*]\s*)?(?:closed\s+(?:by|as|with)\s+)?(?:an?\s+)?owner[\s-]+decision\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
 def _disposition_match(texts: list[tuple[str, str]]) -> tuple[str, str] | None:
-    """The first explicit NOT_PLANNED disposition pattern and its reason, or None."""
+    """The first explicit NOT_PLANNED disposition pattern and its reason, or None.
+
+    A passing mention of "owner decision" or "decision" in requirement prose is not a
+    disposition: the decision must be line-leading with a reference (`decision: #N`) or an
+    explicit owner-decision disposition line, or carry the `<!-- decision -->` marker.
+    """
     patterns = (
         ("duplicate", DUPLICATE_OF_RE),
         ("supersede", SUPERSEDE_BY_RE),
-        ("decision", DECISION_NUMBER_RE),
-        ("decision", OWNER_DECISION_RE),
         ("decision", NOT_PLANNED_BECAUSE_RE),
+        ("decision", OWNER_DECISION_LINE_RE),
     )
     for label, text in texts:
         if DECISION_MARKER in text:
             return "decision", f"the {label} carries the decision marker {DECISION_MARKER}"
+        match = DECISION_LINE_RE.search(text)
+        if match:
+            return "decision", f"the {label} records a disposition: {_quote(text, match)}"
         for cls, pattern in patterns:
             match = pattern.search(text)
             if match:
@@ -1293,11 +1316,11 @@ def _paginate_graphql(repo: str, query: str, root_key: str) -> list[dict]:
         ]
         if after:
             args.extend(["-F", f"after={after}"])
-        data = rdl.gh_json(args)
+        data = _gh_json(args)
         try:
             connection = data["data"]["repository"][root_key]
         except (KeyError, TypeError):
-            raise SystemExit(f"issue_integrity: unexpected graphql answer for {root_key}")
+            raise InstrumentFailure(f"issue_integrity: unexpected graphql answer for {root_key}")
         nodes.extend(node for node in connection.get("nodes") or [] if isinstance(node, dict))
         page = connection.get("pageInfo") or {}
         if not page.get("hasNextPage"):
@@ -1305,7 +1328,7 @@ def _paginate_graphql(repo: str, query: str, root_key: str) -> list[dict]:
         after = page.get("endCursor")
         if not after:
             return nodes
-    raise SystemExit(f"issue_integrity: pagination runaway on {root_key}")
+    raise InstrumentFailure(f"issue_integrity: pagination runaway on {root_key}")
 
 
 CLOSED_UNITS_QUERY = """
@@ -1318,7 +1341,7 @@ query($owner:String!,$name:String!,$after:String){
         labels(first:50){nodes{name}}
         milestone{title}
         closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt}}
-        comments(last:20){nodes{body createdAt}}
+        comments(last:100){nodes{body createdAt}}
       }
     }
   }
@@ -1353,7 +1376,7 @@ query($owner:String!,$name:String!,$number:Int!){
 
 def fetch_single_issue_live(repo: str, number: int) -> dict:
     owner, _, name = repo.partition("/")
-    data = rdl.gh_json(
+    data = _gh_json(
         [
             "api",
             "graphql",
@@ -1370,9 +1393,9 @@ def fetch_single_issue_live(repo: str, number: int) -> dict:
     try:
         node = data["data"]["repository"]["issue"]
     except (KeyError, TypeError):
-        raise SystemExit(f"issue_integrity: issue #{number} not found in {repo}")
+        raise InstrumentFailure(f"issue_integrity: issue #{number} not found in {repo}")
     if not isinstance(node, dict):
-        raise SystemExit(f"issue_integrity: issue #{number} not found in {repo}")
+        raise InstrumentFailure(f"issue_integrity: issue #{number} not found in {repo}")
     return normalise_issue(node)
 
 
@@ -1396,25 +1419,22 @@ def fetch_closing_prs_for_issue_live(repo: str, issue: dict) -> list[dict]:
     if not issue.get("closing_refs"):
         # Only needed when GitHub shows no linked PR; still check the latest merged search.
         pass
-    try:
-        raw = rdl.gh_json(
-            [
-                "pr",
-                "list",
-                "--repo",
-                repo,
-                "--state",
-                "merged",
-                "--search",
-                f"#{number}",
-                "--limit",
-                "30",
-                "--json",
-                "number,title,body,state,mergedAt",
-            ]
-        )
-    except SystemExit:
-        return []
+    raw = _gh_json(
+        [
+            "pr",
+            "list",
+            "--repo",
+            repo,
+            "--state",
+            "merged",
+            "--search",
+            f"#{number}",
+            "--limit",
+            "30",
+            "--json",
+            "number,title,body,state,mergedAt",
+        ]
+    )
     return [normalise_pull(node) for node in raw if isinstance(node, dict)]
 
 
@@ -1887,7 +1907,7 @@ def main(argv: list[str] | None = None) -> int:
                 (item for item in fixtures["issues"] if item["number"] == args.issue), None
             )
             if issue is None:
-                raise SystemExit(f"issue_integrity: issue #{args.issue} not in fixtures")
+                raise InstrumentFailure(f"issue_integrity: issue #{args.issue} not in fixtures")
             pulls = fixtures["pulls"]
             adopted = fixtures["adopted"]
             superseded = fixtures["superseded"]
@@ -1956,8 +1976,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.apply:
             return 0
         return 0 if not gaps else 1
-    except SystemExit:
-        raise
+    except InstrumentFailure as error:  # instrument failure must not read as a pass
+        print(f"issue_integrity: {error}", file=sys.stderr)
+        return 2
+    except SystemExit as error:
+        # argparse uses integer exits (0 help, 2 usage); any other SystemExit is an instrument
+        # failure and must not reach the workflow as "exit 1 = verdict applied".
+        if isinstance(error.code, int):
+            raise
+        print(f"issue_integrity: {error.code}", file=sys.stderr)
+        return 2
     except Exception as error:  # instrument failure must not read as a pass
         print(f"issue_integrity: {error}", file=sys.stderr)
         return 2

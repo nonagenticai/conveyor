@@ -584,6 +584,34 @@ fn non_current_process_steps_prune_farthest_first_under_the_procedure_cap() {
 }
 
 #[test]
+fn the_current_process_step_is_never_pruned_and_stays_over_budget() {
+    let definition = recipe();
+    let full = facts();
+    let policy = PreparePolicy {
+        procedure_budget_chars: Some(1),
+        ..PreparePolicy::default()
+    };
+    let prepared = prepare_facts(&definition, &full, &policy);
+
+    let steps = &prepared.facts.process.as_ref().expect("process").steps;
+    assert_eq!(
+        steps,
+        &vec![(1, "cards.get".to_owned(), None)],
+        "the current step is not prunable even under an impossible cap"
+    );
+    let decision = prepared
+        .decisions
+        .iter()
+        .find(|decision| decision.part == PromptPart::Procedure && decision.step == "prune")
+        .expect("a prune decision is recorded");
+    assert_eq!(decision.decision, "over_budget");
+    assert_eq!(decision.pruned_count, 2);
+    assert_eq!(decision.dropped_ids, vec!["step:3", "step:2"]);
+    assert_eq!(decision.kept_ids, vec!["step:1"]);
+    assert_eq!(prepared.over_budget, vec![PromptPart::Procedure]);
+}
+
+#[test]
 fn non_prunable_text_over_cap_is_reported_over_budget_and_never_edited() {
     let definition = PromptDefinition {
         key: "audit".to_owned(),

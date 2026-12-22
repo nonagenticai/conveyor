@@ -535,6 +535,13 @@ async fn compact_part(
         "budget_chars": budget_chars,
         "items": items.iter().map(|item| json!({"id": item.id, "text": item.text})).collect::<Vec<_>>(),
     });
+    // The model sees the system recipe plus the tenant part as a user message; the prompt hash
+    // pins the whole messages payload actually sent, not only the static recipe text.
+    let messages = json!([
+        {"role": "system", "content": compiled.text},
+        {"role": "user", "content": user.to_string()},
+    ]);
+    let prompt_sha256 = crate::spec::sha256_hex(messages.to_string().as_bytes());
     let usage = Some(UsageContext {
         caller_kind: CallerKind::Other,
         run_id: None,
@@ -543,7 +550,7 @@ async fn compact_part(
         eval_run_id: None,
         prompt_ref: Some(PROMPT_COMPACT_REF.to_owned()),
         prompt_version: Some(compiled.version.clone()),
-        prompt_sha256: Some(compiled.sha256.clone()),
+        prompt_sha256: Some(prompt_sha256),
         call_role: Some("compaction".to_owned()),
         correlation_id: Some(format!("prompt_prepare:{reference}")),
         benchmark_case_id: None,
@@ -553,10 +560,7 @@ async fn compact_part(
         action: "completions.create".to_owned(),
         input: json!({
             "model": model_ref,
-            "messages": [
-                {"role": "system", "content": compiled.text},
-                {"role": "user", "content": user.to_string()},
-            ],
+            "messages": messages,
             "max_tokens": 4_000,
             "response_format": {"type": "json_object"},
         }),

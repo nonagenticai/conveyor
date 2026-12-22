@@ -481,7 +481,6 @@ async fn bind_project_tranches(
            FROM project p
           WHERE p.tenant_id = $1
             AND p.programme_id = $2
-            AND p.tranche_id IS NOT NULL
             AND m.tenant_id = p.tenant_id
             AND m.project_id = p.id
             AND m.effective_to IS NULL

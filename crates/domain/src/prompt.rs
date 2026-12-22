@@ -1626,6 +1626,7 @@ pub fn prepare_facts(
                                     .steps
                                     .iter()
                                     .enumerate()
+                                    .filter(|(_, (position, _, _))| *position != current)
                                     .max_by_key(|(index, (position, _, _))| {
                                         ((position - current).abs(), *index)
                                     })

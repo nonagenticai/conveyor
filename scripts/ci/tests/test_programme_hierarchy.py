@@ -67,6 +67,14 @@ class ProgrammeHierarchyTests(unittest.TestCase):
         self.assertEqual(len(violations), 4)
         self.assertFalse(any("#15" in line for line in violations))
 
+    def test_unknown_explicit_label_is_named_beside_a_known_label(self):
+        record, issues = ph._fixture("mixed", ("ONE", "TWO"), (1, 2))
+        issues[0]["labels"].append("project:NOPE")
+        tree = ph.build_hierarchy(record, issues)
+        row = next(item for item in tree["issues"] if item["number"] == 10)
+        self.assertEqual(row["project"]["key"], "ONE")
+        self.assertIn("unknown_project", row["gap_codes"])
+
     def test_unassigned_and_no_work_packages_are_honest(self):
         # @verify=PH.1 empty/unassigned states render no invented percentage or progress.
         record, _ = ph._fixture("empty", ("ONE", "TWO"), (1, 2), with_tranche=False)

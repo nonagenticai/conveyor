@@ -606,6 +606,11 @@ jobs:
       - name: issue integrity gate fixtures
         run: python3 -I scripts/ci/tests/test_issue_integrity.py
 
+      # The prompt recipe screen inventory (part labels, preparation policy, draft-from and
+      # eval-evidence controls) — static, no browser; the Playwright run is the web job's.
+      - name: prompt recipe web inventory
+        run: bash scripts/ci/tests/prompt_parts_web.sh
+
       # #3041: the committed registry is the fallback every gate reads; its scheduled refresh
       # must exist and the file must be fresh, carry every open issue and name no dead workflow.
       - name: issue registry freshness

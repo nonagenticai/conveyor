@@ -1144,13 +1144,13 @@ async fn development_projects_charter(
             "the project's own acceptance command is required",
         ));
     }
-    let gate_set = match input.gate_set {
+    let gate_set = match input.gate_set.as_ref() {
         None => json!(conveyor_domain::development::DEFAULT_GATE_SET),
         Some(gates) => {
             if gates.is_empty() {
                 return Err(invalid("gate_set", "invalid_value", "must not be empty"));
             }
-            for gate in &gates {
+            for gate in gates {
                 if !matches!(gate.as_str(), "design" | "review" | "merge" | "deploy") {
                     return Err(invalid(
                         "gate_set",

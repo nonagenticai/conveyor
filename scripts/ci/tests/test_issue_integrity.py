@@ -257,6 +257,18 @@ def test_closure_matrix() -> None:
         issue(53, stateReason="NOT_PLANNED", comments=[{"body": "Closed by owner decision."}])
     )
     check(np_owner["valid"] and np_owner["class"] == "decision", "owner decision disposition valid")
+    # A passing mention of "owner decision" in requirement prose is not a disposition.
+    prose = ii.classify_closure(
+        issue(
+            56,
+            stateReason="NOT_PLANNED",
+            body="The requirement says an owner decision is taken elsewhere in the flow.",
+        )
+    )
+    check(
+        not prose["valid"] and prose["class"] == "not_planned_unexplained",
+        "prose mentioning owner decision is not a recorded disposition",
+    )
     np_decision = ii.classify_closure(
         issue(54, stateReason="NOT_PLANNED", body="decision #58")
     )
