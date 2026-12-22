@@ -5,7 +5,7 @@
 //! `scripts/ci/tests/t10_live_governance.sh <id>` binds each scenario to its test and its live
 //! read-back; the Rust tests run in preflight / ci-public.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use serde_json::{Value, json};

@@ -8,7 +8,7 @@
 //! answer the configuration error `StorageError::Unavailable` — the same error the `storage.*`
 //! actions map to `503 storage_unavailable` — and must not construct any store.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::storage::{JobStorage, StorageError};
 use conveyor_store as store;

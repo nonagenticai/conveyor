@@ -3,7 +3,7 @@
 //! The offline verifier is `scripts/ci/tests/t1_t2_declared_rules.sh <id>`; the Rust proofs
 //! below run in the PR's CI suite.
 
-mod support;
+use crate::support;
 
 use conveyor_store as store;
 use conveyor_store::begin_scoped;

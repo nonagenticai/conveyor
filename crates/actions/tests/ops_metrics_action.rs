@@ -2,7 +2,7 @@
 //! operations family uses the SPEC_V2 §10.4 names (`ops.k8s_*` for cluster reads/writes,
 //! `ops.git_*` for git/CI reads).
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

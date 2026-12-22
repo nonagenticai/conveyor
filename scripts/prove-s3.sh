@@ -86,8 +86,10 @@ export CONVEYOR_S3_ACCESS_KEY=conveyor
 export CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret
 export CONVEYOR_S3_BUCKET="$BUCKET"
 
-# Both targets run un-ignored (the child half of tool_job_storage is the parent's re-exec).
-cargo test -p conveyor-actions --test s3_wire --test tool_job_storage -- --nocapture
+# Both module groups run un-ignored in the merged integration-test binary (#1893): the child
+# half of tool_job_storage is the parent's re-exec by its module-qualified exact name.
+cargo test -p conveyor-actions --test integration s3_wire:: -- --nocapture
+cargo test -p conveyor-actions --test integration tool_job_storage:: -- --nocapture
 
 if [ -n "$RECORD" ]; then
   python3 -I - "$RECORD" "$BUCKET" <<'PY'
