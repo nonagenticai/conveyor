@@ -1,0 +1,95 @@
+---
+document: merqi/wave-e/README
+version: 1
+status: draft
+project: M3, M4, M7, W1, M8
+owner: solution-architect
+reviewer: SRO
+review_date: 2027-01-15
+wave: E
+live_status: live-pending
+---
+
+# Wave E — deferred capabilities: local definitions (ruling 26 lifted, local only)
+
+## Ruling 26 lift note
+
+- **Ruling 26** (`docs/plans/merqi/V2-ROADMAP.md`) set the V1 sales boundary: V1 stops at lead
+  capture + scoring/qualification + a handover record to a manual sales process; conversational
+  SDR, proposals/pricing/contracts and the M3 pipeline are deferred; `sales_crm` stays in the
+  nine-domain seed with no V1 unit.
+- **Owner lift (2026-12-22):** the owner lifted ruling 26 for **local Wave E definitions only**.
+  This directory is **local build-out only**: definitions written in the shared worktree; there
+  are **no live writes**, no GitHub writes and **no live state claimed**.
+- Every definition carries `live_status: live-pending`; every live clause is marked
+  `live-pending`; **no live writes** were performed.
+
+## Scope
+
+Wave E is the deferred wave of `docs/plans/merqi/V2-ROADMAP.md` ("Wave E — Deferred (later)"):
+conversational SDR, the sales pipeline (M3), proposals/pricing/contracts, client-tenant (B/C)
+campaigns, the remaining seven locales, `merqi-site` retirement (U7), w2v retirement (M7), the
+GTM engine (U8), and the book product's own separate plan and GTM (ruling 29).
+
+This directory defines each Wave E item locally, grounded in what exists at HEAD and what is
+absent or designed. It is a definition set, not a delivery: nothing here is shipped or live.
+
+### Wave E items
+
+| # | Wave E item | Definition file | Owning row(s) | @verify ids | Live state |
+|---|---|---|---|---|---|
+| 1 | Conversational SDR | [`conversational-sdr.md`](conversational-sdr.md) | M4 (deferred, ruling 26) | WVE.1.1–WVE.1.3 | live-pending |
+| 2 | Sales pipeline (M3) | [`sales-pipeline.md`](sales-pipeline.md) | M3 (deferred, ruling 26) | WVE.2.1–WVE.2.4 | live-pending |
+| 3 | Proposals / pricing / contracts | [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md) | M3 | WVE.3.1–WVE.3.3 | live-pending |
+| 4 | Client-tenant (B/C) campaigns | [`client-tenant-campaigns.md`](client-tenant-campaigns.md) | M4, M8 | WVE.4.1–WVE.4.4 | live-pending |
+| 5 | Remaining seven locales | [`locales.md`](locales.md) | W1 | WVE.5.1–WVE.5.4 | live-pending |
+| 6 | `merqi-site` retirement (U7) | [`u7-merqi-site-retirement.md`](u7-merqi-site-retirement.md) | W1, U7 | WVE.6.1–WVE.6.4 | live-pending |
+| 7 | GTM engine (U8) | [`u8-gtm-engine.md`](u8-gtm-engine.md) | M4, M8 (U8) | WVE.7.1–WVE.7.5 | live-pending |
+
+### Wave E items defined outside this directory
+
+- **w2v retirement (M7)** is named in the roadmap's Wave E row (`docs/plans/merqi/V2-ROADMAP.md`),
+  but its definitions are authored by its owning session under `docs/plans/merqi/M7/` (the M7
+  brief is `docs/plans/merqi/M0/briefs/M7-cutover-decommission.md`, scenarios M7.1–M7.3). This
+  directory does **not** define M7 and no M7 file is touched.
+- The book product is **out of scope** — see below.
+
+## Out of scope
+
+- **The book product is a separate product (ruling 29)** with its own platform and its own GTM.
+  It is taken out of the merqi v2 strategy/marketing roadmap and out of U9. The `book.*` actions
+  (21 in `docs/design/data/actions.json`) and migrations `migrations/0196_book_catalog.sql`,
+  `migrations/0197_book_requests_downloads.sql`, `migrations/0198_book_followup.sql`,
+  `migrations/0199_book_coaching.sql` stay as shipped. **No book plan and no book GTM are
+  authored here**; the boundary/exclusion is recorded only. commonpractice remains the second
+  strategy subject (ruling 31) through the same `strategy.*` actions.
+- **M7 / w2v retirement files** under `docs/plans/merqi/M7/` — owned by another author; not
+  touched.
+- **Wave D** under `docs/plans/merqi/wave-d/` — owned by another session; not touched.
+- **`docs/plans/merqi/V2-ROADMAP.md`** and `docs/plans/merqi/00-INDEX.md` — read-only here, not
+  edited.
+- Any live action, publish, send, deployment, DNS/tunnel change, GitHub write, commit, push or
+  database write — none is performed by this definition set.
+
+## Live-pending
+
+Status: `live-pending`. Every Wave E item's live clause is blocked by owner approval and, where
+applicable, by **#3164** (C-U6 published-model bindings), **#3337** (tenant A strategy + brand
+content package, `docs/plans/merqi/M8/tenant-a/README.md`) and the Wave D live run. No live state
+claimed; no live writes were made.
+
+## Non-claims
+
+- No Wave E item is shipped, delivered, live or verified by a live run.
+- No `sdr.*`, `pricing.*`, `proposal.*`, `contract.*`, `gtm.*` or `website.*` action exists at
+  HEAD; no book plan or book GTM is authored here.
+- No M7, Wave D, `docs/plans/merqi/V2-ROADMAP.md` or `docs/plans/merqi/00-INDEX.md` file is
+  edited; no live state is claimed.
+
+## Verification
+
+```bash
+bash scripts/ci/tests/merqi_wave_e_definitions.sh
+bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.1
+# ... WVE.2 … WVE.8
+```
