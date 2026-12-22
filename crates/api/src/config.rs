@@ -181,9 +181,11 @@ pub struct Config {
     /// `CONVEYOR_RUNNER_BASE_URL` — the in-cluster address a dispatched pod calls back on. Unset is
     /// fail-closed: an instruction without a callable base URL is never dispatched.
     pub runner_base_url: Option<String>,
-    /// `GITHUB_READ_TOKEN` — the read-only GitHub token the live issue route uses. It is separate
-    /// from the `publish.design` write token by design; unset is fail-soft: the committed
-    /// registry is served marked stale rather than an invented answer.
+    /// `GITHUB_READ_TOKEN` — the read-only GitHub token the standards record route reads
+    /// (`crates/api/src/record.rs`); the live issue route uses the tenant's sealed repository
+    /// credential instead, not this field. It is separate from the `publish.design` write token
+    /// by design; unset is fail-soft: the committed registry is served marked stale rather than
+    /// an invented answer.
     pub github_read_token: Option<Secret>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,
@@ -239,9 +241,10 @@ impl Config {
 
     /// The integration credentials the HTTP door hands to an action (#1480).
     ///
-    /// The same `GITHUB_READ_TOKEN` the issue and record routes read, in the action surface's
-    /// type. The token is exposed here, at the client boundary, and never logged: the action's
-    /// `IntegrationSources` redacts it in `Debug`.
+    /// The same `GITHUB_READ_TOKEN` the standards record route reads (`crates/api/src/record.rs`),
+    /// in the action surface's type; the live issue route does not read it — tenant repository
+    /// reads use the sealed repository credential. The token is exposed here, at the client
+    /// boundary, and never logged: the action's `IntegrationSources` redacts it in `Debug`.
     pub fn integration_sources(&self) -> conveyor_actions::sources::IntegrationSources {
         conveyor_actions::sources::IntegrationSources {
             github_read_token: self

@@ -16,7 +16,7 @@ Every job is gated on `if: ${{ !github.event.repository.private }}`, so the file
 
 | fact | value |
 |---|---|
-| current workflow | one job: `uses: <gitops repo>/.github/workflows/rust-service.yml@main`, `secrets: inherit` |
+| workflow before the 2026-11-12 public flip (historical; current is `.github/workflows/ci-public.yml`) | one job: `uses: <gitops repo>/.github/workflows/rust-service.yml@main`, `secrets: inherit` |
 | reusable-workflow visibility | a public caller may call only **public** workflows → that job cannot resolve on a public repo |
 | org runner groups | `Default` and `amd64runners`, both `allows_public_repositories: false` |
 | GitHub-hosted, public repo | free and unlimited standard runners; measured probe: 4 vCPU, 86 GB free on `/`, zero queue wait |
@@ -68,7 +68,9 @@ there to provide. An estate build can override it with `--build-arg` without tou
   inverse does: `scripts/ci/no-private-refs.sh` fails CI if any internal hostname, tailnet address
   or private repository path is published. That script is the enforcement half of the "no IPs"
   rule; `gitleaks dir` is the credential half.
-- `rbuild --gate` no longer finds a `rust-service.yml` caller in this repo and will fall back to
-  archetype defaults; its conveyor parity is a separate follow-up.
-- The legacy `.github/workflows/ci.yml` stays until the flip (it is the only real CI while the repo
-  is private), self-disables on a public repo, and is deleted by the flip session.
+- Before the 2026-11-12 public flip (historical), `rbuild --gate` no longer found a
+  `rust-service.yml` caller in this repo and would fall back to archetype defaults; the current
+  workflow is `.github/workflows/ci-public.yml`, and its conveyor parity is a separate follow-up.
+- The legacy `.github/workflows/ci.yml` stayed until the 2026-11-12 public flip (historical: it
+  was the only real CI while the repo was private), self-disabled on a public repo, and was
+  deleted by the flip session; `.github/workflows/ci-public.yml` is the current workflow.
