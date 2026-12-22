@@ -121,7 +121,12 @@ already built in this repository:
   approver) or an in-force earned `auto` waiver admits the call; otherwise it refuses with
   `403 approval_required`. This is locally built source only (no live approval row, decision or
   invocation is claimed); runtime/preflight verdict is pending and the live clause stays
-  live-pending.
+  live-pending. **Consequence for shipped deck callers:** the blueprints and content stages
+  whose steps invoke `decks.render` (e.g. `crates/produce/blueprints/*.json`,
+  `seed/content-stages.json`, `crates/produce/src/film_plan.rs`) now need an approved approval
+  for the computed target or an in-force earned waiver under the default human-only policy;
+  tenant policy rows and the live runs remain live-pending, and the unit tests that exercise
+  those workflows seed the earned waiver explicitly.
 - **Real invoke-boundary controls:** the call still passes the declared `capabilities:write`
   scope, `enforce_seat_authority`, the tenant halt gate (`authority.halt_set` refuses every
   effect above `read` while halted) and the autonomy ceiling gate (`authority.autonomy` over
