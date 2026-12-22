@@ -99,6 +99,7 @@ The profile has no `diagram_kind`; the viewpoint is `model_view.meta.viewpoint` 
 | `principle_derivation`, `principle_realization` | Motivation — the edges carry the semantics; see the pinned edges below, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
+| `business_footprint`, `functional_decomposition`, `value_stream_stages` | Business Footprint; Functional Decomposition; Value Stream (BA1.3 Phase B business-layer views) |
 | `conceptual_data`, `logical_data`, `data_dissemination` | Data |
 | `application_communication` | Application Communication |
 | `process_application_realization` | Implementation & Migration / Realization |
