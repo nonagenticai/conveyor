@@ -63,13 +63,13 @@ As a delivery session, I want the unit contract enforced, so that a unit is read
 ### Parts and acceptance criteria
 
 ### P1 — the part
-- **P1.1** Given a state, when an act, then an outcome.
-  @verify=P1.1
+- **TRANCHEFIX.1** Given a state, when an act, then an outcome.
+  @verify=TRANCHEFIX.1
   Scenario: the part does its job
     Given a state
     When an act
     Then an outcome
-  Verify: \`bash scripts/ci/tests/issue_dor.sh P1.1\`
+  Verify: \`bash scripts/ci/tests/issue_dor.sh TRANCHEFIX.1\`
 
 ### Dependencies
 | Relation | Issue | Why | State |
@@ -82,13 +82,13 @@ As a delivery session, I want the unit contract enforced, so that a unit is read
 - [x] **Valuable** — removes gap F2 in 07-BDD-DELIVERY.md
 - [x] **Estimable** — four files; baseline main@a037cd90
 - [x] **Small** — four files and one PR
-- [x] **Testable** — P1.1 runs board.py --self-test
+- [x] **Testable** — TRANCHEFIX.1 runs board.py --self-test
 
 ### Definition of done
 
 | Acceptance scenario | Evidence at completion | Verify: |
 |---|---|---|
-| P1.1 | to fill | \`bash scripts/ci/tests/issue_dor.sh P1.1\` |
+| TRANCHEFIX.1 | to fill | \`bash scripts/ci/tests/issue_dor.sh TRANCHEFIX.1\` |
 BODY
 }
 

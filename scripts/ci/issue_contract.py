@@ -307,19 +307,6 @@ def _tranche_number_value(value: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
-def tranche_number(body: str) -> int | None:
-    """The numeric Programme Tranche a body names, or None for a non-numeric value."""
-    content = section_lines(body, "Programme")
-    if content is None:
-        return None
-    for line in content:
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) != 2 or cells[0] != "Tranche":
-            continue
-        return _tranche_number_value(cells[1])
-    return None
-
-
 def _tranche_reconciliation_row(table: dict, number: int, row: dict | None) -> dict | None:
     entries = table.get("tranche_reconciliation")
     if not isinstance(entries, list):

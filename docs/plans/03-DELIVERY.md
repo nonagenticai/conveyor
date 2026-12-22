@@ -107,7 +107,10 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   same edit as the `## Claim` block, an issue created before 2026-12-22 keeps the placeholder
   reading it was authored under, and an existing body is never made unready retroactively.
   Because the buildout is delivered under MSP and TOGAF, not merely documented by them, the
-  end-of-tranche review reads these fields from the issue ledger.
+  end-of-tranche review reads these fields from the issue ledger. A numeric `Tranche` resolves
+  against the programme's tranche rows: a missing row, a state other than `authorised` or `closed`,
+  an absent `authorised_at`, or a missing review refuses the issue by tranche number and state
+  (conveyor#3328), so a unit cannot be ready under an unauthorised tranche.
 - **References.** Every spec/plan/audit/code/test reference is a path that resolves at the ref it
   names, or an issue number that resolves. Cite `path:symbol`; line numbers only when re-verified at
   the baseline. A path the issue must create is marked `to create`.
