@@ -99,9 +99,71 @@ Queries and results:
   are left untouched operationally (no freeze, no archive, no traffic change), so no operational
   freeze date can be derived from that decision either.
 
+## 7. Re-probe 2026-12-22 — old-practice stores on strato master, backups and retained databases
+
+The earlier probes (§1–§6) searched local checkouts, local containers, cluster pods and the local
+snapshot. This re-probe checked the live master Postgres on strato, the pre-19 upgrade dump, the
+retained Twenty CRM backup and the readable old-practice side stores. All commands were read-only
+(`sudo -u postgres psql ... SELECT`, `sha256sum`, `tar tzf`, `tar xzf` on a copy); the Twenty
+backup was restored in a throw-away local `postgres:15` container for read-only queries.
+
+1. **Master Postgres database list** (strato, `postgres.internal:5432`, PostgreSQL 19):
+   `SELECT datname FROM pg_database WHERE datistemplate=false` → 33 databases: agent, agent_demo,
+   artifact_registry, bdd_playwright, bdd_playwright_service, billing, books_fulfillment, carebus,
+   carebus_demo, chat_bridge, chat_bridge_merqi, coding_core, commonpractice, conveyor, cp_coaching,
+   discovery, grafana, inference_router, kata_n8n, keycloak, licenses, listmonk, media_discovery,
+   merqi_edge, nonagenticai_mcp_server, postgres, provisioning, scientific_processor, secrets,
+   strata_ingest, strata_rag, tsymeon_booking, tts_gateway.
+   **Absent:** `sales`, `rmt_sales`, `rmt_marketing`, `twenty`, `w2v_orchestrator`. The gitops
+   archive `docs/archive/retired-services-2026-11-04/README.md` records the marketing/sales DBs as
+   left on master in Nov 2026; they are no longer present.
+2. **Pre-19 upgrade dump** (mf1 `/srv/backups/pg/pre19-20261201T135028Z.sql.gz`):
+   `zcat ... | grep '^CREATE DATABASE'` → the same 33 database names; none of the five absent
+   stores is in it either.
+3. **Twenty CRM PVC backup** (master `/srv/backups/pg/twenty-pvc-2026-11-18.tgz`, 498 MB, sha256
+   `7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c`; also on mf1): extracted
+   `twenty-db/pgroot/data` (`PG_VERSION` 15), started read-only in local `postgres:15`
+   (`-c shared_preload_libraries= -c ssl=off -c hba_file=/var/lib/postgresql/data/pg_hba.conf`).
+   Database `default` (108 MB): 463 `core` tables, 6 workspaces:
+   - `YCombinator` (`workspace_3ixj...`): 50 seeded demo opportunities created 2026-06-14 11:17:13
+     in the same second (Apple product names), 1200 persons, 1800 notes/tasks — **seed demo**,
+     excluded;
+   - `RaiseMyTickets (tenant-dev)` (`workspace_7ocm...`): 9 opportunities, 10 notes, 16 tasks, 159
+     timeline activities; 3 opportunities with linked touches: Proefzorg closed deal 5 notes + 3
+     tasks = 8, Proeflead open deal 3 notes + 1 task = 4, Seeded `Slice5 Demo Deal` 2 notes;
+   - `Merqi` (`workspace_4ul9...`): 1 closed deal `Nonagentic BV — Merqi — Autonomous GTM Engine`
+     with 7 linked touch rows (5 notes incl. `Operator note: demo provenance (2026-10-05)` + 2
+     tasks); 47 claims, 19 personas, 19 segments, 30 competitor profiles, 4 positioning
+     statements; 5 notes, 3 tasks, 1 company, 1 person;
+   - `George Dekker`, `fr-test (tenant-00000001)`, `Netcare`: 6 seeded bulk-created opportunities
+     each with 0 linked touches (Netcare batch created 2026-10-06 12:32:11).
+   Queries and full rows: `measurements-2026-12-22.json` `sources.twenty_crm`.
+4. **`chat_bridge_merqi`** (master Postgres; old merqi.nl chat widget): tables `sessions` (24),
+   `messages` (65: assistant 33, visitor 26, george 6), `blocked_ips` (0). 13 sessions have a
+   visitor first message followed by an assistant/george response; response seconds 2.777..19.507,
+   median 3.788 (all range 2026-07-08..2026-11-01); 30-day window 2026-10-05..2026-11-04: 4
+   sessions, median 3.529 s.
+5. **`listmonk`** (master Postgres; newsletter ESP): campaigns 4 (1 draft, 3 finished 2026-06-30),
+   subscribers 5, `campaign_views` 0, `link_clicks` 0, `bounces` 0; `campaigns` schema has no
+   spend/budget column. `merqi_edge` has only `edge_outbox` (0 rows).
+6. **Committed conveyor snapshot** (generated 2026-12-21T08:18:20Z): `measure.json`
+   `inference.totals`: calls 3017, `cost_usd` 7.115312, `tool_cost_usd` 0.123516, unpriced calls
+   98; `artefacts.json`: 2208 documents (all `publishable=true` and `published_at` set), 311
+   governed assets; `work.json`: 540 runs (`failed` 449, `succeeded` 63, `cancelled` 20, `running`
+   4, `waiting_approval` 4; `error_class` process_step_failed 429, workflow_failed 16, crashed 4),
+   created 2026-11-14T18:57Z..2026-12-21T07:49Z; `ops.json`: 7 incidents, 4 with `detected_at`
+   (ops-proof 3, conveyor 1: 2026-12-04 rollout pull failure).
+7. **Sibling repos**: `sales_app`, `marketing`, `twenty`, `w2v_orchestrator`, `growth` checkouts
+   have no `.db`/`.sqlite`/`.dump`/`.csv` files and no worktrees; git log on `--all` finds no
+   baseline/export commit.
+
 ## Conclusion of probes
 
-None of the five named old-practice/runtime sources exposes readable rows or logs in this
-worktree, in the local checkouts, in local containers, or in local read-only snapshots. All five
-baselines therefore remain **`unavailable`** and require the owner's disposition
-(`owner_disposition_status: pending`); no value, zero, target or realization is recorded.
+Old-practice runtime data is not in the local checkouts or cluster pods, but it is **not** wholly
+gone: the Twenty CRM backup and the `chat_bridge_merqi` / `listmonk` databases are readable on the
+strato estate, and the committed conveyor snapshot carries the cross-check surfaces. Measured on
+2026-12-22: BL-01 3.529 s median lead response (chat_bridge_merqi, n=4 in the 30-day window;
+3.788 s all 13 sessions), BL-03 8 manual touches per closed deal (Proefzorg, n=1 non-demo deal),
+BL-04 0.003223 USD per published output and BL-05 5.5 failed runs/week (rate 0.5366, 41 runs over
+4 weeks). BL-02 remains `unavailable` (marketing store absent; listmonk has no spend/lead
+linkage). Owner disposition stays pending; no owner/approval row is written.

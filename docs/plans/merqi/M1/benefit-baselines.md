@@ -17,17 +17,23 @@ until a baseline is measured.
 
 ## 1. Candidate baselines (5 rows)
 
+Measured 2026-12-22 against the old-practice data that remains readable (full queries, rows and
+methods in `docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json`);
+four baselines now carry a measured value and BL-02 stays `unavailable`. An unmeasured candidate is
+never zero.
+
 | ID | Candidate | Value | Method | Window | Source |
 |---|---|---|---|---|---|
-| BL-01 | Lead response time | unmeasured | time from inbound lead to first recorded outreach | 30 consecutive days of the old practice before the M2 design freeze | sales application store — unverified in this unit (a later M1 unit) |
-| BL-02 | Campaign-to-lead conversion | unmeasured | qualified leads per campaign divided by spend | one campaign cycle (programme-brief §2) | marketing application store — unverified in this unit (a later M1 unit) |
-| BL-03 | Manual touches per closed deal | unmeasured | recorded manual interventions per closed deal | 30 consecutive days of the old practice | sales/CRM stores — unverified in this unit (later M1 units) |
-| BL-04 | Cost per produced asset | unmeasured | sum of `run_usage.cost_usd` per produced deliverable; conveyor cross-check `inference_usage.report` + `billing.rollup` | one calendar month of production runs | `w2v-orchestrator:src/database/models.py:1415` (`run_usage`) and `src/services/llm/metering.py`; conveyor `crates/actions/src/inference/usage.rs:15`, `crates/actions/src/integrations/external.rs:276` |
-| BL-05 | Incident rate on marketing/sales flows | unmeasured | failed runs and silent-failure reports per week | 4 consecutive weeks of the old practice | `w2v-orchestrator:src/database/models.py:1025` (`runs.status`, `failure_class`); conveyor `runs.*` and `ops.*` incident surfaces |
+| BL-01 | Lead response time | measured 3.53 s median (n=4; all available sessions median 3.79 s, n=13) | time from inbound lead to first recorded outreach | 30 consecutive days ending 2026-11-04 (old merqi services archived) | `chat_bridge_merqi` old chat backend (read-only DB on strato master); Twenty CRM backup cross-check |
+| BL-02 | Campaign-to-lead conversion | unavailable | qualified leads per campaign divided by spend | one campaign cycle (programme-brief §2) | `rmt_marketing` DB absent from strato master and the 2026-12-01 pre-19 dump; listmonk has 4 campaigns, 5 subscribers, 0 views/clicks, no spend |
+| BL-03 | Manual touches per closed deal | measured 8 touches (n=1 non-demo closed deal) | recorded manual interventions per closed deal | 30 days of the old practice, October 2026 (deal 2026-10-06..2026-10-07) | Twenty CRM backup (`twenty-pvc-2026-11-18.tgz`): Proefzorg deal 5 notes + 3 tasks; Merqi demo deal 7 flagged separately |
+| BL-04 | Cost per produced asset | measured 0.003223 USD per published output (tool cost excluded; 0.003278 incl. tool cost) | sum of `run_usage.cost_usd` per produced deliverable; conveyor cross-check `inference_usage.report` + `billing.rollup` | committed snapshot 2026-12-21 (calendar-month cross-check) | conveyor snapshot (`measure.json` 7.115312 USD / `artefacts.json` 2208 published outputs); w2v `run_usage` DB absent |
+| BL-05 | Incident rate on marketing/sales flows | measured 5.5 failed runs/week (mean; 22/41 runs failed, rate 0.5366) | failed runs and silent-failure reports per week | 4 consecutive weeks 2026-11-16..2026-12-14 | conveyor snapshot (`work.json` 540 runs, `ops.json` 7 incidents); w2v `runs` DB absent |
 
-All five candidates are `unmeasured` in this unit: the runtime sources are named and structured,
-but no log, row or metered record was read. The lead-response, conversion and manual-touch candidates depend on the later M1 units named in
-`M0/briefs/M1-as-is-analysis.md` §First unit.
+BL-02 remains `unavailable`: the old marketing database does not exist on the strato master (33
+databases, 2026-12-22) or in the pre-19 upgrade dump (2026-12-01), and the readable listmonk store
+has no spend or qualified-lead linkage. The owner disposition (acceptance of the measured rows and
+the disposition of BL-02) remains pending; no live `benefits.*` row is written.
 
 ## 2. Measured inventory facts (supporting, not benefit measures)
 
@@ -61,7 +67,10 @@ must not be read as a baseline of performance.
 - **Incident rate** — count `runs.status = 'failed'` and `failure_class` rows per week
   (`w2v-orchestrator:src/database/models.py:1025`), plus silent-failure reports from the ops
   surfaces; four consecutive weeks.
-- **Lead response, conversion, manual touches** — measured by the later M1 units against the
-  sales/marketing/CRM stores; no value is derivable from the content/production surface.
+- **Lead response, conversion, manual touches** — measured 2026-12-22 from the readable
+  old-practice stores: `chat_bridge_merqi` and the restored Twenty CRM backup (BL-01, BL-03), while
+  BL-02 stays unavailable; the original protocol named the later M1 units to measure these rows
+  against the sales/marketing/CRM stores. The old sales/marketing databases are no longer present
+  on master (see the evidence pack).
 - Every window above is a measurement window, not a claim about the programme's benefit; the
   target is fixed after M1 (`M0/programme-brief.md` §2).

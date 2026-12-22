@@ -60,12 +60,12 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 <!-- BEGIN GENERATED MANIFEST -->
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `ARCHITECTURE-VISION.md` | 48487 | `5db60e54ba84cc1b…` |
+| `ARCHITECTURE-VISION.md` | 50657 | `2af8a85f92cf7147…` |
 | `BUSINESS-ARCHITECTURE.md` | 95212 | `cbcb496320a23968…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 49424 | `26040a57bc203ed1…` |
-| `GLOSSARY.md` | 47432 | `cfe12b457e66fbcb…` |
+| `TRACEABILITY.md` | 53836 | `eb98c347dcf6bd8c…` |
+| `GLOSSARY.md` | 50200 | `316969c3eca00f64…` |
 | `CHANGELOG.md` | 22071 | `61397af42819d3f5…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
@@ -84,13 +84,13 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 120897 | `852ee1978855e825…` |
+| `05-model/ADM-PHASES.md` | 179840 | `2e034d2efaef0ca7…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `3550e9399e314b06…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 37040 | `db6fd0a2e41f5187…` |
+| `05-model/README.md` | 39336 | `f539cea9dd83dd9e…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 26839 | `4fd51a71272cb0fb…` |
 | `05-model/VIEWPOINTS.md` | 34699 | `fd604d34fc46feba…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 287241 | `14e802297b319ab5…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 398424 | `07c9b41ee08c65b1…` |
 | `05-model/conveyor-target.archimate.json` | 217235 | `20302ca38fbcebde…` |
 <!-- END GENERATED MANIFEST -->

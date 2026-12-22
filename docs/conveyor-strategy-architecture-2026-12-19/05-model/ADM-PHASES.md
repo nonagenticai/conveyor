@@ -1,9 +1,9 @@
-# DRAFT — ADM phase coverage content: Phase D, Phase E, Phase F, Phase G, Phase H and Phase A (authored #3157)
+# DRAFT — ADM phase coverage content: Phase D, Phase E, Phase F, Phase G, Phase H, Phase A, Preliminary and Phase C (authored #3157)
 
 **Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3157 ·
 **Status:** **DRAFT package content, authored 2026-12-21 (Phases D, E, H, A) and expanded 2026-12-22
-(session 20; Phases F, G)** — closes the ADM phase coverage gaps recorded in
-`ARCHITECTURE-VISION.md` §8 (Phases A, D, E, F, G, H). This is **not a published
+(session 20; Phases F, G; Preliminary and Phase C)** — closes the ADM phase coverage gaps recorded in
+`ARCHITECTURE-VISION.md` §8 (Phases A, C, D, E, F, G, H and Preliminary). This is **not a published
 `architecture_artifact`** and **not a live contract**: no `content_hash`, no `model_id`, no
 `view_id`, no `graph_hash`, no `render_sha256`, no database row, no approval row, no new table, no
 new migration, no new `artifact_type` row and no live `models.*` / `architecture.artifacts_*` /
@@ -22,8 +22,10 @@ or repository sources, never invented. Prepared contract and artefact content is
 
 **Companion payload.** `05-model/ADM-PHASE-ARTEFACTS.json` (`schema: adm-phase-artefacts/v1`)
 carries the same content in structured form — the technology baseline and target, the populated
-catalogue and matrix entries, the COA reconciliation rows, the change triggers, and the prepared
-contracts and artefacts. `05-model/check_adm_phases.py` validates both files offline
+catalogue and matrix entries, the COA reconciliation rows, the change triggers, the prepared
+contracts and artefacts, the tailored `adm_profile` content, the terminology register, the
+architecture capability project plan and the Phase C conceptual, logical and dissemination views.
+`05-model/check_adm_phases.py` validates both files offline
 (`python3 -I 05-model/check_adm_phases.py`).
 
 **Model counts.** `05-model/conveyor-target.archimate.json` is **143 elements / 263 relationships / 4 views**
@@ -36,15 +38,27 @@ relationships / 3 views, added 2026-12-22 session 19).
 crosswalk); `00-decisions/03-data-architecture-evolution.md` §3.1, §3.3, §4.1; `01-prior/02-strategy-motivation-analysis.md`
 §3.1, §3.6, §3.7, §3.11, §4, §5, §7; `01-prior/01-strategy-motivation-report-plan.md` §7;
 `docs/plans/architecture/preliminary/governance-baseline.md` §1–§7;
-`docs/plans/T9-architecture-capability.md` §4.3–§4.4; `docs/SPEC_V2.md` §8.1, §10.1, §10.2, §10.6;
+`docs/plans/T9-architecture-capability.md` §4.3–§4.4; `docs/SPEC_V2.md` §8.1, §8.2, §10.1, §10.2, §10.6;
 `03-sources/01-deck-togaf-adm-non-agentic.md` Slides 5, 6, 7, 15, 16, 40; repository files named
 per row; `crates/store/src/architecture.rs` (`seed_standard_tx`, the seeded artefact standard);
-`migrations/0054_architecture.sql` (the four contract kinds); `00-decisions/03-data-architecture-evolution.md`
-§6–§7; `UNITS.md`; `docs/plans/architecture/plateau-plan.md` §1–§5;
+`migrations/0054_architecture.sql` (the four contract kinds and the `adm_profile` table); `00-decisions/03-data-architecture-evolution.md`
+§3.1, §6–§7; `UNITS.md`; `docs/plans/architecture/plateau-plan.md` §1–§5;
 `docs/evidence/architecture-buildout/phase-g-compliance-coverage/` (the #3185 prepared evidence
 pack); `migrations/0241_waiver_review_calendar.sql`; `migrations/0244_waiver_review_calendar_tenant_fk.sql`;
 `crates/domain/src/architecture.rs` (`COMPLIANCE_LEVELS`); `crates/actions/src/architecture.rs`;
-`crates/store/src/migrate.rs`; `migrations/README.md`.
+`crates/store/src/migrate.rs`; `migrations/README.md`;
+`docs/plans/architecture/preliminary/preliminary-phase-assessment.md`;
+`docs/plans/architecture/preliminary/governance-baseline.md`;
+`docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md`;
+`docs/plans/architecture/preliminary/design-board-charter.md`;
+`docs/plans/architecture/preliminary/architecture-maturity-model.md`;
+`docs/plans/architecture/preliminary/architecture-skills-framework.md`;
+`docs/plans/architecture/preliminary/rcda-practice.md`;
+`docs/plans/architecture/architecture-roles-and-capabilities.md`;
+`docs/plans/architecture-buildout/PROGRAMME.md`; `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json`
+(`profile_get`); `docs/design/architecture/data-architecture.md`;
+`docs/design/architecture/data-entities.json`; `docs/plans/architecture/data-architecture-review.md`;
+`docs/evidence/architecture-buildout/t17-activation/journal.md`.
 
 ## 0. Authored artefacts — counts
 
@@ -55,8 +69,10 @@ pack); `migrations/0241_waiver_review_calendar.sql`; `migrations/0244_waiver_rev
 | 3 — Phase H and Phase A | `ADMC.3` | Change triggers, change unit `CHG-01` and artefacts, prepared `request_for_architecture` contract and the Lean Canvas (§3); prepared Statement of Architecture Work, populated `stakeholder_map`, `requirements_catalog`, `driver_goal_objective` and `solution_concept` (§4) | 7 change triggers; 1 change unit `CHG-01`; 2 change artefacts; 1 `request_for_architecture` contract (prepared, live-pending); 9 Lean Canvas blocks (7 sourced, 2 GAP); 1 Statement of Architecture Work (prepared, live-pending approval); `stakeholder_map` 8 entries (11 authored edges); `requirements_catalog` 22 entries (14 typed RQ + 8 CON); `driver_goal_objective` 12 entries; `solution_concept` 8 entries; 4 Phase H gaps `ADM-H-GAP-01…ADM-H-GAP-04` (H-03 closed); 7 Phase A gaps `ADM-A-GAP-01…ADM-A-GAP-07` (A-02…05, 07 closed) |
 | 4 — Phase F, Migration Planning | `ADMC.4` | Prepared `implementation_migration_plan` catalogue (§6): evolution phases 0–4, waves 1–4, measured migration files and plateau roadmap; measured migration ledger at HEAD `b6d109b07c` | 26 entries (`IMP-00…IMP-04` 5; `WAVE-1…WAVE-4` 4; `MIG-01…MIG-08` 8; `PL-01…PL-09` 9); highest committed migration `0246_phase_d_technology_artifact_types.sql` (vector ends 246); 4 gaps `ADM-F-GAP-01…ADM-F-GAP-04` (F-01/02 closed, F-03/04 live-pending) |
 | 5 — Phase G, Implementation Governance | `ADMC.4` | Prepared `compliance_review` catalogue (§7): six compliance levels, review/waiver/PDCA review calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 coverage acts and contract chain | 13 entries `CR-01…CR-13`; 7 gaps `ADM-G-GAP-01…ADM-G-GAP-07` (G-01…04 closed, G-05…07 live-pending, incl. G-07 live coverage 100 of 153) |
+| 6 — Preliminary, establishment | `ADMC.5` | Tailored `adm_profile` content (§8.1), terminology register (§8.2) and architecture capability project plan (§8.3) | Live adopted profile `conveyor-software-delivery` v3 cited (9 phases, 4 contract kinds, artifact_requirements for a/b/c/d/preliminary; 36-row receipt vs 47-row seeded standard); 34 terminology terms `TERM-01…TERM-34`, each with a verbatim source quote; 5 ARCH projects, 11 milestones `MS-01…MS-11`, 28 work packages `WP-01…WP-28`, 6 roles, 2 capabilities, 6 foundations; 7 gaps `ADM-P-GAP-01…ADM-P-GAP-07` (P-01…03 closed, P-04…07 live-pending) |
+| 7 — Phase C, Data Architecture | `ADMC.5` | Prepared diagram artefacts under the seeded c/hld types: `conceptual_data` (§9.1), `logical_data` (§9.2) and `data_dissemination` (§9.3), with the measured state at committed HEAD `71a57e4380` | 10 + 12 + 10 entries (`CD-01…CD-10`, `LD-01…LD-12`, `DD-01…DD-10`: 7 external stores + 3 rules); 307 tables / 13 contexts / 3799 columns / 28 core entities / 1526 glossary terms / 650 FK on 268 entities / 242 committed migration files ending `0246_phase_d_technology_artifact_types.sql`; 7 gaps `ADM-C-GAP-01…ADM-C-GAP-07` (C-01…04 closed, C-05…07 live-pending) |
 
-**Remaining gaps:** 35 recorded GAP rows across the six phases, **23 closed and 12 open — live-pending**. Closed: `ADM-D-GAP-01…02` by migration 0246; 21 rows by authored content on 2026-12-22 — `ADM-D-GAP-03` by the `CONVEYOR-TECHNOLOGY` model, `ADM-E-GAP-01…06` by the CLOSED COA-N dispositions, `ADM-E-GAP-07` by 24 realization edges, `ADM-E-GAP-08` by the two Phase E artefacts, `ADM-H-GAP-03` by the Lean Canvas, `ADM-A-GAP-02` by 11 stakeholder edges, `ADM-A-GAP-03` by the RQ types, `ADM-A-GAP-04` by 8 constraint edges, `ADM-A-GAP-05` by the RQ chain edges, `ADM-A-GAP-07` by the `driver_goal_objective` and `solution_concept` artefacts, `ADM-F-GAP-01` by the `implementation_migration_plan` catalogue, `ADM-F-GAP-02` by the measured migration ledger, and `ADM-G-GAP-01…04` by the `compliance_review` catalogue, mechanics, gate refusals/governance baseline and the prepared #3185 acts. Live-pending (12): `ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-F-GAP-03`, `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`. No target, COA mapping, edge, type, Lean Canvas cell, migration id, compliance level, live review or approval is invented.
+**Remaining gaps:** 49 recorded GAP rows across the eight phases, **30 closed and 19 open — live-pending**. Closed (30): `ADM-D-GAP-01…02` by migration 0246; and by authored content on 2026-12-22 — `ADM-D-GAP-03` by the `CONVEYOR-TECHNOLOGY` model, `ADM-E-GAP-01…06` by the CLOSED COA-N dispositions, `ADM-E-GAP-07` by 24 realization edges, `ADM-E-GAP-08` by the two Phase E artefacts, `ADM-H-GAP-03` by the Lean Canvas, `ADM-A-GAP-02` by 11 stakeholder edges, `ADM-A-GAP-03` by the RQ types, `ADM-A-GAP-04` by 8 constraint edges, `ADM-A-GAP-05` by the RQ chain edges, `ADM-A-GAP-07` by the `driver_goal_objective` and `solution_concept` artefacts, `ADM-F-GAP-01` by the `implementation_migration_plan` catalogue, `ADM-F-GAP-02` by the measured migration ledger, `ADM-G-GAP-01…04` by the `compliance_review` catalogue, mechanics, gate refusals/governance baseline and the prepared #3185 acts, `ADM-P-GAP-01…03` by the tailored `adm_profile` content, terminology register and architecture capability project plan, and `ADM-C-GAP-01…04` by the `conceptual_data`, `logical_data` and `data_dissemination` content and the committed-HEAD measurement. Live-pending (19): `ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-F-GAP-03`, `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`, `ADM-P-GAP-04…07`, `ADM-C-GAP-05…07`. No target, COA mapping, edge, type, Lean Canvas cell, migration id, compliance level, profile row, live review or approval is invented.
 
 ---
 
@@ -712,17 +728,19 @@ Descriptions and sources per entry are in `ADM-PHASE-ARTEFACTS.json`
 
 ## 5. Gap register and verification
 
-**Gap register (35 rows):** `ADM-D-GAP-01…ADM-D-GAP-04` (§1.8), `ADM-E-GAP-01…ADM-E-GAP-09`
+**Gap register (49 rows):** `ADM-D-GAP-01…ADM-D-GAP-04` (§1.8), `ADM-E-GAP-01…ADM-E-GAP-09`
 (§2.4), `ADM-H-GAP-01…ADM-H-GAP-04` (§3.5), `ADM-A-GAP-01…ADM-A-GAP-07` (§4.4),
-`ADM-F-GAP-01…ADM-F-GAP-04` (§6.4), `ADM-G-GAP-01…ADM-G-GAP-07` (§7.6). No target, COA mapping,
-edge, type, Lean Canvas cell, migration id, compliance level, live review or approval is
-invented; every prepared item is live-pending.
+`ADM-F-GAP-01…ADM-F-GAP-04` (§6.4), `ADM-G-GAP-01…ADM-G-GAP-07` (§7.6),
+`ADM-P-GAP-01…ADM-P-GAP-07` (§8.4), `ADM-C-GAP-01…ADM-C-GAP-07` (§9.4). No target, COA mapping,
+edge, type, Lean Canvas cell, migration id, compliance level, profile row, live review or approval
+is invented; every prepared item is live-pending.
 
-**Closure state (35 rows):** **23 closed** — 2 by migration 0246 (`ADM-D-GAP-01/02`) and 21 by
+**Closure state (49 rows):** **30 closed** — 2 by migration 0246 (`ADM-D-GAP-01/02`) and 28 by
 authored content on 2026-12-22 (`ADM-D-GAP-03`, `ADM-E-GAP-01…08`, `ADM-H-GAP-03`,
-`ADM-A-GAP-02…05/07`, `ADM-F-GAP-01/02`, `ADM-G-GAP-01…04`) — and **12 open — live-pending**
-(`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01/02/04`, `ADM-A-GAP-01/06`, `ADM-F-GAP-03/04`,
-`ADM-G-GAP-05/06/07`).
+`ADM-A-GAP-02…05/07`, `ADM-F-GAP-01/02`, `ADM-G-GAP-01…04`, `ADM-P-GAP-01…03`,
+`ADM-C-GAP-01…04`) — and **19 open — live-pending** (`ADM-D-GAP-04`, `ADM-E-GAP-09`,
+`ADM-H-GAP-01/02/04`, `ADM-A-GAP-01/06`, `ADM-F-GAP-03/04`, `ADM-G-GAP-05/06/07`,
+`ADM-P-GAP-04…07`, `ADM-C-GAP-05…07`).
 
 **Verification (offline, no network, no database, no cargo compile):**
 
@@ -734,6 +752,7 @@ bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1
 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2
 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3
 bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4
+bash scripts/ci/tests/adm_phase_coverage.sh ADMC.5
 ```
 
 `05-model/check_adm_phases.py` checks this page and `ADM-PHASE-ARTEFACTS.json`: the seeded
@@ -746,9 +765,14 @@ version grounding, the six-row COA reconciliation, the 12-row `gap_analysis` and
 model (the 2026-12-22 authored `sh-`/`con-`/RQ/COA edges), the 26-entry
 `implementation_migration_plan` catalogue, measured migration ledger and phase-F gate, the
 13-entry `compliance_review` catalogue, six compliance levels, review/waiver/PDCA calendar, gate
-refusals, adopted governance baseline, prepared #3185 acts and contract chain, and the
-gap-register closure state (23 rows closed, 12 rows live-pending). `scripts/ci/tests/adm_phase_coverage.sh`
-runs one scenario per `@verify` id (`ADMC.1…ADMC.4`) and includes negative fixtures proving the
+refusals, adopted governance baseline, prepared #3185 acts and contract chain, the tailored
+`adm_profile` content checked field-by-field against the read-only `profile_get` receipt and the
+`adm_profile` schema, the 34-term terminology register (each quote found in its cited source), the
+architecture capability project plan (5 projects / 11 milestones / 28 work packages against
+`PROGRAMME.md`), the three Phase C diagram artefacts under the seeded `conceptual_data`,
+`logical_data` and `data_dissemination` types and the committed-HEAD measured state, and the
+gap-register closure state (49 rows: 30 closed, 19 live-pending). `scripts/ci/tests/adm_phase_coverage.sh`
+runs one scenario per `@verify` id (`ADMC.1…ADMC.5`) and includes negative fixtures proving the
 checker refuses tampered content.
 
 ---
@@ -1010,3 +1034,283 @@ written**; every live act in `prepared-live-acts.md` is `live-pending`.
 | `ADM-G-GAP-05` | Live Design Board, waiver lifecycle and SoI gate live proof | **open — live-pending**: no live `design_board` `governance_body` row; no live waiver receipt (`waivers_close`/`waivers_renew` UNPROVEN); SoI gate live proof pending; governance procedures unpublished; live acts are `architecture.board_open`, the waiver cycle with read-back and the prepared SoI proof | `governance-baseline.md` §2, §4, §5, §7; `docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md`; `docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`; `docs/plans/architecture/preliminary/design-board-charter.md` |
 | `ADM-G-GAP-06` | Live `compliance_review` artefact row and approvals | **open — live-pending**: no live `compliance_review` artefact row, Board approval or live review/waiver is recorded; live acts are `architecture.artifacts_create` / `architecture.artifacts_approve`, `architecture.reviews_record` by an actor distinct from the requester, `architecture.reviews_waive` when needed and read-back via `architecture.reviews_list` / `architecture.waivers_list` | `migrations/0054_architecture.sql`; `governance-baseline.md` §3–§4, §7; `crates/actions/src/architecture.rs`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
 | `ADM-G-GAP-07` | G-07 live compliance-review coverage | **open — live-pending**: read-only measurement 2026-12-22 found 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews) and 73 of 127 projects without a live contract; historical 2026-12-16 study 100 of 151 is superseded; prepared review-plan and project-plan live acts are unexecuted; live act is one `architecture.reviews_record` per uncovered contract by a distinct actor, or an owned waiver/superseded disposition with recorded reason; no live review is claimed | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md`; `evidence.json`; `prepared-live-acts.md`; `governance-baseline.md` §3, §7; `ARCHITECTURE-VISION.md` §3, §8 |
+
+---
+
+## 8. Preliminary — establishment (`ADMC.5`)
+
+**Source framing `[S]`.** `docs/SPEC_V2.md` §8.1: the Preliminary phase establishes the architecture capability before architecture work starts — six things: the architecture principles, the tailored ADM (`adm_profile`), the repository and artefact standard, the Architecture Board, governance/contracts/waivers, and the maturity and skills baseline. `docs/plans/T9-architecture-capability.md` §4.4: a phase advance needs the phase's mandatory approved artefacts and a live contract. Deck 1 Slide 40: "Develop the architecture capability to support future enterprise ambitions". `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 measures the six foundations; `docs/plans/architecture-buildout/PROGRAMME.md` §2–§3 records the tranche-17 architecture capability projects (five ARCH projects, 11 milestones, 28 work packages); `docs/plans/architecture/architecture-roles-and-capabilities.md` §1–§5 splits the architecture roles into two capabilities.
+
+**Seeded standard `[S]`.** The three seeded `artifact_type` rows at phase `preliminary` / plateau `psa` are `principles_catalog` (Principles Catalog, `principles_catalog`, mandatory), `principle_derivation` (Principle Derivation Diagram, `diagram`, mandatory) and `principle_realization` (Principle Realization Diagram, `diagram`, mandatory) (`crates/store/src/architecture.rs` `seed_standard_tx`, 47 rows). `ADM-P-GAP-07` records that the two diagrams are not claimed as live/typed artefacts; `ADM-P-GAP-04` records that no seeded type exists for a terminology register.
+
+### 8.1 Tailored `adm_profile` content — live-adopted profile cited, no new row
+
+**Live-adopted profile (cited from the read-only receipt, `profile_get`).** `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` records the adopted profile:
+
+| Field | Cited value | Source |
+|---|---|---|
+| key | `conveyor-software-delivery` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| name | Conveyor software delivery — tailored ADM | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| id | `01a1f2c1-14c1-74c5-a078-eef117c4f82c` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| version | 3 | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| status | `adopted` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| adopted_at | `2026-11-19T07:50:26.220655Z` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| board_decision_id | `01a1f2c8-e26f-79ce-a082-5526648a47c5` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| phase_set | preliminary, a, b, c, d, e, f, g, h | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+| contract_kinds | `a` → `statement_of_architecture_work`; `f` → `delivery_contract`; `g` → `statement_of_intent`; `h` → `request_for_architecture` | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get` |
+
+The live `adm_profile` table (`migrations/0054_architecture.sql` §2 lines 48–72) holds `id`, `tenant_id`, `key`, `name`, `phase_set`, `artifact_requirements`, `contract_kinds`, `status` CHECK `draft | adopted | retired`, `adopted_at`, `board_decision_id`, `version`, `created_at`, `updated_at`; RLS is enabled and forced. The package claims no new profile row and no approval; the live-adopted values are cited, the comparison is prepared.
+
+**Per-phase requirement summary (prepared comparison).** The receipt's `artifact_requirements` covers a/psa, b/hld, c/hld, d/hld and preliminary/psa only; the seeded mandatory set from `seed_standard_tx` is listed beside it. e, f, g and h have no receipt entry (`ADM-P-GAP-06`), so none is invented.
+
+| Phase | Plateau | Receipt `artifact_requirements` | Seeded mandatory (`seed_standard_tx`) | Contract kind (live `contract_kinds`) |
+|---|---|---|---|---|
+| preliminary | psa | `principles_catalog`, `principle_derivation`, `principle_realization` | `principles_catalog`, `principle_derivation`, `principle_realization` | — (none) |
+| a | psa | `stakeholder_map`, `driver_goal_objective`, `requirements_catalog`, `solution_concept` | `stakeholder_map`, `driver_goal_objective`, `requirements_catalog`, `solution_concept` | `statement_of_architecture_work` |
+| b | hld | `business_capability_map` | `business_capability_map` | — (none) |
+| c | hld | `data_entity_catalog` | `data_entity_catalog` | — (none) |
+| d | hld | `technology_standards` | `technology_standards` | — (none) |
+| e | hld | — (none in receipt) | `gap_analysis`, `candidate_solutions`, `project_context_diagram`, `benefits_diagram` | — (none) |
+| f | hld | — (none in receipt) | `implementation_migration_plan` | `delivery_contract` |
+| g | hld | — (none in receipt) | `compliance_review` | `statement_of_intent` |
+| h | hld | — (none in receipt) | `architecture_change_request`, `architecture_requirement` | `request_for_architecture` |
+
+The 2026-12-10 receipt's `profile_get.standard` reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the committed standard is 47 rows in `seed_standard_tx` (`docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §1). `ADM-P-GAP-06` records the live tail: the receipt has no e/f/g/h requirement entry and a 36-row standard read.
+
+### 8.2 Terminology register
+
+The **terminology register** is prepared package content: no seeded `artifact_type` key exists for it (`ADM-P-GAP-04`), so it is authored as package content without an invented type and carries no live artefact row. Every term has a definition and a verbatim `quote` validated against its cited committed source (`ADM-P-GAP-02` closed 2026-12-22). The register carries 34 terms `TERM-01…TERM-34`.
+
+| Term id | Term | Definition | Source |
+|---|---|---|---|
+| `TERM-01` | ADM phases | TOGAF ADM phases: Preliminary, A Architecture Vision, B Business Architecture, C Data Architecture, D Technology Architecture, E Opportunities & Solutions, F Migration Planning, G Implementation Governance, H Architecture Change Management, plus continuous Requirements Management. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-02` | Preliminary phase | The ADM phase that establishes the architecture capability before architecture work starts: six foundations (principles, tailored ADM, repository and artefact standard, Architecture Board, governance/contracts/waivers, maturity and skills). | `docs/SPEC_V2.md §8.1` |
+| `TERM-03` | Tailored ADM / adm_profile | The tenant's tailored ADM stored in adm_profile: phase_set, artifact_requirements (which artefacts are mandatory per phase and plateau) and contract_kinds (which contract closes each phase); the Board adopts the profile. | `docs/SPEC_V2.md §8.1` |
+| `TERM-04` | Architecture Board | The Architecture Board is a position set with authority rows (governance_body kind architecture_board) carrying membership, charter, commissioning authority and decision limits. | `docs/SPEC_V2.md §8.1` |
+| `TERM-05` | Design Board | The body that receives the Architecture Board's approved change as a solution architecture before implementation, reviews a Request for Architecture Work and owns solution design and delivery commitments on the delivery_contract (charter prepared, live-pending). | `docs/plans/architecture/preliminary/governance-baseline.md §2` |
+| `TERM-06` | architecture_artifact | The ADM deliverable layer table (0054): a typed artefact with phase_code, plateau, entries (architecture_artifact_entry) and links (architecture_artifact_link). | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-07` | artifact_type | The standard of seeded artefact types (per tenant): key, name, artifact_kind, phase_code, plateau, mandatory and position; 47 rows in seed_standard_tx. | `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1` |
+| `TERM-08` | principles_catalog | architecture_artifact.artifact_kind='principles_catalog' — the governed §8.1 form of the principle catalogue (PF-1 v5 on project PLATFORM, phase preliminary, plateau psa). | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-09` | AP-## | Architecture principle / system invariant entry of PF-1 v5; legacy P# and PR-## ids are retired. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-10` | architecture_contract | architecture_contract carries the four TOGAF contract kinds across the ADM (statement_of_architecture_work, delivery_contract, statement_of_intent, request_for_architecture). | `docs/SPEC_V2.md §8.1` |
+| `TERM-11` | statement_of_architecture_work | Phase A contract: Statement of Architecture Work — assignment, scope, responsibilities, acceptance criteria; distinct from the designs produced under it. | `docs/SPEC_V2.md §8.1` |
+| `TERM-12` | delivery_contract | Delivery contract (after Phase F): delivery commitments and the method for assessing compliance; the compliance-review subject and its gate. | `docs/SPEC_V2.md §8.1` |
+| `TERM-13` | statement_of_intent | Statement of intent / business usage agreement (Phase G): implementation governance; intended use, ownership, measures of effectiveness. | `docs/SPEC_V2.md §8.1` |
+| `TERM-14` | request_for_architecture | Request for Architecture Work (Phase H): further architecture work, reviewed by the Design Board; the business request with its Lean Canvas. | `docs/SPEC_V2.md §8.1` |
+| `TERM-15` | architecture_compliance_review | architecture_compliance_review records one typed compliance review per (tenant, project, contract): a review records exactly one of the standard's relationships between the project and the architecture specification. | `docs/SPEC_V2.md §8.1` |
+| `TERM-16` | compliance levels | The six compliance levels: irrelevant, consistent, compliant, conformant, fully_conformant and non_conformant. | `docs/SPEC_V2.md §8.1` |
+| `TERM-17` | architecture_waiver | architecture_waiver accepts a deviation for a defined period: naming the accepting asset owner, the reason, the additional cost and risk, and the reassessment date. | `docs/SPEC_V2.md §8.1` |
+| `TERM-18` | PDCA governance cycle | The PDCA governance cycle (Plan, Do, Check, Act) driving waiver review and reassessment; stored in architecture_review_calendar with pdca_stage plan\|do\|check\|act. | `docs/plans/architecture/preliminary/governance-baseline.md §4` |
+| `TERM-19` | RCDA | RCDA — Risk and Cost Driven Architecture — drives solution-architecture decisions by prioritising risk and cost. | `docs/plans/architecture/preliminary/rcda-practice.md §1` |
+| `TERM-20` | architecture runway | The architecture runway practice: the unit of runway is an enabler feature, with a measurable nonfunctional_requirement and a trace_link to the architecture_artifact. | `docs/plans/architecture/preliminary/rcda-practice.md §3` |
+| `TERM-21` | nonfunctional_requirement | A nonfunctional_requirement row carries an ISO/IEC 25010 quality attribute, a measurable target and its measurement, scoped to exactly one programme, project or enabler feature. | `docs/SPEC_V2.md §8.2` |
+| `TERM-22` | architecture maturity model | The architecture maturity model: an assessment scoring nine dimensions on 0–5 (none, initial, under development, defined, managed, measured), with a baseline and milestones. | `docs/SPEC_V2.md §8.1` |
+| `TERM-23` | Architecture Skills Framework | The Architecture Skills Framework assesses seven categories (general; business; architecture; programme_management; it_knowledge; technical; legal) at a proficiency level per role. | `docs/SPEC_V2.md §8.1` |
+| `TERM-24` | plateau | A TOGAF transition-architecture timeframe state; in this package the architecture_artifact field plateau (psa\|hld\|sd), now also a profile kind. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-25` | content_hash / graph_hash | content_hash: identity of a published model revision produced by models.publish, frozen graph hash; graph_hash: the published-graph hash named in an artefact binding. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-26` | trace_link | trace_link: polymorphic edge table (from_type, from_id, to_type, to_id, kind) binding typed rows, model elements and operational records; append-only in place. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-27` | model_element / meta.key | model_element / meta.key: a model element's canonical key in model_element.meta.key and human label in name; unique per model. | `docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1` |
+| `TERM-28` | capability (row) | capability (row): authoritative definition of an active catalogue capability — one row in capability (0187) with code, portfolio_id, domain_id and meta.catalogue_id='business'. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-29` | capability_domain | capability_domain: L1 capability domain table holding 7 seeded per-tenant default codes, tenant-editable labels and extension. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-30` | value_stream (ArchiMate element) | value_stream (ArchiMate element): Strategy-layer element vs-01…vs-03 with stage elements composed by composition and sequenced by flow; bound to the SAFe row by trace_link. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-31` | course_of_action | course_of_action: Strategy-layer element COA-01…COA-07, model-only (no table), read through benefits.trace and capabilities.portfolio. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-32` | governed_asset | governed_asset: generic governed row (0002; kinds include principle, requirement) with revision history. | `docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md §2` |
+| `TERM-33` | architecture_artifact_entry | architecture_artifact_entry: the row form of an artefact's entries — (axis_a, axis_b, value) — so a catalogue is queryable and a matrix is joinable. | `docs/SPEC_V2.md §8.1` |
+| `TERM-34` | architecture_artifact_link | architecture_artifact_link: artefact-to-artefact dependency edges (derivation \| realization \| reuse \| dependency). | `docs/SPEC_V2.md §8.1` |
+
+Every row's verbatim `quote` is carried in `ADM-PHASE-ARTEFACTS.json` `phase_preliminary.terminology_register.terms[*].quote`; the checker requires the quote to occur in the cited file.
+
+### 8.3 Architecture capability project plan
+
+The **architecture capability project plan** is prepared package content from the read-only snapshot `docs/plans/architecture-buildout/PROGRAMME.md` (verified 2026-12-21) and the Preliminary assessment and role documents: programme `conveyor buildout` (`01a1d039-0d24-7d16-ae52-4841e96ccfac`, tenant `nonagentic`), tranche `17` `Tranche 17 — Architecture buildout` (`01a29281-cf55-7e8a-82bb-903f1b6a28e5`), five ARCH projects, 11 milestones `MS-01…MS-11` and 28 work packages `WP-01…WP-28`. The PROGRAMME snapshot note records that the #3184 activation ran 2026-12-21 (`docs/evidence/architecture-buildout/t17-activation/journal.md`); this package claims no live project, WBS, artefact or approval row (`ADM-P-GAP-03` closed; `ADM-P-GAP-05` live-pending).
+
+| Project | Project id | ADM phase | Milestones | Work packages | Project-brief output (2026-12-21 snapshot) |
+|---|---|---|---:|---:|---|
+| `ARCH-PRELIM` | `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` | Preliminary | 2 | 6 | absent: 0 docs / 0 artefacts / 0 deliverables / 0 baselines [Q8] |
+| `ARCH-PRINCIPLES` | `01a29282-42d1-725f-b781-b520b50b6b6b` | Preliminary | 2 | 3 | absent: 0 / 0 / 0 / 0 [Q8] |
+| `ARCH-DATA` | `01a29282-637c-76e6-8ce2-c2f8c39a71f4` | C | 2 | 5 | absent: 0 / 0 / 0 / 0 [Q8] |
+| `ARCH-MODEL` | `01a29282-86e1-788b-8aaf-0b0dae1aa37d` | A | 3 | 7 | absent: 0 / 0 / 0 / 0 [Q8] |
+| `ARCH-BIZ` | `01a29282-a9f9-7212-8798-0311e8be4fc7` | B | 2 | 7 | absent: 0 / 0 / 0 / 0 [Q8] |
+
+| Milestone id | Project | Milestone | Work packages |
+|---|---|---|---|
+| `MS-01` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | `P1.M1.1`, `P1.M1.2`, `P1.M1.3`, `P1.M1.4` |
+| `MS-02` | `ARCH-PRELIM` | M2 — Artefact metadata and ADM phase coverage enforced | `P1.M2.1`, `P1.M2.2` |
+| `MS-03` | `ARCH-PRINCIPLES` | M1 — PF-1 v5 published and citations re-keyed | `P2.M1.1`, `P2.M1.2` |
+| `MS-04` | `ARCH-PRINCIPLES` | M2 — Derivation, realization and evidence truth | `P2.M2.1` |
+| `MS-05` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | `P3.M1.1`, `P3.M1.2`, `P3.M1.3` |
+| `MS-06` | `ARCH-DATA` | M2 — Strategy anchors and legacy contract convergence | `P3.M2.1`, `P3.M2.2` |
+| `MS-07` | `ARCH-MODEL` | M1 — Model-backed ADM artefacts and trace bridge | `P4.M1.1`, `P4.M1.2` |
+| `MS-08` | `ARCH-MODEL` | M2 — Programme Motivation/Strategy model core and benefit trace | `P4.M2.1`, `P4.M2.2` |
+| `MS-09` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | `P4.M3.1`, `P4.M3.2`, `P4.M3.3` |
+| `MS-10` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | `P5.M1.1`, `P5.M1.2`, `P5.M1.3`, `P5.M1.4`, `P5.M1.5` |
+| `MS-11` | `ARCH-BIZ` | M2 — Live ADM gate enforced and T9 closure findings delivered | `P5.M2.1`, `P5.M2.2` |
+
+| WP id | WBS id | Project | Milestone | Title | Issue(s) |
+|---|---|---|---|---|---|
+| `WP-01` | `P1.M1.1` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | complete the architecture governance baseline — Design Board, procedures, contract chain and waiver PDCA | #3153 |
+| `WP-02` | `P1.M1.2` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | harden the maturity and skills assessment surface — duplicate group, maturity plan, job linkage and owner | #3154 |
+| `WP-03` | `P1.M1.3` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | publish the RCDA procedure drafts and exercise the architecture runway backlog | #3155 |
+| `WP-04` | `P1.M1.4` | `ARCH-PRELIM` | M1 — Preliminary governance and capability baseline complete | give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring | #3156 |
+| `WP-05` | `P1.M2.1` | `ARCH-PRELIM` | M2 — Artefact metadata and ADM phase coverage enforced | enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit | #3152 |
+| `WP-06` | `P1.M2.2` | `ARCH-PRELIM` | M2 — Artefact metadata and ADM phase coverage enforced | close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content | #3157 |
+| `WP-07` | `P2.M1.1` | `ARCH-PRINCIPLES` | M1 — PF-1 v5 published and citations re-keyed | P-U1 re-author PF-1 v5 principles catalogue (the full PF-1 v5 range; see PROGRAMME.md) with repo re-key | #3146 (primary), #3158 |
+| `WP-08` | `P2.M1.2` | `ARCH-PRINCIPLES` | M1 — PF-1 v5 published and citations re-keyed | refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) | #3120 |
+| `WP-09` | `P2.M2.1` | `ARCH-PRINCIPLES` | M2 — Derivation, realization and evidence truth | P-U3 derivation/realization refresh, phase-gate refusal and evidence truth | #3161 |
+| `WP-10` | `P3.M1.1` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) | #3147 |
+| `WP-11` | `P3.M1.2` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold the retired data principles (R-02/R-04/R-12/R-14/R-15/R-16/R-17) | #3117 |
+| `WP-12` | `P3.M1.3` | `ARCH-DATA` | M1 — Capability catalogue and data truth live | C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point | #3150 |
+| `WP-13` | `P3.M2.1` | `ARCH-DATA` | M2 — Strategy anchors and legacy contract convergence | C-U4 0226 join anchors, strict campaign.create and campaign.get\|list | #3159 |
+| `WP-14` | `P3.M2.2` | `ARCH-DATA` | M2 — Strategy anchors and legacy contract convergence | DU4 contract migration 0228 drop business_capability | #3165 |
+| `WP-15` | `P4.M1.1` | `ARCH-MODEL` | M1 — Model-backed ADM artefacts and trace bridge | C-U2 trace_link END_TYPES 10→18 and trace meta column (0233) | #3148 |
+| `WP-16` | `P4.M1.2` | `ARCH-MODEL` | M1 — Model-backed ADM artefacts and trace bridge | C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model | #3149 |
+| `WP-17` | `P4.M2.1` | `ARCH-MODEL` | M2 — Programme Motivation/Strategy model core and benefit trace | C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01…AP-20) | #3151 |
+| `WP-18` | `P4.M2.2` | `ARCH-MODEL` | M2 — Programme Motivation/Strategy model core and benefit trace | C-U5 benefits.trace read and benefit_link text-ref resolution | #3160 |
+| `WP-19` | `P4.M3.1` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | C-U7 strategy-architect skill, viewpoints and allowlist tests | #3162 |
+| `WP-20` | `P4.M3.2` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | C-U8 console Motivation & Strategy tab, benefit rail and Playwright | #3163 |
+| `WP-21` | `P4.M3.3` | `ARCH-MODEL` | M3 — Strategy skill, console and model binding | C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check | #3164 |
+| `WP-22` | `P5.M1.1` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08) | #3111 |
+| `WP-23` | `P5.M1.2` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7) | #3115 |
+| `WP-24` | `P5.M1.3` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | author the adopted Table C strategy artefacts — BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates | #3116 |
+| `WP-25` | `P5.M1.4` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) | #3119 |
+| `WP-26` | `P5.M1.5` | `ARCH-BIZ` | M1 — Phase B business layer and strategy artefacts authored | author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05) | #3121 |
+| `WP-27` | `P5.M2.1` | `ARCH-BIZ` | M2 — Live ADM gate enforced and T9 closure findings delivered | apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects | #3137 |
+| `WP-28` | `P5.M2.2` | `ARCH-BIZ` | M2 — Live ADM gate enforced and T9 closure findings delivered | T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4 | #3067 |
+
+**Roles and capabilities** (`docs/plans/architecture/architecture-roles-and-capabilities.md` §1–§3).
+
+| Role | Runtime key | Capability | Skill | Mandate |
+|---|---|---|---|---|
+| Strategic architect | `strategic_architect` | Line-management (strategic) | `strategic-architect` | Turns strategic intent into the strategic architecture: drivers→capabilities→value streams→target; business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts |
+| Enterprise architect | `enterprise_architect` | Line-management (strategic + tactical) | `enterprise-architect` | Owns the enterprise architecture baseline and target, the gap closure, the plateau/tranche roadmap, the tailored ADM profile, the taxonomy and artefact standard, the repository, the governance calendar, maturity/skills and Board support |
+| Programme architect | `programme_architect` | Change-management (programme, MSP) | `programme-architect` | Runs the architecture contract chain inside a programme/tranche: Statement of Architecture Work, Request for Architecture Work, delivery contract, phase advance, Phase-G compliance review, waiver/PDCA, just-in-time architecture decisions and the runway at programme level |
+| Solution (project) architect | `solution_architect` | Change-management (project, SAFe) | `solution-architect` | Designs one delivery: analysis and architecture inception, options, typed artefacts, delivery contract request, RCDA decision cycle, just-in-time architecture in the sprint/PI, architecture-runway enabler intake |
+| Domain architect | `domain_architect` | Line-management (strategic + tactical) | — | a bounded domain's baseline/target and standards conformance, under the enterprise architect |
+| System architect | `system_architect` | Change-management (project, SAFe) | — | a system's architecture inside a delivery, under the solution architect |
+
+| Capability | Key | Definition | Role owners |
+|---|---|---|---|
+| Line-management architecture (continuous) | `line-management-architecture` | The organisation's standing architecture practice at the strategic and tactical levels. It is always on: it does not wait for a project; it sets and maintains the strategic architecture, the enterprise baseline/target, the standards and the roadmap that projects consume. | `strategic_architect`, `enterprise_architect`, `domain_architect` |
+| Change-management architecture (non-continuous) | `change-management-architecture` | The architecture working inside the change machine — programmes (MSP) and projects/sprints/PIs (SAFe) — following their processes and procedures. It delivers the architecture just in time for the change and feeds the runway enablers that keep the change machine fed. | `programme_architect`, `solution_architect`, `system_architect` |
+
+**Six Preliminary foundations** (`docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2).
+
+| Foundation | State (as measured 2026-12-19) |
+|---|---|
+| Principles catalogue | BUILT: architecture_artifact(type='principles_catalog'), entries, Board approval; PF-1 v5 full range adopted 2026-12-19 (R-01/R-02) and re-authored by #3146: snapshot docs/architecture/principles/catalogue.v5.json |
+| Tailored ADM profile | BUILT: adm_profile (migrations/0054_architecture.sql:48-72), architecture.profile_get/profile_tailor; live adopted profile conveyor-software-delivery v3, adopted 2026-11-19, phase set preliminary–h, contract kinds a→SoAW, f→delivery_contract, g→statement_of_intent, h→request_for_architecture |
+| Artefact standard + repository | BUILT: artifact_type seeded rows (crates/store/src/architecture.rs seed_standard_tx), architecture_artifact* tables, 11 architecture.artifacts_* actions + types_create + repository_search; taxonomy and mandatory metadata standard adopted 2026-12-19 (Table B #6, artifact-taxonomy-and-metadata.md) |
+| Architecture Board | BUILT: governance_body(kind=architecture_board); live row conveyor-architecture-board active v2; Design Board kind permitted, charter prepared (design-board-charter.md) |
+| Governance, compliance, contracts, waivers | BUILT: architecture_contract (4 kinds), architecture_compliance_review (6 levels), architecture_waiver; governance-baseline.md adopted 2026-12-19 (P-BA-06); review calendar migration 0241/0244 |
+| Maturity + Skills Framework + capability project plan | INSTRUMENTS BUILT: architecture_maturity (9 dims 0–5), architecture_skill_assessment (7 categories); recorded baseline in docs/evidence/t9-live/architecture-reads-20261210T194140Z.json; maturity model and Skills Framework adopted 2026-12-19 (Table B #2/#3); the capability project plan is the tranche-17 WBS (five ARCH projects, 11 milestones, 28 work packages) |
+
+### 8.4 Preliminary gaps
+
+| Gap | Closure state and content | Source |
+|---|---|---|
+| `ADM-P-GAP-01` | Tailored adm_profile content: closed 2026-12-22 — authored in ADM-PHASES.md §8.1 and phase_preliminary.adm_profile: the live adopted profile conveyor-software-delivery v3 (id 01a1f2c1-14c1-74c5-a078-eef117c4f82c, status adopted, version 3, adopted_at 2026-11-19T07:50:26.220655Z, board_decision_id 01a1f2c8-e26f-79ce-a082-5526648a47c5, phase_set preliminary–h, contract_kinds a→statement_of_architecture_work / f→delivery_contract / g→statement_of_intent / h→request_for_architecture, artifact_requirements for a/b/c/d/preliminary) is cited from the read-only receipt; the adm_profile schema is grounded in migration 0054; the per-phase mandatory artefact summary comes from seed_standard_tx; no new profile row or approval is claimed. | docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; migrations/0054_architecture.sql; crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1 |
+| `ADM-P-GAP-02` | Terminology register: closed 2026-12-22 — 34 terms TERM-01…TERM-34 authored in ADM-PHASES.md §8.2 and phase_preliminary.terminology_register, each with a definition, a verbatim quote and a committed source citation; no definition is invented and no new decision is made; no seeded artifact_type key exists for a terminology register (ADM-P-GAP-04). | docs/conveyor-strategy-architecture-2026-12-19/GLOSSARY.md; docs/SPEC_V2.md §8.1, §8.2; docs/plans/architecture/preliminary/governance-baseline.md; docs/plans/architecture/preliminary/rcda-practice.md; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1 |
+| `ADM-P-GAP-03` | Architecture capability project plan: closed 2026-12-22 — prepared plan content authored in ADM-PHASES.md §8.3 and phase_preliminary.capability_project_plan from PROGRAMME.md (tranche 17, five ARCH projects, 11 milestones MS-01…MS-11, 28 work packages WP-01…WP-28) and the preliminary-phase-assessment foundations and roles (6 roles, 2 capabilities); prepared package content only, no live row claimed (ADM-P-GAP-05). | docs/plans/architecture-buildout/PROGRAMME.md; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2, §4; docs/plans/architecture/architecture-roles-and-capabilities.md §1–§5 |
+| `ADM-P-GAP-04` | Terminology register has no seeded artifact_type key and no live artefact row: open — live-pending. The seeded standard (seed_standard_tx, 47 rows) has no terminology-register type; the three seeded Preliminary types are principles_catalog, principle_derivation and principle_realization. Live act: an owner/Board decision and architecture.types_create (or a governed document) followed by architecture.artifacts_create and architecture.artifacts_approve by a distinct approver; no type or row is invented here. | crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1, §2; migrations/0054_architecture.sql |
+| `ADM-P-GAP-05` | Project plan is not a typed artefact and the project-brief outputs are absent: open — live-pending. PROGRAMME.md §2 records 0 documents / 0 artefacts / 0 deliverables / 0 baselines for each ARCH project in the 2026-12-21 snapshot; the plan content is prepared only and no artifact_type exists for a project plan. Live act: record the project-brief outputs through the unit paths and architecture.artifacts_create then architecture.artifacts_approve for any typed plan artefact by a distinct approver; no live row is claimed. | docs/plans/architecture-buildout/PROGRAMME.md §2; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §4; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-P-GAP-06` | Live profile coverage for phases e, f, g, h and the 47-row standard: open — live-pending. The live profile conveyor-software-delivery v3 receipt (2026-12-10) carries artifact_requirements for a, b, c, d and preliminary only (no e, f, g, h entry) and its profile_get.standard reads 36 rows because it predates migration 0168 and the later 0243/0246 additions; the committed standard is 47 rows in seed_standard_tx. Live act: a Board-adopted architecture.profile_tailor version recording the e/f/g/h requirement sets and a profile_get read-back of the 47-row standard; no new profile row is claimed. | docs/evidence/t9-live/architecture-reads-20261210T194140Z.json profile_get; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §1; crates/store/src/architecture.rs seed_standard_tx; migrations/0054_architecture.sql |
+| `ADM-P-GAP-07` | Principle Derivation and Principle Realization typed artefacts: open — live-pending. The seeded Preliminary mandatory types are principles_catalog, principle_derivation and principle_realization; the PF-1 v5 principles_catalog is live (docs/architecture/principles/catalogue.v5.json; SPEC_V2 §3) but no live or typed principle_derivation or principle_realization artefact is claimed in this package. Live act: architecture.artifacts_create then architecture.artifacts_approve for the two diagram types by a distinct approver (each diagram requires a published document and meta.viewpoint); no live artefact row is claimed. | crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; docs/SPEC_V2.md §8.1; docs/architecture/principles/catalogue.v5.json |
+
+---
+
+## 9. Phase C — Data Architecture (`ADMC.5`)
+
+**Source framing `[S]`.** `docs/SPEC_V2.md` §8.1 Phase C: Data Entity/Data Component Catalog; Data Entity/Business Function and Application/Data matrices; Conceptual, Logical and Data Dissemination diagrams. `00-decisions/03-data-architecture-evolution.md` §A (enhancement addendum): Phase C is Data Architecture (with application architecture); its content is the as-is catalogue/counts (§2), target graph/identifiers/readers (§3), migrations `0226`/`0227`/`0228` (§4), contents and governance acts (§5) — and the GAP was that only an ER `erDiagram` exists and no conceptual, logical or data-dissemination view is produced. `docs/design/architecture/data-architecture.md` §3 (conceptual model), §4 (logical model), §10 (generated physical catalogue) and §11 (external stores — the dissemination view) are the source document; `docs/plans/architecture/data-architecture-review.md` measures the full-scope landscape.
+
+**Seeded standard `[S]`.** Phase C seeded `artifact_type` rows from `seed_standard_tx` (47 rows): `data_entity_catalog` (Data Entity/Data Component Catalog, `catalog`, c/hld, mandatory); `data_entity_business_function`, `application_data` (matrices, c/hld, non-mandatory); `conceptual_data` (Conceptual Data Diagram, `diagram`, c/hld, non-mandatory); `logical_data` (Logical Data Diagram, `diagram`, c/hld, non-mandatory); `data_dissemination` (Data Dissemination Diagram, `diagram`, c/hld, non-mandatory). The three views below use exactly those seeded keys; no new `artifact_type_key`, table or migration is added. `ADM-C-GAP-07` records the mandatory `data_entity_catalog` live row and the open review findings.
+
+### 9.1 Measured state at committed HEAD `71a57e4380`
+
+All counts are measured from the committed tree at HEAD `71a57e4380` (committed `docs/design/architecture/data-entities.json`, `docs/plans/architecture/data-architecture-review.md` §1–§2.1 and the committed `crates/store/src/migrate.rs` pin). The shared working tree at authoring carries peer-session untracked migrations `0247_sales_pipeline.sql`–`0250_improvement_baseline.sql` and an uncommitted `migrate.rs` extension that belong to other lanes; they are excluded from this measurement and re-checked at pickup (`ADM-C-GAP-04` closed 2026-12-22).
+
+| Measure | Value |
+|---|---|
+| tables | 307 |
+| bounded contexts | 13 |
+| columns | 3799 |
+| core entities | 28 |
+| glossary terms | 1526 |
+| tenancy allowlist tables | 13 |
+| force-RLS tables | 294 |
+| FK relationships / entities with FK | 650 on 268 |
+| lifecycle | mutable 215, append-only 83, configuration 9 |
+| classification | internal 220, confidential 74, restricted 12, public 1 |
+| retention | tenant-lifetime 221, permanent 74, operational 10, snapshot-window 2 |
+| external stores | 7 |
+| committed migration files | 242 |
+| highest committed migration | `migrations/0246_phase_d_technology_artifact_types.sql` (version 246; committed `migrate.rs` pin 246; next free committed id `0247`) |
+| measured head | `71a57e4380` |
+
+Context table counts: `delivery` 49, `spine` 46, `work` 43, `knowledge` 40, `architecture` 39, `inference` 28, `organisation` 21, `eval` 12, `operations` 9, `kata` 7, `benefits` 6, `benchmark` 4, `licensing` 3 (sum 307).
+
+Recorded note: Context counts are measured from the committed data-entities.json at HEAD 71a57e4380; docs/plans/architecture/data-architecture-review.md §2.1 prints delivery 50 and inference 27 where the committed catalogue holds delivery 49 and inference 28 (same total 307) — recorded, not silently reconciled. The conceptual model §3 of data-architecture.md describes 12 of the 13 bounded contexts; the organisation context (21 tables) has no §3 subsection (ADM-C-GAP-06).
+
+### 9.2 `conceptual_data` diagram artefact content (prepared)
+
+**Artefact binding.** `artifact_type_key: conceptual_data` · `artifact_kind: diagram` · `phase_code: c` · `plateau: hld` · seeded non-mandatory · status **draft — prepared package content** (no live row, no approval, no `content_hash`). Ten entries `CD-01…CD-10` follow the ten conceptual-model sections of `docs/design/architecture/data-architecture.md` §3.1–§3.10. Twelve of the thirteen bounded contexts are described in §3; the `organisation` context (21 tables) has no §3 subsection and is recorded as `ADM-C-GAP-06`, not invented.
+
+| Entry | Contexts | Section | Name | Concepts | Measured tables |
+|---|---|---|---|---|---|
+| `CD-01` | `spine` (46) | §3.1 | Tenancy and identity | tenant, app_user, membership, platform_admin, invite, tenant_role_scope, secret, host_registry | 46 |
+| `CD-02` | `delivery` (49) | §3.2 | Programme and delivery | programme, programme_tranche, project, development_project, programme_tranche_review, programme_baseline, project_baseline, project_dependency, project_register_item, wbs_node, proof_policy, proof, repository, project_repository, stakeholder_profile, project_stakeholder, lesson | 49 |
+| `CD-03` | `architecture` (39) | §3.3 | Architecture | artifact_type, adm_profile, architecture_artifact, architecture_contract, architecture_compliance_review, architecture_waiver, architecture_maturity, model, model_element, model_relationship, model_validation_run, model_view, view_connection, view_object, governed_asset, revision, principle_conflict, quality_evaluation, governance_body, trace_link | 39 |
+| `CD-04` | `work` (43) | §3.4 | Work and execution | board, list, card, card_type, card_ledger, run, run_step, process, process_step, workflow, task, task_list, conversation, conversation_turn | 43 |
+| `CD-05` | `spine` (46) | §3.5 | Governance and decisions | approval, approval_decision, approval_policy, decision, gate_refusal | 46 |
+| `CD-06` | `knowledge` (40) | §3.6 | Knowledge and procedures | document, authoring_asset, authoring_intake, knowledge_retrieval, procedure, process | 40 |
+| `CD-07` | `benefits` (6) | §3.7 | Benefits | benefit_profile, benefit_link, benefit_measurement, benefit_transition | 6 |
+| `CD-08` | `inference` (28) | §3.8 | Inference and tools | tenant_inference_endpoint, laya_inference_config, inference_call, prompt, tool, toolkit, tool_source, tool_binding, tool_call, runner_run, runner_artefact, capability | 28 |
+| `CD-09` | `kata` (7), `eval` (12), `benchmark` (4) | §3.9 | Improvement and evaluation | kata, eval, benchmark_* | 23 |
+| `CD-10` | `operations` (9), `licensing` (3) | §3.10 | Operations and licensing | andon_state, coach_interruption, coach_remedy, feedback, metric_threshold, metric_reconciliation, app_licence, commercial_price | 12 |
+
+### 9.3 `logical_data` diagram artefact content (prepared)
+
+**Artefact binding.** `artifact_type_key: logical_data` · `artifact_kind: diagram` · `phase_code: c` · `plateau: hld` · seeded non-mandatory · status **draft — prepared package content** (no live row, no approval, no `content_hash`). Twelve entries `LD-01…LD-12` follow `docs/design/architecture/data-architecture.md` §4.1–§4.4 and §5–§12 with the measured counts above.
+
+| Entry | Section | Name | Rule / measured facts |
+|---|---|---|---|
+| `LD-01` | §4.1 | Keys, scope and versioning | Every table has a uuidv7() primary key unless it is a natural-key table; a tenant-scoped row carries tenant_id uuid NOT NULL DEFAULT app_current_tenant() and the RLS policy enforces it; a mutable aggregate carries version bigint with If-Match; a foreign key is the relationship of record. |
+| `LD-02` | §4.2 | Cardinalities the schema enforces | One membership per (tenant, user); one platform-admin grant per user; one published process per (tenant, card type, key); one live root run per card and one live child run per (parent run, step) with run depth capped at 3; one schedule per (tenant_id, kind, name); one live job per (tenant, kind, dedupe_key); one governance body membership per (tenant, body, user); one approval decision per gate and user. |
+| `LD-03` | §4.3 | The core ERD | diagrams/er-canonical.mmd is generated from the catalogue's core entities and their foreign keys: the readable backbone of tenancy, delivery hierarchy, work and execution, architecture record, governance, benefits and the tool ledger (28 core entities). |
+| `LD-04` | §4.4 | Ownership: the bounded contexts | Each table belongs to exactly one bounded context; the catalogue is grouped by the 13 contexts: spine 46, architecture 39, delivery 49, organisation 21, work 43, knowledge 40, inference 28, benefits 6, kata 7, operations 9, benchmark 4, eval 12, licensing 3 (measured at committed HEAD 71a57e4380). |
+| `LD-05` | §5 | Tenancy and the RLS boundary | Every tenant-scoped table enables and forces RLS with one tenant_isolation policy; 13 tables are deliberately global and named in tenancy_allowlist: app_user, commercial_price, data_classification_class, data_retention_class, dependency_registry, gate_kind, host_registry, master_entity, platform_admin, signup_approvals, source_of_truth_matrix, tenant, worker_heartbeat (294 force-RLS, 13 none at committed HEAD). |
+| `LD-06` | §6 | Lifecycle, retention and deletion | Every table carries a declared lifecycle_class (mutable 215, append-only 83, configuration 9 at committed HEAD; 0 soft-delete); retention_class is permanent, tenant-lifetime, operational, snapshot-window or external-policy; classifications are internal, confidential, restricted and public; --check refuses a declaration that contradicts its columns. |
+| `LD-07` | §7 | Invariants the schema holds | A state transition passes through a gate (decision and approval, dual control); an approved architecture_artifact diagram carries a document and a viewpoint and a catalogue carries entries; the outbox event is the only fan-out; migrations are forward-only with the ledger checked before every push. |
+| `LD-08` | §8 | Lineage and provenance | The record carries its own evidence chain through card_ledger, decision and approval, run/run_step and tool_call, revision, audit_event, eval_trace and event; trace_link is the one many-to-many across governed assets, cards and model elements; a provenance question is answered by joining those ledgers, never by a second shadow history. |
+| `LD-09` | §9 | The canonical ERD | The canonical ERD is generated from the catalogue's core entities and foreign keys (er-canonical.mmd, rendered to light and dark SVGs by docs/design/scripts/build-architecture-diagrams.sh). |
+| `LD-10` | §10 | Physical catalogue (generated) | The generated physical catalogue: 307 tables in 13 bounded contexts, 3799 columns, 28 core entities, 1526 glossary terms, 650 foreign-key relationships on 268 entities, 13 tenancy_allowlist tables (294 force-RLS, 13 none), 242 committed migration files ending 0246_phase_d_technology_artifact_types.sql at HEAD 71a57e4380. |
+| `LD-11` | §11 | External stores (the dissemination view) | The catalogue's external_stores inventory names the seven persistent stores outside the record DB: the four apps/* service stores (research, licenses, inference-router, scientific), strata, MinIO and the served record; each carries owner, boundary, retention_class and access_path. |
+| `LD-12` | §12 | How this stays true | A schema change is a new migrations/*.sql file; scripts/check-data-architecture.py --check derives the new table and column set and fails unless the catalogue documents every table and column and its glossary and external-store inventory are complete; --write regenerates the physical catalogue and ERD; the gate runs in scripts/ci/design-pack.sh and the policy job of .github/workflows/ci-public.yml. |
+
+### 9.4 `data_dissemination` diagram artefact content (prepared)
+
+**Artefact binding.** `artifact_type_key: data_dissemination` · `artifact_kind: diagram` · `phase_code: c` · `plateau: hld` · seeded non-mandatory · status **draft — prepared package content** (no live row, no approval, no `content_hash`). Ten entries `DD-01…DD-10`: seven external stores from `data-entities.json` `external_stores` and three dissemination/storage/ownership rules from `docs/plans/architecture/data-architecture-review.md` §3.2, §3.3, §3.8.
+
+| Entry | Store / axis | Category | Owner / rule | Retention |
+|---|---|---|---|---|
+| `DD-01` | `apps/research` | `external_store` · `service-database` | research-service-owner — The research service's own Postgres store under apps/research: media collections/items/download jobs and the discovery graph (10 tables); outside the conveyor record DB, reached only through typed actions and transports. | `external-policy` |
+| `DD-02` | `apps/licenses` | `external_store` · `service-database` | licensing-service-owner — The licensing service's own store under apps/licenses: apps, bundles, licences, plans, regions, tenants, tokens and grants (22 public tables); conveyor holds only the app_licence snapshot. | `external-policy` |
+| `DD-03` | `apps/inference-router` | `external_store` · `service-database` | inference-router-owner — The inference router's own store under apps/inference-router: prompt canary routing, replay log, tenant inference policy/audit, the router inference_call ledger and laya shadow (9 tables); the record inference_call ledger keeps a pinned copy. | `external-policy` |
+| `DD-04` | `apps/scientific` | `external_store` · `service-database` | scientific-service-owner — The scientific client's store under apps/scientific: reviews, corpus versions, deduplication runs/clusters/resolutions, screening, extraction datasets, observations, assertions, evidence snapshots, outbox and jobs (47 tables); referenced from the record by pinned ids. | `external-policy` |
+| `DD-05` | `strata` | `external_store` · `knowledge-store` | strata-owner — The shared strata knowledge store (strata_rag/strata_ingest): documents, chunks, stores, packs and embeddings; conveyor stores only pins and ledgers (capability_knowledge, procedure.knowledge_pack_ref, process.knowledge_pack_ref, document.external_ref, knowledge_retrieval, work_package_memory) and never copies strata rows. | `external-policy` |
+| `DD-06` | `minio` | `external_store` · `object-store` | platform-storage-owner — Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 §11.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256. | `tenant-lifetime` |
+| `DD-07` | `served-record` | `external_store` · `served-record` | record-publisher-owner — The served record snapshot and design pack: record_snapshot, record_state, record_refresh and record_page (written by the record worker from record rows), the published design pack docs/design/data/*.json and generated standards pages; a dissemination projection, never a second system of record. | `snapshot-window` |
+| `DD-08` | `§3.8` | `dissemination_rule` | One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (see the data principles in `docs/design/architecture/data-architecture.md` §2). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's dissemination view and must record provenance (see the data principles in `docs/design/architecture/data-architecture.md` §2). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner. | — |
+| `DD-09` | `§3.3` | `dissemination_rule` | Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 220, confidential 74, restricted 12 at committed HEAD 71a57e4380); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 221, permanent 74, operational 10, snapshot-window 2). | — |
+| `DD-10` | `§3.2` | `dissemination_rule` | The domain map names eleven domains with system of record, consumer, integration seam and master entities: tenancy/identity/permissions; programme/portfolio/delivery; work/runs/decisions/approvals; architecture/governance artefacts; documents and bytes; domain knowledge; model calls; licensing and charging; research and scientific evidence; tool execution/coding/cluster; served record and design pack. The data-entities.json catalogue carries one owner per table and per column. | — |
+
+### 9.5 Phase C gaps
+
+| Gap | Closure state and content | Source |
+|---|---|---|
+| `ADM-C-GAP-01` | Conceptual data view: closed 2026-12-22 — authored as the conceptual_data diagram artefact content in ADM-PHASES.md §9.1 and phase_c.artefacts[0] (seeded type conceptual_data, diagram/c/hld, non-mandatory; 10 entries CD-01…CD-10 from data-architecture.md §3.1–§3.10 with measured context table counts); prepared package content only, no live artefact row claimed. | docs/design/architecture/data-architecture.md §3; docs/design/architecture/data-entities.json; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-C-GAP-02` | Logical data view: closed 2026-12-22 — authored as the logical_data diagram artefact content in ADM-PHASES.md §9.2 and phase_c.artefacts[1] (seeded type logical_data, diagram/c/hld, non-mandatory; 12 entries LD-01…LD-12 from data-architecture.md §4–§12 with measured counts); prepared package content only, no live artefact row claimed. | docs/design/architecture/data-architecture.md §4, §5, §6, §7, §8, §9, §10, §11, §12; docs/design/architecture/data-entities.json; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-C-GAP-03` | Data dissemination view: closed 2026-12-22 — authored as the data_dissemination diagram artefact content in ADM-PHASES.md §9.3 and phase_c.artefacts[2] (seeded type data_dissemination, diagram/c/hld, non-mandatory; 10 entries DD-01…DD-10: 7 external stores from data-entities.json external_stores and 3 rules from data-architecture-review.md §3.2, §3.3, §3.8); prepared package content only, no live artefact row claimed. | docs/design/architecture/data-entities.json external_stores; docs/plans/architecture/data-architecture-review.md §3.2, §3.3, §3.8; docs/design/architecture/data-architecture.md §11; crates/store/src/architecture.rs seed_standard_tx |
+| `ADM-C-GAP-04` | Measured data-architecture state at committed HEAD: closed 2026-12-22 — measured from the committed tree at HEAD 71a57e4380 in phase_c.measured_state: 307 tables, 13 contexts (delivery 49, spine 46, work 43, knowledge 40, architecture 39, inference 28, organisation 21, eval 12, operations 9, kata 7, benefits 6, benchmark 4, licensing 3), 3799 columns, 28 core entities, 1526 glossary terms, 13 tenancy_allowlist (294 force-RLS, 13 none), 650 foreign-key relationships on 268 entities, lifecycle 215 mutable / 83 append-only / 9 configuration, 242 committed migration files ending 0246_phase_d_technology_artifact_types.sql (committed migrate.rs pin 246); peer untracked migrations 0247–0250 excluded and re-checked at pickup. | docs/design/architecture/data-entities.json; docs/plans/architecture/data-architecture-review.md §1, §2.1; docs/design/architecture/data-architecture.md §4.4, §10; migrations/0246_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs |
+| `ADM-C-GAP-05` | Live conceptual_data, logical_data and data_dissemination artefact rows and Board approval: open — live-pending. All three seeded types are diagram/c/hld and non-mandatory; no live artefact row, approval, content_hash or publish is claimed. Live act: architecture.artifacts_create for each typed diagram (with artifact_type_id of the seeded type, a published document_id and meta.viewpoint) then architecture.artifacts_approve by a distinct approver. | crates/store/src/architecture.rs seed_standard_tx; docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md §3; migrations/0054_architecture.sql; docs/design/architecture/data-architecture.md |
+| `ADM-C-GAP-06` | Conceptual model coverage of the organisation bounded context: open — live-pending. data-architecture.md §3 has ten conceptual-model subsections describing 12 of the 13 bounded contexts; the organisation context (21 tables measured in committed data-entities.json) has no §3 subsection, so CD-01…CD-10 do not invent one. Live act: author the organisation-context conceptual description in docs/design/architecture/data-architecture.md §3 (documentation change, regenerated through check-data-architecture.py --write/--check); no content is invented here. | docs/design/architecture/data-architecture.md §3, §4.4; docs/design/architecture/data-entities.json |
+| `ADM-C-GAP-07` | Live data_entity_catalog artefact row and open data-architecture review findings: open — live-pending. The seeded mandatory Phase C type is data_entity_catalog (catalog/c/hld) and docs/design/architecture/data-architecture.md §1.1 names the data-entities.json catalogue as the data family's one owner, but this package claims no live data_entity_catalog row or Board approval; data-architecture-review.md §4 records the open findings DA-R01…DA-R10 (metadata, lineage, governance, master data, full scope, doc drift, maturity, lifecycle, provenance, quality). Live acts: architecture.artifacts_create / architecture.artifacts_approve for data_entity_catalog and the C2 roadmap units #2781–#2784 plus the H3 owner decision; no live row is claimed. | crates/store/src/architecture.rs seed_standard_tx; docs/design/architecture/data-architecture.md §1.1; docs/plans/architecture/data-architecture-review.md §4, §5, §7 |

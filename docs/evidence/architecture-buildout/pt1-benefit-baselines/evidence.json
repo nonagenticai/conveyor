@@ -1,351 +1,308 @@
 {
-  "schema": "pt1-benefit-baselines/v1",
-  "issue": 3186,
-  "title": "PT-1: measure the unmeasured benefit baselines BL-01…BL-05 or record the owner's disposition (G-06, PT-1)",
-  "prepared_at": "2026-12-22",
-  "phase": "phase-0-decision-pack",
-  "status": "prepared-live-pending",
-  "protocol": {
-    "path": "docs/plans/merqi/M1/benefit-baselines.md",
-    "sections": ["§1", "§3"],
-    "issue_baseline": "main@663819118c3fb14ab11e3047e91d7d379801bbf7"
-  },
-  "owner_disposition": {
-    "required": true,
-    "status": "pending",
-    "written": false,
-    "note": "No owner disposition, approval or signature is written by this pack. The programme owner / BCM must confirm each unavailable source or point to an accessible export."
-  },
-  "live_record": {
-    "written": false,
-    "status": "live-pending",
-    "realisation_claimed": false,
-    "note": "No benefit profile, baseline reading, transition or realization row is written. All live recording through benefits.* remains live-pending."
-  },
-  "baselines": [
-    {
-      "id": "BL-01",
-      "name": "Lead response time",
-      "definition": "time from inbound lead to first recorded outreach",
-      "method": "time from inbound lead to first recorded outreach",
-      "named_source": "sales application store — unverified in this unit (a later M1 unit)",
-      "source_reference": "docs/plans/merqi/M1/benefit-baselines.md:22",
-      "window": "30 consecutive days of the old practice before the M2 design freeze",
-      "value": "unavailable",
-      "status": "unavailable",
-      "unit": null,
-      "measured_at": null,
-      "unavailable_reason": "The sales application store (rmt_sales on sales-postgres:5432) has no readable rows in this worktree, the sales_app checkout, local containers or local read-only snapshots (no .db/.sqlite/.dump/.csv file; no running container or cluster pod). The M2 design-freeze date that bounds the 30 consecutive day window is not recorded anywhere in docs/plans/merqi.",
-      "evidence": [
-        {
-          "kind": "protocol-row",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 22,
-          "quote_contains": "| BL-01 | Lead response time | unmeasured |"
-        },
-        {
-          "kind": "protocol-protocol",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 64,
-          "quote_contains": "measured by the later M1 units against the"
-        },
-        {
-          "kind": "availability-probe",
-          "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-          "query": "find ~/Movies/nonagenticai/sales_app -maxdepth 3 ( *.db | *.sqlite* | *.dump | *.csv ); docker ps; kubectl get pods -A",
-          "result": "no data files; no matching container; no matching pod; store declared only in sales_app/.env.example:11-15 (sales-postgres:5432/rmt_sales)"
-        },
-        {
-          "kind": "window-probe",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "query": "grep -rn -i 'design freeze' docs/plans/merqi",
-          "result": "only benefit-baselines.md:22 itself; no M2 design-freeze date recorded"
-        }
-      ],
-      "owner_disposition_required": true,
-      "owner_disposition_status": "pending",
-      "live_pending": true,
-      "live_record_status": "not-written"
-    },
-    {
-      "id": "BL-02",
-      "name": "Campaign-to-lead conversion",
-      "definition": "qualified leads per campaign divided by spend",
-      "method": "qualified leads per campaign divided by spend",
-      "named_source": "marketing application store — unverified in this unit (a later M1 unit)",
-      "source_reference": "docs/plans/merqi/M1/benefit-baselines.md:23",
-      "window": "one campaign cycle (programme-brief §2)",
-      "value": "unavailable",
-      "status": "unavailable",
-      "unit": null,
-      "measured_at": null,
-      "unavailable_reason": "The marketing application store (rmt_marketing on marketing-postgres:5432) has no readable rows in this worktree, the marketing checkout, local containers or local read-only snapshots (no .db/.sqlite/.dump/.csv file; no running container or cluster pod). No campaign cycle boundary or campaign spend record is recorded; the window text names only 'one campaign cycle (programme-brief §2)'.",
-      "evidence": [
-        {
-          "kind": "protocol-row",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 23,
-          "quote_contains": "| BL-02 | Campaign-to-lead conversion | unmeasured |"
-        },
-        {
-          "kind": "protocol-protocol",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 64,
-          "quote_contains": "measured by the later M1 units against the"
-        },
-        {
-          "kind": "availability-probe",
-          "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-          "query": "find ~/Movies/nonagenticai/marketing -maxdepth 3 ( *.db | *.sqlite* | *.dump | *.csv ); docker ps; kubectl get pods -A",
-          "result": "no data files; no matching container; no matching pod; store declared only in marketing/docker-compose.dev.yml:17,45-51 (marketing-postgres:5432/rmt_marketing)"
-        },
-        {
-          "kind": "window-probe",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "query": "grep -rn -i 'campaign cycle' docs/plans/merqi",
-          "result": "only benefit-baselines.md:23 itself; no campaign-cycle dates or spend rows recorded"
-        }
-      ],
-      "owner_disposition_required": true,
-      "owner_disposition_status": "pending",
-      "live_pending": true,
-      "live_record_status": "not-written"
-    },
-    {
-      "id": "BL-03",
-      "name": "Manual touches per closed deal",
-      "definition": "recorded manual interventions per closed deal",
-      "method": "recorded manual interventions per closed deal",
-      "named_source": "sales/CRM stores — unverified in this unit (later M1 units)",
-      "source_reference": "docs/plans/merqi/M1/benefit-baselines.md:24",
-      "window": "30 consecutive days of the old practice",
-      "value": "unavailable",
-      "status": "unavailable",
-      "unit": null,
-      "measured_at": null,
-      "unavailable_reason": "The sales store (rmt_sales on sales-postgres:5432) and CRM store (twenty on twenty-postgres:5432) have no readable rows in this worktree, the sales_app/twenty checkouts, local containers or local read-only snapshots (no .db/.sqlite/.dump/.csv file; no running container or cluster pod). No closed deals or manual intervention records are readable and no old-practice 30-day window dates are recorded.",
-      "evidence": [
-        {
-          "kind": "protocol-row",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 24,
-          "quote_contains": "| BL-03 | Manual touches per closed deal | unmeasured |"
-        },
-        {
-          "kind": "protocol-protocol",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 64,
-          "quote_contains": "measured by the later M1 units against the"
-        },
-        {
-          "kind": "availability-probe",
-          "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-          "query": "find ~/Movies/nonagenticai/sales_app ~/Movies/nonagenticai/twenty -maxdepth 3 ( *.db | *.sqlite* | *.dump | *.csv ); docker ps; kubectl get pods -A",
-          "result": "no data files; no matching container; no matching pod; stores declared only in sales_app/.env.example:11-15 and sales_app/docker-compose.dev.yml:147,169-176"
-        }
-      ],
-      "owner_disposition_required": true,
-      "owner_disposition_status": "pending",
-      "live_pending": true,
-      "live_record_status": "not-written"
-    },
-    {
-      "id": "BL-04",
-      "name": "Cost per produced asset",
-      "definition": "sum of run_usage.cost_usd per produced deliverable; conveyor cross-check inference_usage.report + billing.rollup",
-      "method": "sum of run_usage.cost_usd per produced deliverable over one calendar month of production runs; cross-check the conveyor side from inference_usage.report and billing.rollup",
-      "named_source": "w2v-orchestrator:src/database/models.py:1415 (run_usage) and src/services/llm/metering.py; conveyor crates/actions/src/inference/usage.rs:15, crates/actions/src/integrations/external.rs:276",
-      "source_reference": "docs/plans/merqi/M1/benefit-baselines.md:25",
-      "window": "one calendar month of production runs",
-      "value": "unavailable",
-      "status": "unavailable",
-      "unit": null,
-      "measured_at": null,
-      "unavailable_reason": "The w2v-orchestrator run_usage store has no readable rows in this worktree, the w2v_orchestrator checkout, local containers or local read-only snapshots (no .db/.sqlite/.dump/.csv file; no running container or cluster pod). No production run rows or produced-deliverable set exist in the local conveyor snapshot: the draft B10 live profile evidence note records 'no production run is metered yet', and docs/design/data/measure.json carries tenant-wide inference totals only (a cross-check surface, not run_usage.cost_usd per deliverable). No calendar-month production window can be read.",
-      "evidence": [
-        {
-          "kind": "protocol-row",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 25,
-          "quote_contains": "| BL-04 | Cost per produced asset | unmeasured |"
-        },
-        {
-          "kind": "protocol-protocol",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 55,
-          "quote_contains": "sum `run_usage.cost_usd` per produced deliverable over one"
-        },
-        {
-          "kind": "availability-probe",
-          "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-          "query": "find ~/Movies/nonagenticai/w2v_orchestrator -maxdepth 3 ( *.db | *.sqlite* | *.dump | *.csv ); docker ps; kubectl get pods -A",
-          "result": "no data files; no matching container; no matching pod; w2v store declared only in w2v_orchestrator/docker-compose.yml:5,21,136"
-        },
-        {
-          "kind": "source-definition",
-          "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-          "query": "grep w2v_orchestrator models.py lines 1414/1474, metering.py 122/160/183; conveyor usage.rs:15, external.rs:2477",
-          "result": "RunUsage class and cost_usd column exist at w2v models.py:1414/1474; conveyor inference_usage.report (:15) and billing.rollup (:2477) are registered read actions"
-        },
-        {
-          "kind": "snapshot-cross-check",
-          "path": "docs/design/data/msp.json",
-          "query": "B10 benefit_profiles baseline evidence note",
-          "result": "draft B10 profile 01a27f47-4899-7328-aeee-80f416ff1699 records 'no production run is metered yet'; its placeholder value is not used as a BL-04 measurement"
-        },
-        {
-          "kind": "snapshot-cross-check",
-          "path": "docs/design/data/measure.json",
-          "query": "inference.totals",
-          "result": "calls=3017, prompt_tokens=46900798, completion_tokens=987097, cost_usd=7.115312, unpriced_calls=98; tenant-wide inference ledger, not run_usage.cost_usd per produced deliverable"
-        }
-      ],
-      "owner_disposition_required": true,
-      "owner_disposition_status": "pending",
-      "live_pending": true,
-      "live_record_status": "not-written"
-    },
-    {
-      "id": "BL-05",
-      "name": "Incident rate on marketing/sales flows",
-      "definition": "failed runs and silent-failure reports per week",
-      "method": "count runs.status = 'failed' and failure_class rows per week, plus silent-failure reports from the ops surfaces; four consecutive weeks",
-      "named_source": "w2v-orchestrator:src/database/models.py:1025 (runs.status, failure_class); conveyor runs.* and ops.* incident surfaces",
-      "source_reference": "docs/plans/merqi/M1/benefit-baselines.md:26",
-      "window": "4 consecutive weeks of the old practice",
-      "value": "unavailable",
-      "status": "unavailable",
-      "unit": null,
-      "measured_at": null,
-      "unavailable_reason": "The w2v-orchestrator runs store has no readable rows in this worktree, the w2v_orchestrator checkout, local containers or local read-only snapshots (no .db/.sqlite/.dump/.csv file; no running container or cluster pod). The local conveyor snapshot contains 540 conveyor workflow runs with error_class (not failure_class) and 7 ops incident cards (4 with detected_at/service: 3 ops-proof and 1 conveyor); none is an old-practice marketing/sales flow over four consecutive weeks, so no BL-05 incident rate is derivable.",
-      "evidence": [
-        {
-          "kind": "protocol-row",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 26,
-          "quote_contains": "| BL-05 | Incident rate on marketing/sales flows | unmeasured |"
-        },
-        {
-          "kind": "protocol-protocol",
-          "path": "docs/plans/merqi/M1/benefit-baselines.md",
-          "line": 61,
-          "quote_contains": "count `runs.status = 'failed'` and `failure_class` rows per week"
-        },
-        {
-          "kind": "availability-probe",
-          "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-          "query": "find ~/Movies/nonagenticai/w2v_orchestrator -maxdepth 3 ( *.db | *.sqlite* | *.dump | *.csv ); docker ps; kubectl get pods -A",
-          "result": "no data files; no matching container; no matching pod; w2v store declared only in w2v_orchestrator/docker-compose.yml:5,21,136"
-        },
-        {
-          "kind": "source-definition",
-          "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-          "query": "grep w2v_orchestrator models.py lines 1024/1097/1114",
-          "result": "Run class at models.py:1024, status at :1097, failure_class at :1114 (schema only, no rows)"
-        },
-        {
-          "kind": "snapshot-cross-check",
-          "path": "docs/design/data/work.json",
-          "query": "runs status/error_class counts",
-          "result": "540 conveyor workflow runs: failed=449, succeeded=63, cancelled=20, running=4, waiting_approval=4; error_class process_step_failed=429, workflow_failed=16, crashed=4, cancelled=2; no failure_class column"
-        },
-        {
-          "kind": "snapshot-cross-check",
-          "path": "docs/design/data/ops.json",
-          "query": "incidents detected_at/service",
-          "result": "7 incident cards, 4 with detected_at/service (ops-proof x3, conveyor x1); none is a marketing/sales flow incident"
-        }
-      ],
-      "owner_disposition_required": true,
-      "owner_disposition_status": "pending",
-      "live_pending": true,
-      "live_record_status": "not-written"
-    }
+ "schema": "pt1-benefit-baselines/v1",
+ "issue": 3186,
+ "title": "PT-1: measure the unmeasured benefit baselines BL-01\u2026BL-05 or record the owner's disposition (G-06, PT-1)",
+ "prepared_at": "2026-12-22",
+ "phase": "phase-0-decision-pack",
+ "status": "measured-local-live-pending",
+ "protocol": {
+  "path": "docs/plans/merqi/M1/benefit-baselines.md",
+  "sections": [
+   "\u00a71",
+   "\u00a73"
   ],
-  "recording_plan": {
-    "status": "prepared-live-pending",
-    "live_actions_written": false,
-    "realisation_claimed": false,
-    "note": "Prepared plan only. No benefit profile, baseline reading, transition or realization row is written by this pack; live recording and read-back remain live-pending. No target is invented.",
-    "actions": [
-      {
-        "action": "benefits.create",
-        "exists_in": "crates/actions/src/spine/mod.rs:4066",
-        "purpose": "Create a benefit profile only after a baseline is measured; a missing baseline, target, method or owner is refused. Never create a profile from an unmeasured/unavailable baseline and never invent a target.",
-        "profile_notes": [
-          "The live B8 profile (01a21af9-cfcd-73ab-8eff-39cab33f7525) is the Gemba Walk benefit, not the M3/M4 marketing B8; the M3/M4 B8 has no live profile (docs/plans/benefits/README.md §The B8 collision). Do not overwrite the Gemba Walk profile.",
-          "The live B10 profile (01a27f47-4899-7328-aeee-80f416ff1699) is draft with a placeholder baseline note 'no production run is metered yet'; record a measured BL-04 baseline only through benefits.baseline with real evidence."
-        ]
-      },
-      {
-        "action": "benefits.baseline",
-        "exists_in": "crates/actions/src/spine/mod.rs:4794",
-        "purpose": "Record the measured baseline reading: benefit_id, measured_at, actual_value, unit, method, evidence; the baseline leg of benefits.measure over record_measured_baseline_tx. Refuses a baseline without evidence (benefit_measurement_evidence_missing)."
-      },
-      {
-        "action": "benefits.measure",
-        "exists_in": "crates/actions/src/spine/mod.rs:4216",
-        "purpose": "Record one benefit measurement with kind baseline | interim | post; baseline requires non-empty evidence. Used for interim and post readings after the baseline."
-      },
-      {
-        "action": "benefits.transition_upsert",
-        "exists_in": "crates/actions/src/spine/mod.rs:4702",
-        "purpose": "Create or correct the benefit's realization record (baseline_measured_at, readiness, enacted_at, post_measured_at, retired_at, evidence) with If-Match when the record exists; a post-transition measurement without a measured baseline is refused."
-      },
-      {
-        "action": "benefits.update",
-        "exists_in": "crates/actions/src/spine/mod.rs:4410",
-        "purpose": "Edit a profile / set status with If-Match; status='realized' is refused while the baseline or post-transition measurement is missing (benefit_baseline_missing / benefit_post_measurement_missing, crates/store/src/spine.rs:3142-3169); a non-draft or approved profile's measurement fields change only through an approved change request (crates/store/src/spine.rs:3178-3186); the store enforces no separate BCM/SRO approval guard on realization."
-      },
-      {
-        "action": "benefits.close",
-        "exists_in": "crates/actions/src/spine/mod.rs:4862",
-        "purpose": "Terminal close; store guard refuses a retired or stale profile or an open transition (crates/store/src/spine.rs:3395-3428) — it checks no open transition/retired only, not that realization is proved (that guard sits on benefits.update status='realized')."
-      }
-    ],
-    "live_read_back": [
-      {
-        "action": "benefits.get",
-        "exists_in": "crates/actions/src/spine/mod.rs:4124",
-        "purpose": "Read back a benefit profile and its recorded baseline/status."
-      },
-      {
-        "action": "benefits.measurement_list",
-        "exists_in": "crates/actions/src/spine/mod.rs:4279",
-        "purpose": "Read back the benefit's measurements (baseline/interim/post) and their evidence."
-      },
-      {
-        "action": "benefits.list",
-        "exists_in": "crates/actions/src/spine/mod.rs:4324",
-        "purpose": "List benefit profiles to confirm no duplicate/invented profile exists."
-      },
-      {
-        "action": "benefits.transition_list",
-        "exists_in": "crates/actions/src/spine/mod.rs:4676",
-        "purpose": "Read back the realization transition record and history."
-      },
-      {
-        "action": "benefits.report",
-        "exists_in": "crates/actions/src/spine/mod.rs:5236",
-        "purpose": "Read the programme benefit realization report; an unmeasured benefit is never reported as realized."
-      }
-    ],
-    "refusal_rules": [
-      "An unmeasured or unavailable baseline must never be recorded as a measured value, a zero or a realized benefit.",
-      "benefits.measure kind=baseline without evidence is refused: benefit_measurement_evidence_missing (crates/actions/src/spine/mod.rs:4264; store validate_benefit_reading refuses missing/placeholder values).",
-      "benefits.update status='realized' is refused without a measured baseline and post-transition measurement: benefit_baseline_missing (crates/actions/src/spine/mod.rs:248) and benefit_post_measurement_missing (:264); benefits.report never reports an unmeasured benefit as realized (:5264-5266).",
-      "benefits.transition_upsert refuses a post_measured_at without baseline_measured_at (benefit_baseline_missing) and refuses a post reading without a real post measurement after enactment."
-    ],
-    "owner_recorded_steps": [
-      "For each unavailable baseline BL-01…BL-05, the owner/BCM records the disposition (source unavailable with reason, or an accessible export path) through the governed decision path; no session signs it or writes an approval/owner row.",
-      "After a measured baseline is recorded through benefits.baseline, read it back with benefits.get and benefits.measurement_list; update docs/plans/benefits/REALIZATION-PLAN.md baseline status from the measurement (not from a placeholder).",
-      "No benefit-realisation claim is made without a measured baseline; an unavailable baseline stays unavailable and unmeasured forever unless the owner supplies a source/disposition."
-    ],
-    "live_read_back_steps": [
-      "Read benefits.get for the profile id after any recording.",
-      "Read benefits.measurement_list for the benefit id to confirm baseline kind + evidence.",
-      "Read benefits.transition_list for the programme to confirm readiness/enacted/post state.",
-      "Read benefits.report to confirm no unmeasured benefit is reported realized."
-    ]
+  "issue_baseline": "main@663819118c3fb14ab11e3047e91d7d379801bbf7"
+ },
+ "owner_disposition": {
+  "required": true,
+  "status": "pending",
+  "written": false,
+  "note": "No owner disposition, approval or signature is written by this pack. The programme owner / BCM must confirm each unavailable source or point to an accessible export."
+ },
+ "live_record": {
+  "written": false,
+  "status": "live-pending",
+  "realisation_claimed": false,
+  "note": "No benefit profile, baseline reading, transition or realization row is written. All live recording through benefits.* remains live-pending."
+ },
+ "baselines": [
+  {
+   "id": "BL-01",
+   "name": "Lead response time",
+   "definition": "time from inbound lead to first recorded outreach",
+   "method": "time from inbound lead to first recorded outreach",
+   "named_source": "chat_bridge_merqi old chat backend (strato master postgres) + Twenty CRM backup cross-check",
+   "source_reference": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json#BL-01",
+   "window": "30 consecutive days ending 2026-11-04 (old merqi services archived); all available old-practice sessions 2026-07-08..2026-11-01 as secondary",
+   "value": 3.529,
+   "status": "measured",
+   "unit": "seconds (median)",
+   "measured_at": "2026-12-22",
+   "unavailable_reason": "",
+   "evidence": [
+    {
+     "kind": "protocol-row",
+     "path": "docs/plans/merqi/M1/benefit-baselines.md",
+     "line": 27,
+     "quote_contains": "| BL-01 | Lead response time | measured 3.53 s median"
+    },
+    {
+     "kind": "measurement",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json",
+     "query": "SELECT m.session_id, m.role, m.created_at FROM chat_bridge_merqi.messages m ORDER BY session_id, seq (sessions with visitor first message -> first assistant/george response; 30-day window 2026-10-05..2026-11-04)",
+     "result": "4 sessions: response_seconds [2.804, 3.271, 3.788, 7.260]; median 3.529 s; all 13 available sessions median 3.788 s; Twenty CRM first-touch cross-check: Proeflead 9836 s, Proefzorg 3 s, Merqi demo 3 s"
+    },
+    {
+     "kind": "availability-probe",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
+     "query": "SELECT datname FROM pg_database WHERE datistemplate=false on strato master",
+     "result": "33 databases, no sales/rmt_sales; old chat backend chat_bridge_merqi present (24 sessions, 65 messages)"
+    }
+   ],
+   "owner_disposition_required": true,
+   "owner_disposition_status": "pending",
+   "live_pending": true,
+   "live_record_status": "not-written"
+  },
+  {
+   "id": "BL-02",
+   "name": "Campaign-to-lead conversion",
+   "definition": "qualified leads per campaign divided by spend",
+   "method": "qualified leads per campaign divided by spend",
+   "named_source": "marketing application store (rmt_marketing) and listmonk ESP",
+   "source_reference": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json#BL-02",
+   "window": "one campaign cycle (programme-brief \u00a72)",
+   "value": "unavailable",
+   "status": "unavailable",
+   "unit": null,
+   "measured_at": null,
+   "unavailable_reason": "The old marketing database rmt_marketing is not present on the strato master (33 databases listed 2026-12-22) nor in the pre-19 upgrade dump of 2026-12-01; the marketing checkout carries no data files. The readable old-practice listmonk ESP holds 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 campaign views, 0 link clicks, 0 bounces and no spend/budget column or qualified-lead linkage, so qualified leads per campaign divided by spend cannot be computed.",
+   "evidence": [
+    {
+     "kind": "protocol-row",
+     "path": "docs/plans/merqi/M1/benefit-baselines.md",
+     "line": 28,
+     "quote_contains": "| BL-02 | Campaign-to-lead conversion | unavailable"
+    },
+    {
+     "kind": "measurement",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json",
+     "query": "SELECT id, name, status, created_at, started_at FROM listmonk.campaigns; SELECT counts FROM campaigns, subscribers, campaign_views, link_clicks, bounces",
+     "result": "campaigns 4 (1 draft, 3 finished 2026-06-30), subscribers 5, campaign_views 0, link_clicks 0, bounces 0; no spend column in campaigns schema; rmt_marketing absent from master and pre-19 dump"
+    },
+    {
+     "kind": "availability-probe",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
+     "query": "SELECT datname FROM pg_database WHERE datistemplate=false; zcat pre19-20261201T135028Z.sql.gz | grep '^CREATE DATABASE'",
+     "result": "no rmt_marketing / sales / rmt_sales in either list"
+    }
+   ],
+   "owner_disposition_required": true,
+   "owner_disposition_status": "pending",
+   "live_pending": true,
+   "live_record_status": "not-written"
+  },
+  {
+   "id": "BL-03",
+   "name": "Manual touches per closed deal",
+   "definition": "recorded manual interventions per closed deal",
+   "method": "recorded manual interventions per closed deal",
+   "named_source": "Twenty CRM backup twenty-pvc-2026-11-18.tgz (sha256 7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c) restored read-only locally",
+   "source_reference": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json#BL-03",
+   "window": "30 days of the old practice, October 2026 (deal window 2026-10-06..2026-10-07)",
+   "value": 8,
+   "status": "measured",
+   "unit": "manual touches (linked notes + linked tasks) per closed deal",
+   "measured_at": "2026-12-22",
+   "unavailable_reason": "",
+   "evidence": [
+    {
+     "kind": "protocol-row",
+     "path": "docs/plans/merqi/M1/benefit-baselines.md",
+     "line": 29,
+     "quote_contains": "| BL-03 | Manual touches per closed deal | measured 8 touches"
+    },
+    {
+     "kind": "measurement",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json",
+     "query": "Twenty PostgreSQL 15 backup restored locally; SELECT o.name, o.stage, notes, tasks FROM workspace_7ocm8tuo08t5shi6x8apqz8xo.opportunity JOIN noteTarget/taskTarget (deletedAt IS NULL)",
+     "result": "Proefzorg Verzekeringen NV (stage CUSTOMER): 5 linked notes + 3 linked tasks = 8 manual touches; Merqi demo deal 7 touches flagged separately; seeded zero-touch demo rows excluded (YCombinator 50, tenant seed batches)"
+    },
+    {
+     "kind": "availability-probe",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
+     "query": "sudo tar tzf /srv/backups/pg/twenty-pvc-2026-11-18.tgz; sha256sum",
+     "result": "twenty-pvc-2026-11-18.tgz 498M, PG_VERSION=15, 6 workspaces, 463 core tables; restored in local postgres:15 container"
+    }
+   ],
+   "owner_disposition_required": true,
+   "owner_disposition_status": "pending",
+   "live_pending": true,
+   "live_record_status": "not-written"
+  },
+  {
+   "id": "BL-04",
+   "name": "Cost per produced asset",
+   "definition": "sum of run_usage.cost_usd per produced deliverable; conveyor cross-check inference_usage.report + billing.rollup",
+   "method": "sum of run_usage.cost_usd per produced deliverable over one calendar month of production runs; cross-check the conveyor side from inference_usage.report and billing.rollup",
+   "named_source": "conveyor committed snapshot docs/design/data/measure.json + artefacts.json (cross-check surface; w2v run_usage DB absent)",
+   "source_reference": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json#BL-04",
+   "window": "committed snapshot generated 2026-12-21T08:18:20Z (calendar-month cross-check)",
+   "value": 0.003223,
+   "status": "measured",
+   "unit": "USD per published output (conveyor inference cost; tool cost excluded)",
+   "measured_at": "2026-12-22",
+   "unavailable_reason": "",
+   "evidence": [
+    {
+     "kind": "protocol-row",
+     "path": "docs/plans/merqi/M1/benefit-baselines.md",
+     "line": 30,
+     "quote_contains": "| BL-04 | Cost per produced asset | measured 0.003223 USD per published output"
+    },
+    {
+     "kind": "measurement",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json",
+     "query": "measure.json inference.totals.cost_usd / artefacts.json documents with published_at set",
+     "result": "cost_usd 7.115312 (tool 0.123516) / 2208 published output documents = 0.003223 USD per published output (0.003278 incl. tool cost); w2v_orchestrator DB absent from master and pre-19 dump"
+    },
+    {
+     "kind": "availability-probe",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
+     "query": "SELECT datname FROM pg_database WHERE datistemplate=false",
+     "result": "no w2v_orchestrator; run_usage source unavailable"
+    }
+   ],
+   "owner_disposition_required": true,
+   "owner_disposition_status": "pending",
+   "live_pending": true,
+   "live_record_status": "not-written"
+  },
+  {
+   "id": "BL-05",
+   "name": "Incident rate on marketing/sales flows",
+   "definition": "failed runs and silent-failure reports per week",
+   "method": "count runs.status = 'failed' and failure_class rows per week, plus silent-failure reports from the ops surfaces; four consecutive weeks",
+   "named_source": "conveyor committed snapshot docs/design/data/work.json + ops.json (cross-check surface; w2v runs DB absent)",
+   "source_reference": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json#BL-05",
+   "window": "4 consecutive complete weeks 2026-11-16..2026-12-14 from the committed snapshot",
+   "value": 5.5,
+   "status": "measured",
+   "unit": "failed runs per week (mean over 4 consecutive complete weeks)",
+   "measured_at": "2026-12-22",
+   "unavailable_reason": "",
+   "evidence": [
+    {
+     "kind": "protocol-row",
+     "path": "docs/plans/merqi/M1/benefit-baselines.md",
+     "line": 31,
+     "quote_contains": "| BL-05 | Incident rate on marketing/sales flows | measured 5.5 failed runs/week"
+    },
+    {
+     "kind": "measurement",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json",
+     "query": "work.json runs bucketed by ISO week 2026-11-16..2026-12-14 + ops.json incidents detected_at",
+     "result": "41 runs, 22 failed (rate 0.5366); weekly failed [2,1,15,4] mean 5.5; error_class across 540 runs: process_step_failed 429, workflow_failed 16, crashed 4; ops incidents 7 total, 4 dated (1 conveyor rollout 2026-12-04, 3 injected ops-proof), 0 marketing/sales-flow-specific"
+    },
+    {
+     "kind": "availability-probe",
+     "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
+     "query": "SELECT datname FROM pg_database WHERE datistemplate=false",
+     "result": "no w2v_orchestrator; runs source unavailable"
+    }
+   ],
+   "owner_disposition_required": true,
+   "owner_disposition_status": "pending",
+   "live_pending": true,
+   "live_record_status": "not-written"
   }
+ ],
+ "recording_plan": {
+  "status": "prepared-live-pending",
+  "live_actions_written": false,
+  "realisation_claimed": false,
+  "note": "Prepared plan only. No benefit profile, baseline reading, transition or realization row is written by this pack; live recording and read-back remain live-pending. No target is invented.",
+  "actions": [
+   {
+    "action": "benefits.create",
+    "exists_in": "crates/actions/src/spine/mod.rs:4066",
+    "purpose": "Create a benefit profile only after a baseline is measured; a missing baseline, target, method or owner is refused. Never create a profile from an unmeasured/unavailable baseline and never invent a target.",
+    "profile_notes": [
+     "The live B8 profile (01a21af9-cfcd-73ab-8eff-39cab33f7525) is the Gemba Walk benefit, not the M3/M4 marketing B8; the M3/M4 B8 has no live profile (docs/plans/benefits/README.md \u00a7The B8 collision). Do not overwrite the Gemba Walk profile.",
+     "The live B10 profile (01a27f47-4899-7328-aeee-80f416ff1699) is draft with a placeholder baseline note 'no production run is metered yet'; record a measured BL-04 baseline only through benefits.baseline with real evidence."
+    ]
+   },
+   {
+    "action": "benefits.baseline",
+    "exists_in": "crates/actions/src/spine/mod.rs:4794",
+    "purpose": "Record the measured baseline reading: benefit_id, measured_at, actual_value, unit, method, evidence; the baseline leg of benefits.measure over record_measured_baseline_tx. Refuses a baseline without evidence (benefit_measurement_evidence_missing)."
+   },
+   {
+    "action": "benefits.measure",
+    "exists_in": "crates/actions/src/spine/mod.rs:4216",
+    "purpose": "Record one benefit measurement with kind baseline | interim | post; baseline requires non-empty evidence. Used for interim and post readings after the baseline."
+   },
+   {
+    "action": "benefits.transition_upsert",
+    "exists_in": "crates/actions/src/spine/mod.rs:4702",
+    "purpose": "Create or correct the benefit's realization record (baseline_measured_at, readiness, enacted_at, post_measured_at, retired_at, evidence) with If-Match when the record exists; a post-transition measurement without a measured baseline is refused."
+   },
+   {
+    "action": "benefits.update",
+    "exists_in": "crates/actions/src/spine/mod.rs:4410",
+    "purpose": "Edit a profile / set status with If-Match; status='realized' is refused while the baseline or post-transition measurement is missing (benefit_baseline_missing / benefit_post_measurement_missing, crates/store/src/spine.rs:3142-3169); a non-draft or approved profile's measurement fields change only through an approved change request (crates/store/src/spine.rs:3178-3186); the store enforces no separate BCM/SRO approval guard on realization."
+   },
+   {
+    "action": "benefits.close",
+    "exists_in": "crates/actions/src/spine/mod.rs:4862",
+    "purpose": "Terminal close; store guard refuses a retired or stale profile or an open transition (crates/store/src/spine.rs:3395-3428) \u2014 it checks no open transition/retired only, not that realization is proved (that guard sits on benefits.update status='realized')."
+   }
+  ],
+  "live_read_back": [
+   {
+    "action": "benefits.get",
+    "exists_in": "crates/actions/src/spine/mod.rs:4124",
+    "purpose": "Read back a benefit profile and its recorded baseline/status."
+   },
+   {
+    "action": "benefits.measurement_list",
+    "exists_in": "crates/actions/src/spine/mod.rs:4279",
+    "purpose": "Read back the benefit's measurements (baseline/interim/post) and their evidence."
+   },
+   {
+    "action": "benefits.list",
+    "exists_in": "crates/actions/src/spine/mod.rs:4324",
+    "purpose": "List benefit profiles to confirm no duplicate/invented profile exists."
+   },
+   {
+    "action": "benefits.transition_list",
+    "exists_in": "crates/actions/src/spine/mod.rs:4676",
+    "purpose": "Read back the realization transition record and history."
+   },
+   {
+    "action": "benefits.report",
+    "exists_in": "crates/actions/src/spine/mod.rs:5236",
+    "purpose": "Read the programme benefit realization report; an unmeasured benefit is never reported as realized."
+   }
+  ],
+  "refusal_rules": [
+   "An unmeasured or unavailable baseline must never be recorded as a measured value, a zero or a realized benefit.",
+   "benefits.measure kind=baseline without evidence is refused: benefit_measurement_evidence_missing (crates/actions/src/spine/mod.rs:4264; store validate_benefit_reading refuses missing/placeholder values).",
+   "benefits.update status='realized' is refused without a measured baseline and post-transition measurement: benefit_baseline_missing (crates/actions/src/spine/mod.rs:248) and benefit_post_measurement_missing (:264); benefits.report never reports an unmeasured benefit as realized (:5264-5266).",
+   "benefits.transition_upsert refuses a post_measured_at without baseline_measured_at (benefit_baseline_missing) and refuses a post reading without a real post measurement after enactment."
+  ],
+  "owner_recorded_steps": [
+   "For each unavailable baseline BL-01\u2026BL-05, the owner/BCM records the disposition (source unavailable with reason, or an accessible export path) through the governed decision path; no session signs it or writes an approval/owner row.",
+   "After a measured baseline is recorded through benefits.baseline, read it back with benefits.get and benefits.measurement_list; update docs/plans/benefits/REALIZATION-PLAN.md baseline status from the measurement (not from a placeholder).",
+   "No benefit-realisation claim is made without a measured baseline; an unavailable baseline stays unavailable and unmeasured forever unless the owner supplies a source/disposition."
+  ],
+  "live_read_back_steps": [
+   "Read benefits.get for the profile id after any recording.",
+   "Read benefits.measurement_list for the benefit id to confirm baseline kind + evidence.",
+   "Read benefits.transition_list for the programme to confirm readiness/enacted/post state.",
+   "Read benefits.report to confirm no unmeasured benefit is reported realized."
+  ]
+ },
+ "measured_at": "2026-12-22",
+ "measurement_evidence": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json"
 }

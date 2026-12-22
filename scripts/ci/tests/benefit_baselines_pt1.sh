@@ -7,9 +7,11 @@
 # the source protocol and crates/actions/src/spine/mod.rs). No network, database, browser, clock
 # or cargo compile; no live write is performed or claimed.
 #
-# @verify=PT1BASE.1 each candidate BL-01…BL-05 is accounted for: measured with source evidence or
-#                 explicitly unavailable with a reason and owner-disposition pending; negative
-#                 fixtures (missing/tampered baseline, invented zero, silent unmeasured) fail.
+# @verify=PT1BASE.1 each candidate BL-01…BL-05 is accounted for: measured (numeric value,
+#                 measured_at, measurement-kind evidence with query + result) or explicitly
+#                 unavailable with a reason and owner-disposition pending; negative fixtures
+#                 (missing/tampered baseline, invented zero, silent unmeasured, measured without
+#                 measurement provenance) fail.
 # @verify=PT1BASE.2 the prepared recording plan names the existing benefits.* actions and
 #                 live-read-back steps, marks live rows live-pending, and refuses an unmeasured
 #                 baseline claimed as realized; negative fixtures fail. The harness is honest
@@ -258,6 +260,8 @@ def check_evidence_obj(ev):
                 errs.append(f"{label}: measured baseline has no measured_at")
             if not isinstance(evidence, list) or not evidence:
                 errs.append(f"{label}: measured baseline has no evidence")
+            elif not any(isinstance(e, dict) and e.get("kind") == "measurement" for e in evidence):
+                errs.append(f"{label}: measured baseline has no measurement provenance (kind=measurement)")
         else:
             errs.append(
                 f"{label}: silently unmeasured or invalid status {status!r} "
@@ -357,6 +361,24 @@ def run_pt1base1():
                 {"status": "measured", "value": 12.5, "measured_at": "2026-12-22", "evidence": []}
             ),
             "evidence",
+        ),
+        (
+            "measured without measurement provenance",
+            lambda d: d["baselines"][0].update(
+                {
+                    "status": "measured",
+                    "value": 3.5,
+                    "measured_at": "2026-12-22",
+                    "evidence": [
+                        {
+                            "kind": "protocol-row",
+                            "path": "docs/plans/merqi/M1/benefit-baselines.md",
+                            "line": 1,
+                        }
+                    ],
+                }
+            ),
+            "measurement provenance",
         ),
         (
             "session-signed recorded disposition",

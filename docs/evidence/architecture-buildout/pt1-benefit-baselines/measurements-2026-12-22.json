@@ -1,0 +1,823 @@
+{
+ "schema": "pt1-benefit-baselines-measurements/v1",
+ "issue": 3186,
+ "measured_at": "2026-12-22",
+ "sources": {
+  "chat_bridge_merqi": {
+   "store": "postgres database chat_bridge_merqi on strato master (postgres.internal:5432, PostgreSQL 19)",
+   "read": "read-only SELECT via ssh admin@100.81.177.99 sudo -u postgres psql",
+   "tables": [
+    "sessions",
+    "messages"
+   ],
+   "sessions_total": 24,
+   "sessions_with_visitor_and_response": 13,
+   "rows": [
+    {
+     "session_id": "6d883212-e5f4-4d2f-b3ba-15cad8b30d51",
+     "visitor_first": "2026-07-08 10:26:07.2164+02",
+     "first_response": "2026-07-08 10:26:10.134447+02",
+     "response_seconds": 2.918,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "713767bd-ae83-4326-9592-9180052cff93",
+     "visitor_first": "2026-07-08 12:46:53.201714+02",
+     "first_response": "2026-07-08 12:46:56.368756+02",
+     "response_seconds": 3.167,
+     "response_role": "george"
+    },
+    {
+     "session_id": "1a2032b8-ef70-4a07-908d-c35df5aaa294",
+     "visitor_first": "2026-07-08 13:20:55.507401+02",
+     "first_response": "2026-07-08 13:20:58.496323+02",
+     "response_seconds": 2.989,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "3591df58-8f4d-4f3e-b71e-e87346484c8a",
+     "visitor_first": "2026-07-08 14:24:58.477416+02",
+     "first_response": "2026-07-08 14:25:06.423701+02",
+     "response_seconds": 7.946,
+     "response_role": "george"
+    },
+    {
+     "session_id": "adc1cb3f-861c-4a44-bb27-fd3f82fc8832",
+     "visitor_first": "2026-07-08 14:36:11.214643+02",
+     "first_response": "2026-07-08 14:36:18.129514+02",
+     "response_seconds": 6.915,
+     "response_role": "george"
+    },
+    {
+     "session_id": "60a99035-cb2c-4a1b-8aac-4c831997cabd",
+     "visitor_first": "2026-07-08 16:22:01.213713+02",
+     "first_response": "2026-07-08 16:22:19.933829+02",
+     "response_seconds": 18.72,
+     "response_role": "george"
+    },
+    {
+     "session_id": "18112fcf-7067-46e9-a96e-4d6be2229acf",
+     "visitor_first": "2026-08-07 12:59:57.467975+02",
+     "first_response": "2026-08-07 13:00:00.244995+02",
+     "response_seconds": 2.777,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "2e6e87f4-fe0c-4ae9-bc74-500f26b44b24",
+     "visitor_first": "2026-08-10 08:23:31.665586+02",
+     "first_response": "2026-08-10 08:23:36.189945+02",
+     "response_seconds": 4.524,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "92c751d5-641f-45c8-9e6b-f134c9585132",
+     "visitor_first": "2026-09-10 07:27:28.597578+02",
+     "first_response": "2026-09-10 07:27:48.104756+02",
+     "response_seconds": 19.507,
+     "response_role": "george"
+    },
+    {
+     "session_id": "e55978bd-161d-47d7-afa4-feca104332db",
+     "visitor_first": "2026-10-07 14:04:30.099367+02",
+     "first_response": "2026-10-07 14:04:33.88771+02",
+     "response_seconds": 3.788,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "b8070d15-8e36-4086-9354-f1dc8ef66671",
+     "visitor_first": "2026-10-07 17:12:49.591214+02",
+     "first_response": "2026-10-07 17:12:52.862689+02",
+     "response_seconds": 3.271,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "663e15f0-4c34-4e93-9fbe-30beb7361ea8",
+     "visitor_first": "2026-10-25 12:06:30.186845+01",
+     "first_response": "2026-10-25 12:06:32.990669+01",
+     "response_seconds": 2.804,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "116dec87-d93d-4772-a5f4-8b56ba176029",
+     "visitor_first": "2026-11-01 19:56:58.849643+01",
+     "first_response": "2026-11-01 19:57:06.110035+01",
+     "response_seconds": 7.26,
+     "response_role": "assistant"
+    }
+   ]
+  },
+  "twenty_crm": {
+   "backup_path_on_master": "/srv/backups/pg/twenty-pvc-2026-11-18.tgz",
+   "backup_sha256": "7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c",
+   "backup_pg_version": 15,
+   "restored_locally": "read-only copy restored in local postgres:15 container on 2026-12-22 (not committed); Spilo pg_log shows last shutdown 2026-10-20",
+   "workspaces": {
+    "Merqi": "workspace_4ul9d3alarz66n1q0gkihpthl (members Merqi/Merqi, fr-test, RMT admin, George Dekker, Merqi Test)",
+    "RaiseMyTickets (tenant-dev)": "workspace_7ocm8tuo08t5shi6x8apqz8xo",
+    "George Dekker": "workspace_b6jj1nftwdgptitzfq2qz46ay",
+    "fr-test (tenant-00000001)": "workspace_4zs7smxajfn53kwnl5ckigug6",
+    "Netcare": "workspace_e1z5lb5jj3mw4d1le7y78rvo2",
+    "YCombinator": "workspace_3ixj3i1a5avy16ptijtb3lae3 (seeded YC demo workspace, excluded)"
+   },
+   "opportunities": [
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "822639e5-9bf7-40f1-8882-a11140362339",
+     "name": "Platform Migration",
+     "stage": "PROPOSAL",
+     "created_at": "2026-06-15 06:15:57.724765+00",
+     "updated_at": "2026-06-15 06:15:57.724765+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "fc747edc-cb00-4078-8d6b-1fab2611dae4",
+     "name": "AI Model Training",
+     "stage": "CUSTOMER",
+     "created_at": "2026-06-15 06:15:57.724765+00",
+     "updated_at": "2026-06-15 06:15:57.724765+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "75de302f-1044-4957-8da4-1f67ebefd52b",
+     "name": "Workspace Expansion",
+     "stage": "MEETING",
+     "created_at": "2026-06-15 06:15:57.724765+00",
+     "updated_at": "2026-06-15 06:15:57.724765+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "2beb07b0-340c-41d7-be33-5aa91757f329",
+     "name": "API Integration Deal",
+     "stage": "SCREENING",
+     "created_at": "2026-06-15 06:15:57.724765+00",
+     "updated_at": "2026-06-15 06:15:57.724765+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "9543adcf-ec03-44e2-9233-3c2d3ebae98a",
+     "name": "Enterprise Plan Upgrade",
+     "stage": "NEW",
+     "created_at": "2026-06-15 06:15:57.724765+00",
+     "updated_at": "2026-06-15 06:15:57.724765+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "9457f8e9-16ae-43b9-92ee-cbd21f3dded5",
+     "name": "Design Partnership",
+     "stage": "NEW",
+     "created_at": "2026-06-15 06:15:57.724765+00",
+     "updated_at": "2026-06-15 06:15:57.724765+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "84ce8fa7-0516-4fb8-8ab5-6a20c7c6856e",
+     "name": "RaiseMyTickets \u2014 Slice5 Demo Deal",
+     "stage": "NEW",
+     "created_at": "2026-06-28 10:38:46.788433+00",
+     "updated_at": "2026-06-28 10:38:46.788433+00",
+     "linked_notes": 2,
+     "linked_tasks": 0,
+     "linked_touch_total": 2,
+     "first_linked_touch_at": "2026-06-28 23:14:25.723128+00"
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "3c3d6a6d-e62d-4854-bac8-0dd55627ec36",
+     "name": "Proeflead Verzekeringen BV \u2014 The Non-Agentic AI System",
+     "stage": "NEW",
+     "created_at": "2026-10-06 09:03:41.080866+00",
+     "updated_at": "2026-10-06 09:03:41.080866+00",
+     "linked_notes": 3,
+     "linked_tasks": 1,
+     "linked_touch_total": 4,
+     "first_linked_touch_at": "2026-10-06 11:47:37.861072+00"
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "b1524b98-7025-44a6-9b06-45bebb15a052",
+     "name": "Proefzorg Verzekeringen NV \u2014 The Non-Agentic AI System",
+     "stage": "CUSTOMER",
+     "created_at": "2026-10-06 20:28:30.195063+00",
+     "updated_at": "2026-10-07 07:06:21.065835+00",
+     "linked_notes": 5,
+     "linked_tasks": 3,
+     "linked_touch_total": 8,
+     "first_linked_touch_at": "2026-10-06 20:28:33.199663+00"
+    },
+    {
+     "workspace": "George Dekker",
+     "opportunity_id": "822639e5-9bf7-40f1-8882-a11140362339",
+     "name": "Platform Migration",
+     "stage": "PROPOSAL",
+     "created_at": "2026-06-16 20:32:46.9623+00",
+     "updated_at": "2026-06-16 20:32:46.9623+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "George Dekker",
+     "opportunity_id": "fc747edc-cb00-4078-8d6b-1fab2611dae4",
+     "name": "AI Model Training",
+     "stage": "CUSTOMER",
+     "created_at": "2026-06-16 20:32:46.9623+00",
+     "updated_at": "2026-06-16 20:32:46.9623+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "George Dekker",
+     "opportunity_id": "75de302f-1044-4957-8da4-1f67ebefd52b",
+     "name": "Workspace Expansion",
+     "stage": "MEETING",
+     "created_at": "2026-06-16 20:32:46.9623+00",
+     "updated_at": "2026-06-16 20:32:46.9623+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "George Dekker",
+     "opportunity_id": "2beb07b0-340c-41d7-be33-5aa91757f329",
+     "name": "API Integration Deal",
+     "stage": "SCREENING",
+     "created_at": "2026-06-16 20:32:46.9623+00",
+     "updated_at": "2026-06-16 20:32:46.9623+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "George Dekker",
+     "opportunity_id": "9543adcf-ec03-44e2-9233-3c2d3ebae98a",
+     "name": "Enterprise Plan Upgrade",
+     "stage": "NEW",
+     "created_at": "2026-06-16 20:32:46.9623+00",
+     "updated_at": "2026-06-16 20:32:46.9623+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "George Dekker",
+     "opportunity_id": "9457f8e9-16ae-43b9-92ee-cbd21f3dded5",
+     "name": "Design Partnership",
+     "stage": "NEW",
+     "created_at": "2026-06-16 20:32:46.9623+00",
+     "updated_at": "2026-06-16 20:32:46.9623+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "fr-test (tenant-00000001)",
+     "opportunity_id": "822639e5-9bf7-40f1-8882-a11140362339",
+     "name": "Platform Migration",
+     "stage": "PROPOSAL",
+     "created_at": "2026-06-17 07:16:49.830329+00",
+     "updated_at": "2026-06-17 07:16:49.830329+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "fr-test (tenant-00000001)",
+     "opportunity_id": "fc747edc-cb00-4078-8d6b-1fab2611dae4",
+     "name": "AI Model Training",
+     "stage": "CUSTOMER",
+     "created_at": "2026-06-17 07:16:49.830329+00",
+     "updated_at": "2026-06-17 07:16:49.830329+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "fr-test (tenant-00000001)",
+     "opportunity_id": "75de302f-1044-4957-8da4-1f67ebefd52b",
+     "name": "Workspace Expansion",
+     "stage": "MEETING",
+     "created_at": "2026-06-17 07:16:49.830329+00",
+     "updated_at": "2026-06-17 07:16:49.830329+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "fr-test (tenant-00000001)",
+     "opportunity_id": "2beb07b0-340c-41d7-be33-5aa91757f329",
+     "name": "API Integration Deal",
+     "stage": "SCREENING",
+     "created_at": "2026-06-17 07:16:49.830329+00",
+     "updated_at": "2026-06-17 07:16:49.830329+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "fr-test (tenant-00000001)",
+     "opportunity_id": "9543adcf-ec03-44e2-9233-3c2d3ebae98a",
+     "name": "Enterprise Plan Upgrade",
+     "stage": "NEW",
+     "created_at": "2026-06-17 07:16:49.830329+00",
+     "updated_at": "2026-06-17 07:16:49.830329+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "fr-test (tenant-00000001)",
+     "opportunity_id": "9457f8e9-16ae-43b9-92ee-cbd21f3dded5",
+     "name": "Design Partnership",
+     "stage": "NEW",
+     "created_at": "2026-06-17 07:16:49.830329+00",
+     "updated_at": "2026-06-17 07:16:49.830329+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "Merqi",
+     "opportunity_id": "1e4a231c-e4b2-479a-98c9-d5375ed783ce",
+     "name": "Nonagentic BV \u2014 Merqi \u2014 Autonomous GTM Engine for B2B companies",
+     "stage": "CUSTOMER",
+     "created_at": "2026-10-03 19:21:14.970295+00",
+     "updated_at": "2026-10-05 18:13:27.065569+00",
+     "linked_notes": 5,
+     "linked_tasks": 2,
+     "linked_touch_total": 7,
+     "first_linked_touch_at": "2026-10-03 19:21:17.455475+00"
+    },
+    {
+     "workspace": "Netcare",
+     "opportunity_id": "822639e5-9bf7-40f1-8882-a11140362339",
+     "name": "Platform Migration",
+     "stage": "PROPOSAL",
+     "created_at": "2026-10-06 12:32:11.253068+00",
+     "updated_at": "2026-10-06 12:32:11.253068+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "Netcare",
+     "opportunity_id": "fc747edc-cb00-4078-8d6b-1fab2611dae4",
+     "name": "AI Model Training",
+     "stage": "CUSTOMER",
+     "created_at": "2026-10-06 12:32:11.253068+00",
+     "updated_at": "2026-10-06 12:32:11.253068+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "Netcare",
+     "opportunity_id": "75de302f-1044-4957-8da4-1f67ebefd52b",
+     "name": "Workspace Expansion",
+     "stage": "MEETING",
+     "created_at": "2026-10-06 12:32:11.253068+00",
+     "updated_at": "2026-10-06 12:32:11.253068+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "Netcare",
+     "opportunity_id": "2beb07b0-340c-41d7-be33-5aa91757f329",
+     "name": "API Integration Deal",
+     "stage": "SCREENING",
+     "created_at": "2026-10-06 12:32:11.253068+00",
+     "updated_at": "2026-10-06 12:32:11.253068+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "Netcare",
+     "opportunity_id": "9543adcf-ec03-44e2-9233-3c2d3ebae98a",
+     "name": "Enterprise Plan Upgrade",
+     "stage": "NEW",
+     "created_at": "2026-10-06 12:32:11.253068+00",
+     "updated_at": "2026-10-06 12:32:11.253068+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    },
+    {
+     "workspace": "Netcare",
+     "opportunity_id": "9457f8e9-16ae-43b9-92ee-cbd21f3dded5",
+     "name": "Design Partnership",
+     "stage": "NEW",
+     "created_at": "2026-10-06 12:32:11.253068+00",
+     "updated_at": "2026-10-06 12:32:11.253068+00",
+     "linked_notes": 0,
+     "linked_tasks": 0,
+     "linked_touch_total": 0,
+     "first_linked_touch_at": null
+    }
+   ],
+   "opportunities_with_touches": [
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "84ce8fa7-0516-4fb8-8ab5-6a20c7c6856e",
+     "name": "RaiseMyTickets \u2014 Slice5 Demo Deal",
+     "stage": "NEW",
+     "created_at": "2026-06-28 10:38:46.788433+00",
+     "updated_at": "2026-06-28 10:38:46.788433+00",
+     "linked_notes": 2,
+     "linked_tasks": 0,
+     "linked_touch_total": 2,
+     "first_linked_touch_at": "2026-06-28 23:14:25.723128+00"
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "3c3d6a6d-e62d-4854-bac8-0dd55627ec36",
+     "name": "Proeflead Verzekeringen BV \u2014 The Non-Agentic AI System",
+     "stage": "NEW",
+     "created_at": "2026-10-06 09:03:41.080866+00",
+     "updated_at": "2026-10-06 09:03:41.080866+00",
+     "linked_notes": 3,
+     "linked_tasks": 1,
+     "linked_touch_total": 4,
+     "first_linked_touch_at": "2026-10-06 11:47:37.861072+00"
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "b1524b98-7025-44a6-9b06-45bebb15a052",
+     "name": "Proefzorg Verzekeringen NV \u2014 The Non-Agentic AI System",
+     "stage": "CUSTOMER",
+     "created_at": "2026-10-06 20:28:30.195063+00",
+     "updated_at": "2026-10-07 07:06:21.065835+00",
+     "linked_notes": 5,
+     "linked_tasks": 3,
+     "linked_touch_total": 8,
+     "first_linked_touch_at": "2026-10-06 20:28:33.199663+00"
+    },
+    {
+     "workspace": "Merqi",
+     "opportunity_id": "1e4a231c-e4b2-479a-98c9-d5375ed783ce",
+     "name": "Nonagentic BV \u2014 Merqi \u2014 Autonomous GTM Engine for B2B companies",
+     "stage": "CUSTOMER",
+     "created_at": "2026-10-03 19:21:14.970295+00",
+     "updated_at": "2026-10-05 18:13:27.065569+00",
+     "linked_notes": 5,
+     "linked_tasks": 2,
+     "linked_touch_total": 7,
+     "first_linked_touch_at": "2026-10-03 19:21:17.455475+00"
+    }
+   ]
+  },
+  "listmonk": {
+   "store": "postgres database listmonk on strato master",
+   "campaigns": [
+    [
+     "1",
+     "Test campaign",
+     "draft",
+     "2026-06-29 21:56:32.737162+02",
+     ""
+    ],
+    [
+     "2",
+     "Merqi Newsletter \u2014 test #1",
+     "finished",
+     "2026-06-30 13:19:12.503051+02",
+     "2026-06-30 13:19:16.955925+02"
+    ],
+    [
+     "3",
+     "Merqi Newsletter \u2014 test #2 (improved)",
+     "finished",
+     "2026-06-30 13:32:37.329393+02",
+     "2026-06-30 13:32:41.356854+02"
+    ],
+    [
+     "4",
+     "Merqi Newsletter \u2014 test #3 (improved)",
+     "finished",
+     "2026-06-30 13:35:41.66531+02",
+     "2026-06-30 13:35:44.41159+02"
+    ]
+   ],
+   "counts": {
+    "campaigns": 4,
+    "subscribers": 5,
+    "campaign_views": 0,
+    "link_clicks": 0,
+    "bounces": 0
+   },
+   "note": "no spend/budget column in the campaigns schema; no qualified-lead linkage rows"
+  },
+  "master_postgres_databases_missing": {
+   "queried": "SELECT datname FROM pg_database WHERE datistemplate=false (33 databases, 2026-12-22)",
+   "absent": [
+    "sales",
+    "rmt_sales",
+    "rmt_marketing",
+    "twenty",
+    "w2v_orchestrator"
+   ],
+   "pre19_dump": "/srv/backups/pg/pre19-20261201T135028Z.sql.gz on mf1 lists 33 CREATE DATABASE lines; none of sales/rmt_sales/rmt_marketing/twenty/w2v_orchestrator",
+   "gitops_record": "gitops-production docs/archive/retired-services-2026-11-04/README.md says the DBs were left on master on 2026-11-04; they are no longer present on master (2026-12-22) and the pre-19 upgrade dump (2026-12-01) does not contain them"
+  },
+  "conveyor_snapshot": {
+   "generated_at": "2026-12-21T08:18:20Z",
+   "paths": [
+    "docs/design/data/measure.json",
+    "docs/design/data/artefacts.json",
+    "docs/design/data/work.json",
+    "docs/design/data/ops.json"
+   ]
+  }
+ },
+ "baselines": {
+  "BL-01": {
+   "status": "measured",
+   "value": 3.529,
+   "unit": "seconds",
+   "window": "2026-10-05..2026-11-04 (30 days ending when the old merqi services were archived 2026-11-04); chat_bridge_merqi sessions",
+   "sample_size": 4,
+   "stats_30d": {
+    "n": 4,
+    "median": 3.529,
+    "min": 2.804,
+    "max": 7.26,
+    "mean": 4.281
+   },
+   "stats_all_available_2026-07-08..2026-11-01": {
+    "n": 13,
+    "median": 3.788,
+    "min": 2.777,
+    "max": 19.507,
+    "mean": 6.66
+   },
+   "rows_30d": [
+    {
+     "session_id": "e55978bd-161d-47d7-afa4-feca104332db",
+     "visitor_first": "2026-10-07 14:04:30.099367+02",
+     "first_response": "2026-10-07 14:04:33.88771+02",
+     "response_seconds": 3.788,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "b8070d15-8e36-4086-9354-f1dc8ef66671",
+     "visitor_first": "2026-10-07 17:12:49.591214+02",
+     "first_response": "2026-10-07 17:12:52.862689+02",
+     "response_seconds": 3.271,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "663e15f0-4c34-4e93-9fbe-30beb7361ea8",
+     "visitor_first": "2026-10-25 12:06:30.186845+01",
+     "first_response": "2026-10-25 12:06:32.990669+01",
+     "response_seconds": 2.804,
+     "response_role": "assistant"
+    },
+    {
+     "session_id": "116dec87-d93d-4772-a5f4-8b56ba176029",
+     "visitor_first": "2026-11-01 19:56:58.849643+01",
+     "first_response": "2026-11-01 19:57:06.110035+01",
+     "response_seconds": 7.26,
+     "response_role": "assistant"
+    }
+   ],
+   "secondary_crm_first_touch_seconds": [
+    {
+     "opportunity": "Proeflead Verzekeringen BV \u2014 The Non-Agentic AI System",
+     "created_at": "2026-10-06T09:03:41Z",
+     "first_linked_touch_at": "2026-10-06T11:47:37Z",
+     "response_seconds": 9836
+    },
+    {
+     "opportunity": "Proefzorg Verzekeringen NV \u2014 The Non-Agentic AI System",
+     "created_at": "2026-10-06T20:28:30Z",
+     "first_linked_touch_at": "2026-10-06T20:28:33Z",
+     "response_seconds": 3
+    },
+    {
+     "opportunity": "Nonagentic BV \u2014 Merqi \u2014 Autonomous GTM Engine (demo provenance)",
+     "created_at": "2026-10-03T19:21:14Z",
+     "first_linked_touch_at": "2026-10-03T19:21:17Z",
+     "response_seconds": 3
+    }
+   ],
+   "note": "Primary measure on the old-practice merqi.nl chat surface (visitor first message -> first recorded assistant/george response). Small sample (n=4 in the 30-day window, n=13 across all available old-practice sessions); the CRM secondary count is manually linked notes/tasks and includes one 2h44m lead and two seconds-level automated touches."
+  },
+  "BL-02": {
+   "status": "unavailable",
+   "reason": "No old-practice marketing store remains readable: database rmt_marketing is absent from the strato master (33 databases, 2026-12-22) and from the pre-19 dump (2026-12-01); the marketing checkout has no data files. The readable old-practice listmonk ESP holds 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 campaign views, 0 link clicks, 0 bounces, and no spend/budget or qualified-lead linkage, so qualified leads per campaign divided by spend cannot be computed.",
+   "supporting": {
+    "campaigns": 4,
+    "subscribers": 5,
+    "views": 0,
+    "clicks": 0,
+    "bounces": 0
+   }
+  },
+  "BL-03": {
+   "status": "measured",
+   "value": 8,
+   "unit": "manual touches (linked notes + linked tasks) per closed deal",
+   "window": "30 days of the old practice, October 2026 (2026-10-06..2026-10-07 deal window)",
+   "sample_size": 1,
+   "closed_deals": [
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "84ce8fa7-0516-4fb8-8ab5-6a20c7c6856e",
+     "name": "RaiseMyTickets \u2014 Slice5 Demo Deal",
+     "stage": "NEW",
+     "created_at": "2026-06-28 10:38:46.788433+00",
+     "updated_at": "2026-06-28 10:38:46.788433+00",
+     "linked_notes": 2,
+     "linked_tasks": 0,
+     "linked_touch_total": 2,
+     "first_linked_touch_at": "2026-06-28 23:14:25.723128+00"
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "3c3d6a6d-e62d-4854-bac8-0dd55627ec36",
+     "name": "Proeflead Verzekeringen BV \u2014 The Non-Agentic AI System",
+     "stage": "NEW",
+     "created_at": "2026-10-06 09:03:41.080866+00",
+     "updated_at": "2026-10-06 09:03:41.080866+00",
+     "linked_notes": 3,
+     "linked_tasks": 1,
+     "linked_touch_total": 4,
+     "first_linked_touch_at": "2026-10-06 11:47:37.861072+00"
+    },
+    {
+     "workspace": "RaiseMyTickets (tenant-dev)",
+     "opportunity_id": "b1524b98-7025-44a6-9b06-45bebb15a052",
+     "name": "Proefzorg Verzekeringen NV \u2014 The Non-Agentic AI System",
+     "stage": "CUSTOMER",
+     "created_at": "2026-10-06 20:28:30.195063+00",
+     "updated_at": "2026-10-07 07:06:21.065835+00",
+     "linked_notes": 5,
+     "linked_tasks": 3,
+     "linked_touch_total": 8,
+     "first_linked_touch_at": "2026-10-06 20:28:33.199663+00"
+    },
+    {
+     "workspace": "Merqi",
+     "opportunity_id": "1e4a231c-e4b2-479a-98c9-d5375ed783ce",
+     "name": "Nonagentic BV \u2014 Merqi \u2014 Autonomous GTM Engine for B2B companies",
+     "stage": "CUSTOMER",
+     "created_at": "2026-10-03 19:21:14.970295+00",
+     "updated_at": "2026-10-05 18:13:27.065569+00",
+     "linked_notes": 5,
+     "linked_tasks": 2,
+     "linked_touch_total": 7,
+     "first_linked_touch_at": "2026-10-03 19:21:17.455475+00"
+    }
+   ],
+   "excluded": {
+    "main": "YCombinator workspace (50 seeded demo opportunities, created 2026-06-14 11:17:13 in the same second, 0 touches) and the per-tenant seed opportunities created in bulk seconds (2026-06-15/16/17 and 2026-10-06 12:32:11 Netcare, 0 touches) are seeded demo rows, excluded",
+    "merqi_demo": "Merqi workspace deal 'Nonagentic BV \u2014 Merqi \u2014 Autonomous GTM Engine' (stage CUSTOMER, 7 linked touch links: 5 notes incl. 'Operator note: demo provenance (2026-10-05)' + 2 tasks) carries demo provenance; reported separately, not in the measured value"
+   },
+   "note": "Only one non-demo closed deal (RaiseMyTickets tenant-dev, Proefzorg Verzekeringen NV) with linked manual touch records in the old-practice Twenty CRM backup: 5 linked notes (sales_proposal_delivered x2, sales_contract_coordinated, sales_deal_closed, cs_onboarding_kickoff) + 3 linked tasks (Fits ICP, SDR handover, Sales handover follow-up) = 8."
+  },
+  "BL-04": {
+   "status": "measured",
+   "value": 0.003223,
+   "unit": "USD per published output (conveyor inference cost; tool cost excluded)",
+   "window": "one calendar month cross-check available in the committed snapshot generated 2026-12-21T08:18:20Z (tenant-wide inference ledger vs 2208 published output documents)",
+   "sample_size": 2208,
+   "figures": {
+    "cost_usd": 7.115312,
+    "tool_cost_usd": 0.123516,
+    "cost_incl_tool_usd": 7.238828,
+    "calls": 3017,
+    "published_outputs": 2208,
+    "documents_total": 2208,
+    "governed_assets": 311,
+    "cost_per_published_output_usd": 0.003223,
+    "cost_per_published_output_incl_tool_usd": 0.003278,
+    "snapshot_generated_at": "2026-12-21T08:18:20Z"
+   },
+   "note": "The w2v run_usage source is absent (w2v_orchestrator database not on strato master nor in the pre-19 dump). The measured value is the conveyor cross-check surface named by the protocol: inference_usage totals cost_usd 7.115312 over 2208 documents with publishable=true and published_at set -> 0.003223 USD/output (incl tool_cost_usd 0.123516 -> 0.003279)."
+  },
+  "BL-05": {
+   "status": "measured",
+   "value": 5.5,
+   "unit": "failed runs per week (mean over 4 consecutive complete weeks)",
+   "window": "4 consecutive complete weeks 2026-11-16..2026-12-14 from the committed snapshot (runs created 2026-11-14T18:57Z..2026-12-21T07:49Z)",
+   "sample_size": 41,
+   "figures": {
+    "runs_total_snapshot": 540,
+    "weeks": [
+     {
+      "week_start": "2026-11-16",
+      "week_end": "2026-11-23",
+      "runs": 6,
+      "failed": 2,
+      "succeeded": 2,
+      "failed_rate": 0.3333
+     },
+     {
+      "week_start": "2026-11-23",
+      "week_end": "2026-11-30",
+      "runs": 3,
+      "failed": 1,
+      "succeeded": 0,
+      "failed_rate": 0.3333
+     },
+     {
+      "week_start": "2026-11-30",
+      "week_end": "2026-12-07",
+      "runs": 17,
+      "failed": 15,
+      "succeeded": 2,
+      "failed_rate": 0.8824
+     },
+     {
+      "week_start": "2026-12-07",
+      "week_end": "2026-12-14",
+      "runs": 15,
+      "failed": 4,
+      "succeeded": 9,
+      "failed_rate": 0.2667
+     }
+    ],
+    "four_week_runs": 41,
+    "four_week_failed": 22,
+    "four_week_failed_rate": 0.5366,
+    "mean_failed_runs_per_week": 5.5,
+    "error_class_totals": {
+     "crashed": 4,
+     "process_step_failed": 429,
+     "workflow_failed": 16
+    },
+    "ops_incidents_total": 7,
+    "ops_incidents_dated": 4,
+    "ops_incident_rows": [
+     {
+      "detected_at": "2026-11-20T08:04:52",
+      "service": "ops-proof",
+      "severity": "sev2",
+      "name": "Incident: injected pod failure in the tenant ops namespace"
+     },
+     {
+      "detected_at": "2026-12-04T18:33:40",
+      "service": "conveyor",
+      "severity": "sev2",
+      "name": "Incident: the conveyor serve rollout failed to pull its revision"
+     },
+     {
+      "detected_at": "2026-12-15T04:32:23",
+      "service": "ops-proof",
+      "severity": "sev2",
+      "name": "Incident: injected pod failure in the tenant ops namespace"
+     },
+     {
+      "detected_at": "2026-12-21T07:26:10",
+      "service": "ops-proof",
+      "severity": "sev2",
+      "name": "Incident: injected pod failure in the tenant ops namespace"
+     }
+    ]
+   },
+   "note": "The w2v runs source is absent. Measured on the conveyor runtime surface named by the protocol (runs.*, ops.*): 22 failed of 41 runs over the 4 weeks (failed rate 0.5366), weekly failed runs [2,1,15,4]; error_class totals over all 540 snapshot runs: process_step_failed 429, workflow_failed 16, crashed 4 (449 failed); 7 ops incident cards total, 4 with detected_at (1 conveyor rollout incident 2026-12-04, 3 injected ops-proof test incidents), 0 marketing/sales-flow-specific incidents recorded."
+  }
+ }
+}

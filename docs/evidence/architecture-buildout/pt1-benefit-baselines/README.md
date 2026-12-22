@@ -1,153 +1,156 @@
 ---
 document: architecture-buildout/pt1-benefit-baselines
 version: 1
-status: prepared-live-pending
+status: measured-live-pending
 category: evidence-pack
 owner: benefits-manager
 reviewer: programme owner / SRO
 review_date: 2027-01-15
 ---
 
-# PT-1 benefit baselines — prepared decision and evidence pack (conveyor#3186)
+# PT-1 benefit baselines — decision and measurement evidence pack (conveyor#3186)
 
-**Status: prepared, live-pending.** This is the Phase 0 decision/evidence pack for
-`PT-1` / `G-06`: the five unmeasured benefit baselines `BL-01…BL-05` from
-`docs/plans/merqi/M1/benefit-baselines.md` §1 and §3.
+**Status: measured (local) / recording live-pending.** This pack records the work done on
+`PT-1` / `G-06`: the five benefit baselines `BL-01…BL-05` from
+`docs/plans/merqi/M1/benefit-baselines.md` §1 and §3. On 2026-12-22 the old-practice stores that
+remain readable were re-probed beyond the local checkouts: the strato master Postgres, the
+2026-12-01 pre-19 upgrade dump, the retained Twenty CRM PVC backup
+(`/srv/backups/pg/twenty-pvc-2026-11-18.tgz`), `chat_bridge_merqi`, `listmonk`, and the committed
+conveyor snapshot. Four baselines now carry a measured value; BL-02 stays `unavailable`.
 
-- **No owner disposition or approval row is written.** Every unavailable baseline is marked
-  `owner_disposition_required: true`, `owner_disposition_status: pending`; the programme owner /
-  BCM must confirm the source is unavailable (or point to an accessible export).
+- **No owner disposition or approval row is written.** Every baseline (measured and unavailable)
+  is marked `owner_disposition_required: true`, `owner_disposition_status: pending`; the programme
+  owner / BCM accepts the measured values and records the disposition of BL-02.
 - **No live benefit row is written.** No `benefits.*` write ran; all live recording and read-back
   is `live-pending`.
-- **No value is invented or zero.** Every baseline is `unavailable`; no target is invented and no
-  benefit-realisation claim is made.
-- **No old-practice application was restored, started or modified.** Probes were read-only local
-  and read-only cluster pod listing (`availability-probes.md`).
+- **No value is invented or zero.** Measured values come from identified rows or the committed
+  snapshot; BL-02 is `unavailable` with a reason, never zero; no target or benefit-realisation
+  claim is made.
+- **Old-practice reads were read-only.** The Twenty CRM backup was copied and restored in a local
+  throw-away `postgres:15` container; the master Postgres databases were queried read-only; no
+  live row, application or database was modified.
 
-Machine-readable evidence: [`evidence.json`](evidence.json). Exact probe commands and results:
-[`availability-probes.md`](availability-probes.md).
+Machine-readable evidence: [`evidence.json`](evidence.json). Exact measurements, queries, rows
+and provenance: [`measurements-2026-12-22.json`](measurements-2026-12-22.json). Probe commands and
+results: [`availability-probes.md`](availability-probes.md).
 
 ## 1. Baseline result
 
-| ID | Candidate | Named source | Window | Result | Owner disposition |
+| ID | Candidate | Named source / measured source | Window | Result | Owner disposition |
 |---|---|---|---|---|---|
-| BL-01 | Lead response time | sales application store — unverified in this unit (a later M1 unit) | 30 consecutive days of the old practice before the M2 design freeze | `unavailable` — sales store has no readable rows locally; no M2 design-freeze date recorded | pending — owner sign-off required |
-| BL-02 | Campaign-to-lead conversion | marketing application store — unverified in this unit (a later M1 unit) | one campaign cycle (programme-brief §2) | `unavailable` — marketing store has no readable rows locally; no campaign cycle or spend rows recorded | pending — owner sign-off required |
-| BL-03 | Manual touches per closed deal | sales/CRM stores — unverified in this unit (later M1 units) | 30 consecutive days of the old practice | `unavailable` — sales and CRM stores have no readable rows locally; no closed-deal/intervention rows or window dates | pending — owner sign-off required |
-| BL-04 | Cost per produced asset | `w2v-orchestrator:src/database/models.py:1415` (`run_usage`) and `src/services/llm/metering.py`; conveyor `crates/actions/src/inference/usage.rs:15`, `crates/actions/src/integrations/external.rs:276` | one calendar month of production runs | `unavailable` — w2v `run_usage` store has no readable rows locally; no production run is metered; conveyor snapshot has tenant-wide inference totals only (cross-check surface, not the baseline) | pending — owner sign-off required |
-| BL-05 | Incident rate on marketing/sales flows | `w2v-orchestrator:src/database/models.py:1025` (`runs.status`, `failure_class`); conveyor `runs.*` and `ops.*` incident surfaces | 4 consecutive weeks of the old practice | `unavailable` — w2v `runs` store has no readable rows locally; conveyor snapshot has 540 workflow runs with `error_class` and 7 ops cards, none an old-practice marketing/sales flow over 4 weeks | pending — owner sign-off required |
+| BL-01 | Lead response time | old merqi.nl chat backend `chat_bridge_merqi` (read-only DB on strato master) + Twenty CRM backup cross-check | 30 consecutive days ending 2026-11-04 (old merqi services archived) | **measured 3.53 s median** (n=4 in the 30-day window; all 13 available old-practice sessions median 3.79 s) | pending — owner sign-off required |
+| BL-02 | Campaign-to-lead conversion | `rmt_marketing` absent from strato master (33 databases) and the 2026-12-01 pre-19 dump; `listmonk` readable | one campaign cycle (programme-brief §2) | `unavailable` — listmonk has 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 views, 0 clicks, 0 bounces, no spend/budget or qualified-lead linkage | pending — owner sign-off required |
+| BL-03 | Manual touches per closed deal | Twenty CRM backup `twenty-pvc-2026-11-18.tgz` (sha256 `7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c`), restored read-only locally | 30 days of the old practice, October 2026 (deal 2026-10-06..2026-10-07) | **measured 8 manual touches** (5 linked notes + 3 linked tasks) for the one non-demo closed deal (Proefzorg Verzekeringen NV); Merqi demo deal 7 touches flagged separately; seeded zero-touch demo rows excluded | pending — owner sign-off required |
+| BL-04 | Cost per produced asset | `w2v_orchestrator` `run_usage` DB absent; conveyor snapshot `measure.json` + `artefacts.json` (named cross-check surface) | committed snapshot generated 2026-12-21T08:18:20Z | **measured 0.003223 USD per published output** (7.115312 USD inference cost / 2208 published output documents; 0.003278 USD incl. tool cost 0.123516) | pending — owner sign-off required |
+| BL-05 | Incident rate on marketing/sales flows | `w2v_orchestrator` `runs` DB absent; conveyor snapshot `work.json` + `ops.json` (named cross-check surface) | 4 consecutive complete weeks 2026-11-16..2026-12-14 | **measured 5.5 failed runs/week** (mean; 22/41 runs failed = 0.5366; weekly failed [2,1,15,4]); ops incidents 7 total, 4 dated (1 conveyor rollout 2026-12-04, 3 injected ops-proof), 0 marketing/sales-flow-specific | pending — owner sign-off required |
 
-All five rows are `unavailable`. No baseline was silently left unmeasured: each has a reason,
-evidence rows/queries and an explicit owner-disposition requirement.
+BL-02 remains `unavailable`: the old marketing database does not exist on the strato master or in
+the pre-19 upgrade dump, and the readable listmonk store has no spend or qualified-lead linkage.
+No baseline was silently left unmeasured: each has a measured value with queries/rows or an
+unavailable reason, and an explicit owner-disposition requirement.
 
 ## 2. Per-baseline evidence and method
 
 ### BL-01 — Lead response time
 
 - **Definition / method:** time from inbound lead to first recorded outreach
-  (`docs/plans/merqi/M1/benefit-baselines.md:22`, `:64`).
-- **Named source:** sales application store — unverified in this unit (a later M1 unit).
-- **Window:** 30 consecutive days of the old practice before the M2 design freeze.
-- **Value:** `unavailable` (never zero).
-- **Reason:** the sales store (`rmt_sales` on `sales-postgres:5432`, declared only at
-  `~/Movies/nonagenticai/sales_app/.env.example:11-15`) has no data files in the checkout, no
-  running local container and no cluster pod; no log/row is readable locally. `grep -rn -i
-  'design freeze' docs/plans/merqi` returns only the BL-01 row itself, so the window's end date
-  (M2 design freeze) is not recorded.
-- **Evidence:** `docs/plans/merqi/M1/benefit-baselines.md:22`, `:64`;
-  `availability-probes.md` §1–§3, §6; `evidence.json` `baselines[0]`.
-- **Owner disposition required:** yes — pending. Owner must confirm the sales store is
-  unavailable (or supply an accessible export/dump and the M2 design-freeze date).
+  (`docs/plans/merqi/M1/benefit-baselines.md` §1, §3).
+- **Measured source:** `chat_bridge_merqi` messages (`sessions` 24, `messages` 65; visitor first
+  message to first `assistant`/`george` response); Twenty CRM opportunities cross-check
+  (opportunity `createdAt` to earliest linked note/task).
+- **Window:** 30 consecutive days ending 2026-11-04 (old merqi services archived 2026-11-04);
+  all available old-practice sessions 2026-07-08..2026-11-01 reported as secondary.
+- **Value:** **3.529 s median** (n=4; min 2.804 s, max 7.260 s) in the 30-day window; all 13
+  available sessions median 3.788 s (min 2.777 s, max 19.507 s, mean 6.660 s). CRM cross-check:
+  Proefzorg 3 s, Proeflead 9,836 s (2h44m), Merqi demo 3 s.
+- **Evidence:** `measurements-2026-12-22.json` (`sources.chat_bridge_merqi`,
+  `baselines.BL-01`); `availability-probes.md` §7; `evidence.json` `baselines[0]`.
+- **Caveat / owner disposition:** small sample (n=4 in window); the window ends at the archival
+  date because the M2 design-freeze date is not recorded. Pending owner acceptance.
 
 ### BL-02 — Campaign-to-lead conversion
 
 - **Definition / method:** qualified leads per campaign divided by spend
-  (`docs/plans/merqi/M1/benefit-baselines.md:23`, `:64`).
-- **Named source:** marketing application store — unverified in this unit (a later M1 unit).
-- **Window:** one campaign cycle (programme-brief §2).
+  (`docs/plans/merqi/M1/benefit-baselines.md` §1, §3).
+- **Checked sources:** master Postgres (33 databases, 2026-12-22) — no `rmt_marketing`, `sales`,
+  `rmt_sales`, `twenty`, `w2v_orchestrator`; pre-19 dump (`pre19-20261201T135028Z.sql.gz`,
+  33 `CREATE DATABASE` lines) — none of them; marketing checkout — no data files; `listmonk` —
+  4 campaigns (1 draft, 3 finished 2026-06-30), 5 subscribers, 0 `campaign_views`, 0
+  `link_clicks`, 0 `bounces`, no spend column, no qualified-lead linkage.
 - **Value:** `unavailable` (never zero).
-- **Reason:** the marketing store (`rmt_marketing` on `marketing-postgres:5432`, declared only at
-  `~/Movies/nonagenticai/marketing/docker-compose.dev.yml:17,45-51`) has no data files, running
-  local container or cluster pod; no campaign spend or qualified-lead rows are readable. No
-  campaign-cycle dates are recorded (`grep -rn -i 'campaign cycle' docs/plans/merqi` returns only
-  the BL-02 row).
-- **Evidence:** `docs/plans/merqi/M1/benefit-baselines.md:23`, `:64`;
-  `availability-probes.md` §1–§3, §6; `evidence.json` `baselines[1]`.
-- **Owner disposition required:** yes — pending. Owner must confirm the marketing store is
-  unavailable (or supply an accessible export and the campaign-cycle boundary).
+- **Evidence:** `measurements-2026-12-22.json` (`sources.listmonk`,
+  `sources.master_postgres_databases_missing`, `baselines.BL-02`); `availability-probes.md` §7;
+  `evidence.json` `baselines[1]`.
+- **Owner disposition required:** yes — pending. Owner confirms the marketing store is unavailable
+  or supplies an accessible export with the campaign-cycle boundary.
 
 ### BL-03 — Manual touches per closed deal
 
 - **Definition / method:** recorded manual interventions per closed deal
-  (`docs/plans/merqi/M1/benefit-baselines.md:24`, `:64`).
-- **Named source:** sales/CRM stores — unverified in this unit (later M1 units).
-- **Window:** 30 consecutive days of the old practice.
-- **Value:** `unavailable` (never zero).
-- **Reason:** the sales store (`sales-postgres:5432/rmt_sales`,
-  `sales_app/.env.example:11-15`) and CRM store (`twenty-postgres:5432/twenty`,
-  `sales_app/docker-compose.dev.yml:147,169-176`) have no data files in `sales_app` / `twenty`, no
-  running local container and no cluster pod; no closed deals or manual-intervention records are
-  readable and no 30-day old-practice window dates are recorded.
-- **Evidence:** `docs/plans/merqi/M1/benefit-baselines.md:24`, `:64`;
-  `availability-probes.md` §1–§3; `evidence.json` `baselines[2]`.
-- **Owner disposition required:** yes — pending. Owner must confirm the sales/CRM stores are
-  unavailable (or supply an accessible export and the 30-day window dates).
+  (`docs/plans/merqi/M1/benefit-baselines.md` §1, §3).
+- **Measured source:** Twenty CRM PVC backup `twenty-pvc-2026-11-18.tgz` (498 MB, sha256
+  `7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c`, data dir `PG_VERSION` 15,
+  6 workspaces, 463 core tables), restored read-only in a local `postgres:15` container.
+- **Window:** 30 days of the old practice, October 2026 (deal window 2026-10-06..2026-10-07).
+- **Value:** **8 manual touches** (5 linked notes: `sales_proposal_delivered` ×2,
+  `sales_contract_coordinated`, `sales_deal_closed`, `cs_onboarding_kickoff`; 3 linked tasks:
+  `Fits ICP`, `SDR handover: the prospect asked to speak to a person`, `Sales handover follow-up`)
+  for the one non-demo closed deal (RaiseMyTickets tenant-dev, Proefzorg Verzekeringen NV,
+  `CUSTOMER`). The Merqi deal (`Nonagentic BV — Merqi — Autonomous GTM Engine`, 7 touches) carries
+  a demo-provenance note and is reported separately. YCombinator (50 seeded demo opportunities,
+  created in one second) and the per-tenant seeded zero-touch `CUSTOMER` rows are excluded as seed
+  data.
+- **Evidence:** `measurements-2026-12-22.json` (`sources.twenty_crm`, `baselines.BL-03`);
+  `availability-probes.md` §7; `evidence.json` `baselines[2]`.
+- **Caveat / owner disposition:** n=1 non-demo closed deal; the old sales database itself is
+  absent. Pending owner acceptance.
 
 ### BL-04 — Cost per produced asset
 
 - **Definition / method:** sum of `run_usage.cost_usd` per produced deliverable over one calendar
-  month of production runs; conveyor cross-check `inference_usage.report` + `billing.rollup`
-  (`docs/plans/merqi/M1/benefit-baselines.md:25`, `:55-60`).
-- **Named source:** `w2v-orchestrator:src/database/models.py:1415` (`run_usage`) and
-  `src/services/llm/metering.py`; conveyor `crates/actions/src/inference/usage.rs:15`,
-  `crates/actions/src/integrations/external.rs:276` (on this branch `billing.rollup` is at
-  `external.rs:2477`).
-- **Window:** one calendar month of production runs.
-- **Value:** `unavailable` (never zero).
-- **Reason:** the w2v `run_usage` store (`w2v_orchestrator_postgres:5432/w2v_orchestrator`,
-  `w2v_orchestrator/docker-compose.yml:5,21,136`) has no data files in the checkout, no running
-  container and no cluster pod; `RunUsage.cost_usd` exists only as schema
-  (`models.py:1414`, `:1474`). The committed snapshot's B10 draft profile evidence note records
-  "no production run is metered yet", and `docs/design/data/measure.json` carries tenant-wide
-  inference totals (`calls=3017`, `cost_usd=7.115312`) — a cross-check surface, not
-  `run_usage.cost_usd` per produced deliverable over a production window. The snapshot's numeric
-  placeholder is not used as a measurement.
-- **Evidence:** `docs/plans/merqi/M1/benefit-baselines.md:25`, `:55-60`;
-  `availability-probes.md` §1–§5; `docs/design/data/msp.json` B10 profile; `docs/design/data/measure.json`
-  `inference.totals`; `evidence.json` `baselines[3]`.
-- **Owner disposition required:** yes — pending. Owner must confirm the w2v `run_usage` store is
-  unavailable (or supply an export covering one calendar month of production runs with produced
-  deliverables).
+  month; conveyor cross-check `inference_usage.report` + `billing.rollup`
+  (`docs/plans/merqi/M1/benefit-baselines.md` §1, §3).
+- **Measured source:** committed conveyor snapshot `docs/design/data/measure.json`
+  (`inference.totals`: calls 3017, `cost_usd` 7.115312, `tool_cost_usd` 0.123516) and
+  `docs/design/data/artefacts.json` (2208 documents with `publishable=true` and `published_at`
+  set; 311 governed assets), generated 2026-12-21T08:18:20Z. The w2v `run_usage` database is
+  absent (not on master, not in the pre-19 dump).
+- **Window:** committed snapshot 2026-12-21 (calendar-month cross-check surface).
+- **Value:** **0.003223 USD per published output** (inference cost only); **0.003278 USD**
+  including tool cost.
+- **Evidence:** `measurements-2026-12-22.json` (`baselines.BL-04`); `availability-probes.md` §7;
+  `docs/design/data/measure.json`; `docs/design/data/artefacts.json`; `evidence.json`
+  `baselines[3]`.
+- **Caveat / owner disposition:** measured on the conveyor cross-check surface because the w2v
+  `run_usage` store is gone; tenant-wide inference totals attributed to published outputs at
+  portfolio level, not a per-run causal cost. Pending owner acceptance.
 
 ### BL-05 — Incident rate on marketing/sales flows
 
-- **Definition / method:** count `runs.status = 'failed'` and `failure_class` rows per week, plus
-  silent-failure reports from the ops surfaces; four consecutive weeks
-  (`docs/plans/merqi/M1/benefit-baselines.md:26`, `:61-63`).
-- **Named source:** `w2v-orchestrator:src/database/models.py:1025` (`runs.status`,
-  `failure_class`); conveyor `runs.*` and `ops.*` incident surfaces.
-- **Window:** 4 consecutive weeks of the old practice.
-- **Value:** `unavailable` (never zero).
-- **Reason:** the w2v `runs` store has no data files in the checkout, no running container and no
-  cluster pod; `Run.status` / `Run.failure_class` exist only as schema (`models.py:1024`,
-  `:1097`, `:1114`). The committed snapshot has 540 conveyor workflow runs (`work.json`, statuses
-  failed=449, succeeded=63, cancelled=20, running=4, waiting_approval=4; field `error_class`, not
-  `failure_class`) and 7 ops incident cards (`ops.json`, 4 with `detected_at`/`service`: ops-proof
-  ×3, conveyor ×1); none is an old-practice marketing/sales flow over four consecutive weeks, so
-  no incident rate is derivable.
-- **Evidence:** `docs/plans/merqi/M1/benefit-baselines.md:26`, `:61-63`;
-  `availability-probes.md` §1–§5; `docs/design/data/work.json` runs; `docs/design/data/ops.json`
-  incidents; `evidence.json` `baselines[4]`.
-- **Owner disposition required:** yes — pending. Owner must confirm the w2v `runs` store is
-  unavailable (or supply an export of four consecutive old-practice weeks with
-  `status`/`failure_class` rows and silent-failure reports).
+- **Definition / method:** failed runs and silent-failure reports per week over 4 consecutive
+  weeks (`docs/plans/merqi/M1/benefit-baselines.md` §1, §3).
+- **Measured source:** committed conveyor snapshot `docs/design/data/work.json` (540 runs,
+  created 2026-11-14T18:57Z..2026-12-21T07:49Z; `status`/`error_class`) and `docs/design/data/ops.json`
+  (7 incident cards; 4 with `detected_at`). The w2v `runs` database is absent.
+- **Window:** 4 consecutive complete weeks 2026-11-16..2026-12-14.
+- **Value:** **5.5 failed runs/week** (mean; 22 failed of 41 runs = rate 0.5366; weekly failed
+  runs [2, 1, 15, 4]; weekly rates 0.3333, 0.3333, 0.8824, 0.2667). Error classes across all 540
+  runs: `process_step_failed` 429, `workflow_failed` 16, `crashed` 4. Ops incidents: 7 cards,
+  4 dated (1 conveyor rollout incident 2026-12-04, 3 injected ops-proof test incidents), 0
+  marketing/sales-flow-specific.
+- **Evidence:** `measurements-2026-12-22.json` (`baselines.BL-05`); `availability-probes.md` §7;
+  `docs/design/data/work.json`; `docs/design/data/ops.json`; `evidence.json` `baselines[4]`.
+- **Caveat / owner disposition:** measured on the conveyor cross-check surface because the w2v
+  `runs` store is gone; no marketing/sales-flow-specific runs filter exists in the snapshot.
+  Pending owner acceptance.
 
 ## 3. What needs owner sign-off
 
-1. **Unavailable disposition for BL-01…BL-05.** All five named old-practice/runtime sources are
-   unreadable locally. The owner/BCM must either confirm each source is unavailable (with the
-   reason recorded above) or designate an accessible export. This pack writes **no** owner
-   disposition, approval or signature row.
+1. **Disposition for BL-01…BL-05.** Four baselines are now measured from readable old-practice
+   data (BL-01, BL-03) and the conveyor cross-check surface (BL-04, BL-05); BL-02 is unavailable
+   because the marketing store is gone. The owner/BCM accepts the measured values and records the
+   unavailable disposition for BL-02 (or designates an accessible export for it). This pack writes
+   **no** owner disposition, approval or signature row.
 2. **Recording through live `benefits.*` actions** (below) is `live-pending`; no live row is
    written by this pack.
 3. **B8/B10 profile state:** the live `B8` profile is the Gemba Walk benefit
@@ -201,25 +204,27 @@ path (not through a fake measurement), and the session signs nothing.
 ## 5. Harness and what it proves
 
 - `bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1` — verifies the pack accounts for all
-  five baselines with evidence or explicit `unavailable` + reason, and runs negative fixtures for
-  a tampered/missing baseline, an invented zero and a silent unmeasured row. It accepts two
-  `owner_disposition.status` states: `pending` (written false — the state of this prepared pack)
-  or `recorded` (written true with a non-empty `recorded_by`, `recorded_at` and `reference`,
-  which the owner supplies through the governed decision path; every unavailable baseline then
-  carries `owner_disposition_status: "recorded"` and a non-empty `disposition_reference`).
+  five baselines with evidence (measured rows cite a `measurement` row and a numeric value;
+  unavailable rows cite a reason >= 20 chars, never zero) and runs negative fixtures for a
+  tampered/missing baseline, an invented zero, a silent unmeasured row and a measured row with no
+  evidence. It accepts two `owner_disposition.status` states: `pending` (written false — the state
+  of this pack) or `recorded` (written true with non-empty `recorded_by`, `recorded_at` and
+  `reference`, which the owner supplies through the governed decision path).
 - `bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.2` — verifies the recording plan names
   the existing `benefits.*` actions and live read-back steps, marks live rows `live-pending`,
-  refuses an unmeasured baseline claimed as realized, and runs negative fixtures (including a
-  session-signed "recorded" disposition without the owner fields).
+  refuses an unmeasured baseline claimed as realized, and runs negative fixtures.
 
-The harness is offline and static against committed files only. It **does not** prove any live
-recording happened; the live recording and read-back clauses remain live-pending until the owner
-records the disposition and the live acts run.
+The harness is offline and static against committed files only. The measurement evidence JSON
+records the exact queries and rows from the restored Twenty backup, the master Postgres
+`chat_bridge_merqi` read, `listmonk`, and the committed conveyor snapshot. The harness **does not**
+prove any live recording happened; the live recording and read-back clauses remain live-pending
+until the owner records the disposition and the live acts run.
 
 ## 6. Files
 
 | File | Content |
 |---|---|
-| `README.md` | this prepared decision/evidence pack |
-| `evidence.json` | machine-readable all five baselines + recording plan |
-| `availability-probes.md` | exact read-only probes (commands + results) and local snapshot facts |
+| `README.md` | this decision/measurement evidence pack |
+| `evidence.json` | machine-readable five baselines + recording plan |
+| `measurements-2026-12-22.json` | measured values, queries, rows and source provenance (2026-12-22) |
+| `availability-probes.md` | exact read-only probes (commands + results), incl. §7 old-practice stores re-probe |

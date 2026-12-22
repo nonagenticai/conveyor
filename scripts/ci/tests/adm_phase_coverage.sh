@@ -11,6 +11,7 @@
 #   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2
 #   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3
 #   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4
+#   bash scripts/ci/tests/adm_phase_coverage.sh ADMC.5
 # Reads committed package and repository files only: no network, no clock, no database,
 # no cargo compile.
 #
@@ -29,6 +30,14 @@
 #                 compliance levels, review/waiver/PDCA calendar, Phase-G gate refusals, adopted
 #                 governance baseline, prepared #3185 live acts and contract chain; both record
 #                 closed vs live-pending gaps and claim no approval or live review
+# @verify=ADMC.5 Preliminary carries the live-adopted conveyor-software-delivery v3 adm_profile
+#                 content grounded in the read-only profile_get receipt and migration 0054, a
+#                 34-term source-quoted terminology register and an architecture capability
+#                 project plan (5 ARCH projects, 11 milestones, 28 work packages, roles and
+#                 capabilities) from PROGRAMME.md; Phase C carries prepared conceptual_data,
+#                 logical_data and data_dissemination diagram artefacts under the seeded c/hld
+#                 types with the measured committed-HEAD state; both record closed vs
+#                 live-pending gaps and claim no live row, profile row or approval
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -1120,6 +1129,329 @@ elif tag == "ADMC.4":
     negative_fixture(tamper_migration_state, "ADMC.4 tampered highest migration measurement")
     negative_fixture(wrong_compliance_level, "ADMC.4 unknown compliance level")
 
+elif tag == "ADMC.5":
+    standard = parse_standard()
+    if len(standard) != 47:
+        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 47")
+    pp = payload.get("phase_preliminary") or {}
+    pc = payload.get("phase_c") or {}
+    for label, obj in (("Preliminary", pp), ("Phase C", pc)):
+        if obj.get("scenario") != "ADMC.5":
+            error(f"{label} scenario is {obj.get('scenario')!r}, expected ADMC.5")
+    # ---- tailored adm_profile content (live-adopted cited, no new row) ----
+    adm = pp.get("adm_profile") or {}
+    la = adm.get("live_adopted") or {}
+    if la.get("key") != "conveyor-software-delivery":
+        error(f"Preliminary adm_profile key is {la.get('key')!r}, expected conveyor-software-delivery")
+    if la.get("id") != "01a1f2c1-14c1-74c5-a078-eef117c4f82c":
+        error(f"Preliminary adm_profile id is {la.get('id')!r}")
+    if la.get("version") != 3 or la.get("status") != "adopted":
+        error(f"Preliminary adm_profile version/status are {la.get('version')!r}/{la.get('status')!r}, expected 3/adopted")
+    if la.get("phase_set") != ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"]:
+        error(f"Preliminary adm_profile phase_set is {la.get('phase_set')!r}")
+    want_contract_kinds = {"a": "statement_of_architecture_work", "f": "delivery_contract",
+                           "g": "statement_of_intent", "h": "request_for_architecture"}
+    if la.get("contract_kinds") != want_contract_kinds:
+        error(f"Preliminary adm_profile contract_kinds are {la.get('contract_kinds')!r}")
+    receipt = load_json("docs/evidence/t9-live/architecture-reads-20261210T194140Z.json")
+    actions = receipt.get("actions") or [{}]
+    live_profile = (actions[0].get("output") or {}).get("profile") or {}
+    for field in ("key", "name", "id", "version", "status", "adopted_at", "board_decision_id",
+                  "phase_set", "contract_kinds", "artifact_requirements"):
+        if la.get(field) != live_profile.get(field):
+            error(f"Preliminary adm_profile live_adopted.{field} does not equal the receipt profile_get value")
+    if adm.get("receipt_standard_row_count") != 36 or adm.get("seeded_standard_row_count") != 47:
+        error("Preliminary adm_profile row counts must be 36 (receipt) and 47 (seeded standard)")
+    preq = adm.get("phase_requirements") or []
+    want_phases = [("preliminary", "psa"), ("a", "psa"), ("b", "hld"), ("c", "hld"), ("d", "hld"),
+                   ("e", "hld"), ("f", "hld"), ("g", "hld"), ("h", "hld")]
+    if [(r.get("phase"), r.get("plateau")) for r in preq if isinstance(r, dict)] != want_phases:
+        error(f"Preliminary adm_profile phase_requirements phases are {[(r.get('phase'), r.get('plateau')) for r in preq if isinstance(r, dict)]}")
+    for row in preq:
+        if not isinstance(row, dict):
+            error("Preliminary phase_requirements row is not an object")
+            continue
+        if row.get("phase") == "preliminary":
+            if sorted(row.get("receipt_artifact_requirements") or []) != ["principle_derivation", "principle_realization", "principles_catalog"]:
+                error("Preliminary receipt artifact_requirements are wrong")
+            if sorted(row.get("seeded_mandatory") or []) != ["principle_derivation", "principle_realization", "principles_catalog"]:
+                error("Preliminary seeded mandatory set is wrong")
+        if row.get("phase") in ("e", "f", "g", "h") and row.get("receipt_artifact_requirements"):
+            error(f"phase {row.get('phase')} must have no receipt artifact_requirements entry (the receipt lacks e/f/g/h)")
+        if row.get("phase") == "a" and row.get("contract_kind") != "statement_of_architecture_work":
+            error("phase a contract_kind must be statement_of_architecture_work")
+        if row.get("phase") == "f" and row.get("contract_kind") != "delivery_contract":
+            error("phase f contract_kind must be delivery_contract")
+        if row.get("phase") == "g" and row.get("contract_kind") != "statement_of_intent":
+            error("phase g contract_kind must be statement_of_intent")
+        if row.get("phase") == "h" and row.get("contract_kind") != "request_for_architecture":
+            error("phase h contract_kind must be request_for_architecture")
+    for key, want in (
+        ("principles_catalog", ("principles_catalog", "preliminary", "psa", True)),
+        ("principle_derivation", ("diagram", "preliminary", "psa", True)),
+        ("principle_realization", ("diagram", "preliminary", "psa", True)),
+        ("data_entity_catalog", ("catalog", "c", "hld", True)),
+        ("conceptual_data", ("diagram", "c", "hld", False)),
+        ("logical_data", ("diagram", "c", "hld", False)),
+        ("data_dissemination", ("diagram", "c", "hld", False)),
+    ):
+        if standard.get(key) != want:
+            error(f"seeded {key} is {standard.get(key)}, expected {want}")
+    # ---- terminology register ----
+    treg = pp.get("terminology_register") or {}
+    if "artifact_type_key" in treg:
+        error("Preliminary terminology_register must not invent an artifact_type_key")
+    terms = treg.get("terms") or []
+    want_terms = [f"TERM-{i:02d}" for i in range(1, 35)]
+    if len(terms) != 34 or [t.get("id") for t in terms if isinstance(t, dict)] != want_terms:
+        error(f"Preliminary terminology register must hold 34 terms TERM-01..TERM-34")
+    for t in terms:
+        if not isinstance(t, dict):
+            error("Preliminary terminology term is not an object")
+            continue
+        for field in ("term", "definition", "quote", "source"):
+            if not str(t.get(field, "")).strip():
+                error(f"Preliminary terminology {t.get('id')} missing {field}")
+    # ---- architecture capability project plan ----
+    plan = pp.get("capability_project_plan") or {}
+    summary = plan.get("summary") or {}
+    if (summary.get("projects"), summary.get("milestones"), summary.get("work_packages")) != (5, 11, 28):
+        error(f"Preliminary plan summary is {summary.get('projects')}/{summary.get('milestones')}/{summary.get('work_packages')}, expected 5/11/28")
+    want_cbp = {"ARCH-PRELIM": {"milestones": 2, "work_packages": 6},
+                "ARCH-PRINCIPLES": {"milestones": 2, "work_packages": 3},
+                "ARCH-DATA": {"milestones": 2, "work_packages": 5},
+                "ARCH-MODEL": {"milestones": 3, "work_packages": 7},
+                "ARCH-BIZ": {"milestones": 2, "work_packages": 7}}
+    if summary.get("counts_by_project") != want_cbp:
+        error(f"Preliminary plan counts_by_project is {summary.get('counts_by_project')}")
+    p_entries = plan.get("entries") or []
+    if len(p_entries) != 16:
+        error(f"Preliminary plan carries {len(p_entries)} entries, expected 16 (5 projects + 11 milestones)")
+    if sorted(e.get("id") for e in p_entries if isinstance(e, dict) and e.get("category") == "project") != sorted(want_cbp):
+        error("Preliminary plan project entries must be ARCH-PRELIM..ARCH-BIZ")
+    if sorted(e.get("id") for e in p_entries if isinstance(e, dict) and e.get("category") == "milestone") != [f"MS-{i:02d}" for i in range(1, 12)]:
+        error("Preliminary plan milestone entries must be MS-01..MS-11")
+    wps = plan.get("work_packages") or []
+    if len(wps) != 28 or [w.get("id") for w in wps if isinstance(w, dict)] != [f"WP-{i:02d}" for i in range(1, 29)]:
+        error(f"Preliminary plan work_packages are {len(wps)}, expected 28 WP-01..WP-28")
+    for w in wps:
+        if not isinstance(w, dict):
+            error("Preliminary plan work package is not an object")
+            continue
+        for field in ("project", "milestone", "wbs_id", "title", "issues", "source"):
+            if not str(w.get(field, "")).strip():
+                error(f"Preliminary plan work package {w.get('id')} missing {field}")
+        if w.get("project") not in want_cbp:
+            error(f"Preliminary plan work package {w.get('id')} unknown project {w.get('project')!r}")
+    roles = plan.get("roles") or []
+    want_roles = ["strategic_architect", "enterprise_architect", "programme_architect",
+                  "solution_architect", "domain_architect", "system_architect"]
+    if [r.get("runtime_key") for r in roles if isinstance(r, dict)] != want_roles:
+        error(f"Preliminary plan roles are {[r.get('runtime_key') for r in roles if isinstance(r, dict)]}, expected {want_roles}")
+    caps = plan.get("capabilities") or []
+    if len(caps) != 2:
+        error(f"Preliminary plan capabilities count is {len(caps)}, expected 2")
+    if len(plan.get("preliminary_foundations") or []) != 6:
+        error(f"Preliminary plan foundations count is {len(plan.get('preliminary_foundations') or [])}, expected 6")
+    for needle in ("conveyor buildout", "Tranche 17 — Architecture buildout",
+                   "ARCH-PRELIM", "ARCH-BIZ", "P1.M1.1", "P5.M2.2"):
+        must_contain(read("docs/plans/architecture-buildout/PROGRAMME.md"), needle, "PROGRAMME.md")
+    must_contain(read("docs/evidence/t9-live/architecture-reads-20261210T194140Z.json"),
+                 "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
+    # ---- Phase C measured state and seeded views ----
+    ms = pc.get("measured_state") or {}
+    for key, want in (("tables", 307), ("contexts", 13), ("columns", 3799), ("core_entities", 28),
+                      ("glossary_terms", 1526), ("tenancy_allowlist", 13), ("force_rls_tables", 294),
+                      ("fk_relationships", 650), ("entities_with_fk", 268), ("external_stores", 7),
+                      ("committed_migration_files", 242), ("highest_version", 246), ("migrate_rs_pin", 246)):
+        if ms.get(key) != want:
+            error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
+    if ms.get("measured_head") != "71a57e4380":
+        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 71a57e4380")
+    if ms.get("highest_committed_migration") != "migrations/0246_phase_d_technology_artifact_types.sql":
+        error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
+    want_contexts = {"delivery": 49, "spine": 46, "work": 43, "knowledge": 40, "architecture": 39,
+                     "inference": 28, "organisation": 21, "eval": 12, "operations": 9, "kata": 7,
+                     "benefits": 6, "benchmark": 4, "licensing": 3}
+    if ms.get("context_table_counts") != want_contexts:
+        error(f"Phase C context_table_counts are {ms.get('context_table_counts')}")
+    if ms.get("lifecycle") != {"mutable": 215, "append_only": 83, "configuration": 9}:
+        error(f"Phase C lifecycle counts are {ms.get('lifecycle')}")
+    c_arts = {a.get("artifact_type_key"): a for a in pc.get("artefacts", []) if isinstance(a, dict)}
+    if sorted(c_arts) != ["conceptual_data", "data_dissemination", "logical_data"]:
+        error(f"Phase C artefacts are {sorted(c_arts)}, expected conceptual_data, logical_data and data_dissemination")
+    for key, count, prefix in (("conceptual_data", 10, "CD"), ("logical_data", 12, "LD"), ("data_dissemination", 10, "DD")):
+        art = c_arts.get(key) or {}
+        if (art.get("artifact_kind"), art.get("phase_code"), art.get("plateau")) != ("diagram", "c", "hld"):
+            error(f"{key} binding is {(art.get('artifact_kind'), art.get('phase_code'), art.get('plateau'))}, expected diagram/c/hld")
+        status = str(art.get("status", "")).lower()
+        if not status.startswith("draft") or "prepared" not in status:
+            error(f"{key} status must be draft/prepared package content, got {art.get('status')!r}")
+        entries = art.get("entries") or []
+        if len(entries) != count:
+            error(f"{key} carries {len(entries)} entries, expected {count}")
+        if [e.get("axis_a") for e in entries if isinstance(e, dict)] != [f"{prefix}-{i:02d}" for i in range(1, count + 1)]:
+            error(f"{key} entries must be {prefix}-01..{prefix}-{count:02d}")
+        for e in entries:
+            if not isinstance(e, dict):
+                error(f"{key} entry is not an object")
+                continue
+            v = e.get("value") if isinstance(e.get("value"), dict) else {}
+            for field in ("category", "name", "description", "source"):
+                if not str(v.get(field, "")).strip():
+                    error(f"{key} {e.get('axis_a')} missing {field}")
+    dd_entries = (c_arts.get("data_dissemination") or {}).get("entries") or []
+    if [e.get("axis_b") for e in dd_entries[:7] if isinstance(e, dict)] != [
+            "apps/research", "apps/licenses", "apps/inference-router", "apps/scientific",
+            "strata", "minio", "served-record"]:
+        error("data_dissemination external stores are not the seven catalogued external_stores")
+    if "organisation" in {c for e in ((c_arts.get("conceptual_data") or {}).get("entries") or [])
+                          if isinstance(e, dict)
+                          for c in ((e.get("value") or {}).get("contexts") or [])}:
+        error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
+    for path, needle in (
+        ("docs/plans/architecture/data-architecture-review.md", "307 tables in 13 bounded contexts"),
+        ("docs/plans/architecture/data-architecture-review.md", "242 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "1526 glossary terms"),
+        ("docs/design/architecture/data-entities.json", "external_stores"),
+        ("crates/store/src/migrate.rs", '"phase d technology artifact types"'),
+    ):
+        must_contain(read(path), needle, path)
+    # ---- gaps ----
+    for label, gaps, prefix, closed_ids, live_ids in (
+        ("Preliminary", pp.get("gaps") or [], "ADM-P-GAP",
+         ("ADM-P-GAP-01", "ADM-P-GAP-02", "ADM-P-GAP-03"),
+         ("ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07")),
+        ("Phase C", pc.get("gaps") or [], "ADM-C-GAP",
+         ("ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04"),
+         ("ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07")),
+    ):
+        if len(gaps) != 7 or [g.get("id") for g in gaps if isinstance(g, dict)] != [f"{prefix}-{i:02d}" for i in range(1, 8)]:
+            error(f"{label} gaps must be {prefix}-01..{prefix}-07")
+        for g in gaps:
+            if not isinstance(g, dict):
+                error(f"{label} gap is not an object")
+                continue
+            if g.get("scenario") != "ADMC.5":
+                error(f"{label} gap {g.get('id')} scenario must be ADMC.5")
+            text = str(g.get("text", ""))
+            if not text.strip() or not str(g.get("source", "")).strip():
+                error(f"{label} gap {g.get('id')} missing text/source")
+            if g.get("id") in closed_ids and "closed 2026-12-22" not in text:
+                error(f"{g.get('id')} must record closed 2026-12-22")
+            if g.get("id") in live_ids and ("live-pending" not in text or "closed 2026-12-22" in text):
+                error(f"{g.get('id')} must stay open — live-pending")
+    def walk_forbidden_5(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("approved_by", "approved_at", "approval_id", "content_hash") and value not in (None, "", [], {}):
+                    error(f"{path}.{key} must not be set (no approval or content_hash is claimed)")
+                walk_forbidden_5(value, f"{path}.{key}")
+        elif isinstance(node, list):
+            for idx, value in enumerate(node):
+                walk_forbidden_5(value, f"{path}[{idx}]")
+    walk_forbidden_5(pp, "phase_preliminary")
+    walk_forbidden_5(pc, "phase_c")
+    for needle in (
+        "## 8. Preliminary — establishment",
+        "## 9. Phase C — Data Architecture",
+        "ADMC.5",
+        "`conveyor-software-delivery`",
+        "terminology register",
+        "architecture capability project plan",
+        "`conceptual_data`",
+        "`logical_data`",
+        "`data_dissemination`",
+        "307 tables",
+        "3799 columns",
+        "0246_phase_d_technology_artifact_types.sql",
+        "71a57e4380",
+        "closed 2026-12-22",
+        "open — live-pending",
+    ):
+        must_contain(doc, needle, "ADM-PHASES.md")
+    for tok in (want_terms + list(want_cbp) + [f"MS-{i:02d}" for i in range(1, 12)]
+                + [f"WP-{i:02d}" for i in range(1, 29)]
+                + [f"CD-{i:02d}" for i in range(1, 11)]
+                + [f"LD-{i:02d}" for i in range(1, 13)]
+                + [f"DD-{i:02d}" for i in range(1, 11)]
+                + [f"ADM-P-GAP-{i:02d}" for i in range(1, 8)]
+                + [f"ADM-C-GAP-{i:02d}" for i in range(1, 8)]):
+        must_contain(doc, tok, "ADM-PHASES.md")
+    for needle in ("Preliminary — establishment", "Phase C — Data Architecture", "conceptual_data",
+                   "logical_data", "data_dissemination", "conveyor-software-delivery",
+                   "ADM-P-GAP", "ADM-C-GAP"):
+        must_contain(vision, needle, "ARCHITECTURE-VISION.md §8")
+    for needle in ("(k.5)", "ADM-P-GAP", "ADM-C-GAP", "ADMC.5"):
+        must_contain(trace, needle, "TRACEABILITY.md")
+    for needle in ("ADM-P-GAP-NN", "ADM-C-GAP-NN", "49 gaps", "Preliminary terminology register",
+                   "architecture capability project plan"):
+        must_contain(glossary, needle, "GLOSSARY.md")
+    must_contain(readme, "ADMC.5", "05-model/README.md")
+
+    def tamper_closed_gap_p(probe):
+        for g in probe["phase_preliminary"]["gaps"]:
+            if g.get("id") == "ADM-P-GAP-01":
+                g["text"] = g["text"].replace("closed 2026-12-22", "pending review")
+
+    def false_closed_live_gap_p(probe):
+        for g in probe["phase_preliminary"]["gaps"]:
+            if g.get("id") == "ADM-P-GAP-04":
+                g["text"] = "closed 2026-12-22 — terminology register type exists"
+
+    def false_closed_live_gap_c(probe):
+        for g in probe["phase_c"]["gaps"]:
+            if g.get("id") == "ADM-C-GAP-05":
+                g["text"] = "closed 2026-12-22 — live views approved"
+
+    def bogus_c_type(probe):
+        probe["phase_c"]["artefacts"][0]["artifact_type_key"] = "conceptual_view"
+
+    def drop_c_entry(probe):
+        probe["phase_c"]["artefacts"][0]["entries"] = probe["phase_c"]["artefacts"][0]["entries"][:-1]
+
+    def drop_term(probe):
+        probe["phase_preliminary"]["terminology_register"]["terms"] = probe["phase_preliminary"]["terminology_register"]["terms"][:-1]
+
+    def false_approval_5(probe):
+        probe["phase_preliminary"]["adm_profile"]["live_adopted"]["approved_by"] = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
+
+    def tampered_count(probe):
+        probe["phase_c"]["measured_state"]["tables"] = 308
+
+    def wrong_kind(probe):
+        probe["phase_c"]["artefacts"][1]["artifact_kind"] = "catalog"
+
+    def invented_quote(probe):
+        probe["phase_preliminary"]["terminology_register"]["terms"][0]["quote"] = "invented definition not in any cited source"
+
+    def wrong_profile_version(probe):
+        probe["phase_preliminary"]["adm_profile"]["live_adopted"]["version"] = 4
+
+    def drop_wp(probe):
+        probe["phase_preliminary"]["capability_project_plan"]["work_packages"] = probe["phase_preliminary"]["capability_project_plan"]["work_packages"][:-1]
+
+    def bogus_wp_title(probe):
+        probe["phase_preliminary"]["capability_project_plan"]["work_packages"][0]["title"] = "invented work package"
+
+    def wrong_context_count(probe):
+        probe["phase_c"]["measured_state"]["context_table_counts"]["delivery"] = 50
+
+    negative_fixture(tamper_closed_gap_p, "ADMC.5 Preliminary closed gap row without closed 2026-12-22")
+    negative_fixture(false_closed_live_gap_p, "ADMC.5 Preliminary live-pending gap falsely closed")
+    negative_fixture(false_closed_live_gap_c, "ADMC.5 Phase C live-pending gap falsely closed")
+    negative_fixture(bogus_c_type, "ADMC.5 Phase C unseeded artifact_type conceptual_view")
+    negative_fixture(drop_c_entry, "ADMC.5 Phase C dropped conceptual_data entry")
+    negative_fixture(drop_term, "ADMC.5 Preliminary dropped terminology term")
+    negative_fixture(false_approval_5, "ADMC.5 false adm_profile approval claimed")
+    negative_fixture(tampered_count, "ADMC.5 tampered measured tables count")
+    negative_fixture(wrong_kind, "ADMC.5 logical_data wrong artifact_kind")
+    negative_fixture(invented_quote, "ADMC.5 terminology quote not in cited source")
+    negative_fixture(wrong_profile_version, "ADMC.5 adm_profile version not matching receipt")
+    negative_fixture(drop_wp, "ADMC.5 dropped work package from project plan")
+    negative_fixture(bogus_wp_title, "ADMC.5 invented work package title")
+    negative_fixture(wrong_context_count, "ADMC.5 tampered context table count")
+
 else:
     print(f"FAIL: {tag} unknown scenario")
     sys.exit(2)
@@ -1149,7 +1481,7 @@ elif tag == "ADMC.3":
         "a populated stakeholder_map covering SH-01..SH-08 (explicit GAP edges) and a populated "
         "requirements_catalog (CON typed constraint, RQ types explicit GAP)"
     )
-else:
+elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
@@ -1159,6 +1491,17 @@ else:
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
         "review claimed"
     )
+else:
+    print(
+        "ok: ADMC.5 Preliminary cites the live-adopted conveyor-software-delivery v3 adm_profile "
+        "from the read-only receipt, carries a 34-term source-quoted terminology register and an "
+        "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
+        "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
+        "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
+        "committed-HEAD state (307 tables, 13 contexts, 3799 columns, 1526 glossary terms, 242 "
+        "migration files ending 0246); gaps are closed or live-pending with no live row, profile "
+        "row or approval claimed"
+    )
 PY
   then
     fail=1
@@ -1166,9 +1509,9 @@ PY
 }
 
 case "$scenario" in
-  ADMC.1 | ADMC.2 | ADMC.3 | ADMC.4) run_check "$scenario" ;;
+  ADMC.1 | ADMC.2 | ADMC.3 | ADMC.4 | ADMC.5) run_check "$scenario" ;;
   *)
-    echo "usage: bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3|ADMC.4" >&2
+    echo "usage: bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1|ADMC.2|ADMC.3|ADMC.4|ADMC.5" >&2
     exit 2
     ;;
 esac
