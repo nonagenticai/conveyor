@@ -344,6 +344,7 @@ async fn publish_campaign_contract(pg: &support::Pg, seeded: &support::Seeded) {
 
 /// Create one campaign realising `course_of_action_element_id` in `programme_id` with the
 /// given strategy set, through the strict `campaign.create` action.
+#[allow(clippy::too_many_arguments)]
 async fn create_campaign(
     running: &support::Running,
     seeded: &support::Seeded,
