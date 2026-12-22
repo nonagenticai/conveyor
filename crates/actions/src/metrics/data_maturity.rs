@@ -45,7 +45,7 @@ const REQUIRED_EXTERNAL_STORES: [&str; 7] = [
 pub struct DataMaturityIn {}
 
 /// One dimension's read-time level and the evidence it was computed from.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct DataMaturityDimensionOut {
     /// Stable dimension key (one of the ten roadmap dimensions).
     pub key: String,

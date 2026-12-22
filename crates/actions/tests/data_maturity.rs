@@ -384,7 +384,7 @@ async fn data_mat_2_systemic_breach_links_baseline_and_assurance_review() {
         .await;
     assert_eq!(status, 422, "systemic close without kata: {body}");
     assert_eq!(body["type"], "systemic_incident_requires_kata", "{body}");
-    let kata_id = super::seed_kata(&pg, &seeded).await;
+    let kata_id = crate::data_quality::seed_kata(&pg, &seeded).await;
     let (status, body) = running
         .invoke(
             "data.incident_close",

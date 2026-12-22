@@ -252,7 +252,6 @@ async fn campaign_anchors(
             Some(&format!("\"{model_version}\"")),
             None,
             None,
-            None,
         )
         .await;
     assert_eq!(status, 201, "models.publish: {published}");

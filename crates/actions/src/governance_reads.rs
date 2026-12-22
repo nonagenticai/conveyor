@@ -978,7 +978,6 @@ async fn governance_policy_history(
             .map_err(|error| store_error(error, action))?;
 
     let mut entries: Vec<PolicyHistoryEntryOut> = Vec::new();
-    let mut audit_entries = 0i64;
     for row in &audit_rows {
         entries.push(PolicyHistoryEntryOut {
             source: "audit".to_owned(),
@@ -992,9 +991,7 @@ async fn governance_policy_history(
             details: row.details.clone(),
             created_at: row.created_at,
         });
-        audit_entries += 1;
     }
-    let mut event_entries = 0i64;
     for row in &event_rows {
         entries.push(PolicyHistoryEntryOut {
             source: "event".to_owned(),
@@ -1008,7 +1005,6 @@ async fn governance_policy_history(
             details: row.payload.clone(),
             created_at: row.created_at,
         });
-        event_entries += 1;
     }
     entries.sort_by(|left, right| {
         right
@@ -1019,13 +1015,13 @@ async fn governance_policy_history(
     });
     let keep = usize::try_from(limit).unwrap_or(usize::MAX);
     entries.truncate(keep);
-    audit_entries = count(
+    let audit_entries = count(
         entries
             .iter()
             .filter(|entry| entry.source == "audit")
             .count(),
     );
-    event_entries = count(
+    let event_entries = count(
         entries
             .iter()
             .filter(|entry| entry.source == "event")
