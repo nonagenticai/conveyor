@@ -1,0 +1,13 @@
+{
+  "key": "jeveration",
+  "service": "jeveration",
+  "title": "Jeveration text to image",
+  "owner": "platform",
+  "auth_adapter": "none",
+  "licence_app": null,
+  "status": "draft",
+  "health_path": "/health",
+  "tools": [
+    { "key": "text_to_image", "action": "media.jeveration_text_to_image" }
+  ]
+}
