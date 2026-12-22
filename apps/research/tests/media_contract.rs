@@ -6,7 +6,7 @@
 //! none, so the port invents none, and tenant scoping is an application predicate that these
 //! tests prove is actually applied.
 
-mod common;
+use crate::common;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};

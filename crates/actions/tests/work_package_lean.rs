@@ -8,7 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test work_package_lean`.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 

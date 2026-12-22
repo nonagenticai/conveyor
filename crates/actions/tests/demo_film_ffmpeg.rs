@@ -6,7 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test demo_film_ffmpeg`.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

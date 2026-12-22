@@ -12,7 +12,7 @@
 //! 4. the reclaimed attempt completes (`status = 'succeeded'`) and writes `app_licence`,
 //!    which proves the handler itself ran, not just the lease dance.
 
-mod common;
+use crate::common;
 
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;

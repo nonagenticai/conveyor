@@ -1,8 +1,8 @@
 //! @verify=B07.4 — `blog.pr_status` reports merge state and each check's conclusion, and an
 //! unfinished check is `pending`, never `success`.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use conveyor_actions::registry;
 use serde_json::json;

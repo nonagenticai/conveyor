@@ -9,7 +9,7 @@
 //!   read and write — not an empty page and not a shadow row;
 //! * every append writes exactly one `event` row (CONTRACT §7, S05 §8 trap 5).
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

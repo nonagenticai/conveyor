@@ -12,8 +12,7 @@
 //! and the owner's row is not. The positive control (the superuser sees the row) is what proves
 //! the row exists at all: a table that refused every INSERT would otherwise pass everything here.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

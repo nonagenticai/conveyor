@@ -11,7 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test studio_collab -- --nocapture`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

@@ -12,8 +12,7 @@
 //! refused by rmcp itself (`-32021`), and a server restart mid-wait is a durability property
 //! of Postgres, not of an in-memory manager — there is none here.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

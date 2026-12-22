@@ -5,7 +5,7 @@
 //! verification → package/publish. The caller's capture and brief variants reach the declared
 //! phase params.
 
-mod family_support;
+use crate::family_support;
 
 use std::collections::BTreeSet;
 

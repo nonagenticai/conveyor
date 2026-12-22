@@ -13,8 +13,7 @@
 //!    membership, and a provisioning failure writes nothing;
 //! 3. billing is readable by the tenant's own admin and refused to a member.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

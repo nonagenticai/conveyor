@@ -15,7 +15,7 @@
 //!   rounds make the next content round `content_round_refused`; `eval_climbs.compare` returns a
 //!   paired delta between two runs.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;

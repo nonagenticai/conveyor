@@ -8,7 +8,7 @@
 //! health path, and `tools.call` resolves, dispatches and ledgers one `tool_call` row. The live
 //! probe and one live read are filed under `docs/evidence/t14/live/2026-12-21/`.
 
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

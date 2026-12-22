@@ -10,7 +10,7 @@
 //! every push. It also serves the service-account token endpoint, so the bearer assertion exercises
 //! the real `ClientCredentials` mint rather than a hand-built header.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 

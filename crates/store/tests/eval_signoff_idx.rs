@@ -13,8 +13,7 @@
 //! fresh pending row for the same `(tenant, eval, gate)` is accepted again — a re-request reopens
 //! the gate while the decided row stays as evidence.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{ApprovalStatus, Decision, TenantId};
 use conveyor_store::approval::ApprovalStoreError;

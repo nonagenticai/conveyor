@@ -9,8 +9,7 @@
 //! second concurrent test in this file would race the first one's stub (the same rule
 //! `agent_budget.rs` states).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use axum::Router;
 use axum::routing::post;

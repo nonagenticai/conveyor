@@ -10,7 +10,7 @@
 //! carries `data-webdesign="refine"`, and only then does the stub answer with a page — and, for the
 //! title-default check, without a title.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -17,8 +17,7 @@
 //! service — the same contract `machine_login.rs` uses — because `conveyor` is a licences
 //! *bundle* key, not a registered app, so `app_key=conveyor` cannot be minted without writes.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

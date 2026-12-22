@@ -9,7 +9,7 @@
 //! tenant, one counting destination stub behind both external service URLs, and the tenant's
 //! sealed licence token. The stub is the instrument for "the declaration reached its path".
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -3,7 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test produce_package`.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

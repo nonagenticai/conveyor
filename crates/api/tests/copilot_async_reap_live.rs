@@ -1,7 +1,7 @@
 // @verify=ASYNC-REAP.2
 //! S10 §5.4 — a turn with a live drain job is never re-driven and never interrupted.
 
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::TenantId;
 

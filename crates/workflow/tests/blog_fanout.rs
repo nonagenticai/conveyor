@@ -36,12 +36,14 @@ fn sentence(state: ClaimState, index: usize) -> SentenceMapping {
                 id: Some(format!("c{index:012}")),
                 text: format!("candidate evidence {index}"),
                 date: Some("2026-12-06".to_owned()),
+                note: None,
             },
             Candidate {
                 kind: "artefact".to_owned(),
                 id: Some(format!("d{index:012}")),
                 text: format!("second candidate {index}"),
                 date: Some("2026-12-07".to_owned()),
+                note: None,
             },
         ],
         reason: None,
@@ -71,6 +73,7 @@ fn claim_map_output() -> ClaimMapResult {
             id: None,
             text: "is this true?".to_owned(),
             date: None,
+            note: None,
         }],
         reason: Some("answered_from_open_question".to_owned()),
     });
@@ -135,7 +138,12 @@ fn one_verifier_per_sentence() {
         "writer_run": "run-authoring-1",
         "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
         "beat_slices": beat_slices,
-        "contract": {},
+        "contract": {
+            "sources": "msp-5",
+            "evidence": "measured",
+            "rqs": "RQ-1:supports",
+            "published": "2026-12-09"
+        },
         "questions": [
             {"question": "Q1?", "answer": "A1."},
             {"question": "Q2?", "answer": "A2."},

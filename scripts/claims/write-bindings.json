@@ -1093,6 +1093,10 @@
       "class": "write",
       "target": "crates/actions/tests/media_inspect.rs::inspect_app_enqueues_a_browser_job"
     },
+    "media.jeveration_text_to_image": {
+      "class": "spend",
+      "target": "crates/actions/tests/jeveration_text_to_image.rs::a_tenant_endpoint_and_token_produce_one_stored_document"
+    },
     "media.mux_video": {
       "class": "write",
       "target": "crates/actions/tests/walkthrough_chain.rs::media_mux_declares_its_inputs_and_output"

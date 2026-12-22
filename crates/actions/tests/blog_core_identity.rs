@@ -2,8 +2,8 @@
 //! live B-023 core identity failure (2026-12-20: every writer echoed the article slug as `slot`
 //! and `A`/`B`/`C` as `framing`) from the planned framing seeds passed by the workflow.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use conveyor_actions::{invoke, registry};
 use conveyor_workflow::blog::{FramingSlot, JUDGE_RUBRIC, MergeGuardResult};

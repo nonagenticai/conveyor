@@ -9,7 +9,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test run_capability -- --nocapture`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

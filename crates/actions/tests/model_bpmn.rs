@@ -14,7 +14,7 @@
 //! depends on `conveyor-render` for the exchange actions, so a minimal BPMN snapshot can be
 //! handed to `export_xmi` without adding a dev-dependency cycle to `conveyor-domain`.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

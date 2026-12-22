@@ -1,7 +1,7 @@
 //! Plan entitlements: migration 0005, the `large-model` plan registration, the plan API,
 //! and the entitlement array exposed on `/license/introspect` and `/licenses/active`.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

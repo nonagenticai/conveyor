@@ -8,8 +8,7 @@
 //! The fixture follows `pm_lifecycle.rs`: a fresh database, the dev tenant, the catalogue seed
 //! and a real served app; the organisation spine is seeded directly in the tenant's RLS scope.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store as store;
 use serde_json::{Value, json};

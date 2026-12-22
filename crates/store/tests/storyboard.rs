@@ -19,8 +19,7 @@
 //!
 //! `cargo test -p conveyor-store --test storyboard -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::storyboard::{

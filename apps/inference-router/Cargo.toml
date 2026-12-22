@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [lib]
 name = "conveyor_inference_router"
@@ -44,3 +45,9 @@ uuid = { workspace = true }
 [dev-dependencies]
 tower = { workspace = true }
 tracing-subscriber = { workspace = true }
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"
