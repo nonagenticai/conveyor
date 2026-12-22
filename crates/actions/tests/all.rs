@@ -308,6 +308,8 @@ mod design_tokens;
 mod destructive_gate;
 #[path = "dev_family.rs"]
 mod dev_family;
+#[path = "dev_gate_set.rs"]
+mod dev_gate_set;
 #[path = "development_closure_receipt.rs"]
 mod development_closure_receipt;
 #[path = "development_project.rs"]

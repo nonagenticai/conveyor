@@ -6115,6 +6115,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // deterministic validation boundary (422) on both transports; the composition itself is
         // covered by `crates/actions/tests/dev_family.rs`.
         expecting(plain("dev.open", json!({}), None), 422),
+        expecting(plain("dev.gate_set.get", json!({}), None), 422),
+        expecting(plain("dev.gate_set.set", json!({}), None), 422),
         expecting(plain("dev.implement", json!({}), None), 422),
         expecting(plain("dev.verify", json!({}), None), 422),
         expecting(plain("dev.merge", json!({}), None), 422),

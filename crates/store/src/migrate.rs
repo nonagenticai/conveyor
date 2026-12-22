@@ -974,6 +974,10 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0239_dev_gate_set.sql).
+                (239, "dev gate set".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -1952,9 +1952,11 @@ pub async fn record_decision_tx(
     let gate = row.gate.clone();
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
+    // D8 (conveyor#3326): a repository gate-set change is a governance change with its own
+    // approver set, so a machine principal or job binding can never decide it either.
     if matches!(
         gate.as_str(),
-        "strategy.claim.approve" | "strategy.brand_identity.approve"
+        "strategy.claim.approve" | "strategy.brand_identity.approve" | "dev.gate_set.set"
     ) && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });

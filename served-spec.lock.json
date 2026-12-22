@@ -417,6 +417,8 @@
     "POST /api/actions/decks.templates/invocations": "4f080cd6050c304e7d1f3eb7ed9ae52c60d4f9b85f032fe443ee6ed633e995b7",
     "POST /api/actions/departments.create/invocations": "b9c76b4eabd2f83813526698dd2ca566c533f5ea1d5395848d18d2613c8a2287",
     "POST /api/actions/departments.list/invocations": "0f40f82a6d6153238bc49b956b05cc32acd824978d4de1143911f200c5364b01",
+    "POST /api/actions/dev.gate_set.get/invocations": "8ebd102b4da37d3bd52503af17616ae9981daef8c0edc46288807cee5137c854",
+    "POST /api/actions/dev.gate_set.set/invocations": "cd05f65e3207ef9521a5ed49d34906d975165a806efbdf4f283e572d685d34be",
     "POST /api/actions/dev.implement/invocations": "421d855b0b69de58175d67ebbe79f0c24bf8e9e2d90aa7c4a9fdf4d5e336f536",
     "POST /api/actions/dev.merge/invocations": "d0cdd96e024d6d94834e9a990507dc7da24c20f40f5d703ce148e71bb462a4a3",
     "POST /api/actions/dev.open/invocations": "e1a8f17857a2a298fd8cbc0d2e3bd626c275a672ab884130c883080b6ae5a524",

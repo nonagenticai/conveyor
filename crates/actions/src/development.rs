@@ -28,6 +28,9 @@
 //! - [`development_projects.change_judging_surface`] is the project's attempt to change the
 //!   gates, policy or instrument that judge it: always refused, and recorded by the invoke
 //!   layer's refusal audit (§9.3);
+//! - [`dev.gate_set.get`], [`dev.gate_set.set`] — the tenant-scoped per-repository development
+//!   gate set (protected paths, required checks, explicit auto-merge) with an explicit
+//!   `not_configured` read and a separately approved change gate (conveyor#3326);
 //! - [`development_projects.sync_github`] is the GitHub channel (conveyor#3177): one action
 //!   syncs a registered repository's issues, branches, pull requests, check runs and merges
 //!   into tenant-scoped fact rows, idempotently, retaining every changed fact as history;
@@ -3545,4 +3548,341 @@ async fn dev_rollback(
     input: DevelopmentRollbackIn,
 ) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
     development_projects_rollback(tx, ctx, input).await
+}
+
+// ── dev.gate_set.get|set — the repository development gate set (T6, #3326) ───────────────
+//
+// `docs/plans/inception/T6/02-architecture-design.md` I4/I5/D3/D8 and SPEC_V2 §9.3: the
+// tenant's repository gate set is DATA (protected paths, required checks, explicit auto-merge),
+// read from `dev_gate_set`. An absent row is an explicit `not_configured` answer, never a
+// silent default; a change requires its own approved `dev.gate_set.set` gate, and neither the
+// implementing project's principal nor its machine binding may set or decide it.
+
+/// The gate name a repository gate-set change is approved under (D8).
+pub const GATE_SET_CHANGE_GATE: &str = "dev.gate_set.set";
+
+/// `dev.gate_set.get` input — name the repository by id or by its GitHub slug/URL.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevGateSetGetIn {
+    /// The registered repository id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<Uuid>,
+    /// The repository's `owner/name` slug or GitHub URL, when the id is not supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+}
+
+/// `dev.gate_set.set` input — the complete repository gate set.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevGateSetSetIn {
+    /// The registered repository id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<Uuid>,
+    /// The repository's `owner/name` slug or GitHub URL, when the id is not supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    /// Repository paths a development change may not touch without a `gate_set_change`
+    /// approval (for example `.github/workflows/**`, `.github/CODEOWNERS`).
+    pub protected_paths: Vec<String>,
+    /// The CI check names a development pull request must carry green.
+    pub required_checks: Vec<String>,
+    /// Whether the tenant explicitly arms auto-merge for this repository. The merge gate alone
+    /// carries the earned auto-merge conditions (§6.4); the deploy gate remains human (§9.3).
+    pub auto_merge: bool,
+}
+
+/// One repository's development gate set as `dev.gate_set.get|set` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevGateSetOut {
+    /// The repository row the gate set belongs to.
+    pub repository_id: String,
+    /// True when a `dev_gate_set` row is stored; false is the explicit `not_configured` state.
+    pub configured: bool,
+    /// `configured` or `not_configured`.
+    pub status: String,
+    /// Protected repository paths, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protected_paths: Option<Vec<String>>,
+    /// Required CI check names, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_checks: Option<Vec<String>>,
+    /// Whether auto-merge is explicitly armed, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_merge: Option<bool>,
+    /// The row version, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
+    /// When the row was last changed, present only when configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
+/// The repository reference a gate-set call names: exactly one of id or slug/URL.
+fn gate_set_choice(
+    repository_id: Option<Uuid>,
+    repo: Option<&str>,
+) -> Result<(Option<Uuid>, Option<&str>), ActionError> {
+    let repo = repo.map(str::trim).filter(|value| !value.is_empty());
+    match (repository_id, repo) {
+        (Some(_), Some(_)) => Err(invalid(
+            "repository_id",
+            "invalid_value",
+            "name either repository_id or repo, not both",
+        )),
+        (None, None) => Err(invalid(
+            "repository_id",
+            "required",
+            "name repository_id or repo",
+        )),
+        (Some(id), None) => Ok((Some(id), None)),
+        (None, Some(repo)) => Ok((None, Some(repo))),
+    }
+}
+
+/// `dev.gate_set.set`'s canonical approval target, for `approvals.request` and the handler.
+///
+/// The target is computed from the input alone: `gate_set/<repository-id>` or the normalised
+/// GitHub slug. An approval for one repository's gate set can never authorise another.
+fn target_dev_gate_set(input: &DevGateSetSetIn) -> Result<String, String> {
+    match (
+        &input.repository_id,
+        input
+            .repo
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty()),
+    ) {
+        (Some(id), None) => Ok(format!("gate_set/{id}")),
+        (None, Some(raw)) => {
+            let parsed = RepoRef::parse(raw)
+                .or_else(|| RepoRef::parse_slug(raw))
+                .ok_or_else(|| "repo must be owner/name or a GitHub repository URL".to_owned())?;
+            Ok(format!("gate_set/{}", parsed.slug().to_ascii_lowercase()))
+        }
+        _ => Err("name exactly one of repository_id or repo".to_owned()),
+    }
+}
+
+/// Resolve the repository record a gate-set call names.
+async fn resolve_gate_set_repository(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    repository_id: Option<Uuid>,
+    repo: Option<&str>,
+    action: &'static str,
+) -> Result<store::repository::RepositoryRecord, ActionError> {
+    let (id, repo) = gate_set_choice(repository_id, repo)?;
+    if let Some(id) = id {
+        return store::repository::get_repository_tx(&mut *tx, tenant, id)
+            .await
+            .map_err(|error| match error {
+                store::repository::RepositoryStoreError::Database(error) => {
+                    store_error(error, action)
+                }
+                other => {
+                    tracing::error!(%other, action, "read the gate-set repository");
+                    ActionError::internal()
+                }
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("such repository"));
+    }
+    let raw = repo.expect("gate_set_choice guarantees a reference");
+    let parsed = RepoRef::parse(raw)
+        .or_else(|| RepoRef::parse_slug(raw))
+        .ok_or_else(|| {
+            invalid(
+                "repo",
+                "invalid_value",
+                "must be owner/name or a GitHub repository URL",
+            )
+        })?;
+    let wanted = parsed.slug();
+    let repositories = store::repository::list_repositories_tx(&mut *tx, tenant)
+        .await
+        .map_err(|error| match error {
+            store::repository::RepositoryStoreError::Database(error) => store_error(error, action),
+            other => {
+                tracing::error!(%other, action, "list the gate-set repositories");
+                ActionError::internal()
+            }
+        })?;
+    repositories
+        .into_iter()
+        .find(|repository| {
+            RepoRef::parse(&repository.url)
+                .or_else(|| RepoRef::parse_slug(&repository.url))
+                .is_some_and(|parsed| parsed.slug().eq_ignore_ascii_case(&wanted))
+        })
+        .ok_or_else(|| ActionError::resource_not_found("such repository"))
+}
+
+fn validate_gate_set_entries(field: &str, values: &[String]) -> Result<Value, ActionError> {
+    for value in values {
+        if value.trim().is_empty() {
+            return Err(invalid(field, "invalid_value", "entries must not be blank"));
+        }
+    }
+    Ok(json!(values))
+}
+
+fn dev_gate_set_out(
+    repository_id: Uuid,
+    row: Option<&store::development::DevGateSetRow>,
+) -> Result<DevGateSetOut, ActionError> {
+    let Some(row) = row else {
+        return Ok(DevGateSetOut {
+            repository_id: repository_id.to_string(),
+            configured: false,
+            status: "not_configured".to_owned(),
+            protected_paths: None,
+            required_checks: None,
+            auto_merge: None,
+            version: None,
+            updated_at: None,
+        });
+    };
+    let protected_paths: Vec<String> = serde_json::from_value(row.protected_paths.clone())
+        .map_err(|error| {
+            tracing::error!(%error, "parse dev_gate_set.protected_paths");
+            ActionError::internal()
+        })?;
+    let required_checks: Vec<String> = serde_json::from_value(row.required_checks.clone())
+        .map_err(|error| {
+            tracing::error!(%error, "parse dev_gate_set.required_checks");
+            ActionError::internal()
+        })?;
+    Ok(DevGateSetOut {
+        repository_id: row.repository_id.to_string(),
+        configured: true,
+        status: "configured".to_owned(),
+        protected_paths: Some(protected_paths),
+        required_checks: Some(required_checks),
+        auto_merge: Some(row.auto_merge),
+        version: Some(row.version),
+        updated_at: Some(row.updated_at),
+    })
+}
+
+/// `dev.gate_set.get` — read one repository's development gate set, or its explicit
+/// `not_configured` state when the tenant stored none.
+#[crate::action(
+    name = "dev.gate_set.get",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_gate_set_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevGateSetGetIn,
+) -> Result<HandlerOutput<DevGateSetOut>, ActionError> {
+    let repository = resolve_gate_set_repository(
+        &mut *tx,
+        ctx.tenant,
+        input.repository_id,
+        input.repo.as_deref(),
+        "dev.gate_set.get",
+    )
+    .await?;
+    let row = store::development::gate_set_tx(&mut *tx, ctx.tenant, repository.id)
+        .await
+        .map_err(|error| store_error(error, "dev.gate_set.get"))?;
+    Ok(HandlerOutput::ok(dev_gate_set_out(
+        repository.id,
+        row.as_ref(),
+    )?))
+}
+
+/// `dev.gate_set.set` — record the repository's gate set behind its own approved change gate
+/// (SPEC_V2 §9.3, D8).
+///
+/// The change requires an approved `dev.gate_set.set` approval whose target is this repository;
+/// the implementing project's principal or machine binding is refused outright and cannot decide
+/// the change gate (the one decision writer also refuses an implementer's decision).
+#[crate::action(
+    name = "dev.gate_set.set",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant",
+    approval_target = "target_dev_gate_set"
+)]
+async fn dev_gate_set_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevGateSetSetIn,
+) -> Result<HandlerOutput<DevGateSetOut>, ActionError> {
+    let protected_paths = validate_gate_set_entries("protected_paths", &input.protected_paths)?;
+    let required_checks = validate_gate_set_entries("required_checks", &input.required_checks)?;
+    let repository = resolve_gate_set_repository(
+        &mut *tx,
+        ctx.tenant,
+        input.repository_id,
+        input.repo.as_deref(),
+        GATE_SET_CHANGE_GATE,
+    )
+    .await?;
+    let implementers =
+        store::development::implementers_for_repository_tx(&mut *tx, ctx.tenant, &repository.url)
+            .await
+            .map_err(|error| store_error(error, GATE_SET_CHANGE_GATE))?;
+    if implementers.contains(&ctx.actor_id) {
+        return Err(ActionError::new(
+            403,
+            "gate_set_immutable",
+            format!(
+                "{GATE_SET_CHANGE_GATE}: principal {} is the implementing principal of a \
+                 development project delivering through {}; the implementing project cannot \
+                 change its own gate set (SPEC_V2 §9.3)",
+                ctx.actor_id, repository.url
+            ),
+        ));
+    }
+    if !implementers.is_empty() && ctx.actor_kind != "user" {
+        return Err(ActionError::new(
+            403,
+            "gate_set_immutable",
+            format!(
+                "{GATE_SET_CHANGE_GATE}: a {} binding cannot change the gate set of {}; the \
+                 implementing project's binding is refused (D8)",
+                ctx.actor_kind, repository.url
+            ),
+        ));
+    }
+    let target =
+        target_dev_gate_set(&input).map_err(|detail| invalid("input", "invalid_value", detail))?;
+    crate::control::approvals::require_approval_tx(
+        &mut *tx,
+        &ctx,
+        GATE_SET_CHANGE_GATE,
+        &target,
+        ctx.approval_id,
+    )
+    .await?;
+    let row = store::development::set_gate_set_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository.id,
+        &protected_paths,
+        &required_checks,
+        input.auto_merge,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| store_error(error, GATE_SET_CHANGE_GATE))?;
+    Ok(HandlerOutput::ok(dev_gate_set_out(
+        repository.id,
+        Some(&row),
+    )?))
 }

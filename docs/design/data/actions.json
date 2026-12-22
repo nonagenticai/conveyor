@@ -383,6 +383,8 @@
     "decks.templates",
     "departments.create",
     "departments.list",
+    "dev.gate_set.get",
+    "dev.gate_set.set",
     "dev.implement",
     "dev.merge",
     "dev.open",

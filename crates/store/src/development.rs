@@ -12,6 +12,9 @@
 //! 3. [`development_closure`] — the closure record, written once. It links the lane, PR, CI run,
 //!    reviewer, merge SHA, deployed digest and live check; the runtime role holds no UPDATE or
 //!    DELETE on it (`scripts/grants-runtime.sql`).
+//! 4. [`dev_gate_set`] — the tenant's explicit per-repository development gate set: protected
+//!    paths, required checks and the auto-merge policy (conveyor#3326). An absent row is an
+//!    explicit not-configured state, never a default.
 //!
 //! Every function takes the caller's already-scoped transaction (`_tx` shape, CONTRACT §7).
 
@@ -522,25 +525,108 @@ pub async fn update_status_tx(
 
 /// The implementer of the development project an approval judges, for the one decision writer.
 ///
-/// An approval whose `kind` is `development` carries `meta.development_project_id`; the lookup
-/// answers `None` for every other gate, so the writer's ordinary rules are unchanged.
+/// An approval whose `kind` is `development` carries `meta.development_project_id`; a gate-set
+/// change opened through `approvals.request` may instead attach to the project row itself
+/// (`project_id`), so the lookup also resolves that development project. Every other gate
+/// answers `None`, leaving the writer's ordinary rules unchanged.
 pub async fn implementer_for_approval_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     approval_id: Uuid,
 ) -> Result<Option<Uuid>, sqlx::Error> {
-    let development_project_id: Option<Uuid> = sqlx::query_scalar(
-        "SELECT (meta->>'development_project_id')::uuid
-           FROM approval
-          WHERE tenant_id = $1 AND id = $2 AND kind = 'development'",
+    let row: Option<(String, String, Option<Uuid>, Value)> = sqlx::query_as(
+        "SELECT gate, kind, project_id, meta FROM approval WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some(development_project_id) = development_project_id else {
+    let Some((gate, kind, project_id, meta)) = row else {
         return Ok(None);
     };
+    // A development gate carries `meta.development_project_id`; a gate-set change approval may
+    // instead attach to the project row itself (`project_id`). The implementation rule lives on
+    // the one decision writer, so every door reaches the same implementer exclusion.
+    if kind == "development" || gate == "dev.gate_set.set" {
+        let development_project_id = meta
+            .get("development_project_id")
+            .and_then(Value::as_str)
+            .and_then(|raw| Uuid::parse_str(raw).ok());
+        if let Some(development_project_id) = development_project_id {
+            return implementer_of_project_tx(&mut *conn, tenant, development_project_id).await;
+        }
+        if let Some(project_id) = project_id {
+            let mapped: Option<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM development_project WHERE tenant_id = $1 AND project_id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some(mapped) = mapped {
+                return implementer_of_project_tx(&mut *conn, tenant, mapped).await;
+            }
+        }
+    }
+    if gate != "dev.gate_set.set" {
+        return Ok(None);
+    }
+    // A standalone `dev.gate_set.set` gate names its repository in `meta.target`
+    // (`gate_set/<repository-id-or-slug>`). Resolve the repository row and the development
+    // project delivering through it, so the implementing principal can never decide it even
+    // when the approval carries no `project_id`.
+    let Some(reference) = meta
+        .get("target")
+        .and_then(Value::as_str)
+        .and_then(|target| target.strip_prefix("gate_set/"))
+    else {
+        return Ok(None);
+    };
+    let wanted_id = Uuid::parse_str(reference).ok();
+    let wanted_slug = crate::repository::github_repo_slug(reference);
+    let repositories: Vec<(Uuid, String)> =
+        sqlx::query_as("SELECT id, url FROM repository WHERE tenant_id = $1 ORDER BY id")
+            .bind(tenant.as_uuid())
+            .fetch_all(&mut *conn)
+            .await?;
+    let repository_url = repositories
+        .into_iter()
+        .find(|(id, url)| {
+            wanted_id.is_some_and(|wanted| *id == wanted)
+                || match (&wanted_slug, crate::repository::github_repo_slug(url)) {
+                    (Some(want), Some(have)) => want.eq_ignore_ascii_case(&have),
+                    _ => false,
+                }
+        })
+        .map(|(_, url)| url);
+    let Some(repository_url) = repository_url else {
+        return Ok(None);
+    };
+    let target_slug = crate::repository::github_repo_slug(&repository_url);
+    let projects: Vec<(String, Uuid)> = sqlx::query_as(
+        "SELECT repo, implementer_id FROM development_project
+          WHERE tenant_id = $1 ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    for (repo, implementer_id) in projects {
+        let matches = match (&target_slug, crate::repository::github_repo_slug(&repo)) {
+            (Some(want), Some(have)) => want.eq_ignore_ascii_case(&have),
+            _ => repo.trim() == repository_url.trim(),
+        };
+        if matches {
+            return Ok(Some(implementer_id));
+        }
+    }
+    Ok(None)
+}
+
+async fn implementer_of_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    development_project_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT implementer_id FROM development_project
           WHERE tenant_id = $1 AND id = $2",
@@ -549,6 +635,105 @@ pub async fn implementer_for_approval_tx(
     .bind(development_project_id)
     .fetch_optional(&mut *conn)
     .await
+}
+
+/// One `dev_gate_set` row — the tenant's explicit development gate set for one repository.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct DevGateSetRow {
+    pub id: Uuid,
+    pub tenant_id: Uuid,
+    pub repository_id: Uuid,
+    pub protected_paths: Value,
+    pub required_checks: Value,
+    pub auto_merge: bool,
+    pub updated_by: Option<Uuid>,
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+const GATE_SET_COLUMNS: &str = "id, tenant_id, repository_id, protected_paths, required_checks, \
+                                auto_merge, updated_by, version, created_at, updated_at";
+
+/// Read one repository's stored development gate set, or `None` when none was configured.
+pub async fn gate_set_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    repository_id: Uuid,
+) -> Result<Option<DevGateSetRow>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {GATE_SET_COLUMNS} FROM dev_gate_set
+          WHERE tenant_id = $1 AND repository_id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(repository_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Insert or replace a repository's development gate set, returning the stored row.
+pub async fn set_gate_set_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    repository_id: Uuid,
+    protected_paths: &Value,
+    required_checks: &Value,
+    auto_merge: bool,
+    updated_by: Option<Uuid>,
+) -> Result<DevGateSetRow, sqlx::Error> {
+    let sql = format!(
+        "INSERT INTO dev_gate_set
+             (tenant_id, repository_id, protected_paths, required_checks, auto_merge, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (tenant_id, repository_id) DO UPDATE
+            SET protected_paths = excluded.protected_paths,
+                required_checks = excluded.required_checks,
+                auto_merge = excluded.auto_merge,
+                updated_by = excluded.updated_by,
+                version = dev_gate_set.version + 1,
+                updated_at = now()
+         RETURNING {GATE_SET_COLUMNS}"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(repository_id)
+        .bind(protected_paths)
+        .bind(required_checks)
+        .bind(auto_merge)
+        .bind(updated_by)
+        .fetch_one(&mut *conn)
+        .await
+}
+
+/// The implementing principals of every development project that delivers through this
+/// repository.
+///
+/// The project's `repo` is recorded as `owner/name` or a GitHub URL, so both sides are parsed to
+/// the same GitHub slug before comparison; an unparseable repository URL falls back to an exact
+/// trimmed string equality. The result is deduplicated and order-stable.
+pub async fn implementers_for_repository_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    repository_url: &str,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let rows: Vec<(String, Uuid)> =
+        sqlx::query_as("SELECT repo, implementer_id FROM development_project WHERE tenant_id = $1")
+            .bind(tenant.as_uuid())
+            .fetch_all(&mut *conn)
+            .await?;
+    let target = crate::repository::github_repo_slug(repository_url);
+    let mut out = Vec::new();
+    for (repo, implementer_id) in rows {
+        let matches = match (&target, crate::repository::github_repo_slug(&repo)) {
+            (Some(want), Some(have)) => want.eq_ignore_ascii_case(&have),
+            _ => repo.trim() == repository_url.trim(),
+        };
+        if matches && !out.contains(&implementer_id) {
+            out.push(implementer_id);
+        }
+    }
+    Ok(out)
 }
 
 /// Record a rule decision approving `approval_id`, and resolve the gate.
