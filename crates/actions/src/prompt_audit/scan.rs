@@ -466,6 +466,8 @@ mod tests {
             id: uuid::Uuid::nil(),
             definition,
             status: "draft".to_owned(),
+            superseded_by: None,
+            deprecation_note: None,
         };
         let items = recipe_items(&record);
         assert_eq!(items.len(), 2, "only non-empty system sections: {items:?}");

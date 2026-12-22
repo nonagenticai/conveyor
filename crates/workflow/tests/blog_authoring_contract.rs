@@ -184,3 +184,64 @@ fn authoring_prompts_carry_slice_text_and_citation_contract() {
         .clone();
     assert_resolved_contract(&seeded, "seed");
 }
+
+/// `@verify=B023SRC.7` — the Rust and seeded authoring prompts distinguish a conveyor
+/// artefact claim (cited by its repo path/ref in mechanism or evidence) from an external source
+/// citation (a section heading or capture URL of the captured source, never a repo-path section).
+#[test]
+fn prompts_distinguish_conveyor_artefact_claims_from_source_citations() {
+    let markers = [
+        "A claim whose locator names a conveyor repository path is a conveyor artefact claim",
+        "cite it by its repository path or typed artefact ref in the mechanism or evidence beat",
+        "never as \\{{cite:<source-id>, § ...}}",
+        "an external citation uses only a section heading or capture URL of the captured external source",
+        "never a repository-path section",
+    ];
+    for (label, prompt) in [
+        ("WRITER_SYSTEM", WRITER_SYSTEM),
+        ("SYNTHESISER_SYSTEM", SYNTHESISER_SYSTEM),
+    ] {
+        for marker in markers {
+            assert!(
+                prompt.contains(marker),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == "blog.divergent_authoring")
+        .expect("blog.divergent_authoring is seeded")
+        .definition
+        .clone();
+    let ctx = template_ctx();
+    let (core_system, _) = resolved_messages(&seeded, "core", &ctx);
+    let (synth_system, _) = resolved_messages(&seeded, "synthesise", &ctx);
+    for (label, prompt) in [
+        ("seed core system", &core_system),
+        ("seed synthesiser system", &synth_system),
+    ] {
+        for marker in markers {
+            let resolved_marker = marker.replace("\\{{", "{{");
+            assert!(
+                prompt.contains(resolved_marker.as_str()),
+                "{label} misses {marker:?}: {prompt}"
+            );
+        }
+    }
+}

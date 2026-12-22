@@ -23,8 +23,9 @@ use leptos_router::hooks::use_params_map;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 /// The list's status filter. The vocabulary is the domain's, not a UI invention.
@@ -326,14 +327,7 @@ fn load_list(
             if let Some(filter) = filter {
                 input["status"] = json!(filter);
             }
-            let page: Page<Process> = parse(
-                client
-                    .invoke("processes.list", input, InvokeOptions::default())
-                    .await?
-                    .output,
-                "processes",
-            )?;
-            Ok(page.items)
+            read_all_items::<Process>(&client, "processes.list", input).await
         }
     })
 }

@@ -16,7 +16,6 @@ pub mod recipes;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::capability::PromptRef;
-use conveyor_domain::memory::MemoryKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::prompt::{
     Block, CompiledPrompt, KnowledgeHit, KnowledgeSelector, MemorySelector, PromptCompileError,
@@ -227,14 +226,13 @@ pub async fn compile_for_run_with_manifest(
     let (key, version) = parse_ref(reference)?;
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
-    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
     let (mut facts, mut selection) = store::prompt::facts_for_run_with_selection_tx(
         &mut tx,
         tenant,
         run_id,
         run_step_id,
-        &store_memory_selector,
+        memory_selector.as_ref(),
         release,
     )
     .await?;
@@ -253,7 +251,7 @@ pub async fn compile_for_run_with_manifest(
     tx.commit()
         .await
         .map_err(store::prompt::PromptStoreError::Db)?;
-    finish_compile(
+    Ok(finish_compile(
         pool,
         tenant,
         record,
@@ -265,7 +263,8 @@ pub async fn compile_for_run_with_manifest(
         targets,
         release,
     )
-    .await
+    .await?
+    .0)
 }
 
 /// Compile a seat-bound conversation's prompt from the seat's release.
@@ -297,14 +296,13 @@ pub async fn compile_for_seat(
         .map_err(store::prompt::PromptStoreError::Db)?;
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
-    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
     let (mut facts, mut selection) = store::prompt::facts_for_conversation_seat_with_selection_tx(
         &mut tx,
         tenant,
         conversation_id,
         seat,
-        &store_memory_selector,
+        memory_selector.as_ref(),
     )
     .await?;
     if memory_selector.is_none() {
@@ -320,7 +318,7 @@ pub async fn compile_for_seat(
     tx.commit()
         .await
         .map_err(store::prompt::PromptStoreError::Db)?;
-    finish_compile(
+    Ok(finish_compile(
         pool,
         tenant,
         record,
@@ -332,7 +330,8 @@ pub async fn compile_for_seat(
         targets,
         Some(&seat.release_anatomy),
     )
-    .await
+    .await?
+    .0)
 }
 
 /// Resolve the knowledge targets inside the compile transaction; retrieval itself runs after
@@ -354,8 +353,8 @@ async fn resolve_knowledge_targets(
 }
 
 /// The shared tail of every compile: knowledge retrieval/admission, policy and budget echo,
-/// manifest and render. `release` is the anatomy the caller pinned (a run's release or a seat's
-/// release), echoed into the manifest policy.
+/// manifest, render and the rendered block layout. `release` is the anatomy the caller pinned
+/// (a run's release or a seat's release), echoed into the manifest policy.
 #[allow(clippy::too_many_arguments)]
 async fn finish_compile(
     pool: &sqlx::PgPool,
@@ -368,7 +367,7 @@ async fn finish_compile(
     selection: store::prompt::PromptSelection,
     targets: Option<retrieval::RetrievalTargets>,
     release: Option<&ReleaseAnatomy>,
-) -> Result<CompiledWithManifest, PromptError> {
+) -> Result<(CompiledWithManifest, Vec<Block>), PromptError> {
     let knowledge_top_k = knowledge_selector.as_ref().map(|selector| selector.top_k);
     let prompt_key = record.definition.key.clone();
     let recipe_version = record.definition.version;
@@ -408,6 +407,22 @@ async fn finish_compile(
             let retrieved = retrieval::retrieve("agent.run", &targets, &query, selector.top_k)
                 .await
                 .map_err(PromptError::Knowledge)?;
+            if retrieved.dropped > 0 {
+                missing.push("knowledge_hits_truncated".to_owned());
+                knowledge_entries.push(json!({
+                    "kind": "knowledge",
+                    "id": "hits",
+                    "decision": "truncated",
+                    "code": "knowledge_hits_truncated",
+                    "reason": "knowledge_hits_truncated",
+                    "omitted": retrieved.dropped,
+                    "budget": {
+                        "unit": "hits",
+                        "limit": selector.top_k,
+                        "used": retrieved.hits.len(),
+                    },
+                }));
+            }
             if !retrieved.packs.is_empty() {
                 facts.knowledge.packs = retrieved.packs;
             }
@@ -516,18 +531,31 @@ async fn finish_compile(
     // Per-section rendered sizes (rendered order) and the cache-hostile layout verdict, so the
     // manifest records the measured layout beside the authored budgets.
     let cache_hostile = cache_hostile_layout(&layout, rendered_chars);
-    budget["blocks"] = json!(layout);
+    budget["blocks"] = json!(&layout);
     budget["cache_hostile"] = json!(cache_hostile);
 
-    // Prior-step entries come first, then the memory rows. Memory rows that were excluded or
-    // truncated by policy are not reconstructable from the prompt alone; name them instead of
-    // treating the manifest as complete.
+    // Prior-step entries come first, then the memory rows. Policy exclusions (kind_filter,
+    // digest_disabled, superseded, expired, not_yet_valid, excluded_from_recall, digest_stale)
+    // are ordinary manifest explanations for rows never selected into the compiled prompt; they
+    // stay in `entries` with their decisions/reasons but do not make the manifest
+    // non-reconstructable. A truncated selection — eligible memory dropped by the selector
+    // limit, eligible prior steps dropped by `step_limit`, or knowledge hits/content truncated
+    // above — means content is missing, and it is named in `missing`.
     let mut entries: Vec<Value> = selection.step_entries;
+    // A prior-step selection beyond `step_limit` is a truncated selection, like memory and
+    // knowledge truncation: the selector omitted eligible steps, so the manifest is not
+    // reconstructable and names the omission. The store's own `step_limit` entry stays in
+    // `entries` with its `omitted` count beside this reason.
+    if entries.iter().any(|entry| {
+        entry.get("kind").and_then(Value::as_str) == Some("step")
+            && entry.get("decision").and_then(Value::as_str) == Some("truncated")
+    }) {
+        missing.push("prior_steps_step_limit".to_owned());
+    }
     for entry in &selection.memory_entries {
-        let decision = entry.get("decision").and_then(Value::as_str);
-        if matches!(decision, Some("truncated") | Some("excluded")) {
+        if entry.get("decision").and_then(Value::as_str) == Some("truncated") {
             let id = entry.get("id").and_then(Value::as_str).unwrap_or("unknown");
-            missing.push(format!("memory_{}:{id}", decision.unwrap_or("excluded")));
+            missing.push(format!("memory_truncated:{id}"));
         }
     }
     entries.extend(selection.memory_entries);
@@ -542,7 +570,7 @@ async fn finish_compile(
         reconstructable,
         missing,
     };
-    Ok(CompiledWithManifest { prompt, manifest })
+    Ok((CompiledWithManifest { prompt, manifest }, layout))
 }
 
 /// Compile a run's prompt inside the caller's transaction, without knowledge retrieval.
@@ -571,13 +599,12 @@ pub async fn compile_for_run_tx_with_pins(
     let (key, version) = parse_ref(reference)?;
     let record = resolve(conn, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
-    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let mut facts = store::prompt::facts_for_run_tx(
         &mut *conn,
         tenant,
         run_id,
         run_step_id,
-        &store_memory_selector,
+        memory_selector.as_ref(),
         release,
     )
     .await?;
@@ -602,20 +629,6 @@ fn memory_selector_of(
         }
     }
     Ok(None)
-}
-
-/// The selector handed to the store when the recipe has no Memory section: it selects no hot
-/// row (`Digest` is a kind the hot-row query never returns), no digest and no prior step. The
-/// store's selection seam has one signature; this sentinel keeps card memory and prior steps out
-/// of the compiled prompt and the manifest without adding a second store path.
-fn no_memory_selector() -> MemorySelector {
-    MemorySelector {
-        kinds: vec![MemoryKind::Digest],
-        limit: 1,
-        include_digest: false,
-        include_steps: false,
-        step_limit: 1,
-    }
 }
 
 /// The knowledge selection the recipe declares, if it has a knowledge section.
@@ -701,6 +714,24 @@ pub async fn compile_for_copilot(
     conversation_id: Uuid,
     reference: &str,
 ) -> Result<CompiledPrompt, PromptError> {
+    Ok(
+        compile_for_copilot_with_manifest(pool, tenant, conversation_id, reference)
+            .await?
+            .prompt,
+    )
+}
+
+/// [`compile_for_copilot`] with the manifest the copilot turn records before its model call.
+///
+/// The generic copilot has no run and no capability, so no knowledge targets or memory/card
+/// selection exist: the selection manifest is empty and the shared compiler tail records the
+/// same closed policy/budget vocabulary as every other caller.
+pub async fn compile_for_copilot_with_manifest(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    reference: &str,
+) -> Result<CompiledWithManifest, PromptError> {
     let (key, version) = parse_ref(reference)?;
     let mut tx = store::begin_scoped(pool, tenant)
         .await
@@ -710,7 +741,20 @@ pub async fn compile_for_copilot(
     tx.commit()
         .await
         .map_err(store::prompt::PromptStoreError::Db)?;
-    compile(record, facts, reference)
+    Ok(finish_compile(
+        pool,
+        tenant,
+        record,
+        reference,
+        None,
+        None,
+        facts,
+        store::prompt::PromptSelection::default(),
+        None,
+        None,
+    )
+    .await?
+    .0)
 }
 
 /// Compile a prompt with no run facts (the prompt audit's own instruction).
@@ -719,9 +763,22 @@ pub async fn compile_for_audit(
     tenant: TenantId,
     reference: &str,
 ) -> Result<CompiledPrompt, PromptError> {
-    Ok(compile_for_audit_with_layout(pool, tenant, reference)
+    Ok(compile_for_audit_with_manifest(pool, tenant, reference)
         .await?
-        .0)
+        .prompt)
+}
+
+/// [`compile_for_audit`] with the manifest the prompt audit records before its model call.
+pub async fn compile_for_audit_with_manifest(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    reference: &str,
+) -> Result<CompiledWithManifest, PromptError> {
+    Ok(
+        compile_for_audit_with_layout_and_manifest(pool, tenant, reference)
+            .await?
+            .0,
+    )
 }
 
 /// [`compile_for_audit`] with the rendered block layout. Only literal all-`System` recipes
@@ -732,6 +789,17 @@ pub async fn compile_for_audit_with_layout(
     tenant: TenantId,
     reference: &str,
 ) -> Result<(CompiledPrompt, Vec<Block>), PromptError> {
+    let (compiled, layout) =
+        compile_for_audit_with_layout_and_manifest(pool, tenant, reference).await?;
+    Ok((compiled.prompt, layout))
+}
+
+/// [`compile_for_audit_with_manifest`] with the rendered block layout.
+pub async fn compile_for_audit_with_layout_and_manifest(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    reference: &str,
+) -> Result<(CompiledWithManifest, Vec<Block>), PromptError> {
     let (key, version) = parse_ref(reference)?;
     let mut tx = store::begin_scoped(pool, tenant)
         .await
@@ -753,7 +821,19 @@ pub async fn compile_for_audit_with_layout(
             kind: section.source,
         });
     }
-    compile_layout(record, PromptFacts::default(), reference)
+    finish_compile(
+        pool,
+        tenant,
+        record,
+        reference,
+        None,
+        None,
+        PromptFacts::default(),
+        store::prompt::PromptSelection::default(),
+        None,
+        None,
+    )
+    .await
 }
 
 /// Parse `<name>@<version>` with the catalogue's grammar (the same one `capability_agents.create`

@@ -13,8 +13,9 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 /// The shot plan the form prefills: two two-second shots, in order from index 0.
@@ -63,16 +64,7 @@ pub fn CaptionsPane() -> impl IntoView {
             if !ctx.has_action("documents.list") {
                 return Ok(Vec::<DocumentRow>::new());
             }
-            let invocation = client
-                .invoke(
-                    "documents.list",
-                    json!({ "page": { "limit": 100 } }),
-                    InvokeOptions::default(),
-                )
-                .await?;
-            let page: Page<DocumentRow> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("documents: {error}")))?;
-            Ok(page.items)
+            read_all_items::<DocumentRow>(&client, "documents.list", json!({ "limit": 100 })).await
         }
     });
     let retry = Callback::new(move |_| list.refetch());

@@ -186,15 +186,29 @@ def _exec_env() -> dict[str, str]:
 
     The job holds `contents: read` and no secret; this removes even the job token and the runner's
     ambient config from the child, so a declared command cannot reach an API on the job's identity.
+    Rust toolchain home paths are kept (or defaulted to the parent HOME's `.rustup`/`.cargo` when
+    present): harnesses such as ci_shard_contract.sh and ci_wiring.sh call `cargo metadata` in
+    throwaway workspaces, and a temp HOME would hide the installed toolchain from rustup.
     """
     home = tempfile.mkdtemp(prefix="attest-home-")
-    return {
+    env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
         "HOME": home,
         "TMPDIR": home,
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
     }
+    parent_home = os.environ.get("HOME") or str(Path.home())
+    for key, default in (
+        ("RUSTUP_HOME", os.path.join(parent_home, ".rustup")),
+        ("CARGO_HOME", os.path.join(parent_home, ".cargo")),
+    ):
+        value = os.environ.get(key) or (default if os.path.isdir(default) else "")
+        if value:
+            env[key] = value
+    if os.environ.get("RUSTUP_TOOLCHAIN"):
+        env["RUSTUP_TOOLCHAIN"] = os.environ["RUSTUP_TOOLCHAIN"]
+    return env
 
 
 def run_command(command: str, timeout: int) -> tuple[int, str, str]:
