@@ -574,7 +574,7 @@ session.
   separately (`2a5fa1aade`). All 15 files at HEAD match the WP-11 pre-merge contents byte for
   byte (backup `/tmp/wp11-backup-20261222/`, 16 files).
 - **WP-11 #3161 P-U3** (issue baseline stale at `main@540e486060`/20 entries; reconciled to the
-  lane's 33-entry PF-1 v5, 308 tables / 3811 columns / 128 core? no — 28 core / 13 contexts):
+  lane's 33-entry PF-1 v5, 308 tables / 3811 columns / 28 core / 13 contexts):
   - P1 (PU3.1–PU3.2): `docs/architecture/p0/models/preliminary_psa.archimate.json` gains B2–B6 goal
     elements and 40 catalogue-sourced `ap-## → B1–B6 goal` derivation edges (all 33 realized);
     both re-authored successor records (`01a2024b-189b-…md` derivation 40 edges, `01a2024b-6fec-…md`
