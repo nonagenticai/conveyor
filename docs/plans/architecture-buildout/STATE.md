@@ -873,3 +873,81 @@ confirmed intended.
   finished **one PR for the whole lane** is opened — only after the owner approves it. The lane
   already on `origin` ends at `f37d8c4592` (pushed before this direction); local commits beyond it
   stay local until the PR is approved. Peer `wp-14-architecture-buildout` informed (same rule).
+
+### Session 15 (2026-12-22) — WP-14 #3164 C-U6 + #3111 BA1.3 and follow-ups (#3338/#3339/#3340/#3344/#3067), local only
+
+Owner direction this session: build the follow-ups and WP-14 completely locally first; stay
+local-only (no push/PR/GitHub writes); WP-14 scope = C-U6 + #3111 BA1.3; no live work at all.
+
+- **BA1.3 — #3111 (commits `77d96f9e7f`, `887daf5e70`, `9cb1edbaaa`)**:
+  - migration `0243_phase_b_business_artifact_types.sql` creates non-mandatory Phase B `artifact_type`
+    rows `business_footprint`, `functional_decomposition`, `value_stream_stages` (positions 38–40;
+    `seed_standard_tx` 38→41 rows, T9 acceptance record → 41 rows, migrate ledger 243).
+  - `docs/architecture/conveyor-strategy/manifest.json` binds all 5 Business-layer views (4 new
+    bindings; `model-artefacts.py` now allows distinct views of one artifact type); BUSINESS-
+    ARCHITECTURE §13/§14 + README record the local landing; taxonomy/standard checks 38→41.
+  - `business_layer_extension.sh BA1.3` added (migration, 41-row standard/record, 5 bindings,
+    model-artefacts check, negative fixtures); `archimate-modeller` `### Viewpoints` owns the three
+    new seeded diagram keys (check-modelling-skills --all 21 keys).
+  - Migration count 238→239→240 (0244 below) refreshed in current-state, data-architecture-review,
+    data-maturity-roadmap, plateau-plan, architecture.js, diagrams and DATA-DOC pins.
+- **WP-14 #3164 C-U6 (`7cc0662954`)**:
+  - `models.traceability` returns `bindings` (`BindingCompletenessOut`): 21 active capability rows
+    and 3 value streams (programme-portfolio scoped; `default` placeholder excluded) each exactly
+    one active `traces` link; campaigns `realises`→`course_of_action`; outcomes `realises`→
+    `benefit_profile`; strategy sets `derives`→`goal`; `unbound[]` names missing rows without
+    invention; duplicate canonical `meta.key` and duplicate active traces fail named; element
+    counts 21/3/14/7/33. Read-only store module `crates/store/src/model_binding.rs`; programme
+    anchor read from `model.programme_id` (C-U4 column) with legacy `meta.programme_id` fallback
+    and existence check.
+  - Committed mirror `docs/architecture/programme/manifest.json` (`content_hash: null`,
+    live-pending) + `scripts/check-programme-model-mirror.py` (named mismatch failure). Live
+    `models.validate`/`models.publish`/content_hash remain live-pending (owner: no live work).
+  - `crates/actions/tests/arch_model_bindings.rs` CU6.1–CU6.9 (authoring+mirror; mismatch;
+    counted bindings; exactly-one links; unbound without invention; element counts/unique keys;
+    duplicate traces; model-backed Phase A/B advance; `benefits.trace` over B1–B12 from
+    `seed/programme-definition.json`); harness `arch_programme_model_bindings.sh` CU6.1–9 static
+    + mirror checks.
+  - `validator-deep` audit (read-only) verdict FAIL with 3 blocking findings: (1) anchor read only
+    meta → fixed (column anchor + existence), (2) tenant-wide default value streams → fixed
+    (portfolio scoping + placeholder exclusion), (3) `served-spec.lock.json` stale for the changed
+    `models.traceability` output schema → **pending** a served-spec writer from a binary built
+    with this change (cargo-guard build running at session end; see OPEN/BLOCKED).
+- **Follow-ups**:
+  - `99a4208687` #3338 PGST: snapshot `phase_progress` applies the bound-model freshness rule
+    (`model_publications` published content_hash; `stale_bound_artifact_refusal` →
+    `architecture_artifact_model_stale`); PGST.1–2 tests in `snapshot_measure.rs` and
+    `arch_model_artefacts.rs`; `arch_phase_model_stale.sh` PGST.1–2.
+  - `89b9103207` #3339 WFK: migration `0244_waiver_review_calendar_tenant_fk.sql` adds
+    `architecture_waiver_tenant_id_key UNIQUE (tenant_id, id)` and replaces the single-column
+    waiver FK with a tenant-composite FK; ledger 244; data catalogue regenerated; 240 counts;
+    `arch_waiver_calendar_fk.sh` WFK.1–2.
+  - `499e6323ee` #3340 CADR: `campaign.create` checks project-in-programme, strategy-set programme/
+    portfolio anchor against programme portfolio, and course-of-action model programme/portfolio
+    anchor before any write; 422 `anchor_mismatch`; CADR.1–4 tests + harness.
+  - `f51039dd21` #3344 STUD: `build-coverage.py --check` parses the `coverage.js` wrapper
+    (`parse_committed_document`/`stale_project_lines`, no `committed=None`); issue-registry
+    workflow triggers on `edited`; diagram `.source.sha256` sidecars written by the renderer,
+    `check-architecture-diagram-renders.py` fails named on stale `.mmd`; DATA-DIA.1 runs it;
+    data diagrams re-rendered; STUD.1–3 harness.
+  - `ba708c3407` #3067 CLOWN: `closure_t9_board_contracts.sh` CLOWN.T9.1–4 verifies the four P1
+    findings' code guards/tests (stub board ART.6, typed/projected artefacts + same-project links
+    ART.9, adoption board decision ART.10, cross-project supersede ART.11) and the open T9 carrier
+    issue 3067; findings were already delivered by WP-1/WP-6; no new product code.
+- **Verified at HEAD (local)**: `early-gate.sh` 0; `check-migration-ledger --check` (240) 0;
+  `check-data-architecture --root . --check` 0; `check-registry-invariants --check` 0;
+  `check-principles.py --root .` 0; `check-skills --check` (36/4) 0; `check-modelling-skills
+  --all` (21 keys) 0; `check-p0-notation.sh` 0; `model-artefacts.py --check --project
+  CONVEYOR-STRATEGY` 0; `build-coverage.py --check` 0; `arch3100_architecture_package.sh` 0;
+  `business_layer_extension.sh` BA1.1/1.2/1.3 0; `arch_programme_model_core.sh` CU9.1–3 0;
+  `arch_principles_derivation.sh` PU3.5 0; `data_architecture_review.sh` 10/0 (incl. DATA-DIA.1
+  with render digest check); `closure_item_owner.sh` + `closure_reviews.sh` 0; new harness
+  scenarios CU6.1–9, PGST.1–2, WFK.1–2, CADR.1–4, STUD.1–3, CLOWN.T9.1–4 all 0; rustfmt
+  --check on all edited Rust files 0; `git diff --check` 0.
+- **OPEN / BLOCKED (owner/no-live rules)**: served-spec.lock.json refresh needs a binary built
+  with the changed `models.traceability` output schema (cargo-guard writer build in progress;
+  commit/pending if it completes); Rust compile/clippy/tests (including the new Postgres-backed
+  `arch_model_bindings.rs`, `snapshot_measure.rs`, `campaign_join.rs` cases) have no compiler
+  verdict until the next preflight after owner-approved PR/push; migrations 0243/0244 not executed;
+  no live model validate/publish/content_hash, no approvals/owners, no GitHub writes; peer
+  session's untracked `docs/plans/merqi/M8/tenant-a/` left untouched.
