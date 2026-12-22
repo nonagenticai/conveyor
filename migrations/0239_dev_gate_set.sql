@@ -11,12 +11,12 @@
 --                       the action boundary and policy store, the development family, ...);
 --   * required_checks — the CI checks a development pull request must carry green;
 --   * auto_merge      — whether the tenant explicitly arms auto-merge for this repository. An
---                       absent row is NOT a default: `dev.gate_set.get` answers `not_configured`
+--                       absent row is NOT a default: `dev.gate_set_get` answers `not_configured`
 --                       until a tenant stores a row, and the merge gate alone carries the
 --                       earned auto-merge policy.
 --
 -- The table is tenant-scoped with forced RLS, and one row per (tenant, repository). The action
--- `dev.gate_set.set` is a gated governance change (an approved `dev.gate_set.set` gate whose
+-- `dev.gate_set_set` is a gated governance change (an approved `dev.gate_set_set` gate whose
 -- target names this repository) and refuses the implementing project's principal or binding.
 
 CREATE TABLE dev_gate_set (

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-22",
-    "git_sha": "935685beb4d28f29867bce8c715a32ec0c6a67b5",
+    "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,8 +17,8 @@
   },
   "provenance": {
     "app_sha256": "93dfc121a41fff246429676c7e58129bcce2cce8e43be4fe1431f43407e17082",
-    "actions_sha256": "ea89cbdeb5b5f85329c082014d87972b776607ce3526e588d95b1228851d1edc",
-    "actions_json_sha256": "8c2a29799df32501a559e58be77d611a64c9105b9ded7220e89b3dd51b43c0e6",
+    "actions_sha256": "28de5bf4313d3501ad55649c555f94b1eb5b9af59044d8018d32b5d41ed679ff",
+    "actions_json_sha256": "262b81f6224cd56df5df5415617a9d5c75dae660b5e8a0d81f6baaa44eb40f89",
     "scope_map_entries": 84
   },
   "routes": [
@@ -6737,7 +6737,7 @@
       "status": "absent"
     },
     {
-      "name": "dev.gate_set.get",
+      "name": "dev.gate_set_get",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -6752,7 +6752,7 @@
       "status": "absent"
     },
     {
-      "name": "dev.gate_set.set",
+      "name": "dev.gate_set_set",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

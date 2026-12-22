@@ -29,7 +29,7 @@
 //! - [`development_projects.change_judging_surface`] is the project's attempt to change the
 //!   gates, policy or instrument that judge it: always refused, and recorded by the invoke
 //!   layer's refusal audit (§9.3);
-//! - [`dev.gate_set.get`], [`dev.gate_set.set`] — the tenant-scoped per-repository development
+//! - [`dev.gate_set_get`], [`dev.gate_set_set`] — the tenant-scoped per-repository development
 //!   gate set (protected paths, required checks, explicit auto-merge) with an explicit
 //!   `not_configured` read and a separately approved change gate (conveyor#3326);
 //! - [`development_projects.sync_github`] is the GitHub channel (conveyor#3177): one action
@@ -3619,18 +3619,18 @@ async fn dev_rollback(
     development_projects_rollback(tx, ctx, input).await
 }
 
-// ── dev.gate_set.get|set — the repository development gate set (T6, #3326) ───────────────
+// ── dev.gate_set_get/set — the repository development gate set (T6, #3326) ───────────────
 //
 // `docs/plans/inception/T6/02-architecture-design.md` I4/I5/D3/D8 and SPEC_V2 §9.3: the
 // tenant's repository gate set is DATA (protected paths, required checks, explicit auto-merge),
 // read from `dev_gate_set`. An absent row is an explicit `not_configured` answer, never a
-// silent default; a change requires its own approved `dev.gate_set.set` gate, and neither the
+// silent default; a change requires its own approved `dev.gate_set_set` gate, and neither the
 // implementing project's principal nor its machine binding may set or decide it.
 
 /// The gate name a repository gate-set change is approved under (D8).
-pub const GATE_SET_CHANGE_GATE: &str = "dev.gate_set.set";
+pub const GATE_SET_CHANGE_GATE: &str = "dev.gate_set_set";
 
-/// `dev.gate_set.get` input — name the repository by id or by its GitHub slug/URL.
+/// `dev.gate_set_get` input — name the repository by id or by its GitHub slug/URL.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DevGateSetGetIn {
@@ -3642,7 +3642,7 @@ pub struct DevGateSetGetIn {
     pub repo: Option<String>,
 }
 
-/// `dev.gate_set.set` input — the complete repository gate set.
+/// `dev.gate_set_set` input — the complete repository gate set.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DevGateSetSetIn {
@@ -3662,7 +3662,7 @@ pub struct DevGateSetSetIn {
     pub auto_merge: bool,
 }
 
-/// One repository's development gate set as `dev.gate_set.get|set` returns it.
+/// One repository's development gate set as `dev.gate_set_get/set` returns it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct DevGateSetOut {
     /// The repository row the gate set belongs to.
@@ -3710,7 +3710,7 @@ fn gate_set_choice(
     }
 }
 
-/// `dev.gate_set.set`'s canonical approval target, for `approvals.request` and the handler.
+/// `dev.gate_set_set`'s canonical approval target, for `approvals.request` and the handler.
 ///
 /// The target is computed from the input alone: `gate_set/<repository-id>` or the normalised
 /// GitHub slug. An approval for one repository's gate set can never authorise another.
@@ -3834,10 +3834,10 @@ fn dev_gate_set_out(
     })
 }
 
-/// `dev.gate_set.get` — read one repository's development gate set, or its explicit
+/// `dev.gate_set_get` — read one repository's development gate set, or its explicit
 /// `not_configured` state when the tenant stored none.
 #[crate::action(
-    name = "dev.gate_set.get",
+    name = "dev.gate_set_get",
     version = 1,
     kind = "internal",
     scopes = ["projects:read"],
@@ -3857,26 +3857,26 @@ async fn dev_gate_set_get(
         ctx.tenant,
         input.repository_id,
         input.repo.as_deref(),
-        "dev.gate_set.get",
+        "dev.gate_set_get",
     )
     .await?;
     let row = store::development::gate_set_tx(&mut *tx, ctx.tenant, repository.id)
         .await
-        .map_err(|error| store_error(error, "dev.gate_set.get"))?;
+        .map_err(|error| store_error(error, "dev.gate_set_get"))?;
     Ok(HandlerOutput::ok(dev_gate_set_out(
         repository.id,
         row.as_ref(),
     )?))
 }
 
-/// `dev.gate_set.set` — record the repository's gate set behind its own approved change gate
+/// `dev.gate_set_set` — record the repository's gate set behind its own approved change gate
 /// (SPEC_V2 §9.3, D8).
 ///
-/// The change requires an approved `dev.gate_set.set` approval whose target is this repository;
+/// The change requires an approved `dev.gate_set_set` approval whose target is this repository;
 /// the implementing project's principal or machine binding is refused outright and cannot decide
 /// the change gate (the one decision writer also refuses an implementer's decision).
 #[crate::action(
-    name = "dev.gate_set.set",
+    name = "dev.gate_set_set",
     version = 1,
     kind = "internal",
     scopes = ["projects:write", "approvals:write"],

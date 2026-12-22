@@ -1229,7 +1229,10 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-22 after CONTENT WP2 (#2943) adds two write actions
             # (content.render_chart, media.render_mermaid): 632 writes, 45 destructive,
             # 29 spend, two send.
-            {"write": 632, "destructive": 45, "spend": 29, "send": 2},
+            # Re-measured 2026-12-22 after the T6 development gate-set (#3326) adds
+            # dev.gate_set_get/dev.gate_set_set and #3327 adds job_bindings.resolve:
+            # 635 writes, 45 destructive, 29 spend, two send.
+            {"write": 635, "destructive": 45, "spend": 29, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1353,12 +1356,12 @@ class WriteProofs(unittest.TestCase):
         # 574 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-22 after CONTENT WP2 (#2943) adds two write-class bindings
         # (content.render_chart, media.render_mermaid):
-        # 576 bindings and 130 residuals reproduce.
+        # 579 bindings and 130 residuals reproduce (#3326 dev.gate_set_get/set, #3327 job_bindings.resolve).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("576 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("579 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

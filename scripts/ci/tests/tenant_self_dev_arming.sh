@@ -186,7 +186,7 @@ def check_armp2_2(sheet, decisions, rows):
     for token in ("protected paths", "required check", "auto-merge"):
         assert token.lower() in text.lower(), f"D2 decision missing {token!r}"
     dev = read("crates/actions/src/development.rs")
-    for token in ("dev.gate_set.get", "dev.gate_set.set", "dev_gate_set", "protected_paths", "required_checks", "auto_merge"):
+    for token in ("dev.gate_set_get", "dev.gate_set_set", "dev_gate_set", "protected_paths", "required_checks", "auto_merge"):
         assert token in dev, f"development.rs missing {token}"
     assert (ROOT / "migrations/0239_dev_gate_set.sql").is_file(), "dev_gate_set migration missing"
     test = read("crates/actions/tests/dev_gate_set.rs")
@@ -297,7 +297,7 @@ fi
 
 # static plan check ARMPPLAN.2.2 (scenario ARMP2.2 — live pending)
 if wants ARMP2.2; then
-  run_case ARMP2.2 ARMPPLAN.2.2 "D2 names protected paths/required checks/auto-merge; dev.gate_set.get|set, migration 0239 and DGATE.3/4 present; live gate set pending owner"
+  run_case ARMP2.2 ARMPPLAN.2.2 "D2 names protected paths/required checks/auto-merge; dev.gate_set_get/set, migration 0239 and DGATE.3/4 present; live gate set pending owner"
 fi
 
 # static plan check ARMPPLAN.3.1 (scenario ARMP3.1 — live pending)

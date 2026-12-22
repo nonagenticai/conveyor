@@ -1,5 +1,5 @@
 //! #3326 — arm the development gate set: the deploy-gate approval policy and the tenant's
-//! per-repository development gate set (`dev.gate_set.get|set`).
+//! per-repository development gate set (`dev.gate_set_get/set`).
 //!
 //! Run with `--test all dev_gate_set::`.
 //!
@@ -480,7 +480,7 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
         &pg,
         alice.tenant,
         alice.user_id,
-        "dev.gate_set.get",
+        "dev.gate_set_get",
         json!({"repository_id": repository_id}),
     )
     .await;
@@ -505,7 +505,7 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
         &pg,
         alice.tenant,
         alice.user_id,
-        "dev.gate_set.get",
+        "dev.gate_set_get",
         json!({"repo": REPO_SLUG}),
     )
     .await;
@@ -518,7 +518,7 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
         &["ci-public", "checks-fast"],
         false,
     );
-    // The gate-set change requires its own approved `dev.gate_set.set` gate; open it, have a
+    // The gate-set change requires its own approved `dev.gate_set_set` gate; open it, have a
     // separate approver decide, then apply the stored change.
     let requested = ok(
         &pg,
@@ -526,9 +526,9 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
         alice.user_id,
         "approvals.request",
         json!({
-            "gate": "dev.gate_set.set",
+            "gate": "dev.gate_set_set",
             "kind": "gate_set_change",
-            "action": "dev.gate_set.set",
+            "action": "dev.gate_set_set",
             "input": new_set.clone(),
             "description": "arm the repository development gate set",
         }),
@@ -560,7 +560,7 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
         alice.tenant,
         request_approved(
             alice.user_id,
-            "dev.gate_set.set",
+            "dev.gate_set_set",
             new_set.clone(),
             approval_id,
         ),
@@ -585,7 +585,7 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
         &pg,
         alice.tenant,
         alice.user_id,
-        "dev.gate_set.get",
+        "dev.gate_set_get",
         json!({"repository_id": repository_id}),
     )
     .await;
@@ -646,7 +646,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
     let initial_approval = approved_approval(
         &pg,
         alice.tenant,
-        "dev.gate_set.set",
+        "dev.gate_set_set",
         &format!("gate_set/{repository_id}"),
     )
     .await;
@@ -655,7 +655,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
         alice.tenant,
         request_approved(
             alice.user_id,
-            "dev.gate_set.set",
+            "dev.gate_set_set",
             initial.clone(),
             initial_approval,
         ),
@@ -674,7 +674,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
         alice.tenant,
         request_approved(
             implementer,
-            "dev.gate_set.set",
+            "dev.gate_set_set",
             changed.clone(),
             initial_approval,
         ),
@@ -691,7 +691,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
         &pg,
         alice.tenant,
         alice.user_id,
-        "dev.gate_set.get",
+        "dev.gate_set_get",
         json!({"repository_id": repository_id}),
     )
     .await;
@@ -715,9 +715,9 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
         alice.user_id,
         "approvals.request",
         json!({
-            "gate": "dev.gate_set.set",
+            "gate": "dev.gate_set_set",
             "kind": "gate_set_change",
-            "action": "dev.gate_set.set",
+            "action": "dev.gate_set_set",
             "input": changed.clone(),
             "description": format!("change the gate set for development project {dev_project_id}"),
         }),
@@ -790,7 +790,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
         &pg,
         alice.tenant,
         alice.user_id,
-        "dev.gate_set.get",
+        "dev.gate_set_get",
         json!({"repository_id": repository_id}),
     )
     .await;
@@ -821,7 +821,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
         alice.tenant,
         request_approved(
             alice.user_id,
-            "dev.gate_set.set",
+            "dev.gate_set_set",
             changed,
             Uuid::parse_str(approval_id).expect("approval uuid"),
         ),
@@ -844,7 +844,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
         &pg,
         alice.tenant,
         alice.user_id,
-        "dev.gate_set.get",
+        "dev.gate_set_get",
         json!({"repository_id": repository_id}),
     )
     .await;

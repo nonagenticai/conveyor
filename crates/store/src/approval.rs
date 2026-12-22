@@ -1956,7 +1956,7 @@ pub async fn record_decision_tx(
     // approver set, so a machine principal or job binding can never decide it either.
     if matches!(
         gate.as_str(),
-        "strategy.claim.approve" | "strategy.brand_identity.approve" | "dev.gate_set.set"
+        "strategy.claim.approve" | "strategy.brand_identity.approve" | "dev.gate_set_set"
     ) && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });

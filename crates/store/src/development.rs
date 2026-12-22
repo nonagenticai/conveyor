@@ -547,7 +547,7 @@ pub async fn implementer_for_approval_tx(
     // A development gate carries `meta.development_project_id`; a gate-set change approval may
     // instead attach to the project row itself (`project_id`). The implementation rule lives on
     // the one decision writer, so every door reaches the same implementer exclusion.
-    if kind == "development" || gate == "dev.gate_set.set" {
+    if kind == "development" || gate == "dev.gate_set_set" {
         let development_project_id = meta
             .get("development_project_id")
             .and_then(Value::as_str)
@@ -568,10 +568,10 @@ pub async fn implementer_for_approval_tx(
             }
         }
     }
-    if gate != "dev.gate_set.set" {
+    if gate != "dev.gate_set_set" {
         return Ok(None);
     }
-    // A standalone `dev.gate_set.set` gate names its repository in `meta.target`
+    // A standalone `dev.gate_set_set` gate names its repository in `meta.target`
     // (`gate_set/<repository-id-or-slug>`). Resolve the repository row and the development
     // project delivering through it, so the implementing principal can never decide it even
     // when the approval carries no `project_id`.

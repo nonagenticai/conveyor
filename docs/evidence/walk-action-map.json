@@ -940,8 +940,8 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
-        "dev.gate_set.get",
-        "dev.gate_set.set",
+        "dev.gate_set_get",
+        "dev.gate_set_set",
         "dev.implement",
         "dev.merge",
         "dev.open",

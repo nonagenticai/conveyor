@@ -891,7 +891,7 @@ fn contains_private_path(text: &str) -> Option<String> {
             "config/",
         ] {
             if token.starts_with(prefix) {
-                return Some(token);
+                return Some(token.to_owned());
             }
         }
     }

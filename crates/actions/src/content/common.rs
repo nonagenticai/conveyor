@@ -146,7 +146,8 @@ pub async fn document_bytes_tx(
         ));
     }
     if let Some(body) = record.body.as_ref() {
-        return Ok((record, body.as_bytes().to_vec()));
+        let bytes = body.as_bytes().to_vec();
+        return Ok((record, bytes));
     }
     if record.object_key.is_some() {
         let loaded = crate::documents::actions::fetch_bytes(&mut *conn, tenant, id, action).await?;

@@ -791,7 +791,9 @@ async fn require_newsletter_approval_tx(
         issue.updated_at,
     )
     .await
-    .map_err(|error| crate::control::approval_error(error, action))?;
+    .map_err(|error| {
+        crate::control::approval_error(store::ApprovalStoreError::Database(error), action)
+    })?;
     let Some(state) = state else {
         return Err(ActionError::new(
             409,
