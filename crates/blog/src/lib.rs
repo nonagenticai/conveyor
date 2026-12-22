@@ -35,6 +35,7 @@
 pub mod capture_status;
 pub mod context;
 pub mod contract;
+pub mod evidence;
 pub mod export;
 pub mod figure;
 pub mod finding;
@@ -86,7 +87,8 @@ pub use vocabulary::{
 };
 
 pub use model::{
-    ARTEFACT_KINDS, Artefact, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source, SourceClaim,
+    ARTEFACT_KINDS, Artefact, ConveyorClaim, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source,
+    SourceClaim,
 };
 
 use sha2::{Digest, Sha256};

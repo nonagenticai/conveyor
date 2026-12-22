@@ -186,13 +186,23 @@ fn compose_maps_live_joined_candidate_source_ids() {
     assert_eq!(composed[0]["source_id"], json!("imai-gemba-kaizen"));
     assert_eq!(
         composed[0]["claims"].as_array().map(Vec::len),
-        Some(3),
-        "the three claims are preserved"
+        Some(1),
+        "only the external captured-source claim stays under source claims"
+    );
+    assert_eq!(
+        composed[0]["conveyor_claims"].as_array().map(Vec::len),
+        Some(2),
+        "the two repository-path claims are partitioned as conveyor claims"
     );
     assert_eq!(
         composed[0]["artefacts"].as_array().map(Vec::len),
         Some(2),
         "the two artefacts are preserved"
+    );
+    assert_eq!(
+        composed[0]["open_questions"].as_array().map(Vec::len),
+        Some(0),
+        "the live SPEC_V2.md truncation open question is dropped as a process leak"
     );
     assert_eq!(
         composed[0]["capture"]["document_id"],

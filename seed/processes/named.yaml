@@ -1993,6 +1993,7 @@ processes:
           audience: "{{run.inputs.audience}}"
           rqs: "{{run.inputs.rqs}}"
           sources: "{{run.inputs.sources}}"
+          dossier_toml: "{{steps.2.output.child_output.dossier.toml}}"
           published: "{{run.inputs.published}}"
           updated: "{{run.inputs.published}}"
       - position: 4

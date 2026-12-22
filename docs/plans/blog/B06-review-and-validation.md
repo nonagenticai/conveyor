@@ -82,6 +82,16 @@ the seeded `blog.review` nodes) require one JSON-only object with no prose or co
 `published` fields and the dossier capture metadata; the editor fails row `evidence` when
 `evidence: hypothesis` coexists with an RQ `supports` or `refutes` stance.
 
+Before review, the research hand-off (`blog.beat_slices`) and `blog.contract_build` derive the
+highest justified evidence level from the dossier's dated artefact metadata: design/unbuilt
+records, repository-path documents and short external definitions justify `hypothesis` only, a
+dated deployment/pull-request/migration justifies `demonstrated`, and a dated metric justifies
+`measured`. The manifest evidence is capped to that level and an RQ `supports`/`refutes` stance on
+hypothesis evidence is recorded as `context`; #3275's publish rule still moves RQ status only on
+`demonstrated` or `measured`. A repository-path artefact takes its `capture_status`/`capture_date`
+from the repository document's own header/front matter/dated heading while its `date` stays the
+observation date.
+
 The editor also enforces the live v11 manifest citation parity rule (the editor user prompt
 names the declared ids as `Declared manifest \`sources:\` ids: {{run.inputs.contract.sources}}`):
 every id listed in the manifest contract `sources` (the front-matter `sources:` line) must appear

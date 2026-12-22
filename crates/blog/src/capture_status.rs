@@ -170,6 +170,14 @@ fn dated_regex() -> &'static Regex {
     })
 }
 
+fn heading_date_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?m)^\s*#\s+.*?(?:[(—–-]\s*)?(\d{4}-\d{2}-\d{2})\b")
+            .expect("heading date regex")
+    })
+}
+
 /// Extract the lifecycle status and document date from a captured document body.
 ///
 /// Scans the leading part of the document (the header lines where a record states its status),
@@ -199,6 +207,12 @@ pub fn parse_capture_metadata(body: &str) -> CaptureMetadata {
     }
     if metadata.document_date.is_none()
         && let Some(captures) = dated_regex().captures(&head)
+        && let Some(date) = captures.get(1)
+    {
+        metadata.document_date = Some(date.as_str().to_owned());
+    }
+    if metadata.document_date.is_none()
+        && let Some(captures) = heading_date_regex().captures(&head)
         && let Some(date) = captures.get(1)
     {
         metadata.document_date = Some(date.as_str().to_owned());
