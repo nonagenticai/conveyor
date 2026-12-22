@@ -211,6 +211,20 @@ print("acceptance target present: crates/actions/tests/content_e2e.rs")
 ''''
 
 [[check]]
+id = "PIN.1"
+kind = "command"
+severity = "P0"
+description = "merqi #3336: a valid recorded CI evidence pin passes verify-project through the shared pin path and the eight wired manifests consult --ci-evidence-pin: bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.1"
+command = '''bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.1'''
+
+[[check]]
+id = "PIN.2"
+kind = "command"
+severity = "P0"
+description = "merqi #3336: a stale or wrong-hash CI evidence pin fails verify-project naming the drift and the receipt stays red: bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.2"
+command = '''bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.2'''
+
+[[check]]
 id = "CONTENT-baseline"
 check = "project_baseline"
 require_approved = true

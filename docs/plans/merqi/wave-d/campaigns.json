@@ -1,6 +1,6 @@
 {
   "schema": "merqi/wave-d-campaigns/v1",
-  "version": 1,
+  "version": 2,
   "issue": 3345,
   "wave": "D",
   "status": "local-definitions-live-pending",
@@ -14,19 +14,28 @@
   "excluded": [
     {
       "row": "D2",
-      "outcome": "out-of-scope",
-      "reason": "one article through the blog pipeline is excluded from this unit because the blog fixes block it",
+      "reason": "issue #3345 originally excluded one article through the blog pipeline because the blog fixes blocked it",
       "blocked_by": [
         3250,
-        3273
+        3273,
+        3274,
+        3275
       ],
       "blog_files_touched": false,
+      "deferral_lifted": true,
+      "deferral_lifted_by": "owner 2026-12-22",
+      "local_definition": "docs/plans/merqi/wave-d/d2-article.md",
+      "recorded_in_rows": "D2",
       "state_measured_2026_12_22": {
         "measured_at": "2026-12-22T09:41Z",
         "3250": "CLOSED",
         "3273": "CLOSED",
-        "note": "issue #3345 still excludes D2 from this unit; no blog files are touched"
-      }
+        "3274": "CLOSED",
+        "3275": "CLOSED",
+        "note": "all four blog blockers are CLOSED and the owner lifted the D2 deferral; the D2 local definition is rows.D2 and docs/plans/merqi/wave-d/d2-article.md; no blog files are touched and no live run is claimed"
+      },
+      "status": "local-definition-live-pending",
+      "note": "D2 was excluded from #3345 while blog fixes blocked it; the owner lifted the deferral on 2026-12-22 and the local definition is rows.D2 / docs/plans/merqi/wave-d/d2-article.md (live-pending)."
     },
     {
       "row": "D4",
@@ -115,6 +124,189 @@
         "content_type": "text/html",
         "output_field": "DocumentOut.id",
         "requirement": "active document with stored bytes (object_key + content_hash) because analyse.site fetch_bytes requires both"
+      }
+    },
+    "D2": {
+      "row": "D2",
+      "title": "one article through the blog pipeline (research -> authoring -> review -> publish PR -> merge-SHA verification)",
+      "scope": "one article",
+      "local_definition": {
+        "path": "docs/plans/merqi/wave-d/d2-article.md",
+        "status": "local-definition-live-pending",
+        "deferral_lifted_by": "owner 2026-12-22"
+      },
+      "article": {
+        "count": 1,
+        "owner": "conveyor",
+        "tenant_role": "A",
+        "tenant_slug": "nonagentic",
+        "subject_package": "docs/plans/merqi/M8/tenant-a"
+      },
+      "stages": [
+        {
+          "id": "D2.1",
+          "name": "research",
+          "workflow": "blog.research",
+          "actions": [
+            "blog.start",
+            "blog.research_plan",
+            "blog.research_compose",
+            "blog.dossier_merge",
+            "blog.beat_slices"
+          ],
+          "sources": [
+            "crates/actions/src/blog_start.rs",
+            "crates/actions/src/blog/mod.rs",
+            "crates/workflow/src/blog_research.rs"
+          ]
+        },
+        {
+          "id": "D2.2",
+          "name": "authoring",
+          "workflow": "blog.divergent_authoring",
+          "actions": [
+            "blog.framings_plan",
+            "blog.cores_compose",
+            "blog.check_merge_plan",
+            "blog.check_shape",
+            "blog.render",
+            "blog.og_render"
+          ],
+          "sources": [
+            "crates/actions/src/blog/mod.rs",
+            "crates/actions/src/blog/render.rs",
+            "crates/actions/src/blog/og.rs",
+            "crates/workflow/src/blog.rs"
+          ]
+        },
+        {
+          "id": "D2.3",
+          "name": "review",
+          "workflow": "blog.review",
+          "actions": [
+            "blog.check",
+            "blog.claim_map",
+            "blog.review_plan",
+            "blog.review_converge",
+            "blog.review_target",
+            "blog.review_fix",
+            "blog.review_recheck",
+            "blog.review_certify"
+          ],
+          "sources": [
+            "crates/actions/src/blog/mod.rs",
+            "crates/workflow/src/blog_review.rs"
+          ]
+        },
+        {
+          "id": "D2.4",
+          "name": "publish PR",
+          "workflow": null,
+          "never_merges": true,
+          "branch_pattern": "blog/<slug>",
+          "artefacts": [
+            "blog/<slug>.html",
+            "docs/blog/research/<slug>.toml",
+            "assets/og/blog-<slug>.png",
+            "docs/blog/BACKLOG.md row edit"
+          ],
+          "actions": [
+            "blog.publish",
+            "blog.pr_status"
+          ],
+          "sources": [
+            "crates/actions/src/blog/publish.rs",
+            "crates/actions/src/blog/pr_status.rs"
+          ]
+        },
+        {
+          "id": "D2.5",
+          "name": "merge-SHA verification",
+          "workflow": null,
+          "pinned_to": "merge_sha",
+          "second_run": true,
+          "actions": [
+            "blog.verify_start",
+            "blog.verify_retrieval"
+          ],
+          "sources": [
+            "crates/actions/src/blog/verify_start.rs",
+            "crates/actions/src/blog/verify.rs"
+          ]
+        }
+      ],
+      "closed_blockers": [
+        {
+          "issue": 3250,
+          "status": "CLOSED",
+          "fix": "B-023 review cites a listed book source and repairs citation findings",
+          "commit": "9ec118af28",
+          "pr": 3296
+        },
+        {
+          "issue": 3273,
+          "status": "CLOSED",
+          "fix": "B-023 publication integrity — status/date grounding, process leaks and marker spacing",
+          "commit": "ebc76a481f",
+          "pr": 3319
+        },
+        {
+          "issue": 3274,
+          "status": "CLOSED",
+          "fix": "B-023 source identity, capture preservation and artefact integrity",
+          "commit": "3f0a1ae6c6",
+          "pr": 3287
+        },
+        {
+          "issue": 3275,
+          "status": "CLOSED",
+          "fix": "blog publish moves RQ status only on demonstrated or measured evidence",
+          "commit": "79fceed790",
+          "pr": 3292
+        }
+      ],
+      "acceptance_scenarios": [
+        {
+          "id": "WVD2.1",
+          "verify": "bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1",
+          "covers": "the D2 definition names one article through the five blog pipeline stages mapped to real actions, workflows and sources, and records the four closed blockers"
+        },
+        {
+          "id": "WVD2.2",
+          "verify": "bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2",
+          "covers": "the D2 local definition is registered in campaigns.json, README and the V2-ROADMAP D2 row; live clauses stay live-pending with no live run, publish PR or invented merge SHA"
+        }
+      ],
+      "live_run": {
+        "status": "live-pending",
+        "clause": "one article (tenant A conveyor) commissioned with blog.start, researched through the blog.research workflow, authored through the blog.divergent_authoring workflow, reviewed through the blog.review workflow, published as one PR by blog.publish (never merged by conveyor), merged by a person, and retrieval verified by blog.verify_start / blog.verify_retrieval pinned to the merge SHA",
+        "blocked_by": [
+          "#3164"
+        ],
+        "subject_issue": "#3337",
+        "owner_approval": "pending",
+        "claimed": false,
+        "claimed_merge_sha": null,
+        "claimed_pr_number": null,
+        "claimed_published": false,
+        "pending_on": [
+          {
+            "id": "#3164",
+            "why": "C-U6 published-model bindings"
+          },
+          {
+            "id": "#3337",
+            "why": "M-A tenant A strategy + brand content set is the article's subject"
+          },
+          {
+            "id": "owner-approval",
+            "why": "owner approval of the live blog run, homepage repository credential, model spend and PR merge"
+          },
+          {
+            "id": "homepage-repository",
+            "why": "live homepage repository row with write credential is not configured by this local definition"
+          }
+        ]
       }
     },
     "D3": {
@@ -467,12 +659,16 @@
     "invoke_audit": "crates/actions/src/invoke.rs",
     "roadmap": "docs/plans/merqi/V2-ROADMAP.md",
     "m8_boundary": "docs/plans/merqi/M8/strategy-capability.md",
-    "subject_package": "docs/plans/merqi/M8/tenant-a"
+    "subject_package": "docs/plans/merqi/M8/tenant-a",
+    "d2_local_definition": "docs/plans/merqi/wave-d/d2-article.md",
+    "blog_programme_index": "docs/plans/blog/00-INDEX.md",
+    "blog_workflows": "seed/processes/workflows/catalogue.yaml"
   },
   "not_claimed": [
     "No live site.plan, site.publish, site.verify, documents.create, produce.deck, analyse.site, lead.capture, lead.qualify or lead.handover invocation is claimed by this definition set.",
     "No live page is published, no governed document is stored, no asset is produced and no diagnostics measurement has run.",
     "No action_invocation row exists for these live runs and no console audit read-back is claimed.",
-    "No approval_policy gate exists for produce.deck and none is claimed; no blog file, blog action or D2 article is touched."
+    "No approval_policy gate exists for produce.deck and none is claimed.",
+    "No live blog action (blog.start, blog.research, blog.divergent_authoring, blog.review, blog.publish, blog.verify_start or blog.verify_retrieval) is claimed for D2; no publish PR is opened or merged, no merge SHA is invented, no article is published, and no blog file, blog repository or blog worktree is touched."
   ]
 }

@@ -43,10 +43,13 @@ bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
 # #3146 added check-principles.sh to DATA (219 → 220 commands); #3161/#3162 added the
 # arch_principles_derivation.sh (PU3.1–PU3.7) and arch_strategy_architect.sh (CU7.1–CU7.4)
-# scenario commands (220 → 231 commands); the contiguous split is 77/77/77 (the
-# design-pack.sh --self-test enforces its own balance rule).
-chk "the three data parts are balanced 77/77/77 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "77/77/77" ] && echo yes || echo "$part_sizes")" "yes"
+# scenario commands (220 → 231 commands); the merqi harness scenario commands (MA.1–2,
+# RPUB.1–2, PIN.1–2, MVDOC.1–4, WVD.1–4, WVD2.1–2) bring DATA to 247 commands and the
+# contiguous split is 82/82/83; session 17 adds PT2GOV.1–3, PF5PAGE.1–3, D100REG.1–2,
+# PT1BASE.1–2 and the Wave E definitions (WVE.1–8 in the no-arg form) → 258 commands, 86/86/86
+# (the design-pack.sh --self-test enforces its own balance rule).
+chk "the three data parts are balanced 86/86/86 and partition DATA" \
+  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "86/86/86" ] && echo yes || echo "$part_sizes")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 # #3161/#3162: every @verify scenario of the two new lane harnesses runs in the one data list.

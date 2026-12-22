@@ -11,17 +11,18 @@ tenant_role: A
 tenant_slug: nonagentic
 ---
 
-# Wave D — pull-demand campaign definitions (D1, D3, D5, D6)
+# Wave D — pull-demand campaign definitions (D1, D2, D3, D5, D6)
 
-**Issue:** #3345 (marketing: Wave D pull-demand campaigns D1/D3/D5/D6; D2 blocked) · **Status:**
-local definitions, live runs live-pending · **Subject:** conveyor (tenant A, `nonagentic`), the
-committed M-A package [`tenant-a`](../M8/tenant-a/README.md).
+**Issue:** #3345 (marketing: Wave D pull-demand campaigns D1/D3/D5/D6; D2 deferral later lifted)
+· **Status:** local definitions, live runs live-pending · **Subject:** conveyor (tenant A,
+`nonagentic`), the committed M-A package [`tenant-a`](../M8/tenant-a/README.md).
 
 This directory holds the machine-readable local campaign definitions for the Wave D pull-demand
-rows that can be specified now. They name the exact conveyor actions, policy check and audit
-surface for each row so the live runs are a switch-on once the published-model bindings (#3164),
-the tenant A strategy + brand content set (#3337) and owner approval are in place. No live action
-has run and no live state is claimed.
+rows D1, D2, D3, D5 and D6. They name the exact conveyor actions, policy check and audit surface
+for each row so the live runs are a switch-on once the published-model bindings (#3164), the
+tenant A strategy + brand content set (#3337) and owner approval are in place. No live action has
+run and no live state is claimed. The D2 article definition is recorded in
+[`d2-article.md`](d2-article.md) and `campaigns.json` `rows.D2`.
 
 The machine-readable source is [`campaigns.json`](campaigns.json); this page is its readable
 index. Every action named below exists in
@@ -30,11 +31,16 @@ index. Every action named below exists in
 
 ## Out of scope
 
-- **D2 — article through the blog pipeline: OUT OF SCOPE.** Issue #3345 records D2 as blocked by
-  **#3250** (B-023 blog review fix) and **#3273** (B-023 publication-integrity fix) and excludes
-  it from this unit. Live state measured on 2026-12-22 with `gh issue view`: #3250 is **CLOSED**
-  (2026-12-22T08:12Z) and #3273 is **CLOSED** (2026-12-22T09:39Z). D2 remains out of scope here;
-  no blog file or blog action is touched.
+- **D2 — article through the blog pipeline: local definition recorded; deferral lifted.** Issue
+  #3345 originally excluded D2 because the blog fixes blocked it: **#3250** (B-023 blog review
+  fix), **#3273** (B-023 publication-integrity fix), **#3274** (B-023 source identity, capture
+  preservation and artefact integrity) and **#3275** (blog publish moves RQ status only on
+  demonstrated or measured evidence). Live state measured on 2026-12-22: all four are **CLOSED**
+  (#3250 CLOSED 2026-12-22T08:12Z, #3273 CLOSED 2026-12-22T09:39Z; #3274 and #3275 merged via
+  `3f0a1ae6c6` and `79fceed790`). The owner lifted the D2 deferral on 2026-12-22; D2's local
+  definition is [`d2-article.md`](d2-article.md) and `campaigns.json` `rows.D2`, with scenarios
+  `WVD2.1`–`WVD2.2`. No blog file, blog repository or blog action is touched, and no live blog
+  run, PR, merge SHA or publication is claimed.
 - **D4 — lead qualification and handover: SHIPPED in #2916.** It is not redesigned or reopened
   here; its shipped steps (`lead.capture`, `lead.qualify`, `lead.handover`) are referenced by the
   D6 audit coverage only.
@@ -44,6 +50,7 @@ index. Every action named below exists in
 | Row | Definition | Actions named | Live run |
 |---|---|---|---|
 | **D1** | One conveyor-owned page planned, published, verified and stored as a governed page document | `site.plan` → `site.publish` → `site.verify` → `documents.create` | live-pending: #3164, #3337, owner approval |
+| **D2** | One article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification) | `blog.start`, `blog.research_plan`, `blog.research_compose`, `blog.dossier_merge`, `blog.beat_slices`; `blog.framings_plan`, `blog.cores_compose`, `blog.check_merge_plan`, `blog.check_shape`, `blog.render`, `blog.og_render`; `blog.check`, `blog.claim_map`, `blog.review_plan`, `blog.review_converge`, `blog.review_target`, `blog.review_fix`, `blog.review_recheck`, `blog.review_certify`; `blog.publish`, `blog.pr_status`; `blog.verify_start`, `blog.verify_retrieval` | live-pending: #3164, #3337, owner approval |
 | **D3** | One asset produced and policy-checked | `produce.deck` (over `decks.render`), real invoke-boundary controls (no approval-policy gate; `produce.qc` omitted as incompatible) | live-pending: #3164, #3337, owner approval |
 | **D5** | One diagnostics measurement tied to the campaign, closing publish → proof | `analyse.site` over the D1.4 `documents.create` document (supporting: `analyse.content`, `analyse.report`) | live-pending: #3164, #3337, owner approval |
 | **D6** | Every step leaves an `action_invocation` row visible in the console audit | `action_invocation` row per non-replay invocation; console read `audit.list` on `/audit` (reads co-written `audit_event`) | live read-back live-pending: #3164, #3337, owner approval |
@@ -67,6 +74,36 @@ index. Every action named below exists in
   `site.publish`, verified with `site.verify`, and stored as a governed HTML document through
   `documents.create` so D5 `analyse.site` reads its `document_id`. **Status:** live-pending
   #3164, #3337 and owner approval.
+
+### D2 — one article through the blog pipeline
+
+The full local definition is [`d2-article.md`](d2-article.md); the machine-readable stages are
+`campaigns.json` `rows.D2`. One article (tenant A, conveyor) runs the five blog pipeline stages
+already built in this repository:
+
+- **Research** (`blog.research` workflow): `blog.start` commissions the row with a validated
+  brief and frozen source ref, date and budget; `blog.research_plan`, one researcher per item,
+  `blog.research_compose`, `blog.dossier_merge` and `blog.beat_slices` produce the dossier.
+- **Authoring** (`blog.divergent_authoring` workflow): `blog.framings_plan` (1..=5),
+  `blog.cores_compose`, `blog.check_merge_plan`, `blog.check_shape`, `blog.render` (stores the
+  `blog-article` HTML document) and `blog.og_render` (1200×630 PNG).
+- **Review** (`blog.review` workflow): `blog.check`, `blog.claim_map`, `blog.review_plan`,
+  `blog.review_converge`, `blog.review_target`, `blog.review_fix`, `blog.review_recheck` and
+  `blog.review_certify`; the writer cannot certify its own article.
+- **Publish PR**: `blog.publish` creates one branch `blog/<slug>`, one commit and one pull
+  request carrying the article HTML, research TOML, OG PNG and `docs/blog/BACKLOG.md` row edit;
+  **it never merges** — the PR is the human gate. `blog.pr_status` reports merge state and check
+  runs (unfinished checks are `pending`, never success).
+- **Merge-SHA verification**: after a person merges, `blog.verify_start` reads the PR and
+  refuses `409 pr_not_merged` until merged and checks finished; `blog.verify_retrieval` is the
+  second run pinned to the merge SHA (never the branch or PR head), checks the four publish
+  paths and `dist/sitemap.xml`, fires the knowledge resync fire-and-stop (`UNVERIFIED` until a
+  terminal run and a site-chat citation of this page) and refuses `409 merge_sha_moved`.
+- **Closed blockers:** #3250, #3273, #3274 and #3275 are CLOSED (fix commits `9ec118af28`,
+  `ebc76a481f`, `3f0a1ae6c6`, `79fceed790`).
+- **Live run clause:** one article through the full pipeline to a merged PR verified at its merge
+  SHA. **Status:** live-pending #3164, #3337 and owner approval; no live run, PR, merge SHA or
+  publication is claimed.
 
 ### D3 — asset production plus its policy check
 
@@ -136,7 +173,8 @@ index. Every action named below exists in
 The live clauses are acceptance-blocked by **#3164** (C-U6 published-model bindings), depend on
 the M-A subject package **#3337**, and require **owner approval**. Nothing here runs a live
 action, publishes a page, stores a governed document, produces an asset, records a diagnostics
-measurement, writes an `action_invocation` row or reads the console audit.
+measurement, writes an `action_invocation` row, runs a live blog action, opens or merges a blog
+PR, records a merge SHA or reads the console audit.
 
 ## Verification
 
@@ -145,6 +183,8 @@ bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.1
 bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.2
 bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.3
 bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.4
+bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1
+bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2
 ```
 
 The harness is deterministic, offline and source-reading only (no network, clock, database or
@@ -152,6 +192,8 @@ compile); it prints `ok: WVD.<n> ...` / `FAIL: WVD.<n> ...` and exits 0/1/2.
 
 ## See also
 
+- [`docs/plans/merqi/wave-d/d2-article.md`](d2-article.md) — Wave D D2 local definition (one article through the blog pipeline)
+- [`docs/plans/blog/00-INDEX.md`](../../blog/00-INDEX.md) — blog programme plans B01–B10, R01–R11
 - [`docs/plans/merqi/V2-ROADMAP.md`](../V2-ROADMAP.md) — Wave D rows D1–D6
 - [`docs/plans/merqi/M8/strategy-capability.md`](../M8/strategy-capability.md) — M8 boundary and strategy + brand set
 - [`docs/plans/merqi/M8/tenant-a/README.md`](../M8/tenant-a/README.md) — M-A tenant A subject package (#3337)

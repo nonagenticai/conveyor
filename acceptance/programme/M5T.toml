@@ -123,7 +123,7 @@ else
 fi
 '''
 
-# M5T.6 — the brief's Verify line: crates/actions/tests/video_contract.rs (to create).
+# M5T.6 — the brief's Verify line: crates/actions/tests/video_contract.rs.
 [[check]]
 id = "M5T.6"
 kind = "command"
@@ -141,7 +141,7 @@ else
 fi
 '''
 
-# M5T.7 — the brief's Verify line: docs/plans/merqi/M5T/acceptance/website-review.md (to create).
+# M5T.7 — the brief's Verify line: docs/plans/merqi/M5T/acceptance/website-review.md (exists).
 [[check]]
 id = "M5T.7"
 kind = "command"
@@ -155,3 +155,10 @@ assert "no live website" in t.lower(), "the read-only rule is absent"
 print("M5T.7: the website review produces documents and changes nothing live")
 '
 '''
+
+[[check]]
+id = "MVDOC.3"
+kind = "command"
+severity = "P0"
+description = "merqi #3346: M5T.5 names an existing service_endpoint_* target with the CI-evidence pin wiring and the M5T.7 website-review document states its read-only rule: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
+command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3'''

@@ -435,8 +435,22 @@ def common_problems(data, actions):
     if not isinstance(d2, dict):
         problems.append("D2 is absent from excluded rows")
     else:
-        if d2.get("outcome") != "out-of-scope":
-            problems.append("D2 must be recorded out-of-scope")
+        lifted = d2.get("deferral_lifted") is True
+        local_def = d2.get("local_definition")
+        has_row = isinstance((data.get("rows") or {}).get("D2"), dict)
+        if not (
+            d2.get("outcome") == "out-of-scope"
+            or (
+                lifted
+                and isinstance(local_def, str)
+                and (ROOT / local_def).is_file()
+                and has_row
+            )
+        ):
+            problems.append(
+                "D2 must be recorded out-of-scope, or deferral_lifted with its local "
+                "definition file and rows.D2"
+            )
         if not {3250, 3273} <= set(d2.get("blocked_by", [])):
             problems.append("D2 must name both #3250 and #3273 as blockers")
         if d2.get("blog_files_touched") is not False:
@@ -1013,6 +1027,7 @@ if TAG == "WVD.1":
         ("D2 blog files marked touched", lambda d: excluded_row(d, "D2").__setitem__("blog_files_touched", True)),
         ("D2 wrong blockers [1111]", lambda d: excluded_row(d, "D2").__setitem__("blocked_by", [1111])),
         ("D2 partial blockers [3250]", lambda d: excluded_row(d, "D2").__setitem__("blocked_by", [3250])),
+        ("D2 lift with missing local definition", lambda d: excluded_row(d, "D2").__setitem__("local_definition", "docs/plans/merqi/wave-d/absent.md")),
     ]
     fixture_errors, refused = check_negative_fixtures(data, actions, base, fixtures)
     errs += fixture_errors

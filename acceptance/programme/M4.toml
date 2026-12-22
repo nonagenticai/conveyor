@@ -32,7 +32,7 @@ print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0
 id = "M4.1"
 kind = "command"
 severity = "P0"
-description = "a target is discovered, enriched and recorded as typed cards: docs/plans/merqi/M4/architecture-design.md (to create)"
+description = "a target is discovered, enriched and recorded as typed cards: docs/plans/merqi/M4/architecture-design.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M4/architecture-design.md")
@@ -46,7 +46,7 @@ print("acceptance target present: docs/plans/merqi/M4/architecture-design.md")
 id = "M4.2"
 kind = "command"
 severity = "P0"
-description = "a campaign engages through governed runs: docs/plans/merqi/M4/acceptance/campaign-run.md (to create)"
+description = "a campaign engages through governed runs: docs/plans/merqi/M4/acceptance/campaign-run.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M4/acceptance/campaign-run.md")
@@ -76,7 +76,7 @@ fi'''
 id = "M4.4"
 kind = "command"
 severity = "P0"
-description = "the marketing work is reachable on the existing destinations: docs/plans/merqi/M4/acceptance/destinations.md (to create)"
+description = "the marketing work is reachable on the existing destinations: docs/plans/merqi/M4/acceptance/destinations.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M4/acceptance/destinations.md")
@@ -85,6 +85,55 @@ t = p.read_text(encoding="utf-8")
 assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M4/acceptance/destinations.md"
 print("acceptance target present: docs/plans/merqi/M4/acceptance/destinations.md")
 ''''
+
+[[check]]
+id = "MVDOC.1"
+kind = "command"
+severity = "P0"
+description = "merqi #3346: the M4.1/M4.2/M4.4 verify documents exist and are grounded with live clauses marked live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
+command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1'''
+
+[[check]]
+id = "WVD.1"
+kind = "command"
+severity = "P0"
+description = "merqi #3345 Wave D D1: one conveyor-owned page planned with site.plan/site.publish/site.verify and stored with documents.create, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.1"
+command = '''bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.1'''
+
+[[check]]
+id = "WVD.2"
+kind = "command"
+severity = "P0"
+description = "merqi #3345 Wave D D3: one asset produced with produce.deck (over decks.render) and its truthful policy check, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.2"
+command = '''bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.2'''
+
+[[check]]
+id = "WVD.3"
+kind = "command"
+severity = "P0"
+description = "merqi #3345 Wave D D5: one analyse.site diagnostics measurement tied to the campaign closing publish -> proof, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.3"
+command = '''bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.3'''
+
+[[check]]
+id = "WVD.4"
+kind = "command"
+severity = "P0"
+description = "merqi #3345 Wave D D6: every step leaves an action_invocation row visible in the console audit through audit.list, live-pending: bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.4"
+command = '''bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.4'''
+
+[[check]]
+id = "WVD2.1"
+kind = "command"
+severity = "P0"
+description = "merqi #3345 Wave D D2: one article through the five blog pipeline stages grounded in real blog actions, workflows and sources, with the four closed blockers recorded: bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1"
+command = '''bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1'''
+
+[[check]]
+id = "WVD2.2"
+kind = "command"
+severity = "P0"
+description = "merqi #3345 Wave D D2: the D2 local definition is registered in campaigns.json, README and the V2-ROADMAP D2 row with live clauses live-pending and no invented merge SHA: bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2"
+command = '''bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2'''
 
 [[check]]
 id = "M4-baseline"

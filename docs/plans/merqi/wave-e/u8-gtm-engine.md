@@ -43,7 +43,7 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
 - Strict `campaign.create`: requires a reviewed brief, an accountable seat, `strategy_set_id`, a
   published `course_of_action_element_id` and programme/project anchors
   (`crates/actions/src/campaign.rs`; R-07; `migrations/0242_strategy_architecture_join.sql`).
-- Wave D local campaign definitions: `docs/plans/merqi/wave-d/campaigns.json` (rows D1/D3/D5/D6,
+- Wave D local campaign definitions: `docs/plans/merqi/wave-d/campaigns.json` (rows D1/D2/D3/D5/D6,
   local, live-pending on #3164 / #3337 / owner approval); lead qualification and handover
   shipped in #2916 (`lead.capture`, `lead.qualify`, `lead.handover`;
   `crates/actions/src/lead_handover.rs`, `migrations/0212_lead_qualification_handover.sql`).

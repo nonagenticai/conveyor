@@ -110,6 +110,34 @@ else
 fi'''
 
 [[check]]
+id = "MA.1"
+kind = "command"
+severity = "P0"
+description = "merqi #3337 M-A: the conveyor tenant-A strategy + brand content package covers positioning, ICP, personas, evidence-backed claims, messaging and brand identity with grounded claims: bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1"
+command = '''bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1'''
+
+[[check]]
+id = "MA.2"
+kind = "command"
+severity = "P0"
+description = "merqi #3337 M-A: live tenant-A authoring and person approval of every claim and the brand identity remain live-pending with no approval or self-approval claimed: bash scripts/ci/tests/merqi_tenant_a_content.sh MA.2"
+command = '''bash scripts/ci/tests/merqi_tenant_a_content.sh MA.2'''
+
+[[check]]
+id = "RPUB.1"
+kind = "command"
+severity = "P0"
+description = "merqi #3341: documents.request_publish calls the publishability gate after load and before the request/event, refusing claim_unapproved and brand_identity_unapproved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.1"
+command = '''bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.1'''
+
+[[check]]
+id = "RPUB.2"
+kind = "command"
+severity = "P0"
+description = "merqi #3341: documents.request_publish records the request once every claim and the brand identity are approved: bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2"
+command = '''bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2'''
+
+[[check]]
 id = "M8-baseline"
 check = "project_baseline"
 require_approved = true

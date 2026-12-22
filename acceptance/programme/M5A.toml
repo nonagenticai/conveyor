@@ -64,7 +64,7 @@ fi'''
 id = "M5A.3"
 kind = "command"
 severity = "P0"
-description = "the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md (to create)"
+description = "the audio path produces its asset: docs/plans/merqi/M5A/acceptance/audio.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5A/acceptance/audio.md")
@@ -78,7 +78,7 @@ print("acceptance target present: docs/plans/merqi/M5A/acceptance/audio.md")
 id = "M5A.4"
 kind = "command"
 severity = "P0"
-description = "the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md (to create)"
+description = "the orchestrator's production procedures are database-resident: docs/plans/merqi/M5A/procedure-conversion.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5A/procedure-conversion.md")
@@ -92,7 +92,7 @@ print("acceptance target present: docs/plans/merqi/M5A/procedure-conversion.md")
 id = "M5A.5"
 kind = "command"
 severity = "P0"
-description = "paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md (to create)"
+description = "paid generation respects the programme budget: docs/plans/merqi/M5A/acceptance/budget.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5A/acceptance/budget.md")
@@ -101,6 +101,13 @@ t = p.read_text(encoding="utf-8")
 assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5A/acceptance/budget.md"
 print("acceptance target present: docs/plans/merqi/M5A/acceptance/budget.md")
 ''''
+
+[[check]]
+id = "M5A-MVDOC2"
+kind = "command"
+severity = "P0"
+description = "merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
+command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2'''
 
 [[check]]
 id = "M5A-baseline"

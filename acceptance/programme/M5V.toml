@@ -10,7 +10,7 @@ gate_checks = ["M5V.1", "M5V.2", "M5V.3", "M5V.4", "M5V.5", "M5V.6", "M5V.7", "M
 # permission exists, the row reds naming the target and the reason, so M5V stays UNPROVEN
 # instead of being called built on a file's presence.
 
-# M5V.1 — the brief's Verify line: crates/actions/tests/studio_media.rs (to create).
+# M5V.1 — the brief's Verify line: crates/actions/tests/studio_media.rs.
 [[check]]
 id = "M5V.1"
 kind = "command"
@@ -28,7 +28,7 @@ else
 fi
 '''
 
-# M5V.2 — the brief's Verify line: crates/actions/tests/studio_timeline.rs (to create).
+# M5V.2 — the brief's Verify line: crates/actions/tests/studio_timeline.rs.
 [[check]]
 id = "M5V.2"
 kind = "command"
@@ -46,8 +46,8 @@ else
 fi
 '''
 
-# M5V.3 — the brief's Verify line: apps/media/tests/render_frame.rs (to create) and
-# apps/web/e2e/studio.spec.ts (to create).
+# M5V.3 — the brief's Verify line: apps/media/tests/render_frame.rs and
+# apps/web/e2e/studio.spec.ts.
 [[check]]
 id = "M5V.3"
 kind = "command"
@@ -74,7 +74,7 @@ else
 fi
 '''
 
-# M5V.4 — the brief's Verify line: apps/media/tests/render_timeline.rs (to create).
+# M5V.4 — the brief's Verify line: apps/media/tests/render_timeline.rs.
 [[check]]
 id = "M5V.4"
 kind = "command"
@@ -92,7 +92,7 @@ else
 fi
 '''
 
-# M5V.5 — the brief's Verify line: crates/actions/tests/studio_proposals.rs (to create).
+# M5V.5 — the brief's Verify line: crates/actions/tests/studio_proposals.rs.
 [[check]]
 id = "M5V.5"
 kind = "command"
@@ -110,7 +110,7 @@ else
 fi
 '''
 
-# M5V.6 — the brief's Verify line: apps/media/tests/render_timeline.rs (to create).
+# M5V.6 — the brief's Verify line: apps/media/tests/render_timeline.rs.
 [[check]]
 id = "M5V.6"
 kind = "command"
@@ -128,7 +128,7 @@ else
 fi
 '''
 
-# M5V.7 — the brief's Verify line: crates/actions/tests/studio_collab.rs (to create).
+# M5V.7 — the brief's Verify line: crates/actions/tests/studio_collab.rs.
 [[check]]
 id = "M5V.7"
 kind = "command"
@@ -146,7 +146,7 @@ else
 fi
 '''
 
-# M5V.8 — the brief's Verify line: crates/actions/tests/studio_generate.rs (to create).
+# M5V.8 — the brief's Verify line: crates/actions/tests/studio_generate.rs.
 [[check]]
 id = "M5V.8"
 kind = "command"
@@ -164,7 +164,7 @@ else
 fi
 '''
 
-# M5V.9 — the brief's Verify line: crates/actions/tests/studio_timeline.rs (to create).
+# M5V.9 — the brief's Verify line: crates/actions/tests/studio_timeline.rs.
 [[check]]
 id = "M5V.9"
 kind = "command"
@@ -182,7 +182,7 @@ else
 fi
 '''
 
-# M5V.10 — the brief's Verify line: apps/web/e2e/studio-end-to-end.spec.ts (to create).
+# M5V.10 — the brief's Verify line: apps/web/e2e/studio-end-to-end.spec.ts.
 [[check]]
 id = "M5V.10"
 kind = "command"
@@ -199,3 +199,10 @@ else
   }
 fi
 '''
+
+[[check]]
+id = "MVDOC.4"
+kind = "command"
+severity = "P0"
+description = "merqi #3346: docs/evidence/rework/M5V.json records all ten M5V gate checks at the receipt snapshot with no fabricated pass or pin: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4"
+command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4'''

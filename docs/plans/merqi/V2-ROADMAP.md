@@ -140,7 +140,7 @@ commonpractice through the same actions. The design is in
 | # | Wave D acceptance row |
 |---|---|
 | D1 | One conveyor-owned page planned and published through `site.plan`/`site.publish`, with `site.verify` green on the live marker. |
-| D2 | One article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification). |
+| D2 | One article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification). Local definition: [wave-d/d2-article.md](wave-d/d2-article.md) (`WVD2.1`–`WVD2.2`; live-pending; blockers #3250/#3273/#3274/#3275 CLOSED). |
 | D3 | One asset produced through `produce.*`/`decks.*` (deck or still or audio) and policy-checked. |
 | D4 | One lead captured (`lead.capture`), scored/qualified, with a **handover record** to a manual sales process (ruling 26) and consent/suppression enforced. |
 | D5 | One diagnostics measurement (`analyse.*`) tied to the campaign, closing publish → proof. |

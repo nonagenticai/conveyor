@@ -526,6 +526,37 @@ DATA=(
   "bash scripts/ci/tests/c2_data_rollup.sh"
   # conveyor#2935: the MEDIA-STUDIO chunk roll-up (demo-film chain, verify-recording, folded studio suites).
   "bash scripts/ci/tests/studio_rollup.sh"
+  # conveyor#3337/#3341/#3336/#3346/#3345: merqi M-A/M-B/M-C and Wave D offline harness scenarios
+  # (attestation-harvestable `ok:` lines, negative fixtures; no network, clock, database or compile).
+  "bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1"
+  "bash scripts/ci/tests/merqi_tenant_a_content.sh MA.2"
+  "bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.1"
+  "bash scripts/ci/tests/merqi_request_publish_gate.sh RPUB.2"
+  "bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.1"
+  "bash scripts/ci/tests/merqi_ci_evidence_pin.sh PIN.2"
+  "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
+  "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
+  "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"
+  "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.4"
+  "bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.1"
+  "bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.2"
+  "bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.3"
+  "bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.4"
+  "bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1"
+  "bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2"
+  # session 17 (2026-12-22): #3185/#3182/#3183/#3186 arch harnesses and the Wave E definitions
+  # (WVE.1–WVE.8 run by the no-arg all-scenarios form).
+  "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.1"
+  "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.2"
+  "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.3"
+  "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.1"
+  "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.2"
+  "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.3"
+  "bash scripts/ci/tests/d100_live_register.sh D100REG.1"
+  "bash scripts/ci/tests/d100_live_register.sh D100REG.2"
+  "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1"
+  "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.2"
+  "bash scripts/ci/tests/merqi_wave_e_definitions.sh"
 )
 
 # The DATA list is partitioned into three contiguous, equal-sized groups for the parallel

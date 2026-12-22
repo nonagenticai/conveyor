@@ -32,7 +32,7 @@ print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0
 id = "M5B.1"
 kind = "command"
 severity = "P0"
-description = "the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md (to create)"
+description = "the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/acceptance/qc.md")
@@ -62,7 +62,7 @@ fi'''
 id = "M5B.3"
 kind = "command"
 severity = "P0"
-description = "campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md (to create)"
+description = "campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/acceptance/performance.md")
@@ -76,7 +76,7 @@ print("acceptance target present: docs/plans/merqi/M5B/acceptance/performance.md
 id = "M5B.4"
 kind = "command"
 severity = "P0"
-description = "audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md (to create)"
+description = "audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/acceptance/research.md")
@@ -90,7 +90,7 @@ print("acceptance target present: docs/plans/merqi/M5B/acceptance/research.md")
 id = "M5B.5"
 kind = "command"
 severity = "P0"
-description = "the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md (to create)"
+description = "the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md"
 command = '''python3 -c '
 import pathlib
 p = pathlib.Path("docs/plans/merqi/M5B/procedure-conversion.md")
@@ -99,6 +99,13 @@ t = p.read_text(encoding="utf-8")
 assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5B/procedure-conversion.md"
 print("acceptance target present: docs/plans/merqi/M5B/procedure-conversion.md")
 ''''
+
+[[check]]
+id = "M5B-MVDOC2"
+kind = "command"
+severity = "P0"
+description = "merqi #3346: the M5A.3-.5, M5B and M5C verify documents exist, are grounded and mark live clauses live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
+command = '''bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2'''
 
 [[check]]
 id = "M5B-baseline"
