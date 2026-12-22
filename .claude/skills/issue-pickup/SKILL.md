@@ -26,6 +26,14 @@ For the full truth table (ready-with-branch, claimed-without-branch, PR-without-
 open-issue-with-merged-PR, branch map), run the `/issue-sweep` skill. It is report-only; a label
 the sweep flags is the owning session's to fix.
 
+Before claiming, read the local shared worktrees too — GitHub cannot see unpushed lane work:
+```bash
+python3 scripts/ci/lane_truth.py --repo . --gh --check
+```
+It reports `status:ready` issues that already have local commits/claims, `claimed` issues with no
+local branch, duplicate local work for one issue, and packages duplicating committed work. Join
+the named worktree or resume the issue; never start a parallel branch for work it already finds.
+
 ## With issue N — four checks
 
 ```bash

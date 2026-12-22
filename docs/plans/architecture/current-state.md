@@ -90,7 +90,7 @@ two are not conflated: `closed` 51, `active` 15, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 1255-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1274-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's, and only S08 and S10 are `built`/`PROVEN`.
 
 | Business service | Capability | Served action family (census) |
@@ -104,7 +104,7 @@ proof that it runs live is the coverage record's, and only S08 and S10 are `buil
 | BS-07 Measurement and improvement | C-07 | `metrics.*` (10), `evals.*`, `eval_*`, `benchmark_*`, `coach.*`, `kata.*` (14), `lessons.*` |
 | BS-08 Tool governance | C-08 | `tools.*` (15), `toolkits.*`, `tool_bindings.*`, `tool_calls.*`, `tool_authoring.*`, `procedures.*`, `authoring.*` |
 | BS-09 Software delivery | C-09 | `dev.*`, `ops.*` (22) |
-| BS-12 Content production | C-12 | `produce.*` (22), `media.*` (29), `studio.*` (24), `documents.*` (17), `decks.*`, `sheets.*`, `music.*`, `speech.*` |
+| BS-12 Content production | C-12 | `produce.*` (22), `media.*` (30), `studio.*` (24), `documents.*` (17), `content.*` (19), `decks.*`, `sheets.*`, `music.*`, `speech.*` |
 | BS-13 Content analysis | C-13 | `analyse.*` (9) |
 | BS-14 Website review and redesign | C-14 | `webdesign.*`, `webscraper.*` |
 | BS-15 Web presence | C-15 | `publish.start`, `publish.status` |
@@ -155,12 +155,12 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1255 actions** across **207
+`docs/design/data/actions.json` (version 1, a build output) contains **1274 actions** across **207
 distinct family prefixes**. The largest measured families include: `architecture.*` 44, `blog.*` 38,
-`erp.*` 38, `github.*` 37, `compliance.*` 29, `media.*` 29, `projects.*` 24, `storyboards.*` 24,
+`erp.*` 38, `github.*` 37, `media.*` 30, `compliance.*` 29, `projects.*` 24, `storyboards.*` 24,
 `studio.*` 24, `benefits.*` 22, `ops.*` 22, `produce.*` 22, `book.*` 21, `cards.*` 20,
-`coding_workspaces.*` 20, `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16,
-`tools.*` 15.
+`coding_workspaces.*` 20, `content.*` 19, `data.*` 19, `analyse.*` 18, `documents.*` 17,
+`models.*` 16, `authoring.*` 15, `tools.*` 15, `youtube.*` 15.
 
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
@@ -380,7 +380,7 @@ state.
 
 **49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-(1255 actions) while the proven surface is narrow. The as-is baseline is therefore
+(1274 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -408,7 +408,7 @@ only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-4. Whether the 1255 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+4. Whether the 1274 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and

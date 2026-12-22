@@ -65,9 +65,13 @@ line per absorbed unit. "One plan = one issue" is the same rule at plan granular
 `07-BDD-DELIVERY.md` states the unit-level contract the record enforces.
 - ⭐ **The queue does not regenerate (owner direction, 2026-12-01).** A new audit finding, kata or
   plan remainder joins an open work package or a register row; it never opens a new unit. A
-  standalone unit is opened only when no package fits, and the reason is written in the issue. The
-  measured failure this prevents: 237 units created against 244 closed in the seven days to
-  2026-12-01 — the queue at equilibrium, not draining.
+  standalone unit is opened only when no package fits, and the reason is written in the issue:
+  every `unit` issue created on/after 2026-12-23 carries a `Package` row —
+  `Package: #<n>` naming the open unit/work package it joins, or
+  `Package: none — <reason>` when none fits. `board.py --contract` refuses a missing declaration
+  and refuses `none` when the new body's referenced repository paths overlap an open unit's scope,
+  naming that unit to join. The measured failure this prevents: 237 units created against 244
+  closed in the seven days to 2026-12-01 — the queue at equilibrium, not draining.
 - ⭐ **The programme issue carries rollups, not units (owner direction, 2026-12-02).** #784's
   direct sub-issues are a small set of `rollup` issues — the tranche rollups (`T0`–`T13`), the
   GEMBA-WALK rollup, the asset-authoring register rollup and the programme rollup. Every unit is a
@@ -107,7 +111,14 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   same edit as the `## Claim` block, an issue created before 2026-12-22 keeps the placeholder
   reading it was authored under, and an existing body is never made unready retroactively.
   Because the buildout is delivered under MSP and TOGAF, not merely documented by them, the
-  end-of-tranche review reads these fields from the issue ledger.
+  end-of-tranche review reads these fields from the issue ledger. A numeric `Tranche` resolves
+  against the programme's tranche rows: a missing row, a state other than `authorised` or `closed`,
+  no authorisation record, or a missing review refuses the issue by tranche number and state
+  (conveyor#3328), so a unit cannot be ready under an unauthorised tranche. The authorisation
+  record is the row's `authorised_at`, or for a closed legacy tranche that predates the column
+  (`authorised_at: null`, live tranches 0 and 14) the snapshot reconciliation's explicit
+  `authorised: true` with a recorded review decision; such a legacy row is never given a
+  fabricated `authorised_at`.
 - **References.** Every spec/plan/audit/code/test reference is a path that resolves at the ref it
   names, or an issue number that resolves. Cite `path:symbol`; line numbers only when re-verified at
   the baseline. A path the issue must create is marked `to create`.
@@ -188,6 +199,29 @@ open; the project stays open until it is delivered at full scope. Two arms enfor
 frozen and may only shrink), and `projects.close_request` / `projects.close` refuse
 `409 closure_open_items_present` when the project's published `closure-review` document still records
 one. `## Open items` reads as closed only when empty or exactly `none`, `no open items`, or `None.`.
+
+**Closure of a unit and the programme structure (2026-12-22, #3398).** A closed unit is closed on
+executed evidence: its `## Definition of done` table carries one row per scenario with a filled
+evidence cell (no `to fill`, `—` or blank) and the unit links the PR that closed it. A premature
+closure — unfilled or missing DoD evidence, no linked PR, or a closed issue still carrying
+`status:claimed` — is reported by `scripts/ci/board.py` (rules G1–G3), and a closed unit that
+fails either arm is reopened (to fill the evidence) or the missing delivery evidence is recorded;
+it is never left closed on `to fill`. Every open unit also carries its tranche milestone (`T<n>`),
+the matching `T<n>` tranche label and exactly one rollup parent (a native sub-issue of a rollup,
+never #784 directly); the label/milestone tranche number must agree with the unit's Programme
+`Tranche` row, each tranche has a rollup, and a rollup over 90 direct sub-issues is split
+(rules G4–G10). A closed tranche that still carries active projects (snapshot reconciliation) and
+any reconciliation status-count/total contradiction is reported, never fabricated (rules G11–G12).
+An owner governance decision is recorded in a dated decision record
+(`docs/plans/programme-governance-decisions-YYYY-MM-DD.md`) naming the owner and the exact
+live-app operator act for each decision; the design-pack snapshot is refreshed after recording
+(#3350), and the governance harness reports `pending-live` and exits 3 when the snapshot has not
+yet observed a decision rather than attesting unobserved live state. `scripts/ci/board_repair.py`
+emits the exact dry-run `gh` commands and decisions for these gaps and never applies them. The
+governance reports trust the published snapshot's own dated figures (`docs/design/data/msp.json`,
+else the tracked `docs/plans/PROGRAMME-PROGRESS.md`) and re-derive nothing live: G11/G12 can only
+report what that snapshot records, so a stale snapshot reports stale facts — refresh it after
+recording (#3350).
 
 The `design-pack` job runs `python3 scripts/build-coverage.py --check`. A failure naming `a
 non-built project has no open unit` means the slice that just closed still carries a curated row:
@@ -488,8 +522,15 @@ a verdict in a comment alone is advice.
 | `board.py --claim-check N` | before the claim | the unit's contract gaps, **before** the WIP cap; then the cap itself | 1 refused |
 | `.claude/hooks/block-unready-claim.py` | `git checkout -b` / `switch -c` / `worktree add -b` | `issue/<n>-*` on a `ready:false` unit, naming the gaps and `ready_repair.py`; an audited `DOR_OVERRIDE="reason"` admits it | deny |
 | `board.py --branch-claim REF` | the `create` event, server-side | writes the gaps comment where the claim is read | 2 instrument only |
+| `board.py --governance` / `board.py --snapshot PATH` | `board.yml` and any session (report-only) | reports the G1–G12 programme-structure gaps over all open/closed issues, all PRs and the snapshot: closed-unit DoD evidence (G1), closed stale claims (G2), closed issue without a linked PR (G3), open unit milestone / T-label / open rollup parent (G4–G6), label or milestone contradicting the Programme `Tranche` row (G7), rollup over 90 sub-issues (G8), unit or closed rollup directly under #784 (G9), tranche without a rollup (G10), closed tranche with active projects and reconciliation count contradictions (G11–G12); never fabricates evidence or remaps T18/T20 | 0 report-only (1 when other fixes are pending) |
+| `scripts/ci/board_repair.py` | operator/session; read-only | turns the board findings into a dry-run plan: exact `gh` commands for mechanical repairs (stale claim removal, milestone, T-label, rollup parent, label/milestone alignment, #784 hierarchy) and decisions with options for evidence, contradiction and owner acts; never writes to GitHub | 0 clean, 1 repairs/decisions pending, 2 unreadable input |
+| `scripts/ci/tests/programme_structure_rules.sh` | `ci-public.yml` (`programme structure rules` step) | the GOVSTRUCT.1–5 fixture matrix over `board.py` and `board_repair.py`: a G-rule that stops reporting, a planner that stops emitting the exact command/decision, or a repaired board that is not clean and idempotent fails | 1 fixture |
+| `scripts/ci/tests/programme_governance_decisions.sh` | `ci-public.yml` runs `GOVDEC.1`; `GOVDEC.2` is an on-demand status report | GOVDEC.1: the dated decision record must name #3398, every D1–D5 decision, its owner and the exact live-app operator act (five mutations must fail). GOVDEC.2 reads the current snapshot: exits 3 with `pending-live` naming unobserved decisions, exits 0 only when all five are observed, exits 2 when the snapshot is unreadable; fixture snapshots pin both directions. GOVDEC.2 is not a CI gate while its honest verdict is `pending-live` (exit 3) | 1 GOVDEC.1, 3 pending-live (GOVDEC.2), 2 unreadable |
 | `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15) | 1 gaps |
-| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
+| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
+| `scripts/ci/check-ignored-tests.py` + `scripts/ci/tests/ignored_tests_honesty.sh` | CI gate and any session | a new `#[ignore]` in a Rust test with no linked issue/unit reference (`#N`, `issue/N`, `unit N`) and no owner/marker declaration in `scripts/ci/ignored-tests.json`; reports all 41 current occurrences in 14 files (32 attributes, 9 doc-comment mentions) with file/owner and makes `proof_bridge_witnesses.rs` (12) and `search_eval.rs` (1) explicit | 1 unreferenced |
+| `scripts/ci/tests/web_no_fixture.sh` | every destination-screen check and `scripts/ci/tests/evidence_honesty.sh` | a destination screen rendering a lowercase fixture binding, a static/const dataset, a `data-fixture=` attribute, a fixture include payload, or a row-shaped `json!` literal | 1 fixture |
+| `scripts/ci/tests/test_closure_live_receipts.sh` + `scripts/ci/receipt_status.py` | `ci-public.yml` closure live receipts | a receipt line recording GATED/NOT-RUN/UNPROVEN/NEEDS-LIVE as proof of a scenario (a later measured row for the same id supersedes an earlier GATED row; an exercised receipt passes) | 1 GATED/missing; a GATED row passes only when its id is listed in `docs/evidence/gated-receipt-waivers.json` with an issue OPEN in `docs/design/data/issues.json`; closed/unknown/unreadable/unwaived fails closed | 1 GATED/missing |
 | `acceptance_producer.py` | the post-merge acceptance job at main's sha, over every unit merged in a bounded lookback window (48 h default, or `--since-sha`/`--since`) | closes every deferred `produced` row and every gated `test:web` row with an `acceptance` producer record at that sha only when its named gate actually ran (closed issue + merged closing PR + recorded successful acceptance result); closure alone keeps the row deferred and names it stale in the machine-readable board report, uploaded artifact and job summary — a deferral is never permanent | 0 (reports stale deferrals) |
 | `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
 
@@ -610,15 +651,30 @@ gh pr create --base main --head issue/N-<slug> \
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and
   whole-stack web queue classify; #2917 U6 ruleset reconcile. U3–U6 landed via PR #2919
   (`dc12a5d7ec`), U1 and U2 earlier.
-- **CI follow-ups (landed, #2964).** There is no live sweep and no workflow cancels a
-  `merge_group` run: `scripts/ci/queue_sweep.py`, its tests and the `queue-alarm.yml` `sweep` job
-  are removed. The sweep cancelled `merge_group` run 49980004085 (PR #2946) after a newer
-  cumulative head descended from it, so the required contexts were green yet the run concluded
-  cancelled and `merge_proven.py` rejected it, causing a full push rerun. `queue-alarm.yml` now
-  triggers `workflow_run` only on completed `ci` runs (plus `pull_request` synchronize and
-  `workflow_dispatch`); `ci-public.yml` carries a `merge_group` concurrency guard so no workflow
-  cancels a `merge_group` run. The Dockerfile `web` stage compiles third-party Rust dependencies
-  in a cacheable layer before `COPY . .`.
+- **CI follow-ups (landed, #2964; sweep restored #2917).** #2964 removed the first
+  superseded-generation sweep after it cancelled `merge_group` run 49980004085 (PR #2946):
+  the required contexts were green yet the run concluded cancelled, so `merge_proven.py`
+  rejected it and main paid a full push rerun. #2917 restored the sweep with the same
+  fail-closed selection behind a ruleset gate: `queue-alarm.yml`'s `sweep` job (trusted
+  `arc-small` default-branch code, job-scoped `actions: write`, `workflow_run` `merge_group`
+  events for `ci`/`web`/`walk`, one global `queue-sweep` concurrency group with
+  `cancel-in-progress: false`) runs `scripts/ci/queue_sweep.py --apply`. Before selecting or
+  cancelling it reads live ruleset 27178695 and refuses unless the ruleset gate proves the #2917
+  target tuple `grouping_strategy: HEADGREEN` with `max_entries_to_build: 1`; an unreadable or
+  malformed ruleset fails closed (no cancel, exit 2). Under the current live ALLGREEN/build 3
+  rollback the ruleset gate keeps the restored sweep gated inert (accepted risk: the live
+  HEADGREEN PUT, before/after ruleset JSON, measurement and rollback stay deferred to #2917 P3),
+  so no `merge_group` run can be cancelled under ALLGREEN. The sweep cancels an older active
+  `merge_group` generation only when GitHub `compare(H_old...H_new)` proves H_old is contained in
+  the newest head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest
+  generation's runs are all active or successful (a failed, cancelled or terminal non-success
+  newest head blocks superseding), and an already-completed or already-cancelling cancel is
+  non-fatal for concurrent sweeps. An unreadable, missing or ambiguous compare fails closed (no
+  cancel); it never cancels the newest head, the triggering run id, a terminal run, any
+  non-`merge_group` run, or any `push` run.
+  `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`; `ci-public.yml`
+  carries a `merge_group` concurrency guard, `classify` runs on `ubuntu-latest`, and the Dockerfile
+  `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
@@ -662,21 +718,21 @@ gh pr create --base main --head issue/N-<slug> \
   required job always reports. Same-repo PRs save rust-cache under the PR-scoped
   `checks-pr-<n>` key; forks never save and the main/merge-group `checks` key is never written
   by a PR.
-- **The merge queue batches cumulative groups under ALLGREEN/build 3.** Ruleset 27178695
-  (`main`, verified 2026-12-17) carries only the `merge_queue` rule: merge method `SQUASH`,
-  grouping strategy **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
+- **The merge queue validates one group head.** Ruleset 27178695 (`main`, live-verified
+  2026-12-22) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
+  **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
   `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 5`,
   `check_response_timeout_minutes: 300`; the live required contexts come from classic branch
-  protection. The queue groups ready PRs (pilot `min_entries_to_merge: 2`, wait 5 on
-  2026-12-15, then 3 and 10, #2674) and GitHub dispatches one `merge_group` build per queued
-  entry, chaining each entry's synthetic commit on the previous entry's (measured 2026-12-15: a
-  5-entry queue produced four cumulative builds); the merge limits batch the landings, not the
-  builds. Each cumulative generation validates the whole group; `merge_proven.py` remains strict,
-  accepting only a successful `merge_group` run at the exact SHA. No live sweep and no workflow
-  cancels a `merge_group` run: the removed sweep cancelled run 49980004085 (PR #2946), whose
-  required contexts were green but whose run concluded cancelled after a newer cumulative head
-  descended from it, so `merge_proven.py` rejected it and main paid a full push rerun. The queue
-  ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
+  protection. The #2917 target is grouping strategy **HEADGREEN** with
+  `max_entries_to_build: 1`, so a group of N entries completes **one validation** at the group
+  head instead of N cumulative full suites; ALLGREEN with `max_entries_to_build: 3` is the
+  recorded rollback (live ruleset 27178695 was reverted to it by #2964, and the live HEADGREEN
+  change is deferred while the queue is non-empty). Under ALLGREEN/build 3 GitHub dispatches one
+  `merge_group` build per queued entry and chains each entry's synthetic commit on the previous
+  entry's (measured 2026-12-15: a 5-entry queue produced four cumulative builds); the merge
+  limits batch the landings, not the builds. Each cumulative generation validates the whole
+  group; `merge_proven.py` remains strict, accepting only a successful `merge_group` run at the
+  exact SHA. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
   `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`

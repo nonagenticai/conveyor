@@ -57,3 +57,6 @@ it knows fails.
 A new action moves a third: every registered action needs a sample in
 `crates/actions/tests/parity_http_mcp.rs` (`samples(&ctx)`), or the parity sweep names it as
 missing.
+
+The latest migration is `0248_dev_gate_set.sql`; the next free number is
+`0249`.

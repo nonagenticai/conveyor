@@ -1,0 +1,14 @@
+{
+  "schema": "content.renderer_contract/1",
+  "adapter": "homepage_manifest_v1",
+  "repository": "nonagenticai/nonagentic_homepage",
+  "commit": "92765fbd124eb23c296052b7fad7348a75ceb0f4",
+  "source_file": "scripts/assemble.py",
+  "build_script": "scripts/build.py",
+  "front_matter_marker": "<!--build",
+  "required_front_matter_keys": ["adapter", "locale", "page_plan_sha", "route", "title"],
+  "body_root": "main",
+  "allowed_block_kinds": ["hero", "prose", "cards", "table", "figure", "callout", "faq", "links", "chips"],
+  "forbidden_constructs": ["<script", "<iframe", "<object", "<embed", "javascript:", "class=\"mermaid\"", "onerror=", "onload=", "onclick="],
+  "max_index_entries": 64
+}

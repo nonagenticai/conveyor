@@ -990,6 +990,18 @@ mod tests {
                 (245, "outbox idempotency".to_owned()),
                 // scaffold: 0246_release_withdraw.sql
                 (246, "release withdraw".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (renumbered to 0247_tenant_service_endpoint_contract_drop.sql over the
+                // agent-platform adoption lane's 0239_authoring_sources.sql at the 2026-12-22
+                // batch merge).
+                (247, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (renumbered to 0248_dev_gate_set.sql over the adoption lane's
+                // 0240_authoring_questions.sql at the 2026-12-22 batch merge).
+                (248, "dev gate set".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

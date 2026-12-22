@@ -14,6 +14,16 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# Shared ephemeral-service provider (#3332). Sandboxes that copy gate.sh alone keep the legacy
+# inline block below; a real tree always carries the helper beside this script.
+GATE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GATE_SERVICES_LIB=0
+if [ -f "$GATE_SCRIPT_DIR/gate-services.sh" ]; then
+  # shellcheck source=scripts/ci/gate-services.sh
+  . "$GATE_SCRIPT_DIR/gate-services.sh"
+  GATE_SERVICES_LIB=1
+fi
+
 PRINT_ROUTE=0
 NATIVE_SERVICES=0
 NO_FETCH=0
@@ -62,7 +72,11 @@ else
   exit 1
 fi
 export CARGO_TARGET_DIR="$TARGET"
-echo "==> build route: $ROUTE; target $TARGET"
+# CI parity (#3332): ci-public.yml and the remote gate runners build with full debug info off;
+# a caller-supplied value is preserved.
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
+echo "==> build route: $ROUTE; target $TARGET; debug profile: CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG=$CARGO_PROFILE_TEST_DEBUG"
 
 if [ "$PRINT_ROUTE" = 1 ]; then
   exit 0
@@ -144,6 +158,29 @@ fi
 command -v cargo-nextest >/dev/null 2>&1 \
   || { echo "missing cargo-nextest: cargo install cargo-nextest --locked" >&2; exit 1; }
 
+# ── ephemeral test services (#3332) ─────────────────────────────────────────────────────────
+# Shared provider when scripts/ci/gate-services.sh is beside this script; the legacy inline
+# block below remains for fixture sandboxes that copy gate.sh alone.
+if [ "$GATE_SERVICES_LIB" = 1 ]; then
+  if [ "$NATIVE_SERVICES" = 1 ]; then
+    export GATE_SERVICES_RUNTIME=native
+    echo "==> starting native Postgres 19 and two Redis servers on random local ports"
+  else
+    export GATE_SERVICES_RUNTIME=docker
+    echo "==> starting Postgres 19 and Redis on random local ports"
+  fi
+  trap gate_services_cleanup EXIT
+  runtime="$(gate_services_detect_runtime 1 1)" \
+    || { echo "gate: $(gate_services_runtime_error 1 1)" >&2; exit 1; }
+  if ! gate_services_start "$runtime" 1 1 1; then
+    echo "gate: failed to start ephemeral PostgreSQL 19/Redis ($runtime)" >&2
+    gate_services_cleanup
+    exit 1
+  fi
+  PGPORT="$GATE_SERVICES_PG_PORT"
+  RDPORT="$GATE_SERVICES_REDIS_PORT"
+  RPPORT="$GATE_SERVICES_PRIVATE_REDIS_PORT"
+else
 PG=""
 RD=""
 RP=""
@@ -239,6 +276,7 @@ else
   PGPORT=$(docker port "$PG" 5432/tcp | head -1 | sed 's/.*://')
   RDPORT=$(docker port "$RD" 6379/tcp | head -1 | sed 's/.*://')
   RPPORT=$(docker port "$RP" 6379/tcp | head -1 | sed 's/.*://')
+fi
 fi
 export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${PGPORT}/postgres"
 export REDIS_URL="redis://127.0.0.1:${RDPORT}/"

@@ -140,8 +140,10 @@ async fn service_call(
 /// counted rework rejection, not a second ledger, and a FAIL from the workflow's nil service
 /// actor resolves its decider to the article project's owner. B06.3's own scenario (the fixer's
 /// scope) binds in `crates/blog/tests/acceptance.rs::b06_3`; B06.8's binding is
-/// `crates/workflow/tests/blog_review.rs`. This test carries no `@verify` tag, so every scenario
-/// id resolves to exactly one file.
+/// `crates/workflow/tests/blog_review.rs`. This test carries no `@verify=B06` tag, so every B06
+/// scenario id resolves to exactly one file.
+/// @verify=contentwp2.8 — blog review convergence and certification stay unchanged beside the
+/// content core.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn b06_3_failed_review_is_counted_as_rework() {
     // The editor's three judgement rows map to their BLOG-SPEC §13 checklist ids.

@@ -1222,7 +1222,8 @@ class WriteProofs(unittest.TestCase):
             # 28 spend, one send.
             # Re-measured after merging #3200's media.jeveration_text_to_image (spend) with
             # main's #3177 and the agent-platform adoption lane (#3353-#3356), which adds 31
-            # authoring/ERP/release/run write actions and 3 ERP payment spend actions:
+            # authoring/ERP/release/run write actions and 3 ERP payment spend actions; the
+            # batched self-development lane adds no net change to these four classes:
             # 654 writes, 45 destructive, 32 spend, one send.
             {"write": 654, "destructive": 45, "spend": 32, "send": 1},
             "the measured write set changed without a re-measure",
@@ -1343,14 +1344,14 @@ class WriteProofs(unittest.TestCase):
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
         # 566 bindings and 130 residuals reproduce.
-        # Re-measured 2026-12-22 after the agent-platform adoption lane (#3353-#3356) adds its
-        # new authoring, ERP, release and run write bindings and residuals:
-        # 584 bindings and 146 residuals reproduce.
+        # Re-measured 2026-12-22 at the batch head after folding the agent-platform adoption
+        # lane (#3353-#3356) and the self-development lane (#3409/#3334) into one batch:
+        # 597 bindings and 146 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("584 bindings and 146 residuals reproduce", generated.stdout)
+        self.assertIn("597 bindings and 146 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

@@ -202,6 +202,7 @@
       "actions": [
         "job_bindings.create",
         "job_bindings.list",
+        "job_bindings.resolve",
         "job_catalogue.list",
         "job_releases.list",
         "job_releases.publish",
@@ -939,6 +940,8 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "dev.gate_set_get",
+        "dev.gate_set_set",
         "dev.implement",
         "dev.merge",
         "dev.open",
