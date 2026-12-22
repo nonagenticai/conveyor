@@ -1156,7 +1156,10 @@ async fn dossier_merge_attaches_capture_status_and_date() {
                 "source_id": "msp-5",
                 "kind": "secondary",
                 "capture": {"document_id": document_id.to_string(), "url": "https://example.test/presence"},
-                "claims": [{"text": text, "locator": locator}],
+                "claims": [
+                    {"text": text, "locator": locator},
+                    {"text": "It records nothing as built; the parts land on the unit's own branch.", "locator": "§ Presence"}
+                ],
                 "artefacts": [{
                     "claim": text,
                     "kind": "repo_path",
