@@ -9703,6 +9703,102 @@
       "definition": "The resolution this row supersedes.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "spec_id",
+      "definition": "The research analysis specification executed.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "engine",
+      "definition": "The engine name (the conveyor-scientific library or the invoked action).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "engine_version",
+      "definition": "The engine version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "seed",
+      "definition": "The engine seed, when the engine takes one.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "tolerances",
+      "definition": "The method tolerance copied from the specification.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "invocation_ids",
+      "definition": "The engine action_invocation ids recorded for the run.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "result_document_id",
+      "definition": "The hash-pinned result document.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "result_hash",
+      "definition": "The canonical result content hash.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "manifest",
+      "definition": "The canonical analysis manifest as a JSON object.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "manifest_hash",
+      "definition": "The canonical manifest content hash.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_analysis_run",
+      "definition": "The research_analysis_run table stores one append-only execution of an analysis specification: the executor kind, engine name and version, seed, copied tolerance, engine invocation ids, the hash-pinned result document and the canonical manifest with its hash (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "estimand",
+      "definition": "The estimand the analysis estimates, free text.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "parameters",
+      "definition": "The closed method parameters as a JSON object; a changed parameter is a new specification.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "tolerance",
+      "definition": "The method tolerance object: relative and absolute bounds, defaulted per method and part of the canonical hash.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "canonical_hash",
+      "definition": "The canonical content hash of the specification; unique per tenant and project.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_analysis_spec",
+      "definition": "The research_analysis_spec table stores one immutable, content-addressed analysis specification of a research project: the method, estimand, closed parameters, typed input references and the method tolerance, keyed by canonical_hash (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -54861,6 +54957,451 @@
           "definition": "Timestamp of the last update to the Repository row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_analysis_run",
+      "context": "knowledge",
+      "created_in": "0243_research_analysis.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_analysis_run table stores one append-only execution of an analysis specification: the executor kind, engine name and version, seed, copied tolerance, engine invocation ids, the hash-pinned result document and the canonical manifest with its hash (#3423).",
+      "glossary_term": "research_analysis_run",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_analysis_spec",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references document(tenant_id, id)",
+            "references research_analysis_spec(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "spec_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_analysis_spec(tenant_id, id)"
+          ],
+          "definition": "The research analysis specification executed.",
+          "glossary_term": "spec_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "executor_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (executor_kind IN ('in_process', 'engine_invoke'))"
+          ],
+          "definition": "The executor kind: in_process or engine_invoke.",
+          "glossary_term": "executor_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "engine",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(engine) <> '')"
+          ],
+          "definition": "The engine name (the conveyor-scientific library or the invoked action).",
+          "glossary_term": "engine",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "engine_version",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The engine version.",
+          "glossary_term": "engine_version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "seed",
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The engine seed, when the engine takes one.",
+          "glossary_term": "seed",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tolerances",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(tolerances) = 'object')"
+          ],
+          "definition": "The method tolerance copied from the specification.",
+          "glossary_term": "tolerances",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "invocation_ids",
+          "type": "uuid[]",
+          "nullable": false,
+          "default": "'{}'::uuid[]",
+          "constraints": [],
+          "definition": "The engine action_invocation ids recorded for the run.",
+          "glossary_term": "invocation_ids",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "result_document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(tenant_id, id)"
+          ],
+          "definition": "The hash-pinned result document.",
+          "glossary_term": "result_document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "result_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (result_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The canonical result content hash.",
+          "glossary_term": "result_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "manifest",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(manifest) = 'object')"
+          ],
+          "definition": "The canonical analysis manifest as a JSON object.",
+          "glossary_term": "manifest",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "manifest_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (manifest_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "The canonical manifest content hash.",
+          "glossary_term": "manifest_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor who ran the analysis.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_analysis_spec",
+      "context": "knowledge",
+      "created_in": "0243_research_analysis.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_analysis_spec table stores one immutable, content-addressed analysis specification of a research project: the method, estimand, closed parameters, typed input references and the method tolerance, keyed by canonical_hash (#3423).",
+      "glossary_term": "research_analysis_spec",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, project_id, canonical_hash)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)",
+            "unique (tenant_id, project_id, canonical_hash)"
+          ],
+          "definition": "The research project the analysis specification belongs to.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The research protocol version the analysis belongs to, when named.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (method IN ( 'meta_analysis', 'confidence_interval', 'trend', 'formal_translate', 'formal_verify', 'lean4_check', 'lean4_prove' ))"
+          ],
+          "definition": "The analysis method: meta_analysis, confidence_interval, trend, formal_translate, formal_verify, lean4_check or lean4_prove.",
+          "glossary_term": "method",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "estimand",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The estimand the analysis estimates, free text.",
+          "glossary_term": "estimand",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "parameters",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(parameters) = 'object')"
+          ],
+          "definition": "The closed method parameters as a JSON object; a changed parameter is a new specification.",
+          "glossary_term": "parameters",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "inputs",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(inputs) = 'array')"
+          ],
+          "definition": "The ordered typed input references (kind and id) as a JSON array.",
+          "glossary_term": "inputs",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tolerance",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(tolerance) = 'object')"
+          ],
+          "definition": "The method tolerance object: relative and absolute bounds, defaulted per method and part of the canonical hash.",
+          "glossary_term": "tolerance",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "canonical_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (canonical_hash ~ '^[0-9a-f]{64}$')",
+            "unique (tenant_id, project_id, canonical_hash)"
+          ],
+          "definition": "The canonical content hash of the specification; unique per tenant and project.",
+          "glossary_term": "canonical_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor who created the specification.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }

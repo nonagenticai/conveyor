@@ -241,6 +241,39 @@ counts; automatic exclusion off by default.
 
 ## R5 — Analysis and manifest
 
+**Status (2026-12-22): implemented on `lane/research-capability` locally (migration
+`0243_research_analysis.sql`, store `research_analysis.rs`, five actions in
+`crates/actions/src/research.rs`, `crates/store/tests/research_analysis.rs`
+`@verify=R5.1`–`R5.3`); static gates green; compile-time validation deferred (see
+`NEXT-SESSION.md`).** Owner decisions (2026-12-22) and re-scope taken at pickup:
+
+- **Stats executor:** `research.analysis_run` calls the `conveyor_scientific::stats` library
+  (`meta_analysis`, `confidence_interval`, `trend`) in-process (a new `conveyor-actions` edge to
+  `apps/scientific`, like `conveyor-media`), deterministic and offline; engine
+  `conveyor-scientific` + crate version recorded, seed 42 recorded for the bootstrap interval.
+- **Verification executors wired now:** `scientific_formal.translate|verify` and
+  `lean4.check|prove` are invoked live through the engine (`ctx.pool` → `crate::invoke::invoke`,
+  `Authority::Internal`, the `approvals.decide` pattern); the `action_invocation` id is recorded
+  on the run. An unconfigured backend or absent pool is a typed `503
+  analysis_executor_unavailable` and stores no run. `scientific_sandbox` is dropped (no such
+  action exists, ADR 0006 §4).
+- **Tolerance:** per-method default (stats: relative 1e-9, absolute 1e-12; formal/Lean 4: exact
+  0/0) carried in the spec, overridable per bound, part of the spec canonical hash and recorded
+  in the manifest. `values_within_tolerance` is the comparison rule.
+- **`research.snapshot_verify`:** full snapshot — result document content hash and body sha256,
+  spec hash recomputed, manifest hash recomputed, every manifest input hash re-resolved, every
+  recorded engine invocation id and approval status re-checked; any failure is `409
+  snapshot_hash_mismatch`. Plus external re-fetch of input `document` rows whose `external_ref`
+  is http(s) through the webscraper transport (`unchanged | drifted | unavailable |
+  not_checked`), recorded in the response, never a silent pass; the call is read-only.
+- Content-addressed spec: unique `(tenant_id, project_id, canonical_hash)`; identical content
+  resolves to the same spec row; a changed parameter/tolerance/input is a new spec. Runs are
+  append-only; the manifest excludes run id, timestamps, actor and durations (R5.1) and records
+  `tools[].action` + parameters hash (the invocation ids live on the run row, not the hash).
+- Re-scope: `manifest_build` is a read action (assembles from rows, reports a mismatch, never
+  overwrites); `analysis_list` is folded into `analysis_get` (`run_id` | `spec_id` | list filter
+  `project_id`, `limit`); `result_hash` is the sha256 of the stored canonical result body.
+
 **Objective.** Analysis specs and runs are pinned, reproducible and manifest-recorded.
 
 - Migration: `research_analysis_spec`, `research_analysis_run`.

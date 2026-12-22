@@ -28,7 +28,7 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-22, after R4)
+## Where things stand (2026-12-22, after R5)
 
 - R0 (design + plan) committed on the lane, baseline `origin/main@e14904175c`.
 - **R1 implemented on the lane, committed locally:**
@@ -168,17 +168,54 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     `tests/all.rs`.
   - Re-scope: eleven planned actions + three extras (the owner asked for "all": screen_complete,
     score, dedupe) plus the read/unblind/policy actions = fourteen.
+- **R5 implemented on the lane, committed locally, static gates green (owner decisions,
+  2026-12-22):** the analysis spec, run and manifest —
+  - `migrations/0243_research_analysis.sql` — `research_analysis_spec` (content-addressed,
+    unique `(tenant_id, project_id, canonical_hash)`; immutable content) and
+    `research_analysis_run` (append-only: executor kind, engine/version, seed, copied
+    tolerance, `invocation_ids`, hash-pinned result document, manifest + manifest hash).
+    Forced RLS on both; `refuse_research_analysis_rewrite` trigger refuses UPDATE/DELETE;
+    ledger `(243, "research analysis")`; grants revoke UPDATE/DELETE on both.
+  - `crates/store/src/research_analysis.rs` — spec create-or-get by canonical hash, spec/run
+    reads, run list, input hash resolution (`research_evidence | research_observation |
+    research_claim | research_corpus_version | document`; a hashless document or open corpus
+    version is refused), input rights snapshot (evidence → research source), approvals the
+    manifest records (claim acceptance + protocol lock), canonical `build_manifest` (excludes
+    run id, timestamps, actor, durations), `manifest_hash`, `values_within_tolerance`,
+    `invocation_actions_tx`, `snapshot_verify_tx` (result document hash column + body sha256,
+    spec hash recomputed, manifest hash recomputed, input hashes re-resolved, invocation ids,
+    approval statuses, external input list).
+  - `crates/actions/src/research.rs` — five actions: `research.analysis_spec`,
+    `research.analysis_run`, `research.analysis_get`, `research.manifest_build`,
+    `research.snapshot_verify`. `analysis_run` executes the stats methods in-process through
+    `conveyor_scientific::stats` (`conveyor-actions` now depends on `apps/scientific`, like
+    `conveyor-media`; deterministic result, no timing field, seed 42 for the bootstrap CI) and
+    the formal / Lean 4 methods through the engine (`ctx.pool` → `crate::invoke::invoke`,
+    `Authority::Internal`); an unconfigured backend / absent pool is `503
+    analysis_executor_unavailable` and stores no run. Result body is the canonical JSON stored
+    as a `document` (kind `report`) whose `content_hash` = sha256 of the body = `result_hash`.
+    `snapshot_verify` returns `409 snapshot_hash_mismatch` on any issue and re-fetches external
+    input documents (`document.external_ref` http(s)) through the webscraper transport
+    (`unchanged | drifted | unavailable | not_checked`).
+  - Registry mirrors regenerated (1250 actions); catalogue + glossary authored for the two
+    tables (332 tables); `crates/store/tests/research_analysis.rs` `@verify=R5.1`–`R5.3` plus
+    RLS, append-only, cross-tenant, input-validation, canonical-hash and external-input checks;
+    registered in `tests/all.rs`.
+  - Not covered by a store test (action layer): the in-process scientific engine call and the
+    engine-invoked formal / Lean 4 path including the typed `unavailable` refusal.
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
-  - `served-spec.lock.json` is **stale** — 45 new research actions since R1 (16 R1/R2 + 15 R3 +
-    14 R4) change the served OpenAPI. Regenerate with
-    `cargo run -p conveyor-server -- --print-openapi --write-lock` before any PR.
+  - `served-spec.lock.json` is **stale** — 50 new research actions since R1 (16 R1/R2 + 15 R3 +
+    14 R4 + 5 R5) change the served OpenAPI (regenerate with the server's
+    `--print-openapi --write-lock` flags before any PR).
   - Run `cargo test -p conveyor-store --test integration research_profile`,
-    `research_protocol`, `research_evidence`, `research_screening`, the organisation tests
-    (`crates/store/tests/organisation.rs`, `s07_seed.rs`, `seed_organisation_limits.rs`),
-    `crates/actions` registry/parity tests, then `bash scripts/ci/gate-affected.sh`.
-  - None of the R1–R4 Rust has been compiled. First places to look for type errors:
-    `research_screening.rs`, `research_dedupe.rs`, the R4 half of `crates/actions/src/research.rs`,
-    the `apply_research_gate_effect_tx` screening arm, and `research_screening.rs` tests.
+    `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`, the
+    organisation tests (`crates/store/tests/organisation.rs`, `s07_seed.rs`,
+    `seed_organisation_limits.rs`), `crates/actions` registry/parity tests, then
+    `bash scripts/ci/gate-affected.sh`.
+  - None of the R1–R5 Rust has been compiled. First places to look for type errors:
+    `research_analysis.rs` (store + test), the R5 half of `crates/actions/src/research.rs`,
+    `research_screening.rs`, `research_dedupe.rs`, the `apply_research_gate_effect_tx`
+    screening arm, and `crates/actions/Cargo.toml`'s `conveyor-scientific` edge.
   - Static review of R1–R3 (2026-12-22) already fixed: None-actor binds violating the lifecycle
     CHECKs in profile activate / protocol lock / corpus seal / observation reject+accept / claim
     reject+accept; observation and claim content hashes now hash the trimmed values stored;
@@ -190,19 +227,21 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 ## First steps
 
-1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R4
+1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R5
    commit).
-2. Start **R5 — analysis and manifest** (PLAN.md § R5):
-   - Migration `0243_research_analysis.sql`: `research_analysis_spec` (input ids, method,
-     estimand, parameters, canonical hash) and `research_analysis_run` (spec, executor/tool
-     calls, engine/version/seed/tolerances, result document/artefact id, manifest jsonb);
-     forced RLS; immutable spec content (a change is a new spec); append-only runs.
-   - Actions: `research.analysis_spec`, `research.analysis_run`, `research.analysis_get`,
-     `research.manifest_build`, `research.snapshot_verify`; `analysis_run` composes the existing
-     `scientific_stats.*` / `scientific_formal.*` / `lean4.*` tools through the broker and pins
-     the hash of the result document; the manifest records input/parameter hashes, engine version,
-     seed, tolerances, tool/prompt versions and rights/approvals.
-   - `@verify=R5.1`..`R5.3` in `crates/store/tests/research_analysis.rs`; catalogue entries; the
+2. Start **R6 — output and publication** (PLAN.md § R6):
+   - Migration `0244_research_output.sql`: `research_output` (input snapshot refs — protocol
+     version, corpus version, accepted claims/observations, analysis runs —, template version,
+     result document id, governed asset id, publication gate approval); forced RLS; immutable
+     content with a lifecycle (`prepared -> compiled -> published`), append-only publication.
+   - Actions: `research.output_prepare|compile|publish|get`; `compile` pins the snapshot and
+     renders HTML/JSON/CSV into a `document` + `governed_asset(kind='publication')`;
+     `output_publish` opens the human-only `research.output.publish` approval gate and the
+     effect in `apply_research_gate_effect_tx` flips the output to published; the output records
+     the producer's numbers and never recomputes them; compiling from a snapshot with an
+     unresolved claim refuses naming the claim id (R6.1); the published document hash equals
+     the manifest's artifact hash (R6.2).
+   - `@verify=R6.1`..`R6.3` in `crates/store/tests/research_output.rs`; catalogue entries; the
      static gates above; a local commit on `lane/research-capability` (`git commit -s`; no push).
 3. After each slice: the static gates above, then a local commit.
 

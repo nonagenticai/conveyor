@@ -250,3 +250,17 @@ BEGIN
         REVOKE DELETE ON TABLE public.research_screening_policy FROM conveyor_runtime;
     END IF;
 END $$;
+
+-- R5 of the research capability (0243): an analysis specification is a content-addressed
+-- immutable definition and an analysis run is an append-only execution record with its
+-- manifest; neither is edited, so the runtime role holds no UPDATE and no DELETE on either.
+-- Guarded by to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_analysis_spec') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_analysis_spec FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_analysis_run') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_analysis_run FROM conveyor_runtime;
+    END IF;
+END $$;

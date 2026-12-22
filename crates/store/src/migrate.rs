@@ -991,6 +991,10 @@ mod tests {
                 // the auto-exclusion policy and score stream, the completion snapshot and the
                 // duplicate-cluster proposal/resolution tables (0242_research_screening.sql).
                 (242, "research screening".to_owned()),
+                // R5 of the research capability (conveyor#3423): the content-addressed
+                // analysis specification, the append-only analysis run and its manifest
+                // (0243_research_analysis.sql).
+                (243, "research analysis".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

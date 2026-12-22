@@ -1,0 +1,1074 @@
+//! R5 of the research capability (`docs/plans/research-capability/README.md` §4.3 item 7;
+//! tracking issue #3423): the content-addressed analysis specification, the append-only
+//! analysis run and its manifest.
+//!
+//! A `research_analysis_spec` is an immutable definition: the project, the method
+//! (`meta_analysis | confidence_interval | trend | formal_translate | formal_verify |
+//! lean4_check | lean4_prove`), the estimand, the parameters, the typed input refs and the
+//! method tolerance. Its `canonical_hash` covers every content field and excludes ids and
+//! timestamps; identical content in one project resolves to the same row, and a changed
+//! parameter is a new spec (a new hash, a new row).
+//!
+//! A `research_analysis_run` is append-only: the executor kind (`in_process | engine_invoke`),
+//! the engine name and version, the seed, the copied tolerance, the engine invocation ids, the
+//! hash-pinned result document and the canonical manifest with its hash. The manifest
+//! ([`build_manifest`]) excludes the run id, timestamps, actor and durations, so a re-run of
+//! the same spec over the same inputs yields the same manifest hash and — for a deterministic
+//! engine — the same result hash (R5.1).
+//!
+//! Both tables are tenant-scoped with forced RLS and append-only (grants revoke UPDATE and
+//! DELETE; the `refuse_research_analysis_rewrite` trigger refuses them at the database too).
+
+use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
+use conveyor_domain::compare::content_hash;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+/// The closed analysis-method vocabulary — the migration's CHECK.
+pub const ANALYSIS_METHODS: [&str; 7] = [
+    "meta_analysis",
+    "confidence_interval",
+    "trend",
+    "formal_translate",
+    "formal_verify",
+    "lean4_check",
+    "lean4_prove",
+];
+
+/// The closed executor-kind vocabulary — the migration's CHECK.
+pub const EXECUTOR_KINDS: [&str; 2] = ["in_process", "engine_invoke"];
+
+/// The closed input-ref kind vocabulary.
+pub const ANALYSIS_INPUT_KINDS: [&str; 5] = [
+    "research_evidence",
+    "research_observation",
+    "research_claim",
+    "research_corpus_version",
+    "document",
+];
+
+/// The manifest schema token recorded in every manifest.
+pub const MANIFEST_SCHEMA: &str = "conveyor.research.analysis_manifest/1";
+
+/// Why an analysis read or write failed.
+#[derive(Debug, thiserror::Error)]
+pub enum ResearchAnalysisStoreError {
+    /// The database refused the statement.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// No such row in this tenant.
+    #[error("the {0} does not exist in this tenant")]
+    NotFound(&'static str),
+    /// The caller named a value the analysis model refuses (`analysis_invalid`).
+    #[error("analysis_invalid: {0}")]
+    Invalid(&'static str),
+}
+
+/// The method tolerance: relative (scaled by the larger magnitude) and absolute differences.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Tolerance {
+    /// Allowed relative difference.
+    pub relative: f64,
+    /// Allowed absolute difference.
+    pub absolute: f64,
+}
+
+/// One typed input reference of an analysis spec.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisInputRef {
+    /// One of [`ANALYSIS_INPUT_KINDS`].
+    pub kind: String,
+    /// The row id of that kind in this tenant.
+    pub id: Uuid,
+}
+
+/// One `research_analysis_spec` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchAnalysisSpecRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the analysis belongs to, when named.
+    pub protocol_version_id: Option<Uuid>,
+    /// One of [`ANALYSIS_METHODS`].
+    pub method: String,
+    /// The estimand, free text.
+    pub estimand: String,
+    /// The closed method parameters (a JSON object).
+    pub parameters: Value,
+    /// The ordered typed input refs (a JSON array).
+    pub inputs: Value,
+    /// The tolerance object (`relative`, `absolute`).
+    pub tolerance: Value,
+    /// The canonical content hash of the spec.
+    pub canonical_hash: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const SPEC_COLUMNS: &str = "id, project_id, protocol_version_id, method, estimand, parameters, \
+                            inputs, tolerance, canonical_hash, created_by, created_at";
+
+/// One `research_analysis_run` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchAnalysisRunRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The spec executed.
+    pub spec_id: Uuid,
+    /// `in_process | engine_invoke`.
+    pub executor_kind: String,
+    /// The engine name.
+    pub engine: String,
+    /// The engine version.
+    pub engine_version: String,
+    /// The seed, when the engine takes one.
+    pub seed: Option<i64>,
+    /// The tolerance copied from the spec.
+    pub tolerances: Value,
+    /// The engine `action_invocation` rows of this run.
+    pub invocation_ids: Vec<Uuid>,
+    /// The hash-pinned result document.
+    pub result_document_id: Uuid,
+    /// The canonical result hash.
+    pub result_hash: String,
+    /// The canonical manifest.
+    pub manifest: Value,
+    /// The canonical manifest hash.
+    pub manifest_hash: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const RUN_COLUMNS: &str = "id, spec_id, executor_kind, engine, engine_version, seed, tolerances, \
+                           invocation_ids, result_document_id, result_hash, manifest, \
+                           manifest_hash, created_by, created_at";
+
+/// A new specification to create (or resolve to the existing row of the same content hash).
+#[derive(Clone, Debug)]
+pub struct NewAnalysisSpec {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version, when named.
+    pub protocol_version_id: Option<Uuid>,
+    /// One of [`ANALYSIS_METHODS`].
+    pub method: String,
+    /// The estimand.
+    pub estimand: String,
+    /// The method parameters (a JSON object).
+    pub parameters: Value,
+    /// The typed inputs.
+    pub inputs: Vec<AnalysisInputRef>,
+    /// The method tolerance.
+    pub tolerance: Tolerance,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+}
+
+/// A new analysis run to record.
+#[derive(Clone, Debug)]
+pub struct NewAnalysisRun {
+    /// The spec executed.
+    pub spec_id: Uuid,
+    /// `in_process | engine_invoke`.
+    pub executor_kind: String,
+    /// The engine name.
+    pub engine: String,
+    /// The engine version.
+    pub engine_version: String,
+    /// The seed, when the engine takes one.
+    pub seed: Option<i64>,
+    /// The tolerance copied from the spec.
+    pub tolerances: Value,
+    /// The engine `action_invocation` rows.
+    pub invocation_ids: Vec<Uuid>,
+    /// The hash-pinned result document.
+    pub result_document_id: Uuid,
+    /// The canonical result hash.
+    pub result_hash: String,
+    /// The canonical manifest.
+    pub manifest: Value,
+    /// The canonical manifest hash.
+    pub manifest_hash: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+}
+
+/// The inputs [`build_manifest`] needs that are resolved from the ledger rows.
+#[derive(Clone, Debug)]
+pub struct ManifestParts {
+    /// `[{kind, id, hash}]`, in spec input order.
+    pub input_hashes: Vec<Value>,
+    /// `[{kind, id, rights}]` for evidence inputs linked to a research source.
+    pub rights: Vec<Value>,
+    /// `[{gate, target, approval_id, status}]`, sorted.
+    pub approvals: Vec<Value>,
+    /// `in_process | engine_invoke`.
+    pub executor_kind: String,
+    /// The engine name.
+    pub engine: String,
+    /// The engine version.
+    pub engine_version: String,
+    /// The seed, when the engine takes one.
+    pub seed: Option<i64>,
+    /// `[{action, input_hash}]`, in invocation order.
+    pub tools: Vec<Value>,
+    /// The canonical result hash.
+    pub result_hash: String,
+}
+
+/// One verification failure of a snapshot.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SnapshotIssue {
+    /// The manifest item that failed (`manifest_hash`, `result_document`, `spec_hash`,
+    /// `input:<kind>/<id>`, `tool:<action>`, `approval:<id>`).
+    pub item: String,
+    /// The hash or status the manifest recorded.
+    pub expected: String,
+    /// The hash or status read now.
+    pub actual: String,
+}
+
+/// One externally sourced input document `research.snapshot_verify` re-fetches.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ExternalInput {
+    /// The input kind (`document`).
+    pub kind: String,
+    /// The input row id.
+    pub id: Uuid,
+    /// The recorded external URL (`document.external_ref` when it is http(s)).
+    pub url: String,
+    /// The recorded content hash (the manifest input hash).
+    pub recorded_hash: String,
+}
+
+/// The full snapshot-verification result: every hash check plus the external inputs to
+/// re-fetch.
+#[derive(Clone, Debug)]
+pub struct SnapshotCheck {
+    /// The run verified.
+    pub run: ResearchAnalysisRunRow,
+    /// Its spec.
+    pub spec: ResearchAnalysisSpecRow,
+    /// Every hash or ledger check that failed (empty = the snapshot is intact).
+    pub issues: Vec<SnapshotIssue>,
+    /// The externally sourced input documents to re-fetch and compare.
+    pub external_inputs: Vec<ExternalInput>,
+}
+
+/// The default tolerance of a method: a small numerical tolerance for the stats methods, and
+/// exact for the formal / Lean 4 methods (which return structured verdicts, not floats).
+pub fn default_tolerance(method: &str) -> Tolerance {
+    match method {
+        "meta_analysis" | "confidence_interval" | "trend" => Tolerance {
+            relative: 1e-9,
+            absolute: 1e-12,
+        },
+        _ => Tolerance {
+            relative: 0.0,
+            absolute: 0.0,
+        },
+    }
+}
+
+/// Refuse a tolerance that is negative or not finite.
+pub fn validate_tolerance(tolerance: &Tolerance) -> Result<(), ResearchAnalysisStoreError> {
+    if !tolerance.relative.is_finite()
+        || !tolerance.absolute.is_finite()
+        || tolerance.relative < 0.0
+        || tolerance.absolute < 0.0
+    {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "tolerance values must be finite and non-negative",
+        ));
+    }
+    Ok(())
+}
+
+/// The canonical content hash of a specification: the fields that are immutable once written.
+pub fn spec_canonical_hash(
+    protocol_version_id: Option<Uuid>,
+    method: &str,
+    estimand: &str,
+    parameters: &Value,
+    inputs: &[AnalysisInputRef],
+    tolerance: &Tolerance,
+) -> String {
+    content_hash(&json!({
+        "protocol_version_id": protocol_version_id,
+        "method": method,
+        "estimand": estimand.trim(),
+        "parameters": parameters,
+        "inputs": inputs,
+        "tolerance": tolerance,
+    }))
+}
+
+/// The canonical manifest hash.
+pub fn manifest_hash(manifest: &Value) -> String {
+    content_hash(manifest)
+}
+
+/// Assemble the canonical analysis manifest. It excludes the run id, timestamps, actor and
+/// durations, so a re-run over the same spec, inputs and result produces the same hash.
+pub fn build_manifest(spec: &ResearchAnalysisSpecRow, parts: &ManifestParts) -> Value {
+    json!({
+        "schema": MANIFEST_SCHEMA,
+        "spec_hash": spec.canonical_hash,
+        "method": spec.method,
+        "estimand": spec.estimand,
+        "parameters_hash": content_hash(&spec.parameters),
+        "tolerance": spec.tolerance,
+        "inputs": parts.input_hashes,
+        "executor": parts.executor_kind,
+        "engine": {
+            "name": parts.engine,
+            "version": parts.engine_version,
+            "seed": parts.seed,
+        },
+        "tools": parts.tools,
+        "rights": parts.rights,
+        "approvals": parts.approvals,
+        "result_hash": parts.result_hash,
+    })
+}
+
+/// Whether two JSON values agree within the method tolerance: numbers compare with the
+/// relative+absolute rule, everything else must be equal. Used by the reproducibility checks
+/// (`@verify=R5.1`).
+pub fn values_within_tolerance(left: &Value, right: &Value, tolerance: &Tolerance) -> bool {
+    match (left, right) {
+        (Value::Number(a), Value::Number(b)) => {
+            let (Some(a), Some(b)) = (a.as_f64(), b.as_f64()) else {
+                return false;
+            };
+            let diff = (a - b).abs();
+            let scale = a.abs().max(b.abs());
+            diff <= tolerance.absolute + tolerance.relative * scale
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .zip(b.iter())
+                    .all(|(x, y)| values_within_tolerance(x, y, tolerance))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter().all(|(key, x)| {
+                    b.get(key)
+                        .is_some_and(|y| values_within_tolerance(x, y, tolerance))
+                })
+        }
+        _ => left == right,
+    }
+}
+
+fn valid_hash(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+}
+
+fn decode_inputs(value: &Value) -> Result<Vec<AnalysisInputRef>, ResearchAnalysisStoreError> {
+    serde_json::from_value(value.clone()).map_err(|_| {
+        ResearchAnalysisStoreError::Invalid("inputs is a list of {kind, id} references")
+    })
+}
+
+/// Create the specification, or resolve to the existing row of the same content in the same
+/// project. Returns the row and whether this call created it.
+pub async fn spec_create_or_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewAnalysisSpec,
+) -> Result<(ResearchAnalysisSpecRow, bool), ResearchAnalysisStoreError> {
+    if !ANALYSIS_METHODS.contains(&input.method.as_str()) {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "method is not one of the analysis methods",
+        ));
+    }
+    if !input.parameters.is_object() {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "parameters must be a JSON object",
+        ));
+    }
+    validate_tolerance(&input.tolerance)?;
+    if input.inputs.is_empty() {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "at least one typed input is required",
+        ));
+    }
+    if input.inputs.len() > 500 {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "at most 500 inputs per spec",
+        ));
+    }
+    let mut seen: Vec<(String, Uuid)> = Vec::with_capacity(input.inputs.len());
+    for item in &input.inputs {
+        if !ANALYSIS_INPUT_KINDS.contains(&item.kind.as_str()) {
+            return Err(ResearchAnalysisStoreError::Invalid(
+                "input kind is not one of the analysis input kinds",
+            ));
+        }
+        let key = (item.kind.clone(), item.id);
+        if seen.contains(&key) {
+            return Err(ResearchAnalysisStoreError::Invalid(
+                "an input repeats in the spec",
+            ));
+        }
+        seen.push(key);
+    }
+    let project_exists: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(input.project_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if project_exists.is_none() {
+        return Err(ResearchAnalysisStoreError::NotFound("project"));
+    }
+    if let Some(version_id) = input.protocol_version_id {
+        let version_exists: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(version_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if version_exists.is_none() {
+            return Err(ResearchAnalysisStoreError::NotFound(
+                "research protocol version",
+            ));
+        }
+    }
+    for item in &input.inputs {
+        // The input must resolve in this tenant; a hashless document or open corpus version
+        // cannot be pinned, so the spec refuses it before any run exists.
+        input_hash_tx(&mut *conn, tenant, item).await?;
+    }
+    let estimand = input.estimand.trim().to_owned();
+    let inputs_value = serde_json::to_value(&input.inputs)
+        .map_err(|_| ResearchAnalysisStoreError::Invalid("inputs could not be serialised"))?;
+    let tolerance_value = serde_json::to_value(&input.tolerance)
+        .map_err(|_| ResearchAnalysisStoreError::Invalid("tolerance could not be serialised"))?;
+    let canonical_hash = spec_canonical_hash(
+        input.protocol_version_id,
+        &input.method,
+        &estimand,
+        &input.parameters,
+        &input.inputs,
+        &input.tolerance,
+    );
+    let sql = format!(
+        "INSERT INTO research_analysis_spec
+             (tenant_id, project_id, protocol_version_id, method, estimand, parameters, inputs,
+              tolerance, canonical_hash, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         ON CONFLICT (tenant_id, project_id, canonical_hash) DO NOTHING
+         RETURNING {SPEC_COLUMNS}"
+    );
+    let inserted: Option<ResearchAnalysisSpecRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.project_id)
+        .bind(input.protocol_version_id)
+        .bind(&input.method)
+        .bind(&estimand)
+        .bind(&input.parameters)
+        .bind(&inputs_value)
+        .bind(&tolerance_value)
+        .bind(&canonical_hash)
+        .bind(input.created_by)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(row) = inserted {
+        return Ok((row, true));
+    }
+    let select = format!(
+        "SELECT {SPEC_COLUMNS} FROM research_analysis_spec
+          WHERE tenant_id = $1 AND project_id = $2 AND canonical_hash = $3"
+    );
+    let existing: Option<ResearchAnalysisSpecRow> = sqlx::query_as(sqlx::AssertSqlSafe(select))
+        .bind(tenant.as_uuid())
+        .bind(input.project_id)
+        .bind(&canonical_hash)
+        .fetch_optional(&mut *conn)
+        .await?;
+    existing
+        .map(|row| (row, false))
+        .ok_or(ResearchAnalysisStoreError::NotFound(
+            "research analysis spec",
+        ))
+}
+
+/// Read one specification of this tenant.
+pub async fn spec_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    spec_id: Uuid,
+) -> Result<Option<ResearchAnalysisSpecRow>, ResearchAnalysisStoreError> {
+    let sql = format!(
+        "SELECT {SPEC_COLUMNS} FROM research_analysis_spec WHERE tenant_id = $1 AND id = $2"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(spec_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// Resolve the pinned content hash an input ref names in this tenant.
+///
+/// Evidence, observation and claim rows pin their own `content_hash`; a corpus version must be
+/// sealed and a document must carry a content hash — an open corpus version or a hashless
+/// document is refused (`analysis_invalid`).
+pub async fn input_hash_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &AnalysisInputRef,
+) -> Result<String, ResearchAnalysisStoreError> {
+    let sql = match input.kind.as_str() {
+        "research_evidence" => {
+            "SELECT content_hash FROM research_evidence WHERE tenant_id = $1 AND id = $2"
+        }
+        "research_observation" => {
+            "SELECT content_hash FROM research_observation WHERE tenant_id = $1 AND id = $2"
+        }
+        "research_claim" => {
+            "SELECT content_hash FROM research_claim WHERE tenant_id = $1 AND id = $2"
+        }
+        "research_corpus_version" => {
+            "SELECT content_hash FROM research_corpus_version WHERE tenant_id = $1 AND id = $2"
+        }
+        "document" => "SELECT content_hash FROM document WHERE tenant_id = $1 AND id = $2",
+        _ => {
+            return Err(ResearchAnalysisStoreError::Invalid(
+                "input kind is not one of the analysis input kinds",
+            ));
+        }
+    };
+    let row: Option<Option<String>> = sqlx::query_scalar(sql)
+        .bind(tenant.as_uuid())
+        .bind(input.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        None => Err(ResearchAnalysisStoreError::NotFound(
+            match input.kind.as_str() {
+                "research_evidence" => "research evidence",
+                "research_observation" => "research observation",
+                "research_claim" => "research claim",
+                "research_corpus_version" => "research corpus version",
+                _ => "document",
+            },
+        )),
+        Some(None) => Err(ResearchAnalysisStoreError::Invalid(
+            "the input has no pinned content hash (a sealed corpus version or a document with a content hash is required)",
+        )),
+        Some(Some(hash)) => {
+            if valid_hash(&hash) {
+                Ok(hash)
+            } else {
+                Err(ResearchAnalysisStoreError::Invalid(
+                    "the input content hash is malformed",
+                ))
+            }
+        }
+    }
+}
+
+/// The rights snapshot of an evidence input linked to a research source, when it has one.
+pub async fn input_rights_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &AnalysisInputRef,
+) -> Result<Option<Value>, ResearchAnalysisStoreError> {
+    if input.kind != "research_evidence" {
+        return Ok(None);
+    }
+    let rights: Option<Value> = sqlx::query_scalar(
+        "SELECT s.rights
+           FROM research_evidence e
+           JOIN research_source s
+             ON s.tenant_id = e.tenant_id AND s.id = e.research_source_id
+          WHERE e.tenant_id = $1 AND e.id = $2 AND e.research_source_id IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(input.id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(rights)
+}
+
+/// The approvals a manifest records and re-verifies: the accepting gate of each claim input
+/// and the protocol-lock gate of the spec's protocol version. Sorted so the manifest is
+/// canonical.
+pub async fn approvals_for_spec_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Option<Uuid>,
+    inputs: &[AnalysisInputRef],
+) -> Result<Vec<Value>, ResearchAnalysisStoreError> {
+    let mut approvals: Vec<(String, String, Uuid, String)> = Vec::new();
+    if let Some(version_id) = protocol_version_id {
+        let target = format!("research_protocol_version/{version_id}");
+        let row: Option<(Uuid, String)> = sqlx::query_as(
+            "SELECT id, status FROM approval
+              WHERE tenant_id = $1 AND gate = 'research.protocol.lock'
+                AND meta->>'target' = $2
+              ORDER BY created_at DESC, id DESC
+              LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&target)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some((approval_id, status)) = row {
+            approvals.push((
+                target,
+                "research.protocol.lock".to_owned(),
+                approval_id,
+                status,
+            ));
+        }
+    }
+    for input in inputs {
+        if input.kind != "research_claim" {
+            continue;
+        }
+        let row: Option<Option<Uuid>> = sqlx::query_scalar(
+            "SELECT approval_id FROM research_claim WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(input.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some(Some(approval_id)) = row else {
+            continue;
+        };
+        let approval: Option<(String, String)> =
+            sqlx::query_as("SELECT gate, status FROM approval WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(approval_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if let Some((gate, status)) = approval {
+            approvals.push((
+                format!("research_claim/{}", input.id),
+                gate,
+                approval_id,
+                status,
+            ));
+        }
+    }
+    approvals.sort_by(|a, b| (&a.0, &a.1, a.2).cmp(&(&b.0, &b.1, b.2)));
+    approvals.dedup();
+    Ok(approvals
+        .into_iter()
+        .map(|(target, gate, approval_id, status)| {
+            json!({
+                "gate": gate,
+                "target": target,
+                "approval_id": approval_id,
+                "status": status,
+            })
+        })
+        .collect())
+}
+
+/// Record one analysis run (append-only).
+pub async fn run_insert_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewAnalysisRun,
+) -> Result<ResearchAnalysisRunRow, ResearchAnalysisStoreError> {
+    if !EXECUTOR_KINDS.contains(&input.executor_kind.as_str()) {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "executor_kind is in_process or engine_invoke",
+        ));
+    }
+    if input.engine.trim().is_empty() {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "engine must not be empty",
+        ));
+    }
+    if !valid_hash(&input.result_hash) || !valid_hash(&input.manifest_hash) {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "result_hash and manifest_hash must be 64 lowercase hex characters",
+        ));
+    }
+    if !input.manifest.is_object() {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "manifest must be a JSON object",
+        ));
+    }
+    if !input.tolerances.is_object() {
+        return Err(ResearchAnalysisStoreError::Invalid(
+            "tolerances must be a JSON object",
+        ));
+    }
+    let sql = format!(
+        "INSERT INTO research_analysis_run
+             (tenant_id, spec_id, executor_kind, engine, engine_version, seed, tolerances,
+              invocation_ids, result_document_id, result_hash, manifest, manifest_hash,
+              created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         RETURNING {RUN_COLUMNS}"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.spec_id)
+        .bind(&input.executor_kind)
+        .bind(input.engine.trim())
+        .bind(&input.engine_version)
+        .bind(input.seed)
+        .bind(&input.tolerances)
+        .bind(&input.invocation_ids)
+        .bind(input.result_document_id)
+        .bind(&input.result_hash)
+        .bind(&input.manifest)
+        .bind(&input.manifest_hash)
+        .bind(input.created_by)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// Read one run of this tenant.
+pub async fn run_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<ResearchAnalysisRunRow>, ResearchAnalysisStoreError> {
+    let sql =
+        format!("SELECT {RUN_COLUMNS} FROM research_analysis_run WHERE tenant_id = $1 AND id = $2");
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// List runs of this tenant, optionally filtered by project and/or spec, newest first.
+pub async fn run_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    spec_id: Option<Uuid>,
+    limit: i64,
+) -> Result<Vec<ResearchAnalysisRunRow>, ResearchAnalysisStoreError> {
+    let limit = limit.clamp(1, 200);
+    let sql = "SELECT r.id, r.spec_id, r.executor_kind, r.engine, r.engine_version, r.seed, \
+                      r.tolerances, r.invocation_ids, r.result_document_id, r.result_hash, \
+                      r.manifest, r.manifest_hash, r.created_by, r.created_at
+                 FROM research_analysis_run r
+                 JOIN research_analysis_spec s
+                   ON s.tenant_id = r.tenant_id AND s.id = r.spec_id
+                WHERE r.tenant_id = $1
+                  AND ($2::uuid IS NULL OR s.project_id = $2)
+                  AND ($3::uuid IS NULL OR r.spec_id = $3)
+                ORDER BY r.created_at DESC, r.id DESC
+                LIMIT $4";
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(spec_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// Input hashes, rights and approvals of one spec, in the manifest's canonical shape.
+pub async fn manifest_inputs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    spec: &ResearchAnalysisSpecRow,
+) -> Result<(Vec<Value>, Vec<Value>, Vec<Value>), ResearchAnalysisStoreError> {
+    let inputs = decode_inputs(&spec.inputs)?;
+    let mut input_hashes = Vec::with_capacity(inputs.len());
+    let mut rights = Vec::new();
+    for item in &inputs {
+        let hash = input_hash_tx(&mut *conn, tenant, item).await?;
+        input_hashes.push(json!({
+            "kind": item.kind,
+            "id": item.id,
+            "hash": hash,
+        }));
+        if let Some(snapshot) = input_rights_tx(&mut *conn, tenant, item).await? {
+            rights.push(json!({
+                "kind": item.kind,
+                "id": item.id,
+                "rights": snapshot,
+            }));
+        }
+    }
+    let approvals =
+        approvals_for_spec_tx(&mut *conn, tenant, spec.protocol_version_id, &inputs).await?;
+    Ok((input_hashes, rights, approvals))
+}
+
+/// The action name of each recorded engine invocation, in the given order (`None` when the
+/// `action_invocation` row is missing).
+pub async fn invocation_actions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    invocation_ids: &[Uuid],
+) -> Result<Vec<Option<String>>, ResearchAnalysisStoreError> {
+    let mut actions = Vec::with_capacity(invocation_ids.len());
+    for invocation_id in invocation_ids {
+        let action: Option<String> = sqlx::query_scalar(
+            "SELECT action FROM action_invocation WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(invocation_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        actions.push(action);
+    }
+    Ok(actions)
+}
+
+/// Verify every hash and ledger fact a run's manifest names (R5.3 and the full-snapshot check).
+///
+/// Checks: the result document (content hash column and the sha256 of its body) against
+/// `run.result_hash`; the spec's canonical hash recomputed from its fields; the manifest hash
+/// recomputed from the manifest; every input hash currently resolvable; every recorded engine
+/// invocation id; every recorded approval's current status. Also returns the externally
+/// sourced input documents for the caller to re-fetch.
+pub async fn snapshot_verify_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<SnapshotCheck, ResearchAnalysisStoreError> {
+    let run = run_get_tx(&mut *conn, tenant, run_id).await?.ok_or(
+        ResearchAnalysisStoreError::NotFound("research analysis run"),
+    )?;
+    let spec = spec_get_tx(&mut *conn, tenant, run.spec_id).await?.ok_or(
+        ResearchAnalysisStoreError::NotFound("research analysis spec"),
+    )?;
+    let mut issues = Vec::new();
+
+    // 1. The result document: its recorded hash column and the sha256 of its body.
+    let document: Option<(Option<String>, Option<String>)> =
+        sqlx::query_as("SELECT content_hash, body FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run.result_document_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    match document {
+        None => issues.push(SnapshotIssue {
+            item: "result_document".to_owned(),
+            expected: run.result_hash.clone(),
+            actual: "missing".to_owned(),
+        }),
+        Some((content_hash, body)) => {
+            if content_hash.as_deref() != Some(run.result_hash.as_str()) {
+                issues.push(SnapshotIssue {
+                    item: "result_document.content_hash".to_owned(),
+                    expected: run.result_hash.clone(),
+                    actual: content_hash.unwrap_or_else(|| "null".to_owned()),
+                });
+            }
+            if let Some(body) = body {
+                let body_hash = crate::record::record_page::sha256_hex(body.as_bytes());
+                if body_hash != run.result_hash {
+                    issues.push(SnapshotIssue {
+                        item: "result_document.body".to_owned(),
+                        expected: run.result_hash.clone(),
+                        actual: body_hash,
+                    });
+                }
+            }
+        }
+    }
+
+    // 2. The spec hash recomputed from its immutable fields.
+    let inputs = decode_inputs(&spec.inputs)?;
+    let tolerance: Tolerance = serde_json::from_value(spec.tolerance.clone()).map_err(|_| {
+        ResearchAnalysisStoreError::Invalid("the spec tolerance is not a {relative, absolute}")
+    })?;
+    let recomputed_spec = spec_canonical_hash(
+        spec.protocol_version_id,
+        &spec.method,
+        &spec.estimand,
+        &spec.parameters,
+        &inputs,
+        &tolerance,
+    );
+    if recomputed_spec != spec.canonical_hash {
+        issues.push(SnapshotIssue {
+            item: "spec_hash".to_owned(),
+            expected: spec.canonical_hash.clone(),
+            actual: recomputed_spec,
+        });
+    }
+
+    // 3. The manifest hash recomputed from the manifest.
+    let recomputed_manifest = manifest_hash(&run.manifest);
+    if recomputed_manifest != run.manifest_hash {
+        issues.push(SnapshotIssue {
+            item: "manifest_hash".to_owned(),
+            expected: run.manifest_hash.clone(),
+            actual: recomputed_manifest,
+        });
+    }
+
+    // 4. Every input hash the manifest names, resolved now.
+    let manifest_inputs = run
+        .manifest
+        .get("inputs")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut external_inputs = Vec::new();
+    for entry in &manifest_inputs {
+        let kind = entry.get("kind").and_then(Value::as_str).unwrap_or("");
+        let id = entry
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok());
+        let recorded = entry.get("hash").and_then(Value::as_str).unwrap_or("");
+        let Some(id) = id else {
+            issues.push(SnapshotIssue {
+                item: format!("input:{kind}/?"),
+                expected: recorded.to_owned(),
+                actual: "unparseable id".to_owned(),
+            });
+            continue;
+        };
+        let item = AnalysisInputRef {
+            kind: kind.to_owned(),
+            id,
+        };
+        match input_hash_tx(&mut *conn, tenant, &item).await {
+            Ok(current) => {
+                if current != recorded {
+                    issues.push(SnapshotIssue {
+                        item: format!("input:{kind}/{id}"),
+                        expected: recorded.to_owned(),
+                        actual: current,
+                    });
+                }
+            }
+            Err(ResearchAnalysisStoreError::NotFound(_)) => issues.push(SnapshotIssue {
+                item: format!("input:{kind}/{id}"),
+                expected: recorded.to_owned(),
+                actual: "missing".to_owned(),
+            }),
+            Err(ResearchAnalysisStoreError::Invalid(_)) => issues.push(SnapshotIssue {
+                item: format!("input:{kind}/{id}"),
+                expected: recorded.to_owned(),
+                actual: "no pinned hash".to_owned(),
+            }),
+            Err(error) => return Err(error),
+        }
+        if kind == "document" {
+            let external_ref: Option<Option<String>> = sqlx::query_scalar(
+                "SELECT external_ref FROM document WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some(Some(url)) = external_ref
+                && (url.starts_with("https://") || url.starts_with("http://"))
+            {
+                external_inputs.push(ExternalInput {
+                    kind: kind.to_owned(),
+                    id,
+                    url,
+                    recorded_hash: recorded.to_owned(),
+                });
+            }
+        }
+    }
+
+    // 5. The engine invocations the run recorded.
+    let manifest_tools = run
+        .manifest
+        .get("tools")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if run.invocation_ids.len() != manifest_tools.len() {
+        issues.push(SnapshotIssue {
+            item: "tools".to_owned(),
+            expected: manifest_tools.len().to_string(),
+            actual: run.invocation_ids.len().to_string(),
+        });
+    }
+    for (index, invocation_id) in run.invocation_ids.iter().enumerate() {
+        let action: Option<String> = sqlx::query_scalar(
+            "SELECT action FROM action_invocation WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(invocation_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let expected_action = manifest_tools
+            .get(index)
+            .and_then(|tool| tool.get("action"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        match action {
+            Some(action) if action == expected_action => {}
+            Some(action) => issues.push(SnapshotIssue {
+                item: format!("tool:{expected_action}"),
+                expected: expected_action.to_owned(),
+                actual: action,
+            }),
+            None => issues.push(SnapshotIssue {
+                item: format!("tool:{expected_action}"),
+                expected: expected_action.to_owned(),
+                actual: "missing".to_owned(),
+            }),
+        }
+    }
+
+    // 6. The approvals the manifest records.
+    let manifest_approvals = run
+        .manifest
+        .get("approvals")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    for entry in &manifest_approvals {
+        let approval_id = entry
+            .get("approval_id")
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok());
+        let recorded = entry.get("status").and_then(Value::as_str).unwrap_or("");
+        let Some(approval_id) = approval_id else {
+            continue;
+        };
+        let status: Option<String> =
+            sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(approval_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        let current = status.unwrap_or_else(|| "missing".to_owned());
+        if current != recorded {
+            issues.push(SnapshotIssue {
+                item: format!("approval:{approval_id}"),
+                expected: recorded.to_owned(),
+                actual: current,
+            });
+        }
+    }
+
+    Ok(SnapshotCheck {
+        run,
+        spec,
+        issues,
+        external_inputs,
+    })
+}

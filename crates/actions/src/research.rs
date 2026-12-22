@@ -61,6 +61,14 @@
 //! `research.screen_score` (proposal only) and `research.dedupe_cluster`,
 //! `research.dedupe_resolve`, `research.dedupe_list`.
 //!
+//! R5 — five actions over `store::research_analysis` (the analysis spec, run and manifest):
+//! `research.analysis_spec` (create or resolve a content-addressed spec), `research.analysis_run`
+//! (execute it: the stats methods in-process through `conveyor_scientific::stats`, the formal /
+//! Lean 4 methods through the engine; store a hash-pinned result document and the canonical
+//! manifest), `research.analysis_get`, `research.manifest_build` (read-only recompute from the
+//! rows) and `research.snapshot_verify` (full hash/ledger verification plus external re-fetch;
+//! `409 snapshot_hash_mismatch` on any issue).
+//!
 //! The gate effects ride `approvals.decide`'s transaction through
 //! [`apply_research_gate_effect_tx`]; all six research gates are human-only.
 //!
@@ -5287,5 +5295,1068 @@ async fn research_dedupe_list(
             .map_err(|error| dedupe_error(error, action))?;
     Ok(DedupeClustersOut {
         clusters: views.iter().map(dedupe_cluster_view).collect(),
+    })
+}
+
+// ── R5 — analysis specs, runs and the manifest ───────────────────────────────────────────
+
+fn analysis_error(
+    error: store::research_analysis::ResearchAnalysisStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_analysis::ResearchAnalysisStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("analysis", "invalid_value", detail),
+    }
+}
+
+fn analysis_document_error(
+    error: store::document::DocumentStoreError,
+    action: &str,
+) -> ActionError {
+    use store::document::DocumentStoreError as E;
+    match error {
+        E::NotFound => ActionError::resource_not_found("document"),
+        E::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the document is at version {}",
+            current.get()
+        )),
+        E::BadCursor | E::Parent(_) => ActionError::internal(),
+        E::Database(error) => store_error(error, action),
+    }
+}
+
+/// `research.analysis_spec` input tolerance: each bound defaults to the method's default.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisToleranceIn {
+    /// Allowed relative difference; defaults to the method default.
+    #[serde(default)]
+    pub relative: Option<f64>,
+    /// Allowed absolute difference; defaults to the method default.
+    #[serde(default)]
+    pub absolute: Option<f64>,
+}
+
+/// One typed input reference of an analysis spec.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisInputIn {
+    /// `research_evidence | research_observation | research_claim | research_corpus_version | document`.
+    pub kind: String,
+    /// The row id of that kind in this tenant.
+    pub id: Uuid,
+}
+
+/// `research.analysis_spec` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisSpecIn {
+    /// The project the spec belongs to.
+    pub project_id: Uuid,
+    /// The protocol version the analysis belongs to, when named.
+    #[serde(default)]
+    pub protocol_version_id: Option<Uuid>,
+    /// `meta_analysis | confidence_interval | trend | formal_translate | formal_verify |
+    /// lean4_check | lean4_prove`.
+    pub method: String,
+    /// The estimand, free text.
+    #[serde(default)]
+    pub estimand: Option<String>,
+    /// The closed method parameters (a JSON object).
+    pub parameters: Value,
+    /// The typed inputs (at least one).
+    pub inputs: Vec<AnalysisInputIn>,
+    /// The method tolerance; absent bounds default per method.
+    #[serde(default)]
+    pub tolerance: Option<AnalysisToleranceIn>,
+}
+
+/// `research.analysis_spec` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AnalysisSpecOut {
+    /// Spec id.
+    pub spec_id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol_version_id: Option<Uuid>,
+    /// The method.
+    pub method: String,
+    /// The estimand.
+    pub estimand: String,
+    /// The parameters.
+    pub parameters: Value,
+    /// The ordered typed input refs.
+    pub inputs: Value,
+    /// The tolerance in force.
+    pub tolerance: Value,
+    /// The canonical content hash.
+    pub canonical_hash: String,
+    /// True when this call created the spec; false when it resolved to the existing row.
+    pub created: bool,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+fn analysis_spec_view(
+    row: &store::research_analysis::ResearchAnalysisSpecRow,
+    created: bool,
+) -> AnalysisSpecOut {
+    AnalysisSpecOut {
+        spec_id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        method: row.method.clone(),
+        estimand: row.estimand.clone(),
+        parameters: row.parameters.clone(),
+        inputs: row.inputs.clone(),
+        tolerance: row.tolerance.clone(),
+        canonical_hash: row.canonical_hash.clone(),
+        created,
+        created_at: row.created_at,
+    }
+}
+
+/// `research.analysis_run` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisRunIn {
+    /// The spec to execute.
+    pub spec_id: Uuid,
+}
+
+/// `research.analysis_run` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AnalysisRunOut {
+    /// Run id.
+    pub run_id: Uuid,
+    /// The spec executed.
+    pub spec_id: Uuid,
+    /// `in_process | engine_invoke`.
+    pub executor_kind: String,
+    /// The engine name.
+    pub engine: String,
+    /// The engine version.
+    pub engine_version: String,
+    /// The seed, when the engine takes one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<i64>,
+    /// The engine `action_invocation` ids.
+    pub invocation_ids: Vec<Uuid>,
+    /// The hash-pinned result document.
+    pub result_document_id: Uuid,
+    /// The canonical result hash.
+    pub result_hash: String,
+    /// The canonical manifest.
+    pub manifest: Value,
+    /// The canonical manifest hash.
+    pub manifest_hash: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+fn analysis_run_view(row: &store::research_analysis::ResearchAnalysisRunRow) -> AnalysisRunOut {
+    AnalysisRunOut {
+        run_id: row.id,
+        spec_id: row.spec_id,
+        executor_kind: row.executor_kind.clone(),
+        engine: row.engine.clone(),
+        engine_version: row.engine_version.clone(),
+        seed: row.seed,
+        invocation_ids: row.invocation_ids.clone(),
+        result_document_id: row.result_document_id,
+        result_hash: row.result_hash.clone(),
+        manifest: row.manifest.clone(),
+        manifest_hash: row.manifest_hash.clone(),
+        created_at: row.created_at,
+    }
+}
+
+/// `research.analysis_get` input — name `run_id`, `spec_id`, or neither to list.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisGetIn {
+    /// The run to read (with its spec).
+    #[serde(default)]
+    pub run_id: Option<Uuid>,
+    /// The spec to read (with its runs).
+    #[serde(default)]
+    pub spec_id: Option<Uuid>,
+    /// Filter the run list to one project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Run list size (default 20, at most 200).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.analysis_get` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AnalysisGetOut {
+    /// The spec named or the run's spec.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spec: Option<AnalysisSpecOut>,
+    /// The run named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<AnalysisRunOut>,
+    /// The matching runs, newest first.
+    pub runs: Vec<AnalysisRunOut>,
+}
+
+/// `research.manifest_build` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ManifestBuildIn {
+    /// The run whose manifest is assembled from the rows.
+    pub run_id: Uuid,
+}
+
+/// `research.manifest_build` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ManifestBuildOut {
+    /// The run.
+    pub run_id: Uuid,
+    /// The manifest assembled from the current rows.
+    pub manifest: Value,
+    /// Its canonical hash.
+    pub manifest_hash: String,
+    /// The manifest hash recorded on the run.
+    pub recorded_manifest_hash: String,
+    /// True when the assembled manifest is identical to the recorded one.
+    pub matches: bool,
+}
+
+/// `research.snapshot_verify` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SnapshotVerifyIn {
+    /// The run whose snapshot is verified.
+    pub run_id: Uuid,
+    /// Re-fetch externally sourced input documents when the webscraper is configured (default
+    /// true).
+    #[serde(default)]
+    pub refetch: Option<bool>,
+}
+
+/// One failed hash or ledger check.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SnapshotIssueOut {
+    /// The manifest item that failed.
+    pub item: String,
+    /// What the manifest recorded.
+    pub expected: String,
+    /// What is read now.
+    pub actual: String,
+}
+
+/// One externally sourced input document re-fetch result.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SnapshotExternalOut {
+    /// The input kind (`document`).
+    pub kind: String,
+    /// The input row id.
+    pub id: Uuid,
+    /// The recorded external URL.
+    pub url: String,
+    /// `unchanged | drifted | unavailable | not_checked`.
+    pub status: String,
+    /// The recorded content hash.
+    pub recorded_hash: String,
+    /// The re-fetched content hash, when the fetch succeeded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current_hash: Option<String>,
+    /// Why the fetch was unavailable or skipped, when it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// `research.snapshot_verify` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SnapshotVerifyOut {
+    /// The run verified.
+    pub run_id: Uuid,
+    /// True when no hash or ledger check failed.
+    pub intact: bool,
+    /// The failed checks (empty when intact).
+    pub issues: Vec<SnapshotIssueOut>,
+    /// The external input re-fetch results.
+    pub external: Vec<SnapshotExternalOut>,
+    /// The result hash recorded on the run.
+    pub result_hash: String,
+    /// The manifest hash recorded on the run.
+    pub manifest_hash: String,
+}
+
+/// `research.analysis_run` metadata parameter fields for meta_analysis.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MetaStudyParam {
+    effect_size: f64,
+    standard_error: f64,
+    sample_size: i64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MetaAnalysisParams {
+    studies: Vec<MetaStudyParam>,
+    #[serde(default)]
+    method: Option<String>,
+    #[serde(default)]
+    confidence_level: Option<f64>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IntervalParams {
+    values: Vec<f64>,
+    #[serde(default)]
+    confidence_level: Option<f64>,
+    #[serde(default)]
+    method: Option<String>,
+    #[serde(default)]
+    n_bootstrap: Option<u32>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TrendPointParam {
+    timestamp: f64,
+    value: f64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TrendParams {
+    data: Vec<TrendPointParam>,
+    #[serde(default)]
+    test: Option<String>,
+}
+
+fn bad_parameter(detail: impl Into<String>) -> ActionError {
+    invalid("parameters", "invalid_value", detail)
+}
+
+/// Run one statistics method in-process through the `conveyor_scientific::stats` library. The
+/// result is deterministic: it carries no timing or other wall-clock field.
+fn run_in_process_stats(method: &str, parameters: &Value) -> Result<Value, ActionError> {
+    use conveyor_scientific::stats::{IntervalMethod, Study, TimeSeriesPoint, TrendTest};
+    match method {
+        "meta_analysis" => {
+            let params: MetaAnalysisParams = serde_json::from_value(parameters.clone())
+                .map_err(|error| bad_parameter(format!("meta_analysis parameters: {error}")))?;
+            if params.studies.len() < 2 {
+                return Err(bad_parameter("studies must contain at least 2 entries"));
+            }
+            if params
+                .studies
+                .iter()
+                .any(|study| study.standard_error <= 0.0 || study.sample_size <= 0)
+            {
+                return Err(bad_parameter(
+                    "every study needs a positive standard_error and sample_size",
+                ));
+            }
+            let method_name = params.method.unwrap_or_else(|| "random".to_owned());
+            if method_name != "fixed" && method_name != "random" {
+                return Err(bad_parameter("method must be 'fixed' or 'random'"));
+            }
+            let confidence_level = params.confidence_level.unwrap_or(0.95);
+            if !(confidence_level > 0.0 && confidence_level < 1.0) {
+                return Err(bad_parameter(
+                    "confidence_level must be between 0 and 1 (exclusive)",
+                ));
+            }
+            let studies: Vec<Study> = params
+                .studies
+                .iter()
+                .map(|study| Study {
+                    effect_size: study.effect_size,
+                    standard_error: study.standard_error,
+                    sample_size: study.sample_size,
+                })
+                .collect();
+            let result = conveyor_scientific::stats::meta_analysis(
+                &studies,
+                method_name == "random",
+                confidence_level,
+            );
+            Ok(json!({
+                "pooled_effect": result.pooled_effect,
+                "pooled_se": result.pooled_se,
+                "ci_lower": result.ci_lower,
+                "ci_upper": result.ci_upper,
+                "heterogeneity_q": result.heterogeneity_q,
+                "heterogeneity_i_squared": result.heterogeneity_i_squared,
+                "confidence_level": confidence_level,
+                "method": method_name,
+                "study_weights": result.study_weights,
+            }))
+        }
+        "confidence_interval" => {
+            let params: IntervalParams =
+                serde_json::from_value(parameters.clone()).map_err(|error| {
+                    bad_parameter(format!("confidence_interval parameters: {error}"))
+                })?;
+            if params.values.len() < 2 || params.values.len() > 100_000 {
+                return Err(bad_parameter(
+                    "values must contain between 2 and 100000 entries",
+                ));
+            }
+            let confidence_level = params.confidence_level.unwrap_or(0.95);
+            if !(confidence_level > 0.0 && confidence_level < 1.0) {
+                return Err(bad_parameter(
+                    "confidence_level must be between 0 and 1 (exclusive)",
+                ));
+            }
+            let n_bootstrap = params.n_bootstrap.unwrap_or(10_000);
+            if !(100..=100_000).contains(&n_bootstrap) {
+                return Err(bad_parameter("n_bootstrap must be between 100 and 100000"));
+            }
+            let method_name = params.method.unwrap_or_else(|| "bootstrap".to_owned());
+            let interval_method = match method_name.as_str() {
+                "bootstrap" => IntervalMethod::Bootstrap,
+                "normal" => IntervalMethod::Normal,
+                _ => return Err(bad_parameter("method must be 'bootstrap' or 'normal'")),
+            };
+            let result = conveyor_scientific::stats::confidence_interval(
+                &params.values,
+                confidence_level,
+                interval_method,
+                n_bootstrap,
+            );
+            Ok(json!({
+                "mean": result.mean,
+                "ci_lower": result.ci_lower,
+                "ci_upper": result.ci_upper,
+                "confidence_level": confidence_level,
+                "method": method_name,
+                "n_bootstrap": n_bootstrap,
+            }))
+        }
+        "trend" => {
+            let params: TrendParams = serde_json::from_value(parameters.clone())
+                .map_err(|error| bad_parameter(format!("trend parameters: {error}")))?;
+            if params.data.len() < 3 || params.data.len() > 10_000 {
+                return Err(bad_parameter(
+                    "data must contain between 3 and 10000 points",
+                ));
+            }
+            let test_name = params.test.unwrap_or_else(|| "mann_kendall".to_owned());
+            let test = match test_name.as_str() {
+                "mann_kendall" => TrendTest::MannKendall,
+                "linear_regression" => TrendTest::LinearRegression,
+                _ => {
+                    return Err(bad_parameter(
+                        "test must be 'mann_kendall' or 'linear_regression'",
+                    ));
+                }
+            };
+            let points: Vec<TimeSeriesPoint> = params
+                .data
+                .iter()
+                .map(|point| TimeSeriesPoint {
+                    timestamp: point.timestamp,
+                    value: point.value,
+                })
+                .collect();
+            let result = conveyor_scientific::stats::trend(&points, test);
+            Ok(json!({
+                "trend": result.trend,
+                "p_value": result.p_value,
+                "statistic": result.statistic,
+                "slope": result.slope,
+                "intercept": result.intercept,
+            }))
+        }
+        _ => Err(ActionError::internal()),
+    }
+}
+
+/// Run one formal or Lean 4 method through the engine (`crate::invoke::invoke`) on the serving
+/// pool. An unconfigured backend is a typed `analysis_executor_unavailable` and stores nothing.
+async fn run_engine_method(
+    ctx: &HandlerCtx,
+    action_name: &str,
+    parameters: &Value,
+) -> Result<(Value, Vec<Uuid>), ActionError> {
+    let Some(pool) = ctx.pool.as_ref() else {
+        return Err(ActionError::new(
+            503,
+            "analysis_executor_unavailable",
+            format!("{action_name} is not available in this invocation context"),
+        ));
+    };
+    let request = crate::invoke::InvokeRequest {
+        credential_alias: None,
+        action: action_name.to_owned(),
+        input: parameters.clone(),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: "service".to_owned(),
+        role: conveyor_auth::Role::KataExecutor,
+        policy: Default::default(),
+        authority: crate::invoke::Authority::Internal,
+        request_id: Some(format!(
+            "research.analysis_run:{action_name}:{}",
+            Uuid::now_v7()
+        )),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+    };
+    match crate::invoke::invoke(pool, crate::registry::registry(), ctx.tenant, request).await {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {
+            let output = outcome.body.get("output").cloned().unwrap_or(Value::Null);
+            let ids: Vec<Uuid> = outcome.invocation_id.into_iter().collect();
+            Ok((output, ids))
+        }
+        Ok(outcome) => {
+            let code = outcome
+                .body
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or("error");
+            if outcome.status == 503 || code == "unconfigured" {
+                return Err(ActionError::new(
+                    503,
+                    "analysis_executor_unavailable",
+                    format!("{action_name} is not configured ({code})"),
+                ));
+            }
+            Err(ActionError::new(
+                502,
+                "analysis_executor_failed",
+                format!(
+                    "{action_name} refused the run with status {}",
+                    outcome.status
+                ),
+            ))
+        }
+        Err(error) if error.status == 503 || error.code == "unconfigured" => Err(ActionError::new(
+            503,
+            "analysis_executor_unavailable",
+            format!("{action_name} is not configured ({})", error.detail),
+        )),
+        Err(error) => Err(ActionError::new(
+            502,
+            "analysis_executor_failed",
+            format!("{action_name} failed: {} ({})", error.detail, error.code),
+        )),
+    }
+}
+
+/// Create or resolve a content-addressed analysis specification.
+#[crate::action(
+    name = "research.analysis_spec",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_analysis_spec(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AnalysisSpecIn,
+) -> Result<AnalysisSpecOut, ActionError> {
+    let action = "research.analysis_spec";
+    if input.inputs.len() > 500 {
+        return Err(invalid(
+            "inputs",
+            "too_large",
+            "at most 500 inputs per spec",
+        ));
+    }
+    let default = store::research_analysis::default_tolerance(&input.method);
+    let failure = input.tolerance.as_ref().and_then(|tolerance| {
+        match (tolerance.relative, tolerance.absolute) {
+            (Some(relative), _) if !relative.is_finite() || relative < 0.0 => Some("relative"),
+            (_, Some(absolute)) if !absolute.is_finite() || absolute < 0.0 => Some("absolute"),
+            _ => None,
+        }
+    });
+    if let Some(field) = failure {
+        return Err(invalid(
+            field,
+            "invalid_value",
+            "tolerance values must be finite and non-negative",
+        ));
+    }
+    let tolerance = store::research_analysis::Tolerance {
+        relative: input
+            .tolerance
+            .as_ref()
+            .and_then(|tolerance| tolerance.relative)
+            .unwrap_or(default.relative),
+        absolute: input
+            .tolerance
+            .as_ref()
+            .and_then(|tolerance| tolerance.absolute)
+            .unwrap_or(default.absolute),
+    };
+    let inputs: Vec<store::research_analysis::AnalysisInputRef> = input
+        .inputs
+        .iter()
+        .map(|item| store::research_analysis::AnalysisInputRef {
+            kind: item.kind.clone(),
+            id: item.id,
+        })
+        .collect();
+    let (row, created) = store::research_analysis::spec_create_or_get_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_analysis::NewAnalysisSpec {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            method: input.method,
+            estimand: input.estimand.unwrap_or_default(),
+            parameters: input.parameters,
+            inputs,
+            tolerance,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| analysis_error(error, action))?;
+    Ok(analysis_spec_view(&row, created))
+}
+
+/// Execute one analysis specification: the in-process statistics engine or a formal / Lean 4
+/// method through the engine; the result is a hash-pinned document and the run records the
+/// canonical manifest.
+#[crate::action(
+    name = "research.analysis_run",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 180000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_analysis_run(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AnalysisRunIn,
+) -> Result<AnalysisRunOut, ActionError> {
+    let action = "research.analysis_run";
+    let spec = store::research_analysis::spec_get_tx(&mut *tx, ctx.tenant, input.spec_id)
+        .await
+        .map_err(|error| analysis_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such research analysis spec"))?;
+    let (input_hashes, rights, approvals) =
+        store::research_analysis::manifest_inputs_tx(&mut *tx, ctx.tenant, &spec)
+            .await
+            .map_err(|error| analysis_error(error, action))?;
+    let parameters_hash = conveyor_domain::compare::content_hash(&spec.parameters);
+    let (executor_kind, engine, engine_version, seed, tools, result, invocation_ids) =
+        match spec.method.as_str() {
+            "meta_analysis" | "confidence_interval" | "trend" => {
+                let result = run_in_process_stats(&spec.method, &spec.parameters)?;
+                let seed = (spec.method == "confidence_interval").then_some(42_i64);
+                (
+                    "in_process".to_owned(),
+                    "conveyor-scientific".to_owned(),
+                    env!("CARGO_PKG_VERSION").to_owned(),
+                    seed,
+                    Vec::new(),
+                    result,
+                    Vec::new(),
+                )
+            }
+            "formal_translate" | "formal_verify" | "lean4_check" | "lean4_prove" => {
+                let action_name = match spec.method.as_str() {
+                    "formal_translate" => "scientific_formal.translate",
+                    "formal_verify" => "scientific_formal.verify",
+                    "lean4_check" => "lean4.check",
+                    _ => "lean4.prove",
+                };
+                let (result, invocation_ids) =
+                    run_engine_method(&ctx, action_name, &spec.parameters).await?;
+                let tools = vec![json!({
+                    "action": action_name,
+                    "input_hash": parameters_hash,
+                })];
+                (
+                    "engine_invoke".to_owned(),
+                    action_name.to_owned(),
+                    "1".to_owned(),
+                    None,
+                    tools,
+                    result,
+                    invocation_ids,
+                )
+            }
+            _ => return Err(ActionError::internal()),
+        };
+    if !result.is_object() && !result.is_array() {
+        return Err(ActionError::new(
+            502,
+            "analysis_executor_failed",
+            format!("{} returned no structured result", spec.method),
+        ));
+    }
+    let body = serde_json::to_string(&result).map_err(|error| {
+        tracing::error!(%error, "research.analysis_run: serialise the result");
+        ActionError::internal()
+    })?;
+    if body.len() > 262_144 {
+        return Err(invalid(
+            "result",
+            "too_large",
+            "the analysis result exceeds the 256 KiB document body limit",
+        ));
+    }
+    let result_hash = crate::spec::sha256_hex(body.as_bytes());
+    let document_id = Uuid::now_v7();
+    let run_id = Uuid::now_v7();
+    store::document::create_document_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: Some(spec.project_id),
+            card_id: None,
+            parent_document_id: None,
+            kind: "report".to_owned(),
+            title: format!("Research analysis result — {}", spec.method),
+            status: "active".to_owned(),
+            object_key: None,
+            content_hash: Some(result_hash.clone()),
+            body: Some(body),
+            external_ref: None,
+            meta: json!({
+                "spec_id": spec.id,
+                "run_id": run_id,
+                "method": spec.method,
+                "result_hash": result_hash,
+            }),
+            publishable: false,
+            category: Some("research_analysis".to_owned()),
+            unit: None,
+            created_by: recorded_actor(ctx.actor_id),
+            updated_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| analysis_document_error(error, action))?;
+    let manifest = store::research_analysis::build_manifest(
+        &spec,
+        &store::research_analysis::ManifestParts {
+            input_hashes,
+            rights,
+            approvals,
+            executor_kind: executor_kind.clone(),
+            engine: engine.clone(),
+            engine_version: engine_version.clone(),
+            seed,
+            tools,
+            result_hash: result_hash.clone(),
+        },
+    );
+    let manifest_hash = store::research_analysis::manifest_hash(&manifest);
+    let row = store::research_analysis::run_insert_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_analysis::NewAnalysisRun {
+            spec_id: spec.id,
+            executor_kind,
+            engine,
+            engine_version,
+            seed,
+            tolerances: spec.tolerance.clone(),
+            invocation_ids,
+            result_document_id: document_id,
+            result_hash,
+            manifest,
+            manifest_hash,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| analysis_error(error, action))?;
+    Ok(analysis_run_view(&row))
+}
+
+/// Read an analysis run (with its spec), an analysis spec (with its runs), or list runs.
+#[crate::action(
+    name = "research.analysis_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_analysis_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AnalysisGetIn,
+) -> Result<AnalysisGetOut, ActionError> {
+    let action = "research.analysis_get";
+    if input.run_id.is_some() && input.spec_id.is_some() {
+        return Err(invalid(
+            "run_id",
+            "invalid_value",
+            "name a run_id or a spec_id, not both",
+        ));
+    }
+    let limit = input.limit.unwrap_or(20);
+    if let Some(run_id) = input.run_id {
+        let run = store::research_analysis::run_get_tx(&mut *tx, ctx.tenant, run_id)
+            .await
+            .map_err(|error| analysis_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such research analysis run"))?;
+        let spec = store::research_analysis::spec_get_tx(&mut *tx, ctx.tenant, run.spec_id)
+            .await
+            .map_err(|error| analysis_error(error, action))?;
+        return Ok(AnalysisGetOut {
+            spec: spec.as_ref().map(|row| analysis_spec_view(row, false)),
+            run: Some(analysis_run_view(&run)),
+            runs: Vec::new(),
+        });
+    }
+    if let Some(spec_id) = input.spec_id {
+        let spec = store::research_analysis::spec_get_tx(&mut *tx, ctx.tenant, spec_id)
+            .await
+            .map_err(|error| analysis_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such research analysis spec"))?;
+        let runs = store::research_analysis::run_list_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.project_id.or(Some(spec.project_id)),
+            Some(spec_id),
+            limit,
+        )
+        .await
+        .map_err(|error| analysis_error(error, action))?;
+        return Ok(AnalysisGetOut {
+            spec: Some(analysis_spec_view(&spec, false)),
+            run: None,
+            runs: runs.iter().map(analysis_run_view).collect(),
+        });
+    }
+    let runs =
+        store::research_analysis::run_list_tx(&mut *tx, ctx.tenant, input.project_id, None, limit)
+            .await
+            .map_err(|error| analysis_error(error, action))?;
+    Ok(AnalysisGetOut {
+        spec: None,
+        run: None,
+        runs: runs.iter().map(analysis_run_view).collect(),
+    })
+}
+
+/// Assemble run manifest from the ledger rows and compare it to the recorded manifest
+/// (read-only; a mismatch is reported, never overwritten).
+#[crate::action(
+    name = "research.manifest_build",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_manifest_build(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ManifestBuildIn,
+) -> Result<ManifestBuildOut, ActionError> {
+    let action = "research.manifest_build";
+    let run = store::research_analysis::run_get_tx(&mut *tx, ctx.tenant, input.run_id)
+        .await
+        .map_err(|error| analysis_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such research analysis run"))?;
+    let spec = store::research_analysis::spec_get_tx(&mut *tx, ctx.tenant, run.spec_id)
+        .await
+        .map_err(|error| analysis_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such research analysis spec"))?;
+    let (input_hashes, rights, approvals) =
+        store::research_analysis::manifest_inputs_tx(&mut *tx, ctx.tenant, &spec)
+            .await
+            .map_err(|error| analysis_error(error, action))?;
+    let parameters_hash = conveyor_domain::compare::content_hash(&spec.parameters);
+    let actions =
+        store::research_analysis::invocation_actions_tx(&mut *tx, ctx.tenant, &run.invocation_ids)
+            .await
+            .map_err(|error| analysis_error(error, action))?;
+    let tools: Vec<Value> = actions
+        .iter()
+        .map(|action_name| {
+            json!({
+                "action": action_name.clone().unwrap_or_default(),
+                "input_hash": parameters_hash,
+            })
+        })
+        .collect();
+    let manifest = store::research_analysis::build_manifest(
+        &spec,
+        &store::research_analysis::ManifestParts {
+            input_hashes,
+            rights,
+            approvals,
+            executor_kind: run.executor_kind.clone(),
+            engine: run.engine.clone(),
+            engine_version: run.engine_version.clone(),
+            seed: run.seed,
+            tools: if run.executor_kind == "in_process" {
+                Vec::new()
+            } else {
+                tools
+            },
+            result_hash: run.result_hash.clone(),
+        },
+    );
+    let manifest_hash = store::research_analysis::manifest_hash(&manifest);
+    Ok(ManifestBuildOut {
+        run_id: run.id,
+        matches: manifest == run.manifest && manifest_hash == run.manifest_hash,
+        manifest,
+        manifest_hash,
+        recorded_manifest_hash: run.manifest_hash,
+    })
+}
+
+/// Verify every hash and ledger fact a run's manifest names, and re-fetch externally sourced
+/// input documents (R5.3: a result document whose hash does not match the manifest is a `409
+/// snapshot_hash_mismatch`).
+#[crate::action(
+    name = "research.snapshot_verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 120000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_snapshot_verify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SnapshotVerifyIn,
+) -> Result<SnapshotVerifyOut, ActionError> {
+    let action = "research.snapshot_verify";
+    let check = store::research_analysis::snapshot_verify_tx(&mut *tx, ctx.tenant, input.run_id)
+        .await
+        .map_err(|error| analysis_error(error, action))?;
+    if let Some(first) = check.issues.first() {
+        return Err(ActionError::new(
+            409,
+            "snapshot_hash_mismatch",
+            format!(
+                "{}: expected {}, got {} ({} check(s) failed)",
+                first.item,
+                first.expected,
+                first.actual,
+                check.issues.len()
+            ),
+        ));
+    }
+    let refetch = input.refetch.unwrap_or(true);
+    let mut external = Vec::with_capacity(check.external_inputs.len());
+    if !check.external_inputs.is_empty() {
+        let base = std::env::var("CONVEYOR_EXTERNAL_WEBSCRAPER_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| {
+                std::env::var("RESEARCH_WEBSCRAPER_URL")
+                    .ok()
+                    .filter(|value| !value.trim().is_empty())
+            });
+        for item in &check.external_inputs {
+            if !refetch {
+                external.push(SnapshotExternalOut {
+                    kind: item.kind.clone(),
+                    id: item.id,
+                    url: item.url.clone(),
+                    status: "not_checked".to_owned(),
+                    recorded_hash: item.recorded_hash.clone(),
+                    current_hash: None,
+                    reason: Some("refetch was not requested".to_owned()),
+                });
+                continue;
+            }
+            let Some(base) = base.as_deref() else {
+                external.push(SnapshotExternalOut {
+                    kind: item.kind.clone(),
+                    id: item.id,
+                    url: item.url.clone(),
+                    status: "unavailable".to_owned(),
+                    recorded_hash: item.recorded_hash.clone(),
+                    current_hash: None,
+                    reason: Some("the webscraper is not configured".to_owned()),
+                });
+                continue;
+            };
+            let http = crate::integrations::research_evidence::research_http(
+                std::time::Duration::from_secs(60),
+            );
+            match crate::integrations::research_evidence::capture_static(&http, base, &item.url)
+                .await
+            {
+                crate::integrations::research_evidence::CaptureResult::Captured(capture) => {
+                    let current_hash = crate::spec::sha256_hex(capture.markdown.as_bytes());
+                    let status = if current_hash == item.recorded_hash {
+                        "unchanged"
+                    } else {
+                        "drifted"
+                    };
+                    external.push(SnapshotExternalOut {
+                        kind: item.kind.clone(),
+                        id: item.id,
+                        url: item.url.clone(),
+                        status: status.to_owned(),
+                        recorded_hash: item.recorded_hash.clone(),
+                        current_hash: Some(current_hash),
+                        reason: None,
+                    });
+                }
+                crate::integrations::research_evidence::CaptureResult::Unavailable { reason } => {
+                    external.push(SnapshotExternalOut {
+                        kind: item.kind.clone(),
+                        id: item.id,
+                        url: item.url.clone(),
+                        status: "unavailable".to_owned(),
+                        recorded_hash: item.recorded_hash.clone(),
+                        current_hash: None,
+                        reason: Some(reason),
+                    });
+                }
+            }
+        }
+    }
+    Ok(SnapshotVerifyOut {
+        run_id: check.run.id,
+        intact: check.issues.is_empty(),
+        issues: check
+            .issues
+            .iter()
+            .map(|issue| SnapshotIssueOut {
+                item: issue.item.clone(),
+                expected: issue.expected.clone(),
+                actual: issue.actual.clone(),
+            })
+            .collect(),
+        external,
+        result_hash: check.run.result_hash,
+        manifest_hash: check.run.manifest_hash,
     })
 }
