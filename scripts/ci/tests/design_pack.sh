@@ -57,10 +57,10 @@ chk "design-pack --self-test passes" "$?" "0"
 # — 11), the ArchiMate viewpoint catalogue (ARCHVP.1–3), the compliance-review re-author check
 # (REF.1–3), the R-04 adoption evidence (R04.1–2), session-23 wiring of the 27
 # architecture acceptance harnesses (100 scenarios) and the diagram-development harness
-# (DIAG.1–6), and session-23 WP harnesses (29 scenarios) → 470 commands, 156/157/157
+# (DIAG.1–6), and session-23 WP harnesses (29 scenarios), plus WEBREAD.1–3 and PRARCH.1–3 (6 scenarios) → 476 commands, 158/159/159
 # (the design-pack.sh --self-test enforces its own balance rule).
-chk "the three data parts are balanced 156/157/157 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "156/157/157" ] && echo yes || echo "$part_sizes")" "yes"
+chk "the three data parts are balanced 158/159/159 and partition DATA" \
+  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "158/159/159" ] && echo yes || echo "$part_sizes")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 # #3161/#3162: every @verify scenario of the two new lane harnesses runs in the one data list.

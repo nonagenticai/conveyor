@@ -792,6 +792,14 @@ DATA=(
   "bash scripts/ci/tests/arch_artifact_type_extent.sh EXTENT.3"
   "bash scripts/ci/tests/arch_skills_assessment.sh SKLAS.1"
   "bash scripts/ci/tests/arch_skills_assessment.sh SKLAS.2"
+  # session 23 (2026-12-22): WP-WEB strategy/ICP/campaign screens (WEBREAD.1–3) and the
+  # pr-arch-01..14 procedure acceptance harness (PRARCH.1–3). Static/offline.
+  "bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.1"
+  "bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.2"
+  "bash scripts/ci/tests/merqi_web_strategy_reads.sh WEBREAD.3"
+  "bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.1"
+  "bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.2"
+  "bash scripts/ci/tests/arch_procedure_acceptance.sh PRARCH.3"
 )
 
 
