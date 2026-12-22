@@ -951,3 +951,71 @@ local-only (no push/PR/GitHub writes); WP-14 scope = C-U6 + #3111 BA1.3; no live
   verdict until the next preflight after owner-approved PR/push; migrations 0243/0244 not executed;
   no live model validate/publish/content_hash, no approvals/owners, no GitHub writes; peer
   session's untracked `docs/plans/merqi/M8/tenant-a/` left untouched.
+
+### Session 16 (2026-12-22) — marketing M-A/M-B/M-C WPs (merqi) with agents + validator-deep
+
+Owner direction restated: use agents with their skills to continue the build-out over multiple
+sessions in this one shared worktree; **no push, no PR, no GitHub/live writes until the owner
+approves**. Our scope was disjoint from peer `wp-14-architecture-buildout` (WP-14 #3164, #3338,
+#3339, #3340, #3344, #3067) and session 16 `togaf-archimate-capability-gaps`.
+
+- **Committed locally (signed)**:
+  - `fc674cae31` — **#3337 M-A**: `docs/plans/merqi/M8/tenant-a/` versioned conveyor (tenant A)
+    strategy + brand content package: positioning, ICP, 8 personas, 28 claims each citing an
+    existing published repository doc + exact section + evidence quote, messaging hierarchy +
+    7 placements, brand identity (name, voice, visuals, narrative, PVI candidate identity)
+    grounded in recorded brand facts; `evidence.md/json` marks live tenant-A authoring and
+    person approval of every claim/identity live-pending (no approval row, no agent
+    self-approval). Harness `scripts/ci/tests/merqi_tenant_a_content.sh` MA.1/MA.2 (14 negative
+    fixtures). Audit round 1 FAIL → fixed output contract to `ok: MA.x` (scenario_attest harvests
+    both = true), normalised frontmatter status, manifest hashes, MA.2 table-row checks.
+  - `e15f0a26f8` — **#3341**: `documents_request_publish` calls
+    `crate::strategy::require_publishable_tx` after load and before
+    `require_precondition_with`/`request_publish_tx`/event → 409 `claim_unapproved` /
+    `brand_identity_unapproved` with no request/event; non-strategy docs unaffected; two tests
+    in `strategy_capability.rs` + offline harness `merqi_request_publish_gate.sh` RPUB.1/2
+    (runtime pending preflight). validator-deep: PASS, no findings.
+  - `93ac2cc733` — **#3336**: shared CI-evidence pin path in `scripts/verify-project.py`
+    (reuses `gate_evidence.py`, default `docs/evidence/rework/<KEY>/ci-evidence.json`, CLI
+    `--ci-evidence-pin`, contained paths, recorded output bound to `output_digest`, missing
+    file always fails, all pin lines recorded); 8 manifests wired to consult the pin path
+    without fabricating pins (honestly red until real CI evidence); harness
+    `merqi_ci_evidence_pin.sh` PIN.1/2 (12 negative fixtures). Audit PASS-WITH-FINDINGS
+    (2 medium, 2 low) → all fixed.
+  - `d67a730281` — **#3346**: 15 merqi verify docs authored from existing evidence (M4.1/4.2/4.4,
+    M5A.3–.5, M5B, M5C, M5T.7) with live clauses live-pending; M5T.5 retargeted to
+    `service_endpoint_engine` (brief's tenant-URL/sealed-token assertions) keeping pin wiring;
+    `docs/evidence/rework/M5V.json` regenerated honestly at snapshot `6f9428ac72…` (10 checks
+    + gate, 0 pass/10 fail, no pin); harness `merqi_verify_docs.sh` MVDOC.1–4. Audit
+    PASS-WITH-FINDINGS → findings 2–5 fixed (engine target, doc count, snapshot dynamic check,
+    intended-reason fixtures); finding 1 **held** (issue #3346 MVDOC.4 Verify line needs owner
+    approval to point at the harness).
+  - `5902f39974` — **#3345**: `docs/plans/merqi/wave-d/` local definitions D1
+    (site.plan/publish/verify + documents.create D1.4), D3 (`produce.deck`; truthful note
+    no produce.*/decks.* approval_target → approval_policies.get not_applicable, real invoke
+    controls, produce.qc omitted as incompatible), D5 (`analyse.site` over D1.4 stored active
+    document closing publish→proof), D6 (action_invocation rows visible via audit.list reading
+    co-written audit_event; replay/failure transaction wording accurate); live clauses
+    live-pending on #3164/#3337/owner approval; D2 out of scope; D4 shipped #2916. Harness
+    `merqi_wave_d_campaigns.sh` WVD.1–4. Two audit rounds: round 1 FAIL (false approval-policy
+    claim, unreachable D5 document) → fixed; round 2 PASS-WITH-FINDINGS (produce.qc incompatible
+    with DeckRenderOut + 3 low) → fixed.
+- **Verified at HEAD (each harness exit 0, scenario_attest harvest true, early-gate 0)**:
+  MA.1–2, RPUB.1–2, PIN.1–2 (+ verify-project --self-test, test_gate_evidence 9 OK), MVDOC.1–4,
+  WVD.1–4, `rustfmt --edition 2024 --check` on the two Rust files, `git diff --check`.
+- **Peer commits verified read-only** (`validator-deep` over 5d169dfc12..953d46cbfd):
+  PASS-WITH-FINDINGS — all CU6.1–9, PGST.1–2, WFK.1–2, CADR.1–4, STUD.1–3, CLOWN.T9.1–4 = 0 and
+  repo gates green; findings relayed to peer (CU6.1 live-pending manifest hash not accepted;
+  89b9103207 non-bisectable; 0244 comment; snapshot.rs spacing — the latter two picked up by
+  session 16 `togaf-archimate-capability-gaps`).
+- **OPEN / BLOCKED (owner/no-live rules)**: no push/GitHub writes; held issue #3346 MVDOC.4
+  Verify-line change; preflight pending for Rust compile/tests (WP-14 bindings, #3341 tests,
+  snapshot tests); `served-spec.lock.json` stale for WP-14 `models.traceability bindings`
+  (needs built binary/CI); migrations 0243/0244 not executed; all live acts (tenant-A authoring,
+  person approvals, Wave D runs, M5V/merqi CI evidence pins) remain live-pending; no live rows
+  claimed. Pre-existing red noted: `check-blog-programme-gate.py --self-test` stale
+  `blog_seam_variable.rs` pin (from 3f0a1ae6c6, unrelated to our WPs).
+- **Peers**: `wp-14-architecture-buildout` completed its commits; session 16
+  `togaf-archimate-capability-gaps` is now on the lane (will merge origin/main; owns
+  seed/**, .claude/skills/**, docs/plans/architecture/**, snapshot.rs, bindings harness).
+  Our merqi files are off limits to them.
