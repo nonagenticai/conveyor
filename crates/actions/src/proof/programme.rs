@@ -92,7 +92,7 @@ use super::render;
 /// vocabulary. Re-pinned for the C-U2/PF-1 lanes: §3 is the checked projection of the
 /// re-authored principles catalogue AP-01…AP-33 (PF-1 v5, D100) and the §7.7/§15.1 text is
 /// current; the model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "3ea326381c6fd09b55463162e20877b4046f5d2d5fc658f68ea0696670db3905";
+pub const SPEC_V2_SHA256: &str = "5853015e9f9ace7347dcd4b425410ad3bdb18ee5cc8f852263891d385a613e55";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
