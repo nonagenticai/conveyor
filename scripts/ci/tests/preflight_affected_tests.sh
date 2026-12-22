@@ -137,6 +137,7 @@ fi
 printf '%s\n' "${TEST_DATABASE_URL:-}" > "$state/test-db.log"
 pkg_count=0
 prev_is_p=0
+test_threads=1
 for a in "$@"; do
   if [ "$prev_is_p" = "1" ]; then
     pkg_count=$((pkg_count + 1))
@@ -145,16 +146,37 @@ for a in "$@"; do
   elif [ "$a" = "-p" ]; then
     prev_is_p=1
   fi
+  case "$a" in
+    --test-threads=*) test_threads="${a#--test-threads=}" ;;
+  esac
 done
+case "$test_threads" in ''|*[!0-9]*|0) test_threads=1 ;; esac
+inv_start="$(python3 -c 'import time; print(time.monotonic_ns())')"
 if [ -n "${FAKE_CARGO_SLEEP:-}" ]; then
   sleep "$FAKE_CARGO_SLEEP"
 fi
-if [ -n "${FAKE_CARGO_SLEEP_PER_PKG:-}" ] && [ "$pkg_count" -gt 0 ]; then
-  sleep "$(awk -v a="$FAKE_CARGO_SLEEP_PER_PKG" -v n="$pkg_count" 'BEGIN { printf "%.2f", a * n }')"
+if [ -n "${FAKE_CARGO_CPU_PER_PKG:-}" ] && [ "$pkg_count" -gt 0 ]; then
+  # Model CPU-bound test work (not sleep): the wall/CPU time is the per-package work divided
+  # across the invocation's --test-threads, so the fixture actually burns CPU and catches a
+  # shard that silently drops back to one thread.
+  cpu_seconds="$(awk -v w="$FAKE_CARGO_CPU_PER_PKG" -v n="$pkg_count" -v t="$test_threads" \
+    'BEGIN { printf "%.3f", (w * n) / t }')"
+  python3 - "$cpu_seconds" <<'PY'
+import sys
+import time
+
+budget = float(sys.argv[1])
+end = time.process_time() + budget
+state = 0
+while time.process_time() < end:
+    state = (state * 1103515245 + 12345) & 0x7FFFFFFF
+PY
 fi
 if [ -n "${FAKE_CARGO_ERROR:-}" ]; then
   printf '%s\n' "$FAKE_CARGO_ERROR" >&2
 fi
+inv_end="$(python3 -c 'import time; print(time.monotonic_ns())')"
+printf '%s %s %s %s\n' "$inv_start" "$inv_end" "$pkg_count" "$test_threads" >> "$state/invocations.log"
 exit "${FAKE_CARGO_RC:-0}"
 SH
 chmod +x "$fakebin/cargo"
@@ -324,10 +346,11 @@ run_broad() { # <outfile>
   local out="$1" t0 t1
   broad_rc=0
   : > "$state35/argv.log"
+  : > "$state35/invocations.log"
   rm -f "$state35"/ran-*
   t0="$(date +%s)"
   (cd "$repo35" && git checkout -q issue/broad && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state35" \
-    FAKE_CARGO_SLEEP_PER_PKG=0.3 \
+    FAKE_CARGO_CPU_PER_PKG=0.5 \
     PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_PARALLEL=4 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || broad_rc=$?
@@ -345,13 +368,47 @@ if runs PFAFF.3; then
     fi
   done
   test_invocations="$(grep -c '^test ' "$state35/argv.log" 2>/dev/null || true)"
+  test_lines="$(grep '^test ' "$state35/argv.log" 2>/dev/null || true)"
+  if [ -n "$test_lines" ]; then
+    bad_thread_shards="$(printf '%s\n' "$test_lines" | awk '$0 !~ /--test-threads=4/ {n++} END {print n+0}')"
+  else
+    bad_thread_shards=999
+  fi
+  overlap_check="$(python3 -I - "$state35/invocations.log" <<'PY'
+import sys
+
+rows = []
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        for line in handle:
+            parts = line.split()
+            if len(parts) < 2:
+                continue
+            try:
+                rows.append((int(parts[0]), int(parts[1])))
+            except ValueError:
+                continue
+except OSError as exc:
+    print(f"cannot read invocations: {exc}")
+    raise SystemExit(0)
+rows.sort()
+overlap = any(
+    rows[j][0] < rows[i][1]
+    for i in range(len(rows))
+    for j in range(i + 1, len(rows))
+)
+print("OK" if len(rows) >= 2 and overlap else f"no parallel overlap across {len(rows)} invocations")
+PY
+)"
   if [ "$broad_rc" -eq 0 ] \
      && [ "$broad_elapsed" -le 12 ] \
      && [ "$markers" -eq 35 ] \
-     && [ "${test_invocations:-0}" -ge 2 ]; then
-    ok "PFAFF.3 35-package affected set split into parallel shards, every package ran, rc=0 in ${broad_elapsed}s <= 12s budget"
+     && [ "${test_invocations:-0}" -ge 2 ] \
+     && [ "$bad_thread_shards" -eq 0 ] \
+     && [ "$overlap_check" = "OK" ]; then
+    ok "PFAFF.3 35-package affected set split into parallel CPU-bound shards, every package ran with runner-sized --test-threads=4, rc=0 in ${broad_elapsed}s <= 12s budget"
   else
-    bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} out=$(tr '\n' ' ' < "$out")"
+    bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_shards=${bad_thread_shards:-?} overlap='$overlap_check' out=$(tr '\n' ' ' < "$out")"
   fi
 fi
 
@@ -360,8 +417,9 @@ if runs PFAFF.4; then
   run_broad "$out"
   if [ "$broad_rc" -eq 0 ] \
      && grep -q 'affected package count: 35' "$out" \
-     && grep -q 'split bound: 4 parallel shards' "$out"; then
-    ok "PFAFF.4 output names the affected package count (35) and the applied split bound (4 parallel shards)"
+     && grep -q 'split bound: 4 parallel shards' "$out" \
+     && grep -q -- '--test-threads=4 per shard' "$out"; then
+    ok "PFAFF.4 output names the affected package count (35), the applied split bound (4 parallel shards) and per-shard threads (4)"
   else
     bad "PFAFF.4 rc=$broad_rc out=$(tr '\n' ' ' < "$out")"
   fi

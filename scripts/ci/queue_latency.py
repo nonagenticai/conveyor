@@ -257,13 +257,20 @@ def budget_violations(
             violations.append(
                 f"checks-build {int(round(value))}s is not below the {int(round(checks_build_budget))}s budget"
             )
-    if shard_tail_budget is not None and report.get("slowest_shard") is not None:
-        tail = report.get("shard_tail_s")
-        if tail is not None and tail > shard_tail_budget:
-            violations.append(
-                f"slowest shard ({report['slowest_shard']}) {int(round(report['slowest_shard_s']))}s "
-                f"is {int(round(tail))}s above the median, over the {int(round(shard_tail_budget))}s shard-tail budget"
-            )
+    if shard_tail_budget is not None:
+        if report.get("slowest_shard") is None:
+            if str(report.get("event") or "").lower() == "merge_group":
+                violations.append(
+                    "no checks-shard durations measured for the merge_group run; "
+                    "cannot verify the shard-tail budget"
+                )
+        else:
+            tail = report.get("shard_tail_s")
+            if tail is not None and tail > shard_tail_budget:
+                violations.append(
+                    f"slowest shard ({report['slowest_shard']}) {int(round(report['slowest_shard_s']))}s "
+                    f"is {int(round(tail))}s above the median, over the {int(round(shard_tail_budget))}s shard-tail budget"
+                )
     if total_budget is not None:
         wall = report.get("total_wall_s")
         if wall is not None and wall >= total_budget:
@@ -606,16 +613,32 @@ def _fetch_pr_runs(repo: str, pr: int) -> list[dict[str, Any]]:
 
 # ── arming guard ────────────────────────────────────────────────────────────────────────────
 
+def _flag_value(tokens: list[str], *names: str) -> str | None:
+    """The first value for one of `names` (`--repo x` or `--repo=x`), like the hook's `_flag`."""
+    for index, token in enumerate(tokens):
+        for name in names:
+            if token == name and index + 1 < len(tokens):
+                return tokens[index + 1]
+            if token.startswith(name + "="):
+                return token.split("=", 1)[1]
+    return None
+
+
 def parse_merge_command(command: str) -> tuple[str | None, int | None, bool]:
     """(repo, pr, is_merge) for a `gh pr merge ...` command, or (None, None, False) when not one.
+
+    Global options before `pr` (`gh -R owner/repo pr merge 123 --auto`) are parsed like
+    `.claude/hooks/block-pr-flags.py::_pr_subcommand`: locate `pr` after the gh command word
+    and read `-R`/`--repo` from the prefix as well as the subcommand args. Raises ValueError
+    when the command cannot be tokenized so the caller fails closed.
 
     A merge command with no PR number (`gh pr merge --auto` on the current branch) returns
     `(repo, None, True)`: the caller resolves the number or refuses, never treats it as a no-op.
     """
     try:
         tokens = shlex.split(command)
-    except ValueError:
-        return None, None, False
+    except ValueError as exc:
+        raise ValueError(f"unparseable merge command: {exc}") from exc
     gh_index = next(
         (i for i, token in enumerate(tokens) if token == "gh" or token.endswith("/gh")),
         None,
@@ -629,7 +652,7 @@ def parse_merge_command(command: str) -> tuple[str | None, int | None, bool]:
     if pr_index + 1 >= len(tokens) or tokens[pr_index + 1] not in ("merge",):
         return None, None, False
     args = tokens[pr_index + 2 :]
-    repo: str | None = None
+    repo: str | None = _flag_value(tokens[gh_index + 1 : pr_index], "-R", "--repo")
     pr: int | None = None
     i = 0
     while i < len(args):
@@ -697,7 +720,11 @@ def preflight_red_run(repo: str, pr: int, head_sha: str | None = None) -> tuple[
     except RuntimeError as exc:
         return None, sha, str(exc)
     if not isinstance(runs, list):
-        return None, sha, None
+        return None, sha, (
+            f"gh run list returned {type(runs).__name__}, not a list of preflight runs"
+        )
+    if not runs:
+        return None, sha, f"no preflight runs found for head {sha}"
     candidates: list[tuple[int, str, dict[str, Any]]] = []
     for run in runs:
         if not isinstance(run, dict):
@@ -719,11 +746,18 @@ def preflight_red_run(repo: str, pr: int, head_sha: str | None = None) -> tuple[
         created = str(run.get("createdAt") or run.get("created_at") or "")
         candidates.append((ident_int, created, run))
     if not candidates:
-        return None, sha, None
+        return None, sha, f"no completed non-cancelled preflight run found at head {sha}"
     candidates.sort(key=lambda item: (item[0], item[1]))
     newest = candidates[-1][2]
-    if str(newest.get("conclusion") or "").lower() in RED_CONCLUSIONS:
+    conclusion = str(newest.get("conclusion") or "").lower()
+    if conclusion in RED_CONCLUSIONS:
         return newest, sha, None
+    if conclusion != "success":
+        run_id = newest.get("databaseId") or newest.get("id") or "unknown"
+        return None, sha, (
+            f"newest preflight run {run_id} at head {sha} concluded "
+            f"'{conclusion or 'unknown'}', not 'success'"
+        )
     return None, sha, None
 
 
@@ -787,15 +821,25 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.guard_merge_command is not None:
-        repo, pr, is_merge = parse_merge_command(args.guard_merge_command)
+        try:
+            repo, pr, is_merge = parse_merge_command(args.guard_merge_command)
+        except ValueError as exc:
+            print(
+                "REFUSED: queue arming refused: the merge command could not be parsed "
+                f"({exc}); pass a parseable `gh pr merge` command."
+            )
+            return 1
         if not is_merge:
             print(f"ok: not a gh pr merge command, allowed: {args.guard_merge_command}")
             return 0
+        resolved_repo = repo or args.repo
         if pr is None:
             # `gh pr merge --auto` with no number infers the current branch's PR; resolve that
-            # number and refuse when it cannot be read (fail closed).
+            # number against the same repository and refuse when it cannot be read (fail closed).
             try:
-                view = gh_json(["pr", "view", "--json", "number"])
+                view = gh_json(
+                    ["pr", "view", "--repo", resolved_repo, "--json", "number"]
+                )
                 pr = int((view or {}).get("number"))
             except (RuntimeError, TypeError, ValueError) as exc:
                 print(
@@ -803,7 +847,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"current branch's PR could not be resolved ({exc})."
                 )
                 return 1
-        allowed, message = arm_refusal(repo or args.repo, pr, head_sha=args.head_sha)
+        allowed, message = arm_refusal(resolved_repo, pr, head_sha=args.head_sha)
         print(message)
         return 0 if allowed else 1
 

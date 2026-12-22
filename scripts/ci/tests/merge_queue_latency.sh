@@ -99,20 +99,40 @@ PY
   write_run "$tmp/over-build.json" 900 300
   write_run "$tmp/over-tail.json" 500 900
   write_run "$tmp/within.json" 500 300
+  python3 -I - "$tmp/no-shards.json" <<'PY'
+import json, sys
+json.dump({
+    "id": "fixture-no-shards",
+    "event": "merge_group",
+    "created_at": "2026-12-22T07:00:00Z",
+    "updated_at": "2026-12-22T07:10:00Z",
+    "jobs": [
+        {"name": "checks-build", "started_at": "2026-12-22T07:00:00Z",
+         "completed_at": "2026-12-22T07:05:00Z"}
+    ],
+}, open(sys.argv[1], "w"))
+PY
   over_build="$(python3 -I "$QL" --fixture "$tmp/over-build.json" --budget-check \
     --budget-checks-build 786 --budget-shard-tail 180 --budget-total 1500 2>&1)" && rc1=0 || rc1=$?
   over_tail="$(python3 -I "$QL" --fixture "$tmp/over-tail.json" --budget-check \
     --budget-checks-build 786 --budget-shard-tail 180 --budget-total 1500 2>&1)" && rc2=0 || rc2=$?
   within="$(python3 -I "$QL" --fixture "$tmp/within.json" --budget-check \
     --budget-checks-build 786 --budget-shard-tail 180 --budget-total 1500 2>&1)" && rc3=0 || rc3=$?
+  no_shards="$(python3 -I "$QL" --fixture "$tmp/no-shards.json" --budget-check \
+    --budget-checks-build 786 --budget-shard-tail 180 --budget-total 1500 2>&1)" && rc4=0 || rc4=$?
   gaps=""
   if [ "$rc1" -eq 0 ]; then gaps+="over-budget checks-build exited 0; "; fi
   case "$over_build" in *checks-build*) ;; *) gaps+="over-budget output does not name checks-build: $over_build; " ;; esac
   if [ "$rc2" -eq 0 ]; then gaps+="over-budget shard tail exited 0; "; fi
   case "$over_tail" in *"slowest shard"*) ;; *) gaps+="over-budget tail output does not name the slowest shard: $over_tail; " ;; esac
   if [ "$rc3" -ne 0 ]; then gaps+="within-budget run exited $rc3: $within; "; fi
+  if [ "$rc4" -eq 0 ]; then gaps+="a merge_group run with no checks-shard jobs passed the budget; "; fi
+  case "$no_shards" in
+    *"no checks-shard durations measured"*) ;;
+    *) gaps+="unmeasured-shard output does not name checks-shard durations: $no_shards; " ;;
+  esac
   if [ -z "$gaps" ]; then
-    echo "ok: MQLAT.2 budget check fails over-budget checks-build (names checks-build) and shard tail (names slowest shard); within-budget exits 0"
+    echo "ok: MQLAT.2 budget check fails over-budget checks-build (names checks-build), shard tail (names slowest shard) and an unmeasured merge_group shard set; within-budget exits 0"
   else
     echo "FAIL: MQLAT.2 $gaps"
     fail=1
@@ -527,15 +547,32 @@ if wants MQLAT.8; then
 printf '%s\n' "$*" >> "${FAKE_GH_LOG:?}"
 case "$1 $2" in
   "pr view")
-    printf '%s\n' '{"headRefOid":"1111111111111111111111111111111111111111","headRefName":"issue/3374-test"}'
+    if printf '%s' "$*" | grep -q -- '--json number'; then
+      printf '%s\n' '{"number":123}'
+    else
+      printf '%s\n' '{"headRefOid":"1111111111111111111111111111111111111111","headRefName":"issue/3374-test"}'
+    fi
     exit 0
     ;;
   "run list")
-    if [ "${FAKE_GH_PREFLIGHT:-failure}" = "success" ]; then
-      printf '%s\n' '[{"databaseId":990002,"status":"completed","conclusion":"success","headSha":"1111111111111111111111111111111111111111","url":"https://github.com/nonagenticai/conveyor/actions/runs/990002","createdAt":"2026-12-22T07:00:00Z","event":"push"}]'
-    else
-      printf '%s\n' '[{"databaseId":990001,"status":"completed","conclusion":"failure","headSha":"1111111111111111111111111111111111111111","url":"https://github.com/nonagenticai/conveyor/actions/runs/990001","createdAt":"2026-12-22T07:00:00Z","event":"push"}]'
-    fi
+    case "${FAKE_GH_RUN_LIST:-preflight}" in
+      empty)
+        printf '%s\n' '[]'
+        ;;
+      nonlist)
+        printf '%s\n' '{"message":"not a list"}'
+        ;;
+      otherhead)
+        printf '%s\n' '[{"databaseId":990003,"status":"completed","conclusion":"failure","headSha":"2222222222222222222222222222222222222222","url":"https://github.com/nonagenticai/conveyor/actions/runs/990003","createdAt":"2026-12-22T07:00:00Z","event":"push"}]'
+        ;;
+      *)
+        if [ "${FAKE_GH_PREFLIGHT:-failure}" = "success" ]; then
+          printf '%s\n' '[{"databaseId":990002,"status":"completed","conclusion":"success","headSha":"1111111111111111111111111111111111111111","url":"https://github.com/nonagenticai/conveyor/actions/runs/990002","createdAt":"2026-12-22T07:00:00Z","event":"push"}]'
+        else
+          printf '%s\n' '[{"databaseId":990001,"status":"completed","conclusion":"failure","headSha":"1111111111111111111111111111111111111111","url":"https://github.com/nonagenticai/conveyor/actions/runs/990001","createdAt":"2026-12-22T07:00:00Z","event":"push"}]'
+        fi
+        ;;
+    esac
     exit 0
     ;;
 esac
@@ -555,6 +592,35 @@ SH
     python3 -I "$QL" --repo nonagenticai/conveyor \
     --guard-merge-command "gh pr merge 123 --auto" 2>&1)"
   rc_allowed=$?
+  # Global flags before `pr` must yield the repository for both explicit and implicit PRs.
+  : > "$tmp/global.log"
+  global_explicit="$(PATH="$tmp/bin:$PATH" FAKE_GH_LOG="$tmp/global.log" FAKE_GH_PREFLIGHT=failure \
+    python3 -I "$QL" --repo nonagenticai/conveyor \
+    --guard-merge-command "gh -R other/repo pr merge 123 --auto" 2>&1)"
+  rc_global_explicit=$?
+  global_implicit="$(PATH="$tmp/bin:$PATH" FAKE_GH_LOG="$tmp/global.log" FAKE_GH_PREFLIGHT=failure \
+    python3 -I "$QL" --repo nonagenticai/conveyor \
+    --guard-merge-command "gh -R other/repo pr merge --auto" 2>&1)"
+  rc_global_implicit=$?
+  # A shlex parse error fails closed and makes no gh call.
+  : > "$tmp/parse.log"
+  unparseable="$(PATH="$tmp/bin:$PATH" FAKE_GH_LOG="$tmp/parse.log" \
+    python3 -I "$QL" --repo nonagenticai/conveyor \
+    --guard-merge-command "gh pr merge '123 --auto" 2>&1)"
+  rc_unparseable=$?
+  # A non-list, empty, or off-head run list fails closed with a reason.
+  nonlist="$(PATH="$tmp/bin:$PATH" FAKE_GH_LOG="$tmp/gh.log" FAKE_GH_RUN_LIST=nonlist \
+    python3 -I "$QL" --repo nonagenticai/conveyor \
+    --guard-merge-command "gh pr merge 123 --auto" 2>&1)"
+  rc_nonlist=$?
+  empty_list="$(PATH="$tmp/bin:$PATH" FAKE_GH_LOG="$tmp/gh.log" FAKE_GH_RUN_LIST=empty \
+    python3 -I "$QL" --repo nonagenticai/conveyor \
+    --guard-merge-command "gh pr merge 123 --auto" 2>&1)"
+  rc_empty=$?
+  other_head="$(PATH="$tmp/bin:$PATH" FAKE_GH_LOG="$tmp/gh.log" FAKE_GH_RUN_LIST=otherhead \
+    python3 -I "$QL" --repo nonagenticai/conveyor \
+    --guard-merge-command "gh pr merge 123 --auto" 2>&1)"
+  rc_other_head=$?
   set -e
   gaps=""
   [ "$rc_guard" -ne 0 ] || gaps+="red preflight guard command was allowed; "
@@ -573,8 +639,57 @@ SH
     gaps+="the refused arming path made a merge/enqueue call: $(cat "$tmp/gh.log"); "
   fi
   [ "$rc_allowed" -eq 0 ] || gaps+="green preflight head was refused: $allowed; "
+  # (a) global flags before `pr`.
+  if [ "$rc_global_explicit" -eq 0 ]; then gaps+="global -R explicit PR was allowed; "; fi
+  case "$global_explicit" in
+    *990001*) ;;
+    *) gaps+="global -R explicit PR refusal lacks 990001: $global_explicit; " ;;
+  esac
+  if [ "$rc_global_implicit" -eq 0 ]; then gaps+="global -R implicit PR was allowed; "; fi
+  case "$global_implicit" in
+    *990001*) ;;
+    *) gaps+="global -R implicit PR refusal lacks 990001: $global_implicit; " ;;
+  esac
+  if ! grep -q 'pr view 123 --repo other/repo' "$tmp/global.log"; then
+    gaps+="global -R was not passed to the explicit PR lookup: $(cat "$tmp/global.log"); "
+  fi
+  if ! grep -q 'pr view --repo other/repo --json number' "$tmp/global.log"; then
+    gaps+="global -R was not passed to the implicit PR lookup: $(cat "$tmp/global.log"); "
+  fi
+  if ! grep -q 'run list --repo other/repo' "$tmp/global.log"; then
+    gaps+="global -R was not passed to the preflight run lookup: $(cat "$tmp/global.log"); "
+  fi
+  if grep -Eq '(^| )pr merge( |$)|enqueuePullRequest|mergeQueue' "$tmp/global.log"; then
+    gaps+="the global -R arming path made a merge/enqueue call: $(cat "$tmp/global.log"); "
+  fi
+  # (b) shlex parse error fails closed.
+  if [ "$rc_unparseable" -eq 0 ]; then gaps+="an unparseable merge command was allowed; "; fi
+  case "$unparseable" in
+    *REFUSED*parsed*) ;;
+    *) gaps+="unparseable command refusal is not clear: $unparseable; " ;;
+  esac
+  if [ -s "$tmp/parse.log" ]; then
+    gaps+="an unparseable command still called gh: $(cat "$tmp/parse.log"); "
+  fi
+  # (c) non-list run list.
+  if [ "$rc_nonlist" -eq 0 ]; then gaps+="a non-list preflight run list was allowed; "; fi
+  case "$nonlist" in
+    *REFUSED*not\ a\ list*) ;;
+    *) gaps+="non-list refusal is not clear: $nonlist; " ;;
+  esac
+  # (d) empty run list and runs at another head.
+  if [ "$rc_empty" -eq 0 ]; then gaps+="an empty preflight run list was allowed; "; fi
+  case "$empty_list" in
+    *REFUSED*no\ preflight\ runs*) ;;
+    *) gaps+="empty run list refusal is not clear: $empty_list; " ;;
+  esac
+  if [ "$rc_other_head" -eq 0 ]; then gaps+="a run list without the PR head was allowed; "; fi
+  case "$other_head" in
+    *REFUSED*"no completed non-cancelled preflight run"*) ;;
+    *) gaps+="off-head preflight refusal is not clear: $other_head; " ;;
+  esac
   if [ -z "$gaps" ]; then
-    echo "ok: MQLAT.8 the arming path refuses a red head preflight run naming 990001 and makes no merge-queue entry; a green head is allowed"
+    echo "ok: MQLAT.8 the arming path refuses red/absent/unparseable preflight lookups, parses global -R repo flags, resolves implicit PRs in that repo and makes no merge-queue entry; a green head is allowed"
   else
     echo "FAIL: MQLAT.8 $gaps"
     fail=1

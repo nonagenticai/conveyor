@@ -132,6 +132,7 @@ def job_condition(job: str, *, require_if: bool = True) -> tuple[str | None, int
 
 shard_condition, shard_end = job_condition("checks-shard")
 build_condition, _ = job_condition("checks-build")
+build_cache_condition, _ = job_condition("checks-build-cache")
 doc_condition, doc_end = job_condition("checks-doc")
 merge_condition, _merge_end = job_condition("checks-merge")
 checks_fast_condition, _ = job_condition("checks-fast")
@@ -226,6 +227,19 @@ checks_start = next(i for i, line in enumerate(lines) if line.strip() == "checks
 checks_block_text = "\n".join(lines[checks_start:])
 if not re.search(r"^    needs: \[[^\]]*checks-doc", checks_block_text, re.M):
     fail("checks does not depend on checks-doc")
+# #3374: the push-main cache seed only runs on a non-docs, non-generated push to main.
+for clause in (
+    "!github.event.repository.private",
+    "github.event_name == 'push'",
+    "github.ref == 'refs/heads/main'",
+    "needs.classify.result == 'success'",
+    "needs.classify.outputs.docs_only != 'true'",
+    "needs.classify.outputs.generated_only != 'true'",
+):
+    if clause not in (build_cache_condition or ""):
+        fail(f"checks-build-cache condition lacks {clause!r}")
+if not re.search(r"^    needs: \[[^\]]*checks-build-cache", checks_block_text, re.M):
+    fail("checks does not depend on checks-build-cache")
 
 # The aggregate step, by its exact name, dedented by the block's own indentation.
 names = [
@@ -253,6 +267,7 @@ if not block:
     json.dumps(
         {
             "checks-shard": shard_condition,
+            "checks-build-cache": build_cache_condition,
             "checks-merge": merge_condition,
             "checks-fast": checks_fast_condition,
             "checks-early": checks_early_condition,
@@ -638,10 +653,18 @@ CASES = [
     ("checks-merge", "a push skips checks-merge", False, "false", "true", "push", False),
     ("checks-merge", "a workflow_dispatch skips checks-merge", False, "false", "false", "workflow_dispatch", False),
     ("checks-merge", "a private repository skips checks-merge", True, "false", "false", "merge_group", False),
+    # #3374: the push-main cache-seeding job runs only on a non-docs, non-generated push to main.
+    ("checks-build-cache", "a main push selects checks-build-cache", False, "false", "false", "push", True),
+    ("checks-build-cache", "a pull request skips checks-build-cache", False, "false", "false", "pull_request", False),
+    ("checks-build-cache", "a merge_group skips checks-build-cache", False, "false", "false", "merge_group", False),
+    ("checks-build-cache", "a docs-only main push skips checks-build-cache", False, "true", "false", "push", False),
+    ("checks-build-cache", "a generated-only main push skips checks-build-cache", False, "false", "true", "push", False),
+    ("checks-build-cache", "a private repository skips checks-build-cache", True, "false", "false", "push", False),
 ]
 conditions = {
     "checks-shard": shard_condition,
     "checks-build": build_condition,
+    "checks-build-cache": build_cache_condition,
     "checks-doc": doc_condition,
     "checks-merge": merge_condition,
     "checks-fast": checks_fast_condition,
@@ -718,6 +741,15 @@ def base_case(event: str = "push", **overrides):
     }
     case.update(overrides)
     return case
+
+# The cache-seeding job is a main-branch push job: another ref must not select it.
+for ref, want in (("refs/heads/main", True), ("refs/heads/release", False)):
+    actual = evaluate(conditions["checks-build-cache"], base_case(event="push", **{"github.ref": ref}))
+    if actual != want:
+        print(f"FAIL: checks-build-cache ref {ref}: expected {want}, got {actual}")
+        problems += 1
+    else:
+        print(f"ok: checks-build-cache push ref {ref} -> {want}")
 
 # Mutation control (#2805): removing the shard-plan result clause from checks-shard must let
 # the failed-marker case select the shards, so the condition case above is load-bearing.
@@ -922,6 +954,7 @@ BASE=(
   EARLY_RESULT=success
   FAST_RESULT=success
   BUILD_RESULT=success
+  BUILD_CACHE_RESULT=skipped
   SHARD_RESULT=skipped
   DOC_RESULT=success
   SCENARIO_RESULT=success
@@ -948,6 +981,13 @@ run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 run_case 1 "a skipped shard names the failed fast gate" "policy failed and its report could not be read" \
   "${BASE[@]}" POLICY_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
+# #3374: checks-build-cache is skipped on a PR and must be green when it is the seed job; a
+# failed seed is red and named instead of silently leaving the merge queue cold.
+run_case 0 "a skipped checks-build-cache is legitimate on a PR" "" "${BASE[@]}" SHARD_RESULT=success
+run_case 1 "a failed checks-build-cache is red and named" "checks-build-cache" \
+  "${BASE[@]}" SHARD_RESULT=success BUILD_CACHE_RESULT=failure
+run_case 0 "a cancelled checks-build-cache is tolerated" "" \
+  "${BASE[@]}" SHARD_RESULT=success BUILD_CACHE_RESULT=cancelled
 # The attestation is a pull_request gate (#2472): a failed one is red, a skipped one is tolerated
 # only where the event does not run it (the merge queue, a push to main).
 run_case 1 "a PR whose scenario attestation failed is red" "scenario-attest" \
@@ -1383,14 +1423,16 @@ for needle in (
 checks_needs = re.search(r"(?m)^    needs:\s*\[([^\]]*)\]", "\n".join(checks))
 if checks_needs is None:
     fail("checks has no needs line")
-for need in ("checks-build", "checks-shard", "checks-doc"):
+for need in ("checks-build", "checks-build-cache", "checks-shard", "checks-doc"):
     if need not in checks_needs.group(1):
         fail(f"checks aggregate does not need {need}")
 for needle in (
     "BUILD_RESULT: ${{ needs.checks-build.result }}",
+    "BUILD_CACHE_RESULT: ${{ needs.checks-build-cache.result }}",
     "SHARD_RESULT: ${{ needs.checks-shard.result }}",
     "DOC_RESULT: ${{ needs.checks-doc.result }}",
     "checks-build finished",
+    "checks-build-cache finished",
     "checks-doc finished",
     "not 8",
 ):

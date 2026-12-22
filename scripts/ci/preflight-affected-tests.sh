@@ -139,9 +139,11 @@ remaining_seconds() {
   printf '%s' "$r"
 }
 
-timeout_notice() { # <rc> <split-bound>
-  printf 'preflight-affected-tests: TIMEOUT (not a compile/test verdict): affected tests exceeded %ss and were terminated (rc=%s, affected_packages=%s, split_bound=%s)\n' \
-    "$TIMEOUT_SECONDS" "$1" "$COUNT" "$2" >&2
+timeout_notice() { # <split-bound>
+  # A timeout is always reported with the same rc the script exits with (#3375): the timeout
+  # utility can report 137 after --kill-after, but the script's timeout verdict is 124.
+  printf 'preflight-affected-tests: TIMEOUT (not a compile/test verdict): affected tests exceeded %ss and were terminated (rc=124, affected_packages=%s, split_bound=%s)\n' \
+    "$TIMEOUT_SECONDS" "$COUNT" "$1" >&2
 }
 
 WORK_DIR=""
@@ -166,14 +168,14 @@ if [ "$COUNT" -le "$SPLIT_THRESHOLD" ]; then
 
   rem="$(remaining_seconds)"
   if [ "$rem" -le 0 ]; then
-    timeout_notice 124 none
+    timeout_notice none
     exit 124
   fi
   rc=0
   "$TIMEOUT_BIN" --signal=TERM --kill-after=30 "${rem}s" \
     cargo test --locked "${args[@]}" --lib --tests -- --test-threads="$THREADS" || rc=$?
   if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-    timeout_notice "$rc" none
+    timeout_notice none
     exit 124
   fi
   if [ "$rc" -ne 0 ]; then
@@ -188,10 +190,12 @@ SHARDS="$PARALLEL"
 if [ "$SHARDS" -gt "$COUNT" ]; then
   SHARDS="$COUNT"
 fi
-SHARD_THREADS=$((THREADS / SHARDS))
-if [ "$SHARD_THREADS" -lt 1 ]; then
-  SHARD_THREADS=1
-fi
+# Per-shard test threads are sized to the runner CPU budget (THREADS), never divided by the
+# shard count: at the 4-CPU / 4-shard defaults the division left every shard with one thread.
+# The target dir stays shared so the restored compile cache is reused and cargo's build lock
+# compiles each crate once; the disjoint package shards then run their tests in parallel with
+# the full per-invocation thread budget.
+SHARD_THREADS="$THREADS"
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/preflight-affected-tests.XXXXXX")"
 i=0
@@ -255,7 +259,7 @@ while [ "$i" -lt "$SHARDS" ]; do
 done
 
 if [ "$timed_out" -eq 1 ]; then
-  timeout_notice 124 "$SHARDS"
+  timeout_notice "$SHARDS"
   exit 124
 fi
 if [ "$first_rc" -ne 0 ]; then
