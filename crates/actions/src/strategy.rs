@@ -2653,7 +2653,19 @@ async fn evidence_json(
     content_hash: Option<&str>,
 ) -> Result<Value, ActionError> {
     let raw: Vec<u8> = if let Some(body) = body {
-        body.as_bytes().to_vec()
+        let bytes = body.as_bytes();
+        if let Some(expected) = content_hash.filter(|hash| !hash.trim().is_empty())
+            && sha256_hex_bytes(bytes) != expected
+        {
+            return Err(ActionError::new(
+                409,
+                "icp_evidence_hash_mismatch",
+                format!(
+                    "analyse.icp evidence document {document_id} body does not match its recorded content hash"
+                ),
+            ));
+        }
+        bytes.to_vec()
     } else if let Some(key) = object_key {
         let objects = crate::integrations::objects::Objects::from_env().ok_or_else(|| {
             ActionError::new(
