@@ -115,13 +115,29 @@ def registry_actions():
     return set(payload["actions"])
 
 
+def machine_denied():
+    """The machine floor lists from crates/actions/src/channel/mod.rs (resources, actions)."""
+    source = (ROOT / "crates/actions/src/channel/mod.rs").read_text(encoding="utf-8")
+
+    def const_names(name):
+        match = re.search(rf"pub const {name}: \[&str; \d+\] = \[(.*?)\];", source, re.S)
+        if not match:
+            raise SystemExit(f"{name} not found in channel/mod.rs")
+        return set(re.findall(r'"([^"]+)"', match.group(1)))
+
+    return const_names("MACHINE_DENIED_RESOURCES"), const_names("MACHINE_DENIED_ACTIONS")
+
+
 def strategy_architect_violations(actions, registry):
     found = []
+    denied_resources, denied_actions = machine_denied()
     for action in actions:
         if action not in registry:
             found.append(f"{action}: not in the action registry")
         if not in_family(action):
             found.append(f"{action}: outside the strategy-architect action families")
+        if action.split(".", 1)[0] in denied_resources or action in denied_actions:
+            found.append(f"{action}: machine-forbidden (the channel floor closes it)")
         if approval_like(action):
             found.append(
                 f"{action}: forbidden approve/decide action in the strategy-architect allowlist"
@@ -155,7 +171,15 @@ def edge_kinds(cell):
 
 def viewpoint_cell(text, key):
     needle = f"`{key}`"
+    in_section = False
     for line in text.splitlines():
+        if line.startswith("### "):
+            in_section = line.strip().startswith("### Viewpoints")
+            continue
+        if not in_section:
+            continue
+        if line.startswith("## "):
+            break
         cell = first_cell(line)
         if cell is not None and needle in cell:
             return second_cell(line)
@@ -204,6 +228,19 @@ def check_viewpoints(text, kinds):
         for kind in found:
             if kind not in kinds_set:
                 problems.append(f"{key}: edge kind `{kind}` is not one of the 11 profile kinds")
+    return problems
+
+
+def check_pinned_direction(text):
+    """The capability-map realization has a pinned direction (03 §3.1): capability → COA."""
+    problems = []
+    cell = edge_cell(text, "business_capability_map") or ""
+    if "capability -[realization]-> course_of_action" not in cell:
+        problems.append(
+            "business_capability_map: missing the pinned capability -[realization]-> course_of_action"
+        )
+    if re.search(r"course_of_action\s*-\[realization\]->\s*capability", text):
+        problems.append("business_capability_map: the pinned realization direction is reversed")
     return problems
 
 
@@ -268,6 +305,19 @@ elif tag == "CU7.2":
     clean_problems = strategy_architect_violations(clean, registry)
     if clean_problems:
         fail("a clean allowlist from the declared families was refused: " + "; ".join(clean_problems))
+    # The Rust allowlist test is the compile/runtime arm of this scenario; assert its source
+    # carries the same predicate and both forbidden names so a regression cannot go unseen here.
+    rust = (ROOT / ALLOWLIST_TEST_REL).read_text(encoding="utf-8")
+    for needle in (
+        "fn is_approval_or_decision(",
+        "fn strategy_architect_violations(",
+        "fn cu6_forbidden_approval_rejected(",
+        "architecture.board_decide",
+        "strategy.claim.approve",
+        "forbidden approve/decide action",
+    ):
+        if needle not in rust:
+            fail(f"skill_allowlists.rs is missing the forbid predicate/name: {needle}")
     if ERRORS:
         print("\n".join(ERRORS), file=sys.stderr)
         raise SystemExit(1)
@@ -283,7 +333,9 @@ elif tag == "CU7.3":
     text = (ROOT / MODELLER_REL).read_text(encoding="utf-8")
     for problem in check_viewpoints(text, kinds):
         fail(problem)
-    # Negative fixture: an unknown edge kind must be refused by the same check.
+    for problem in check_pinned_direction(text):
+        fail(problem)
+    # Negative fixture 1: an unknown edge kind must be refused by the same check.
     bad = text.replace("-[influence]->", "-[bogus_kind]->", 1)
     if bad == text:
         fail("negative fixture: no `-[influence]->` edge found to corrupt")
@@ -291,12 +343,22 @@ elif tag == "CU7.3":
         bad_problems = check_viewpoints(bad, kinds)
         if not any("bogus_kind" in p for p in bad_problems):
             fail("negative fixture: an unknown edge kind was not refused")
+    # Negative fixture 2: reversing the pinned capability realization must be refused.
+    reversed_text = text.replace(
+        "capability -[realization]-> course_of_action",
+        "course_of_action -[realization]-> capability",
+    )
+    if reversed_text == text:
+        fail("negative fixture: the pinned capability realization edge was not found")
+    elif not any("reversed" in p for p in check_pinned_direction(reversed_text)):
+        fail("negative fixture: a reversed pinned realization direction was not refused")
     if ERRORS:
         print("\n".join(ERRORS), file=sys.stderr)
         raise SystemExit(1)
     print(
         "ok: CU7.3 the archimate-modeller viewpoint table carries all five keys with a viewpoint "
-        "and edge set; every edge kind is one of the 11 profile kinds; an unknown kind is refused"
+        "and edge set; every edge kind is one of the 11 profile kinds; the pinned capability "
+        "realization direction holds; an unknown kind and a reversed direction are refused"
     )
 
 elif tag == "CU7.4":

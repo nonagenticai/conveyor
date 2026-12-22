@@ -118,8 +118,8 @@ The motivation keys draw these edges; kinds are the profile's, direction semanti
 |---|---|
 | `stakeholder_map` | `stakeholder -[association]-> driver\|assessment\|goal\|outcome`; `stakeholder -[influence]-> driver\|assessment\|goal` |
 | `driver_goal_objective` | `driver\|assessment -[influence]-> goal`; `stakeholder -[association]-> goal`; `goal -[aggregation]-> goal`; `outcome -[realization]-> goal` |
-| `business_capability_map` | `capability -[composition]-> capability`; `capability -[aggregation]-> capability`; `capability -[specialization]-> capability`; `capability -[association]-> capability`; `capability -[serving]-> business_service\|business_process`; `course_of_action -[realization]-> capability` |
-| `value_stream_map` | `value_stream -[composition]-> value_stream`; `value_stream -[triggering]-> value_stream`; `value_stream -[flow]-> value_stream`; `capability -[serving]-> value_stream`; `business_process -[realization]-> value_stream` |
+| `business_capability_map` | `resource -[assignment]-> capability`; `capability -[composition]-> capability`; `capability -[aggregation]-> capability`; `capability -[specialization]-> capability`; `capability -[association]-> capability`; `capability -[realization]-> course_of_action`; `capability -[serving]-> value_stream` |
+| `value_stream_map` | `capability -[serving]-> value_stream`; `value_stream -[composition]-> value_stream`; `value_stream -[flow]-> value_stream`; `value_stream -[realization]-> outcome` |
 | `benefits_diagram` | `driver\|assessment\|stakeholder -[influence]-> goal`; `outcome -[realization]-> goal`; `work_package\|deliverable\|application_component\|business_service -[realization]-> outcome` |
 | `principle_derivation` | `driver\|assessment -[influence]-> goal`; `outcome -[realization]-> goal`; `principle -[influence]-> goal\|outcome` |
 | `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |

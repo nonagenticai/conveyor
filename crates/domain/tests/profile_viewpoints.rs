@@ -60,7 +60,18 @@ fn edge_kinds(cell: &str) -> Vec<String> {
 
 fn viewpoint_cell<'a>(text: &'a str, key: &str) -> Option<&'a str> {
     let needle = format!("`{key}`");
+    let mut in_section = false;
     for line in text.lines() {
+        if line.starts_with("### ") {
+            in_section = line.trim_start().starts_with("### Viewpoints");
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        if line.starts_with("## ") {
+            break;
+        }
         if first_cell(line).is_some_and(|cell| cell.contains(&needle)) {
             return second_cell(line);
         }
@@ -128,6 +139,17 @@ fn cu6_viewpoint_kinds() {
             }
         }
     }
+    // The capability-map realization edge has a pinned direction (`03 §3.1`): capability is the
+    // realizer. A reversed edge is profile-legal by kind, so assert the direction explicitly.
+    let capability_edges = edge_cell(&text, "business_capability_map").unwrap_or("");
+    assert!(
+        capability_edges.contains("capability -[realization]-> course_of_action"),
+        "business_capability_map must carry the pinned capability -[realization]-> course_of_action"
+    );
+    assert!(
+        !capability_edges.contains("course_of_action -[realization]-> capability"),
+        "business_capability_map must not reverse the pinned realization direction"
+    );
     assert!(
         problems.is_empty(),
         "the strategy-architect viewpoint pack must resolve to profile kinds:\n{}",

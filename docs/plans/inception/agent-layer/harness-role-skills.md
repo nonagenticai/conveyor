@@ -56,8 +56,8 @@ positions).
 `CLAUDE.md` is a rule file (R-08: owner-applied). The exact `## Roles — load the skill` table rows
 below were prepared by the #3156 slice and the owner directed their application on 2026-12-21;
 they are now in `CLAUDE.md` § Roles verbatim. `scripts/check-skills.py --check` enforces the table ↔
-installed skill agreement in both directions and reports `35 skills and 4 agents checked; 0
-failures` with them applied.
+installed skill agreement in both directions and reports `36 skills and 4 agents checked; 0
+failures` with them applied (35 at #3156; `strategy-architect` added by #3162).
 
 | Work | Skill |
 |---|---|
