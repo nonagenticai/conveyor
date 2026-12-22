@@ -1582,6 +1582,145 @@ async fn activation_records_deprecation_note_and_superseded_by_and_clears_on_rea
     assert_eq!(stored, (None, None));
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn activation_refuses_an_over_cap_deprecation_note_without_creating_an_activation() {
+    const CAP: usize = 2_000;
+    let (_pg, running, _seeded) = fixture().await;
+    let key = "note_cap_recipe";
+    create(&running, budget_recipe(key, None)).await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": key, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    create(&running, budget_recipe(key, None)).await;
+
+    // One character past the cap is a typed 422 invalid_input on `deprecation_note`.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({
+                "key": key,
+                "version": 2,
+                "deprecation_note": "x".repeat(CAP + 1)
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["type"]
+            .as_str()
+            .unwrap_or_default()
+            .ends_with("invalid_input"),
+        "{body}"
+    );
+    assert!(
+        body["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| { row["field"] == "deprecation_note" && row["code"] == "too_long" })),
+        "{body}"
+    );
+
+    // No activation happened: v1 is still active without lineage, v2 is still a draft.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": key, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let v1 = output(&body);
+    assert_eq!(text(v1, "status"), "active");
+    assert!(v1.get("superseded_by").is_none(), "{v1}");
+    assert!(v1.get("deprecation_note").is_none(), "{v1}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": key, "version": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "draft");
+
+    // A note exactly at the cap succeeds; counted in characters, not UTF-8 bytes, so a
+    // 2,000-character multi-byte note (4,000 bytes) is accepted.
+    let at_cap = "é".repeat(CAP);
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": key, "version": 2, "deprecation_note": at_cap}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": key, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let retired = output(&body);
+    assert_eq!(text(retired, "status"), "retired");
+    assert_eq!(retired["deprecation_note"], json!(at_cap), "{retired}");
+
+    // The cap is applied after trimming: a whitespace-only note longer than the cap is absent,
+    // not `too_long`.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": key, "version": 1, "deprecation_note": " ".repeat(CAP + 1)}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": key, "version": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let v2_retired = output(&body);
+    assert_eq!(text(v2_retired, "status"), "retired");
+    assert!(
+        v2_retired.get("deprecation_note").is_none(),
+        "a whitespace-only note is stored as absent: {v2_retired}"
+    );
+}
+
 // ── discard: destructive approval gate (SPEC_V2 §11.4) ─────────────────────────────────────
 
 const REVIEWER: &str = "dev:reviewer";

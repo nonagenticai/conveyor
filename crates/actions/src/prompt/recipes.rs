@@ -112,7 +112,8 @@ pub struct PromptActivateIn {
     #[serde(default)]
     pub acknowledge_findings: bool,
     /// Why this activation supersedes the key's current active version. Recorded on the retired
-    /// row as its `deprecation_note` (trimmed; empty or whitespace is treated as absent).
+    /// row as its `deprecation_note` (trimmed; empty or whitespace is treated as absent; at most
+    /// 2,000 characters after trimming).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deprecation_note: Option<String>,
 }
@@ -368,6 +369,15 @@ async fn prompt_recipes_list(
 /// omitted count, and stops early when the serialized details approach the cap.
 const ACKNOWLEDGED_FINDINGS_LIMIT: usize = 20;
 
+/// The character ceiling on a trimmed `deprecation_note` passed to `prompt_recipes.activate`.
+///
+/// The note records why one version superseded another: a short paragraph, not a document. The
+/// cap matches the other 2,000-character input caps in this crate
+/// (`studio::proposal::MAX_INTENT_CHARS`) and bounds the retired row's stored text and every
+/// response that returns it. Counted in characters (`chars().count()`), not UTF-8 bytes, so
+/// non-ASCII notes are not penalised.
+const MAX_DEPRECATION_NOTE_CHARS: usize = 2_000;
+
 /// Activate one version, retiring the key's current active version in the same transaction.
 ///
 /// The deterministic prompt-audit gate runs over the exact target version first. A high
@@ -389,6 +399,16 @@ async fn prompt_recipes_activate(
     ctx: HandlerCtx,
     input: PromptActivateIn,
 ) -> Result<HandlerOutput<PromptOut>, ActionError> {
+    if let Some(note) = input.deprecation_note.as_deref().map(str::trim)
+        && !note.is_empty()
+        && note.chars().count() > MAX_DEPRECATION_NOTE_CHARS
+    {
+        return Err(invalid(
+            "deprecation_note",
+            "too_long",
+            format!("a deprecation note must be at most {MAX_DEPRECATION_NOTE_CHARS} characters"),
+        ));
+    }
     let target = store::prompt::get_prompt_tx(&mut *tx, ctx.tenant, &input.key, input.version)
         .await
         .map_err(|error| recipe_error(error, "prompt_recipes.activate"))?
