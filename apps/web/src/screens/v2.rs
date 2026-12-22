@@ -1468,6 +1468,9 @@ struct L2ProgrammeReads {
     tranches: Option<Vec<Value>>,
     tranche_reviews: Option<Vec<Value>>,
     benefits: Option<Vec<Value>>,
+    /// Each benefit's trace state and path from `benefits.trace`; `None` when the action is
+    /// absent from this role's manifest.
+    traces: Option<HashMap<String, BenefitTrace>>,
     links: Option<Vec<Value>>,
     transitions: Option<Vec<Value>>,
     measurements: Option<Vec<Value>>,
@@ -1501,6 +1504,20 @@ async fn load_l2_reads(
     let tranches = l2_optional_rows(ctx, "tranches.list", input.clone()).await?;
     let tranche_reviews = l2_optional_rows(ctx, "tranches.review_list", input.clone()).await?;
     let benefits = l2_optional_rows(ctx, "benefits.list", input.clone()).await?;
+    let traces = match &benefits {
+        Some(rows) if ctx.has_action("benefits.trace") => {
+            let mut map: HashMap<String, BenefitTrace> = HashMap::new();
+            for benefit in rows {
+                let id = text(benefit, "id");
+                if id.is_empty() || id == "—" {
+                    continue;
+                }
+                map.insert(id.clone(), load_benefit_trace(ctx, &id).await);
+            }
+            Some(map)
+        }
+        _ => None,
+    };
     let links = l2_optional_rows(ctx, "benefits.link_list", input.clone()).await?;
     let transitions = l2_optional_rows(ctx, "benefits.transition_list", input.clone()).await?;
     let measurements = l2_optional_rows(ctx, "benefits.measurement_list", input.clone()).await?;
@@ -1555,6 +1572,7 @@ async fn load_l2_reads(
         tranches,
         tranche_reviews,
         benefits,
+        traces,
         links,
         transitions,
         measurements,
@@ -1842,12 +1860,174 @@ fn l2_value_text(value: &Value) -> String {
 
 #[derive(Clone, Debug)]
 struct L2BenefitRow {
+    id: String,
     reference: String,
     description: String,
     state: String,
     baseline: String,
     delta: String,
     target: String,
+}
+
+/// One benefit's motivation-to-benefit trace as `benefits.trace` returns it. `status` is the
+/// server's `linked` or `unlinked`; `summary` carries only nodes and derived campaign lead
+/// counts the read returned — never an invented driver, goal or percentage. `refusal` is the
+/// server's refusal rendered verbatim; `available` is false when the action is absent.
+#[derive(Clone, Debug, Default)]
+struct BenefitTrace {
+    status: String,
+    summary: String,
+    refusal: Option<String>,
+    available: bool,
+}
+
+fn trace_node_label(node: Option<&Value>) -> Option<String> {
+    let node = node?;
+    if let Some(text) = node.as_str() {
+        return (!text.is_empty()).then(|| text.to_owned());
+    }
+    let name = node
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let key = node
+        .get("key")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    match (key, name) {
+        (Some(key), Some(name)) if key != name => Some(format!("{key} {name}")),
+        (_, Some(name)) => Some(name.to_owned()),
+        (Some(key), None) => Some(key.to_owned()),
+        (None, None) => None,
+    }
+}
+
+fn trace_node_labels(node: Option<&Value>) -> Vec<String> {
+    node.and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| trace_node_label(Some(item)))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Shape one `benefits.trace` output from its rows. An `unlinked` result carries no path.
+fn benefit_trace_from_output(trace: &Value) -> BenefitTrace {
+    let status = text(trace, "status");
+    let mut summaries: Vec<String> = Vec::new();
+    if let Some(paths) = trace.get("paths").and_then(Value::as_array) {
+        for path in paths {
+            let mut parts: Vec<String> = Vec::new();
+            if let Some(outcome) = trace_node_label(path.get("outcome")) {
+                parts.push(format!("outcome {outcome}"));
+            }
+            for (key, label) in [
+                ("goals", "goal"),
+                ("drivers", "driver"),
+                ("principles", "principle"),
+                ("capabilities", "capability"),
+                ("value_streams", "value_stream"),
+                ("strategy_sets", "strategy_set"),
+            ] {
+                let nodes = trace_node_labels(path.get(key));
+                if !nodes.is_empty() {
+                    parts.push(format!("{label} {}", nodes.join(", ")));
+                }
+            }
+            if let Some(campaigns) = path.get("campaigns").and_then(Value::as_array) {
+                let mut campaign_parts: Vec<String> = Vec::new();
+                for campaign in campaigns {
+                    let name = text(campaign, "name");
+                    let counts = campaign.get("lead_counts");
+                    let captured = counts
+                        .and_then(|value| value.get("captured"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0);
+                    let qualified = counts
+                        .and_then(|value| value.get("qualified"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0);
+                    let handed_over = counts
+                        .and_then(|value| value.get("handed_over"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0);
+                    campaign_parts.push(format!(
+                        "{name} · captured {captured} · qualified {qualified} · handed over {handed_over}"
+                    ));
+                }
+                if !campaign_parts.is_empty() {
+                    parts.push(format!("campaign {}", campaign_parts.join(", ")));
+                }
+            }
+            if !parts.is_empty() {
+                summaries.push(parts.join(" · "));
+            }
+        }
+    }
+    BenefitTrace {
+        status,
+        summary: summaries.join(" | "),
+        refusal: None,
+        available: true,
+    }
+}
+
+async fn load_benefit_trace(ctx: AppCtx, benefit_id: &str) -> BenefitTrace {
+    if !ctx.has_action("benefits.trace") {
+        return BenefitTrace::default();
+    }
+    match ctx
+        .client()
+        .invoke(
+            "benefits.trace",
+            json!({ "benefit_profile_id": benefit_id }),
+            InvokeOptions::default(),
+        )
+        .await
+    {
+        Ok(invocation) => benefit_trace_from_output(&invocation.output),
+        Err(error) => BenefitTrace {
+            status: "refused".to_owned(),
+            summary: String::new(),
+            refusal: Some(refusal(&error)),
+            available: true,
+        },
+    }
+}
+
+fn benefit_trace_state(trace: &BenefitTrace) -> String {
+    if trace.refusal.is_some() {
+        "refused".to_owned()
+    } else if !trace.available {
+        "absent".to_owned()
+    } else if trace.status.is_empty() || trace.status == "—" {
+        "unknown".to_owned()
+    } else {
+        trace.status.clone()
+    }
+}
+
+/// The trace cell text: `unlinked` stays literal, a refusal is shown verbatim and a linked
+/// path names only the nodes and derived campaign lead counts the read returned.
+fn benefit_trace_text(trace: &BenefitTrace) -> String {
+    if let Some(message) = &trace.refusal {
+        return format!("Refused · {message}");
+    }
+    if !trace.available {
+        return "benefits.trace is not in this role's manifest, so the trace is unavailable to your role."
+            .to_owned();
+    }
+    match trace.status.as_str() {
+        "unlinked" => "unlinked".to_owned(),
+        "linked" if trace.summary.is_empty() => "linked".to_owned(),
+        "linked" => format!("linked · {}", trace.summary),
+        "" | "—" => "—".to_owned(),
+        other => other.to_owned(),
+    }
 }
 
 fn l2_benefit_rows(
@@ -1979,6 +2159,7 @@ fn l2_benefit_rows(
                 "—".to_owned()
             };
             L2BenefitRow {
+                id,
                 reference: text(benefit, "reference"),
                 description: text(benefit, "description"),
                 state: state.to_owned(),
@@ -2111,14 +2292,30 @@ fn l2_benefit_rail(reads: &L2ProgrammeReads) -> AnyView {
                 );
                 let chip_text = format!("{} · {label}", row.reference);
                 let reference = row.reference;
+                let trace = reads.traces.as_ref().and_then(|map| map.get(&row.id));
+                let (trace_state, trace_text) = match trace {
+                    Some(trace) => (benefit_trace_state(trace), benefit_trace_text(trace)),
+                    None if reads.traces.is_some() => {
+                        ("unknown".to_owned(), "trace path unavailable".to_owned())
+                    }
+                    None => (
+                        "absent".to_owned(),
+                        "benefits.trace is not in this role's manifest, so the trace path is unavailable to your role."
+                            .to_owned(),
+                    ),
+                };
                 chips.push(
                     view! {
                         <span
                             class="rail-chip"
                             data-testid="l2-benefit-row"
                             data-benefit-reference=reference
+                            data-trace-state=trace_state
                         >
                             {chip_text}
+                            <span class="muted" data-testid="l2-benefit-trace">
+                                {format!(" · {trace_text}")}
+                            </span>
                         </span>
                     }
                     .into_any(),
@@ -2866,11 +3063,12 @@ pub fn ProgrammeScreen() -> impl IntoView {
     }
 }
 
-/// One programme's benefits and, per benefit, the accountable seat the server resolves.
+/// One programme's benefits and, per benefit, the accountable seat the server resolves and the
+/// `benefits.trace` state/path derived from rows (never an invented driver, goal or percentage).
 async fn load_benefits(
     ctx: AppCtx,
     programme: String,
-) -> Result<Vec<(serde_json::Value, String)>, ApiError> {
+) -> Result<Vec<(serde_json::Value, String, BenefitTrace)>, ApiError> {
     if programme.is_empty() {
         return Ok(Vec::new());
     }
@@ -2909,7 +3107,8 @@ async fn load_benefits(
         } else {
             "—".to_owned()
         };
-        out.push((benefit, seat));
+        let trace = load_benefit_trace(ctx, &id).await;
+        out.push((benefit, seat, trace));
     }
     Ok(out)
 }
@@ -3797,17 +3996,29 @@ fn ProgrammeBenefits(programme_id: String) -> impl IntoView {
                                 <thead>
                                     <tr>
                                         <th>"Reference"</th><th>"Outcome"</th><th>"Target"</th>
-                                        <th>"Accountable seat"</th>
+                                        <th>"Trace"</th><th>"Accountable seat"</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {rows.into_iter().map(|(benefit, seat)| view! {
-                                        <tr>
-                                            <td>{text(&benefit, "reference")}</td>
-                                            <td>{text(&benefit, "observable_outcome")}</td>
-                                            <td class="num">{num_dash(&benefit, "target")}</td>
-                                            <td>{seat}</td>
-                                        </tr>
+                                    {rows.into_iter().map(|(benefit, seat, trace)| {
+                                        let reference = text(&benefit, "reference");
+                                        let trace_state = benefit_trace_state(&trace);
+                                        let trace_text = benefit_trace_text(&trace);
+                                        view! {
+                                            <tr>
+                                                <td>{reference.clone()}</td>
+                                                <td>{text(&benefit, "observable_outcome")}</td>
+                                                <td class="num">{num_dash(&benefit, "target")}</td>
+                                                <td
+                                                    data-testid="programme-benefit-trace"
+                                                    data-benefit-reference=reference.clone()
+                                                    data-trace-state=trace_state
+                                                >
+                                                    <span data-testid="benefit-trace-state">{trace_text}</span>
+                                                </td>
+                                                <td>{seat}</td>
+                                            </tr>
+                                        }
                                     }).collect_view()}
                                 </tbody>
                             </table>

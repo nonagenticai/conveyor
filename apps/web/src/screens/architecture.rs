@@ -10,23 +10,27 @@
 //! verbatim: `architecture_artifact_missing` names the artefact, `architecture_contract_not_live`
 //! names the contract. A control whose action is absent from the manifest is not rendered.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
-use crate::components::{Empty, ErrorPanel, Planned, StatusPill};
-use crate::screens::v2_data::read_all_items;
+use crate::components::{Empty, ErrorPanel, Planned, StatusPill, short_id};
+use crate::screens::models::Diagram;
+use crate::screens::v2_data::{int as row_int, read_all_items, read_all_rows, text as row_text};
 use crate::screens::walk_reads::WalkReads;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
-const TABS: [(&str, &str); 5] = [
+const TABS: [(&str, &str); 6] = [
     ("capability", "Capability"),
     ("phases", "ADM phases"),
     ("artefacts", "Artefact repository"),
     ("board", "Board & compliance"),
     ("decisions", "Decisions"),
+    ("motivation", "Motivation & Strategy"),
 ];
 
 /// The Board's stable key: one default Architecture Board per tenant.
@@ -440,6 +444,194 @@ pub fn ArchitectureScreen() -> impl IntoView {
                 "the artefact's links",
             )
             .map(|page| page.items)
+        }
+    });
+
+    // ── the Motivation & Strategy tab ─────────────────────────────────────────────────────
+    // A published model's rendered view, its elements grouped by kind, its trace chips from the
+    // `trace_link` rows touching those elements, and the architecture artefacts bound to its
+    // published revision. Every read is the existing action; no percentage is authored here.
+    let motivation_model = RwSignal::new(Option::<String>::None);
+    let motivation_view = RwSignal::new(Option::<String>::None);
+
+    let motivation_models = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("models.list") {
+                return Ok(Vec::new());
+            }
+            let rows = read_all_rows(&client, "models.list", json!({ "limit": 200 })).await?;
+            Ok::<Vec<Value>, ApiError>(
+                rows.into_iter()
+                    .filter(|row| {
+                        row.get("published_revision_id")
+                            .and_then(Value::as_str)
+                            .is_some_and(|id| !id.is_empty())
+                    })
+                    .collect(),
+            )
+        }
+    });
+
+    // Default to the first published model; a selection that disappeared falls back to it too.
+    Effect::new(move |_| {
+        let Some(Ok(rows)) = motivation_models.get() else {
+            return;
+        };
+        let current = motivation_model.get_untracked();
+        let still_there = current
+            .as_deref()
+            .is_some_and(|id| rows.iter().any(|row| row_text(row, "id") == id));
+        if !still_there {
+            motivation_model.set(rows.first().map(|row| row_text(row, "id")));
+        }
+    });
+
+    let motivation_views = LocalResource::new(move || {
+        let model = motivation_model.get();
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        async move {
+            let Some(model) = model else {
+                return Ok(Vec::new());
+            };
+            if !ctx.has_action("model_views.list") {
+                return Ok(Vec::new());
+            }
+            read_all_rows(
+                &client,
+                "model_views.list",
+                json!({ "model_id": model, "limit": 100 }),
+            )
+            .await
+        }
+    });
+
+    // Default the drawn view to the first view of the selected model.
+    Effect::new(move |_| {
+        let Some(Ok(rows)) = motivation_views.get() else {
+            return;
+        };
+        let current = motivation_view.get_untracked();
+        let still_there = current
+            .as_deref()
+            .is_some_and(|id| rows.iter().any(|row| row_text(row, "id") == id));
+        if !still_there {
+            motivation_view.set(rows.first().map(|row| row_text(row, "id")));
+        }
+    });
+
+    let motivation_structure = LocalResource::new(move || {
+        let model = motivation_model.get();
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        let has_elements = ctx.has_action("model_elements.list");
+        let has_traces = ctx.has_action("trace_links.list");
+        async move {
+            let Some(model) = model else {
+                return Ok((Vec::new(), Vec::new()));
+            };
+            let elements = if has_elements {
+                read_all_rows(
+                    &client,
+                    "model_elements.list",
+                    json!({ "model_id": model, "limit": 200 }),
+                )
+                .await?
+            } else {
+                Vec::new()
+            };
+            let mut traces: Vec<Value> = Vec::new();
+            if has_traces && !elements.is_empty() {
+                let ids: BTreeSet<String> =
+                    elements.iter().map(|row| row_text(row, "id")).collect();
+                for input in [
+                    json!({ "from_type": "model_element", "limit": 200 }),
+                    json!({ "to_type": "model_element", "limit": 200 }),
+                ] {
+                    let page = parse::<Page<Value>>(
+                        client
+                            .invoke("trace_links.list", input, InvokeOptions::default())
+                            .await?
+                            .output,
+                        "the trace links",
+                    )?;
+                    for row in page.items {
+                        let from_hit = row_text(&row, "from_type") == "model_element"
+                            && ids.contains(&row_text(&row, "from_id"));
+                        let to_hit = row_text(&row, "to_type") == "model_element"
+                            && ids.contains(&row_text(&row, "to_id"));
+                        let duplicate = traces
+                            .iter()
+                            .any(|existing| row_text(existing, "id") == row_text(&row, "id"));
+                        if (from_hit || to_hit) && !duplicate {
+                            traces.push(row);
+                        }
+                    }
+                }
+                traces.sort_by(|left, right| {
+                    row_text(left, "kind")
+                        .cmp(&row_text(right, "kind"))
+                        .then_with(|| row_text(left, "id").cmp(&row_text(right, "id")))
+                });
+            }
+            Ok((elements, traces))
+        }
+    });
+
+    let motivation_artifacts = LocalResource::new(move || {
+        let model = motivation_model.get();
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        let has_list = ctx.has_action("architecture.artifacts_list");
+        let has_get = ctx.has_action("architecture.artifacts_get");
+        async move {
+            let Some(model) = model else {
+                return Ok(Vec::new());
+            };
+            if !has_list {
+                return Ok(Vec::new());
+            }
+            let rows = read_all_rows(&client, "architecture.artifacts_list", json!({})).await?;
+            let mut bound: Vec<(Value, Value)> = Vec::new();
+            for row in rows {
+                let bound_model = row
+                    .get("model_binding")
+                    .and_then(|binding| binding.get("model_id"))
+                    .and_then(Value::as_str)
+                    .or_else(|| {
+                        row.get("meta")
+                            .and_then(|meta| meta.get("model_id"))
+                            .and_then(Value::as_str)
+                    })
+                    .unwrap_or_default();
+                if bound_model != model.as_str() {
+                    continue;
+                }
+                let mut binding = row.get("model_binding").cloned().unwrap_or(Value::Null);
+                let id = row_text(&row, "id");
+                if has_get
+                    && !id.is_empty()
+                    && id != "—"
+                    && let Ok(invocation) = client
+                        .invoke(
+                            "architecture.artifacts_get",
+                            json!({ "id": id }),
+                            InvokeOptions::default(),
+                        )
+                        .await
+                    && let Some(updated) = invocation.output.get("model_binding")
+                {
+                    binding = updated.clone();
+                }
+                bound.push((row, binding));
+            }
+            Ok::<Vec<(Value, Value)>, ApiError>(bound)
         }
     });
 
@@ -875,6 +1067,269 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                     }.into_any(),
                                 }}
                             </div>
+                        </div>
+                    }.into_any()
+                }
+                "motivation" => {
+                    if !ctx.has_action("models.list") {
+                        return view! {
+                            <Planned
+                                title="Motivation & Strategy is planned".to_owned()
+                                detail="models.list is not in this role's manifest — the Motivation & Strategy tab appears when the action lands.".to_owned()
+                            />
+                        }
+                        .into_any();
+                    }
+                    view! {
+                        <div class="panel" data-testid="adm-motivation">
+                            <h2>"Motivation & Strategy"</h2>
+                            <p class="muted">
+                                "The published Motivation & Strategy model read from rows: its rendered
+                                view, its elements grouped by kind, its trace chips to the governed rows
+                                it traces to, and the architecture artefacts bound to its published
+                                revision. Counts are derived from rows; no percentage is authored here."
+                            </p>
+                            {move || match motivation_models.get() {
+                                None => view! { <p class="muted">"Reading the published models…"</p> }.into_any(),
+                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                Some(Ok(rows)) if rows.is_empty() => view! {
+                                    <div data-testid="ms-empty">
+                                        <Empty message="No published model in this tenant: publish a model to read its Motivation & Strategy view.".to_owned()/>
+                                    </div>
+                                }.into_any(),
+                                Some(Ok(rows)) => {
+                                    let selected_id = motivation_model
+                                        .get()
+                                        .filter(|id| rows.iter().any(|row| row_text(row, "id") == *id))
+                                        .or_else(|| rows.first().map(|row| row_text(row, "id")))
+                                        .unwrap_or_default();
+                                    let current = rows
+                                        .iter()
+                                        .find(|row| row_text(row, "id") == selected_id)
+                                        .cloned();
+                                    let options = rows;
+                                    view! {
+                                        <label class="filter">
+                                            <span>"Published model"</span>
+                                            <select
+                                                data-testid="ms-model"
+                                                prop:value=move || motivation_model.get().unwrap_or_default()
+                                                on:change=move |event| motivation_model.set(Some(event_target_value(&event)))
+                                            >
+                                                {options.into_iter().map(|row| {
+                                                    let id = row_text(&row, "id");
+                                                    let title = row_text(&row, "title");
+                                                    view! { <option value=id>{title}</option> }
+                                                }).collect_view()}
+                                            </select>
+                                        </label>
+                                        {current.map(|model| {
+                                            let published = short_id(model.get("published_revision_id").and_then(Value::as_str));
+                                            view! {
+                                                <p>
+                                                    <strong>{row_text(&model, "title")}</strong>
+                                                    " · "
+                                                    <span class="mono">{format!("{} {}", row_text(&model, "language"), row_text(&model, "language_version"))}</span>
+                                                    " · published revision "
+                                                    <span class="mono">{published}</span>
+                                                </p>
+                                            }
+                                        })}
+                                        <h3>"The published view"</h3>
+                                        {move || match motivation_views.get() {
+                                            None => view! { <p class="muted">"Reading the views…"</p> }.into_any(),
+                                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                            Some(Ok(views)) if views.is_empty() => view! {
+                                                <Empty message="This model has no view, so there is no diagram to draw.".to_owned()/>
+                                            }.into_any(),
+                                            Some(Ok(views)) => view! {
+                                                <div data-testid="ms-view">
+                                                    <label class="filter">
+                                                        <span>"View"</span>
+                                                        <select
+                                                            data-testid="ms-view-select"
+                                                            prop:value=move || motivation_view.get().unwrap_or_default()
+                                                            on:change=move |event| motivation_view.set(Some(event_target_value(&event)))
+                                                        >
+                                                            {views.into_iter().map(|row| {
+                                                                let id = row_text(&row, "id");
+                                                                let label = format!(
+                                                                    "{} · {} · v{}",
+                                                                    row_text(&row, "name"),
+                                                                    row_text(&row, "kind"),
+                                                                    row_int(&row, "version")
+                                                                );
+                                                                view! { <option value=id>{label}</option> }
+                                                            }).collect_view()}
+                                                        </select>
+                                                    </label>
+                                                    {move || match motivation_view.get() {
+                                                        Some(_) => view! {
+                                                            <Diagram model_id=motivation_model.get().unwrap_or_default() selected=motivation_view/>
+                                                        }.into_any(),
+                                                        None => view! { <p class="muted">"Select a view to draw its diagram."</p> }.into_any(),
+                                                    }}
+                                                </div>
+                                            }.into_any(),
+                                        }}
+                                        <h3>"Elements by kind"</h3>
+                                        {move || match motivation_structure.get() {
+                                            None => view! { <p class="muted">"Reading the model's elements…"</p> }.into_any(),
+                                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                            Some(Ok((elements, traces))) => {
+                                                let mut grouped: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+                                                for element in &elements {
+                                                    grouped
+                                                        .entry(row_text(element, "kind"))
+                                                        .or_default()
+                                                        .push(element.clone());
+                                                }
+                                                let names: BTreeMap<String, String> = elements
+                                                    .iter()
+                                                    .map(|element| (row_text(element, "id"), row_text(element, "name")))
+                                                    .collect();
+                                                let element_count = elements.len();
+                                                let trace_count = traces.len();
+                                                let mut group_views: Vec<AnyView> = Vec::new();
+                                                for (kind, rows) in grouped {
+                                                    let count = rows.len();
+                                                    let kind_attr = kind.clone();
+                                                    let mut items: Vec<AnyView> = Vec::new();
+                                                    for element in rows {
+                                                        let meta = element.get("meta").cloned().unwrap_or(Value::Null);
+                                                        let key = meta
+                                                            .get("key")
+                                                            .and_then(Value::as_str)
+                                                            .or_else(|| meta.get("id").and_then(Value::as_str))
+                                                            .unwrap_or_default()
+                                                            .to_owned();
+                                                        let element_kind = row_text(&element, "kind");
+                                                        items.push(view! {
+                                                            <li data-testid="ms-element" data-kind=element_kind>
+                                                                {row_text(&element, "name")}
+                                                                {(!key.is_empty()).then(|| view! { <span class="mono muted">" · " {key}</span> })}
+                                                            </li>
+                                                        }.into_any());
+                                                    }
+                                                    group_views.push(view! {
+                                                        <div data-testid="ms-element-group" data-kind=kind_attr>
+                                                            <h4>{format!("{kind} · {count}")}</h4>
+                                                            <ul class="list-plain">{items.into_iter().collect_view()}</ul>
+                                                        </div>
+                                                    }.into_any());
+                                                }
+                                                let mut chip_views: Vec<AnyView> = Vec::new();
+                                                for row in &traces {
+                                                    let from_type = row_text(row, "from_type");
+                                                    let from_id = row_text(row, "from_id");
+                                                    let to_type = row_text(row, "to_type");
+                                                    let to_id = row_text(row, "to_id");
+                                                    let link_kind = row_text(row, "kind");
+                                                    let chip = if from_type == "model_element" {
+                                                        let source = names
+                                                            .get(&from_id)
+                                                            .cloned()
+                                                            .unwrap_or_else(|| short_id(Some(&from_id)));
+                                                        format!(
+                                                            "{source} · {link_kind} · {to_type} {}",
+                                                            short_id(Some(&to_id))
+                                                        )
+                                                    } else {
+                                                        let target = names
+                                                            .get(&to_id)
+                                                            .cloned()
+                                                            .unwrap_or_else(|| short_id(Some(&to_id)));
+                                                        format!(
+                                                            "{from_type} {} · {link_kind} · {target}",
+                                                            short_id(Some(&from_id))
+                                                        )
+                                                    };
+                                                    let link_kind_attr = link_kind.clone();
+                                                    chip_views.push(view! {
+                                                        <span
+                                                            class="rail-chip"
+                                                            data-testid="ms-trace-chip"
+                                                            data-link-kind=link_kind_attr
+                                                            data-from-type=from_type
+                                                            data-to-type=to_type
+                                                        >
+                                                            {chip}
+                                                        </span>
+                                                    }.into_any());
+                                                }
+                                                view! {
+                                                    <p class="muted" data-testid="ms-counts">
+                                                        {format!("{element_count} element(s) · {trace_count} trace link(s)")}
+                                                    </p>
+                                                    <div data-testid="ms-elements">
+                                                        {if group_views.is_empty() {
+                                                            view! { <p class="muted">"This model holds no elements."</p> }.into_any()
+                                                        } else {
+                                                            view! { {group_views.into_iter().collect_view()} }.into_any()
+                                                        }}
+                                                    </div>
+                                                    <h3>"Trace chips"</h3>
+                                                    <div data-testid="ms-traces">
+                                                        {if chip_views.is_empty() {
+                                                            view! { <p class="muted">"No trace link touches this model's elements yet."</p> }.into_any()
+                                                        } else {
+                                                            view! {
+                                                                <div class="rail-chips">
+                                                                    {chip_views.into_iter().collect_view()}
+                                                                </div>
+                                                            }.into_any()
+                                                        }}
+                                                    </div>
+                                                }.into_any()
+                                            }
+                                        }}
+                                        <h3>"Model-backed artefacts"</h3>
+                                        {move || match motivation_artifacts.get() {
+                                            None => view! { <p class="muted">"Reading the bound artefacts…"</p> }.into_any(),
+                                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                            Some(Ok(artifacts)) if artifacts.is_empty() => view! {
+                                                <div data-testid="ms-artifacts">
+                                                    <p class="muted">"No architecture artefact binds this model's published revision."</p>
+                                                </div>
+                                            }.into_any(),
+                                            Some(Ok(artifacts)) => view! {
+                                                <div data-testid="ms-artifacts">
+                                                    <table class="table">
+                                                        <thead><tr><th>"Title"</th><th>"Kind"</th><th>"Status"</th><th>"Binding"</th></tr></thead>
+                                                        <tbody>
+                                                            {artifacts.into_iter().map(|(artifact, binding)| {
+                                                                let binding_state = binding
+                                                                    .get("state")
+                                                                    .and_then(Value::as_str)
+                                                                    .unwrap_or("—")
+                                                                    .to_owned();
+                                                                let bound_model = binding.get("model_id").and_then(Value::as_str).unwrap_or("");
+                                                                let view_id = binding.get("view_id").and_then(Value::as_str).unwrap_or("");
+                                                                let graph_hash = binding.get("graph_hash").and_then(Value::as_str).unwrap_or("");
+                                                                view! {
+                                                                    <tr data-testid="ms-artifact-row">
+                                                                        <td><strong>{row_text(&artifact, "title")}</strong></td>
+                                                                        <td>{row_text(&artifact, "artifact_kind")}</td>
+                                                                        <td><StatusPill status=row_text(&artifact, "status")/></td>
+                                                                        <td class="mono muted">
+                                                                            {format!(
+                                                                                "model {} · view {} · graph {} · {binding_state}",
+                                                                                short_id(Some(bound_model)),
+                                                                                short_id(Some(view_id)),
+                                                                                short_id(Some(graph_hash))
+                                                                            )}
+                                                                        </td>
+                                                                    </tr>
+                                                                }
+                                                            }).collect_view()}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            }.into_any(),
+                                        }}
+                                    }.into_any()
+                                }
+                            }}
                         </div>
                     }.into_any()
                 }
