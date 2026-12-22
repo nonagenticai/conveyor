@@ -10,7 +10,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use conveyor_domain::profile::RelationshipRule;
-use conveyor_domain::profile::archimate::{ELEMENT_KINDS, RELATIONSHIP_KINDS};
+use conveyor_domain::profile::archimate::{
+    ELEMENT_KINDS, RELATIONSHIP_KINDS, relationship_allowed,
+};
 
 const VIEWPOINT_KEYS: [&str; 5] = [
     "stakeholder_map",
@@ -169,6 +171,21 @@ fn endpoint_problems(key: &str, cell: &str) -> Vec<String> {
                     }
                 }
             }
+            RelationshipRule::Matrix => {
+                let known = |token: &str| ELEMENT_KINDS.iter().any(|e| e.kind == token);
+                for source in &edge.sources {
+                    for target in &edge.targets {
+                        if known(source)
+                            && known(target)
+                            && !relationship_allowed(&edge.kind, source, target)
+                        {
+                            problems.push(format!(
+                                "{key}: edge `{label}` is not legal under the ArchiMate 3.2 matrix"
+                            ));
+                        }
+                    }
+                }
+            }
             RelationshipRule::Any => {}
         }
     }
@@ -275,6 +292,50 @@ fn cu6_viewpoint_kinds() {
     );
 }
 
+/// Every edge row the archimate-modeller skill declares (not only the five strategy keys) is
+/// legal under the transcribed ArchiMate 3.2 registry matrix.
+#[test]
+fn every_skill_viewpoint_edge_is_matrix_legal() {
+    let text = fs::read_to_string(skill_path()).expect("the archimate-modeller skill is readable");
+    let mut in_edge_table = false;
+    let mut checked = 0usize;
+    let mut problems = Vec::new();
+    for line in text.lines() {
+        if line.trim_start().starts_with("| Diagram key | Edges") {
+            in_edge_table = true;
+            continue;
+        }
+        if !in_edge_table {
+            continue;
+        }
+        if !line.trim_start().starts_with('|') {
+            break;
+        }
+        let trimmed = line.trim();
+        if trimmed.starts_with("|---") || trimmed.starts_with("| ---") {
+            continue;
+        }
+        let Some(rest) = trimmed.strip_prefix('|') else {
+            continue;
+        };
+        let Some(bar) = rest.find('|') else {
+            continue;
+        };
+        let key = rest[..bar].trim().trim_matches('`');
+        let after = &rest[bar + 1..];
+        if !after.contains("-[") {
+            continue;
+        }
+        problems.extend(endpoint_problems(key, after));
+        checked += 1;
+    }
+    assert!(
+        checked >= 7,
+        "expected at least 7 edge rows, checked {checked}"
+    );
+    assert!(problems.is_empty(), "{problems:?}");
+}
+
 /// Negative control: the parser refuses a kind that is not in the profile, so the check above is
 /// known to be able to fail on a drifted viewpoint table.
 #[test]
@@ -300,7 +361,7 @@ fn an_illegal_endpoint_is_caught() {
     assert!(
         cross_layer
             .iter()
-            .any(|problem| problem.contains("crosses ArchiMate layers")),
+            .any(|problem| problem.contains("not legal under the ArchiMate 3.2 matrix")),
         "{cross_layer:?}"
     );
     let malformed = endpoint_problems("x", "`capability -[serving]`");

@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::model::{ModelSnapshot, SnapshotElement};
-use crate::profile::{Language, Layer, Profile, RelationshipRule};
+use crate::profile::{Language, Layer, Profile, RelationshipRule, archimate};
 
 /// How a finding should be read. `Error` means the model is not publishable as-is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -377,6 +377,17 @@ fn check_relationships(
             RelationshipRule::Kinds { sources, targets } => {
                 sources.is_some_and(|allowed| !allowed.contains(&source.kind.as_str()))
                     || targets.is_some_and(|allowed| !allowed.contains(&target.kind.as_str()))
+            }
+            RelationshipRule::Matrix => {
+                // Out-of-profile element kinds already carry their own finding; do not add a
+                // second one for the edge.
+                profile.has_element_kind(&source.kind)
+                    && profile.has_element_kind(&target.kind)
+                    && !archimate::relationship_allowed(
+                        &relationship.kind,
+                        &source.kind,
+                        &target.kind,
+                    )
             }
         };
         if illegal {
@@ -847,10 +858,10 @@ mod tests {
 
     #[test]
     fn an_out_of_profile_kind_is_reported_by_name() {
-        let snapshot = snapshot(vec![element("business_interaction", Uuid::now_v7(), "X")]);
+        let snapshot = snapshot(vec![element("widget", Uuid::now_v7(), "X")]);
         let findings = check(&snapshot, &archimate::PROFILE, &HashMap::new());
         assert_eq!(codes(&findings), vec!["out_of_profile_kind"]);
-        assert!(findings[0].message.contains("business_interaction"));
+        assert!(findings[0].message.contains("widget"));
     }
 
     #[test]
@@ -872,13 +883,12 @@ mod tests {
     }
 
     #[test]
-    fn a_plateau_aggregates_implementation_layer_elements() {
+    fn a_plateau_aggregates_architecture_elements_and_sub_plateaus() {
         let mut snapshot = snapshot(vec![
             element("plateau", Uuid::now_v7(), "Target plateau"),
-            element("implementation_event", Uuid::now_v7(), "Go-live transition"),
-            element("work_package", Uuid::now_v7(), "Work package"),
-            element("deliverable", Uuid::now_v7(), "Deliverable"),
-            element("gap", Uuid::now_v7(), "Gap"),
+            element("plateau", Uuid::now_v7(), "Tranche sub-plateau"),
+            element("capability", Uuid::now_v7(), "Capability"),
+            element("business_service", Uuid::now_v7(), "Business service"),
         ]);
         let plateau = snapshot.elements[0].id;
         let target_ids: Vec<Uuid> = snapshot.elements[1..].iter().map(|e| e.id).collect();
@@ -896,28 +906,40 @@ mod tests {
     }
 
     #[test]
-    fn a_plateau_aggregation_across_layers_stays_illegal() {
+    fn a_plateau_aggregation_of_an_implementation_element_is_illegal() {
         let mut snapshot = snapshot(vec![
             element("plateau", Uuid::now_v7(), "Target plateau"),
-            element("capability", Uuid::now_v7(), "Capability"),
+            element("implementation_event", Uuid::now_v7(), "Go-live transition"),
+            element("work_package", Uuid::now_v7(), "Work package"),
+            element("deliverable", Uuid::now_v7(), "Deliverable"),
         ]);
-        let (a, b) = (snapshot.elements[0].id, snapshot.elements[1].id);
-        snapshot.relationships.push(SnapshotRelationship {
-            id: Uuid::now_v7(),
-            kind: "aggregation".to_owned(),
-            source_id: a,
-            target_id: b,
-            meta: json!({}),
-        });
+        let plateau = snapshot.elements[0].id;
+        let target_ids: Vec<Uuid> = snapshot.elements[1..].iter().map(|e| e.id).collect();
+        for target_id in target_ids {
+            snapshot.relationships.push(SnapshotRelationship {
+                id: Uuid::now_v7(),
+                kind: "aggregation".to_owned(),
+                source_id: plateau,
+                target_id,
+                meta: json!({}),
+            });
+        }
         let findings = check(&snapshot, &archimate::PROFILE, &HashMap::new());
-        assert_eq!(codes(&findings), vec!["illegal_relationship_endpoints"]);
+        assert_eq!(
+            codes(&findings),
+            vec![
+                "illegal_relationship_endpoints",
+                "illegal_relationship_endpoints",
+                "illegal_relationship_endpoints"
+            ]
+        );
     }
 
     #[test]
-    fn an_unrestricted_relationship_across_layers_is_legal() {
+    fn a_matrix_legal_relationship_across_layers_is_legal() {
         let mut snapshot = snapshot(vec![
-            element("business_service", Uuid::now_v7(), "Quote"),
             element("application_service", Uuid::now_v7(), "QuoteApi"),
+            element("business_service", Uuid::now_v7(), "Quote"),
         ]);
         let (a, b) = (snapshot.elements[0].id, snapshot.elements[1].id);
         snapshot.relationships.push(SnapshotRelationship {

@@ -128,7 +128,9 @@ def profile(path: Path) -> dict[str, object]:
         kind = re.search(r'kind:\s*"([a-z_]+)"', block)
         if not kind:
             continue
-        if "RelationshipRule::SameLayer" in block:
+        if "RelationshipRule::Matrix" in block:
+            relationships[kind.group(1)] = "matrix"
+        elif "RelationshipRule::SameLayer" in block:
             relationships[kind.group(1)] = "same layer"
         elif "RelationshipRule::Kinds" in block:
             sources = re.search(r"sources:\s*(None|Some\(&\[([^\]]*)\]\))", block)
@@ -149,6 +151,33 @@ def profile(path: Path) -> dict[str, object]:
     if "DIAGRAM_KINDS" in text:
         diagrams = set(re.findall(r'"([a-z_]+)"', static_body(text, "DIAGRAM_KINDS")))
     return {"elements": elements, "relationships": relationships, "diagrams": diagrams}
+
+
+def archimate_matrix(path: Path) -> tuple[list[str], dict[tuple[str, str], int]]:
+    """The ArchiMate registry legality matrix from the profile source.
+
+    Returns (targets, rows): `MATRIX_TARGETS` (the 61 target kinds, bit order) and
+    `RELATIONSHIP_MATRIX` mapped `(source_kind, relationship_kind) -> target bitmask`.
+    """
+    text = read(path)
+    targets = re.findall(r'"([a-z_]+)"', static_body(text, "MATRIX_TARGETS"))
+    rows: dict[tuple[str, str], int] = {}
+    for match in re.finditer(
+        r'\("([a-z_]+)",\s*"([a-z_]+)",\s*(0x[0-9a-fA-F]+)\)',
+        static_body(text, "RELATIONSHIP_MATRIX"),
+    ):
+        rows[(match.group(1), match.group(2))] = int(match.group(3), 16)
+    return targets, rows
+
+
+def matrix_legal(targets: list[str], rows: dict[tuple[str, str], int], relationship: str,
+                 source_kind: str, target_kind: str) -> bool:
+    try:
+        bit = targets.index(target_kind)
+    except ValueError:
+        return False
+    mask = rows.get((source_kind, relationship))
+    return mask is not None and bool((mask >> bit) & 1)
 
 
 def section(text: str, title: str, level: int = 2) -> str | None:
@@ -350,15 +379,22 @@ def check_skill(name: str, root: Path = ROOT) -> None:
             table_tokens(rel_sec) == set(relationships),
             f"{path.name}: relationship table must equal the 11 ArchiMate kinds",
         )
-        same = {kind for kind, rule in relationships.items() if rule == "same layer"}
-        same_line = next(
-            (line for line in (rel_sec or "").splitlines() if "same layer" in line.lower()),
+        require(
+            all(rule == "matrix" for rule in relationships.values()),
+            f"{path.name}: every ArchiMate relationship must be RelationshipRule::Matrix",
+        )
+        matrix_line = next(
+            (line for line in (rel_sec or "").splitlines() if "matrix" in line.lower()),
             "",
         )
         require(
-            all(f"`{kind}`" in same_line for kind in same),
-            f"{path.name}: the same-layer row must name {sorted(same)}",
+            all(f"`{kind}`" in matrix_line for kind in relationships),
+            f"{path.name}: the matrix row must name {sorted(relationships)}",
         )
+        targets, rows = archimate_matrix(PROFILE_ARCHIMATE)
+        require(len(targets) == 61, f"{path.name}: MATRIX_TARGETS has {len(targets)} kinds, expected 61")
+        triples = sum(mask.bit_count() for mask in rows.values())
+        require(triples == 11443, f"{path.name}: the registry matrix carries {triples} triples, expected 11443")
         require("conveyor-archimate-3.2-v1" in text, f"{path.name}: ruleset id missing")
         for phrase in ("out-of-profile", "viewpoint", "entries", "graph_hash", "self-approv"):
             require(phrase in text.lower(), f"{path.name}: refusal clause {phrase!r} missing")

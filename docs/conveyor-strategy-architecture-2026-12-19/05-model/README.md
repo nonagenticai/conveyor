@@ -13,7 +13,7 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 | `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 217 relationships, 4 `archimate_view` objects |
 | `OUT-CATALOGUE.md` | DRAFT **OUT catalogue** authored from the package sources (#3119): four confirmed labels with sources and goal edges; undefined `OUT-xx` ids stay explicit GAP; the `seed/programme-definition.json` operational outcomes are mapped only where a source states the id |
 | `STRATEGY-ARTEFACTS.md` | DRAFT **Table C strategy artefacts** authored from the package sources (#3116): Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks), three-horizon planning + SWOT/Balanced Scorecard `[T]` templates, strategic-workshop sequence (4 inputs, 3 workshops), Enterprise Continuum (ABB/SBB/deployed solutions; 3 approaches) and industry capability templates (BIAN, Business Architecture Guild); 9 `TC-GAP-01…TC-GAP-09` rows; reference package content only — no model element, edge, table or migration |
-| `check_strategy_artefacts.py` | Offline stdlib Python checker for `STRATEGY-ARTEFACTS.md` (`python3 05-model/check_strategy_artefacts.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-content GAP rule and the profile facts (32 kinds / 11 relationships; `application_function` absent) |
+| `check_strategy_artefacts.py` | Offline stdlib Python checker for `STRATEGY-ARTEFACTS.md` (`python3 05-model/check_strategy_artefacts.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-content GAP rule and the profile facts (61 kinds / 11 relationships) |
 | `KPI-HEATMAP-VIEW.md` | DRAFT **architecture KPI set, capability heat-map criteria and Goal/Objective/Service view** authored from the package sources (#3121): the slide-49 KPI/measure set under `C-07`/`C-19`/`C-20` (1 objective, 8 critical success factors, 7 example indicators `KPI-01…KPI-07`, 5 grounded measures; every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity + efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` ↔ 21 active business services via capability, 37 derived links; service metric per goal GAP); 8 `KPI-GAP-01…KPI-GAP-08` rows; reference package content only — no model element, edge, view, table or migration |
 | `check_kpi_heatmap_view.py` | Offline stdlib Python checker for `KPI-HEATMAP-VIEW.md` (`python3 05-model/check_kpi_heatmap_view.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-target GAP rule, required data names, the derived Goal↔Service matrix recomputed from the two models, model counts unchanged and no legacy principle ids |
 | `ADM-PHASES.md` | DRAFT **ADM phase coverage content** authored from the package and repository sources (#3157): Phase D technology baseline (18 items) and technology target (12 items) with a populated `technology_standards` catalogue (20 entries); Phase E reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP (6 explicit GAP), populated `gap_analysis` (`G-01…G-12`) and `candidate_solutions` (`COA-01…COA-07`); Phase H change triggers (7), change unit `CHG-01` and artefacts, prepared `request_for_architecture`; Phase A prepared Statement of Architecture Work (prepared, live-pending approval), populated `stakeholder_map` (8 entries, explicit GAP edges) and `requirements_catalog` (22 entries); 24 gap rows `ADM-D/E/H/A-GAP-*`; prepared package content only — no live row, approval, table, migration or model change |
@@ -34,7 +34,7 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 ## Scope and model contents
 
 One DRAFT Motivation + Strategy graph for the **conveyor programme**, using only the
-`conveyor-archimate-3.2-v1` profile (`crates/domain/src/profile/archimate.rs`: 32 element kinds,
+`conveyor-archimate-3.2-v1` profile (`crates/domain/src/profile/archimate.rs`: 61 element kinds,
 11 relationship kinds; extended with `plateau` and `implementation_event` by #3115). No new element kind, no new table, no second store.
 
 **Elements (143):**
@@ -129,8 +129,8 @@ Run from the package directory:
 python3 05-model/check_model.py
 ```
 
-It parses the 32 element kinds + layers and the 11 relationship kinds + rules from
-`crates/domain/src/profile/archimate.rs` when the repo file is present (exact 32/11 fallback
+It parses the 61 element kinds + layers, the 11 relationship kinds + rules and the registry
+relationship matrix from `crates/domain/src/profile/archimate.rs` when the repo file is present (exact 61/11 fallback
 embedded otherwise) and verifies:
 
 - JSON shape and header: `schema="model-artefacts/v1"`, `language="archimate"`,
@@ -144,7 +144,7 @@ embedded otherwise) and verifies:
   `value_stream` with `meta.type="stage"` and `meta.key="st-xx"`; constraints must be `requirement`
   with `meta.type="constraint"`; capability elements must state a `meta.domain`;
 - relationship endpoints exist and every relationship has `meta.source`;
-- the **SameLayer** rule (both endpoints in the same layer) for `composition`, `aggregation`,
+- the **ArchiMate 3.2 registry matrix** rule (`relationship_allowed`; 11,443 allowed triples) for every relationship;
   `specialization`, `association`;
 - views: 3–4 `archimate_view` objects with `meta.viewpoint` and `meta.metamodel="ArchiMate 3.2"`;
   bounded objects with unique positions; connections exist and both endpoints are placed.
@@ -154,7 +154,8 @@ ArchiMate certification, render, hash, DB or publish."
 
 **Explicit non-goals:** no rendering/SVG/PNG/PDF, no `content_hash` or graph hash, no database row,
 no `models.publish` / `architecture.artifacts_*` call, no HTTP/MCP call, no ArchiMate 3.2
-certification, no full metamodel conformance. The repo profile is deliberately permissive: only
+certification, no full metamodel conformance. The repo profile enforces the ArchiMate 3.2 registry
+relationship matrix (11,443 allowed triples over the 61 × 11 × 61 grid): the earlier permissive
 the four structural kinds have a layer rule; the 32×11×32 standard relationship table, direction
 rules and semantic viewpoint conformance are **not** enforced. Green means "profile + reference
 legality only", never "ArchiMate conformance certified".
@@ -275,7 +276,7 @@ legality only", never "ArchiMate conformance certified".
   5. `INDEX.md` (canonical units, waves) and `00-decisions/06-final-review-readiness.md` §1 (wave table);
   6. `00-decisions/04-consistency-audit.md`, `00-decisions/05-final-review-adversarial.md` (profile legality, gaps G-07 etc.);
   7. `03-sources/01-deck-togaf-adm-non-agentic.md` and `03-sources/02-deck-adm-applied-architecture-capability.md` (ADM GAP sources);
-  8. `crates/domain/src/profile/archimate.rs` (profile 32 kinds / 11 relationships, parsed by the checker) and `docs/architecture/p0/models/preliminary_psa.archimate.json` (JSON shape).
+  8. `crates/domain/src/profile/archimate.rs` (profile 61 kinds / 11 relationships and the registry matrix, parsed by the checker) and `docs/architecture/p0/models/preliminary_psa.archimate.json` (JSON shape).
 - **Baseline noted in the package:** `origin/main` `719bff5352` (2026-12-19); docs originally
   measured at `d1e3b86951`. No file outside `05-model/` was edited by this authoring task.
 - **Verification:** `python3 05-model/check_model.py` exits 0; see its printed PASS summary for

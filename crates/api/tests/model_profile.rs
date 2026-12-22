@@ -59,13 +59,13 @@ async fn an_out_of_profile_element_kind_is_refused_at_the_door() {
     let model = output(&body);
     let model_id = id_of(model, "id");
 
-    // `business_interaction` is a real ArchiMate 3.2 concept and deliberately outside
-    // `conveyor-archimate-3.2-v1`.
+    // `widget` is not one of the 61 ArchiMate 3.2 registry concepts in
+    // `conveyor-archimate-3.2-v1` (all 61 are now in profile; owner decision 2026-12-22).
     let (status, body) = running
         .invoke(
             "model_elements.create",
             "dev:alice",
-            json!({"model_id": model_id, "kind": "business_interaction", "name": "Chat"}),
+            json!({"model_id": model_id, "kind": "widget", "name": "Chat"}),
             None,
             None,
             None,
@@ -78,7 +78,7 @@ async fn an_out_of_profile_element_kind_is_refused_at_the_door() {
     assert_eq!(body["type"], "model-profile-violation", "{body}");
     let detail = body["detail"].as_str().unwrap_or_default();
     assert!(
-        detail.contains("business_interaction"),
+        detail.contains("widget"),
         "the detail must name the kind: {detail}"
     );
     assert!(

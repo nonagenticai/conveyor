@@ -6,8 +6,10 @@ enterprise, programme, solution) and the line-management / change-management arc
 capabilities.
 
 **Method.** Every row below cites the committed source or recorded decision it is measured
-from at `lane/architecture-buildout` HEAD `1d904f54fc` (after the `origin/main` `ebc76a481f`
-merge). Nothing is inferred from a plan where the code or record can be read directly. The
+from at `lane/architecture-buildout` (first measured at HEAD `1d904f54fc`; re-measured and
+completed in session 18, 2026-12-22: the 29-kind ArchiMate deferral was lifted and the registry
+matrix transcribed, the architecture roles activated, and the Phase D artefact types seeded —
+see §6). Nothing is inferred from a plan where the code or record can be read directly. The
 classification is one of:
 
 | Class | Meaning |
@@ -21,8 +23,8 @@ classification is one of:
 
 | Surface | State | Class |
 |---|---|---|
-| ArchiMate 3.2 element kinds | 32 of 61 registry concepts in the profile; 29 deferred by decision | `decided-deferred` |
-| ArchiMate 3.2 relationship legality | 11 relationship kinds; SameLayer for 4 structural kinds, Any for the rest; full 32×11×32 matrix not transcribed by decision | `decided-deferred` |
+| ArchiMate 3.2 element kinds | **all 61** registry concepts in the profile across 8 layers (the 29-kind deferral lifted by owner decision 2026-12-22) | `built` |
+| ArchiMate 3.2 relationship legality | 11 relationship kinds; the ArchiMate 3.2 registry relationship matrix transcribed (`RELATIONSHIP_MATRIX`, 11,443 allowed triples over the 61 × 11 × 61 grid, `relationship_allowed`; ruleset version 2) | `built` |
 | ArchiMate views / viewpoints | 2 view kinds (`diagram`, `archimate_view`); 5 authored strategy viewpoints in `archimate-modeller`, pinned by `crates/domain/tests/profile_viewpoints.rs` | `built` |
 | ArchiMate exchange | `models.export_xmi`, `models.import_xmi`, `models.export_bpmn` (`crates/actions/src/model/exchange.rs`) | `built` |
 | TOGAF ADM phases Preliminary…H | phase gate, `architecture.phases_advance`, phase artefacts, tailored profile (`architecture.profile_tailor`) | `built` |
@@ -31,48 +33,60 @@ classification is one of:
 | ADM phase content (A/D/E/H) | authored (#3157): phase D/E/H/A artefacts with 24 explicit GAP rows | `built` content / `live-pending` rows |
 | Architecture procedures | 14 procedure drafts `PR-ARCH-01…14` (96 steps, 55 scenarios) in `docs/plans/procedures/architecture-and-pm-procedures.md` | authored drafts / `live-pending` publication |
 | ArchiMate model content | 143-element programme target model; 156-element programme strategy model; 164-element business model; 5 bound views | `built` / model publish `live-pending` |
-| **Architecture role split & capabilities** | generic `architect` role only beside `solution_architect`/`programme_architect` (standby) and draft `system_architect`; no strategic or enterprise architect role; no line-management vs change-management capability split | **`absent-buildable`** before this session; **landed in `e7dcfc43d1`** (§4 update) |
+| **Architecture role split & capabilities** | five active bound architecture roles — `strategic_architect`, `enterprise_architect`, `domain_architect`, `programme_architect`, `system_architect` — plus `solution_architect`; line-management and change-management capability packs with their own procedures and artefact standards (LMA-AS-1 / CMA-AS-1) | **`built`** — role split `e7dcfc43d1`, runtime activation session 18 (§4) |
 
-**Conclusion.** The TOGAF / ArchiMate surface is largely built. The only sizeable items left
-are (a) the 29 deferred ArchiMate kinds and the relationship matrix — **recorded as deferred
-by owner decision, not gaps** — and (b) the **architecture role and capability split** the
-owner names: it was genuinely absent. This session built the role split and the two
-governance capabilities (`e7dcfc43d1`, §4 update) rather than reopening the deferred ArchiMate
-profile.
+**Conclusion.** The TOGAF / ArchiMate surface is built. The two items that were absent or
+deferred on 2026-12-22 — the **29 deferred ArchiMate kinds + relationship matrix** and the
+**architecture role and capability split** — were both built in sessions 17–18 (owner decision
+2026-12-22): the profile now carries all 61 kinds and the registry matrix (`scripts/ci/tests/
+archimate_profile_full.sh`), the role split landed in `e7dcfc43d1`, and the three remaining
+architecture roles were activated (21 bound / 5 governance-only / 12 standby; §4). What stays
+open is live pending (publication, approvals, live re-seed) and the recorded ADM content gaps
+(§3, §6).
 
 ## 2. ArchiMate 3.2 surface
 
-### 2.1 Element kinds — 32 of 61
+### 2.1 Element kinds — all 61 (owner decision 2026-12-22; 61 element kinds / 11 relationship kinds)
 
-Source: `crates/domain/src/profile/archimate.rs:1-19,25-163`; pins
-`crates/domain/src/profile/mod.rs:236-247,297-330`.
+Source: `crates/domain/src/profile/archimate.rs` `ELEMENT_KINDS`; pins
+`crates/domain/src/profile/mod.rs` tests and `scripts/ci/tests/archimate_profile_full.sh`
+ARCHPROF.1.
 
-| Layer | In profile | Deferred | Examples of deferred kinds (documented in the source/test) |
-|---|---|---|---|
-| Business | 6 | 7 | collaborations, events, interactions, `business_function`-adjacent kinds |
-| Application | 4 | 5 | collaborations, events, interactions, `application_process` |
-| Technology | 4 | 9 | collaborations, events, interactions, `technology_function` |
-| Physical | 0 | 4 | the whole physical layer (`equipment`, `facility`, …) |
-| Strategy | 4 | 0 | — |
-| Motivation | 7 | 3 | `value`, `meaning`, … |
-| Implementation & Migration | 5 | 0 | completed by Table B #7 (2026-12-19): `work_package`, `deliverable`, `implementation_event`, `plateau`, `gap` |
-| Composite / other | 2 | 1 | `junction`; `product`, `contract`, `representation` documented as out of profile |
+| Layer | In profile | Notes |
+|---|---|---|
+| Business | 13 | incl. the 7 previously deferred (`business_collaboration`, `business_interface`, `business_interaction`, `business_event`, `contract`, `representation`, `product`) |
+| Application | 9 | incl. the 5 previously deferred (`application_collaboration`, `application_function`, `application_interaction`, `application_process`, `application_event`) |
+| Technology | 13 | incl. the 9 previously deferred (`device`, `technology_collaboration`, `technology_interface`, `path`, `communication_network`, `technology_function`, `technology_process`, `technology_interaction`, `technology_event`) |
+| Physical | 4 | the whole physical layer (`equipment`, `facility`, `distribution_network`, `material`); `Layer::Physical` added |
+| Strategy | 4 | — |
+| Motivation | 10 | incl. `constraint`, `meaning`, `value` |
+| Implementation & Migration | 5 | `work_package`, `deliverable`, `implementation_event`, `plateau`, `gap` |
+| Composite / other | 3 | `grouping`, `location`, `junction` |
 
-The module header records the reason: the deferred kinds are unused by the render map or
-cannot round-trip through the exchange format, and *"adding one later is a data change, not a
-code change"* (`archimate.rs:11-13`).
+Every one of the 61 registry concepts is in profile; none is invented (test
+`every_registry_kind_is_in_profile_and_none_is_invented`). `ArchimateModeller`'s XMI element
+type table maps all 61 (`ARCHPROF.3`).
 
-### 2.2 Relationships — 11 kinds, permissive legality
+### 2.2 Relationships — 11 kinds, the registry legality matrix
 
-Source: `crates/domain/src/profile/archimate.rs:165-213`; `crates/domain/src/profile/mod.rs:16-23`.
+Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_TARGETS`,
+`RELATIONSHIP_MATRIX`, `relationship_allowed`; `crates/domain/src/validate.rs`
+(`RelationshipRule::Matrix`); `scripts/ci/tests/archimate_profile_full.sh` ARCHPROF.2.
 
 - 11 relationship kinds: `composition`, `aggregation`, `assignment`, `realization`, `serving`,
   `access`, `influence`, `triggering`, `flow`, `specialization`, `association`.
-- Legality: `composition`, `aggregation`, `specialization`, `association` must join two
-  elements of the same layer; the other seven are unrestricted.
-- The full 32×11×32 ArchiMate table is **not** transcribed — a deliberate stance: *"a rule that
-  rejects a legal model is worse than one that misses an illegal edge"* (`profile/mod.rs:22-23`;
-  owner decision 2026-12-19, Table B #7, `DECISION-REGISTER.md` §2b).
+- Legality: the ArchiMate 3.2 registry relationship matrix (`archimate-3.2/archi-5.10.0`,
+  transcribed from the Archi source `relationships.xml`), 671 `(source, relationship)` rows,
+  **11,443 allowed triples** over the 61 × 11 × 61 grid, enforced by
+  `relationship_allowed(relationship, source_kind, target_kind)` — replacing the 2026-12-19
+  permissive same-layer stance. `ruleset_version` `2`.
+- **Legacy models.** 42 projects' committed source models authored under ruleset version 1
+  (2026-12-19 permissive stance, 267 matrix-illegal edges measured 2026-12-22) and already
+  recorded in published evidence are grandfathered in the offline checker
+  (`LEGACY_PERMISSIVE_PROJECTS` in `scripts/model-artefacts.py`); they are not rewritten. The
+  runtime validator enforces the matrix on every model it validates. The CONVEYOR-PLATEAU
+  draft model's 23 `plateau -[aggregation]-> work_package|deliverable` edges were converted to
+  `association` (the matrix forbids aggregation there).
 
 ### 2.3 Views, viewpoints, exchange, render
 

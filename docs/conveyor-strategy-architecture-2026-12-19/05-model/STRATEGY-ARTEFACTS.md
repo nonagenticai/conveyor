@@ -262,13 +262,14 @@ profile extension in `docs/architecture/conveyor-plateau/`). The two abstraction
 
 Articles §7 (illustrated through the application layer) gives three approaches. The profile
 column checks the approach against the conveyor `conveyor-archimate-3.2-v1` profile
-(`crates/domain/src/profile/archimate.rs`: 32 element kinds, 11 relationship kinds; Application
+(`crates/domain/src/profile/archimate.rs`: 61 element kinds, 11 relationship kinds; Application
 layer kinds `application_component`, `application_service`, `application_interface`,
-`data_object`).
+`data_object`, `application_collaboration`, `application_function`, `application_interaction`,
+`application_process`, `application_event`).
 
 | # | Approach | How ABB/SBB are modelled (articles §7) | Conveyor profile fit |
 |---:|---|---|---|
-| 1 | New architectures | a physical `application_component` representing the SBB is **assigned** to a logical `application_component` representing the ABB, modelled as an `application_function` (the behaviour column); extendable with `application_service` reflecting architecture-context requirements (functions realize the services; functions grouped into the logical component by composition); suits new project/programme architectures | **GAP** — `application_function` is not one of the 32 profile kinds (TC-GAP-07); `application_component`, `application_service`, `assignment`, `realization` and `composition` exist |
+| 1 | New architectures | a physical `application_component` representing the SBB is **assigned** to a logical `application_component` representing the ABB, modelled as an `application_function` (the behaviour column); extendable with `application_service` reflecting architecture-context requirements (functions realize the services; functions grouped into the logical component by composition); suits new project/programme architectures | **profile-compatible since 2026-12-22** — `application_function` is now a profile kind (TC-GAP-07 closed by the 29-kind deferral lift); `application_component`, `application_service`, `assignment`, `realization` and `composition` exist |
 | 2 | An additional layer | the logical `application_component` is realized by physical application components modelled as `artifact` (Technology layer); reserves the Application layer for logical and the Technology layer for physical architecture; the author is not enthusiastic (artifacts typically represent files such as `.exe` or `.jar`) and recommends combining it with the other approaches to show which files realize described components and where they are deployed | **profile-compatible** — `application_component`, `artifact` (Technology) and `realization` are profile kinds/relationships |
 | 3 | Separate models | logical and physical applications are both modelled as `application_component`, understood as two specializations of the application component; used in the Open Group IT4IT reference model; useful for wholly separate logical/ABB and physical/SBB models; a reference architecture may use one umbrella "business applications" element | **profile-compatible** — `application_component` and `specialization` are profile kinds/relationships (specialization is same-layer) |
 
@@ -321,7 +322,7 @@ id is mapped to a `C-NN`, and the vocabulary does not change (issue #3116 Out of
 | TC-GAP-04 | `TABC.2` | Balanced Scorecard perspectives, measures and targets for conveyor | articles §3 names the assessment only; the KPI/measure set is the separate `P-BA-05` follow-up (#3121); no target is invented |
 | TC-GAP-05 | `TABC.3` | workshop duration, facilitator, attendees, entry/exit criteria, outputs | slide 56 "Workshop notes" is blank; Table C records notes blank in the deck |
 | TC-GAP-06 | `TABC.4` | modelling approach for deployed solutions | articles §7 focuses on ABB/SBB and promises a final article on deployed solutions not present in the sources |
-| TC-GAP-07 | `TABC.4` | approach 1 needs an `application_function` kind | not one of the 32 conveyor profile kinds (`crates/domain/src/profile/archimate.rs`); no profile change in this slice |
+| TC-GAP-07 | `TABC.4` | approach 1 needs an `application_function` kind | closed 2026-12-22: `application_function` is an Application-layer kind of the 61-kind profile (`crates/domain/src/profile/archimate.rs`) |
 | TC-GAP-08 | `TABC.4` | BIAN / Business Architecture Guild template content and any mapping to `C-01…C-22` | reference-only adoption; no external content copied; no source mapping; no banking tenant |
 | TC-GAP-09 | all | live `architecture_artifact` / model publication of these artefacts | package content only; no schema change, no migration, no `artifact_type` row, no live `models.*` / `architecture.artifacts_*` call |
 

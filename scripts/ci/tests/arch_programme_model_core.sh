@@ -173,6 +173,34 @@ def parse_profile():
     return els, rels
 
 
+def parse_matrix():
+    text = read(PROFILE_REL)
+    if "pub static MATRIX_TARGETS" not in text or "pub static RELATIONSHIP_MATRIX" not in text:
+        return [], {}
+    targets = re.findall(
+        r'"([a-z_]+)"', text.split("pub static MATRIX_TARGETS", 1)[1].split("];", 1)[0]
+    )
+    rows = {
+        (s, r): int(mask, 16)
+        for s, r, mask in re.findall(
+            r'\("([a-z_]+)",\s*"([a-z_]+)",\s*(0x[0-9a-fA-F]+)\)',
+            text.split("pub static RELATIONSHIP_MATRIX", 1)[1].split("];", 1)[0],
+        )
+    }
+    return targets, rows
+
+
+def matrix_legal(targets, rows, kind, source_kind, target_kind):
+    if not targets:
+        return True
+    try:
+        bit = targets.index(target_kind)
+    except ValueError:
+        return False
+    mask = rows.get((source_kind, kind))
+    return mask is not None and bool((mask >> bit) & 1)
+
+
 def parse_rust_catalogue():
     src = read(RUST_CATALOGUE_REL)
     marker = "const CATALOGUE: [CatalogueDefinition; 21] = ["
@@ -418,8 +446,8 @@ def cu91_model_errors(
     if size > MAX_BYTES:
         e(f"model file is {size} bytes, over the 256 KiB revision.content cap ({MAX_BYTES})")
 
-    if len(profile_els) != 32:
-        e(f"profile archimate.rs parsed {len(profile_els)} element kinds, expected 32")
+    if len(profile_els) != 61:
+        e(f"profile archimate.rs parsed {len(profile_els)} element kinds, expected 61")
     if len(profile_rels) != 11:
         e(f"profile archimate.rs parsed {len(profile_rels)} relationship kinds, expected 11")
     for kind, layer in sorted(ALLOWED_LAYER.items()):
@@ -687,6 +715,7 @@ def cu91_model_errors(
         ):
             e(f"element {key}: kind principle outside ap-01..ap-33 (retired/unknown AP id)")
 
+    matrix_targets, matrix_rows = parse_matrix()
     rel_by_key = {}
     triples = set()
     for i, r in enumerate(relationships):
@@ -719,16 +748,16 @@ def cu91_model_errors(
         if triple in triples:
             e(f"relationship {key}: duplicate edge {source} -[{kind}]-> {target}")
         triples.add(triple)
-        if kind in profile_rels and profile_rels[kind] == "SameLayer":
+        if kind in profile_rels and profile_rels[kind] == "Matrix":
             if source in el_by_key and target in el_by_key:
                 sk = el_by_key[source].get("kind")
                 tk = el_by_key[target].get("kind")
-                sl = profile_els.get(sk)
-                tl = profile_els.get(tk)
-                if sl and tl and sl != tl:
+                if sk in profile_els and tk in profile_els and not matrix_legal(
+                    matrix_targets, matrix_rows, kind, sk, tk
+                ):
                     e(
-                        f"relationship {key}: SameLayer violation for {kind}: "
-                        f"{source} ({sk}/{sl}) -> {target} ({tk}/{tl})"
+                        f"relationship {key}: illegal {kind} under the ArchiMate 3.2 matrix: "
+                        f"{source} ({sk}) -> {target} ({tk})"
                     )
 
     if len(relationships) < MIN_RELATIONSHIPS:

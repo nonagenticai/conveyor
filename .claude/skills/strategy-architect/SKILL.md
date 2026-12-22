@@ -87,7 +87,7 @@ sign-off or gate act, and nothing in this playbook is authority to do so.
 | Target graph, readers and measures | [ARCHITECTURE-VISION.md](../../../docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md) |
 | Owner decisions (R-04, R-05, R-06, R-07, R-08, R-10, R-12, R-17) | [DECISION-REGISTER.md](../../../docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md) |
 | C-U7 (`arch-skill-1…3`) and the capability-catalogue decision | [02-capability-catalogue-decision.md](../../../docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md) |
-| The 32 element kinds and 11 relationship kinds | `crates/domain/src/profile/archimate.rs` |
+| The 61 element kinds, 11 relationship kinds and the registry matrix | `crates/domain/src/profile/archimate.rs` |
 | Viewpoints and their legal edges | [archimate-modeller](../archimate-modeller/SKILL.md) `### Viewpoints` |
 | The programme model core | `docs/architecture/programme/models/programme_strategy.archimate.json` |
 | Action surface | `crates/actions/src/model/`, `crates/actions/src/strategy.rs`, `crates/actions/src/campaign.rs`, `crates/actions/src/benefit_trace.rs` |

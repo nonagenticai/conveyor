@@ -7,7 +7,7 @@
   "plateau": "hld",
   "authoring_key": "conveyor-plateau-archimate-f-hld-v1",
   "title": "CONVEYOR-PLATEAU \u2014 DRAFT programme plateau and transition roadmap (Phase F / HLD)",
-  "description": "DRAFT ArchiMate 3.2 Phase F / HLD model of the programme plateaus, transition events, work packages, deliverables and gaps read from docs/plans/architecture/plateau-plan.md \u00a72\u2013\u00a73. It exercises the conveyor-archimate-3.2-v1 profile extended by owner decision 2026-12-19 (Table B #7, DECISION-REGISTER.md \u00a72b): the plateau kind and the Implementation & Migration transition element implementation_event. Seven programme plateaus aggregate 17 tranche sub-plateaus, each moved by a tranche-exit implementation event; the D1-spine work packages are the worked project slice (16 seed projects); six gaps mark the difference to the next plateau. Offline draft \u2014 not published, no content_hash, no model_id, no live models.* apply.",
+  "description": "DRAFT ArchiMate 3.2 Phase F / HLD model of the programme plateaus, transition events, work packages, deliverables and gaps read from docs/plans/architecture/plateau-plan.md \u00a72\u2013\u00a73. It exercises the conveyor-archimate-3.2-v1 profile extended by owner decision 2026-12-19 (Table B #7, DECISION-REGISTER.md \u00a72b): the plateau kind and the Implementation & Migration transition element implementation_event; owner decision 2026-12-22 transcribed the ArchiMate 3.2 registry relationship matrix (ruleset version 2). Seven programme plateaus aggregate 17 tranche sub-plateaus, each moved by a tranche-exit implementation event, and associate their deliverable; the D1-spine work packages are the worked project slice (16 seed projects) and associate their tranche plateau (an Implementation & Migration work package or deliverable is not aggregated by a plateau under the registry matrix); six gaps mark the difference to the next plateau. Offline draft \u2014 not published, no content_hash, no model_id, no live models.* apply.",
   "elements": [
     {
       "key": "p-programme-2026",
@@ -988,7 +988,7 @@
     },
     {
       "key": "rel-p-programme-2026-del-programme-2026",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-programme-2026",
       "target": "del-programme-2026",
       "meta": {
@@ -997,7 +997,7 @@
     },
     {
       "key": "rel-p-programme-d1-spine-del-d1-spine",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-programme-d1-spine",
       "target": "del-d1-spine",
       "meta": {
@@ -1006,7 +1006,7 @@
     },
     {
       "key": "rel-p-programme-d2-governance-del-d2-governance",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-programme-d2-governance",
       "target": "del-d2-governance",
       "meta": {
@@ -1015,7 +1015,7 @@
     },
     {
       "key": "rel-p-programme-d3-knowledge-del-d3-knowledge",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-programme-d3-knowledge",
       "target": "del-d3-knowledge",
       "meta": {
@@ -1024,7 +1024,7 @@
     },
     {
       "key": "rel-p-programme-d4-loop-del-d4-loop",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-programme-d4-loop",
       "target": "del-d4-loop",
       "meta": {
@@ -1033,7 +1033,7 @@
     },
     {
       "key": "rel-p-programme-d5-product-del-d5-product",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-programme-d5-product",
       "target": "del-d5-product",
       "meta": {
@@ -1042,7 +1042,7 @@
     },
     {
       "key": "rel-p-programme-target-del-target-retirement",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-programme-target",
       "target": "del-target-retirement",
       "meta": {
@@ -1312,7 +1312,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-design-publish",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-design-publish",
       "meta": {
@@ -1321,7 +1321,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-gemba-walk",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-gemba-walk",
       "meta": {
@@ -1330,7 +1330,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-p0",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-p0",
       "meta": {
@@ -1339,7 +1339,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-platform",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-platform",
       "meta": {
@@ -1348,7 +1348,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-s00",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-s00",
       "meta": {
@@ -1357,7 +1357,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-s01",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-s01",
       "meta": {
@@ -1366,7 +1366,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-spec-v2",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-spec-v2",
       "meta": {
@@ -1375,7 +1375,7 @@
     },
     {
       "key": "rel-p-tranche-00-wp-t0",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-00",
       "target": "wp-t0",
       "meta": {
@@ -1384,7 +1384,7 @@
     },
     {
       "key": "rel-p-tranche-01-wp-s02",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-01",
       "target": "wp-s02",
       "meta": {
@@ -1393,7 +1393,7 @@
     },
     {
       "key": "rel-p-tranche-01-wp-t1",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-01",
       "target": "wp-t1",
       "meta": {
@@ -1402,7 +1402,7 @@
     },
     {
       "key": "rel-p-tranche-01-wp-t11",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-01",
       "target": "wp-t11",
       "meta": {
@@ -1411,7 +1411,7 @@
     },
     {
       "key": "rel-p-tranche-02-wp-s03",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-02",
       "target": "wp-s03",
       "meta": {
@@ -1420,7 +1420,7 @@
     },
     {
       "key": "rel-p-tranche-02-wp-t2",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-02",
       "target": "wp-t2",
       "meta": {
@@ -1429,7 +1429,7 @@
     },
     {
       "key": "rel-p-tranche-03-wp-s04",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-03",
       "target": "wp-s04",
       "meta": {
@@ -1438,7 +1438,7 @@
     },
     {
       "key": "rel-p-tranche-03-wp-t13",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-03",
       "target": "wp-t13",
       "meta": {
@@ -1447,7 +1447,7 @@
     },
     {
       "key": "rel-p-tranche-03-wp-t3",
-      "kind": "aggregation",
+      "kind": "association",
       "source": "p-tranche-03",
       "target": "wp-t3",
       "meta": {

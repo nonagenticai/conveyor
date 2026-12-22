@@ -242,8 +242,8 @@ if tag == "ADMC.1":
     elem_kinds, rel_kinds = parse_profile()
     if len(standard) != 41:
         error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 41")
-    if len(elem_kinds) != 32 or len(rel_kinds) != 11:
-        error(f"profile parsed {len(elem_kinds)} kinds / {len(rel_kinds)} relationships, expected 32 / 11")
+    if len(elem_kinds) != 61 or len(rel_kinds) != 11:
+        error(f"profile parsed {len(elem_kinds)} kinds / {len(rel_kinds)} relationships, expected 61 / 11")
     for kind in TECH_KINDS:
         if kind not in elem_kinds:
             error(f"profile lacks Technology kind {kind}")
@@ -284,7 +284,7 @@ if tag == "ADMC.1":
             if not str(value.get(field, "")).strip():
                 error(f"technology_standards {entry.get('axis_a') if isinstance(entry, dict) else '?'} missing {field}")
     blob = json.dumps(phase_d)
-    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "32 element kinds / 11 relationship kinds", "8930"):
+    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930"):
         must_contain(blob, needle, "ADM-PHASE-ARTEFACTS.json phase_d")
     # Version and image grounding: the stated standard must exist in the source file it cites.
     grounding = [

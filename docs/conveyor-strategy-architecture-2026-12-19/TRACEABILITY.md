@@ -302,7 +302,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 
 ## (i) Table C strategy artefacts — decision → authored artefact → source (owner-decided 2026-12-19; authored #3116)
 
-Derived from `DECISION-REGISTER.md` §2b and `03-sources/06-framework-application.md` Table C; authored in `05-model/STRATEGY-ARTEFACTS.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element or edge). Profile facts: `conveyor-archimate-3.2-v1`, 32 element kinds / 11 relationships; `application_function` is not a profile kind (`TC-GAP-07`).
+Derived from `DECISION-REGISTER.md` §2b and `03-sources/06-framework-application.md` Table C; authored in `05-model/STRATEGY-ARTEFACTS.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element or edge). Profile facts: `conveyor-archimate-3.2-v1`, 61 element kinds / 11 relationships with the registry matrix; `application_function` is a profile kind since the 2026-12-22 decision (`TC-GAP-07` closed).
 
 ### (i.1) Table C decision → authored artefact
 
@@ -361,7 +361,7 @@ No source assigns conveyor content to a horizon cell; nothing is invented.
 
 | Approach | ABB / SBB modelling | Conveyor profile fit |
 |---|---|---|
-| 1 New architectures | physical `application_component` assigned to logical `application_component` modelled as `application_function` | GAP — `application_function` is not in the 32-kind profile (TC-GAP-07) |
+| 1 New architectures | physical `application_component` assigned to logical `application_component` modelled as `application_function` | profile-compatible since 2026-12-22 — `application_function` is a kind of the 61-kind profile (TC-GAP-07 closed) |
 | 2 An additional layer | logical `application_component` realized by physical application components modelled as `artifact` | profile-compatible (`application_component`, `artifact`, `realization`) |
 | 3 Separate models | logical and physical `application_component` as two specializations (IT4IT) | profile-compatible (`application_component`, `specialization`) |
 | Deployed solutions | third Continuum level; modelling approach promised in a final article not in the sources | GAP (TC-GAP-06) |

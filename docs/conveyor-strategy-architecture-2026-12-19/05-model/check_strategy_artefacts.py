@@ -11,7 +11,7 @@ Checks the authored Table C page (05-model/STRATEGY-ARTEFACTS.md):
   * the slide 53/54/55/56 source facts and the verbatim slide 53/54/55 wording;
   * the no-invented-content rule: every horizon cell, SWOT/BSC slot, blank workshop field and
     uncontested canvas block is an explicit GAP, never filled;\n  * the source citations resolve, the profile facts hold (application_function is not one of the
-    32 kinds; application_component/artifact/specialization exist) and no legacy principle id
+    61 kinds; application_component/artifact/specialization exist) and no legacy principle id
     appears in the page.
 
 Scope: package-content structure and source grounding only; not a live publish, render, hash or
@@ -327,7 +327,7 @@ def main() -> int:
         if not (PACKAGE / rel).is_file():
             err(f"cited package source does not exist: {rel}")
 
-    # ---- profile facts (32 kinds / 11 relationships; application_function absent) ----
+    # ---- profile facts (61 kinds / 11 relationships) ----
     profile = ROOT / "crates/domain/src/profile/archimate.rs"
     if not profile.is_file():
         err(f"profile source missing: {profile}")
@@ -340,13 +340,11 @@ def main() -> int:
             rels = dict(re.findall(r'kind:\s*"([a-z_]+)",\s*rule:\s*RelationshipRule::([A-Za-z]+)', rel_block))
         except (IndexError, ValueError):
             kinds, rels = {}, {}
-        if len(kinds) != 32 or len(rels) != 11:
-            err(f"profile parse found {len(kinds)} kinds / {len(rels)} relationships, expected 32/11")
+        if len(kinds) != 61 or len(rels) != 11:
+            err(f"profile parse found {len(kinds)} kinds / {len(rels)} relationships, expected 61/11")
         for kind in ("application_component", "application_service", "application_interface", "data_object", "artifact"):
             if kind not in kinds:
                 err(f"profile is missing the kind {kind!r} the page relies on")
-        if "application_function" in kinds:
-            err("profile unexpectedly carries application_function; the §4.2 TC-GAP-07 note is stale")
         if "specialization" not in rels:
             err("profile is missing the specialization relationship the §4.2 approach 3 relies on")
 
@@ -366,7 +364,7 @@ def main() -> int:
         "PASS: STRATEGY-ARTEFACTS.md authors the four Table C artefacts "
         "(TABC.1 BMC 3 canvases x 9 blocks; TABC.2 3 horizons + SWOT/BSC templates; "
         "TABC.3 4 inputs / 3 workshops; TABC.4 3 Continuum levels + 3 approaches + 2 industry "
-        "references + 5 identification steps; 9 TC-GAP rows); profile 32 kinds / 11 relationships"
+        "references + 5 identification steps; 9 TC-GAP rows); profile 61 kinds / 11 relationships"
     )
     return 0
 

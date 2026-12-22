@@ -249,8 +249,8 @@ def load_profile(errors: list[str]) -> tuple[dict[str, str], dict[str, str]]:
         return {}, {}
     els = dict(re.findall(r'kind:\s*"([a-z_]+)",\s*layer:\s*Some\(Layer::([A-Za-z]+)\)', el_block))
     rels = dict(re.findall(r'kind:\s*"([a-z_]+)",\s*rule:\s*RelationshipRule::([A-Za-z]+)', rel_block))
-    if len(els) != 32 or len(rels) != 11:
-        errors.append(f"{PROFILE_REL}: profile parsed {len(els)} kinds / {len(rels)} relationship kinds, expected 32 / 11")
+    if len(els) != 61 or len(rels) != 11:
+        errors.append(f"{PROFILE_REL}: profile parsed {len(els)} kinds / {len(rels)} relationship kinds, expected 61 / 11")
     return els, rels
 
 
@@ -470,7 +470,7 @@ def main() -> int:
                 errors,
             )
     d_blob = json.dumps(phase_d)
-    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "32 element kinds / 11 relationship kinds", "8930", "1.100.0", "0.8.7-pg19"):
+    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930", "1.100.0", "0.8.7-pg19"):
         if needle not in d_blob:
             errors.append(f"phase_d content does not carry the grounded standard {needle!r}")
     for rel, needle in VERSION_GROUNDING:

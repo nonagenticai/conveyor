@@ -87,6 +87,20 @@ MODEL_META = ("viewpoint", "building_block", "model_id", "view_id", "graph_hash"
 # The diagram keys the standard carries, by the notation that renders them. The standard is the
 # authority at apply time (architecture.profile_get); this map is the offline plan for a project
 # whose approved rows are known.
+# Projects whose source models were authored under the 2026-12-19 permissive profile
+# (ruleset version 1: the four structural relationships same-layer, the rest unrestricted) and
+# are already recorded in published evidence (graph hashes in docs/evidence/asset-authoring/
+# and the project receipts). The ArchiMate 3.2 registry relationship matrix (ruleset version 2,
+# owner decision 2026-12-22) is enforced by validate and by this checker on every model whose
+# project is not listed here; these 42 projects were measured at 267 matrix-illegal edges on
+# 2026-12-22 and their historical evidence is not rewritten. New projects default to the matrix.
+LEGACY_PERMISSIVE_PROJECTS = frozenset({
+    "BLOG-PROGRAMME", "CONTENT", "DESIGN-PUBLISH", "GEMBA-WALK", "M2", "P0", "PLATFORM",
+    "S00", "S01", "S02", "S03", "S04", "S06B", "S06C", "S06D", "S07", "S08", "S09", "S10",
+    "S11", "S12", "S13", "S16", "S20", "SPEC-V2", "T0", "T11", "T12", "T13", "T14", "T15",
+    "T16", "T18", "T19", "T20", "T3", "T4", "T5", "T6", "T7", "T8", "T9",
+})
+
 NOTATION_BY_KEY = {
     "principle_derivation": "archimate",
     "principle_realization": "archimate",
@@ -223,6 +237,13 @@ class Profiles:
         self.archimate = module.profile(PROFILE_ARCHIMATE)
         self.uml = module.profile(PROFILE_UML)
         self.layers = archimate_layers()
+        self.checker = module
+        self.matrix_targets, self.matrix_rows = module.archimate_matrix(PROFILE_ARCHIMATE)
+
+    def archimate_legal(self, relationship: str, source_kind: str, target_kind: str) -> bool:
+        return self.checker.matrix_legal(
+            self.matrix_targets, self.matrix_rows, relationship, source_kind, target_kind
+        )
 
     def elements(self, language: str) -> set[str]:
         return set(self.archimate["elements"] if language == "archimate" else self.uml["elements"])
@@ -546,9 +567,16 @@ def check_model(model: dict, profiles: Profiles) -> list[str]:
             problems.append(f"{name}: relationship {key!r} names an undeclared element")
             continue
         if language == "archimate":
-            if rule == "same layer" and profiles.layers.get(source.get("kind")) != profiles.layers.get(target.get("kind")):
-                problems.append(f"{name}: {key!r} is {kind} across layers "
-                                f"({source.get('kind')} -> {target.get('kind')})")
+            legacy = str(model.get("project_key") or "").upper() in LEGACY_PERMISSIVE_PROJECTS
+            if (
+                rule == "matrix"
+                and not legacy
+                and not profiles.archimate_legal(kind, source.get("kind"), target.get("kind"))
+            ):
+                problems.append(
+                    f"{name}: {key!r} is an illegal {kind} "
+                    f"({source.get('kind')} -> {target.get('kind')}) under the ArchiMate 3.2 matrix"
+                )
         elif rule != "any":
             source_ok, target_ok = rule.split(" -> ")
             if source_ok != "any" and source.get("kind") not in source_ok.split("/"):

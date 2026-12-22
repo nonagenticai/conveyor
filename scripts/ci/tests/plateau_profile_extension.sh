@@ -10,8 +10,9 @@
 # no cargo compile.
 #
 # @verify=PLAT.1 the profile carries the plateau kind and the Implementation & Migration
-#                 transition element (32 kinds / 11 relationships), its unit tests assert the
-#                 extended layer, XMI maps both kinds, and the modelling-skill checker agrees
+#                 transition element (61 kinds / 11 relationships, registry matrix), its unit
+#                 tests assert the extended layer, XMI maps both kinds, and the modelling-skill
+#                 checker agrees
 # @verify=PLAT.2 a plateau model authored in ArchiMate validates against the extended profile
 #                 and binds a Migration viewpoint through the repo's offline model checker
 set -euo pipefail
@@ -72,13 +73,46 @@ def archimate_profile():
         kind = re.search(r'kind:\s*"([a-z_]+)"', block)
         if not kind:
             continue
-        if "RelationshipRule::SameLayer" in block:
+        if "RelationshipRule::Matrix" in block:
+            relationships[kind.group(1)] = "Matrix"
+        elif "RelationshipRule::SameLayer" in block:
             relationships[kind.group(1)] = "SameLayer"
         elif "RelationshipRule::Kinds" in block:
             relationships[kind.group(1)] = "Kinds"
         else:
             relationships[kind.group(1)] = "Any"
     return text, elements, relationships
+
+
+def archimate_matrix():
+    text = read("crates/domain/src/profile/archimate.rs")
+    if "pub static MATRIX_TARGETS" not in text or "pub static RELATIONSHIP_MATRIX" not in text:
+        return [], {}
+    targets = re.findall(
+        r'"([a-z_]+)"', text.split("pub static MATRIX_TARGETS", 1)[1].split("];", 1)[0]
+    )
+    rows = {
+        (s, r): int(mask, 16)
+        for s, r, mask in re.findall(
+            r'\("([a-z_]+)",\s*"([a-z_]+)",\s*(0x[0-9a-fA-F]+)\)',
+            text.split("pub static RELATIONSHIP_MATRIX", 1)[1].split("];", 1)[0],
+        )
+    }
+    return targets, rows
+
+
+MATRIX_TARGETS, MATRIX_ROWS = archimate_matrix()
+
+
+def matrix_legal(kind, source_kind, target_kind):
+    if not MATRIX_TARGETS:
+        return True
+    try:
+        bit = MATRIX_TARGETS.index(target_kind)
+    except ValueError:
+        return False
+    mask = MATRIX_ROWS.get((source_kind, kind))
+    return mask is not None and bool((mask >> bit) & 1)
 
 
 def run(args):
@@ -100,8 +134,8 @@ EXPECTED_PROGRAMME_KEYS = {
 
 if tag == "PLAT.1":
     source, elements, relationships = archimate_profile()
-    if len(elements) != 32:
-        errors.append(f"archimate.rs ELEMENT_KINDS has {len(elements)} kinds, expected 32")
+    if len(elements) != 61:
+        errors.append(f"archimate.rs ELEMENT_KINDS has {len(elements)} kinds, expected 61")
     if len({k for k, _ in elements}) != len(elements):
         errors.append("archimate.rs ELEMENT_KINDS lists a kind twice")
     layers = {k: layer for k, layer in elements}
@@ -114,21 +148,21 @@ if tag == "PLAT.1":
     for kind in ("plateau", "implementation_event"):
         if layers.get(kind) != "Implementation":
             errors.append(f"{kind} must be an in-profile Implementation & Migration kind")
-    if "32 element kinds and 11 relationship kinds" not in source:
-        errors.append("archimate.rs module header does not state the 32-kind / 11-relationship profile")
+    if "61 ArchiMate 3.2 element kinds and 11 relationship kinds" not in source:
+        errors.append("archimate.rs module header does not state the 61-kind / 11-relationship profile")
     if len(relationships) != 11:
         errors.append(f"archimate.rs RELATIONSHIP_KINDS has {len(relationships)} kinds, expected 11")
-    same = {k for k, rule in relationships.items() if rule == "SameLayer"}
-    if same != SAME_LAYER:
+    matrix = {k for k, rule in relationships.items() if rule == "Matrix"}
+    if matrix != set(relationships):
         errors.append(
-            f"same-layer structural relationships changed: {sorted(same)} != {sorted(SAME_LAYER)}"
+            f"every ArchiMate relationship must carry RelationshipRule::Matrix; matrix={sorted(matrix)}"
         )
 
     mod_text = read("crates/domain/src/profile/mod.rs")
-    if "fn archimate_profile_has_32_element_kinds_and_11_relationships()" not in mod_text:
-        errors.append("profile/mod.rs lacks the 32-element-kinds profile test")
-    if "assert_eq!(profile.element_kinds.len(), 32)" not in mod_text:
-        errors.append("profile/mod.rs does not assert 32 element kinds")
+    if "fn archimate_profile_has_61_element_kinds_and_11_relationships()" not in mod_text:
+        errors.append("profile/mod.rs lacks the 61-element-kinds profile test")
+    if "assert_eq!(profile.element_kinds.len(), 61)" not in mod_text:
+        errors.append("profile/mod.rs does not assert 61 element kinds")
     if "assert_eq!(profile.relationship_kinds.len(), 11)" not in mod_text:
         errors.append("profile/mod.rs does not assert 11 relationship kinds")
     layer_test = block_after(
@@ -141,23 +175,34 @@ if tag == "PLAT.1":
     for needle in ("implementation_event", "plateau", "Layer::Implementation"):
         if needle not in layer_test:
             errors.append(f"the Implementation & Migration layer test does not name {needle}")
-    absent_test = block_after(mod_text, "fn out_of_profile_kinds_are_absent()", "\n    #[test]")
+    registry_test = block_after(
+        mod_text, "fn every_registry_kind_is_in_profile_and_none_is_invented()", "\n    #[test]"
+    )
+    if not registry_test:
+        errors.append("profile/mod.rs lacks the 61-kind registry profile test")
     for kind in ("implementation_event", "plateau"):
-        if f'"{kind}"' in absent_test:
-            errors.append(f"out_of_profile_kinds_are_absent still lists {kind} as out of profile")
+        if f'"{kind}"' not in registry_test:
+            errors.append(f"the registry profile test does not list {kind} as in profile")
 
     validate_text = read("crates/domain/src/validate.rs")
     plateau_test = block_after(
-        validate_text, "fn a_plateau_aggregates_implementation_layer_elements()", "\n    #[test]"
+        validate_text,
+        "fn a_plateau_aggregates_architecture_elements_and_sub_plateaus()",
+        "\n    #[test]",
     )
-    for needle in ("plateau", "implementation_event", "aggregation"):
+    for needle in ("plateau", "capability", "aggregation"):
         if needle not in plateau_test:
             errors.append(f"the plateau aggregation test does not prove {needle}")
     cross_test = block_after(
-        validate_text, "fn a_plateau_aggregation_across_layers_stays_illegal()", "\n    #[test]"
+        validate_text,
+        "fn a_plateau_aggregation_of_an_implementation_element_is_illegal()",
+        "\n    #[test]",
     )
-    if "illegal_relationship_endpoints" not in cross_test:
-        errors.append("the cross-layer plateau aggregation test does not assert the same-layer refusal")
+    for needle in ("implementation_event", "illegal_relationship_endpoints"):
+        if needle not in cross_test:
+            errors.append(
+                f"the illegal plateau implementation-element test does not assert {needle}"
+            )
 
     xmi_text = read("crates/render/src/xmi.rs")
     for mapped in ('("implementation_event", "ImplementationEvent")', '("plateau", "Plateau")'):
@@ -239,12 +284,15 @@ elif tag == "PLAT.2":
             if source is None or target is None:
                 errors.append(f"relationship {key!r} names an undeclared element")
                 continue
-            if profile_rels.get(kind) == "SameLayer":
-                a = profile_kinds.get(source.get("kind"))
-                b = profile_kinds.get(target.get("kind"))
-                if a != b:
+            if profile_rels.get(kind) == "Matrix":
+                sk = source.get("kind")
+                tk = target.get("kind")
+                if sk in profile_kinds and tk in profile_kinds and not matrix_legal(
+                    kind, sk, tk
+                ):
                     errors.append(
-                        f"relationship {key!r} {kind} spans layers {a}/{b}"
+                        f"relationship {key!r}: illegal {kind} under the ArchiMate 3.2 matrix "
+                        f"({sk} -> {tk})"
                     )
 
         kinds_used = {e.get("kind") for e in model_elements}
@@ -337,7 +385,7 @@ if errors:
 
 if tag == "PLAT.1":
     print(
-        "ok: PLAT.1 profile carries plateau and implementation_event (32 kinds, 11 relationships); "
+        "ok: PLAT.1 profile carries plateau and implementation_event (61 kinds, 11 relationships, registry matrix); "
         "profile tests, validate tests, XMI mapping and the modelling-skill checker agree"
     )
 else:

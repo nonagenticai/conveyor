@@ -51,7 +51,7 @@ One profile-legal model, one validated and published revision, one rendered docu
 | Artefact standard (catalog / matrix / diagram; a diagram names its building block and viewpoint) | `docs/SPEC_V2.md` §8.1 |
 | Artefact standard and phase gates | `docs/plans/T9-architecture-capability.md` §4.1, §4.3 |
 | ArchiMate profile, renderer, XMI and the model actions | `docs/plans/slices/S08-governance-modelling.md` §5.4–§5.9 |
-| The 32 kinds and 11 relationships | `crates/domain/src/profile/archimate.rs` |
+| The 61 kinds, 11 relationships and the registry legality matrix | `crates/domain/src/profile/archimate.rs` |
 | The action surface | `crates/actions/src/model/`, `crates/actions/src/architecture.rs` |
 | The render contract | `crates/render/src/lib.rs` — deterministic SVG/PNG/PDF |
 | The tenant's standard and profile | `architecture.profile_get` (never a hardcoded type id) |
@@ -72,22 +72,22 @@ One profile-legal model, one validated and published revision, one rendered docu
 
 | Layer | Kinds |
 |---|---|
-| Business (6) | `business_actor`, `business_role`, `business_process`, `business_function`, `business_service`, `business_object` |
-| Application (4) | `application_component`, `application_service`, `application_interface`, `data_object` |
-| Technology (4) | `node`, `system_software`, `technology_service`, `artifact` |
+| Business (13) | `business_actor`, `business_role`, `business_process`, `business_function`, `business_service`, `business_object`, `business_collaboration`, `business_interface`, `business_interaction`, `business_event`, `contract`, `representation`, `product` |
+| Application (9) | `application_component`, `application_service`, `application_interface`, `data_object`, `application_collaboration`, `application_function`, `application_interaction`, `application_process`, `application_event` |
+| Technology (13) | `node`, `system_software`, `technology_service`, `artifact`, `device`, `technology_collaboration`, `technology_interface`, `path`, `communication_network`, `technology_function`, `technology_process`, `technology_interaction`, `technology_event` |
+| Physical (4) | `equipment`, `facility`, `distribution_network`, `material` |
 | Strategy (4) | `resource`, `capability`, `course_of_action`, `value_stream` |
-| Motivation (7) | `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle` |
+| Motivation (10) | `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle`, `constraint`, `meaning`, `value` |
 | Implementation & Migration (5) | `work_package`, `deliverable`, `implementation_event`, `plateau`, `gap` |
-| Composite (2) | `grouping`, `location` |
+| Composite (3) | `grouping`, `location`, `junction` |
 
 ### Relationships
 
 | Rule | Kinds |
 |---|---|
-| Same layer | `composition`, `aggregation`, `specialization`, `association` |
-| Any layer | `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow` |
+| Registry matrix | `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association` |
 
-A same-layer relationship whose ends sit on different layers is a validation finding, not an acceptable shortcut.
+Relationship legality is the ArchiMate 3.2 registry matrix transcribed in `crates/domain/src/profile/archimate.rs` (`MATRIX_TARGETS`, `RELATIONSHIP_MATRIX`, `relationship_allowed`; 11,443 allowed triples over the 61 × 11 × 61 grid). An edge outside the matrix is a validation finding, not an acceptable shortcut; a model authored before the matrix (2026-12-22) may need its edge kinds corrected.
 **Direction is the edge's meaning.** `source -[kind]-> target` points realizer → realized in every view; a view's left-to-right order is layout, never direction. A `principle`/`requirement` carries `meta.governed_asset_id` only when the record reports a governed asset; absent is valid.
 
 ### Viewpoints
@@ -131,9 +131,9 @@ The motivation keys draw these edges; kinds are the profile's, direction semanti
 | `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |
 | `project_context_diagram` | `work_package`/`deliverable` against the organisations, systems and technology they touch: `composition` in the Implementation layer, `triggering` inbound, `serving`/`flow` outward |
 
-### Deferred
+### Profile scope
 
-The other 29 of the registry's 61 concepts are out; add one only as a profile data change, never as a free text kind.
+All 61 registry concepts are in profile (owner decision 2026-12-22 lifted the 29-kind deferral of 2026-12-19); there is no deferred kind left. Never use a free-text kind: a kind absent from `ELEMENT_KINDS` is out-of-profile and refused.
 
 ## Procedure
 
@@ -202,10 +202,10 @@ path back to a modelling tool.
 
 ## Refusals
 
-- **Refused: element or relationship kind `<kind>` is out-of-profile; only the 32/11 kinds of
+- **Refused: element or relationship kind `<kind>` is out-of-profile; only the 61/11 kinds of
   `conveyor-archimate-3.2-v1` exist here.**
-- **Refused: the same-layer relationship `<kind>` spans `<a>` and `<b>`; the profile requires one
-  layer.**
+- **Refused: the relationship `<kind>` from `<a>` to `<b>` is not legal under the ArchiMate 3.2
+  registry matrix.**
 - **Refused: this is a `<catalog|matrix>` artefact; the model engine draws diagrams, and
   `standards-author` owns the other kinds.**
 - **Refused: a diagram without `meta.viewpoint` is not an ArchiMate artefact; the standard names

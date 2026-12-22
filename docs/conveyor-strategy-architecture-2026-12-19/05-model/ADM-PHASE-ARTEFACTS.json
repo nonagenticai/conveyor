@@ -136,7 +136,7 @@
         "id": "TECH-B-17",
         "kind": "artifact",
         "name": "ArchiMate profile conveyor-archimate-3.2-v1",
-        "description": "32 element kinds / 11 relationship kinds including plateau and implementation_event; permissive; profile-scoped legality only; Technology layer kinds node, system_software, technology_service, artifact",
+        "description": "61 element kinds / 11 relationship kinds including plateau and implementation_event and the ArchiMate 3.2 registry relationship matrix; profile-scoped legality only; Technology layer kinds node, system_software, technology_service, artifact, device, technology_collaboration, technology_interface, path, communication_network, technology_function, technology_process, technology_interaction, technology_event",
         "source": "crates/domain/src/profile/archimate.rs; docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py"
       },
       {
@@ -172,7 +172,7 @@
       {
         "id": "TECH-T-04",
         "kind": "artifact",
-        "name": "Profile conveyor-archimate-3.2-v1 (32 kinds / 11 relationships)",
+        "name": "Profile conveyor-archimate-3.2-v1 (61 kinds / 11 relationships)",
         "description": "profile-scoped legality only; no full ArchiMate 3.2 certification claim; Technology layer kinds node, system_software, technology_service, artifact",
         "source": "crates/domain/src/profile/archimate.rs; docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md"
       },
@@ -471,7 +471,7 @@
           "value": {
             "category": "archimate-profile",
             "standard": "conveyor-archimate-3.2-v1",
-            "value": "32 element kinds / 11 relationship kinds including plateau and implementation_event; permissive; no full ArchiMate 3.2 certification claim; constraints are requirement tagged meta.type='constraint'; stages are value_stream elements with meta.key='st-xx'",
+            "value": "61 element kinds / 11 relationship kinds including plateau and implementation_event; the ArchiMate 3.2 registry relationship matrix (11,443 allowed triples; ruleset version 2); no full ArchiMate 3.2 certification claim; constraints in the package model are requirement tagged meta.type='constraint'; stages are value_stream elements with meta.key='st-xx'",
             "status": "applied in the repository",
             "source": "crates/domain/src/profile/archimate.rs; docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py"
           }
@@ -1254,7 +1254,7 @@
           ],
           "out": [
             "No new per-kind Motivation/Strategy tables; no second capability or value-stream store; no architecture_artifact_entry trace end (D-8; the trace meta column is added by owner decision R-17 via 0233_trace_link_meta.sql); no FK rewrite of benefit_link text columns; no new tables at all (ARCHITECTURE-VISION.md §1; DECISION-REGISTER.md R-17)",
-            "Profile expansion limited to the owner decision Table B #7 (plateau and transition elements; #3115 added plateau and implementation_event, 32 kinds / 11 relationships); profile-scoped legality only, no full ArchiMate 3.2 certification or full TOGAF conformance claim (ARCHITECTURE-VISION.md §1, §4)",
+            "Profile expansion per owner decisions Table B #7 (plateau and transition elements; #3115 added plateau and implementation_event) and 2026-12-22 (all 61 element kinds and the ArchiMate 3.2 registry relationship matrix, 11,443 allowed triples, ruleset version 2); profile-scoped legality only, no full ArchiMate 3.2 certification or full TOGAF conformance claim (ARCHITECTURE-VISION.md §1, §4)",
             "C-11 Sales is DEFERRED and not seeded active until M3 opens (ARCHITECTURE-VISION.md §1)",
             "TOGAF's own standard evolution is out of scope — expected scope, not a gap (ARCHITECTURE-VISION.md §1)"
           ]
