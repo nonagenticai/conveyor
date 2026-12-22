@@ -1,0 +1,1 @@
+-- 0244_retire_in_use.sql — scaffold placeholder; filled by the implementation stream.

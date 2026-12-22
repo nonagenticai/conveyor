@@ -1,0 +1,1 @@
+-- 0242_portfolio_recommendations.sql — scaffold placeholder; filled by the implementation stream.

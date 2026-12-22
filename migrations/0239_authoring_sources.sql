@@ -1,0 +1,1 @@
+-- 0239_authoring_sources.sql — scaffold placeholder; filled by the implementation stream.

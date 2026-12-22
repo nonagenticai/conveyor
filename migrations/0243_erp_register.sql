@@ -1,0 +1,1 @@
+-- 0243_erp_register.sql — scaffold placeholder; filled by the implementation stream.

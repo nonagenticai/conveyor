@@ -1,0 +1,1 @@
+-- 0245_outbox_idempotency.sql — scaffold placeholder; filled by the implementation stream.

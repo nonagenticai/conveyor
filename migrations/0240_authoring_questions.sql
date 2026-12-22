@@ -1,0 +1,1 @@
+-- 0240_authoring_questions.sql — scaffold placeholder; filled by the implementation stream.

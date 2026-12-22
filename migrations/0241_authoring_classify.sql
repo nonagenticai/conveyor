@@ -1,0 +1,1 @@
+-- 0241_authoring_classify.sql — scaffold placeholder; filled by the implementation stream.
