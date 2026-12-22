@@ -954,6 +954,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side read action: the prompt-audit/eval/prompt-conversation-trace views and API clients read compiled manifests for non-run anchors; the walk hosts no explain-context panel for those anchors yet",
+      "signer": "conveyor prompt-management follow-up delivery author",
+      "surface": "context.manifest_get"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-14",
       "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
@@ -2446,6 +2453,13 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
+      "reason": "web-only: the operator console's /recipes screen edits an immutable next draft via prompt_recipes.update (prompt knowledge parts and preparation policy); the walk's /recipes destination reads the catalogue list only",
+      "signer": "prompt-improvements delivery author",
+      "surface": "prompt_recipes.update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
       "reason": "web-only: the operator console's typed-evidence picker reads proven lean proofs (conveyor#2961 RUP-SHORTCUT.10); the walk has no destructive-evidence picker surface",
       "signer": "conveyor#2961 delivery author",
       "surface": "proofs.catalogue"
@@ -3149,13 +3163,6 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "surface": "workers.list"
-    },
-    {
-      "disposition": "exempt",
-      "expires": "2027-03-15",
-      "reason": "server-side read action: the prompt-audit/eval/prompt-conversation-trace views and API clients read compiled manifests for non-run anchors; the walk hosts no explain-context panel for those anchors yet",
-      "signer": "conveyor prompt-management follow-up delivery author",
-      "surface": "context.manifest_get"
     }
   ],
   "schema": 1
