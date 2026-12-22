@@ -350,6 +350,20 @@ def main() -> int:
     add("pr-flag-heredoc-allow", pr_flags_guard, "cat > /tmp/doc.md <<'EOF'\ngh pr merge 1 --squash\nEOF", ROOT, True)
     add("pr-flag-unparseable-allow", pr_flags_guard, "gh pr merge 'unterminated", ROOT, True)
 
+    # The queue-arming guard shells out to queue_latency.py (which calls `gh`). Stub it for the
+    # matrix: PR 4242 is the red-preflight shape; every other merge reaches the flag checks.
+    # The real guard's refusal and fail-closed paths are exercised by MQLAT.8.
+    real_queue_guard = pr_flags_guard._QUEUE_GUARD
+
+    def queue_guard_stub(command, cwd, repo_root):
+        if "4242" in command:
+            return False, "PR merge denied: queue arming refused for PR #4242 (stub)"
+        return True, "queue arming guard allowed (stub)"
+
+    pr_flags_guard._QUEUE_GUARD = queue_guard_stub
+    add("pr-flag-arming-guard-deny", pr_flags_guard, "gh pr merge 4242 --auto", ROOT, False)
+    add("pr-flag-arming-guard-allow", pr_flags_guard, "gh pr merge 123 --auto", ROOT, True)
+
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
         fh.write(COMPLETE_BODY)
         body_file = fh.name
@@ -439,6 +453,7 @@ def main() -> int:
         if cap_surface:
             failures += 1
     finally:
+        pr_flags_guard._QUEUE_GUARD = real_queue_guard
         os.unlink(body_file)
         if created:
             subprocess.run(
@@ -1177,6 +1192,27 @@ def main() -> int:
             f"allowed={allowed} new_audit_lines={len(audit_lines) - audit_before}",
         )
 
+        # A GATE_OVERRIDE mention in a comment or an echo is not an audit record either
+        # (conveyor#3258): only a leading assignment counts.
+        for tag, mention_command in (
+            (
+                "gateoverride.3-comment-mention-denied",
+                'gh pr create --head issue/1-x --title t '
+                '# GATE_OVERRIDE="a reason long enough to count"',
+            ),
+            (
+                "gateoverride.4-echo-mention-denied",
+                'echo \'GATE_OVERRIDE="a reason long enough to count"\' && '
+                "gh pr create --head issue/1-x --title t",
+            ),
+        ):
+            allowed, reason = gate_pr_guard.decide(mention_command, bypass_wt)
+            gate_check(
+                tag,
+                not allowed,
+                f"allowed={allowed} {reason.splitlines()[0][:60]}",
+            )
+
         # The REST PR-creating shape. With no stamp at HEAD a recognised create must deny; a
         # read, another repository's pulls, or another endpoint must still be allowed.
         for tag, command, recognised in (
@@ -1632,12 +1668,13 @@ def main() -> int:
     gate_check("HERMENV.3-scrub-empties-all-vars", not leaked, f"leaked={leaked or 'none'}")
     gate_check("HERMENV.2-audit-paths-suite-owned", audit_owned, "paths outside ~/.claude")
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4 + 10
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4 + 12
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
     # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4),
-    # +10 guard bypass shapes (conveyor#3318: sepsplit.1-3, gateoverride.1-2, apipr.1-2)
+    # +12 guard bypass shapes (conveyor#3318: sepsplit.1-3, gateoverride.1-2, apipr.1-2;
+    # conveyor#3258: gateoverride.3-4)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
