@@ -3156,6 +3156,41 @@
       "reason": "server-side read action: the prompt-audit/eval/prompt-conversation-trace views and API clients read compiled manifests for non-run anchors; the walk hosts no explain-context panel for those anchors yet",
       "signer": "conveyor prompt-management follow-up delivery author",
       "surface": "context.manifest_get"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-22",
+      "reason": "web-first: the studio's maturity assessment remove action (#3154); the walk's architecture wing adopts it when a maturity-assessment surface exists",
+      "signer": "conveyor#3154 delivery author",
+      "surface": "architecture.assessments_remove"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "web-only read: the console Motivation & Strategy tab and programme benefit rail call benefits.trace (#3163); the walk hosts no Motivation & Strategy tab yet",
+      "signer": "conveyor#3163 delivery author",
+      "surface": "benefits.trace"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: the C-U4 (#3159) campaign join read; the walk has no campaign surface (campaign.create is exempt for the same reason)",
+      "signer": "conveyor#3159 delivery author",
+      "surface": "campaign.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: the C-U4 (#3159) campaign join list; the walk has no campaign surface (campaign.create is exempt for the same reason)",
+      "signer": "conveyor#3159 delivery author",
+      "surface": "campaign.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "web-only read: the console Motivation & Strategy tab groups elements from model_elements.list (#3163); the walk hosts no Motivation & Strategy tab yet (the walk grant in walk-action-map predates the tab)",
+      "signer": "conveyor#3163 delivery author",
+      "surface": "model_elements.list"
     }
   ],
   "schema": 1
