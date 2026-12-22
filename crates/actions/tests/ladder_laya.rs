@@ -429,7 +429,8 @@ async fn a_caller_supplied_confidence_is_refused() {
 }
 
 /// @verify=the_precheck_call_records_the_case
-/// P1.4 — a key whose recorded input hash names another case is refused and writes no row.
+/// P1.4 — a key whose recorded input hash names another case is refused `422 laya_call_unverified`
+/// and writes no row.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_call_for_another_case_is_refused() {
     let _guard = LAYA_ENV.lock().await;
@@ -447,8 +448,8 @@ async fn a_call_for_another_case_is_refused() {
     // A different case: its facts are the ones evaluated, the old key is the one cited.
     let other_facts = json!({"card": "card-2", "pin": "knowledge@8"});
     let (status, refused) = evaluate(&running, GATE, &other_facts, "key-case-a").await;
-    assert_eq!(status, 503, "{refused}");
-    assert_eq!(problem(&refused), "gate_unavailable", "{refused}");
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(problem(&refused), "laya_call_unverified", "{refused}");
     assert!(
         refused["detail"]
             .as_str()
@@ -518,7 +519,7 @@ async fn the_question_comes_from_the_authored_set() {
         )
         .await;
     assert_eq!(status, 422, "{refused}");
-    assert_eq!(problem(&refused), "action-invalid-input", "{refused}");
+    assert_eq!(problem(&refused), "invalid_input", "{refused}");
     assert_eq!(
         out(&refused)["errors"][0]["code"],
         json!("inline_options"),
@@ -541,7 +542,7 @@ async fn the_question_comes_from_the_authored_set() {
         )
         .await;
     assert_eq!(status, 422, "{refused}");
-    assert_eq!(problem(&refused), "action-invalid-input", "{refused}");
+    assert_eq!(problem(&refused), "invalid_input", "{refused}");
     assert_eq!(
         out(&refused)["errors"][0]["code"],
         json!("inline_options"),
@@ -582,12 +583,7 @@ async fn an_answer_outside_the_set_is_refused() {
     assert_eq!(status, 200, "{classified}");
     let (status, refused) = evaluate(&running, GATE, &facts(), "key-outside").await;
     assert_eq!(status, 422, "{refused}");
-    assert_eq!(problem(&refused), "action-invalid-input", "{refused}");
-    assert_eq!(
-        out(&refused)["errors"][0]["code"],
-        json!("answer_not_in_set"),
-        "{refused}"
-    );
+    assert_eq!(problem(&refused), "laya_answer_not_in_options", "{refused}");
     assert_eq!(decision_count(&pg, &seeded).await, 0);
 }
 
@@ -786,8 +782,9 @@ async fn a_choice_decision_records_the_authored_set() {
 // ── P3 — the fail policy applies, and `fire_when` decides ──────────────────────────────────
 
 /// @verify=the_precheck_call_records_the_case
-/// P3.1 — an unreadable laya answer is `gate_unavailable` and follows the policy's fail action:
-/// closed refuses, open+handover escalates; neither is accepted and no laya row is written.
+/// P3.1 — a *recorded* call that completed without a readable answer is recorded `unavailable`
+/// with `meta.gate_unavailable = true` and follows the policy's fail action: closed refuses,
+/// open+handover escalates; neither is accepted and no laya row is written.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_outage_follows_the_fail_policy() {
     let _guard = LAYA_ENV.lock().await;
@@ -872,6 +869,32 @@ async fn an_outage_follows_the_fail_policy() {
         0,
         "an outage never writes a laya decision"
     );
+}
+
+/// @verify=the_precheck_call_records_the_case
+/// P3.1b — an outage that leaves no completed recorded exchange writes no decision row: the
+/// call key is refused `422 laya_call_unverified` and the caller applies the policy.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unrecorded_outage_writes_no_decision() {
+    let (pg, running, seeded, _config) = fixture().await;
+    // Deliberately no `laya.token`: `laya.classify` answers 503 and records no completed call.
+    create_policy(&running, GATE, json!({}), None, "closed", "handover").await;
+
+    let (status, prepared) = prepare(&running, GATE).await;
+    assert_eq!(status, 200, "{prepared}");
+    let request = out(&prepared)["request"].clone();
+    let (status, failed) = classify(&running, request, "key-unrecorded").await;
+    assert_eq!(status, 503, "{failed}");
+
+    let (status, refused) = evaluate(&running, GATE, &facts(), "key-unrecorded").await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(problem(&refused), "laya_call_unverified", "{refused}");
+
+    // A key no call ever used is the same caller error, never a fabricated decision.
+    let (status, never) = evaluate(&running, GATE, &facts(), "never-called").await;
+    assert_eq!(status, 422, "{never}");
+    assert_eq!(problem(&never), "laya_call_unverified", "{never}");
+    assert_eq!(decision_count(&pg, &seeded).await, 0, "no decision row");
 }
 
 /// @verify=the_precheck_call_records_the_case

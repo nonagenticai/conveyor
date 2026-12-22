@@ -1553,14 +1553,16 @@ async fn laya_plan_tx(
     })
 }
 
-/// The `503 gate_unavailable` both halves of the unavailable path answer.
+/// The `503 gate_unavailable` a *recorded* call that completed without a readable answer
+/// answers (issue #656 P3).
 ///
 /// The design applies the policy's fail behaviour without ever treating the outage as a pass:
 /// a closed policy's outcome is `refused`; an open policy's is its configured action's
 /// (`escalated`, `refused` or the annotated `accepted` the caller must apply itself). The
 /// response carries that outcome, and the error carries the explicit payload the invocation
-/// boundary records as the outage `decision` row after this handler's transaction rolls back
-/// (finding v1-w1c-5).
+/// boundary records as the unavailable `decision` row after this handler's transaction rolls
+/// back (finding v1-w1c-5). A call key that names no completed exchange is refused
+/// [`call_unverified`] instead and writes no decision row.
 fn gate_unavailable(
     plan: &LayaPlan,
     fail_policy: FailPolicy,
@@ -1594,6 +1596,29 @@ fn gate_unavailable(
         laya_config_version: Some(plan.config.version),
         input_hash: crate::spec::sha256_hex(plan.request.to_string().as_bytes()),
     })
+}
+
+/// The typed refusal a call key that names no completed `laya.classify` exchange gets.
+///
+/// A key with no successful call behind it, or one whose recorded request body is another case,
+/// is a caller error: no `decision` row is written and the caller resolves the outage from the
+/// policy (issue #656 P1.4, P3; `422 laya_call_unverified`).
+fn call_unverified(detail: impl Into<String>) -> ActionError {
+    ActionError::new(422, "laya_call_unverified", detail)
+}
+
+/// The `422 invalid_input` refusal for an inline `options` array (issue #656 P2.1).
+fn inline_options_refused() -> ActionError {
+    ActionError::new(
+        422,
+        "invalid_input",
+        "options are authored, versioned rows, never supplied with the request",
+    )
+    .with_errors(vec![FieldError {
+        field: "options".to_owned(),
+        code: "inline_options".to_owned(),
+        detail: "options are authored, versioned rows, never supplied with the request".to_owned(),
+    }])
 }
 
 /// The request `ladder.prepare` returns.
@@ -1649,11 +1674,7 @@ async fn ladder_prepare(
     input: PrepareIn,
 ) -> Result<HandlerOutput<PrepareOut>, ActionError> {
     if input.options.is_some() {
-        return Err(invalid(
-            "options",
-            "inline_options",
-            "options are authored, versioned rows, never supplied with the request",
-        ));
+        return Err(inline_options_refused());
     }
     let kind = input.kind.trim();
     if kind.is_empty() {
@@ -1725,9 +1746,10 @@ pub struct EvaluateIn {
 /// The answer, confidence, probabilities and latency are **not** inputs: this action rebuilds
 /// the `ladder.prepare` document from the same rows, requires a successful `laya.classify`
 /// replay for that exact request hash, and reads the answer from the stored response and the
-/// latency from the invocation's own `duration_ms`. A missing, forged, tampered or unreadable
-/// call is `503 gate_unavailable`; the refusal carries the policy's outcome, which the
-/// invocation boundary records as an `unavailable` decision after the transaction rolls back.
+/// latency from the invocation's own `duration_ms`. A missing, forged or tampered call key is
+/// refused `422 laya_call_unverified` and writes no decision row; a recorded call that completed
+/// without a readable answer is `503 gate_unavailable`, carrying the policy's outcome, which the
+/// invocation boundary records as an unavailable decision after the transaction rolls back.
 #[crate::action(
     name = "ladder.evaluate",
     version = 1,
@@ -1758,11 +1780,7 @@ async fn ladder_evaluate(
         ));
     }
     if input.options.is_some() {
-        return Err(invalid(
-            "options",
-            "inline_options",
-            "options are authored, versioned rows, never supplied with the request",
-        ));
+        return Err(inline_options_refused());
     }
     let kind = input.kind.trim();
     if kind.is_empty() {
@@ -1827,44 +1845,27 @@ async fn ladder_evaluate(
             status_code: 200,
             response,
         } => response,
+        // No completed exchange names this key: a failed call, another case's request body, a
+        // still-running call or no call at all. That is a caller error with no decision row —
+        // the caller resolves an outage from the policy (issue #656 P1.4, P3).
         store::idempotency::Lookup::Replay { status_code, .. } => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
-                format!("the verified call answered {status_code}"),
-            ));
+            return Err(call_unverified(format!(
+                "the recorded laya.classify call answered {status_code}, not a completed exchange"
+            )));
         }
         store::idempotency::Lookup::Miss => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
+            return Err(call_unverified(
                 "no successful laya.classify call carries this key",
             ));
         }
         store::idempotency::Lookup::ConflictHash => {
-            // The key names a recorded call for a different request body — another case. That is
-            // a caller error with no recorded exchange, not an outage: it must not write an
-            // unavailable decision row either (finding v1-w1c-3).
-            let outcome = unavailable(fail_policy, fail_action);
-            return Err(ActionError::new(
-                503,
-                "gate_unavailable",
-                format!(
-                    "no verified laya answer for this decision: the key's request body is not \
-                     this decision's request; fail_policy={} outcome={}",
-                    fail_policy.as_str(),
-                    outcome.as_str()
-                ),
+            return Err(call_unverified(
+                "the key's recorded request body is not this decision's request",
             ));
         }
         store::idempotency::Lookup::InFlight { .. } => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
-                "the laya.classify call is still running",
+            return Err(call_unverified(
+                "the laya.classify call carrying this key has not completed",
             ));
         }
     };
@@ -1879,20 +1880,10 @@ async fn ladder_evaluate(
         tracing::error!(%error, action = ctx.action, "read the laya invocation");
         ActionError::internal()
     })?
-    .ok_or_else(|| {
-        gate_unavailable(
-            &plan,
-            fail_policy,
-            fail_action,
-            "no successful laya.classify invocation carries this key",
-        )
-    })?;
+    .ok_or_else(|| call_unverified("no successful laya.classify invocation carries this key"))?;
     if invocation.input_hash != plan.request_hash {
-        return Err(gate_unavailable(
-            &plan,
-            fail_policy,
-            fail_action,
-            "the invocation hashed a different request body",
+        return Err(call_unverified(
+            "the invocation hashed a different request body; the key names another case",
         ));
     }
     let output = response.get("output").ok_or_else(|| {
@@ -1906,11 +1897,12 @@ async fn ladder_evaluate(
     let parsed = match laya::parse_answer(&plan.request, output) {
         Ok(parsed) => parsed,
         // A choice outside the authored set is the caller's answer being wrong, not an
-        // outage: §7.2's finite set is enforced with a 422, never hidden behind a 503.
+        // outage: §7.2's finite set is enforced with a 422, never hidden behind a 503, and
+        // no decision row is written (issue #656 P2.2).
         Err(laya::LayaError::AnswerOutsideSet { answer }) => {
-            return Err(invalid(
-                "answer",
-                "answer_not_in_set",
+            return Err(ActionError::new(
+                422,
+                "laya_answer_not_in_options",
                 format!("the answer {answer:?} is not a key of the authored option set"),
             ));
         }
