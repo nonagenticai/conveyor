@@ -212,6 +212,16 @@ pub struct Config {
     pub signup_public_url: Option<String>,
     /// `CONVEYOR_SIGNUP_QUEUE_MAX_PENDING` — pending rows past which intake refuses.
     pub signup_queue_max_pending: i64,
+    /// `CONVEYOR_ADMIN_DOOR_ISSUER` — issuer pin(s) for the portal-admin service token.
+    pub admin_door_issuers: Vec<String>,
+    /// `CONVEYOR_ADMIN_DOOR_AZP` — client id(s) accepted at the portal-admin service door.
+    pub admin_door_azp: Vec<String>,
+    /// `CONVEYOR_ADMIN_DOOR_ROLE` — realm role the service token must hold.
+    pub admin_door_role: String,
+    /// `CONVEYOR_ADMIN_USER_ISSUER` — issuer pin(s) for the forwarded portal administrator JWT.
+    pub admin_user_issuers: Vec<String>,
+    /// `CONVEYOR_ADMIN_USER_ROLES` — portal realm roles accepted for the forwarded human.
+    pub admin_user_roles: Vec<String>,
 }
 
 impl Config {
@@ -321,6 +331,21 @@ impl Config {
             .trim()
             .trim_end_matches('/')
             .to_owned();
+        let admin_door_issuers = parse_issuers(get("CONVEYOR_ADMIN_DOOR_ISSUER"), None);
+        let admin_door_azp = parse_values(get("CONVEYOR_ADMIN_DOOR_AZP"));
+        let admin_door_role = get("CONVEYOR_ADMIN_DOOR_ROLE")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_default();
+        let admin_user_issuers = parse_issuers(get("CONVEYOR_ADMIN_USER_ISSUER"), None);
+        let admin_user_roles = {
+            let configured = parse_values(get("CONVEYOR_ADMIN_USER_ROLES"));
+            if configured.is_empty() {
+                vec!["platform-admin".to_owned(), "super_admin".to_owned()]
+            } else {
+                configured
+            }
+        };
         Ok(Self {
             app_env,
             bind_addr,
@@ -388,6 +413,11 @@ impl Config {
             signup_decider_role,
             signup_public_url,
             signup_queue_max_pending,
+            admin_door_issuers,
+            admin_door_azp,
+            admin_door_role,
+            admin_user_issuers,
+            admin_user_roles,
         })
     }
 
@@ -706,6 +736,21 @@ fn parse_issuers(raw: Option<String>, fallback: Option<String>) -> Vec<String> {
         list_push_unique(&mut issuers, issuer);
     }
     issuers
+}
+
+/// A comma-separated vocabulary with no default: an empty value stays empty (the caller keeps
+/// the door closed).
+fn parse_values(raw: Option<String>) -> Vec<String> {
+    let mut values: Vec<String> = Vec::new();
+    if let Some(raw) = raw {
+        for value in raw.split(',').map(str::trim) {
+            let owned = value.to_owned();
+            if !value.is_empty() && !values.contains(&owned) {
+                values.push(owned);
+            }
+        }
+    }
+    values
 }
 
 fn parse_azp(raw: Option<String>, default: &str) -> Vec<String> {

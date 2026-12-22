@@ -25,6 +25,8 @@ pub struct AppState {
     pub services: crate::services::Services,
     /// The signup service-token verifiers and JWKS cache (feature disabled by default).
     pub signup: crate::routes::signup::SignupRuntime,
+    /// The portal-admin service door for the tenant services admin API (closed when unset).
+    pub tenant_services: crate::routes::tenant_services::TenantServicesRuntime,
     /// The live public design view, built from Postgres and held for a few seconds.
     pub design: std::sync::Arc<crate::design::DesignCache>,
     /// The live issue registry: GitHub, held for 30 s, serving `/api/issues` and the pack's
@@ -57,6 +59,8 @@ impl AppState {
             tracing::warn!(%warning, "external service not configured");
         }
         let signup = crate::routes::signup::SignupRuntime::from_config(&config);
+        let tenant_services =
+            crate::routes::tenant_services::TenantServicesRuntime::from_config(&config);
         // Warm the readiness sweep before the process serves: the first probe then answers from
         // the cache, and a slow or failing sweep cannot delay the pod's Ready transition (#1918).
         let readiness = std::sync::Arc::new(crate::routes::health::ReadinessCache::new());
@@ -77,6 +81,7 @@ impl AppState {
             auth: Arc::new(auth),
             services,
             signup,
+            tenant_services,
             design: std::sync::Arc::new(crate::design::DesignCache::new()),
             issues: std::sync::Arc::new(crate::issues::IssuesCache::new()),
             record: std::sync::Arc::new(crate::record::RecordCache::new()),
