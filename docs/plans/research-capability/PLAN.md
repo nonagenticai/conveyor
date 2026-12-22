@@ -116,6 +116,42 @@ of sources.
 
 ## R3 — Evidence spine
 
+**Status (2026-12-22): implemented on `lane/research-capability`, committed locally; static gates
+green; compile-time validation deferred (see `NEXT-SESSION.md`).** Re-scope taken at pickup (owner
+decisions, 2026-12-22):
+
+- Acceptance is always a human-only approval gate: `research.observation.accept` and
+  `research.claim.accept` open a gate on `research_observation/<id>` / `research_claim/<id>`, and
+  `apply_research_gate_effect_tx` inside `approvals.decide` applies the transition. Both gates
+  (and the two supersede gates) are in the approval store's human-only list.
+- Supersession is a separate gate action — `research.observation_supersede` /
+  `research.claim_supersede` open `research.observation.supersede` / `research.claim.supersede`
+  on the accepted row with `meta.successor_id` naming the accepted correction; the effect flips
+  the old row to `superseded`. The prior row stays accepted until the gate is approved. Direct
+  reject actions (`research.observation_reject` / `research.claim_reject`) were added beside
+  them, so R3 lands fifteen actions rather than the twelve listed below.
+- The interpretation ceiling is configuration: the effective ceiling is the ceiling of the
+  project's pinned `research_profile_version` (`definition.interpretation_ceiling`, default
+  `machine_proposed` when unpinned), hard-capped at `machine_proposed` while the legal-governance
+  authority seat is vacant. The seat is the tenant's open/active position holding the allowed
+  `research.interpretation_accept` authority row. `research.claim_accept` refuses an above-ceiling
+  claim at request time (`409 interpretation_ceiling`) and re-checks inside the effect; above
+  `machine_proposed`, the deciding human must be a seated holder of the authority
+  (`403 interpretation_authority_required`).
+- Expert assertions carry `assertion_basis = 'expert_assertion'` with a required `basis_text`;
+  they need no evidence link, are accepted only through the human-only gate, and the trace
+  reports them with `resolvable: false`.
+- `research.evidence_capture` resolves the pinned `content_hash` server-side (document bytes >
+  bibliographic record > passage content > source identity; a document without a hash is refused
+  `422 evidence_document_without_hash`) and snapshots the linked research source's rights.
+- `research.claim_trace` walks claim → evidence → target → hash and returns the reverse claims
+  citing the same evidence; a non-expert claim with no resolvable evidence is refused
+  (`422 claim_unresolved_evidence`).
+- Migration `0241_research_evidence.sql`: `research_evidence`, `research_observation`,
+  `research_claim`, `research_claim_evidence`; forced RLS; immutable content with lifecycle-only
+  UPDATE grants and immutability triggers; `research_claim_evidence` insert-only while the claim
+  is `proposed`; the `(tenant_id, id)` unique target on `source_passage`.
+
 **Objective.** Every accepted observation and claim resolves to an immutable source version and an
 exact, hash-pinned evidence location.
 

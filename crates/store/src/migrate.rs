@@ -982,6 +982,10 @@ mod tests {
                 // versioned lockable protocol and the versioned sealable corpus with its
                 // members (0240_research_protocol_corpus.sql).
                 (240, "research protocol corpus".to_owned()),
+                // R3 of the research capability (conveyor#3423): the evidence spine — the
+                // hash-pinned evidence location, the typed observation, the typed claim and
+                // the claim->evidence link (0241_research_evidence.sql).
+                (241, "research evidence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

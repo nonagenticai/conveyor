@@ -29,6 +29,32 @@
 //!   (`409 corpus_version_sealed`; the 0240 trigger refuses the write at the database too) and
 //!   returns its pinned member hash list; adding to a sealed corpus opens the next version.
 //!
+//! R3 — fifteen actions over `store::research_evidence`, `store::research_observation` and
+//! `store::research_claim` (the evidence spine):
+//!
+//! * `research.evidence_capture`, `research.evidence_get`, `research.evidence_list` — the
+//!   append-only evidence location; the store resolves the pinned content hash from the
+//!   immutable target (document bytes first, then the bibliographic record, then the passage,
+//!   then the source identity) and snapshots the rights;
+//! * `research.observation_propose`, `research.observation_accept`, `research.observation_reject`,
+//!   `research.observation_supersede`, `research.observation_list` — the typed observation.
+//!   Acceptance opens the human-only `research.observation.accept` gate on the target
+//!   `research_observation/<id>`; supersession opens `research.observation.supersede` on the
+//!   accepted row with the accepted successor in its meta;
+//! * `research.claim_propose`, `research.claim_link_evidence`, `research.claim_accept`,
+//!   `research.claim_reject`, `research.claim_supersede`, `research.claim_list`,
+//!   `research.claim_trace` — the typed claim. Acceptance opens the human-only
+//!   `research.claim.accept` gate on the target `research_claim/<id>` and enforces the
+//!   interpretation ceiling (the project's pinned profile ceiling, capped at `machine_proposed`
+//!   while the legal-governance authority seat is vacant; above `machine_proposed`, only a
+//!   seated holder of `research.interpretation_accept` may decide the gate). `claim_trace`
+//!   walks claim -> evidence -> target -> hash and back (the claims citing the same evidence)
+//!   and refuses a non-expert claim with no resolvable evidence (`422
+//!   claim_unresolved_evidence`).
+//!
+//! The gate effects ride `approvals.decide`'s transaction through
+//! [`apply_research_gate_effect_tx`]; all five research gates are human-only.
+//!
 //! Every input is closed (`#[serde(deny_unknown_fields)]`). A profile version's and a protocol
 //! version's content is immutable once written: the database refuses an UPDATE of
 //! `definition`/`content_hash` from the runtime role (`scripts/grants-runtime.sql`), so no
@@ -51,9 +77,20 @@ use crate::control::{approval_error, invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
+use store::research_claim::{
+    CLAIM_EVIDENCE_RELATIONS, CLAIM_KINDS, DEFAULT_INTERPRETATION_CEILING, INTERPRETATION_STATES,
+    NewClaimEvidenceLink, NewResearchClaim, ResearchClaimEvidenceRow, ResearchClaimRef,
+    ResearchClaimRow, ResearchClaimStoreError, interpretation_rank,
+};
 use store::research_corpus::{
     NewCorpusMember, NewResearchCorpus, ResearchCorpusMemberRow, ResearchCorpusRow,
     ResearchCorpusStoreError, ResearchCorpusVersionRow, ResearchCorpusVersionSummary,
+};
+use store::research_evidence::{
+    EvidenceResolution, NewResearchEvidence, ResearchEvidenceRow, ResearchEvidenceStoreError,
+};
+use store::research_observation::{
+    NewResearchObservation, ResearchObservationRow, ResearchObservationStoreError,
 };
 use store::research_profile::{
     NewResearchProfile, NewResearchProfilePin, NewResearchProfileVersion, ResearchProfilePinRow,
@@ -70,6 +107,24 @@ use store::research_source::{NewResearchSource, ResearchSourceRow, ResearchSourc
 pub(crate) const GATE_PROTOCOL_LOCK: &str = "research.protocol.lock";
 /// The `meta.target` prefix for a protocol-lock gate.
 const PROTOCOL_VERSION_TARGET_PREFIX: &str = "research_protocol_version/";
+/// The approval gate that accepts one observation.
+pub(crate) const GATE_OBSERVATION_ACCEPT: &str = "research.observation.accept";
+/// The approval gate that supersedes one accepted observation.
+pub(crate) const GATE_OBSERVATION_SUPERSEDE: &str = "research.observation.supersede";
+/// The approval gate that accepts one claim (enforcing the interpretation ceiling).
+pub(crate) const GATE_CLAIM_ACCEPT: &str = "research.claim.accept";
+/// The approval gate that supersedes one accepted claim.
+pub(crate) const GATE_CLAIM_SUPERSEDE: &str = "research.claim.supersede";
+/// The `meta.target` prefix for an observation gate.
+const OBSERVATION_TARGET_PREFIX: &str = "research_observation/";
+/// The `meta.target` prefix for a claim gate.
+const CLAIM_TARGET_PREFIX: &str = "research_claim/";
+/// The closed observation-state vocabulary.
+const OBSERVATION_STATES: [&str; 4] = ["proposed", "accepted", "rejected", "superseded"];
+/// The closed claim-state vocabulary.
+const CLAIM_STATES: [&str; 4] = ["proposed", "accepted", "rejected", "superseded"];
+/// The closed assertion-basis vocabulary.
+const ASSERTION_BASES: [&str; 2] = ["evidence", "expert_assertion"];
 
 /// The closed source-kind vocabulary — the migration's CHECK.
 const SOURCE_KINDS: [&str; 12] = [
@@ -1845,13 +1900,18 @@ async fn research_corpus_get(
 
 // ── approval gate effect ─────────────────────────────────────────────────────────────────
 
-/// Apply an approved `research.protocol.lock` decision to the protocol version it names.
-/// Called inside `approvals.decide`'s transaction; a failed effect rolls the decision back.
+/// Apply an approved research gate decision to the row it names. Called inside
+/// `approvals.decide`'s transaction; a failed effect rolls the decision back.
 ///
-/// The gate is human-only (enforced in the approval store's decision writer and re-checked
-/// here); a version that changed after the gate was requested refuses with `409
-/// approval_stale`; locking supersedes the protocol's prior locked version in the same
-/// transaction.
+/// The five research gates — `research.protocol.lock`, `research.observation.accept`,
+/// `research.observation.supersede`, `research.claim.accept` and `research.claim.supersede` —
+/// are human-only (enforced in the approval store's decision writer and re-checked here
+/// through [`ensure_human_decision_tx`]). Each gate's target names its row in the
+/// `meta.target` prefix (`research_protocol_version/<id>`, `research_observation/<id>`,
+/// `research_claim/<id>`); the supersede gates carry the accepted successor in
+/// `meta.successor_id`. The claim-accept effect re-runs the acceptance pre-check — the
+/// interpretation ceiling and the evidence requirement — and, above `machine_proposed`, admits
+/// only a seated holder of `research.interpretation_accept`.
 pub(crate) async fn apply_research_gate_effect_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -1867,14 +1927,205 @@ pub(crate) async fn apply_research_gate_effect_tx(
         .get("target")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    if gate != GATE_PROTOCOL_LOCK || !target.starts_with(PROTOCOL_VERSION_TARGET_PREFIX) {
-        return Ok(());
+    match gate {
+        GATE_PROTOCOL_LOCK if target.starts_with(PROTOCOL_VERSION_TARGET_PREFIX) => {
+            let Some(version_id) = target_uuid(target, PROTOCOL_VERSION_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            let version =
+                store::research_protocol::protocol_version_get_tx(&mut *tx, tenant, version_id)
+                    .await
+                    .map_err(|error| protocol_error(error, "approvals.decide"))?;
+            if version.updated_at > record.created_at {
+                return Err(ActionError::new(
+                    409,
+                    "approval_stale",
+                    format!(
+                        "approvals.decide: research protocol version {version_id} changed after \
+                         the approval was requested"
+                    ),
+                ));
+            }
+            store::research_protocol::apply_protocol_lock_tx(
+                &mut *tx,
+                tenant,
+                version_id,
+                record.approval.id,
+                Some(approver),
+            )
+            .await
+            .map_err(|error| protocol_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        GATE_OBSERVATION_ACCEPT if target.starts_with(OBSERVATION_TARGET_PREFIX) => {
+            let Some(observation_id) = target_uuid(target, OBSERVATION_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            let row =
+                store::research_observation::observation_get_tx(&mut *tx, tenant, observation_id)
+                    .await
+                    .map_err(|error| observation_error(error, "approvals.decide"))?;
+            if row.state == "accepted" {
+                return Ok(());
+            }
+            if row.state != "proposed" {
+                return Err(ActionError::new(
+                    409,
+                    "approval_stale",
+                    format!(
+                        "approvals.decide: research observation {observation_id} is {} and can no \
+                         longer be accepted",
+                        row.state
+                    ),
+                ));
+            }
+            store::research_observation::apply_observation_accept_tx(
+                &mut *tx,
+                tenant,
+                observation_id,
+                record.approval.id,
+                Some(approver),
+            )
+            .await
+            .map_err(|error| observation_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        GATE_OBSERVATION_SUPERSEDE if target.starts_with(OBSERVATION_TARGET_PREFIX) => {
+            let Some(observation_id) = target_uuid(target, OBSERVATION_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            let Some(successor_id) = meta_uuid(record, "successor_id") else {
+                return Err(ActionError::new(
+                    409,
+                    "approval_stale",
+                    "approvals.decide: the supersede gate names no successor observation",
+                ));
+            };
+            store::research_observation::apply_observation_supersede_tx(
+                &mut *tx,
+                tenant,
+                observation_id,
+                successor_id,
+                record.approval.id,
+            )
+            .await
+            .map_err(|error| observation_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        GATE_CLAIM_ACCEPT if target.starts_with(CLAIM_TARGET_PREFIX) => {
+            let Some(claim_id) = target_uuid(target, CLAIM_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            // Re-run the full pre-check at decide time: the seat or the pinned profile may have
+            // changed since the gate was requested, and the ceiling is configuration.
+            let check = match store::research_claim::claim_accept_check_tx(
+                &mut *tx, tenant, claim_id,
+            )
+            .await
+            {
+                Ok(check) => check,
+                Err(ResearchClaimStoreError::NotProposed(state)) if state == "accepted" => {
+                    return Ok(());
+                }
+                Err(ResearchClaimStoreError::NotProposed(state)) => {
+                    return Err(ActionError::new(
+                        409,
+                        "approval_stale",
+                        format!(
+                            "approvals.decide: research claim {claim_id} is {state} and can no \
+                             longer be accepted"
+                        ),
+                    ));
+                }
+                Err(error) => return Err(claim_error(error, "approvals.decide")),
+            };
+            if let Some(state) = check.claim.interpretation_state.as_deref() {
+                let floor = interpretation_rank(DEFAULT_INTERPRETATION_CEILING).unwrap_or(0);
+                if interpretation_rank(state).unwrap_or(u8::MAX) > floor {
+                    let holds = store::research_claim::approver_holds_interpretation_authority_tx(
+                        &mut *tx, tenant, approver,
+                    )
+                    .await
+                    .map_err(|error| claim_error(error, "approvals.decide"))?;
+                    if !holds {
+                        return Err(ActionError::new(
+                            403,
+                            "interpretation_authority_required",
+                            format!(
+                                "approvals.decide: an interpretation above {DEFAULT_INTERPRETATION_CEILING} \
+                                 is accepted only by a seated holder of the legal-governance \
+                                 interpretation authority"
+                            ),
+                        ));
+                    }
+                }
+            }
+            store::research_claim::apply_claim_accept_tx(
+                &mut *tx,
+                tenant,
+                claim_id,
+                record.approval.id,
+                Some(approver),
+            )
+            .await
+            .map_err(|error| claim_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        GATE_CLAIM_SUPERSEDE if target.starts_with(CLAIM_TARGET_PREFIX) => {
+            let Some(claim_id) = target_uuid(target, CLAIM_TARGET_PREFIX) else {
+                return Ok(());
+            };
+            ensure_human_decision_tx(&mut *tx, tenant, record.approval.id, approver, gate).await?;
+            let Some(successor_id) = meta_uuid(record, "successor_id") else {
+                return Err(ActionError::new(
+                    409,
+                    "approval_stale",
+                    "approvals.decide: the supersede gate names no successor claim",
+                ));
+            };
+            store::research_claim::apply_claim_supersede_tx(
+                &mut *tx,
+                tenant,
+                claim_id,
+                successor_id,
+                record.approval.id,
+            )
+            .await
+            .map_err(|error| claim_error(error, "approvals.decide"))?;
+            Ok(())
+        }
+        _ => Ok(()),
     }
-    let raw = &target[PROTOCOL_VERSION_TARGET_PREFIX.len()..];
-    let Ok(version_id) = Uuid::parse_str(raw) else {
-        return Ok(());
-    };
-    // Defence in depth: the deciding approver must be a recorded human approve decision.
+}
+
+/// The uuid named after a `meta.target` prefix, when the target is well-formed.
+fn target_uuid(target: &str, prefix: &str) -> Option<Uuid> {
+    target
+        .strip_prefix(prefix)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+}
+
+/// One uuid carried in the approval's `meta` under `key`.
+fn meta_uuid(record: &store::approval::ApprovalRecord, key: &str) -> Option<Uuid> {
+    record
+        .meta
+        .get(key)
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+}
+
+/// Defence in depth: the deciding approver must be a recorded human approve decision.
+async fn ensure_human_decision_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    approver: Uuid,
+    gate: &str,
+) -> Result<(), ActionError> {
     let kind: Option<String> = sqlx::query_scalar(
         "SELECT decided_by_kind
            FROM approval_decision
@@ -1882,7 +2133,7 @@ pub(crate) async fn apply_research_gate_effect_tx(
             AND decision = 'approve'",
     )
     .bind(tenant.as_uuid())
-    .bind(record.approval.id)
+    .bind(approval_id)
     .bind(approver)
     .fetch_optional(&mut *tx)
     .await
@@ -1894,27 +2145,1544 @@ pub(crate) async fn apply_research_gate_effect_tx(
             format!("approvals.decide: gate {gate:?} must be decided by a human, not a machine"),
         ));
     }
+    Ok(())
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+// R3 — evidence spine: evidence, observation, claim and trace
+// ═════════════════════════════════════════════════════════════════════════════════════════
+
+// ── R3 views ─────────────────────────────────────────────────────────────────────────────
+
+/// One evidence location as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EvidenceOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The bibliographic record the evidence names, when it names one.
+    pub research_source_id: Option<Uuid>,
+    /// The immutable document the evidence names, when it names one.
+    pub document_id: Option<Uuid>,
+    /// The knowledge `source` row the evidence names, when it names one.
+    pub source_id: Option<Uuid>,
+    /// The `source_passage` the evidence names, when it names one.
+    pub passage_id: Option<Uuid>,
+    /// The human-readable locator.
+    pub locator: String,
+    /// The typed selector object.
+    pub selector: Value,
+    /// The quoted text.
+    pub quote: String,
+    /// The SHA-256 the target resolved to at capture.
+    pub content_hash: String,
+    /// The rights snapshot in force at capture.
+    pub rights: Value,
+    /// Free metadata.
+    pub meta: Value,
+    /// Who captured the evidence.
+    pub captured_by: Option<Uuid>,
+    /// Capture instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One typed observation as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ObservationOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version the observation was extracted under, when anchored to one.
+    pub protocol_version_id: Option<Uuid>,
+    /// The evidence location the observation came from.
+    pub evidence_id: Uuid,
+    /// The subject the observation is about.
+    pub subject: String,
+    /// The field name the value is recorded under.
+    pub field: String,
+    /// The extracted value.
+    pub value: Value,
+    /// SHA-256 of the canonical observation content.
+    pub content_hash: String,
+    /// `proposed | accepted | rejected | superseded`.
+    pub state: String,
+    /// Who proposed the observation.
+    pub proposed_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub proposed_by_kind: String,
+    /// Who accepted the observation.
+    pub accepted_by: Option<Uuid>,
+    /// When the acceptance was applied.
+    pub accepted_at: Option<DateTime<Utc>>,
+    /// The approval row that accepted the observation.
+    pub approval_id: Option<Uuid>,
+    /// Who rejected the observation.
+    pub rejected_by: Option<Uuid>,
+    /// When the observation was rejected.
+    pub rejected_at: Option<DateTime<Utc>>,
+    /// Why the observation was rejected.
+    pub rejection_reason: String,
+    /// The prior observation this row corrects, when recorded at proposal.
+    pub supersedes_id: Option<Uuid>,
+    /// The accepted observation that supersedes this row, once the supersede gate is approved.
+    pub superseded_by: Option<Uuid>,
+    /// When the supersession was applied.
+    pub superseded_at: Option<DateTime<Utc>>,
+    /// The approval row that approved the supersession.
+    pub supersede_approval_id: Option<Uuid>,
+    /// Free metadata.
+    pub meta: Value,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One typed claim as every read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The protocol version the claim was made under, when anchored to one.
+    pub protocol_version_id: Option<Uuid>,
+    /// `finding | recommendation | interpretation | mapping | hypothesis`.
+    pub kind: String,
+    /// The claim's statement.
+    pub statement: String,
+    /// `evidence | expert_assertion`.
+    pub assertion_basis: String,
+    /// The expert basis when `assertion_basis = 'expert_assertion'`.
+    pub basis_text: String,
+    /// `machine_proposed | non_authoritative_summary | authoritative | NULL`.
+    pub interpretation_state: Option<String>,
+    /// SHA-256 of the canonical claim content.
+    pub content_hash: String,
+    /// `proposed | accepted | rejected | superseded`.
+    pub state: String,
+    /// Who proposed the claim.
+    pub proposed_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub proposed_by_kind: String,
+    /// Who accepted the claim.
+    pub accepted_by: Option<Uuid>,
+    /// When the acceptance was applied.
+    pub accepted_at: Option<DateTime<Utc>>,
+    /// The approval row that accepted the claim.
+    pub approval_id: Option<Uuid>,
+    /// Who rejected the claim.
+    pub rejected_by: Option<Uuid>,
+    /// When the claim was rejected.
+    pub rejected_at: Option<DateTime<Utc>>,
+    /// Why the claim was rejected.
+    pub rejection_reason: String,
+    /// The prior claim this row corrects, when recorded at proposal.
+    pub supersedes_id: Option<Uuid>,
+    /// The accepted claim that supersedes this row, once the supersede gate is approved.
+    pub superseded_by: Option<Uuid>,
+    /// When the supersession was applied.
+    pub superseded_at: Option<DateTime<Utc>>,
+    /// The approval row that approved the supersession.
+    pub supersede_approval_id: Option<Uuid>,
+    /// Free metadata.
+    pub meta: Value,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One claim -> evidence link.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimEvidenceLinkOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The claim the link attaches to.
+    pub claim_id: Uuid,
+    /// The evidence location the claim cites.
+    pub evidence_id: Uuid,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// The linker's note.
+    pub note: String,
+    /// Who linked the evidence.
+    pub created_by: Option<Uuid>,
+    /// Link instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// The pending (or already pending) research gate an accept/supersede action opened.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GateOut {
+    /// The approval row to decide.
+    pub approval_id: Uuid,
+    /// The gate name.
+    pub gate: String,
+    /// The gate's `meta.target`.
+    pub target: String,
+    /// The approval status (`pending`).
+    pub status: String,
+}
+
+/// How one evidence row resolves against its target today.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EvidenceResolutionOut {
+    /// The document's content hash, when the evidence names a document.
+    pub document_hash: Option<String>,
+    /// The research source record's canonical hash, when it names one.
+    pub research_source_hash: Option<String>,
+    /// The hash the target resolves to now.
+    pub resolved_hash: Option<String>,
+    /// True when the resolved hash still equals the hash pinned at capture.
+    pub resolves: bool,
+}
+
+/// One evidence link in a claim trace, with its resolution.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TraceEvidenceOut {
+    /// The link row id.
+    pub link_id: Uuid,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// The linker's note.
+    pub note: String,
+    /// The evidence location.
+    pub evidence: EvidenceOut,
+    /// How the evidence resolves against its target now.
+    pub resolution: EvidenceResolutionOut,
+}
+
+/// A claim reference in the reverse half of a trace.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimRefOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The claim kind.
+    pub kind: String,
+    /// The claim state.
+    pub state: String,
+    /// The claim statement.
+    pub statement: String,
+}
+
+/// `research.claim_trace` output: claim -> evidence -> target -> hash, and the reverse claims.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimTraceOut {
+    /// The claim.
+    pub claim: ClaimOut,
+    /// True when the claim has at least one evidence link and every link still resolves.
+    pub resolvable: bool,
+    /// The evidence chain.
+    pub evidence: Vec<TraceEvidenceOut>,
+    /// Other claims citing any of the same evidence rows.
+    pub cited_by: Vec<ClaimRefOut>,
+}
+
+/// `research.evidence_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EvidenceListOut {
+    /// The evidence rows, newest first.
+    pub evidence: Vec<EvidenceOut>,
+}
+
+/// `research.observation_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ObservationListOut {
+    /// The observations, newest first.
+    pub observations: Vec<ObservationOut>,
+}
+
+/// `research.claim_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimListOut {
+    /// The claims, newest first.
+    pub claims: Vec<ClaimOut>,
+}
+
+// ── R3 inputs ────────────────────────────────────────────────────────────────────────────
+
+/// `research.evidence_capture` input — name at least one target and a locator.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceCaptureIn {
+    /// The bibliographic research source the evidence names, if any.
+    #[serde(default)]
+    pub research_source_id: Option<Uuid>,
+    /// The immutable document the evidence names, if any.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// The conveyor knowledge source the evidence names, if any.
+    #[serde(default)]
+    pub source_id: Option<Uuid>,
+    /// The `source_passage` the evidence names, if any.
+    #[serde(default)]
+    pub passage_id: Option<Uuid>,
+    /// The human-readable locator (page, section, line, ...).
+    #[serde(default)]
+    pub locator: Option<String>,
+    /// The typed selector object (char range, page, section, ...).
+    #[serde(default)]
+    pub selector: Option<Value>,
+    /// The quoted text.
+    #[serde(default)]
+    pub quote: Option<String>,
+    /// The rights object when no research source is linked (a linked source's rights win).
+    #[serde(default)]
+    pub rights: Option<Value>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// `research.evidence_get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceGetIn {
+    /// The evidence row id.
+    pub evidence_id: Uuid,
+}
+
+/// `research.evidence_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceListIn {
+    /// Narrow to one bibliographic source.
+    #[serde(default)]
+    pub research_source_id: Option<Uuid>,
+    /// Narrow to one document.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.observation_propose` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObservationProposeIn {
+    /// The protocol version to anchor the observation to, if any.
+    #[serde(default)]
+    pub protocol_version_id: Option<Uuid>,
+    /// The evidence location the observation came from.
+    pub evidence_id: Uuid,
+    /// The subject the observation is about.
+    pub subject: String,
+    /// The field name the value is recorded under.
+    pub field: String,
+    /// The extracted value.
+    pub value: Value,
+    /// The prior observation this row corrects, if any.
+    #[serde(default)]
+    pub supersedes_id: Option<Uuid>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// `research.observation_accept` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObservationAcceptIn {
+    /// The proposed observation to accept (through the `research.observation.accept` gate).
+    pub observation_id: Uuid,
+}
+
+/// `research.observation_reject` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObservationRejectIn {
+    /// The proposed observation to reject.
+    pub observation_id: Uuid,
+    /// Why the observation is rejected.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `research.observation_supersede` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObservationSupersedeIn {
+    /// The accepted observation to supersede.
+    pub observation_id: Uuid,
+    /// The accepted replacement observation.
+    pub successor_id: Uuid,
+    /// Why the correction supersedes the row.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `research.observation_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ObservationListIn {
+    /// Narrow to one protocol version.
+    #[serde(default)]
+    pub protocol_version_id: Option<Uuid>,
+    /// Narrow to one evidence row.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+    /// Narrow to one state (`proposed | accepted | rejected | superseded`).
+    #[serde(default)]
+    pub state: Option<String>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.claim_propose` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimProposeIn {
+    /// The protocol version to anchor the claim to, if any.
+    #[serde(default)]
+    pub protocol_version_id: Option<Uuid>,
+    /// `finding | recommendation | interpretation | mapping | hypothesis`.
+    pub kind: String,
+    /// The claim's statement.
+    pub statement: String,
+    /// `evidence | expert_assertion` (default `evidence`).
+    #[serde(default)]
+    pub assertion_basis: Option<String>,
+    /// The expert basis when `assertion_basis = 'expert_assertion'`.
+    #[serde(default)]
+    pub basis_text: Option<String>,
+    /// `machine_proposed | non_authoritative_summary | authoritative`; required for an
+    /// interpretation claim (default `machine_proposed`).
+    #[serde(default)]
+    pub interpretation_state: Option<String>,
+    /// The prior claim this row corrects, if any.
+    #[serde(default)]
+    pub supersedes_id: Option<Uuid>,
+    /// Free metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// `research.claim_link_evidence` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimLinkEvidenceIn {
+    /// The proposed claim to link the evidence to.
+    pub claim_id: Uuid,
+    /// The evidence location to cite.
+    pub evidence_id: Uuid,
+    /// `supports | refutes | context` (default `supports`).
+    #[serde(default)]
+    pub relation: Option<String>,
+    /// The linker's note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// `research.claim_accept` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimAcceptIn {
+    /// The proposed claim to accept (through the `research.claim.accept` gate).
+    pub claim_id: Uuid,
+}
+
+/// `research.claim_reject` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimRejectIn {
+    /// The proposed claim to reject.
+    pub claim_id: Uuid,
+    /// Why the claim is rejected.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `research.claim_supersede` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimSupersedeIn {
+    /// The accepted claim to supersede.
+    pub claim_id: Uuid,
+    /// The accepted replacement claim.
+    pub successor_id: Uuid,
+    /// Why the correction supersedes the row.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `research.claim_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimListIn {
+    /// Narrow to one protocol version.
+    #[serde(default)]
+    pub protocol_version_id: Option<Uuid>,
+    /// Narrow to one state (`proposed | accepted | rejected | superseded`).
+    #[serde(default)]
+    pub state: Option<String>,
+    /// Narrow to one kind.
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.claim_trace` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimTraceIn {
+    /// The claim to trace.
+    pub claim_id: Uuid,
+}
+
+// ── R3 mapping ───────────────────────────────────────────────────────────────────────────
+
+fn evidence_error(error: ResearchEvidenceStoreError, action: &str) -> ActionError {
+    match error {
+        ResearchEvidenceStoreError::Database(error) => store_error(error, action),
+        ResearchEvidenceStoreError::NotFound(what) => {
+            ActionError::resource_not_found(&format!("such {what}"))
+        }
+        ResearchEvidenceStoreError::Invalid(detail) => invalid("evidence", "invalid_value", detail),
+        ResearchEvidenceStoreError::DocumentWithoutHash => ActionError::new(
+            422,
+            "evidence_document_without_hash",
+            "the named document has no content hash to pin",
+        ),
+    }
+}
+
+fn observation_error(error: ResearchObservationStoreError, action: &str) -> ActionError {
+    match error {
+        ResearchObservationStoreError::Database(error) => store_error(error, action),
+        ResearchObservationStoreError::NotFound(what) => {
+            ActionError::resource_not_found(&format!("such {what}"))
+        }
+        ResearchObservationStoreError::Invalid(detail) => {
+            invalid("observation", "invalid_value", detail)
+        }
+        ResearchObservationStoreError::NotProposed(state) => ActionError::new(
+            409,
+            "observation_not_proposed",
+            format!("only a proposed observation can move; it is {state}"),
+        ),
+        ResearchObservationStoreError::SupersedeRequiresAccepted { role, state } => {
+            ActionError::new(
+                409,
+                "observation_supersede_requires_accepted",
+                format!("the {role} observation is {state}, not accepted"),
+            )
+        }
+        ResearchObservationStoreError::SupersedeSameRow => ActionError::new(
+            422,
+            "observation_supersede_same_row",
+            "the successor must differ from the superseded observation",
+        ),
+    }
+}
+
+fn claim_error(error: ResearchClaimStoreError, action: &str) -> ActionError {
+    match error {
+        ResearchClaimStoreError::Database(error) => store_error(error, action),
+        ResearchClaimStoreError::NotFound(what) => {
+            ActionError::resource_not_found(&format!("such {what}"))
+        }
+        ResearchClaimStoreError::Invalid(detail) => invalid("claim", "invalid_value", detail),
+        ResearchClaimStoreError::NotProposed(state) => ActionError::new(
+            409,
+            "claim_not_proposed",
+            format!("only a proposed claim can move; it is {state}"),
+        ),
+        ResearchClaimStoreError::WithoutEvidence => ActionError::new(
+            422,
+            "claim_without_evidence",
+            "a claim with assertion_basis evidence links at least one evidence row",
+        ),
+        ResearchClaimStoreError::AboveCeiling {
+            state,
+            ceiling,
+            seat_vacant,
+        } => ActionError::new(
+            409,
+            "interpretation_ceiling",
+            format!(
+                "interpretation_state {state} is above the effective ceiling {ceiling}{}",
+                if seat_vacant {
+                    " (the legal-governance seat is vacant)"
+                } else {
+                    ""
+                }
+            ),
+        ),
+        ResearchClaimStoreError::EvidenceFrozen(state) => ActionError::new(
+            409,
+            "claim_evidence_frozen",
+            format!(
+                "the claim is {state}; its evidence set is frozen — a correction is a superseding \
+                 claim"
+            ),
+        ),
+        ResearchClaimStoreError::SupersedeRequiresAccepted { role, state } => ActionError::new(
+            409,
+            "claim_supersede_requires_accepted",
+            format!("the {role} claim is {state}, not accepted"),
+        ),
+        ResearchClaimStoreError::SupersedeSameRow => ActionError::new(
+            422,
+            "claim_supersede_same_row",
+            "the successor must differ from the superseded claim",
+        ),
+        ResearchClaimStoreError::UnresolvedEvidence(detail) => {
+            ActionError::new(422, "claim_unresolved_evidence", detail)
+        }
+    }
+}
+
+fn evidence_view(row: &ResearchEvidenceRow) -> EvidenceOut {
+    EvidenceOut {
+        id: row.id,
+        research_source_id: row.research_source_id,
+        document_id: row.document_id,
+        source_id: row.source_id,
+        passage_id: row.passage_id,
+        locator: row.locator.clone(),
+        selector: row.selector.clone(),
+        quote: row.quote.clone(),
+        content_hash: row.content_hash.clone(),
+        rights: row.rights.clone(),
+        meta: row.meta.clone(),
+        captured_by: row.captured_by,
+        created_at: row.created_at,
+    }
+}
+
+fn resolution_view(resolution: &EvidenceResolution) -> EvidenceResolutionOut {
+    EvidenceResolutionOut {
+        document_hash: resolution.document_hash.clone(),
+        research_source_hash: resolution.research_source_hash.clone(),
+        resolved_hash: resolution.resolved_hash.clone(),
+        resolves: resolution.resolves,
+    }
+}
+
+fn observation_view(row: &ResearchObservationRow) -> ObservationOut {
+    ObservationOut {
+        id: row.id,
+        protocol_version_id: row.protocol_version_id,
+        evidence_id: row.evidence_id,
+        subject: row.subject.clone(),
+        field: row.field.clone(),
+        value: row.value.clone(),
+        content_hash: row.content_hash.clone(),
+        state: row.state.clone(),
+        proposed_by: row.proposed_by,
+        proposed_by_kind: row.proposed_by_kind.clone(),
+        accepted_by: row.accepted_by,
+        accepted_at: row.accepted_at,
+        approval_id: row.approval_id,
+        rejected_by: row.rejected_by,
+        rejected_at: row.rejected_at,
+        rejection_reason: row.rejection_reason.clone(),
+        supersedes_id: row.supersedes_id,
+        superseded_by: row.superseded_by,
+        superseded_at: row.superseded_at,
+        supersede_approval_id: row.supersede_approval_id,
+        meta: row.meta.clone(),
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn claim_view(row: &ResearchClaimRow) -> ClaimOut {
+    ClaimOut {
+        id: row.id,
+        protocol_version_id: row.protocol_version_id,
+        kind: row.kind.clone(),
+        statement: row.statement.clone(),
+        assertion_basis: row.assertion_basis.clone(),
+        basis_text: row.basis_text.clone(),
+        interpretation_state: row.interpretation_state.clone(),
+        content_hash: row.content_hash.clone(),
+        state: row.state.clone(),
+        proposed_by: row.proposed_by,
+        proposed_by_kind: row.proposed_by_kind.clone(),
+        accepted_by: row.accepted_by,
+        accepted_at: row.accepted_at,
+        approval_id: row.approval_id,
+        rejected_by: row.rejected_by,
+        rejected_at: row.rejected_at,
+        rejection_reason: row.rejection_reason.clone(),
+        supersedes_id: row.supersedes_id,
+        superseded_by: row.superseded_by,
+        superseded_at: row.superseded_at,
+        supersede_approval_id: row.supersede_approval_id,
+        meta: row.meta.clone(),
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn claim_link_view(row: &ResearchClaimEvidenceRow) -> ClaimEvidenceLinkOut {
+    ClaimEvidenceLinkOut {
+        id: row.id,
+        claim_id: row.claim_id,
+        evidence_id: row.evidence_id,
+        relation: row.relation.clone(),
+        note: row.note.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn claim_ref_view(row: &ResearchClaimRef) -> ClaimRefOut {
+    ClaimRefOut {
+        id: row.id,
+        kind: row.kind.clone(),
+        state: row.state.clone(),
+        statement: row.statement.clone(),
+    }
+}
+
+/// The `proposed_by_kind` recorded for a caller: `user`, `agent` or `service`.
+fn proposed_kind(actor_kind: &str) -> String {
+    match actor_kind {
+        "user" | "agent" | "service" => actor_kind.to_owned(),
+        _ => "agent".to_owned(),
+    }
+}
+
+/// The project a protocol version anchors to, for the gate's `project_id`.
+async fn protocol_project_id_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Option<Uuid>,
+    action: &str,
+) -> Result<Option<Uuid>, ActionError> {
+    let Some(version_id) = protocol_version_id else {
+        return Ok(None);
+    };
     let version = store::research_protocol::protocol_version_get_tx(&mut *tx, tenant, version_id)
         .await
-        .map_err(|error| protocol_error(error, "approvals.decide"))?;
-    if version.updated_at > record.created_at {
-        return Err(ActionError::new(
-            409,
-            "approval_stale",
-            format!(
-                "approvals.decide: research protocol version {version_id} changed after the \
-                 approval was requested"
-            ),
-        ));
+        .map_err(|error| protocol_error(error, action))?;
+    let protocol = store::research_protocol::protocol_get_tx(&mut *tx, tenant, version.protocol_id)
+        .await
+        .map_err(|error| protocol_error(error, action))?;
+    Ok(protocol.project_id)
+}
+
+/// Open (or return the pending) research gate on one target.
+///
+/// One pending gate per `(gate, target)`: a repeated request returns the gate already open
+/// rather than duplicating it. The tenant's gate-policy row is the quorum floor (default 1).
+async fn open_research_gate_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    gate: &'static str,
+    target: String,
+    project_id: Option<Uuid>,
+    meta: Value,
+    action: &str,
+) -> Result<GateOut, ActionError> {
+    let pending: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM approval
+          WHERE tenant_id = $1 AND gate = $2 AND status = 'pending'
+            AND meta->>'target' = $3
+          ORDER BY created_at
+          LIMIT 1",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(gate)
+    .bind(&target)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if let Some(approval_id) = pending {
+        return Ok(GateOut {
+            approval_id,
+            gate: gate.to_owned(),
+            target,
+            status: "pending".to_owned(),
+        });
     }
-    store::research_protocol::apply_protocol_lock_tx(
+    let required_decisions = match store::approval_policy::get(&mut *tx, ctx.tenant, gate).await {
+        Ok(Some(policy)) => policy.required_decisions,
+        Ok(None) => 1,
+        Err(error) => {
+            tracing::error!(%error, action, gate, "research: read the gate policy");
+            return Err(ActionError::internal());
+        }
+    };
+    let new = store::approval::NewApproval {
+        project_id,
+        gate: gate.to_owned(),
+        kind: "gate".to_owned(),
+        required_decisions,
+        requested_by: Some(ctx.actor_id),
+        meta,
+        ..store::approval::NewApproval::new(gate, "gate")
+    };
+    let approval = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| approval_error(error, action))?;
+    Ok(GateOut {
+        approval_id: approval.id,
+        gate: gate.to_owned(),
+        target,
+        status: approval.status.as_str().to_owned(),
+    })
+}
+
+// ── research.evidence_* ──────────────────────────────────────────────────────────────────
+
+/// Capture one evidence location — the exact, hash-pinned locator a claim resolves to.
+#[crate::action(
+    name = "research.evidence_capture",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_evidence_capture(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: EvidenceCaptureIn,
+) -> Result<HandlerOutput<EvidenceOut>, ActionError> {
+    let action = "research.evidence_capture";
+    let selector = json_object_or_empty(input.selector, "selector")?;
+    let rights = match input.rights {
+        Some(value) => {
+            if !value.is_object() {
+                return Err(invalid("rights", "invalid_value", "must be a JSON object"));
+            }
+            Some(value)
+        }
+        None => None,
+    };
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let row = store::research_evidence::evidence_capture_tx(
         &mut *tx,
-        tenant,
-        version_id,
-        record.approval.id,
-        Some(approver),
+        ctx.tenant,
+        &NewResearchEvidence {
+            research_source_id: input.research_source_id,
+            document_id: input.document_id,
+            source_id: input.source_id,
+            passage_id: input.passage_id,
+            locator: input.locator.unwrap_or_default(),
+            selector,
+            quote: input.quote.unwrap_or_default(),
+            rights,
+            meta,
+            captured_by: recorded_actor(ctx.actor_id),
+        },
     )
     .await
-    .map_err(|error| protocol_error(error, "approvals.decide"))?;
-    Ok(())
+    .map_err(|error| evidence_error(error, action))?;
+    Ok(HandlerOutput::created(evidence_view(&row)))
+}
+
+/// Read one evidence location.
+#[crate::action(
+    name = "research.evidence_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_evidence_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: EvidenceGetIn,
+) -> Result<EvidenceOut, ActionError> {
+    let action = "research.evidence_get";
+    let row = store::research_evidence::evidence_get_tx(&mut *tx, ctx.tenant, input.evidence_id)
+        .await
+        .map_err(|error| evidence_error(error, action))?;
+    Ok(evidence_view(&row))
+}
+
+/// List the tenant's evidence locations, newest first.
+#[crate::action(
+    name = "research.evidence_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_evidence_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: EvidenceListIn,
+) -> Result<EvidenceListOut, ActionError> {
+    let action = "research.evidence_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows = store::research_evidence::evidence_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.research_source_id,
+        input.document_id,
+        limit,
+    )
+    .await
+    .map_err(|error| evidence_error(error, action))?;
+    Ok(EvidenceListOut {
+        evidence: rows.iter().map(evidence_view).collect(),
+    })
+}
+
+// ── research.observation_* ───────────────────────────────────────────────────────────────
+
+/// Propose one typed observation anchored to an evidence location.
+#[crate::action(
+    name = "research.observation_propose",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_observation_propose(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObservationProposeIn,
+) -> Result<HandlerOutput<ObservationOut>, ActionError> {
+    let action = "research.observation_propose";
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let row = store::research_observation::observation_propose_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewResearchObservation {
+            protocol_version_id: input.protocol_version_id,
+            evidence_id: input.evidence_id,
+            subject: input.subject,
+            field: input.field,
+            value: input.value,
+            supersedes_id: input.supersedes_id,
+            meta,
+            proposed_by: recorded_actor(ctx.actor_id),
+            proposed_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| observation_error(error, action))?;
+    Ok(HandlerOutput::created(observation_view(&row)))
+}
+
+/// Open the `research.observation.accept` gate for one proposed observation.
+#[crate::action(
+    name = "research.observation_accept",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_observation_accept(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObservationAcceptIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.observation_accept";
+    let observation = store::research_observation::observation_accept_check_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.observation_id,
+    )
+    .await
+    .map_err(|error| observation_error(error, action))?;
+    let target = format!("{OBSERVATION_TARGET_PREFIX}{}", observation.id);
+    let project_id = protocol_project_id_tx(
+        &mut *tx,
+        ctx.tenant,
+        observation.protocol_version_id,
+        action,
+    )
+    .await?;
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Accept research observation {} ({} = {}) on evidence {}",
+            observation.id, observation.field, observation.subject, observation.evidence_id
+        ),
+        "observation_id": observation.id,
+        "evidence_id": observation.evidence_id,
+        "content_hash": observation.content_hash,
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_OBSERVATION_ACCEPT,
+        target,
+        project_id,
+        meta,
+        action,
+    )
+    .await
+}
+
+/// Reject one proposed observation directly (`proposed -> rejected`).
+#[crate::action(
+    name = "research.observation_reject",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_observation_reject(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObservationRejectIn,
+) -> Result<ObservationOut, ActionError> {
+    let action = "research.observation_reject";
+    let row = store::research_observation::observation_reject_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.observation_id,
+        recorded_actor(ctx.actor_id),
+        &input.reason.unwrap_or_default(),
+    )
+    .await
+    .map_err(|error| observation_error(error, action))?;
+    Ok(observation_view(&row))
+}
+
+/// Open the `research.observation.supersede` gate for one accepted observation.
+#[crate::action(
+    name = "research.observation_supersede",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_observation_supersede(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObservationSupersedeIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.observation_supersede";
+    let (old, _successor) = store::research_observation::observation_supersede_check_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.observation_id,
+        input.successor_id,
+    )
+    .await
+    .map_err(|error| observation_error(error, action))?;
+    let target = format!("{OBSERVATION_TARGET_PREFIX}{}", old.id);
+    let project_id =
+        protocol_project_id_tx(&mut *tx, ctx.tenant, old.protocol_version_id, action).await?;
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Supersede accepted research observation {} with {}",
+            old.id, input.successor_id
+        ),
+        "observation_id": old.id,
+        "successor_id": input.successor_id,
+        "reason": input.reason.unwrap_or_default().trim(),
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_OBSERVATION_SUPERSEDE,
+        target,
+        project_id,
+        meta,
+        action,
+    )
+    .await
+}
+
+/// List the tenant's observations, newest first.
+#[crate::action(
+    name = "research.observation_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_observation_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ObservationListIn,
+) -> Result<ObservationListOut, ActionError> {
+    let action = "research.observation_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    if let Some(state) = input.state.as_deref()
+        && !OBSERVATION_STATES.contains(&state)
+    {
+        return Err(invalid(
+            "state",
+            "invalid_value",
+            format!("state is one of {}", OBSERVATION_STATES.join(", ")),
+        ));
+    }
+    let rows = store::research_observation::observation_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        input.evidence_id,
+        input.state.as_deref(),
+        limit,
+    )
+    .await
+    .map_err(|error| observation_error(error, action))?;
+    Ok(ObservationListOut {
+        observations: rows.iter().map(observation_view).collect(),
+    })
+}
+
+// ── research.claim_* ─────────────────────────────────────────────────────────────────────
+
+/// Propose one typed claim (finding, recommendation, interpretation, mapping or hypothesis).
+#[crate::action(
+    name = "research.claim_propose",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_claim_propose(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimProposeIn,
+) -> Result<HandlerOutput<ClaimOut>, ActionError> {
+    let action = "research.claim_propose";
+    let kind = input.kind.trim();
+    if !CLAIM_KINDS.contains(&kind) {
+        return Err(invalid(
+            "kind",
+            "invalid_value",
+            format!("kind is one of {}", CLAIM_KINDS.join(", ")),
+        ));
+    }
+    let statement = input.statement.trim();
+    if statement.is_empty() {
+        return Err(invalid("statement", "required", "must not be empty"));
+    }
+    let assertion_basis = input
+        .assertion_basis
+        .as_deref()
+        .unwrap_or("evidence")
+        .trim();
+    if !ASSERTION_BASES.contains(&assertion_basis) {
+        return Err(invalid(
+            "assertion_basis",
+            "invalid_value",
+            "assertion_basis is evidence or expert_assertion",
+        ));
+    }
+    let basis_text = input.basis_text.unwrap_or_default().trim().to_owned();
+    if assertion_basis == "expert_assertion" && basis_text.is_empty() {
+        return Err(invalid(
+            "basis_text",
+            "required",
+            "an expert assertion carries its basis_text",
+        ));
+    }
+    let interpretation_state = match input.interpretation_state.as_deref() {
+        Some(state) => {
+            let state = state.trim();
+            if !INTERPRETATION_STATES.contains(&state) {
+                return Err(invalid(
+                    "interpretation_state",
+                    "invalid_value",
+                    format!(
+                        "interpretation_state is one of {}",
+                        INTERPRETATION_STATES.join(", ")
+                    ),
+                ));
+            }
+            Some(state.to_owned())
+        }
+        None if kind == "interpretation" => Some(DEFAULT_INTERPRETATION_CEILING.to_owned()),
+        None => None,
+    };
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let row = store::research_claim::claim_propose_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewResearchClaim {
+            protocol_version_id: input.protocol_version_id,
+            kind: kind.to_owned(),
+            statement: statement.to_owned(),
+            assertion_basis: assertion_basis.to_owned(),
+            basis_text,
+            interpretation_state,
+            supersedes_id: input.supersedes_id,
+            meta,
+            proposed_by: recorded_actor(ctx.actor_id),
+            proposed_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    Ok(HandlerOutput::created(claim_view(&row)))
+}
+
+/// Link one evidence location to a proposed claim.
+#[crate::action(
+    name = "research.claim_link_evidence",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_claim_link_evidence(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimLinkEvidenceIn,
+) -> Result<HandlerOutput<ClaimEvidenceLinkOut>, ActionError> {
+    let action = "research.claim_link_evidence";
+    let relation = input.relation.as_deref().unwrap_or("supports").trim();
+    if !CLAIM_EVIDENCE_RELATIONS.contains(&relation) {
+        return Err(invalid(
+            "relation",
+            "invalid_value",
+            format!("relation is one of {}", CLAIM_EVIDENCE_RELATIONS.join(", ")),
+        ));
+    }
+    let row = store::research_claim::claim_link_evidence_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewClaimEvidenceLink {
+            claim_id: input.claim_id,
+            evidence_id: input.evidence_id,
+            relation: relation.to_owned(),
+            note: input.note.unwrap_or_default(),
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    Ok(HandlerOutput::created(claim_link_view(&row)))
+}
+
+/// Open the `research.claim.accept` gate for one proposed claim.
+///
+/// The pre-check runs before the gate opens: the claim must be proposed, a non-expert claim
+/// must cite evidence, and the interpretation ceiling must admit the claim's interpretation
+/// state (`409 interpretation_ceiling` while the state sits above the effective ceiling — the
+/// project's pinned profile ceiling, capped at `machine_proposed` while the legal-governance
+/// seat is vacant). The effect in `approvals.decide` re-checks the ceiling and admits an
+/// interpretation above `machine_proposed` only from a seated holder of the authority.
+#[crate::action(
+    name = "research.claim_accept",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_claim_accept(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimAcceptIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.claim_accept";
+    let check = store::research_claim::claim_accept_check_tx(&mut *tx, ctx.tenant, input.claim_id)
+        .await
+        .map_err(|error| claim_error(error, action))?;
+    let claim = check.claim;
+    let target = format!("{CLAIM_TARGET_PREFIX}{}", claim.id);
+    let project_id =
+        protocol_project_id_tx(&mut *tx, ctx.tenant, claim.protocol_version_id, action).await?;
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Accept research claim {} ({}, {})",
+            claim.id, claim.kind, claim.assertion_basis
+        ),
+        "claim_id": claim.id,
+        "content_hash": claim.content_hash,
+        "interpretation_state": claim.interpretation_state,
+        "effective_ceiling": check.authority.effective_ceiling,
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_CLAIM_ACCEPT,
+        target,
+        project_id,
+        meta,
+        action,
+    )
+    .await
+}
+
+/// Reject one proposed claim directly (`proposed -> rejected`).
+#[crate::action(
+    name = "research.claim_reject",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_claim_reject(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimRejectIn,
+) -> Result<ClaimOut, ActionError> {
+    let action = "research.claim_reject";
+    let row = store::research_claim::claim_reject_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.claim_id,
+        recorded_actor(ctx.actor_id),
+        &input.reason.unwrap_or_default(),
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    Ok(claim_view(&row))
+}
+
+/// Open the `research.claim.supersede` gate for one accepted claim.
+#[crate::action(
+    name = "research.claim_supersede",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_claim_supersede(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimSupersedeIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.claim_supersede";
+    let (old, _successor) = store::research_claim::claim_supersede_check_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.claim_id,
+        input.successor_id,
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    let target = format!("{CLAIM_TARGET_PREFIX}{}", old.id);
+    let project_id =
+        protocol_project_id_tx(&mut *tx, ctx.tenant, old.protocol_version_id, action).await?;
+    let meta = json!({
+        "target": target,
+        "description": format!(
+            "Supersede accepted research claim {} with {}",
+            old.id, input.successor_id
+        ),
+        "claim_id": old.id,
+        "successor_id": input.successor_id,
+        "reason": input.reason.unwrap_or_default().trim(),
+    });
+    open_research_gate_tx(
+        &mut *tx,
+        &ctx,
+        GATE_CLAIM_SUPERSEDE,
+        target,
+        project_id,
+        meta,
+        action,
+    )
+    .await
+}
+
+/// List the tenant's claims, newest first.
+#[crate::action(
+    name = "research.claim_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_claim_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimListIn,
+) -> Result<ClaimListOut, ActionError> {
+    let action = "research.claim_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    if let Some(state) = input.state.as_deref()
+        && !CLAIM_STATES.contains(&state)
+    {
+        return Err(invalid(
+            "state",
+            "invalid_value",
+            format!("state is one of {}", CLAIM_STATES.join(", ")),
+        ));
+    }
+    if let Some(kind) = input.kind.as_deref()
+        && !CLAIM_KINDS.contains(&kind)
+    {
+        return Err(invalid(
+            "kind",
+            "invalid_value",
+            format!("kind is one of {}", CLAIM_KINDS.join(", ")),
+        ));
+    }
+    let rows = store::research_claim::claim_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        input.state.as_deref(),
+        input.kind.as_deref(),
+        limit,
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    Ok(ClaimListOut {
+        claims: rows.iter().map(claim_view).collect(),
+    })
+}
+
+/// Trace one claim: claim -> evidence -> target -> hash, and the claims citing the same
+/// evidence (the reverse direction).
+///
+/// A non-expert claim with no evidence link, or with a link whose target no longer resolves to
+/// the hash pinned at capture, is refused (`422 claim_unresolved_evidence`). An expert
+/// assertion is returned with `resolvable: false` and no evidence requirement.
+#[crate::action(
+    name = "research.claim_trace",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_claim_trace(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimTraceIn,
+) -> Result<ClaimTraceOut, ActionError> {
+    let action = "research.claim_trace";
+    let claim = store::research_claim::claim_get_tx(&mut *tx, ctx.tenant, input.claim_id)
+        .await
+        .map_err(|error| claim_error(error, action))?;
+    let links = store::research_claim::claim_links_list_tx(&mut *tx, ctx.tenant, claim.id)
+        .await
+        .map_err(|error| claim_error(error, action))?;
+    let mut evidence = Vec::with_capacity(links.len());
+    let mut evidence_ids = Vec::with_capacity(links.len());
+    let mut all_resolve = true;
+    for link in &links {
+        let row = store::research_evidence::evidence_get_tx(&mut *tx, ctx.tenant, link.evidence_id)
+            .await
+            .map_err(|error| evidence_error(error, action))?;
+        let resolution =
+            store::research_evidence::evidence_resolution_tx(&mut *tx, ctx.tenant, &row)
+                .await
+                .map_err(|error| evidence_error(error, action))?;
+        if !resolution.resolves {
+            all_resolve = false;
+        }
+        evidence_ids.push(row.id);
+        evidence.push(TraceEvidenceOut {
+            link_id: link.id,
+            relation: link.relation.clone(),
+            note: link.note.clone(),
+            evidence: evidence_view(&row),
+            resolution: resolution_view(&resolution),
+        });
+    }
+    let resolvable = !links.is_empty() && all_resolve;
+    let expert = claim.assertion_basis == "expert_assertion";
+    if !expert && !resolvable {
+        return Err(ActionError::new(
+            422,
+            "claim_unresolved_evidence",
+            if links.is_empty() {
+                "the claim links no evidence and is not an expert assertion"
+            } else {
+                "an evidence link no longer resolves to the hash pinned at capture"
+            },
+        ));
+    }
+    let cited_by = store::research_claim::claims_citing_evidence_tx(
+        &mut *tx,
+        ctx.tenant,
+        &evidence_ids,
+        claim.id,
+        50,
+    )
+    .await
+    .map_err(|error| claim_error(error, action))?;
+    Ok(ClaimTraceOut {
+        claim: claim_view(&claim),
+        resolvable,
+        evidence,
+        cited_by: cited_by.iter().map(claim_ref_view).collect(),
+    })
 }

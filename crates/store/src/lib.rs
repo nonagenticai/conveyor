@@ -240,6 +240,12 @@ pub mod research_profile;
 pub mod research_corpus;
 pub mod research_protocol;
 pub mod research_source;
+// R3 of the research capability (conveyor#3423): the evidence spine — the hash-pinned evidence
+// location, the typed observation, the typed claim with its evidence links and the
+// interpretation ceiling (migrations/0241_research_evidence.sql).
+pub mod research_claim;
+pub mod research_evidence;
+pub mod research_observation;
 pub mod retire;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

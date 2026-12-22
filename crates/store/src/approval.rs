@@ -1954,9 +1954,18 @@ pub async fn record_decision_tx(
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
     // R2 of the research capability (conveyor#3423): `research.protocol.lock` is the same kind of
     // act — a person freezes a research protocol, never a machine.
+    // R3 of the research capability (conveyor#3423): accepting an observation or a claim and
+    // superseding an accepted row are person-only acts too — a machine proposes, a person
+    // accepts.
     if matches!(
         gate.as_str(),
-        "strategy.claim.approve" | "strategy.brand_identity.approve" | "research.protocol.lock"
+        "strategy.claim.approve"
+            | "strategy.brand_identity.approve"
+            | "research.protocol.lock"
+            | "research.observation.accept"
+            | "research.observation.supersede"
+            | "research.claim.accept"
+            | "research.claim.supersede"
     ) && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });

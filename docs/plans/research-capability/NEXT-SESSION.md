@@ -28,7 +28,7 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-22, after R2)
+## Where things stand (2026-12-22, after R3)
 
 - R0 (design + plan) committed on the lane, baseline `origin/main@e14904175c`.
 - **R1 implemented on the lane, committed locally:**
@@ -100,35 +100,75 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     `docs/design/architecture/data-entities.json` (with glossary terms); derived docs regenerated.
   - Acceptance tests: `crates/store/tests/research_protocol.rs` — `@verify=R2.1`..`R2.3` plus
     RLS-forced and human-only gate checks; registered in `crates/store/tests/all.rs`.
+- **R3 implemented on the lane, committed locally, static gates green (owner decisions,
+  2026-12-22):** the evidence spine — `research_evidence`, `research_observation`,
+  `research_claim`, `research_claim_evidence` (`migrations/0241_research_evidence.sql`); store
+  modules `research_evidence.rs`, `research_observation.rs`, `research_claim.rs`; fifteen actions
+  in `crates/actions/src/research.rs`:
+  - `research.evidence_capture|get|list` — the store resolves the pinned content hash from the
+    immutable target (document bytes > bibliographic record > passage content > source identity;
+    a hashless document is `422 evidence_document_without_hash`) and snapshots the linked research
+    source's rights; a locator (text or non-empty selector object) and a target are required.
+  - `research.observation_propose|accept|reject|supersede|list` and
+    `research.claim_propose|link_evidence|accept|reject|supersede|list|trace`.
+  - Acceptance is always a human-only approval gate (`research.observation.accept` /
+    `research.claim.accept`, targets `research_observation/<id>` / `research_claim/<id>`);
+    supersession is a separate human-only gate (`research.observation.supersede` /
+    `research.claim.supersede`, `meta.successor_id` names the accepted correction). All five
+    research gates (with `research.protocol.lock`) are in the approval store's human-only list;
+    `apply_research_gate_effect_tx` in `control/approvals.rs` dispatches the effects inside
+    `approvals.decide`.
+  - The interpretation ceiling: effective ceiling = the project's pinned profile version's
+    `interpretation_ceiling` (default `machine_proposed`), capped at `machine_proposed` while the
+    legal-governance authority seat (the open/active position holding the allowed
+    `research.interpretation_accept` row) is vacant. `research.claim_accept` refuses above the
+    ceiling (`409 interpretation_ceiling`) and re-checks at decide time; above `machine_proposed`
+    the deciding human must be a seated holder (`403 interpretation_authority_required`).
+  - Expert assertions: `assertion_basis = 'expert_assertion'` + required `basis_text`; no evidence
+    link needed; trace reports `resolvable: false`. `research.claim_trace` walks claim → evidence
+    → target → hash plus the reverse claims citing the same evidence, and refuses a non-expert
+    claim with no resolvable evidence (`422 claim_unresolved_evidence`).
+  - Migration/grants: forced RLS on all four tables; append-only `research_evidence` and
+    `research_claim_evidence`; lifecycle-only UPDATE grants plus `research_observation_immutable`
+    / `research_claim_immutable` triggers (content frozen; proposed → accepted | rejected,
+    accepted → superseded); `research_claim_evidence_frozen` trigger (links attach to a proposed
+    claim only); `source_passage_tenant_id_key` for the composite evidence FK. Registry mirrors
+    regenerated (1231 actions); data-architecture catalogue + glossary authored for the four
+    tables and the `source_passage` constraint delta.
+  - Acceptance tests: `crates/store/tests/research_evidence.rs` — `@verify=R3.1`..`R3.4`, plus the
+    RLS check; registered in `crates/store/tests/all.rs`.
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
-  - `served-spec.lock.json` is **stale** — 16 new research actions change the served OpenAPI.
-    Regenerate with `cargo run -p conveyor-server -- --print-openapi --write-lock` before any PR.
-  - Run `cargo test -p conveyor-store --test integration research_profile` and `research_protocol`,
-    the organisation tests (`crates/store/tests/organisation.rs`, `s07_seed.rs`,
-    `seed_organisation_limits.rs`), `crates/actions` registry/parity tests, then
-    `bash scripts/ci/gate-affected.sh`.
-  - The R2 Rust has never been compiled: `research_source.rs`, `research_protocol.rs`,
-    `research_corpus.rs`, the R2 half of `crates/actions/src/research.rs`,
-    `apply_research_gate_effect_tx` in `control/approvals.rs`, and
-    `crates/store/tests/research_protocol.rs` are the first places to look for type errors.
-- **Deliberately not in R1/R2:** RACI `A` over the research-governance department, the
+  - `served-spec.lock.json` is **stale** — 31 new research actions since R1 (16 R1/R2 + 15 R3)
+    change the served OpenAPI. Regenerate with
+    `cargo run -p conveyor-server -- --print-openapi --write-lock` before any PR.
+  - Run `cargo test -p conveyor-store --test integration research_profile`,
+    `research_protocol`, `research_evidence`, the organisation tests
+    (`crates/store/tests/organisation.rs`, `s07_seed.rs`, `seed_organisation_limits.rs`),
+    `crates/actions` registry/parity tests, then `bash scripts/ci/gate-affected.sh`.
+  - None of the R2/R3 Rust has been compiled: `research_source.rs`, `research_protocol.rs`,
+    `research_corpus.rs`, `research_evidence.rs`, `research_observation.rs`, `research_claim.rs`,
+    the R2/R3 halves of `crates/actions/src/research.rs`, `apply_research_gate_effect_tx` in
+    `control/approvals.rs`, and the three test files are the first places to look for type
+    errors.
+- **Deliberately not in R1–R3:** RACI `A` over the research-governance department, the
   `governance_body` + standing `meeting_type` (design §4.2); retiring `apps/scientific` evidence
-  review; `research_source` dedupe (`research.source_resolve`, R8).
+  review; `research_source` dedupe (`research.source_resolve`, R8); screening (R4); the mapping
+  claim relation vocabulary (`research.mapping_propose|accept`, R7).
 
 ## First steps
 
-1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R2
+1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R3
    commit).
-2. Start **R3 — evidence spine** (PLAN.md § R3), minus what R2 pulled forward:
-   - Migration `0241_research_evidence.sql`: `research_evidence`, `research_observation`,
-     `research_claim`, `research_claim_evidence`; forced RLS; append-only accepted rows.
-     (`research_source` already exists — do not recreate it; `research.source_register|get`
-     already exist.)
-   - Actions: `research.evidence_capture|get|list`, `research.observation_propose|accept|reject|list`,
-     `research.claim_propose|link_evidence|accept|list|trace`; `research.claim_accept` enforces the
-     interpretation ceiling (`409 interpretation_ceiling` while the legal-governance seat is
-     vacant) and is an approval gate like `research.protocol.lock`.
-   - `@verify=R3.1`..`R3.4` in `crates/store/tests/research_evidence.rs`; catalogue entries; the
+2. Start **R4 — screening (PRISMA)** (PLAN.md § R4):
+   - Migration `0242_research_screening.sql`: `research_screening_decision`,
+     `research_screening_conflict` (assignment rides a card assigned to the reviewer seat unless
+     a separate table is needed); forced RLS; blinded decisions (a reviewer never reads the other
+     reviewer's decision before unblinding); a conflict is adjudicated by a different seat;
+     flow counts are computed from rows, never stored; auto-exclusion is a tenant policy row,
+     default off.
+   - Actions: `research.screen_assign|decide|conflicts|adjudicate|flow` (and `research.screen_score`
+     as a proposal-only tool in R8); reuse `apps/scientific` evidence-review semantics.
+   - `@verify=R4.1`..`R4.4` in `crates/store/tests/research_screening.rs`; catalogue entries; the
      static gates above; a local commit on `lane/research-capability` (`git commit -s`; no push).
 3. After each slice: the static gates above, then a local commit.
 

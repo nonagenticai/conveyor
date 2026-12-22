@@ -144,7 +144,10 @@ BEGIN
         'github_fact_history',
         -- R2 of the research capability (0240): a registered bibliographic source record is a
         -- fact; a correction is a new record, never an edit.
-        'research_source'
+        'research_source',
+        -- R3 of the research capability (0241): an evidence location and a claim->evidence link
+        -- are facts pinned by a content hash; a correction is a new row, never an edit.
+        'research_evidence', 'research_claim_evidence'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
@@ -189,5 +192,29 @@ BEGIN
     END IF;
     IF to_regclass('public.research_corpus_member') IS NOT NULL THEN
         REVOKE DELETE ON TABLE public.research_corpus_member FROM conveyor_runtime;
+    END IF;
+END $$;
+
+-- R3 of the research capability (0241): an observation and a claim have immutable content; the
+-- runtime keeps UPDATE on the lifecycle columns only (state, the acceptance/rejection/supersede
+-- stamps, the optimistic `version` and `updated_at`) and no DELETE — an application bug cannot
+-- rewrite an accepted row, and a correction is a superseding row. The `research_*_immutable`
+-- triggers refuse a content rewrite or an illegal transition at the database too. Guarded by
+-- to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_observation') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_observation FROM conveyor_runtime;
+        GRANT UPDATE (state, accepted_by, accepted_at, approval_id, rejected_by, rejected_at,
+                      rejection_reason, superseded_by, superseded_at, supersede_approval_id,
+                      version, updated_at)
+            ON TABLE public.research_observation TO conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_claim') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_claim FROM conveyor_runtime;
+        GRANT UPDATE (state, accepted_by, accepted_at, approval_id, rejected_by, rejected_at,
+                      rejection_reason, superseded_by, superseded_at, supersede_approval_id,
+                      version, updated_at)
+            ON TABLE public.research_claim TO conveyor_runtime;
     END IF;
 END $$;
