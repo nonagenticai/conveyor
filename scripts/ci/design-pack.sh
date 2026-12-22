@@ -557,6 +557,26 @@ DATA=(
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1"
   "bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.2"
   "bash scripts/ci/tests/merqi_wave_e_definitions.sh"
+  # session 20 (2026-12-22): the architecture buildout harnesses — ADM phase coverage (ADMC.1–5),
+  # Phase D technology model (ARCHTECH.1–4), ArchiMate 3.2 profile and registry matrix
+  # (ARCHPROF.1–4), the independent matrix cross-check (ARCHMTX.1–2) and the prepared maturity
+  # re-assessment (MATR.1). All static/offline.
+  "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1"
+  "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.2"
+  "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.3"
+  "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.4"
+  "bash scripts/ci/tests/adm_phase_coverage.sh ADMC.5"
+  "bash scripts/ci/tests/arch_technology_model.sh ARCHTECH.1"
+  "bash scripts/ci/tests/arch_technology_model.sh ARCHTECH.2"
+  "bash scripts/ci/tests/arch_technology_model.sh ARCHTECH.3"
+  "bash scripts/ci/tests/arch_technology_model.sh ARCHTECH.4"
+  "bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.1"
+  "bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.2"
+  "bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.3"
+  "bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.4"
+  "bash scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.1"
+  "bash scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.2"
+  "bash scripts/ci/tests/arch_maturity_reassessment.sh MATR.1"
 )
 
 # The DATA list is partitioned into three contiguous, equal-sized groups for the parallel
