@@ -156,7 +156,7 @@ fn status_line_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r"(?im)^\s*(?:>\s*)?status\s*:\s*([A-Za-z][A-Za-z0-9_-]*(?:\s+[A-Za-z][A-Za-z0-9_-]*){0,3})\s*(?:,\s*(\d{4}-\d{2}-\d{2}))?",
+            r"(?im)^[ \t]*(?:>[ \t]*)?status[ \t]*:[ \t]*([A-Za-z][A-Za-z0-9_-]*(?:[ \t]+[A-Za-z][A-Za-z0-9_-]*){0,3})[ \t]*(?:,[ \t]*(\d{4}-\d{2}-\d{2}))?",
         )
         .expect("capture status line regex")
     })

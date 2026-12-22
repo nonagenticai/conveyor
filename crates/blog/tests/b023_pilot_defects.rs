@@ -2,7 +2,7 @@
 //! claim attribution and evidence-level derivation over the pure dossier model.
 
 use conveyor_blog::{
-    ClaimMapInput, ClaimState, ConveyorClaim, Dossier,
+    ClaimMapInput, ClaimState, Dossier,
     capture_status::parse_capture_metadata,
     claim_map,
     evidence::{
@@ -35,7 +35,7 @@ text = "Presence is a computed read projected from live run and lease state, nev
 stable_id = "c222222222222"
 
 [[artefact]]
-claim = "c222222222222"
+claim = "Presence is a computed read projected from live run and lease state, never a stored heartbeat."
 kind = "repo_path"
 ref = "docs/design/GEMBA-WALK-PRESENCE.md"
 date = "2026-12-19"
@@ -158,5 +158,4 @@ fn evidence_level_and_capture_grounding_rules() {
         "Visual management places tools and production indicators in plain view so status is understood at a glance.",
         short_capture
     ));
-    let _ = ConveyorClaim::default();
 }

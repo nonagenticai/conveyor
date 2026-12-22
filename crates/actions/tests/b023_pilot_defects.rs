@@ -4,7 +4,7 @@ use crate::{blog_support, support};
 
 use conveyor_actions::sources::IntegrationSources;
 use conveyor_actions::{ActionError, invoke_with_build, registry};
-use conveyor_blog::model::{ConveyorClaim, Dossier};
+use conveyor_blog::model::Dossier;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -680,5 +680,4 @@ async fn merge_refuses_implementation_claim_under_external_capture() {
     .await
     .expect("definition-only claim merges");
     assert_eq!(merged.status, 201, "{}", merged.body);
-    let _ = ConveyorClaim::default();
 }

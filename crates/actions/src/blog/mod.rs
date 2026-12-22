@@ -622,7 +622,12 @@ async fn enrich_repo_path_metadata(
         let Some((repo, path, pin)) = repo_document_target(&artefact.reference) else {
             continue;
         };
-        let key = format!("{} /{path} @{}", repo.owner, pin.as_deref().unwrap_or(""));
+        let key = format!(
+            "{}/{} /{path} @{}",
+            repo.owner,
+            repo.name,
+            pin.as_deref().unwrap_or("")
+        );
         let metadata = if let Some(metadata) = cache.get(&key) {
             metadata.clone()
         } else {
@@ -1120,16 +1125,18 @@ fn repo_document_target(
     if trimmed.is_empty() {
         return None;
     }
-    let (repo, rest) = match trimmed.split_once(char::is_whitespace) {
-        Some((first, remainder))
-            if remainder.trim_start().starts_with("docs/")
-                && crate::integrations::research_evidence::parse_repo(first).is_some() =>
-        {
-            let repo =
-                crate::integrations::research_evidence::parse_repo(first).expect("checked above");
-            (repo, remainder.trim())
-        }
-        _ => (
+    let prefixed = trimmed
+        .split_once(char::is_whitespace)
+        .and_then(|(first, remainder)| {
+            let rest = remainder.trim_start();
+            if !rest.starts_with("docs/") {
+                return None;
+            }
+            crate::integrations::research_evidence::parse_repo(first).map(|repo| (repo, rest))
+        });
+    let (repo, rest) = match prefixed {
+        Some(pair) => pair,
+        None => (
             crate::integrations::research_evidence::parse_repo("nonagenticai/conveyor")
                 .expect("the default conveyor repository parses"),
             trimmed,
