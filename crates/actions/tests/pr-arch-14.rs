@@ -28,7 +28,6 @@ fn uuid_of(value: &Value, field: &str) -> Uuid {
 
 struct BoardContext {
     project: String,
-    board_id: String,
     active_list_id: Uuid,
     card: Value,
 }
@@ -67,7 +66,6 @@ async fn board_context(f: &arch::Fixture, card_name: &str) -> BoardContext {
     .await;
     BoardContext {
         project,
-        board_id,
         active_list_id,
         card,
     }

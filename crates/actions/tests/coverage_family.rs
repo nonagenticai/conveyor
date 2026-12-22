@@ -25,13 +25,6 @@ fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
 
-fn text(value: &Value, field: &str) -> String {
-    value[field]
-        .as_str()
-        .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
-        .to_owned()
-}
-
 fn error_code(body: &Value) -> &str {
     body["errors"][0]["code"]
         .as_str()
