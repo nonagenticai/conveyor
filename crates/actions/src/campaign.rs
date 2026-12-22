@@ -1707,19 +1707,29 @@ async fn campaign_update(
         // The referenced budget must belong to the same campaign and tenant (migration 0266
         // adds the tenant-composite foreign key; this validates before the write for a named 422).
         let budget_campaign = sqlx::query_scalar::<_, Uuid>(
-            "SELECT id FROM campaign_budget WHERE tenant_id = $1 AND id = $2",
+            "SELECT campaign_id FROM campaign_budget WHERE tenant_id = $1 AND id = $2",
         )
         .bind(ctx.tenant.as_uuid())
         .bind(budget_id)
         .fetch_optional(&mut *tx)
         .await
         .map_err(|error| store_error(error, action))?;
-        if budget_campaign.is_none() {
-            return Err(invalid(
-                "budget_id",
-                "budget_missing",
-                "the budget reference must be an existing campaign budget of this tenant",
-            ));
+        match budget_campaign {
+            None => {
+                return Err(invalid(
+                    "budget_id",
+                    "budget_missing",
+                    "the budget reference must be an existing campaign budget of this tenant",
+                ));
+            }
+            Some(owner) if owner != current.id => {
+                return Err(invalid(
+                    "budget_id",
+                    "budget_mismatch",
+                    "the budget reference belongs to a different campaign",
+                ));
+            }
+            Some(_) => {}
         }
         changed.push("budget_id");
     }

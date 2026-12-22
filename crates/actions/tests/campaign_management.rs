@@ -770,9 +770,78 @@ async fn campaign_management_update_schedule_targets_and_members() {
         .await;
     assert_eq!(status, 404, "foreign ICP profile: {refused}");
 
+    // A budget of another campaign is refused 422 budget_mismatch, a missing budget id 422
+    // budget_missing (migration 0266 binds the reference to the same campaign).
+    let (other_board_id, other_list_id) = crm_board(&running).await;
+    let other_campaign_id = create_campaign(
+        &running,
+        &seeded,
+        &other_board_id,
+        &other_list_id,
+        &anchors,
+        "Other managed campaign",
+    )
+    .await;
+    let (status, other_budget) = running
+        .invoke(
+            "campaign.budget_set",
+            TOKEN,
+            json!({"campaign_id": other_campaign_id, "ceiling_usd": 10.0}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "campaign.budget_set other: {other_budget}");
+    let other_budget_id =
+        Uuid::parse_str(&text(output(&other_budget), "id")).expect("other budget id");
+    let (status, refused) = running
+        .invoke(
+            "campaign.update",
+            TOKEN,
+            json!({"campaign_id": campaign_id, "budget_id": other_budget_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"],
+        json!("budget_mismatch"),
+        "{refused}"
+    );
+    let (status, refused) = running
+        .invoke(
+            "campaign.update",
+            TOKEN,
+            json!({"campaign_id": campaign_id, "budget_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"],
+        json!("budget_missing"),
+        "{refused}"
+    );
+
     // A valid update changes metadata, stores the forward-compatible budget reference, links
     // the ICP profile and appends an update transition.
-    let budget_id = Uuid::now_v7();
+    let (status, budget) = running
+        .invoke(
+            "campaign.budget_set",
+            TOKEN,
+            json!({"campaign_id": campaign_id, "ceiling_usd": 100.0}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "campaign.budget_set: {budget}");
+    let budget_id = Uuid::parse_str(&text(output(&budget), "id")).expect("budget id");
     let (status, updated) = running
         .invoke(
             "campaign.update",
