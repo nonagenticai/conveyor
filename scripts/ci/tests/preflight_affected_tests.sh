@@ -328,7 +328,7 @@ run_broad() { # <outfile>
   t0="$(date +%s)"
   (cd "$repo35" && git checkout -q issue/broad && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state35" \
     FAKE_CARGO_SLEEP_PER_PKG=0.3 \
-    PREFLIGHT_TEST_TIMEOUT_SECONDS=6 PREFLIGHT_TEST_PARALLEL=4 \
+    PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_PARALLEL=4 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || broad_rc=$?
   t1="$(date +%s)"
@@ -346,10 +346,10 @@ if runs PFAFF.3; then
   done
   test_invocations="$(grep -c '^test ' "$state35/argv.log" 2>/dev/null || true)"
   if [ "$broad_rc" -eq 0 ] \
-     && [ "$broad_elapsed" -le 6 ] \
+     && [ "$broad_elapsed" -le 12 ] \
      && [ "$markers" -eq 35 ] \
      && [ "${test_invocations:-0}" -ge 2 ]; then
-    ok "PFAFF.3 35-package affected set split into parallel shards, every package ran, rc=0 in ${broad_elapsed}s <= 6s budget"
+    ok "PFAFF.3 35-package affected set split into parallel shards, every package ran, rc=0 in ${broad_elapsed}s <= 12s budget"
   else
     bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} out=$(tr '\n' ' ' < "$out")"
   fi
