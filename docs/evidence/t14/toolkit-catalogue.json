@@ -75,7 +75,7 @@
       "status": "disposition",
       "toolkit": null,
       "governing_decision": "docs/plans/05-W2V-ABSORPTION.md \u00a72 (ffmpeg producers absorbed as media.*); docs/plans/04-TOOL-ESTATE-INVENTORY.md \u00a76 (video-compiler migration candidate)",
-      "carried_by": "apps/media ffmpeg executor via the draft media_production toolkit: media.compile_video, media.concat_audio, media.thumbnail, media.probe_video",
+      "carried_by": "apps/media ffmpeg executor via the media_production toolkit: media.compile_video, media.concat_audio, media.thumbnail, media.probe_video",
       "evidence": "docs/plans/05-W2V-ABSORPTION.md:37; docs/plans/04-TOOL-ESTATE-INVENTORY.md:162; seed/toolkits/media_production.json",
       "disposition": "absorbed"
     },
@@ -176,11 +176,11 @@
     },
     {
       "subject": "media_production",
-      "status": "draft",
+      "status": "published",
       "toolkit": "media_production",
-      "governing_decision": "docs/plans/05-W2V-ABSORPTION.md \u00a72; #2935 P1 declares the internal production toolkit draft until a dated live serve-route receipt exists",
-      "carried_by": "seed/toolkits/media_production.json (draft, destination internal; media.*, decks.*, produce.*, analyse.*, studio.*)",
-      "evidence": "seed/toolkits/media_production.json:9; crates/actions/src/toolkits/manifest.rs:105"
+      "governing_decision": "docs/plans/05-W2V-ABSORPTION.md \u00a72; #2935 P1 declares the internal production toolkit draft; #3286 publishes it with its dated 2026-12-21 serve-route tools.call receipt",
+      "carried_by": "seed/toolkits/media_production.json (published, destination internal; media.*, decks.*, produce.*, analyse.*, studio.*)",
+      "evidence": "seed/toolkits/media_production.json:9; docs/evidence/t14/live/2026-12-21/14-call-media_production.json; crates/actions/tests/t14_live_receipts.rs::every_internal_published_toolkit_carries_a_serve_route_receipt"
     },
     {
       "subject": "speech",

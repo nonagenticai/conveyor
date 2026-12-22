@@ -1754,7 +1754,9 @@ fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
                             .is_some_and(|id| !id.is_empty());
                         run && manifest.tools.iter().any(|candidate| {
                             let canonical = format!("{}.{}", manifest.key, candidate.key);
-                            tool == Some(canonical.as_str())
+                            tool.is_some_and(|name| {
+                                name == canonical.as_str() || name == candidate.action.as_str()
+                            })
                         })
                     });
             serve_route && envelope && request

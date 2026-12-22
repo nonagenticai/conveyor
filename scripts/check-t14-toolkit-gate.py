@@ -1139,14 +1139,22 @@ def receipt_problems() -> list[str]:
                     continue
                 if not isinstance(receipt, dict) or not isinstance(request, dict):
                     continue
-                # `tools.call` addresses a tool by `<toolkit>.<tool key>`; the action it
-                # dispatches can be a different family name (e.g. ops.pods -> ops.k8s_pods).
+                # `tools.call` addresses a tool by `<toolkit>.<tool key>` or by its action
+                # name; the action it dispatches can be a different family name (e.g.
+                # ops.pods -> ops.k8s_pods). #3286: `ops` spells both the same,
+                # `media_production` does not, so both names are valid.
                 tool_names = {
                     f"{key}.{tool.get('key')}"
                     for tool in toolkit.get("tools") or []
                     if isinstance(tool, dict)
                     and isinstance(tool.get("key"), str)
                     and bool(tool.get("key"))
+                } | {
+                    str(tool.get("action"))
+                    for tool in toolkit.get("tools") or []
+                    if isinstance(tool, dict)
+                    and isinstance(tool.get("action"), str)
+                    and bool(tool.get("action"))
                 }
                 envelope = (
                     receipt.get("route") == "serve"
