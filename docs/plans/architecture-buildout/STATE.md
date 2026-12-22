@@ -1251,3 +1251,78 @@ worktree; explicit-path staging only; no push.
   `python3 scripts/build-walk-coverage.py --freeze` (check `--help` for `--baseline`) and re-record
   the walk/GEMBA gate evidence if the freeze changes `docs/evidence/walk-census.json` /
   `apps/walk/data/world.json` / `docs/evidence/rework/GEMBA-WALK-gate.json`.
+
+### Session 19 (2026-12-22) — Phase D Technology Architecture model, legacy models re-authored under ruleset v2, 15 ADM gap rows closed, origin/main merged
+
+Owner decisions (AskUserQuestion, 2026-12-22): session focus = **Phase D model + Phase E**; legacy
+models (47 files, 244 matrix-illegal edges) = **re-author under v2**; ADM gap rows = **plan to close
+all gaps**; live access = only merge `origin/main` with the shared worktree and claim/update issues
+(GitHub issue comments only; no push/PR/live-host work). Shared worktree with peer
+`architecture-marketing-buildout` (Stream D blocked on cargo-guard slot starvation, reserved
+served-spec.lock.json / walk-census / walk-exemptions / apps/walk/data/world.json / GEMBA-WALK-gate).
+
+- **`cee0f42090` Phase D Technology Architecture model (ADM-D-GAP-03 closed)**: new
+  `docs/architecture/conveyor-technology/` project (project_key `CONVEYOR-TECHNOLOGY`, phase d /
+  hld, DRAFT offline): model 37 elements / 17 relationships / 3 views — 18 baseline items
+  TECH-B-01…18, 12 target items TECH-T-01…12, 1 technology_function, 4 technology_process, 2
+  location; views `view-platform-decomposition` (8 edges), `view-processing` (7 edges),
+  `view-environments-locations` (2 edges) and 3 bindings (`platform_decomposition`, `processing`,
+  `environments_locations`), every edge matrix-legal and of the skill-pinned edge kinds;
+  `model-artefacts.py --check --project CONVEYOR-TECHNOLOGY` ok. `ADM-PHASE-ARTEFACTS.json`
+  `phase_d.artefacts`: `technology_portfolio` (30 entries, cells TECH-B/TECH-T),
+  `application_technology_matrix` (17 cells AT-01…17), `system_technology_matrix` (13 cells
+  ST-01…13), `phase_d.model` record; `ADM-PHASES.md` §1.4–§1.7 (gaps renumbered §1.8); new harness
+  `scripts/ci/tests/arch_technology_model.sh` ARCHTECH.1–4; `check_adm_phases.py` extended
+  (allow non-mandatory Phase D types, phase_d artefacts/model); `adm_phase_coverage.sh` ADMC.1
+  extended; ARCHITECTURE-VISION Phase D row, GLOSSARY, TRACEABILITY (k.1), inventory updated.
+- **`a80474645f` legacy models re-authored under the ArchiMate 3.2 matrix (owner decision)**:
+  244 matrix-illegal edges in the 47 model files of 42 projects converted in place to legal kinds
+  (12 edges reversed: 6 `business_function -[realization]-> application_component` →
+  `application_component -[realization]-> business_function`, 5 `data_object -[serving]->
+  business_actor` → `business_actor -[access]-> data_object`, 1 `application_component -[access]->
+  application_service` → `application_service -[serving]-> application_component`); element keys,
+  views, relationship keys untouched; `LEGACY_PERMISSIVE_MODELS` and the `model-artefacts.py`
+  carve-out removed; 0 illegal edges remain in 124 committed model files; mapping report
+  `docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md`; inventory §2.2/§5
+  updated; live rows / evidence journals not rewritten (republish live-pending).
+  `model-artefacts.py --self-test` ok; `--check --project` for every project passes except four
+  pre-existing non-legacy failures (PROGRAMME manifest schema programme-model-mirror/v1; STUDIO,
+  W2V-GAP, W2V-UI UML models bound to no artefact).
+- **`df0561d768` 15 offline ADM gap rows closed by authored content (owner decision)**:
+  model `conveyor-target.archimate.json` 143 elements / 263 relationships / 4 views (24 COA
+  realization edges: COA-03 C-12/13/14/15 → GO-08/10; COA-04 C-01/06/07/22 →
+  GO-01/02/05/06/09/12; COA-05 C-09 → GO-03/05; COA-07 C-08/17 → GO-07/11/12; 11 stakeholder
+  `influence` edges; 8 constraint `influence` edges CON-01→AP-09, CON-02→GO-11, CON-03→AP-20,
+  CON-04→GO-11, CON-05→AP-13, CON-06→AP-18, CON-07→AP-11, CON-08→AP-06; RQ-04→GO-01,
+  RQ-11→GO-11, RQ-12→AP-14 — RQ-05/07/08/10 edges already existed). Phase E: COA-N1…N6 CLOSED
+  dispositions (ADM-E-GAP-01…06), candidate_solutions recomputed, `project_context_diagram` (14
+  units) and `benefits_diagram` (14 entries) authored (ADM-E-GAP-08). Phase H: nine-block Lean
+  Canvas (7 sourced; revenue_streams/cost_structure explicit GAP) (ADM-H-GAP-03). Phase A: RQ
+  types assigned with `type_basis` (ADM-A-GAP-03; 11 constraint, RQ-07/09 condition, RQ-13
+  delta), `driver_goal_objective` (12 goals) and `solution_concept` (8 entries) authored
+  (ADM-A-GAP-07); stakeholder_map entries carry goal pairs (ADM-A-GAP-02). 7 rows remain open
+  live-pending: ADM-A-GAP-01, A-06, D-04, E-09, H-01, H-02, H-04. Checkers extended
+  (`check_adm_phases.py`, `adm_phase_coverage.sh` ADMC.1–3, `out_catalogue_edges.sh` OUTG.3,
+  `check_kpi_heatmap_view.py`), model-count pins updated everywhere (263), package rebuilt via
+  `build_package.py`, TRACEABILITY resolution paragraph, ARCHITECTURE-VISION rows A/E/H.
+- **`846f226dc5`, `98bf7a6639` doc follow-ups**: 05-model README session-19 closure note; stale
+  217/241 model-count statements aligned to 143/263/4 (ADM-PHASES D-03/G-10, VIEWPOINTS,
+  README, check_adm_phases docstring, ADMC.1 doc needle).
+- **`d96cb6b177` merge origin/main `a3c41e2c1c`** (7d0a37686f registry refresh, 768a84d093 #3372
+  foreign-claim refusal, ebeda1ed5d bash 3.2 harnesses, a3c41e2c1c lean-model workflow scope):
+  auto-merged clean; early-gate OK.
+- **Verified at HEAD (all exit 0)**: early-gate.sh; check_package.py; check_model.py;
+  check_adm_phases.py; check_strategy_artefacts.py; check_business_model.py;
+  check_kpi_heatmap_view.py; model-artefacts --self-test + --check --project
+  CONVEYOR-TECHNOLOGY; arch_technology_model.sh ARCHTECH.1–4; adm_phase_coverage.sh ADMC.1–3;
+  out_catalogue_edges.sh OUTG.1–3; archimate_profile_full.sh ARCHPROF.1–4; arch_programme_model_core.sh
+  CU9.1–3; plateau_profile_extension.sh PLAT.1–2; business_layer_extension.sh BA1.1–1.3;
+  arch3100_architecture_package.sh ARCH3100.1–2; arch_kpi_heatmap_view.sh KPI.1–3;
+  table_c_artefacts.sh TABC.1–4; check-modelling-skills.py --all; check-principles.py --root .;
+  check-p0-notation.py; check-migration-ledger.py --check; check-data-architecture.py --check;
+  check-registry-invariants.py --root . --check; verify_id_audit.py; git diff --check.
+- **OPEN / BLOCKED**: no push, no PR, no live-host work (owner); Rust compile/clippy/runtime
+  tests pending the next preflight (no Rust change this session except none); served-spec.lock.json,
+  walk census and GEMBA gate remain stale (peer Stream D blocked on cargo-guard slots); migrations
+  0245/0246 not executed; live publishes/approvals/re-seed pending; design-pack `--data` not run.
+  The 7 live-pending ADM rows (A-01, A-06, D-04, E-09, H-01, H-02, H-04) are owner/Board acts.
