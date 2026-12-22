@@ -269,6 +269,16 @@ pub mod search;
 pub mod secret;
 pub mod seed;
 pub mod sequence;
+// Session 23 (2026-12-22 local build-out): artifact_type chart extent validation.
+pub mod artifact_type_extent;
+// Session 23: pricing quotes/templates/acceptance, campaign performance, discovery, QC read,
+// governance derived reads and coverage reads.
+pub mod campaign_performance;
+pub mod coverage;
+pub mod discovery;
+pub mod governance_reads;
+pub mod pricing;
+pub mod qc_read;
 // Session 23 (2026-12-22 local build-out): ICP/persona/segment profiling and governed
 // strategy artefacts (BMC, operating model, GTM, …).
 pub mod icp;

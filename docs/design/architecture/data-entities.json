@@ -10099,6 +10099,180 @@
       "definition": "Timestamp of the last campaign lifecycle transition.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_quote",
+      "definition": "The sales_quote table stores one immutable deterministic quote snapshot pinned to an approved pricing basis and governed document version, with explicit subtotal/discount/tax/total cents.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "discount_bps",
+      "definition": "The quote-level discount in basis points.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "tax_bps",
+      "definition": "The quote-level tax rate in basis points.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "subtotal_cents",
+      "definition": "Sum of the quote line totals in minor units (cents).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "discount_cents",
+      "definition": "Discount amount in minor units (cents).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "tax_cents",
+      "definition": "Tax amount in minor units (cents).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "line_count",
+      "definition": "Number of lines in the quote snapshot.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_quote_line",
+      "definition": "The sales_quote_line table stores one line of an immutable sales quote snapshot: position, description, quantity, unit amount and computed line total in cents.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "quote_id",
+      "definition": "The quote the line belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_document_template",
+      "definition": "The sales_document_template table stores one immutable versioned proposal/contract document template (inline body or governed document version) with its content hash.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "template_key",
+      "definition": "The template key (for example proposal.default).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "template_kind",
+      "definition": "The template kind (proposal or contract).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "body_template",
+      "definition": "The inline Markdown body template when no governed document is cited.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal_acceptance",
+      "definition": "The sales_proposal_acceptance table stores one append-only non-e-signature acceptance event for a proposal version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "proposal_version",
+      "definition": "The proposal row version that was accepted.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "accepted_by",
+      "definition": "The person actor who accepted the proposal; never an electronic signature.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "accepted_by_kind",
+      "definition": "The actor kind of the accepting person (human).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "accepted_by_role",
+      "definition": "The tenant membership role snapshot of the accepting person.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "terms_snapshot",
+      "definition": "The accepted terms snapshot text.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_contract_acceptance",
+      "definition": "The sales_contract_acceptance table stores one append-only non-e-signature acceptance event for a contract version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "contract_version",
+      "definition": "The contract row version that was accepted.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_performance_report",
+      "definition": "The campaign_performance_report table stores one append-only governed campaign-performance report generated from contained campaign_diagnostic rows, with measured/unmeasured counts and the document it wrote.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "diagnostic_count",
+      "definition": "Number of contained campaign_diagnostic rows read.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "measured_count",
+      "definition": "Number of figures with a measured source.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "unmeasured_count",
+      "definition": "Number of figures recorded unmeasured.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "discovery_record",
+      "definition": "The discovery_record table stores one append-only record of a discovery.record run: campaign, ICP profile, board/list/owner, company/contact counts and the payload with typed card and evidence links.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "company_count",
+      "definition": "Number of typed company cards written.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "contact_count",
+      "definition": "Number of typed contact cards written.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "chart_extent",
+      "definition": "The TOGAF chart core/extension extent for a diagram row (core or extension); NULL for catalogues, matrices and unclassified diagrams.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     }
   ],
   "external_stores": [
@@ -11757,7 +11931,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Approval decision row.",
           "glossary_term": "id",
@@ -11770,7 +11945,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Approval decision row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-platform-data-owner",
@@ -14591,6 +14768,20 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Artifact type row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "chart_extent",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( chart_extent IS NULL OR (artifact_kind = 'diagram' AND chart_extent IN ('core', 'extension')) )"
+          ],
+          "definition": "The TOGAF chart core/extension extent for a diagram row (core or extension); NULL for catalogues, matrices and unclassified diagrams.",
+          "glossary_term": "chart_extent",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -21471,6 +21662,210 @@
           "default": "now()",
           "constraints": [],
           "definition": "Timestamp when the campaign member row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "campaign_performance_report",
+      "context": "work",
+      "created_in": "0261_campaign_performance_discovery.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The campaign_performance_report table stores one append-only governed campaign-performance report generated from contained campaign_diagnostic rows, with measured/unmeasured counts and the document it wrote.",
+      "glossary_term": "campaign_performance_report",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the campaign performance report row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "references document(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, document_id)"
+          ],
+          "definition": "Tenant that owns the campaign performance report row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)"
+          ],
+          "definition": "The campaign the report measures.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(tenant_id, id)",
+            "unique (tenant_id, document_id)"
+          ],
+          "definition": "The governed document that carries the rendered performance report.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "period_start",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (period_end >= period_start)"
+          ],
+          "definition": "Start of the reported period.",
+          "glossary_term": "period_start",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "period_end",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (period_end >= period_start)"
+          ],
+          "definition": "End of the reported period.",
+          "glossary_term": "period_end",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "diagnostic_count",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (diagnostic_count >= 0)"
+          ],
+          "definition": "Number of contained campaign_diagnostic rows read.",
+          "glossary_term": "diagnostic_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "measured_count",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (measured_count >= 0)"
+          ],
+          "definition": "Number of figures with a measured source.",
+          "glossary_term": "measured_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "unmeasured_count",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (unmeasured_count >= 0)"
+          ],
+          "definition": "Number of figures recorded unmeasured.",
+          "glossary_term": "unmeasured_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(payload) = 'object')"
+          ],
+          "definition": "The measured report payload with per-figure sources and unmeasured reasons.",
+          "glossary_term": "payload",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the report row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the report row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
@@ -33161,6 +33556,206 @@
       ]
     },
     {
+      "table": "discovery_record",
+      "context": "work",
+      "created_in": "0261_campaign_performance_discovery.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The discovery_record table stores one append-only record of a discovery.record run: campaign, ICP profile, board/list/owner, company/contact counts and the payload with typed card and evidence links.",
+      "glossary_term": "discovery_record",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "icp_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the discovery record row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "references icp_profile(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the discovery record row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)"
+          ],
+          "definition": "The campaign the discovery run serves.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "icp_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references icp_profile(tenant_id, id)"
+          ],
+          "definition": "The ICP profile the discovery matched against.",
+          "glossary_term": "icp_profile_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "board_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The board the typed company/contact cards were written to.",
+          "glossary_term": "board_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "list_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The list the cards were born in.",
+          "glossary_term": "list_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The accountable owner of the discovery record.",
+          "glossary_term": "owner_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "company_count",
+          "type": "int",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (company_count >= 0)"
+          ],
+          "definition": "Number of typed company cards written.",
+          "glossary_term": "company_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "contact_count",
+          "type": "int",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (contact_count >= 0)"
+          ],
+          "definition": "Number of typed contact cards written.",
+          "glossary_term": "contact_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(payload) = 'object')"
+          ],
+          "definition": "The discovery payload with sources, evidence document ids and card/trace links.",
+          "glossary_term": "payload",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the discovery record row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the discovery record row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
       "table": "document",
       "context": "knowledge",
       "created_in": "0013_documents.sql",
@@ -33198,7 +33793,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Document row.",
           "glossary_term": "id",
@@ -33211,7 +33807,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Document row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-knowledge-data-owner",
@@ -41346,6 +41944,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references document(tenant_id, id)",
             "references icp_profile(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, icp_profile_id, name)",
@@ -41447,7 +42046,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed document cited as the approved source of the persona.",
           "glossary_term": "source_document_id",
@@ -41588,6 +42187,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references document(tenant_id, id)",
             "references strategy_set(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, id)",
@@ -41675,7 +42275,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed document cited as the approved source of the ICP profile.",
           "glossary_term": "source_document_id",
@@ -41816,6 +42416,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references document(tenant_id, id)",
             "references icp_profile(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, icp_profile_id, name)",
@@ -41889,7 +42490,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed document cited as the approved source of the segment.",
           "glossary_term": "source_document_id",
@@ -64878,6 +65479,481 @@
       ]
     },
     {
+      "table": "sales_contract_acceptance",
+      "context": "work",
+      "created_in": "0260_pricing_acceptance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The sales_contract_acceptance table stores one append-only non-e-signature acceptance event for a contract version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
+      "glossary_term": "sales_contract_acceptance",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval_decision",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "sales_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the contract acceptance row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references approval(tenant_id, id)",
+            "references approval_decision(tenant_id, id)",
+            "references sales_contract(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, contract_id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the contract acceptance row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "contract_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references sales_contract(tenant_id, id)",
+            "unique (tenant_id, contract_id)"
+          ],
+          "definition": "The contract that was accepted.",
+          "glossary_term": "contract_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "contract_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (contract_version >= 1)"
+          ],
+          "definition": "The contract row version that was accepted.",
+          "glossary_term": "contract_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed contract document version accepted.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "document_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (document_version >= 1)"
+          ],
+          "definition": "The version of the accepted contract document.",
+          "glossary_term": "document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(tenant_id, id)"
+          ],
+          "definition": "The approval gate the human approved.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "decision_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval_decision(tenant_id, id)"
+          ],
+          "definition": "The approval decision that recorded the approval.",
+          "glossary_term": "decision_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The person actor who accepted the contract; never an electronic signature.",
+          "glossary_term": "accepted_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'human'",
+          "constraints": [
+            "check: (accepted_by_kind = 'human')"
+          ],
+          "definition": "The actor kind of the accepting person (human).",
+          "glossary_term": "accepted_by_kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_by_role",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer'))"
+          ],
+          "definition": "The tenant membership role snapshot of the accepting person.",
+          "glossary_term": "accepted_by_role",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the acceptance was recorded.",
+          "glossary_term": "accepted_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "terms_snapshot",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(terms_snapshot) <> '')"
+          ],
+          "definition": "The accepted terms snapshot text.",
+          "glossary_term": "terms_snapshot",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the accepted terms snapshot.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Optional note recorded with the acceptance.",
+          "glossary_term": "note",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "e_signature_claimed",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [
+            "check: (e_signature_claimed = false)"
+          ],
+          "definition": "Always false: the acceptance is a person-recorded event, never an electronic signature.",
+          "glossary_term": "e_signature_claimed",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "sales_document_template",
+      "context": "work",
+      "created_in": "0260_pricing_acceptance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The sales_document_template table stores one immutable versioned proposal/contract document template (inline body or governed document version) with its content hash.",
+      "glossary_term": "sales_document_template",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the sales document template row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, template_kind, template_key, version)"
+          ],
+          "definition": "Tenant that owns the sales document template row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "template_key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (template_key ~ '^[a-z][a-z0-9_.-]{0,99}$')",
+            "unique (tenant_id, template_kind, template_key, version)"
+          ],
+          "definition": "The template key (for example proposal.default).",
+          "glossary_term": "template_key",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "template_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (template_kind IN ('proposal', 'contract'))",
+            "unique (tenant_id, template_kind, template_key, version)"
+          ],
+          "definition": "The template kind (proposal or contract).",
+          "glossary_term": "template_kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (version >= 1)",
+            "unique (tenant_id, template_kind, template_key, version)"
+          ],
+          "definition": "The template version; versions are immutable.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "The human title of the template.",
+          "glossary_term": "title",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "body_template",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((body_template IS NOT NULL) <> (document_id IS NOT NULL))",
+            "check: (body_template IS NULL OR btrim(body_template) <> '')"
+          ],
+          "definition": "The inline Markdown body template when no governed document is cited.",
+          "glossary_term": "body_template",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((body_template IS NOT NULL) <> (document_id IS NOT NULL))",
+            "check: ((document_id IS NULL) = (document_version IS NULL))",
+            "references document(id)"
+          ],
+          "definition": "The governed document carrying the template when no inline body is used.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "document_version",
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((document_id IS NULL) = (document_version IS NULL))",
+            "check: (document_version IS NULL OR document_version >= 1)"
+          ],
+          "definition": "The version of the cited governed document.",
+          "glossary_term": "document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the template content.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the template row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the template row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
       "table": "sales_pipeline",
       "context": "work",
       "created_in": "0247_sales_pipeline.sql",
@@ -65356,6 +66432,275 @@
       ]
     },
     {
+      "table": "sales_proposal_acceptance",
+      "context": "work",
+      "created_in": "0260_pricing_acceptance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The sales_proposal_acceptance table stores one append-only non-e-signature acceptance event for a proposal version: the accepting person, terms snapshot and hash, approving decision and e_signature_claimed pinned false.",
+      "glossary_term": "sales_proposal_acceptance",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval_decision",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "sales_proposal",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the proposal acceptance row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references approval(tenant_id, id)",
+            "references approval_decision(tenant_id, id)",
+            "references sales_proposal(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, proposal_id)"
+          ],
+          "definition": "Tenant that owns the proposal acceptance row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "proposal_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references sales_proposal(tenant_id, id)",
+            "unique (tenant_id, proposal_id)"
+          ],
+          "definition": "The proposal that was accepted.",
+          "glossary_term": "proposal_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "proposal_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (proposal_version >= 1)"
+          ],
+          "definition": "The proposal row version that was accepted.",
+          "glossary_term": "proposal_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed proposal document version accepted.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "document_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (document_version >= 1)"
+          ],
+          "definition": "The version of the accepted proposal document.",
+          "glossary_term": "document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(tenant_id, id)"
+          ],
+          "definition": "The approval gate the human approved.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "decision_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval_decision(tenant_id, id)"
+          ],
+          "definition": "The approval decision that recorded the approval.",
+          "glossary_term": "decision_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The person actor who accepted the proposal; never an electronic signature.",
+          "glossary_term": "accepted_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'human'",
+          "constraints": [
+            "check: (accepted_by_kind = 'human')"
+          ],
+          "definition": "The actor kind of the accepting person (human).",
+          "glossary_term": "accepted_by_kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_by_role",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer'))"
+          ],
+          "definition": "The tenant membership role snapshot of the accepting person.",
+          "glossary_term": "accepted_by_role",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "accepted_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the acceptance was recorded.",
+          "glossary_term": "accepted_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "terms_snapshot",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(terms_snapshot) <> '')"
+          ],
+          "definition": "The accepted terms snapshot text.",
+          "glossary_term": "terms_snapshot",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the accepted terms snapshot.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Optional note recorded with the acceptance.",
+          "glossary_term": "note",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "e_signature_claimed",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [
+            "check: (e_signature_claimed = false)"
+          ],
+          "definition": "Always false: the acceptance is a person-recorded event, never an electronic signature.",
+          "glossary_term": "e_signature_claimed",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
       "table": "sales_proposal_claim",
       "context": "work",
       "created_in": "0253_proposals_pricing_contracts.sql",
@@ -65675,6 +67020,508 @@
           "default": "now()",
           "constraints": [],
           "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "sales_quote",
+      "context": "work",
+      "created_in": "0260_pricing_acceptance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The sales_quote table stores one immutable deterministic quote snapshot pinned to an approved pricing basis and governed document version, with explicit subtotal/discount/tax/total cents.",
+      "glossary_term": "sales_quote",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "opportunity",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "pricing_basis",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "sales_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "sales_proposal",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the sales quote row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references opportunity(tenant_id, id)",
+            "references pricing_basis(tenant_id, id)",
+            "references sales_contract(tenant_id, id)",
+            "references sales_proposal(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the sales quote row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "The human title of the quote.",
+          "glossary_term": "title",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "pricing_basis_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references pricing_basis(tenant_id, id)"
+          ],
+          "definition": "The approved pricing basis the quote is computed from.",
+          "glossary_term": "pricing_basis_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "basis_document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed document the pricing basis cites.",
+          "glossary_term": "basis_document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "basis_document_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (basis_document_version >= 1)"
+          ],
+          "definition": "The version of the pricing basis document the quote is pinned to.",
+          "glossary_term": "basis_document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "proposal_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references sales_proposal(tenant_id, id)"
+          ],
+          "definition": "Optional proposal the quote is pinned to.",
+          "glossary_term": "proposal_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "contract_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references sales_contract(tenant_id, id)"
+          ],
+          "definition": "Optional contract the quote is pinned to.",
+          "glossary_term": "contract_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "opportunity_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references opportunity(tenant_id, id)"
+          ],
+          "definition": "Optional opportunity the quote is for.",
+          "glossary_term": "opportunity_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (char_length(currency) = 3 AND currency = upper(currency))"
+          ],
+          "definition": "The ISO currency code the quote totals are denominated in.",
+          "glossary_term": "currency",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "discount_bps",
+          "type": "smallint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (discount_bps BETWEEN 0 AND 10000)",
+            "check: (discount_cents = floor((subtotal_cents::numeric * discount_bps + 5000) / 10000)::bigint)"
+          ],
+          "definition": "The quote-level discount in basis points.",
+          "glossary_term": "discount_bps",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tax_bps",
+          "type": "smallint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (tax_bps BETWEEN 0 AND 10000)",
+            "check: (tax_cents = floor(((subtotal_cents - discount_cents)::numeric * tax_bps + 5000) / 10000)::bigint)"
+          ],
+          "definition": "The quote-level tax rate in basis points.",
+          "glossary_term": "tax_bps",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "subtotal_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (discount_cents <= subtotal_cents)",
+            "check: (discount_cents = floor((subtotal_cents::numeric * discount_bps + 5000) / 10000)::bigint)",
+            "check: (subtotal_cents > 0)",
+            "check: (tax_cents = floor(((subtotal_cents - discount_cents)::numeric * tax_bps + 5000) / 10000)::bigint)",
+            "check: (total_cents = subtotal_cents - discount_cents + tax_cents)"
+          ],
+          "definition": "Sum of the quote line totals in minor units (cents).",
+          "glossary_term": "subtotal_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "discount_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (discount_cents <= subtotal_cents)",
+            "check: (discount_cents = floor((subtotal_cents::numeric * discount_bps + 5000) / 10000)::bigint)",
+            "check: (discount_cents >= 0)",
+            "check: (tax_cents = floor(((subtotal_cents - discount_cents)::numeric * tax_bps + 5000) / 10000)::bigint)",
+            "check: (total_cents = subtotal_cents - discount_cents + tax_cents)"
+          ],
+          "definition": "Discount amount in minor units (cents).",
+          "glossary_term": "discount_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tax_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (tax_cents = floor(((subtotal_cents - discount_cents)::numeric * tax_bps + 5000) / 10000)::bigint)",
+            "check: (tax_cents >= 0)",
+            "check: (total_cents = subtotal_cents - discount_cents + tax_cents)"
+          ],
+          "definition": "Tax amount in minor units (cents).",
+          "glossary_term": "tax_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "total_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (total_cents = subtotal_cents - discount_cents + tax_cents)",
+            "check: (total_cents >= 0)"
+          ],
+          "definition": "Quote total in minor units (cents).",
+          "glossary_term": "total_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "line_count",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (line_count >= 1)"
+          ],
+          "definition": "Number of lines in the quote snapshot.",
+          "glossary_term": "line_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (content_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical quote content.",
+          "glossary_term": "content_hash",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the sales quote row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the sales quote row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "sales_quote_line",
+      "context": "work",
+      "created_in": "0260_pricing_acceptance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The sales_quote_line table stores one line of an immutable sales quote snapshot: position, description, quantity, unit amount and computed line total in cents.",
+      "glossary_term": "sales_quote_line",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "sales_quote",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the sales quote line row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references sales_quote(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, quote_id, position)"
+          ],
+          "definition": "Tenant that owns the sales quote line row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "quote_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references sales_quote(tenant_id, id)",
+            "unique (tenant_id, quote_id, position)"
+          ],
+          "definition": "The quote the line belongs to.",
+          "glossary_term": "quote_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (position >= 1)",
+            "unique (tenant_id, quote_id, position)"
+          ],
+          "definition": "The line position within the quote.",
+          "glossary_term": "position",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(description) <> '')"
+          ],
+          "definition": "The line description.",
+          "glossary_term": "description",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (line_total_cents = quantity::bigint * unit_amount_cents)",
+            "check: (quantity >= 1)"
+          ],
+          "definition": "The billed quantity of the line.",
+          "glossary_term": "quantity",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "unit_amount_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (line_total_cents = quantity::bigint * unit_amount_cents)",
+            "check: (unit_amount_cents > 0)"
+          ],
+          "definition": "Unit amount in minor units (cents).",
+          "glossary_term": "unit_amount_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "line_total_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (line_total_cents = quantity::bigint * unit_amount_cents)",
+            "check: (line_total_cents > 0)"
+          ],
+          "definition": "Computed line total in minor units (cents).",
+          "glossary_term": "line_total_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the sales quote line row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
@@ -71331,6 +73178,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references document(tenant_id, id)",
             "references strategy_set(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, id)",
@@ -71392,7 +73240,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed conveyor document that carries the artefact content.",
           "glossary_term": "document_id",

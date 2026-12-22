@@ -304,7 +304,7 @@ def check_skills_bundle():
             "architecture.board_sit_decide",
         ],
         "artifact-taxonomy": [
-            "38",
+            "47",
             "mandatory metadata",
             "artifact_type",
             "diagram",

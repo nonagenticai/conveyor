@@ -302,7 +302,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-350 tables in 13 bounded contexts; 4340 columns; 28 core entities.
+357 tables in 13 bounded contexts; 4438 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -318,7 +318,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_review_calendar` | architecture | force | mutable | 12 | `0241_waiver_review_calendar.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
-| `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
+| `artifact_type` | architecture | force | configuration | 13 | `0054_architecture.sql` |
 | `compliance_assessment` | architecture | force | mutable | 14 | `0215_governance_compliance.sql` |
 | `compliance_capa_action` | architecture | force | mutable | 15 | `0215_governance_compliance.sql` |
 | `compliance_control` | architecture | force | mutable | 12 | `0215_governance_compliance.sql` |
@@ -594,6 +594,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `campaign_budget_approval` | work | force | append-only | 11 | `0258_campaign_budget.sql` |
 | `campaign_diagnostic` | work | force | append-only | 20 | `0255_campaign_diagnostics.sql` |
 | `campaign_member` | work | force | append-only | 7 | `0259_icp_gtm_campaign_management.sql` |
+| `campaign_performance_report` | work | force | append-only | 12 | `0261_campaign_performance_discovery.sql` |
 | `campaign_target` | work | force | append-only | 10 | `0259_icp_gtm_campaign_management.sql` |
 | `campaign_transition` | work | force | append-only | 10 | `0259_icp_gtm_campaign_management.sql` |
 | `card` | work | force | mutable | 30 | `0002_domain.sql` |
@@ -613,6 +614,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `demand_sequence_enrollment` | work | force | mutable | 14 | `0254_demand_sequences.sql` |
 | `demand_sequence_step` | work | force | append-only | 11 | `0254_demand_sequences.sql` |
 | `demand_sequence_step_execution` | work | force | append-only | 14 | `0254_demand_sequences.sql` |
+| `discovery_record` | work | force | append-only | 12 | `0261_campaign_performance_discovery.sql` |
 | `gtm_cadence` | work | force | mutable | 13 | `0249_gtm_engine.sql` |
 | `gtm_measurement` | work | force | append-only | 13 | `0249_gtm_engine.sql` |
 | `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
@@ -643,10 +645,15 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_step` | work | force | mutable | 27 | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |
 | `sales_contract` | work | force | mutable | 19 | `0253_proposals_pricing_contracts.sql` |
+| `sales_contract_acceptance` | work | force | append-only | 16 | `0260_pricing_acceptance.sql` |
+| `sales_document_template` | work | force | append-only | 12 | `0260_pricing_acceptance.sql` |
 | `sales_pipeline` | work | force | mutable | 12 | `0247_sales_pipeline.sql` |
 | `sales_proposal` | work | force | mutable | 17 | `0253_proposals_pricing_contracts.sql` |
+| `sales_proposal_acceptance` | work | force | append-only | 16 | `0260_pricing_acceptance.sql` |
 | `sales_proposal_claim` | work | force | append-only | 6 | `0253_proposals_pricing_contracts.sql` |
 | `sales_proposal_line` | work | force | append-only | 12 | `0253_proposals_pricing_contracts.sql` |
+| `sales_quote` | work | force | append-only | 20 | `0260_pricing_acceptance.sql` |
+| `sales_quote_line` | work | force | append-only | 9 | `0260_pricing_acceptance.sql` |
 | `sales_step` | work | force | mutable | 15 | `0247_sales_pipeline.sql` |
 | `sales_transition` | work | force | append-only | 17 | `0208_campaign_lead_sales.sql` |
 | `sdr_conversation_export` | work | force | append-only | 9 | `0248_sdr_conversation.sql` |

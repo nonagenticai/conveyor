@@ -110,6 +110,14 @@ pub mod sdr;
 pub mod i18n;
 pub mod proposals;
 pub mod sequence;
+// Session 23 (2026-12-22 local build-out): pricing/acceptance, campaign performance + discovery,
+// M6 governance reads, M2 run lifecycle and coverage.* read family.
+pub mod campaign_performance;
+pub mod coverage;
+pub mod discovery;
+pub mod governance_reads;
+pub mod m6_reads;
+pub mod pricing;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
 // publish seam into the external shared website harness under `site.page_spec`.

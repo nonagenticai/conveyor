@@ -998,6 +998,17 @@ mod campaign_budget;
 mod campaign_management;
 #[path = "icp_gtm.rs"]
 mod icp_gtm;
+// Session 23 (2026-12-22 local build-out, second batch).
+#[path = "campaign_performance.rs"]
+mod campaign_performance;
+#[path = "coverage_family.rs"]
+mod coverage_family;
+#[path = "discovery.rs"]
+mod discovery;
+#[path = "m6_m2_reads.rs"]
+mod m6_m2_reads;
+#[path = "proposals_acceptance.rs"]
+mod proposals_acceptance;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;

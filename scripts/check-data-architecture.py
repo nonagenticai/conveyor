@@ -257,6 +257,16 @@ CONTEXT_OVERRIDES = {
     "icp_persona": "work",
     "icp_segment": "work",
     "icp_claim_link": "work",
+    # Session 23 second batch (2026-12-22 local build-out): pricing quotes/templates/acceptance,
+    # campaign performance reports and discovery records are work records of the sales/marketing
+    # family (coverage.* adds no table).
+    "sales_quote": "work",
+    "sales_quote_line": "work",
+    "sales_document_template": "work",
+    "sales_proposal_acceptance": "work",
+    "sales_contract_acceptance": "work",
+    "campaign_performance_report": "work",
+    "discovery_record": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

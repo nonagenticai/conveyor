@@ -1036,6 +1036,14 @@ mod tests {
                 // campaign management lifecycle (0259).
                 (258, "campaign budget".to_owned()),
                 (259, "icp gtm campaign management".to_owned()),
+                // Session 23 (2026-12-22 local build-out, second batch): pricing/template/acceptance
+                // (0260), campaign performance report + QC read + discovery record (0261), chart
+                // extent on artifact_type (0263) and validator-deep composite document FKs +
+                // append-only guards (0264).
+                (260, "pricing acceptance".to_owned()),
+                (261, "campaign performance discovery".to_owned()),
+                (263, "artifact type chart extent".to_owned()),
+                (264, "icp document composite fks and append only".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
