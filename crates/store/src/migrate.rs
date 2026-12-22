@@ -1044,6 +1044,12 @@ mod tests {
                 (261, "campaign performance discovery".to_owned()),
                 (263, "artifact type chart extent".to_owned()),
                 (264, "icp document composite fks and append only".to_owned()),
+                // Latest validator-deep follow-up: tenant-composite document FKs on the 0260
+                // tables and board/list FKs on discovery_record.
+                (
+                    265,
+                    "tenant composite document and board list fks".to_owned()
+                ),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

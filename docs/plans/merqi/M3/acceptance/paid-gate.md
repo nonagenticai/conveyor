@@ -65,7 +65,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `403 licence_required` before any spend; `crates/actions/tests/sales_pipeline.rs` (WVE.2.3)
   covers the licence gate and the metered row. The earlier statement that no sales paid step was
   built is corrected: the step is locally built source, wired into
-  `docs/design/data/actions.json` (1299 actions / 219 families) and the compiled registry by the
+  `docs/design/data/actions.json` (1327 actions / 220 families) and the compiled registry by the
   integration pass, runtime/preflight pending and not live.
   WP-CB closes that stated gap in local source: migration `migrations/0258_campaign_budget.sql`
   adds the campaign-programme USD budget (`campaign_budget`) and the append-only crossing link

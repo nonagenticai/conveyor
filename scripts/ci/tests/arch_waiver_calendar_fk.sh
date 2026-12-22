@@ -121,8 +121,8 @@ elif tag == "WFK.2":
     if '(244, "waiver review calendar tenant fk".to_owned())' not in ledger:
         error(f"{LEDGER} lacks the 0244 ledger entry")
     versions = [int(v) for v in re.findall(r"\((\d+),\s*\"[^\"]+\"\.to_owned\(\)\)", ledger)]
-    if not versions or max(versions) != 264:
-        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 264")
+    if not versions or max(versions) != 265:
+        error(f"{LEDGER} highest recorded migration is {max(versions) if versions else None}, expected 265")
     code = subprocess.run(
         ["python3", "-I", "scripts/check-migration-ledger.py", "--check"],
         cwd=ROOT,
@@ -131,8 +131,8 @@ elif tag == "WFK.2":
     )
     if code.returncode != 0:
         error("check-migration-ledger.py --check failed: " + (code.stdout + code.stderr).strip()[:400])
-    if "259 migrations match the ledger" not in (code.stdout + code.stderr):
-        error("ledger check did not report 259 migrations: " + (code.stdout + code.stderr).strip()[:200])
+    if "260 migrations match the ledger" not in (code.stdout + code.stderr):
+        error("ledger check did not report 260 migrations: " + (code.stdout + code.stderr).strip()[:200])
 
 else:
     print(f"FAIL: {tag} unknown scenario")

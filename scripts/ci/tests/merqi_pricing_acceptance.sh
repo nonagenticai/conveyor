@@ -68,6 +68,7 @@ if TAG not in ("PRICING.1", "PRICING.2", "PRICING.3"):
     raise SystemExit(2)
 
 MIGRATION = "migrations/0260_pricing_acceptance.sql"
+FOLLOWUP = "migrations/0265_tenant_composite_document_and_board_list_fks.sql"
 ACTIONS = "crates/actions/src/pricing.rs"
 STORE = "crates/store/src/pricing.rs"
 TESTS = "crates/actions/tests/proposals_acceptance.rs"
@@ -77,7 +78,7 @@ WAVE_E_DOC = "docs/plans/merqi/wave-e/proposals-pricing-contracts.md"
 HARNESS = "scripts/ci/tests/merqi_pricing_acceptance.sh"
 
 REQUIRED_FILES = {
-    "PRICING.1": [MIGRATION],
+    "PRICING.1": [MIGRATION, FOLLOWUP],
     "PRICING.2": [ACTIONS, STORE, TESTS],
     "PRICING.3": [DESIGN_NOTE, M3_DOC, WAVE_E_DOC],
 }
@@ -883,9 +884,32 @@ def wave_e_doc_problems(text):
     return problems
 
 
+def followup_problems(text):
+    problems = []
+    flat = " ".join(text.split())
+    for needle, label in (
+        ("FOREIGN KEY (tenant_id, basis_document_id) REFERENCES document (tenant_id, id)",
+         "sales_quote basis_document_id must be a tenant-composite FK to document (0265)"),
+        ("ALTER TABLE sales_document_template DROP CONSTRAINT sales_document_template_document_fk",
+         "0265 must replace the template document FK"),
+        ("ALTER TABLE sales_proposal_acceptance DROP CONSTRAINT sales_proposal_acceptance_document_fk",
+         "0265 must replace the proposal acceptance document FK"),
+        ("ALTER TABLE sales_contract_acceptance DROP CONSTRAINT sales_contract_acceptance_document_fk",
+         "0265 must replace the contract acceptance document FK"),
+    ):
+        if needle not in flat:
+            problems.append(label)
+    if flat.count("FOREIGN KEY (tenant_id, document_id) REFERENCES document (tenant_id, id)") < 3:
+        problems.append(
+            "0265 must make all three document_id FKs (template, proposal, contract acceptance) "
+            "tenant-composite to document (tenant_id, id)"
+        )
+    return problems
+
+
 def base_errors(data):
     if TAG == "PRICING.1":
-        return migration_problems(data[MIGRATION])
+        return migration_problems(data[MIGRATION]) + followup_problems(data[FOLLOWUP])
     if TAG == "PRICING.2":
         return (
             store_problems(data[STORE])

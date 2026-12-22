@@ -64,6 +64,7 @@ if TAG not in ("DISC.1", "DISC.2", "DISC.3"):
     raise SystemExit(2)
 
 MIGRATION = "migrations/0261_campaign_performance_discovery.sql"
+FOLLOWUP = "migrations/0265_tenant_composite_document_and_board_list_fks.sql"
 ACTIONS = "crates/actions/src/discovery.rs"
 STORE = "crates/store/src/discovery.rs"
 TESTS = "crates/actions/tests/discovery.rs"
@@ -72,7 +73,7 @@ NOTE = "docs/plans/merqi/M4/discovery.md"
 DEF = "docs/plans/merqi/M4/discovery-procedure.json"
 
 REQUIRED_FILES = {
-    "DISC.1": [MIGRATION],
+    "DISC.1": [MIGRATION, FOLLOWUP],
     "DISC.2": [ACTIONS, STORE, TESTS],
     "DISC.3": [DESIGN, NOTE, DEF],
 }
@@ -277,7 +278,7 @@ def action_problems(text):
     else:
         checks = [
             (
-                "get_campaign_tx(&mut *tx, ctx.tenant, input.campaign_id)",
+                "get_campaign_management_tx(&mut *tx, ctx.tenant, input.campaign_id)",
                 "discovery.record must read the campaign tenant-scoped",
             ),
             (
@@ -604,14 +605,38 @@ def definition_problems(text):
     return problems
 
 
+def followup_problems(text):
+    problems = []
+    flat = " ".join(text.split())
+    for col, parent in (("board_id", "board"), ("list_id", "list")):
+        if f"FOREIGN KEY (tenant_id, {col}) REFERENCES {parent} (tenant_id, id)" not in flat:
+            problems.append(
+                f"0265 must add the tenant-composite FK discovery_record.{col} -> {parent}(tenant_id, id)"
+            )
+    return problems
+
+
+def consent_meta_problems(action_src, test_src):
+    problems = []
+    if 'discovery_consent_document_required' not in action_src:
+        problems.append(
+            "discovery.record must refuse a consent_record label on a document whose "
+            "meta.kind is not consent_record"
+        )
+    if 'discovery_consent_document_required' not in test_src:
+        problems.append("discovery test must cover the relabeled consent_record refusal")
+    return problems
+
+
 def base_errors(data):
     if TAG == "DISC.1":
-        return migration_problems(data[MIGRATION])
+        return migration_problems(data[MIGRATION]) + followup_problems(data[FOLLOWUP])
     if TAG == "DISC.2":
         return (
             action_problems(data[ACTIONS])
             + store_problems(data[STORE])
             + test_problems(data[TESTS])
+            + consent_meta_problems(data[ACTIONS], data[TESTS])
         )
     return (
         note_problems(data[NOTE])
@@ -805,8 +830,8 @@ elif TAG == "DISC.2":
             "read the campaign tenant-scoped",
             replace_in(
                 ACTIONS,
-                "get_campaign_tx(&mut *tx, ctx.tenant, input.campaign_id)",
-                "get_campaign_tx(&mut *tx, ctx.tenant, Uuid::nil())",
+                "get_campaign_management_tx(&mut *tx, ctx.tenant, input.campaign_id)",
+                "get_campaign_management_tx(&mut *tx, ctx.tenant, Uuid::nil())",
             ),
         ),
         (

@@ -279,10 +279,11 @@ async fn discovery_record(
     input: DiscoveryRecordIn,
 ) -> Result<HandlerOutput<DiscoveryRecordOut>, ActionError> {
     let action = ctx.action;
-    let campaign = store::campaign::get_campaign_tx(&mut *tx, ctx.tenant, input.campaign_id)
-        .await
-        .map_err(|error| store_error(error, action))?
-        .ok_or_else(|| ActionError::resource_not_found("such campaign"))?;
+    let campaign =
+        store::campaign::get_campaign_management_tx(&mut *tx, ctx.tenant, input.campaign_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such campaign"))?;
     let profile = store::icp::get_profile_tx(&mut *tx, ctx.tenant, input.icp_profile_id)
         .await
         .map_err(|error| store_error(error, action))?
@@ -839,6 +840,18 @@ async fn resolve_sources(
                 "discovery_source_not_evidence",
                 "the cited source must be an active evidence document (document.category = \
                  'evidence'); a bought list or arbitrary document is refused",
+            ));
+        }
+        // A consent source must be a consent record on the server side (document.meta.kind),
+        // never a caller-supplied label on an arbitrary evidence document.
+        if source.kind == DiscoverySourceKind::ConsentRecord
+            && document.meta.get("kind").and_then(Value::as_str) != Some("consent_record")
+        {
+            return Err(invalid(
+                &format!("{field}[{index}].document_id"),
+                "discovery_consent_document_required",
+                "an explicit_consent source must be an active evidence document whose \
+                 meta.kind is 'consent_record'",
             ));
         }
         let has_content = document

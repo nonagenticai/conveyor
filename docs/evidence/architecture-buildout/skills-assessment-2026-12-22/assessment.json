@@ -1,7 +1,7 @@
 {
   "schema": "conveyor.architecture.skills-assessment.prepared.v1",
   "document": "architecture/evidence/skills-assessment-2026-12-22",
-  "title": "Prepared architecture skills assessment — six bound architecture roles and fifteen architecture harness skills",
+  "title": "Prepared architecture skills assessment \u2014 six bound architecture roles and fifteen architecture harness skills",
   "status": "live-pending",
   "prepared": "2026-12-22",
   "not_a_live_assessment": true,
@@ -410,7 +410,7 @@
         "legal": {
           "level": 2,
           "mark": "proposed",
-          "citation": ".claude/skills/solution-architect/SKILL.md:68",
+          "citation": ".claude/skills/solution-architect/SKILL.md:63",
           "basis": "Requests the delivery contract and honours the contract-kind gate; never approves its own contract (distinct approver); no procurement/data-protection ownership evidence."
         }
       }
@@ -528,7 +528,7 @@
         "legal": {
           "level": 2,
           "mark": "proposed",
-          "citation": ".claude/skills/solution-architect/SKILL.md:68",
+          "citation": ".claude/skills/solution-architect/SKILL.md:63",
           "basis": "Requests the delivery contract under the contract-kind gate; never approves its own contract."
         }
       }
@@ -817,7 +817,7 @@
         "technical": {
           "level": 2,
           "mark": "proposed",
-          "citation": ".claude/skills/archimate-modeller/SKILL.md:52",
+          "citation": ".claude/skills/archimate-modeller/SKILL.md:57",
           "basis": "Imports/exports XMI and drives the deterministic SVG/PNG/PDF render contract; bounded data-exchange/rendering scope, no engineering/security ownership."
         },
         "legal": {
@@ -935,7 +935,7 @@
         "technical": {
           "level": 2,
           "mark": "proposed",
-          "citation": ".claude/skills/bpmn-modeller/SKILL.md:62",
+          "citation": ".claude/skills/bpmn-modeller/SKILL.md:61",
           "basis": "Parses BPMN 2.0 XML constructs/prefixes/sequence flows and validates through the ingest/validate contracts; bounded format scope."
         },
         "legal": {
@@ -1266,19 +1266,19 @@
           "level": 2,
           "mark": "proposed",
           "citation": ".claude/skills/principles-author/SKILL.md:22",
-          "basis": "Maintains the AP-01…AP-33 catalogue with rationale, implications, category, origin, enforcement and derivation links to benefits B1–B6."
+          "basis": "Maintains the AP-01\u2026AP-33 catalogue with rationale, implications, category, origin, enforcement and derivation links to benefits B1\u2013B6."
         },
         "architecture": {
           "level": 3,
           "mark": "proposed",
           "citation": ".claude/skills/principles-author/SKILL.md:22",
-          "basis": "Authors and maintains the governed principles_catalog artefact, hash-bound snapshot and SPEC §3 projection with the AP-01…AP-33 vocabulary."
+          "basis": "Authors and maintains the governed principles_catalog artefact, hash-bound snapshot and SPEC \u00a73 projection with the AP-01\u2026AP-33 vocabulary."
         },
         "programme_management": {
           "level": 2,
           "mark": "proposed",
           "citation": ".claude/skills/principles-author/SKILL.md:70",
-          "basis": "Entries carry derivation links to benefits B1–B6 and realization evidence paths; contributes to governance gates, no programme contract ownership."
+          "basis": "Entries carry derivation links to benefits B1\u2013B6 and realization evidence paths; contributes to governance gates, no programme contract ownership."
         },
         "it_knowledge": {
           "level": 2,

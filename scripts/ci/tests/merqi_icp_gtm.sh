@@ -60,6 +60,7 @@ if TAG not in ("ICPGTM.1", "ICPGTM.2", "ICPGTM.3"):
     raise SystemExit(2)
 
 MIGRATION = "migrations/0259_icp_gtm_campaign_management.sql"
+FOLLOWUP = "migrations/0264_icp_document_composite_fks_and_append_only.sql"
 ACTIONS = "crates/actions/src/strategy.rs"
 STORE_ICP = "crates/store/src/icp.rs"
 STORE_ART = "crates/store/src/strategy_artefact.rs"
@@ -70,7 +71,7 @@ SEED = "seed/output-standard.json"
 HARNESS = "scripts/ci/tests/merqi_icp_gtm.sh"
 
 REQUIRED_FILES = {
-    "ICPGTM.1": [MIGRATION, SEED],
+    "ICPGTM.1": [MIGRATION, FOLLOWUP, SEED],
     "ICPGTM.2": [ACTIONS, STORE_ICP, STORE_ART, TESTS],
     "ICPGTM.3": [M8, M0],
 }
@@ -598,15 +599,44 @@ def m0_problems(text):
     return problems
 
 
+def followup_problems(text):
+    problems = []
+    flat = " ".join(text.split())
+    for col, table in (
+        ("source_document_id", "icp_profile"),
+        ("source_document_id", "icp_persona"),
+        ("source_document_id", "icp_segment"),
+        ("document_id", "strategy_artefact"),
+    ):
+        if f"FOREIGN KEY (tenant_id, {col}) REFERENCES document (tenant_id, id)" not in flat:
+            problems.append(
+                f"0264 must make {table}.{col} a tenant-composite FK to document (tenant_id, id)"
+            )
+    for trigger in ("campaign_target_append_only", "campaign_member_append_only"):
+        if trigger not in flat:
+            problems.append(f"0264 must add the append-only trigger {trigger}")
+    return problems
+
+
+def hash_check_problems(action_src):
+    problems = []
+    if "body does not match its recorded content hash" not in action_src:
+        problems.append(
+            "strategy.rs icp_match must verify the content_hash on the text-body evidence branch"
+        )
+    return problems
+
+
 def base_errors(data):
     if TAG == "ICPGTM.1":
-        return migration_problems(data[MIGRATION], data[SEED])
+        return migration_problems(data[MIGRATION], data[SEED]) + followup_problems(data[FOLLOWUP])
     if TAG == "ICPGTM.2":
         return (
             action_problems(data[ACTIONS])
             + store_icp_problems(data[STORE_ICP])
             + store_artefact_problems(data[STORE_ART])
             + test_problems(data[TESTS])
+            + hash_check_problems(data[ACTIONS])
         )
     return m8_problems(data[M8]) + m0_problems(data[M0])
 

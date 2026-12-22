@@ -284,6 +284,29 @@ async fn insert_evidence_document(
     id
 }
 
+/// Insert one active tenant consent-record document (`meta.kind = "consent_record"`).
+async fn insert_consent_document(pg: &support::Pg, seeded: &support::Seeded, title: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    let content_hash = "c".repeat(64);
+    sqlx::query(
+        "INSERT INTO document
+             (id, tenant_id, title, kind, status, content_hash, body, meta, publishable,
+              category, created_by, updated_by)
+         VALUES ($1, $2, $3, 'document', 'active', $4, 'recorded explicit consent', $5, false,
+                 'evidence', $6, $6)",
+    )
+    .bind(id)
+    .bind(seeded.tenant_id)
+    .bind(title)
+    .bind(&content_hash)
+    .bind(json!({"kind": "consent_record", "recorded_at": "2026-12-22T00:00:00Z"}))
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the consent document");
+    id
+}
+
 async fn insert_icp_profile(
     pg: &support::Pg,
     seeded: &support::Seeded,
@@ -333,6 +356,7 @@ struct DiscoveryFixture {
     profile_id: Uuid,
     evidence_one: Uuid,
     evidence_two: Uuid,
+    consent_document: Uuid,
 }
 
 async fn discovery_fixture() -> DiscoveryFixture {
@@ -353,6 +377,7 @@ async fn discovery_fixture() -> DiscoveryFixture {
         insert_evidence_document(&pg, &seeded, "Acme home page", "https://acme.test/").await;
     let evidence_two =
         insert_evidence_document(&pg, &seeded, "Acme about page", "https://acme.test/about").await;
+    let consent_document = insert_consent_document(&pg, &seeded, "Consented contact record").await;
     let profile_id = insert_icp_profile(&pg, &seeded, anchors.strategy_set_id, evidence_one).await;
     DiscoveryFixture {
         pg,
@@ -365,6 +390,7 @@ async fn discovery_fixture() -> DiscoveryFixture {
         profile_id,
         evidence_one,
         evidence_two,
+        consent_document,
     }
 }
 
@@ -1032,6 +1058,35 @@ async fn discovery_fails_closed_on_missing_or_unusable_sources_and_foreign_rows(
     assert_eq!(status, 404, "{refused}");
     assert_nothing_written(&fx).await;
 
+    // A caller relabeling an arbitrary evidence document as a consent_record source is refused
+    // server-side (document.meta.kind must be consent_record); nothing is written.
+    let (status, refused) = fx
+        .running
+        .invoke(
+            "discovery.record",
+            TOKEN,
+            base(
+                json!([]),
+                json!([{
+                    "name": "Relabeled Contact",
+                    "email": "relabeled@example.test",
+                    "consent_basis": "explicit_consent",
+                    "sources": [{"document_id": fx.evidence_one, "kind": "consent_record"}]
+                }]),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"],
+        json!("discovery_consent_document_required"),
+        "{refused}"
+    );
+    assert_nothing_written(&fx).await;
+
     // A contact with explicit consent and a consent_record source is accepted and records
     // consent_to_contact true; the record carries it honestly.
     let (status, accepted) = fx
@@ -1046,7 +1101,7 @@ async fn discovery_fails_closed_on_missing_or_unusable_sources_and_foreign_rows(
                     "email": "consented@example.test",
                     "consent_basis": "explicit_consent",
                     "sources": [
-                        {"document_id": fx.evidence_one, "kind": "consent_record"}
+                        {"document_id": fx.consent_document, "kind": "consent_record"}
                     ]
                 }]),
             ),

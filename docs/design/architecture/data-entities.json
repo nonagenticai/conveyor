@@ -33574,11 +33574,19 @@
           "kind": "foreign_key"
         },
         {
+          "to": "board",
+          "kind": "foreign_key"
+        },
+        {
           "to": "campaign",
           "kind": "foreign_key"
         },
         {
           "to": "icp_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "list",
           "kind": "foreign_key"
         },
         {
@@ -33608,8 +33616,10 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references board(tenant_id, id)",
             "references campaign(tenant_id, id)",
             "references icp_profile(tenant_id, id)",
+            "references list(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, id)"
           ],
@@ -33652,7 +33662,9 @@
           "type": "uuid",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "references board(tenant_id, id)"
+          ],
           "definition": "The board the typed company/contact cards were written to.",
           "glossary_term": "board_id",
           "owner": "conveyor-work-data-owner",
@@ -33664,7 +33676,9 @@
           "type": "uuid",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "references list(tenant_id, id)"
+          ],
           "definition": "The list the cards were born in.",
           "glossary_term": "list_id",
           "owner": "conveyor-work-data-owner",
@@ -65541,6 +65555,7 @@
           "constraints": [
             "references approval(tenant_id, id)",
             "references approval_decision(tenant_id, id)",
+            "references document(tenant_id, id)",
             "references sales_contract(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, contract_id)",
@@ -65587,7 +65602,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed contract document version accepted.",
           "glossary_term": "document_id",
@@ -65796,6 +65811,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references document(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, id)",
             "unique (tenant_id, template_kind, template_key, version)"
@@ -65888,7 +65904,7 @@
           "constraints": [
             "check: ((body_template IS NOT NULL) <> (document_id IS NOT NULL))",
             "check: ((document_id IS NULL) = (document_version IS NULL))",
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed document carrying the template when no inline body is used.",
           "glossary_term": "document_id",
@@ -66494,6 +66510,7 @@
           "constraints": [
             "references approval(tenant_id, id)",
             "references approval_decision(tenant_id, id)",
+            "references document(tenant_id, id)",
             "references sales_proposal(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, id)",
@@ -66540,7 +66557,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed proposal document version accepted.",
           "glossary_term": "document_id",
@@ -67092,6 +67109,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references document(tenant_id, id)",
             "references opportunity(tenant_id, id)",
             "references pricing_basis(tenant_id, id)",
             "references sales_contract(tenant_id, id)",
@@ -67139,7 +67157,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references document(id)"
+            "references document(tenant_id, id)"
           ],
           "definition": "The governed document the pricing basis cites.",
           "glossary_term": "basis_document_id",

@@ -59,13 +59,14 @@ if TAG not in ("CAMGMT.1", "CAMGMT.2", "CAMGMT.3"):
     raise SystemExit(2)
 
 MIGRATION = "migrations/0259_icp_gtm_campaign_management.sql"
+FOLLOWUP = "migrations/0264_icp_document_composite_fks_and_append_only.sql"
 ACTIONS = "crates/actions/src/campaign.rs"
 STORE = "crates/store/src/campaign.rs"
 TESTS = "crates/actions/tests/campaign_management.rs"
 DOC = "docs/plans/merqi/M4/acceptance/campaign-run.md"
 
 REQUIRED_FILES = {
-    "CAMGMT.1": [MIGRATION],
+    "CAMGMT.1": [MIGRATION, FOLLOWUP],
     "CAMGMT.2": [ACTIONS, STORE, TESTS],
     "CAMGMT.3": [DOC],
 }
@@ -606,9 +607,21 @@ def doc_problems(text):
     return problems
 
 
+def followup_problems(text):
+    problems = []
+    flat = " ".join(text.split())
+    for trigger, table in (
+        ("campaign_target_append_only", "campaign_target"),
+        ("campaign_member_append_only", "campaign_member"),
+    ):
+        if trigger not in flat or f"BEFORE UPDATE OR DELETE ON {table}" not in flat:
+            problems.append(f"0264 must add the append-only trigger {trigger} on {table}")
+    return problems
+
+
 def base_errors(data):
     if TAG == "CAMGMT.1":
-        return migration_problems(data[MIGRATION])
+        return migration_problems(data[MIGRATION]) + followup_problems(data[FOLLOWUP])
     if TAG == "CAMGMT.2":
         return (
             action_problems(data[ACTIONS])
