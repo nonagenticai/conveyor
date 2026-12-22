@@ -8,7 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test produce_blueprints`.
 
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use serde_json::{Value, json};

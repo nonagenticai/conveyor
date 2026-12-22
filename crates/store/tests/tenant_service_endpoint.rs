@@ -6,8 +6,7 @@
 //! list/set/delete round trip, tenant isolation under FORCE RLS, the schema's URL/key checks, and
 //! the 0144 copy + 0145 contract over a database holding the legacy inference row.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

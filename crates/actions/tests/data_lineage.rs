@@ -12,7 +12,7 @@
 //!
 //! `cargo test -p conveyor-actions --test data_lineage`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

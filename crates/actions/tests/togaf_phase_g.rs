@@ -6,10 +6,9 @@
 //!
 //! `cargo test -p conveyor-actions --test togaf_phase_g`.
 
-mod support;
+use crate::support;
 
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use serde_json::{Value, json};
 

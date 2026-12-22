@@ -9,7 +9,7 @@
 //! output is an unattached draft; no policy means no laya call; a policy records one decision and
 //! one `run_step.judge`; a refusal fails the run; an outage fails closed.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

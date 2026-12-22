@@ -6,7 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test approval_answer`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

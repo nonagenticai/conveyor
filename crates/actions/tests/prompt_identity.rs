@@ -5,7 +5,7 @@
 //! identities apart and prove the recipe is the tenant's row (an edit changes the hash), which
 //! is what makes the copilot and the audit agree on one identity.
 
-mod support;
+use crate::support;
 
 use serde_json::json;
 

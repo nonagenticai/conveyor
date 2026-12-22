@@ -31,31 +31,43 @@ pub enum Row {
     Evidence,
     /// Row 12 — the first 40 words answer the title.
     FirstFortyWords,
+    /// Row 5 — design/planned/unbuilt material is not presented as built, and dates match the
+    /// source capture metadata rather than the observation date.
+    StatusFidelity,
+    /// Row 32 — no process diary or internal machinery vocabulary reaches the prose.
+    ProcessLeak,
 }
 
 impl Row {
-    /// The `BLOG-SPEC` §13 checklist row this judgement maps to (`C3`, `C6` or `C12`).
+    /// The `BLOG-SPEC` §13 checklist row this judgement maps to (`C3`, `C6`, `C12`, `C5` or
+    /// `C32`).
     ///
-    /// The editor judges three rows; this is the id a recorded rejection names in
+    /// The editor judges these rows; this is the id a recorded rejection names in
     /// `approval.meta.checklist_row`, which is what the programme's rework measure groups by.
     pub fn checklist_row(self) -> &'static str {
         match self {
             Self::Transfer => "C3",
             Self::Evidence => "C6",
             Self::FirstFortyWords => "C12",
+            Self::StatusFidelity => "C5",
+            Self::ProcessLeak => "C32",
         }
     }
 
-    /// The structural article beat this judgement row is about: row 3 is the `transfer` beat,
-    /// row 6 is `evidence`, and row 12 (the first 40 words) is the `claim` beat.
+    /// The structural article beat this judgement row defaults to: row 3 is the `transfer` beat,
+    /// row 6 is `evidence`, row 12 (the first 40 words) is the `claim` beat, and the status and
+    /// process rows default to `evidence` when their quoted sentence cannot be located.
     ///
-    /// This is the deterministic row→beat map the review graph derives a fixer target from; it
-    /// never guesses a beat outside this closed mapping.
+    /// This is the deterministic fallback row→beat map the review graph derives a fixer target
+    /// from (a located quote takes precedence); it never guesses a beat outside this closed
+    /// mapping.
     pub fn structural_beat(self) -> &'static str {
         match self {
             Self::Transfer => "transfer",
             Self::Evidence => "evidence",
             Self::FirstFortyWords => "claim",
+            Self::StatusFidelity => "evidence",
+            Self::ProcessLeak => "evidence",
         }
     }
 }
@@ -249,9 +261,60 @@ pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<Strin
         return Some(beat.clone());
     }
     let collapse = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let needle = collapse(needle);
-    if needle.is_empty() {
+    // An editor quote may omit internal markers (`{{claim:…}}`, `{{cite:…}}`) that sit inside the
+    // authored beat, so fall back to matching over marker-stripped, whitespace-collapsed text.
+    let strip_markers = |text: &str| {
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(start) = rest.find("{{") {
+            let body = &rest[start + 2..];
+            if (body.starts_with("claim:") || body.starts_with("cite:"))
+                && let Some(end) = body.find("}}")
+            {
+                out.push_str(&rest[..start]);
+                rest = &body[end + 2..];
+                continue;
+            }
+            out.push_str(&rest[..start + 2]);
+            rest = body;
+        }
+        out.push_str(rest);
+        out
+    };
+    // Collapse whitespace and drop the stray space a removed marker can leave before punctuation,
+    // so the authored `as designed {{claim:id}}.` matches the editor's `as designed.` quote.
+    let normalize_quote = |text: &str| {
+        let stripped = strip_markers(text);
+        let mut out = String::with_capacity(stripped.len());
+        let mut pending_space = false;
+        for ch in stripped.chars() {
+            if ch.is_whitespace() {
+                pending_space = true;
+                continue;
+            }
+            if pending_space
+                && !out.is_empty()
+                && !matches!(ch, ',' | '.' | ';' | ':' | '!' | '?' | ')' | ']' | '}')
+            {
+                out.push(' ');
+            }
+            pending_space = false;
+            out.push(ch);
+        }
+        out
+    };
+    let needle_collapsed = collapse(needle);
+    if needle_collapsed.is_empty() {
         return None;
+    }
+    let needle_plain = normalize_quote(&needle_collapsed);
+    if let Some(beat) = sections.order.iter().find(|beat| {
+        sections
+            .beats
+            .get(*beat)
+            .is_some_and(|text| collapse(text).contains(&needle_collapsed))
+    }) {
+        return Some(beat.clone());
     }
     sections
         .order
@@ -260,7 +323,7 @@ pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<Strin
             sections
                 .beats
                 .get(*beat)
-                .is_some_and(|text| collapse(text).contains(&needle))
+                .is_some_and(|text| normalize_quote(text).contains(&needle_plain))
         })
         .cloned()
 }

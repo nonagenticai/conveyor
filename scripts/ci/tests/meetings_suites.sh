@@ -29,7 +29,7 @@ fi
 if [ "${1:-}" = "--run" ]; then
   echo "meetings_suites: RUN — cargo nextest (preflight's compile) + the leased browser spec."
   for target in "${TARGETS[@]}"; do
-    cargo nextest run -p conveyor-api --test "$target"
+    cargo nextest run -p conveyor-api --test integration "${target}::"
   done
   (cd apps/web && npx playwright test e2e/meetings.spec.ts)
   echo "meetings_suites: OK — ${#TARGETS[@]} suites and meetings.spec.ts passed."

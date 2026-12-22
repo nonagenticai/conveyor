@@ -8,8 +8,7 @@
 //!
 //! `cargo test -p conveyor-store --test transitions -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{
     AssetStatus, CatalogueKind, Code, ListKind, RevisionPolicy, RevisionStatus, RunError,

@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T08:42:01Z"
+    "generated_at": "2026-12-22T08:50:01Z"
   },
   "issues": [
     {
@@ -5557,9 +5557,9 @@
     {
       "number": 3333,
       "title": "ci: detect @verify ids a harness cannot emit, and report the honest backlog",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3333",
-      "updatedAt": "2026-12-22T07:08:50Z",
+      "updatedAt": "2026-12-22T08:41:45Z",
       "labels": [
         {
           "name": "unit",

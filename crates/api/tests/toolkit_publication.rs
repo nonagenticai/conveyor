@@ -7,8 +7,7 @@
 //! `0172_toolkit_publication_immutable.sql` makes the database refuse a rewrite of a published
 //! row's defining columns.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use uuid::Uuid;

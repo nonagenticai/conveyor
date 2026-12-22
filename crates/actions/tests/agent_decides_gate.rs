@@ -8,7 +8,7 @@
 //!
 //! One test per binary: `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

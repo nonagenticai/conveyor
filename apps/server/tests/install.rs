@@ -5,7 +5,7 @@
 //! real action engine, and converge on a second run: same tenant id, nothing re-created, no
 //! duplicate schedule.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

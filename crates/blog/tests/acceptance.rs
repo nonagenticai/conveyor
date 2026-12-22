@@ -14,7 +14,7 @@
 //!
 //! B06.7 (the differential) lives in `tests/parity.rs`.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

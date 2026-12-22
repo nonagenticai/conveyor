@@ -14,10 +14,8 @@
 //!
 //! `cargo test -p conveyor-actions --test arch_model_artefacts`.
 
-mod support;
-
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

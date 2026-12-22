@@ -4,7 +4,7 @@
 //! start creates the run and its tick, the tick advances the engine and invokes the action, the
 //! next tick settles the run — with the trace (`run_step`) as the only state between ticks.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

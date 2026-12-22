@@ -5,7 +5,7 @@
 //!
 //! `cargo test -p conveyor-actions --test data_governance`.
 
-mod support;
+use crate::support;
 
 use conveyor_store::data_governance::{CoverageSubject, MissingGovernance, compute_coverage};
 use serde_json::{Value, json};

@@ -20,8 +20,7 @@
 //! step 6. Before that the split gates are the only ones missing, which is itself the assertion
 //! that both sign-offs are satisfied.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::eval::{
     EvalGate, MissingGate, Readiness, ReadinessFacts, SplitCase, draw_split,

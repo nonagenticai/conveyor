@@ -5,9 +5,8 @@
 //! row the action wrote through the superuser pool, so RLS cannot hide it. The decide assertions
 //! use the one writer every decision path traverses (`approval_policy`'s read lives there).
 
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
-mod support;
+use crate::arch;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

@@ -6,8 +6,7 @@
 //! when `ENABLE` is set and no policy exists — so the positive control (the superuser) is what
 //! proves the row exists at all.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
@@ -280,6 +279,7 @@ fn check_sqlstate(error: &sqlx::Error) -> Option<String> {
 /// `call_role = 'subject'`, so an application-only rollback must still append those rows) and
 /// the documented pre-0219 legacy shapes while `call_role IS NULL`. Other roles (`audit`,
 /// `judge`, `attempt`) and non-legacy `call_role IS NULL` rows must pin their ref.
+// @verify=PMC.2
 #[tokio::test]
 async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_forms() {
     let db = support::TestDb::fresh().await;
@@ -290,15 +290,15 @@ async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_
             .expect("seed tenant");
     let tenant = TenantId::from_uuid(tenant).expect("non-nil");
 
-    // ── migration 235 applied; the constraint exists and is deliberately NOT VALID ──────
+    // ── migration 0237 applied; the constraint exists and is deliberately NOT VALID ─────
     let applied: Option<(i64, bool)> =
-        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 236")
+        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 237")
             .fetch_optional(&db.super_pool)
             .await
             .expect("read _sqlx_migrations");
     assert_eq!(
         applied,
-        Some((236, true)),
+        Some((237, true)),
         "0237 must be applied and successful"
     );
     let constraint: Option<(String, bool)> = sqlx::query_as(

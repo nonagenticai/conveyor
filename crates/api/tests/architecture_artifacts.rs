@@ -2,10 +2,8 @@
 //!
 //! `rbuild -- test -p conveyor-api --test architecture_artifacts`.
 
-#[path = "architecture_support/mod.rs"]
-mod arch;
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::arch;
+use crate::support;
 
 use serde_json::json;
 use uuid::Uuid;

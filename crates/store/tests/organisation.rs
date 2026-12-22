@@ -14,8 +14,7 @@
 //! - P6.2 a test-only third executor kind registers and resolves a run without touching the run
 //!   path.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{BindingConfig, BindingError, Executor, ExecutorKind, Registry};

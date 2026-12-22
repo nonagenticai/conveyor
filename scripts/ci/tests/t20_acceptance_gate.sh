@@ -146,8 +146,8 @@ import tomllib
 from pathlib import Path
 
 runner = Path("scripts/ci/tests/t20_behavioural.sh").read_text(encoding="utf-8")
-pairs = re.findall(r"-p (\S+) --test (\S+) \\", runner)
-assert pairs, "no live -p/--test bindings found in the runner"
+blocks = runner.split('"${nextest[@]}"')[1:]
+assert blocks, "no live nextest bindings found in the runner"
 
 members = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["workspace"]["members"]
 packages: dict[str, Path] = {}
@@ -160,15 +160,27 @@ for pattern in members:
         name = tomllib.loads(manifest.read_text(encoding="utf-8"))["package"]["name"]
         packages[name] = member
 
-for package, target in pairs:
+pairs = []
+for block in blocks:
+    code = "\n".join(line for line in block.splitlines() if not line.lstrip().startswith("#"))
+    match = re.search(r"-p (\S+) --test (\S+)", code)
+    assert match, block[:120]
+    package, target = match.groups()
+    pairs.append((package, target))
+    assert target == "integration", "binding %s still names old target %s" % (package, target)
     assert package in packages, "no workspace package %r" % package
-    source = packages[package] / "tests" / (target + ".rs")
+    manifest = tomllib.loads((packages[package] / "Cargo.toml").read_text(encoding="utf-8"))
+    integration = [t for t in manifest.get("test", []) if t.get("name") == "integration"]
+    assert integration, "%s has no [[test]] integration target" % package
+    source = packages[package] / integration[0]["path"]
     assert source.is_file(), "missing %s" % source
-assert ("conveyor-server", "organisation_loop") in pairs, pairs
-assert ("conveyor-api", "organisation_loop") not in pairs, pairs
+    if "architecture_and_benefits_acceptance" in code:
+        assert package == "conveyor-server", "organisation_loop must be conveyor-server"
+assert ("conveyor-server", "integration") in pairs, pairs
+assert ("conveyor-api", "integration") in pairs, pairs
 print(
-    "PASS T20E.5: %d live bindings resolve to tests/<target>.rs; organisation_loop is "
-    "conveyor-server" % len(pairs)
+    "PASS T20E.5: %d live bindings resolve to the merged integration target; "
+    "organisation_loop is conveyor-server" % len(pairs)
 )
 PY
     ;;

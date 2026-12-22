@@ -17,7 +17,7 @@
 //! * a gated step parks on an `approval` before it is claimed, and only its resolution can make
 //!   it runnable (S11 step 9).
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

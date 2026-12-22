@@ -52,7 +52,10 @@ PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
 # that shape (30 open units carried it, measured 2026-12-21). Forward-only on the established
 # terms, dated the day after the rule's own merge: a unit created earlier keeps the reading it
 # was authored under (the #3267 body, the canonical shape, passes), and an honest none declares
-# `none` with its reason (`none (no architecture change)`).
+# `none` with its reason (`none (no architecture change)`). conveyor#3320 extends the same
+# strict reading to `to fill`, reusing UNDONE_DOD_CELLS so the programme door and the
+# DoD-evidence door agree on what a blank is; #3285 recorded that shape as a deferred
+# follow-up and the owner has since directed it be closed.
 PROGRAMME_VALUES_SINCE = dt.date(2026, 12, 22)
 
 # The INVEST Definition of Ready and the acceptance-criteria Definition of Done (owner direction
@@ -298,15 +301,21 @@ def programme_gaps(body: str, *, strict_values: bool = False) -> list[str]:
     `strict_values` (conveyor#3285) closes the annotation loophole: under it a placeholder dash
     carrying any trailing annotation (`— (no architecture change)`) is still empty — the
     annotation is not content, and the blank must not pass by dressing — while an honest none
-    declaration (`none`, optionally with a parenthetical reason) is a value. Forward-only: the
-    gates that read this derive strictness from `PROGRAMME_VALUES_SINCE` and the issue's creation
-    date, so a unit created earlier keeps the lenient reading it was authored under.
+    declaration (`none`, optionally with a parenthetical reason) is a value. It reuses
+    `UNDONE_DOD_CELLS` as the empty-value vocabulary (conveyor#3320), so `to fill` is empty here
+    exactly as it is at the DoD-evidence door and the two doors cannot disagree. Forward-only:
+    the gates that read this derive strictness from `PROGRAMME_VALUES_SINCE` and the issue's
+    creation date, so a unit created earlier keeps the lenient reading it was authored under.
     """
     content = section_lines(body, "Programme")
     if content is None:
         return list(PROGRAMME_FIELDS)
     gaps: list[str] = []
     found: set[str] = set()
+    # The empty-value vocabulary. Lenient (a unit created before PROGRAMME_VALUES_SINCE) keeps
+    # the historical `—`/`-` pair; strict (conveyor#3320) reuses UNDONE_DOD_CELLS — the same
+    # set the DoD-evidence door reads — so the two doors cannot disagree on what a blank is.
+    empty_values = UNDONE_DOD_CELLS if strict_values else {"—", "-"}
     for line in content:
         # Template rows: `| Field | Value |`. The heading row and the separator are skipped by
         # the field-name match; a value that is the placeholder or blank is a gap.
@@ -317,7 +326,7 @@ def programme_gaps(body: str, *, strict_values: bool = False) -> list[str]:
         if field not in PROGRAMME_FIELDS:
             continue
         found.add(field)
-        if not value or value in {"—", "-"}:
+        if not value or value in empty_values:
             gaps.append(field)
         elif strict_values and (value.startswith("—") or value.startswith("-")):
             # A placeholder dash dressed with an annotation: the blank must not pass by

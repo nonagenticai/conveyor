@@ -13,7 +13,7 @@
 //! `expires_at` is already past — proving the status leg and the deliberate absence of
 //! `starts_at`.
 
-mod common;
+use crate::common;
 
 use chrono::{DateTime, Duration, Utc};
 use conveyor_licenses::commands::expire_stale::{Settings, run, run_from, run_with};

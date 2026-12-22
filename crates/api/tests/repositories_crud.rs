@@ -4,8 +4,7 @@
 //! (`(tenant, url)` unique), a second registration is a `409` rather than a duplicate, deleting one removes its
 //! project links, and another tenant cannot see any of it.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

@@ -5,10 +5,7 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_supersede_entries`.
 
-mod support;
-
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use serde_json::json;
 use uuid::Uuid;

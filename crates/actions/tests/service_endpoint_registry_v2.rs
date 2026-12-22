@@ -9,7 +9,7 @@
 //!  - P1.4 an unsafe destination (loopback, or a rebinding connect address) is refused before
 //!    any socket is opened.
 
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -346,6 +346,7 @@ check_fixture hook_lib_link scripts/ci/tests/hook_lib_link.sh
 check_fixture install_hooks_libs scripts/ci/tests/install_hooks_libs.sh
 check_fixture push_check scripts/ci/tests/push_check.sh
 check_fixture principles scripts/ci/tests/check-principles.sh
+check_fixture gate_remediation_wiring scripts/ci/tests/gate_remediation_wiring.sh
 check_py_fixture unfinished_push_range .claude/hooks/tests/test-unfinished-push-range.py
 
 if [ "$fail" -eq 0 ]; then

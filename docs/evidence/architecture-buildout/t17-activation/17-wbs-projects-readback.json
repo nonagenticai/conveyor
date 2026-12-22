@@ -1,0 +1,80 @@
+{
+  "read_at": "2026-12-21T21:43:31.51321+01:00",
+  "projects": [
+    {
+      "id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+      "k": "ARCH-BIZ",
+      "status": "active",
+      "version": 3,
+      "start_state": "started",
+      "start_reason": null,
+      "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5"
+    },
+    {
+      "id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "k": "ARCH-DATA",
+      "status": "active",
+      "version": 3,
+      "start_state": "started",
+      "start_reason": null,
+      "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5"
+    },
+    {
+      "id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+      "k": "ARCH-MODEL",
+      "status": "active",
+      "version": 3,
+      "start_state": "started",
+      "start_reason": null,
+      "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5"
+    },
+    {
+      "id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "k": "ARCH-PRELIM",
+      "status": "active",
+      "version": 3,
+      "start_state": "started",
+      "start_reason": null,
+      "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5"
+    },
+    {
+      "id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "k": "ARCH-PRINCIPLES",
+      "status": "active",
+      "version": 3,
+      "start_state": "started",
+      "start_reason": null,
+      "tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5"
+    }
+  ],
+  "milestones": 11,
+  "work_packages": 28,
+  "unparented_work_packages": 0,
+  "wbs_by_project": [
+    {
+      "k": "ARCH-BIZ",
+      "milestones": 2,
+      "work_packages": 7
+    },
+    {
+      "k": "ARCH-DATA",
+      "milestones": 2,
+      "work_packages": 5
+    },
+    {
+      "k": "ARCH-MODEL",
+      "milestones": 3,
+      "work_packages": 7
+    },
+    {
+      "k": "ARCH-PRELIM",
+      "milestones": 2,
+      "work_packages": 6
+    },
+    {
+      "k": "ARCH-PRINCIPLES",
+      "milestones": 2,
+      "work_packages": 3
+    }
+  ]
+}

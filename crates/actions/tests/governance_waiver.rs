@@ -3,10 +3,9 @@
 //!
 //! `cargo test -p conveyor-actions --test governance_waiver`.
 
-mod support;
+use crate::support;
 
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

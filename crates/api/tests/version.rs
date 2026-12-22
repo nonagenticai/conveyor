@@ -4,8 +4,7 @@
 //! `Config` plumbing the binary uses, and the route answers without a bearer token, without a
 //! licence and without reading Postgres.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::registry::registry;
 use serde_json::Value;

@@ -78,6 +78,17 @@ writer invocation when a local model echoes the article slug as `slot` or the sl
 `framing`, refusing a seed count mismatch (`core_plan_mismatch`) or a core naming another planned
 seed (`core_identity_conflict`) without weakening the boundary/falsifier validation.
 
+The authoring prompts also carry the publication-integrity contract (B-023 validator audit):
+a dossier slice's `[[artefact]]` note records `capture_status` and `capture_date` extracted
+deterministically from the stored capture body (`Status: design, 2026-12-02`), and the artefact
+`date` is only the observation date. Design, planned, proposed, draft or unbuilt material must be
+attributed to the design or proposal and never stated as built, working, live, implemented,
+deployed or "works as designed". The prompts forbid process commentary (truncation, extraction,
+word count, internal spec identifiers or paths, dossier/checker/agent/beat/skill, what was
+read/fetched) and require the manifest `evidence` level to be coherent with the brief `rqs`
+stances (`hypothesis` with `supports`/`refutes` is refused at review). The seeded catalogue
+mirrors the Rust prompts.
+
 ### Node chain
 
 All nodes are procedure nodes around a single `agent.run` or a single deterministic tool, matching
@@ -103,7 +114,17 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
    slice, beat 5 from the evidence slice, beat 7 from the audience/action row, then the closing
    `questions` block. When an optional slice (classical, evidence or action) is absent, the
    prompt still requires that beat in the fixed seven-beat order, derived from the merge plan and
-   winning core without inventing a claim marker or citation.
+   winning core without inventing a claim marker or citation. The writer and synthesiser carry
+   the live v17 grounding and citation rules: every sentence that makes a factual claim about
+   conveyor must be supported by a claim in the slices (prefer omitting a detail to overclaiming);
+   every source id in the manifest contract `sources` must appear at least once as a proper
+   citation marker (`{{cite:<source-id>, § <heading>}}` or `{{cite:<source-id>, <capture URL>}}`
+   for a secondary source, `ch. N, pp. X–Y` for a primary source; never `ch. N` for a secondary
+   source); a file-path locator is converted to its `§ <heading>` form and a citation is never
+   dropped; a citation is attached to the sentence discussing that source's idea; a `{{claim:…}}`
+   marker is not a citation and does not satisfy the rule; an `origins` article meets the
+   commission word target inside the 1400–2200-word band; and prose carries no raw HTML or `<`/`>`
+   characters (the mandatory `PROSE FORMAT RULE` on both prompts).
 6. `shape.guard` — tool `blog.check_shape`. Asserts the seven `<section id>`s in fixed order:
    `claim`, `classical`, `transfer`, `mechanism`, `evidence`, `frontier`, `action`; then a
    `questions` section of 3–5 Q&A pairs, each answer ≤60 words; and that `claim` is verbatim the

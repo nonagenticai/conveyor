@@ -13,7 +13,7 @@ use uuid::Uuid;
 const PRINCIPLES_V5_SNAPSHOT: &str =
     include_str!("../../../../docs/architecture/principles/catalogue.v5.json");
 
-use crate::support;
+use super::support;
 
 /// The admin the actions run as.
 pub const TOKEN: &str = "dev:alice";

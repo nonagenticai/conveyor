@@ -2743,7 +2743,7 @@ erDiagram
         .map(([kind, label]) => `<span class="arch-legend-item">${mini(kind)}${E(label)}</span>`)
         .join("")}</div>
       <div class="arch-legend-row"><span class="arch-legend-head">RELATIONS</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-assignment" d="M4 10 H50"/></svg>assignment</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-realization" d="M4 10 H50" stroke-dasharray="5 4"/></svg>realization</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-serving" d="M4 10 H50"/></svg>serving</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-access" d="M4 10 H50" stroke-dasharray="5 4"/></svg>access / influence</span><span class="arch-legend-item"><svg class="arch-mini" viewBox="0 0 54 20" aria-hidden="true"><path class="arch-rel arch-rel-flow" d="M4 10 H50" stroke-dasharray="5 4"/></svg>flow</span></div>
-      <div class="arch-legend-row"><span class="arch-legend-head">STATUS</span><span class="arch-chip v1">V1</span>implemented in the Rust app<span class="arch-chip v2">V2</span>proposed in SPEC_V2 — no V2 code</div>
+      <div class="arch-legend-row"><span class="arch-legend-head">STATUS</span><span class="arch-chip v1">V1</span>implemented in the Rust app<span class="arch-chip v2">V2</span>SPEC_V2 destination — proposed or delivered by the coverage record</div>
     </div>`;
   };
 
@@ -2798,7 +2798,7 @@ erDiagram
           <div class="arch-note"><strong>Approval</strong><span>The one human-escalation primitive; a question is an approval.</span><span class="mono">§5.4</span></div>
           <div class="arch-note"><strong>Run</strong><span>One attempt through an executor, pinned to a binding and a release hash.</span><span class="mono">§4.5</span></div>
         </div>
-        <p class="arch-prose">Everything else is a view or an instrument. The diagrams use ArchiMate 3.2 shapes; <span class="arch-chip v1">V1</span> elements are implemented in the Rust app, <span class="arch-chip v2">V2</span> elements are proposed in the draft with no V2 code, and the legacy study surfaces are labelled in the UI map. Each caption names the SPEC_V2 section it draws.</p>`,
+        <p class="arch-prose">Everything else is a view or an instrument. The diagrams use ArchiMate 3.2 shapes; <span class="arch-chip v1">V1</span> elements are implemented in the Rust app, <span class="arch-chip v2">V2</span> elements are SPEC_V2 destinations — proposed where the coverage record has not delivered them and live where the app route exists — and the legacy study surfaces are labelled in the UI map. Each caption names the SPEC_V2 section it draws.</p>`,
       )}
       ${panel("Organisation and work — motivation and business", "§3–§7", archFigure(VIEWS[0]))}
       ${panel("Platform and integrations — application", "§10.1–§10.2, §11.7", archFigure(VIEWS[1]))}
@@ -3006,7 +3006,7 @@ erDiagram
         "STUDIO-SPEC · V1 / V2 / legacy",
         `<div class="arch-grid-3">
           <div class="arch-note"><strong>V1 · implemented</strong><span>Projects, cards, runs, approvals, procedures, knowledge/memory, evals, benchmarks, hillclimb, prompt audit, ledger, secrets, channels, licences and billing.</span></div>
-          <div class="arch-note"><strong>V2 · proposed</strong><span>Organisation spine, plan spine, decision ladder, PM/coach/kata/development/operations jobs, the tool estate, metering, authoring and the knowledge workbench.</span></div>
+          <div class="arch-note"><strong>V2 destinations</strong><span>Organisation spine, plan spine, decision ladder, PM/coach/kata/development/operations jobs, the tool estate, metering, authoring and the knowledge workbench — delivered where the coverage record measures them and proposed where it does not.</span></div>
           <div class="arch-note"><strong>L · legacy study</strong><span>The historical job catalogue, the coding action catalogue and the TOC study. Retained and labelled; never presented as the live model.</span></div>
         </div>`,
       )}
@@ -3033,7 +3033,7 @@ erDiagram
       "ArchiMate 3.2 high-level views and Mermaid low-level design of SPEC_V2 — and how every studio destination maps onto it.",
       `${button("Portfolio", 'data-page="portfolio"', "", "layers")}${button("Jobs", 'data-page="jobs"', "", "board")}<button type="button" class="btn" data-arch-tab="UI map">${api.icon("model")}UI map</button>`,
       "GOVERN & DESIGN / ARCHITECTURE",
-    )}<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>ArchiMate 3.2 + Mermaid design study. V1 elements are solid; V2 aggregates are dashed and proposed (T0–T17). The Mermaid SVGs are pre-rendered locally; the page makes no external request.</span><span class="v2-src">SPEC_V2 draft · no V2 code written · local design fixture</span></div>${tabbar()}${body}</div>`;
+    )}<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>ArchiMate 3.2 + Mermaid design study. V1 elements are solid; V2 aggregates are dashed — proposed or delivered as the coverage record measures. The Mermaid SVGs are pre-rendered locally; the page makes no external request.</span><span class="v2-src">SPEC_V2 · local design fixture</span></div>${tabbar()}${body}</div>`;
   };
 
   document.addEventListener("click", (event) => {

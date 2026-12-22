@@ -7,7 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test named_verbs_u2`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

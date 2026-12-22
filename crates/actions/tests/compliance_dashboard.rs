@@ -4,7 +4,7 @@
 //!
 //! `cargo test -p conveyor-actions --test compliance_dashboard`.
 
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use serde_json::{Value, json};

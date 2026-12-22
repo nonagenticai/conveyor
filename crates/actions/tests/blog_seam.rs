@@ -12,8 +12,8 @@
 //! action anywhere, so no branch is pushed and no pull request is opened — by construction, not by
 //! a stub's record. `seam_runs_end_to_end` asserts this from the list of actions the seam drove.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};

@@ -5,7 +5,7 @@
 //! from the operation's own fields and schemas — a projection reading a second source
 //! could not reproduce it.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

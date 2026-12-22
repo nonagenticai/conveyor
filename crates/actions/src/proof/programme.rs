@@ -89,10 +89,14 @@ use super::render;
 /// states the manifest anchor kinds (`run`, `conversation_turn`, `eval_run`, `prompt_audit`) and
 /// eval slot attribution (migration 0238), the `inference_call.prompt_ref` pin-shape CHECK
 /// (migration 0237), the one compiler's callers and the closed manifest decision/budget
-/// vocabulary. Re-pinned for the C-U2/PF-1 lanes: §3 is the checked projection of the
-/// re-authored principles catalogue AP-01…AP-33 (PF-1 v5, D100) and the §7.7/§15.1 text is
-/// current; the model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "5853015e9f9ace7347dcd4b425410ad3bdb18ee5cc8f852263891d385a613e55";
+/// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
+/// batch kind and its `coding.redundancy/1` structural-candidate document, and the
+/// `code_duplication_analysis` process's redundancy dispatch; re-pinned for the C-U2/PF-1 lanes:
+/// §3 is the checked projection of the re-authored principles catalogue AP-01…AP-33 (PF-1 v5,
+/// D100) and the §7.7/§15.1 text is current; and re-pinned when origin/main was merged into the
+/// architecture-buildout lane: the merged §3/§7.7/§11.3/§15.1 text; the model is unchanged, so
+/// this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "92475aac21ea8b9d19dc68e55bc640e08f1379eaea3ea94c602d4577b31b70ea";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

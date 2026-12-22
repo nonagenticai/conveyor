@@ -5,8 +5,7 @@
 //! test binary, one fresh migrated database per test. Fixtures are inserted as the superuser;
 //! everything under test runs as `conveyor_runtime` in a tenant-scoped transaction.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_store::rbac::{self, MemberStoreError};

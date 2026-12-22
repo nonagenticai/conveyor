@@ -4,8 +4,7 @@
 //! The body now reaches axum's `Json` through the framework rather than `serde_json` in this
 //! crate; these tests pin the three failures that change must not alter.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::Value;
 

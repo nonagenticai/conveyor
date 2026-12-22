@@ -16,8 +16,7 @@
 //! - `list_cases_tx` returns rows with no `expected` key at all (the answer key is structural);
 //! - `list_evals_tx` pages by `(created_at, id)` without overlap.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::{SplitCase, draw_split};

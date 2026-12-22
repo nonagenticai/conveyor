@@ -1069,6 +1069,151 @@ def main() -> int:
             f"allowed={allowed} (a balanced body must still be refused)",
         )
 
+    # ---- guard bypass shapes (conveyor#3318) ------------------------------------------------
+    # Four shapes that let a pull request past the PR-creation guards unrecognised, measured
+    # open at main@15557e2f08 and closed by this unit: a lone `&`, parentheses, a `GATE_OVERRIDE`
+    # that only appears inside a heredoc body, and the REST PR-creating shape. Each is asserted
+    # here so a regression surfaces in the guard suite rather than in a session.
+    #
+    # @verify=sepsplit.1 a lone ampersand no longer presents a harmless command word
+    # @verify=sepsplit.2 parentheses no longer hide the command word
+    # @verify=sepsplit.3 the seven split_simple copies stay behaviourally identical
+    # @verify=gateoverride.1 a heredoc body that mentions the override does not admit a PR
+    # @verify=gateoverride.2 an override on the command itself still admits and is audited
+    # @verify=apipr.1 an explicit POST to the pulls endpoint is recognised as PR creation
+    # @verify=apipr.2 the scope stops at PR creation: a read or another repo is not caught
+
+    seven_split = (
+        ("block-shared-root-commit", commit_guard),
+        ("block-over-cap-lane", lane_guard),
+        ("block-pr-flags", pr_flags_guard),
+        ("block-unfinished-push", push_guard),
+        ("block-ungated-pr", gate_pr_guard),
+        ("block-unissued-pr", pr_guard),
+        ("block-unsigned-commit", unsigned_guard),
+    )
+    split_corpus = (
+        "a && b",
+        "a || b",
+        "a; b",
+        "a | b",
+        "a\nb",
+        "true & gh pr create --title t",
+        "(gh pr create --title t)",
+        "echo '$(gh pr create --help)'",
+        "url=$(gh pr create --fill)",
+        'echo "a & b"',
+        "gh pr create 2>&1 | tail",
+    )
+
+    def command_words(mod, command: str) -> list:
+        words = []
+        for part in mod.split_simple(command):
+            toks = mod.tokens_of(part)
+            words.append(toks[0] if toks else part)
+        return words
+
+    for tag, command, want in (
+        ("sepsplit.1-lone-amp", "true & gh pr create --title t", ["true", "gh"]),
+        ("sepsplit.2-parens", "(gh pr create --title t)", ["gh"]),
+    ):
+        got = command_words(gate_pr_guard, command)
+        gate_check(tag, got == want, f"got={got} want={want}")
+
+    # The seven copies are near-identical code, so the pin is behavioural: every copy must
+    # return the same parts for every shape in the corpus, or the copies have drifted.
+    drift = []
+    for command in split_corpus:
+        baseline = None
+        for gname, mod in seven_split:
+            try:
+                got = mod.split_simple(command)
+            except ValueError:
+                got = "ValueError"
+            if baseline is None:
+                baseline = got
+            elif got != baseline:
+                drift.append(f"{gname} {command!r} -> {got!r} != {baseline!r}")
+    gate_check("sepsplit.3-seven-copies-agree", not drift, "; ".join(drift)[:200])
+
+    bypass_wt = fresh_worktree()
+    try:
+        try:
+            with open(gate_pr_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                audit_before = sum(1 for line in fh if line.strip())
+        except OSError:
+            audit_before = 0
+
+        # A heredoc BODY is data: the override mention inside it is not an audit record.
+        heredoc_command = (
+            "cat <<EOF\n"
+            'GATE_OVERRIDE="a reason long enough to count"\n'
+            "EOF\n"
+            "gh pr create --head issue/1-x --title t"
+        )
+        allowed, reason = gate_pr_guard.decide(heredoc_command, bypass_wt)
+        gate_check(
+            "gateoverride.1-heredoc-mention-denied",
+            not allowed,
+            f"allowed={allowed} {reason.splitlines()[0][:60]}",
+        )
+
+        # The parity control: the same override as a leading assignment on the command itself
+        # still admits, and still writes exactly one audit line naming it.
+        allowed, _ = gate_pr_guard.decide(
+            'GATE_OVERRIDE="a deliberate reason" gh pr create --head issue/1-x --title t',
+            bypass_wt,
+        )
+        try:
+            with open(gate_pr_guard.AUDIT_LOG, encoding="utf-8") as fh:
+                audit_lines = [line for line in fh if line.strip()]
+        except OSError:
+            audit_lines = []
+        gate_check(
+            "gateoverride.2-prefix-admits-and-audits",
+            allowed
+            and len(audit_lines) == audit_before + 1
+            and "a deliberate reason" in audit_lines[-1],
+            f"allowed={allowed} new_audit_lines={len(audit_lines) - audit_before}",
+        )
+
+        # The REST PR-creating shape. With no stamp at HEAD a recognised create must deny; a
+        # read, another repository's pulls, or another endpoint must still be allowed.
+        for tag, command, recognised in (
+            (
+                "apipr.1-gh-api-post",
+                "gh api -X POST repos/nonagenticai/conveyor/pulls -f title=x",
+                True,
+            ),
+            (
+                "apipr.1-curl-post",
+                "curl -X POST https://api.github.com/repos/nonagenticai/conveyor/pulls -d x=1",
+                True,
+            ),
+            ("apipr.2-get-reads", "gh api repos/nonagenticai/conveyor/pulls", False),
+            (
+                "apipr.2-other-repo",
+                "gh api -X POST repos/someone/else/pulls -f title=x",
+                False,
+            ),
+            (
+                "apipr.2-other-endpoint",
+                "gh api -X POST repos/nonagenticai/conveyor/issues -f title=x",
+                False,
+            ),
+        ):
+            allowed, _ = gate_pr_guard.decide(command, bypass_wt)
+            gate_check(tag, allowed is (not recognised), f"allowed={allowed} want_recognised={recognised}")
+    finally:
+        import shutil
+
+        subprocess.run(
+            ["git", "-C", SHARED_ROOT, "worktree", "remove", "--force", bypass_wt],
+            check=False,
+            capture_output=True,
+        )
+        shutil.rmtree(bypass_wt, ignore_errors=True)
+
     # ---- unready-claim guard (#2472) ------------------------------------------------------
     # @verify=DORGATE.3 the claim hook denies an unready unit, allows a ready one, admits and
     #   logs an audited override, names the repair, and fails open on an unreadable verdict.
@@ -1487,11 +1632,12 @@ def main() -> int:
     gate_check("HERMENV.3-scrub-empties-all-vars", not leaked, f"leaked={leaked or 'none'}")
     gate_check("HERMENV.2-audit-paths-suite-owned", audit_owned, "paths outside ~/.claude")
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4 + 10
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
-    # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4)
+    # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4),
+    # +10 guard bypass shapes (conveyor#3318: sepsplit.1-3, gateoverride.1-2, apipr.1-2)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
