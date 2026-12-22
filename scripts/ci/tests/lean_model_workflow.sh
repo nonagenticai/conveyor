@@ -66,7 +66,18 @@ check() {
 
 if [ "${1:-}" = "--self-test" ]; then
   tmp="$(mktemp)"
-  trap 'rm -f "$tmp"' EXIT
+  err="$(mktemp)"
+  trap 'rm -f "$tmp" "$err"' EXIT
+  fail=0
+
+  # LEANSW.1 — the repository workflow itself passes the scoped ordering check.
+  if check "$ROOT/.github/workflows/ci-public.yml" 2>"$err"; then
+    echo "ok: LEANSW.1 the repository workflow check passes: LEAN_RESULT is read before the docs-only short-circuit inside the checks job"
+  else
+    echo "FAIL: LEANSW.1 the repository workflow check failed: $(tail -1 "$err")"
+    fail=1
+  fi
+
   cat >"$tmp" <<'EOF'
 name: ci
 jobs:
@@ -108,11 +119,12 @@ jobs:
             exit 1
           fi
 EOF
-  if check "$tmp"; then
-    echo "self-test: the checker passed a checks job that short-circuits docs-only before the LEAN_RESULT read" >&2
-    exit 1
+  if check "$tmp" 2>"$err"; then
+    echo "FAIL: LEANSW.2 the self-test accepted a checks job that short-circuits docs-only before the LEAN_RESULT read"
+    fail=1
+  else
+    echo "ok: LEANSW.2 the self-test refuses a checks job that short-circuits docs-only before the LEAN_RESULT read"
   fi
-  echo "self-test: the checker refuses a checks job that short-circuits docs-only before the LEAN_RESULT read"
 
   # An earlier job's docs-only short-circuit must not mask the checks job's own order.
   cat >"$tmp" <<'EOF'
@@ -143,12 +155,13 @@ jobs:
             exit 0
           fi
 EOF
-  if ! check "$tmp"; then
-    echo "self-test: the checker let an earlier job's docs-only short-circuit fail the checks job" >&2
-    exit 1
+  if check "$tmp" 2>"$err"; then
+    echo "ok: LEANSW.3 an earlier job's docs-only short-circuit does not trip the checks job ordering check"
+  else
+    echo "FAIL: LEANSW.3 the self-test failed on an earlier job's docs-only short-circuit: $(tail -1 "$err")"
+    fail=1
   fi
-  echo "self-test: the checker passes when an earlier job has a docs-only short-circuit"
-  exit 0
+  exit "$fail"
 fi
 
 check "${1:-$ROOT/.github/workflows/ci-public.yml}"
