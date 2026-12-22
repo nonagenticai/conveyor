@@ -12,7 +12,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test benefit_lifecycle`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

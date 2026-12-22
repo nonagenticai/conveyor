@@ -2,7 +2,7 @@
 //!
 //! `cargo test -p conveyor-actions --test capability_tenant`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::ActionError;
 use conveyor_auth::Role;

@@ -5,7 +5,7 @@
 //! Its own binary for the reason `tests/copilot/mod.rs` gives: `CONVEYOR_EXTERNAL_INFERENCE_URL` is
 //! process-global, so one process runs one async-turn scenario.
 
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::TenantId;
 

@@ -4,8 +4,7 @@
 //! a suite is idempotent by `seed_sha256`, a re-seed with different hashes is a conflict,
 //! answers are readable only through the grader projection, and a run's counters are derived.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_store::benchmark::{

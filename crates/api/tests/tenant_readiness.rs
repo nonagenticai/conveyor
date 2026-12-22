@@ -5,8 +5,7 @@
 //! process catalogue and active prompts. A fresh worker heartbeat must not hide an incomplete
 //! tenant, and an incomplete tenant must not pull the API pod out of service.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::worker_heartbeat;

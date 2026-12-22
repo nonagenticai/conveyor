@@ -3,7 +3,7 @@
 //! child runs the tick (the placement rule: a test that must drive a job handler lives where
 //! `CARGO_BIN_EXE_conveyor` exists).
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

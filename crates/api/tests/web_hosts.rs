@@ -5,8 +5,7 @@
 //! unchanged and its legacy `/walk/*` prefix 308s to the configured game origin. These go
 //! through `app()` so the axum route/fallback ordering is the real one, not a unit stub.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use support::{Pg, Running};
 

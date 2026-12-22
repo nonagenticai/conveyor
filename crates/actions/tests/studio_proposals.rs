@@ -10,7 +10,7 @@
 //!
 //! `cargo test -p conveyor-actions --test studio_proposals -- --nocapture`.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;

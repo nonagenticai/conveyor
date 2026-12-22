@@ -4,7 +4,7 @@
 //! is inert or because it refuses everything. The introspector is a process-local stub answering
 //! by token prefix (`tests/support`), exercised through the real middleware.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 

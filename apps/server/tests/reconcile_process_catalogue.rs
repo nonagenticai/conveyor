@@ -1,6 +1,6 @@
 //! `migrate --reconcile-process-catalogue`: CLI contract and the server wrapper (conveyor#3077).
 
-mod common;
+use crate::common;
 
 use std::process::Command;
 

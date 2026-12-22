@@ -154,30 +154,34 @@ def parse_pins(values: list[str]) -> list[tuple[str, str]]:
     return pins
 
 
-def pass_line(package: str, binary: str, name: str) -> re.Pattern[str]:
+def status_line(status: str, package: str, binary: str, name: str) -> re.Pattern[str]:
+    """One nextest per-test line, for either the old per-file binary or the #1893 merged target.
+
+    Before #1893 the test binary is `tests/<binary>.rs` (`conveyor-actions::positions name`); after
+    it every crate has one `integration` binary and the test name carries the module prefix
+    (`conveyor-actions::integration positions::name`).
+    """
     return re.compile(
-        r"PASS \[\s*[0-9.]+s\]\s+\(\s*\d+/\d+\)\s+"
+        status
+        + r" \[\s*[0-9.]+s\]\s+\(\s*\d+/\d+\)\s+"
         + re.escape(package)
-        + "::"
+        + r"::(?:"
         + re.escape(binary)
-        + r"\s+"
+        + r"|integration)\s+(?:"
+        + re.escape(binary)
+        + r"::)?"
         + re.escape(name)
         + r"\s*$",
         re.MULTILINE,
     )
+
+
+def pass_line(package: str, binary: str, name: str) -> re.Pattern[str]:
+    return status_line("PASS", package, binary, name)
 
 
 def fail_line(package: str, binary: str, name: str) -> re.Pattern[str]:
-    return re.compile(
-        r"FAIL \[\s*[0-9.]+s\]\s+\(\s*\d+/\d+\)\s+"
-        + re.escape(package)
-        + "::"
-        + re.escape(binary)
-        + r"\s+"
-        + re.escape(name)
-        + r"\s*$",
-        re.MULTILINE,
-    )
+    return status_line("FAIL", package, binary, name)
 
 
 def named_targets(group: str) -> list[tuple[str, str, str]]:

@@ -3,7 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test rework_reading`.
 
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use serde_json::{Value, json};

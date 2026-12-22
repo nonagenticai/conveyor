@@ -7,7 +7,7 @@
 //! `409 job_binding_stale` naming both hashes, writes no run, and an unexecutable binding is a
 //! `422` — all through `conveyor_actions::invoke`, the same engine the HTTP and MCP doors use.
 
-mod common;
+use crate::common;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

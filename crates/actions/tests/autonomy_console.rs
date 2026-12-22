@@ -21,7 +21,7 @@
 //! sides (superuser sees all, owner sees none unscoped, runtime is confined and a forged write
 //! fails).
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

@@ -2,7 +2,7 @@
 //! INSERT or the cost XADD; a full queue drops telemetry without failing inference and books
 //! `backpressure`; shutdown drains queued jobs within its bound.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

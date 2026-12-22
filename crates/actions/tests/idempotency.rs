@@ -1,7 +1,7 @@
 //! Property (e): two identical POSTs with one `Idempotency-Key` return the same status and
 //! body, and produce exactly ONE `action_invocation` and ONE mutation.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

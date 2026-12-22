@@ -12,7 +12,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test closure_gate`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

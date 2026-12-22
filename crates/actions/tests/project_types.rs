@@ -11,7 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test project_types`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

@@ -9,8 +9,7 @@
 //! 2. **A delete removes the object, not just the row.** After `documents.delete` and the `document.purge` job,
 //!    the bytes are gone from the store (`Objects::head` → false) and the row survives as a tombstone.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

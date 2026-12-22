@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-pack --test proofs_family`.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::path::Path;
 

@@ -16,7 +16,7 @@
 //!   same status-guarded transition the family actions use — and an approval the guard refuses
 //!   (draft → approved) is still refused.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

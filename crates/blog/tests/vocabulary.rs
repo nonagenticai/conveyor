@@ -3,7 +3,7 @@
 //!
 //! `@verify=B09.3` names [unknown_label_refused_and_digests_recorded].
 
-mod common;
+use crate::common;
 
 use conveyor_blog::{
     ArticleInput, Vocabulary, VocabularyInput, check_article, check_corpus, load_vocabulary,

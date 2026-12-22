@@ -13,7 +13,7 @@
 //!
 //! `cargo test -p conveyor-api --test copilot_surface_transport`.
 
-mod copilot;
+use crate::copilot;
 
 use reqwest::Method;
 use serde_json::{Value, json};

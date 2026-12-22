@@ -138,6 +138,10 @@ export CARGO_GUARD_MIN_FREE_GB="${CARGO_GUARD_MIN_FREE_GB:-30}"
 # gate host's shared target bloats past the disk and the link step fails with errno=28.
 export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
 export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
+# #1893: the merged per-crate integration binaries rely on nextest's per-test process isolation;
+# use it for check 2b when the host has cargo-nextest on its PATH.
+export NEXTEST_BIN="${NEXTEST_BIN:-$(command -v cargo-nextest || true)}"
+export GATE_LOCAL_NEXTEST="${GATE_LOCAL_NEXTEST:-1}"
 
 LOG="$LOG_DIR/${REPO_NAME}-${HEAD_SHA:0:12}-$(date +%s).log"
 echo "gate-remote: host=$(hostname) head=${HEAD_SHA:0:12} base=${BASE_SHA:0:12} log=$LOG"

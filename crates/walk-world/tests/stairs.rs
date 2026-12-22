@@ -1,6 +1,6 @@
 //! Public acceptance for continuous stairs and fixed-tick floor activation.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

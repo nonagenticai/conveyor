@@ -74,8 +74,9 @@ rc=$?
 [ "$rc" -eq 0 ] && ok "MERGEDISK.1 the queue's shard job reports the disk before the suite and on failure" || bad "MERGEDISK.1 the queue's shard job lacks the disk account"
 
 # @verify=MERGEDISK.2
-# The merge-group path runs the same package-partitioned four shards as a PR; `checks-merge`
-# is a thin aggregate that requires them, and the `checks` aggregation refuses a non-success.
+# The merge-group path runs the same compile-once archive, eight shards and doctest job as a
+# PR; `checks-merge` is a thin aggregate that requires them, and the `checks` aggregation
+# refuses a non-success.
 python3 - "$WF" <<'PY'
 import re
 import sys
@@ -95,25 +96,35 @@ def job_block(name: str) -> str:
     return "\n".join(lines[start:end])
 
 shard = job_block("checks-shard")
+build = job_block("checks-build")
 merge = job_block("checks-merge")
 checks = job_block("checks")
 merge_code = "\n".join(
     line for line in merge.splitlines() if not line.lstrip().startswith("#")
 )
 merge_needs = re.search(r"needs:\s*(\[[^\]]*\])", merge)
+shard_code = "\n".join(
+    line for line in shard.splitlines() if not line.lstrip().startswith("#")
+)
 tests = [
     ("checks-merge runs on the merge group only", "github.event_name == 'merge_group'" in merge),
     ("checks-shard is no longer excluded from merge_group",
-     "github.event_name != 'merge_group'" not in "\n".join(
-         line for line in shard.splitlines() if not line.lstrip().startswith("#")
-     )),
-    ("checks-shard uses the package split",
-     "scripts/ci/shard_packages.py --shard" in shard
-     and '--of "$SHARD_OF"' in shard and '--packages "$SHARD_PACKAGES"' in shard),
+     "github.event_name != 'merge_group'" not in shard_code),
+    ("checks-build archives the workspace once",
+     "nextest archive --locked --profile ci" in build
+     and "--archive-file nextest-archive.tar.zst" in build
+     and "name: nextest-archive" in build),
+    ("checks-shard downloads the archive and partitions count:N/8",
+     "actions/download-artifact@" in shard_code
+     and "name: nextest-archive" in shard_code
+     and '--partition "count:${SHARD}/8"' in shard_code
+     and "shard_packages" not in shard_code),
     ("checks-merge is a thin aggregate (no gate or compile)",
      "gate-affected.sh" not in merge_code and "nextest" not in merge_code and "cargo " not in merge_code),
-    ("checks-merge requires the shards",
+    ("checks-merge requires the build, shards, doctests and plan",
      merge_needs is not None and "checks-shard" in merge_needs.group(1)
+     and "checks-build" in merge_needs.group(1)
+     and "checks-doc" in merge_needs.group(1)
      and "shard-plan" in merge_needs.group(1)),
     ("the required checks aggregation depends on checks-merge",
      re.search(r"needs:\s*\[[^\]]*checks-merge", checks) is not None),
@@ -153,6 +164,7 @@ def job_block(name: str) -> str:
     return "\n".join(lines[start:end])
 
 shard = job_block("checks-shard")
+build = job_block("checks-build")
 merge = job_block("checks-merge")
 pin = "cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
 sum_ = "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f"
@@ -167,8 +179,14 @@ calls_2 = "run_package_tests \"$PKGS\"" in gate
 
 failures = []
 checks = [
+    ("the pinned nextest is installed in the archive build job", pin in build and sum_ in build),
     ("the pinned nextest is installed in the shard job", pin in shard and sum_ in shard),
-    ("the shard job uses the package split", "scripts/ci/shard_packages.py --shard" in shard),
+    ("the archive job builds and uploads the archive", "nextest archive --locked --profile ci" in build
+     and "name: nextest-archive" in build and "retention-days: 1" in build),
+    ("the shard job downloads the archive and partitions count:N/8",
+     "--archive-file" in shard and '--partition "count:${SHARD}/8"' in shard
+     and "actions/download-artifact@" in shard),
+    ("the shard job no longer uses the package split", "shard_packages.py" not in shard),
     ("check 2b passes the affected packages", calls_2b),
     ("check 2 passes its packages", calls_2),
     ("the queue route builds the whole workspace", "--workspace" in body),
@@ -176,6 +194,8 @@ checks = [
     ("the queue route keeps the no-tests refusal", "--no-tests=fail" in body),
     ("the queue route is locked", "--locked" in body),
     ("the queue route is gated on the merge variable", "MERGE_GATE_NEXTEST" in body),
+    ("the local nextest route is gated on the host opt-in",
+     "GATE_LOCAL_NEXTEST" in body and "NEXTEST_BIN" in body),
     ("the fallback keeps the package-scoped target set", "--lib --tests" in body),
     ("no test-dropping flag appears", "--skip" not in gate),
 ]
@@ -217,7 +237,7 @@ else
 fi
 
 NEXTEST_LOG="$tmp/nextest.argv2" GUARD_LOG="$tmp/guard.argv2" \
-  MERGE_GATE_NEXTEST=0 NEXTEST_BIN="$tmp/nextest-stub" \
+  MERGE_GATE_NEXTEST=0 GATE_LOCAL_NEXTEST=0 NEXTEST_BIN="$tmp/nextest-stub" \
   bash -c 'source "$1"; shift; run_package_tests "conveyor-api conveyor-pack"' _ "$tmp/helper.sh"
 
 expected2="$tmp/guard.expected"
@@ -227,6 +247,19 @@ if diff -u "$expected2" "$tmp/guard.argv2" >"$tmp/guard.diff"; then
 else
   cat "$tmp/guard.diff"
   bad "the local route's argv changed"
+fi
+
+NEXTEST_LOG="$tmp/nextest.argv3" GUARD_LOG="$tmp/guard.argv3" \
+  MERGE_GATE_NEXTEST=0 GATE_LOCAL_NEXTEST=1 NEXTEST_BIN="$tmp/nextest-stub" \
+  bash -c 'source "$1"; shift; run_package_tests "conveyor-api conveyor-pack"' _ "$tmp/helper.sh"
+
+expected3="$tmp/guard.expected3"
+printf '%s\n' nextest run -p conveyor-api -p conveyor-pack --no-tests=fail --color never --locked >"$expected3"
+if diff -u "$expected3" "$tmp/guard.argv3" >"$tmp/guard3.diff"; then
+  ok "the local nextest route's argv uses -p with --no-tests=fail --locked"
+else
+  cat "$tmp/guard3.diff"
+  bad "the local nextest route's argv changed"
 fi
 
 exit "$fail"

@@ -10,7 +10,7 @@
 //!
 //! `cargo test -p conveyor-actions --test ask_board`.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{ExecutorKind, Registry};

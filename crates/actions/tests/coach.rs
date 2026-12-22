@@ -19,7 +19,7 @@
 //! `repull` queues the board's `wip.pull`, `move` / `block` move the card through `cards.move`,
 //! and `ask` starts `ask_fr` before the gate. A failed effect rolls the remedy back.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

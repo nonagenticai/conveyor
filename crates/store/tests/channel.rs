@@ -16,8 +16,7 @@
 //! positive control. Everything under test runs as `conveyor_runtime` in a scoped
 //! transaction.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{DeliveryState, TenantId};
 use conveyor_store::begin_scoped;

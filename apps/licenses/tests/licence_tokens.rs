@@ -5,7 +5,7 @@
 //! in `tests/introspect.rs`), so these tests exercise the handlers' role rules, the expiry policy,
 //! the stored rows and the rotation transaction.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 
