@@ -508,6 +508,8 @@ mod m4;
 mod m6;
 #[path = "m7.rs"]
 mod m7;
+#[path = "machine_channel_refusal.rs"]
+mod machine_channel_refusal;
 #[path = "mcp_meta.rs"]
 mod mcp_meta;
 #[path = "mcp_tasks_contract.rs"]

@@ -571,6 +571,31 @@ impl ActionError {
         )
     }
 
+    /// `403` when a machine channel's action grant does not include `action` (#3329, CHGRANT.1).
+    ///
+    /// The detail names the channel kind and the missing action grant so an operator can widen
+    /// exactly one grant instead of guessing from the role-scope refusal.
+    pub fn channel_action_not_granted(kind: &str, action: &str) -> Self {
+        Self::new(
+            403,
+            "action-forbidden",
+            format!("the {kind} channel grant does not include the action grant for {action:?}"),
+        )
+    }
+
+    /// `403` when a machine channel invokes an action the machine-forbidden floor closes to it
+    /// (#3329, CHGRANT.2).
+    ///
+    /// The detail names the action as a person-only action, not a missing grant: no channel
+    /// grant can admit it.
+    pub fn machine_channel_person_only(action: &str) -> Self {
+        Self::new(
+            403,
+            "action-forbidden",
+            format!("{action:?} is a person-only action closed to machine channels"),
+        )
+    }
+
     /// `422` for a schema failure with a populated `errors[]`.
     pub fn invalid_input(errors: Vec<FieldError>) -> Self {
         Self::new(
@@ -1652,7 +1677,20 @@ pub async fn precheck(
         Authority::Internal => spec.permits_with(request.role, &request.policy),
     };
     if !permitted {
-        return Err(ActionError::forbidden(&spec.name));
+        // #3329 (ARMP4.2): a machine-channel refusal names the channel kind and the missing
+        // action grant, or the person-only floor when `machine_forbidden` closed the action.
+        // The refusal still happens here, before any handler runs and writes nothing.
+        return Err(match &request.authority {
+            Authority::Channel(_) if spec.machine_forbidden() => {
+                ActionError::machine_channel_person_only(&spec.name)
+            }
+            Authority::Channel(authority) => {
+                ActionError::channel_action_not_granted(authority.kind(), &spec.name)
+            }
+            Authority::Role | Authority::Surface(_) | Authority::Internal => {
+                ActionError::forbidden(&spec.name)
+            }
+        });
     }
     if spec.kind == ActionKind::Workflow {
         return Err(ActionError::workflow(&spec.name));
