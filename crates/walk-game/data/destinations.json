@@ -493,6 +493,36 @@
       "view": "IssuesScreen",
       "room": "portfolio",
       "owner": "T18"
+    },
+    {
+      "path": "/sales",
+      "view": "SalesScreen",
+      "room": "governance",
+      "owner": "M3"
+    },
+    {
+      "path": "/marketing",
+      "view": "MarketingScreen",
+      "room": "governance",
+      "owner": "M4"
+    },
+    {
+      "path": "/strategy/business-model-canvas",
+      "view": "BusinessModelCanvasScreen",
+      "room": "governance",
+      "owner": "M8"
+    },
+    {
+      "path": "/strategy/operating-model",
+      "view": "OperatingModelScreen",
+      "room": "governance",
+      "owner": "M8"
+    },
+    {
+      "path": "/strategy/go-to-market",
+      "view": "GoToMarketScreen",
+      "room": "governance",
+      "owner": "M8"
     }
   ]
 }

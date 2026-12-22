@@ -139,6 +139,25 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # conveyor#2796 — the C2 Data governance destination (catalogue, governance, lineage,
     # master data). The walk claims no path yet, so the census records it ABSENT.
     "/data": ("governance", "T15", "e2e/procedures-governance/data-governance.spec.ts"),
+    # session-21 C3 — the M3 sales screen, the M4 marketing screen and the three M8 strategy
+    # rooms (Executive strategy floor S2). All five are served in the governance room.
+    "/sales": ("governance", "M3", "e2e/procedures-governance/sales.spec.ts"),
+    "/marketing": ("governance", "M4", "e2e/procedures-governance/marketing.spec.ts"),
+    "/strategy/business-model-canvas": (
+        "governance",
+        "M8",
+        "e2e/procedures-governance/strategy-rooms.spec.ts",
+    ),
+    "/strategy/operating-model": (
+        "governance",
+        "M8",
+        "e2e/procedures-governance/strategy-rooms.spec.ts",
+    ),
+    "/strategy/go-to-market": (
+        "governance",
+        "M8",
+        "e2e/procedures-governance/strategy-rooms.spec.ts",
+    ),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/models": ("governance", "S2", "e2e/procedures-governance/models.spec.ts"),

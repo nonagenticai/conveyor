@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-22",
-    "git_sha": "72bbe1069d1304ef217033aaa1c1b48a9085c75a",
+    "git_sha": "e14904175c6b60e0b57a8ec14f2e4ea776ad6239",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -318,6 +318,13 @@
       "owner": "S3"
     },
     {
+      "route": "/marketing",
+      "walk": "/marketing",
+      "room": "governance",
+      "view": "MarketingScreen",
+      "owner": "M4"
+    },
+    {
       "route": "/measure",
       "walk": "/measure",
       "room": "measure",
@@ -521,6 +528,13 @@
       "owner": "S1"
     },
     {
+      "route": "/sales",
+      "walk": "/sales",
+      "room": "governance",
+      "view": "SalesScreen",
+      "owner": "M3"
+    },
+    {
       "route": "/search",
       "walk": "/search",
       "room": "utilities",
@@ -582,6 +596,27 @@
       "room": "knowledge",
       "view": "StoryboardReview",
       "owner": "T15"
+    },
+    {
+      "route": "/strategy/business-model-canvas",
+      "walk": "/strategy/business-model-canvas",
+      "room": "governance",
+      "view": "BusinessModelCanvasScreen",
+      "owner": "M8"
+    },
+    {
+      "route": "/strategy/go-to-market",
+      "walk": "/strategy/go-to-market",
+      "room": "governance",
+      "view": "GoToMarketScreen",
+      "owner": "M8"
+    },
+    {
+      "route": "/strategy/operating-model",
+      "walk": "/strategy/operating-model",
+      "room": "governance",
+      "view": "OperatingModelScreen",
+      "owner": "M8"
     },
     {
       "route": "/studio",
