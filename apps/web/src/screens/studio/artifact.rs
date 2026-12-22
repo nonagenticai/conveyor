@@ -12,6 +12,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::{ApiError, InvokeOptions};
+use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
 
 /// The largest document this build inlines as a `data:` URI; a bigger one is linked instead.
@@ -143,19 +144,7 @@ impl JobStatus {
 /// Read one job's status from the durable queue. There is no `jobs.get`; the queue's own list is
 /// the read, and a just-enqueued job is on its newest page.
 pub async fn job_status(ctx: &AppCtx, job_id: &str) -> Result<Option<JobStatus>, ApiError> {
-    let output = ctx
-        .invoke(
-            "jobs.list",
-            json!({ "page": { "limit": 50 } }),
-            InvokeOptions::default(),
-        )
-        .await?
-        .output;
-    let items = output
-        .get("items")
-        .and_then(|value| value.as_array())
-        .cloned()
-        .unwrap_or_default();
+    let items = read_all_rows(&ctx.client(), "jobs.list", json!({ "limit": 50 })).await?;
     Ok(items
         .iter()
         .find(|row| row.get("id").and_then(|value| value.as_str()) == Some(job_id))

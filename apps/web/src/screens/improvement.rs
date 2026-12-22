@@ -17,8 +17,9 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, Tile, fmt_pct, short_id};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Deserialize)]
@@ -139,17 +140,8 @@ fn load_suites(ctx: AppCtx) -> LocalResource<Result<Vec<Suite>, ApiError>> {
     LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         async move {
-            let page: Page<Suite> = parse(
-                ctx.invoke(
-                    "benchmark_suites.list",
-                    json!({"limit": 50}),
-                    InvokeOptions::default(),
-                )
-                .await?
-                .output,
-                "benchmark suites",
-            )?;
-            Ok(page.items)
+            let client = ctx.client();
+            read_all_items::<Suite>(&client, "benchmark_suites.list", json!({"limit": 50})).await
         }
     })
 }
@@ -158,17 +150,8 @@ fn load_agents(ctx: AppCtx) -> LocalResource<Result<Vec<Agent>, ApiError>> {
     LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         async move {
-            let page: Page<Agent> = parse(
-                ctx.invoke(
-                    "capability_agents.list",
-                    json!({"limit": 200}),
-                    InvokeOptions::default(),
-                )
-                .await?
-                .output,
-                "capability agents",
-            )?;
-            Ok(page.items)
+            let client = ctx.client();
+            read_all_items::<Agent>(&client, "capability_agents.list", json!({"limit": 200})).await
         }
     })
 }

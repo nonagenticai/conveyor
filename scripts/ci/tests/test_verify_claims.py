@@ -1216,9 +1216,13 @@ class WriteProofs(unittest.TestCase):
             # actions (prompt_findings.apply, prompt_recipes.discard), the memory actions
             # (memory.digest_rebuild, memory.record_expire), #3059's four YouTube media write
             # actions, #3061's documents.store_artifact and session 9's three conversation-surface
-            # write bindings, and #3200's media.jeveration_text_to_image (spend): 622 writes,
-            # 45 destructive, 29 spend and one send.
-            {"write": 622, "destructive": 45, "spend": 29, "send": 1},
+            # write bindings: 622 writes, 45 destructive, 28 spend and one send.
+            # Re-measured 2026-12-21 after merging #3177: the GitHub channel's write action
+            # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
+            # 28 spend, one send.
+            # Re-measured after merging #3200's media.jeveration_text_to_image (spend) with
+            # main's #3177: 623 writes, 45 destructive, 29 spend, one send.
+            {"write": 623, "destructive": 45, "spend": 29, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1333,14 +1337,14 @@ class WriteProofs(unittest.TestCase):
         # and #3138's T17 slice binds its new authoring.draft_catalogue action:
         # 560 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
-        # four YouTube write bindings: 564 bindings and 130 residuals reproduce.
-        # Re-measured after merging main's 564 bindings with #3200's
-        # media.jeveration_text_to_image (spend): 565 bindings and 130 residuals reproduce.
+        # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
+        # media.jeveration_text_to_image (spend):
+        # 566 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("565 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("566 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1958,6 +1962,110 @@ class ReadProof(unittest.TestCase):
         self.assertEqual(missing, "")
         self.assertEqual(value, "00000000-0000-0000-0000-000000000002")
         self.assertEqual(calls, [("capabilities.get", "capability_id")])
+
+    def test_prompt_recipe_discovery_resolves_key_and_versions(self) -> None:
+        module = load_verify_claims()
+        requests: list[tuple[str, dict]] = []
+        rows: list[dict] = [
+            {"key": "agent", "version": 3, "status": "draft"},
+            {"key": "agent", "version": 2, "status": "retired"},
+        ]
+
+        def fake_http(method, url, token, body=None, timeout=15, tenant=None, headers=False):
+            action = url.split("/api/actions/", 1)[1].split("/", 1)[0]
+            requests.append((action, body))
+            if action != "prompt_recipes.list":
+                raise AssertionError(f"unexpected discovery call to {action}")
+            wanted = (body or {}).get("input", {})
+            if wanted.get("status") == "active":
+                items = [row for row in rows if row["status"] == "active"]
+            elif wanted.get("key"):
+                items = [row for row in rows if row["key"] == wanted["key"]]
+            else:
+                items = list(rows)
+            document = {
+                "output": {"items": items, "next_cursor": None},
+                "request_id": "r",
+                "duration_ms": 1,
+            }
+            return 200, json.dumps(document).encode()
+
+        original = module.http
+        module.http = fake_http
+        try:
+            get_schema = {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                    "key": {"type": "string"},
+                    "version": {"type": "integer"},
+                },
+            }
+            rows = [{"key": "agent", "version": 3, "status": "draft"}]
+            # No active row: get without a version would 404, so the discovery names the gap.
+            value, missing = module.synth_input(
+                get_schema,
+                get_schema,
+                "prompt_recipes.get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(value, {})
+            self.assertTrue(
+                missing.startswith("input fixture absent (key)"), missing
+            )
+
+            requests.clear()
+            rows = [{"key": "agent", "version": 3, "status": "active"}]
+            value, missing = module.synth_input(
+                get_schema,
+                get_schema,
+                "prompt_recipes.get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual((value, missing), ({"key": "agent"}, ""))
+            # The get discovery asks the list for an active row (an absent version reads active).
+            self.assertEqual(
+                requests, [("prompt_recipes.list", {"input": {"status": "active"}})]
+            )
+
+            requests.clear()
+            rows = [
+                {"key": "agent", "version": 3, "status": "draft"},
+                {"key": "agent", "version": 2, "status": "retired"},
+            ]
+            diff_schema = {
+                "type": "object",
+                "required": ["key", "from_version", "to_version"],
+                "properties": {
+                    "key": {"type": "string"},
+                    "from_version": {"type": "integer"},
+                    "to_version": {"type": "integer"},
+                },
+            }
+            value, missing = module.synth_input(
+                diff_schema,
+                diff_schema,
+                "prompt_recipes.diff",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(missing, "")
+            self.assertEqual(
+                value, {"key": "agent", "from_version": 3, "to_version": 2}
+            )
+            # The key comes from the catalogue; the keyed page yields two distinct versions for
+            # the diff's sides (the list is newest first), so the probe compares real versions.
+            self.assertEqual(
+                requests,
+                [
+                    ("prompt_recipes.list", {"input": {}}),
+                    ("prompt_recipes.list", {"input": {"key": "agent"}}),
+                ],
+            )
+        finally:
+            module.http = original
 
     # @verify=READ.5
     def test_a_conforming_response_is_proven(self) -> None:

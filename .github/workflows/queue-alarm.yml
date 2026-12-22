@@ -46,6 +46,19 @@ on:
     types: [completed]
   pull_request:
     types: [synchronize]
+    # Slot-freeing path filter for a NON-required workflow: only code/CI changes can carry a
+    # merge-queue quarantine label; a docs-only synchronize does not need a clear run. The
+    # workflow_run trigger is never path-filtered and remains the alarm's primary path.
+    paths:
+      - "apps/**"
+      - "crates/**"
+      - "scripts/**"
+      - ".github/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "Dockerfile"
+      - ".dockerignore"
   workflow_dispatch:
     inputs:
       run_id:

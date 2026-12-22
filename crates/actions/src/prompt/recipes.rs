@@ -7,19 +7,23 @@
 //! current active row and activates the target in one transaction; `retire` stops new runs
 //! pinning a version without deleting its history; `discard` deletes a draft and nothing else.
 //! A run resolves only an `active` row (`crate::prompt::resolve`), so the lifecycle is the gate.
+//! `discard` is a destructive action: it hard-deletes a `draft` row, so the invoke boundary
+//! requires an approved approval whose target is that exact recipe version (SPEC_V2 §11.4).
 //!
 //! Every mutation is authorized by `prompts:write` and audited by the ordinary
-//! `action_invocation` row; no separate audit table exists. The selector is validated here, not
-//! by the database: `prompt_section.selector` is an object, but only the source knows whether
-//! `{kinds, limit, include_digest}` or `{query, top_k}` is meaningful.
+//! `action_invocation` row; no separate audit table exists. The selector is validated by the
+//! store's canonical `validate_new_prompt`, not by the database: `prompt_section.selector` is an
+//! object, but only the source knows whether `{kinds, limit, include_digest}` or `{query, top_k}`
+//! is meaningful. The store reports the 0-based section index with each selector error.
 
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
-use conveyor_domain::prompt::{KnowledgeSelector, MemorySelector, PromptSource};
+use conveyor_domain::prompt::PromptSource;
 use conveyor_domain::prompt_diff::{PromptDiff, diff_definitions};
 use conveyor_store as store;
 use conveyor_store::prompt::{PromptRecord, PromptStoreError};
@@ -107,6 +111,10 @@ pub struct PromptActivateIn {
     /// overridden, the acknowledgement is recorded in an `audit_event`.
     #[serde(default)]
     pub acknowledge_findings: bool,
+    /// Why this activation supersedes the key's current active version. Recorded on the retired
+    /// row as its `deprecation_note` (trimmed; empty or whitespace is treated as absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deprecation_note: Option<String>,
 }
 
 /// `prompt_recipes.diff`'s input.
@@ -154,6 +162,12 @@ pub struct PromptOut {
     /// The whole-prompt character ceiling.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub budget_chars: Option<u32>,
+    /// The row id of the version that replaced this retired row, when a successor superseded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub superseded_by: Option<Uuid>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deprecation_note: Option<String>,
 }
 
 /// One catalogue row in `prompt_recipes.list`.
@@ -171,6 +185,12 @@ pub struct PromptSummaryOut {
     pub created_at: DateTime<Utc>,
     /// When it last changed.
     pub updated_at: DateTime<Utc>,
+    /// The row id of the version that replaced this retired row, when a successor superseded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub superseded_by: Option<Uuid>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deprecation_note: Option<String>,
 }
 
 /// Create the next version of a key as a draft.
@@ -301,11 +321,27 @@ async fn prompt_recipes_list(
     input: PromptListIn,
 ) -> Result<Page<PromptSummaryOut>, ActionError> {
     let status = input.status.as_deref().map(parse_status).transpose()?;
+    let cursor = decode_cursor(input.page.cursor.as_deref())?;
     let limit = store::actions::clamp_limit(input.page.limit);
-    let rows =
-        store::prompt::list_prompts_tx(&mut *tx, ctx.tenant, input.key.as_deref(), status, limit)
-            .await
-            .map_err(|error| recipe_error(error, "prompt_recipes.list"))?;
+    // One extra row decides whether a next page exists; it is not returned.
+    let mut rows = store::prompt::list_prompts_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.key.as_deref(),
+        status,
+        cursor
+            .as_ref()
+            .map(|(key, version)| (key.as_str(), *version)),
+        limit + 1,
+    )
+    .await
+    .map_err(|error| recipe_error(error, "prompt_recipes.list"))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last().map(cursor_of)
+    } else {
+        None
+    };
     Ok(Page {
         items: rows
             .into_iter()
@@ -316,9 +352,11 @@ async fn prompt_recipes_list(
                 status: row.status,
                 created_at: row.created_at,
                 updated_at: row.updated_at,
+                superseded_by: row.superseded_by,
+                deprecation_note: row.deprecation_note,
             })
             .collect(),
-        next_cursor: None,
+        next_cursor,
     })
 }
 
@@ -435,9 +473,15 @@ async fn prompt_recipes_activate(
                 ActionError::internal()
             })?;
     }
-    let record = store::prompt::activate_prompt_tx(&mut *tx, ctx.tenant, &input.key, input.version)
-        .await
-        .map_err(|error| recipe_error(error, "prompt_recipes.activate"))?;
+    let record = store::prompt::activate_prompt_tx(
+        &mut *tx,
+        ctx.tenant,
+        &input.key,
+        input.version,
+        input.deprecation_note.as_deref(),
+    )
+    .await
+    .map_err(|error| recipe_error(error, "prompt_recipes.activate"))?;
     Ok(HandlerOutput::ok(prompt_out(&record)))
 }
 
@@ -464,7 +508,23 @@ async fn prompt_recipes_retire(
     Ok(HandlerOutput::ok(prompt_out(&record)))
 }
 
+/// `prompt_recipes.discard`'s approval target: the recipe version the gate authorises, computed
+/// from the input alone. The version is part of the target so an approval for one version can
+/// never authorise deleting another.
+fn target_prompt_recipes_discard(input: &PromptVersionIn) -> Result<String, String> {
+    Ok(format!("prompt/{}/{}", input.key, input.version))
+}
+
 /// Delete a `draft` version. Active and retired versions are refused with `409`.
+///
+/// The handler hard-deletes a `prompt` row (`discard_prompt_tx`), so this is a destructive
+/// action (SPEC_V2 §11.4): the invoke boundary requires an approved approval whose `meta.target`
+/// is `prompt/{key}/{version}`. Only a `draft` can be deleted — active and retired versions are
+/// refused `409 prompt.not_draft`, so catalogue history and every version a run can pin survive,
+/// and an applied finding keeps its row (`applied_prompt_id` is `ON DELETE SET NULL`). The gate
+/// itself is the engine's (`enforce_destructive_gate`): policy default `required` /
+/// `forbidden`, evidence or an explicit audited waiver on `approvals.request`, and the
+/// requester's own decision refused by the store.
 #[crate::action(
     name = "prompt_recipes.discard",
     version = 1,
@@ -472,9 +532,10 @@ async fn prompt_recipes_retire(
     scopes = ["prompts:write"],
     idempotent = false,
     timeout_ms = 30000,
-    effect = "write",
+    effect = "destructive",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    approval_target = "target_prompt_recipes_discard",
 )]
 async fn prompt_recipes_discard(
     tx: &mut PgConnection,
@@ -521,10 +582,6 @@ fn valid_key(key: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
 }
 
-fn empty_object(value: &Value) -> bool {
-    value.as_object().is_some_and(|object| object.is_empty())
-}
-
 fn section_of(
     section: PromptSectionIn,
     index: usize,
@@ -552,32 +609,9 @@ fn section_of(
             "only a system section carries template text",
         ));
     }
+    // The selector itself is validated once, by the store's `validate_new_prompt`; only the
+    // section's budget bounds are action-level checks.
     let selector = section.selector.unwrap_or_else(|| json!({}));
-    if !selector.is_object() {
-        return Err(invalid(
-            &field("selector"),
-            "invalid_value",
-            "the selector must be an object",
-        ));
-    }
-    match source {
-        PromptSource::Memory => {
-            MemorySelector::parse(&selector)
-                .map_err(|error| invalid(&field("selector"), "invalid_value", error.to_string()))?;
-        }
-        PromptSource::Knowledge => {
-            KnowledgeSelector::parse(&selector)
-                .map_err(|error| invalid(&field("selector"), "invalid_value", error.to_string()))?;
-        }
-        _ if !empty_object(&selector) => {
-            return Err(invalid(
-                &field("selector"),
-                "invalid_value",
-                "only knowledge and memory sections have a selector",
-            ));
-        }
-        _ => {}
-    }
     if section.budget_chars == Some(0) {
         return Err(invalid(
             &field("budget_chars"),
@@ -650,7 +684,38 @@ fn prompt_out(record: &store::prompt::PromptRecord) -> PromptOut {
             })
             .collect(),
         budget_chars: record.definition.budget_chars,
+        superseded_by: record.superseded_by,
+        deprecation_note: record.deprecation_note.clone(),
     }
+}
+
+/// The cursor a `prompt_recipes.list` page hands back: `["<key>", version]`.
+///
+/// The listing's sort key is `(key ASC, version DESC)`, and a key gains versions while a client
+/// pages, so the pair — not the key alone — is what makes the cursor stable.
+pub(crate) fn cursor_of(record: &store::prompt::PromptSummary) -> String {
+    serde_json::to_string(&(record.key.as_str(), record.version))
+        .unwrap_or_else(|_| String::from("[]"))
+}
+
+/// Decode a `prompt_recipes.list` cursor.
+pub(crate) fn decode_cursor(cursor: Option<&str>) -> Result<Option<(String, i32)>, ActionError> {
+    let Some(raw) = cursor else {
+        return Ok(None);
+    };
+    let pair = serde_json::from_str::<(String, i32)>(raw).map_err(|_| invalid_cursor())?;
+    if pair.0.is_empty() || pair.1 < 1 {
+        return Err(invalid_cursor());
+    }
+    Ok(Some(pair))
+}
+
+fn invalid_cursor() -> ActionError {
+    invalid(
+        "cursor",
+        "invalid_cursor",
+        "a prompt cursor is the [key, version] pair the last page returned",
+    )
 }
 
 fn parse_status(raw: &str) -> Result<&'static str, ActionError> {
@@ -708,9 +773,19 @@ fn recipe_error(error: PromptStoreError, action: &str) -> ActionError {
             "prompt.conflict",
             "a concurrent write won the race; read the catalogue and retry",
         ),
-        PromptStoreError::Selector(error) => {
-            invalid("selector", "invalid_value", error.to_string())
-        }
+        PromptStoreError::Selector(error) => match error.section_index {
+            Some(index) => invalid(
+                &format!("sections[{index}].selector"),
+                "invalid_value",
+                error.message,
+            ),
+            None => invalid("selector", "invalid_value", error.message),
+        },
+        PromptStoreError::NoSections => invalid(
+            "sections",
+            "required",
+            "a recipe needs at least one section",
+        ),
         PromptStoreError::BudgetOutOfRange { .. } => invalid(
             "budget_chars",
             "invalid_value",

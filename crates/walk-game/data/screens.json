@@ -5147,6 +5147,101 @@
           ]
         }
       ]
+    },
+    {
+      "path": "/repositories",
+      "title": "Repositories",
+      "lede": "The tenant's connected repositories, their probe state and their project links.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "repositories.list",
+          "input": {},
+          "title": "Repositories",
+          "columns": [
+            {
+              "label": "Repository",
+              "key": "url"
+            },
+            {
+              "label": "Provider",
+              "key": "provider"
+            },
+            {
+              "label": "Branch",
+              "key": "default_branch"
+            },
+            {
+              "label": "Installation",
+              "key": "installation_ref"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/development",
+      "title": "Development",
+      "lede": "The chartered development units, their ordered steps and their review, merge and deploy gates.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "development_projects.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Development units",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "project_key"
+            },
+            {
+              "label": "Repository",
+              "key": "repo"
+            },
+            {
+              "label": "Lane",
+              "key": "lane"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Latest step",
+              "key": "latest_step"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/issues",
+      "title": "Issue backlog",
+      "lede": "The live issue registry joined to the tenant's projects and development units.",
+      "level": 3,
+      "reads": [
+        {
+          "get": "/api/issues",
+          "input": {},
+          "title": "Issue backlog",
+          "columns": [
+            {
+              "label": "#",
+              "key": "number"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

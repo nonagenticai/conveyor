@@ -321,7 +321,13 @@ test("@verify=S6.2 a live meeting frame refetches the room", async ({ page, requ
     }
     framesSent += 1;
     await firstGetSeen;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    // Hold the frame until the first `meetings.get` snapshot is not just fulfilled but rendered:
+    // the room's title heading comes from that response, so its visibility is the observable
+    // barrier that the screen is on the first snapshot before the frame triggers the second read.
+    await page.getByRole("heading", { name: meeting.title }).waitFor({
+      state: "visible",
+      timeout: 15_000,
+    });
     frameDelivered = true;
     return route.fulfill({
       status: 200,
@@ -371,9 +377,10 @@ test("@verify=S6.4 [four-state][refusal] a refused meeting stream stops retrying
 }) => {
   const meeting = await seedMeeting(request, `Playwright stream refusal ${Date.now()}`);
   let streamRequests = 0;
+  const meetingTopic = `meeting:${meeting.id}`;
   await page.route("**/api/events*", (route) => {
     const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
-    if (topics.includes(`meeting:${meeting.id}`)) streamRequests += 1;
+    if (topics.includes(meetingTopic)) streamRequests += 1;
     return route.fulfill({
       status: 403,
       contentType: "application/problem+json",
@@ -385,6 +392,28 @@ test("@verify=S6.4 [four-state][refusal] a refused meeting stream stops retrying
       }),
     });
   });
+  // Count the meeting subscription's fetches inside the page and run it on Playwright's fake
+  // clock: a refused client must not issue its backoff retry, and advancing that clock proves
+  // it deterministically instead of sleeping for the backoff in the test.
+  await page.clock.install();
+  await page.addInitScript((topic: string) => {
+    const state = { count: 0 };
+    (window as unknown as { __meetingEventFetches: { count: number } }).__meetingEventFetches =
+      state;
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const raw =
+        typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(raw, window.location.href);
+      if (
+        url.pathname === "/api/events" &&
+        (url.searchParams.get("topics") ?? "").includes(topic)
+      ) {
+        state.count += 1;
+      }
+      return original(input, init);
+    };
+  }, meetingTopic);
   await page.goto(`/meetings/${meeting.id}`);
   const refusal = page.getByTestId("meeting-stream-refusal");
   await expect(refusal).toContainText("Live updates refused");
@@ -392,9 +421,21 @@ test("@verify=S6.4 [four-state][refusal] a refused meeting stream stops retrying
   await expect(refusal).toContainText("scope_denied");
   await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "stale");
   await expect.poll(() => streamRequests).toBeGreaterThanOrEqual(1);
-  await page.waitForTimeout(600);
-  const settled = streamRequests;
-  await page.waitForTimeout(2500);
+  const eventFetches = (): Promise<number> =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __meetingEventFetches: { count: number } }).__meetingEventFetches
+          .count,
+    );
+  // The refusal is rendered and the stream is stale: the 403 has been processed. A client that
+  // still retried would schedule the 1 s first backoff (`apps/web/src/sse.rs`); advancing past
+  // it on the fake clock fires any such timer, and the page-side counter shows whether a retry
+  // fetch was initiated.
+  const settled = await eventFetches();
+  expect(settled).toBeGreaterThanOrEqual(1);
+  await expect.poll(() => streamRequests).toBe(settled);
+  await page.clock.runFor(3000);
+  expect(await eventFetches()).toBe(settled);
   expect(streamRequests).toBe(settled);
 });
 

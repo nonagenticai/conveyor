@@ -28,6 +28,12 @@ Clauses:
      scripts/ci/tests/web_four_state.sh enforces.
   4. the seven chains — the named spec carries the executable assertion that drives the
      chain against the real actions (never only a page.route stub).
+  5. required T18 destinations and development surfaces — Execution is declared in §10.5;
+     the #3179 development surfaces (Repository connect, Development project, Issue backlog)
+     are declared in §10.5 and each has its route in apps/web/src/app.rs, its spec with all
+     four state cases, and a real route+spec coverage row (#3188).
+  6. required unit harnesses — the #3141, #3179 and #3180 unit harnesses exist under
+     scripts/ci/tests/ and a missing one is a named gap (#3188).
 
 Usage:
     python3 scripts/ci/tests/t18_capability.py [--root PATH]
@@ -44,6 +50,42 @@ from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[3]
 STATES = ("empty", "error", "happy", "refusal")
+
+# #3188 P1 — Execution is a declared T18 surface (the route and spec already shipped in
+# docs/plans/T18-real-v2-ui.md §7 W3); a deleted §10.5 row must be a named capability gap.
+REQUIRED_DESTINATIONS = ("Execution",)
+
+# #3188 P2 — the development surfaces #3179 commits to. The destination, route and spec names
+# are the registry contract settled here; t18_capability requires each one and measures it
+# through the §10.5 coverage and four-state checks once it lands.
+DEVELOPMENT_SURFACES = (
+    {
+        "destination": "Repository connect",
+        "route": "/repositories",
+        "spec": "repositories.spec.ts",
+        "issue": "#3179",
+    },
+    {
+        "destination": "Development project",
+        "route": "/development",
+        "spec": "development.spec.ts",
+        "issue": "#3179",
+    },
+    {
+        "destination": "Issue backlog",
+        "route": "/issues",
+        "spec": "issues.spec.ts",
+        "issue": "#3179",
+    },
+)
+
+# #3188 P3 — the unit harnesses of the related T18 units. A missing harness is a named gap until
+# the owning unit lands it.
+REQUIRED_HARNESSES = (
+    {"path": "scripts/ci/tests/t18_delivery_view.sh", "issue": "#3141"},
+    {"path": "scripts/ci/tests/t18_development_surfaces.sh", "issue": "#3179"},
+    {"path": "scripts/ci/tests/repository_scope.sh", "issue": "#3180"},
+)
 
 ROUTE = re.compile(r'path!\(\s*"([^"]+)"\s*\)')
 ROUTE_VIEW = re.compile(
@@ -182,6 +224,85 @@ def _test_title_has(text: str, needles: tuple[str, ...]) -> bool:
     return any(all(needle in title for needle in needles) for title in titles)
 
 
+def registry_rows(spec_text: str) -> tuple[list[dict], list[str]]:
+    """The §10.5 destination rows plus the required T18 work, and the declaration gaps."""
+    declared = destinations_from_spec(spec_text)
+    by_destination = {row["destination"]: row for row in declared}
+    gaps: list[str] = []
+    for name in REQUIRED_DESTINATIONS:
+        if name not in by_destination:
+            gaps.append(f"registry: destination {name} is not declared in docs/SPEC_V2.md §10.5")
+    rows = list(declared)
+    for expected in DEVELOPMENT_SURFACES:
+        destination = expected["destination"]
+        row = by_destination.get(destination)
+        if row is None:
+            gaps.append(
+                f"development-surface: {destination} is not declared in docs/SPEC_V2.md §10.5 "
+                f"(route '{expected['route']}', spec '{expected['spec']}', {expected['issue']})"
+            )
+            rows.append(
+                {
+                    "destination": destination,
+                    "routes": [expected["route"]],
+                    "spec": expected["spec"],
+                }
+            )
+            continue
+        if expected["route"] not in row["routes"] or row["spec"] != expected["spec"]:
+            gaps.append(
+                f"development-surface: {destination} §10.5 row must name route "
+                f"'{expected['route']}' and spec '{expected['spec']}' "
+                f"(found routes {row['routes']}, spec '{row['spec']}'; {expected['issue']})"
+            )
+    return rows, gaps
+
+
+def development_surface_gaps(root: Path) -> list[str]:
+    """The routes, specs and four-state cases #3179 commits to must exist by name."""
+    gaps: list[str] = []
+    app = root / "apps" / "web" / "src" / "app.rs"
+    routes = set(ROUTE.findall(app.read_text(encoding="utf-8"))) if app.is_file() else set()
+    e2e = root / "apps" / "web" / "e2e"
+    for expected in DEVELOPMENT_SURFACES:
+        destination = expected["destination"]
+        route = expected["route"]
+        spec_name = expected["spec"]
+        if route not in routes:
+            gaps.append(
+                f"development-surface: {destination} route '{route}' is missing "
+                "from apps/web/src/app.rs"
+            )
+        spec = e2e / spec_name
+        if not spec.is_file():
+            gaps.append(
+                f"development-surface: {destination} spec '{spec_name}' is missing "
+                "from apps/web/e2e/"
+            )
+            continue
+        titles = spec_titles(spec.read_text(encoding="utf-8"))
+        missing = [state for state in STATES if not any(f"[{state}]" in t for t in titles)]
+        if missing:
+            gaps.append(
+                f"development-surface: {spec_name} ({destination}) lacks the "
+                f"{', '.join(f'[{state}]' for state in missing)} case(s)"
+            )
+    return gaps
+
+
+def harness_gaps(root: Path) -> list[str]:
+    """The unit harnesses of the related T18 units are required evidence (#3188 P3)."""
+    gaps: list[str] = []
+    for expected in REQUIRED_HARNESSES:
+        path = root / expected["path"]
+        if not path.is_file():
+            gaps.append(
+                f"harness: {expected['path']} is missing "
+                f"(required unit harness for {expected['issue']})"
+            )
+    return gaps
+
+
 def flow_gaps(root: Path) -> list[str]:
     e2e = root / "apps" / "web" / "e2e"
     gaps: list[str] = []
@@ -295,13 +416,14 @@ def audit(root: Path) -> list[str]:
     if not spec_path.is_file():
         return ["spec: docs/SPEC_V2.md is missing"]
     spec_text = spec_path.read_text(encoding="utf-8")
-    destinations = destinations_from_spec(spec_text)
-    if not destinations:
+    if not destinations_from_spec(spec_text):
         return ["spec: docs/SPEC_V2.md §10.5 names no destination rows"]
-    gaps: list[str] = []
+    destinations, gaps = registry_rows(spec_text)
     gaps.extend(coverage_gaps(root, destinations))
     gaps.extend(fixture_hits(root))
     gaps.extend(four_state_gaps(root, destinations))
+    gaps.extend(development_surface_gaps(root))
+    gaps.extend(harness_gaps(root))
     gaps.extend(flow_gaps(root))
     return gaps
 

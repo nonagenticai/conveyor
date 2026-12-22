@@ -1,4 +1,4 @@
-//! The run queue: one page of runs, newest first, with the state machine shown as a pill.
+//! The run queue: every run, newest first, with the state machine shown as a pill.
 //!
 //! There is no `runs.get` action and no `GET /api/runs/{id}` route, so this screen is the
 //! queue only; the run-detail destination is a recorded contract gap, not a faked panel.
@@ -8,9 +8,9 @@ use leptos_router::components::A;
 use serde_json::json;
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::RunOut;
+use crate::screens::v2_data::read_all_items;
 use crate::sse;
 use crate::state::AppCtx;
 
@@ -39,13 +39,7 @@ pub fn RunQueue() -> impl IntoView {
         } else {
             json!({ "status": filter, "limit": 50 })
         };
-        let value = ctx
-            .invoke("runs.list", input, InvokeOptions::default())
-            .await?
-            .output;
-        let page: Page<RunOut> = serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("runs: {error}")))?;
-        Ok::<Vec<RunOut>, ApiError>(page.items)
+        read_all_items::<RunOut>(&ctx.client(), "runs.list", input).await
     });
 
     let subscription = RwSignal::new(None::<sse::Subscription>);
