@@ -3,9 +3,362 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T08:50:01Z"
+    "generated_at": "2026-12-22T09:12:46Z"
   },
   "issues": [
+    {
+      "number": 3382,
+      "title": "fix: reconcile action effect classes and classify unmeasured write-class actions",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3382",
+      "updatedAt": "2026-12-22T09:05:56Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "S16",
+          "color": "6E7781"
+        },
+        {
+          "name": "S21",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a claims-ledger maintainer, I want every declared write-class action and the `publish` effect to be either measured against its declaration or named as a reviewed residual, so that the ledger cannot hide an unclassified action behind an absent or mismatched effect.",
+        "scenarios": [
+          {
+            "key": "PFG.1",
+            "name": "the blog publish declaration and ledger agree on a valid effect",
+            "part": "P1",
+            "given": [
+              "the blog.publish declaration and its claims ledger row"
+            ],
+            "when": [
+              "verify-claims checks action effects"
+            ],
+            "then": [
+              "the row and declaration agree and the narrowed or widened check passes"
+            ]
+          },
+          {
+            "key": "PFG.2",
+            "name": "an absent measured effect for a declared write-class action is refused until classified",
+            "part": "P2",
+            "given": [
+              "the five declared write-class actions with no evidence.detail.effect"
+            ],
+            "when": [
+              "the write-class check runs"
+            ],
+            "then": [
+              "each action has a measured effect bound to an execution or a named residual with owner and review date",
+              "verify-claims --writes reports no unbound write-class claim"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches the `blog.publish` declaration/ledger row, `scripts/verify-claims.py` effect classification and the write-binding/residual maps; it lands without another unit's files and has no blocked-by edge.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (one agreed class and every declared write-class action measured or owned) is fixed; whether `publish` stays a distinct class or the declaration is corrected is settled at delivery from the effect taxonomy.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the two blind spots the #3381 declaration audit measured: one mismatched class and five declared write-class actions the ledger currently skips.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@106ef6b` and all seven action names are measured; the touched files are named above; each scenario has its Verify command.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one follow-up unit covering two related effect-classification gaps; one branch and one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "two scenarios with `@verify=PFG.1`/`PFG.2` and Verify commands `python3 -I scripts/verify-claims.py --check` and `python3 -I scripts/ci/tests/test_verify_claims.py`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PFG.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "PFG.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PFG.1",
+            "route": "script"
+          },
+          {
+            "id": "PFG.2",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `PFG.1` has no evidence",
+          "the DoD row for `PFG.2` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3381,
+      "title": "fix: prompt follow-up hardening \u2014 claims provenance, run-start and board races, scenario-attest web wait",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3381",
+      "updatedAt": "2026-12-22T09:05:32Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "S16",
+          "color": "6E7781"
+        },
+        {
+          "name": "S21",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a release engineer maintaining the prompt delivery lane, I want the claims ledger to refuse stale write proofs and declared-effect mismatches, the console to tolerate the worker/run-start race, the board to preserve a custom-field interaction across an SSE replay, and scenario attestation to wait for the web run, so that the prompt surface is honestly proven and the delivery gates do not fail on races or stale evidence.",
+        "scenarios": [
+          {
+            "key": "PFU.1",
+            "name": "a stale ledger effect and an unregistered write-run citation are refused",
+            "part": "P1",
+            "given": [
+              "the action declaration says prompt_recipes.discard is destructive while the ledger row says write",
+              "a write-run row cites run 50729823466 which is absent from scripts/claims/write-runs.json"
+            ],
+            "when": [
+              "verify-claims checks the ledger and the write bindings"
+            ],
+            "then": [
+              "both the effect disagreement and the unregistered citation are refused by name",
+              "the two prompt rows are UNPROVEN with remediation #2997 and no stale write-run proof remains",
+              "the S16 plan records that they await a fresh green write-run CI"
+            ]
+          },
+          {
+            "key": "PFU.2",
+            "name": "recording a run writes the declared effect and re-records clear stale write-run evidence",
+            "part": "P1",
+            "given": [
+              "a ledger row with a stale detail effect and a write-run proof"
+            ],
+            "when": [
+              "record_runs records a passing run for the binding"
+            ],
+            "then": [
+              "the recorded effect comes from the declaration or binding class, not the stale row",
+              "a UNPROVEN re-record clears the old run id, revision and test fields"
+            ]
+          },
+          {
+            "key": "PFU.3",
+            "name": "a 409 conflict on runs.start leaves the run visible without a failure toast",
+            "part": "P2",
+            "given": [
+              "a card with no runs and a New run click"
+            ],
+            "when": [
+              "runs.create succeeds but runs.start answers 409 Conflict because the worker already started the run"
+            ],
+            "then": [
+              "no \"starting it failed\" toast is shown and the created run row appears",
+              "a forced 500 refusal still shows the failure toast with the queued row and Start button"
+            ]
+          },
+          {
+            "key": "PFU.4",
+            "name": "the selected field and typed value survive a resync before Clear",
+            "part": "P3",
+            "given": [
+              "a custom field row on a card with a chosen field and a typed replacement value"
+            ],
+            "when": [
+              "the board SSE stream delivers a resync and the board refetches and rebuilds the row"
+            ],
+            "then": [
+              "the row still shows the chosen field and typed value",
+              "Clear opens the typed-evidence dialog and carries the waiver"
+            ]
+          },
+          {
+            "key": "PFU.5",
+            "name": "a delayed web JUnit is fetched after the run completes and a missing one defers",
+            "part": "P4",
+            "given": [
+              "a pull_request head whose web.yml run finishes after this job starts"
+            ],
+            "when": [
+              "scenario-attest resolves the head's web run, waits for completion and downloads the artifact"
+            ],
+            "then": [
+              "the JUnit is passed to scenario_attest for the head",
+              "a non-UI run with no artifact does not stall and defers the web rows rather than passing them"
+            ]
+          },
+          {
+            "key": "PFU.6",
+            "name": "an over-cap deprecation note is refused without activating",
+            "part": "P5",
+            "given": [
+              "an active recipe version and a draft successor"
+            ],
+            "when": [
+              "prompt_recipes.activate is called with a trimmed deprecation_note longer than 2,000 characters"
+            ],
+            "then": [
+              "it answers 422 invalid_input naming deprecation_note and too_long and neither version changes",
+              "a 2,000-character multibyte note is accepted while a whitespace-only over-cap note is treated as absent"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "the five parts touch disjoint files (`scripts/verify-claims.py`, `apps/web/src/screens/cockpit.rs`, `apps/web/src/screens/boards.rs`, `.github/workflows/ci-public.yml`, `crates/actions/src/prompt/recipes.rs`); no blocked-by dependency, only the related residual owner #2997.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes above are fixed; the exact parser, mirror map names, timeout wording and cap constant implementation are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes a stale PROVEN write claim that named an unregistered run, a stale destructive/write class, two measured e2e races, and a scenario-attest artifact race that delayed PR checks.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@106ef6b` is measured, every touched file is named above, and each part has its exact Verify command.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one follow-up work package, one branch and one PR; the parts are file-disjoint and were audited together in the same lane.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six scenarios, each with a `@verify=PFU.N` id and a Verify command: `scripts/ci/tests/test_verify_claims.py`, `verify-claims.py --check`, `apps/web/e2e/cockpit.spec.ts`, `apps/web/e2e/board.spec.ts`, `scripts/ci/tests/produced_route.sh`, and `cargo test -p conveyor-actions --test prompt_recipes`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PFU.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "PFU.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "PFU.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "PFU.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "PFU.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          },
+          {
+            "scenario": "PFU.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "to fill"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PFU.1",
+            "route": "script"
+          },
+          {
+            "id": "PFU.2",
+            "route": "script"
+          },
+          {
+            "id": "PFU.3",
+            "route": "test:web"
+          },
+          {
+            "id": "PFU.4",
+            "route": "test:web"
+          },
+          {
+            "id": "PFU.5",
+            "route": "harness"
+          },
+          {
+            "id": "PFU.6",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `PFU.1` has no evidence",
+          "the DoD row for `PFU.2` has no evidence",
+          "the DoD row for `PFU.3` has no evidence",
+          "the DoD row for `PFU.4` has no evidence",
+          "the DoD row for `PFU.5` has no evidence",
+          "the DoD row for `PFU.6` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3378,
       "title": "docs: correct stale code/docs references \u2014 GITHUB_READ_TOKEN comment, queue-heal.yml, SPEC_V2 live facts and ADR-0003 workflow names",
@@ -12767,7 +13120,7 @@
       "title": "docs: queue-operations skill points at codeql.yml, a workflow that does not exist",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3255",
-      "updatedAt": "2026-12-22T08:02:05Z",
+      "updatedAt": "2026-12-22T09:10:12Z",
       "labels": [
         {
           "name": "status:claimed",
