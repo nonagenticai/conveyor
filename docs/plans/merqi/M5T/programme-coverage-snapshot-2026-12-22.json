@@ -1,0 +1,5029 @@
+{
+  "schema": "programme-coverage-snapshot/v1",
+  "source": "docs/design/data/coverage.json",
+  "source_sha256": "61760f3b403001d5e34b6c713396b6fac2d20959a3c140dc0c2bebd54f997dc6",
+  "snapshot_date": "2026-12-22",
+  "note": "Committed snapshot of the built programme coverage record's projects array (the built docs/design/data/coverage.json is a gitignored build product). Regenerate with scripts/build-coverage.py and refresh this snapshot when the record changes; the served coverage.* read reports its SHA-256.",
+  "projects": [
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md",
+        "docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "A1",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Agent layer capability record",
+      "parallel_with": [
+        "S05",
+        "S07",
+        "S09",
+        "T10",
+        "T14",
+        "T16",
+        "T18",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "agent",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          1921
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md"
+      ],
+      "gap": "no disposition recorded; no tables, actions or modules measured; add a behavioural unit or a document-only output and gate",
+      "key": "ARCH-BIZ",
+      "live_only": true,
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
+      "parallel_with": [
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+      "project_status": "draft",
+      "proof": "NONE",
+      "status": "unproven",
+      "track": "architecture",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md"
+      ],
+      "gap": "no disposition recorded; no tables, actions or modules measured; add a behavioural unit or a document-only output and gate",
+      "key": "ARCH-DATA",
+      "live_only": true,
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+      "project_status": "draft",
+      "proof": "NONE",
+      "status": "unproven",
+      "track": "architecture",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md"
+      ],
+      "gap": "no disposition recorded; no tables, actions or modules measured; add a behavioural unit or a document-only output and gate",
+      "key": "ARCH-MODEL",
+      "live_only": true,
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+      "project_status": "draft",
+      "proof": "NONE",
+      "status": "unproven",
+      "track": "architecture",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md"
+      ],
+      "gap": "no disposition recorded; no tables, actions or modules measured; add a behavioural unit or a document-only output and gate",
+      "key": "ARCH-PRELIM",
+      "live_only": true,
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+      "project_status": "draft",
+      "proof": "NONE",
+      "status": "unproven",
+      "track": "architecture",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md"
+      ],
+      "gap": "no disposition recorded; no tables, actions or modules measured; add a behavioural unit or a document-only output and gate",
+      "key": "ARCH-PRINCIPLES",
+      "live_only": true,
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md",
+      "project_status": "draft",
+      "proof": "NONE",
+      "status": "unproven",
+      "track": "architecture",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/asset-authoring-synthesis.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/asset-authoring-synthesis.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "ASSET",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Asset-authoring register",
+      "parallel_with": [
+        "S06a",
+        "S06b",
+        "S10",
+        "S11",
+        "T19F",
+        "W1"
+      ],
+      "plan": "docs/plans/asset-authoring-synthesis.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "programme",
+      "tranche": 6,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          1289
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/design/data/programme.json"
+      ],
+      "gap": "no disposition recorded; no tables, actions or modules measured; add a behavioural unit or a document-only output and gate",
+      "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "live_only": true,
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Blog article \u2014 visual-management-visible-without-asking",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": null,
+      "project_status": "active",
+      "proof": "NONE",
+      "status": "unproven",
+      "track": "",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/blog/00-INDEX.md"
+      ],
+      "gap": "behavioural; open unit #3393; no tables, actions or modules measured",
+      "key": "BLOG-PROGRAMME",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Blog programme",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/blog/00-INDEX.md",
+      "project_status": "draft",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "B",
+          "D"
+        ]
+      },
+      "seed_status": "draft",
+      "status": "planned",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          1940,
+          3393
+        ],
+        "open": 1,
+        "open_numbers": [
+          3393
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/maturity/C1-measurement-and-improvement.md"
+      ],
+      "gap": "behavioural; open unit #3342; no tables, actions or modules measured",
+      "key": "C1",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Measurement and improvement (the CMMI-5 loop)",
+      "parallel_with": [
+        "M3",
+        "M4",
+        "M5A",
+        "M5B",
+        "M5C",
+        "S03",
+        "T2"
+      ],
+      "plan": "docs/plans/maturity/C1-measurement-and-improvement.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "planned",
+      "track": "maturity",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2458,
+          3342
+        ],
+        "open": 1,
+        "open_numbers": [
+          3342
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/maturity/C2-data-governance-and-management.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/maturity/C2-data-governance-and-management.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "C2",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Data governance and management (the data maturity roadmap)",
+      "parallel_with": [
+        "S06",
+        "S08",
+        "S17",
+        "T17",
+        "T20",
+        "T7"
+      ],
+      "plan": "docs/plans/maturity/C2-data-governance-and-management.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "maturity",
+      "tranche": 5,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2781,
+          2782,
+          2783,
+          2784,
+          2796
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/decisions/0035-coding-drill-decision-record.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/decisions/0035-coding-drill-decision-record.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "CODING-DRILL",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "coding-drill \u2014 the live ladder proof",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/decisions/0035-coding-drill-decision-record.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/content-production.md",
+        "docs/plans/inception/CONTENT/00-project-brief.md",
+        "docs/plans/inception/CONTENT/01-inception-analysis.md",
+        "docs/plans/inception/CONTENT/02-architecture-design.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/content-production.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "CONTENT",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Content production",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/content-production.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "content",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2941,
+          2955
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/design/README.md",
+        "docs/design/studio.html"
+      ],
+      "gap": "behavioural; open unit #32, #33, #37; no tables, actions or modules measured",
+      "key": "DESIGN-PUBLISH",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Publish the SPEC_V2 studio design pack, live",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/design/STUDIO-SPEC.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is proved by the executable DESIGN-PUBLISH-capability-gate check and the repaired Phase-G review delegation (the delivery contract was re-issued as 01a28000-7164-7445-8fb6-4b981f2125eb under the published standing delegation decision 01a2757d-b30b-7256-990c-b6bed029befa); P2 output provenance is not yet recorded: all 48 DESIGN-PUBLISH outputs carry provenance.commit=null, 31 of 48 are retrospective-titled bulk authoring and 4 are attachment-only rendered-svg pages, pending the shared output-provenance mechanism (#2918). The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "planned",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          32,
+          33,
+          36,
+          37,
+          89,
+          97,
+          103,
+          149
+        ],
+        "open": 3,
+        "open_numbers": [
+          32,
+          33,
+          37
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/GEMBA-WALK.md",
+        "apps/walk/src",
+        ".github/workflows/walk.yml",
+        "seed/programme.json"
+      ],
+      "gap": "behavioural; open unit #878, #1061, #1166, #1923, #3046, #3331, #3348, #3364; no tables, actions or modules measured",
+      "key": "GEMBA-WALK",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "The Gemba Walk \u2014 a separate game-style client",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/GEMBA-WALK.md",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "GW-A9's published decision is pending and the programme meta drifted (expected_outputs 17 -> 2) while a live P1 (demo_credit_missing) names an accepted deliverable; the owner's 2026-12-01 direction is 'claude sign and arrange'. The project returns to active to deliver the organisation UI and game layer under the governed change request, and re-closes only with a signed, published GW-A9 (F2).",
+      "seed_status": "closed",
+      "status": "planned",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 4,
+        "numbers": [
+          792,
+          806,
+          813,
+          814,
+          815,
+          816,
+          817,
+          878,
+          1061,
+          1166,
+          1288,
+          1923,
+          3046,
+          3331,
+          3348,
+          3364
+        ],
+        "open": 8,
+        "open_numbers": [
+          878,
+          1061,
+          1166,
+          1923,
+          3046,
+          3331,
+          3348,
+          3364
+        ],
+        "ready": 1,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M0-programme-registration.md",
+        "docs/plans/merqi/M0/projects-dossier.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/merqi/M0-programme-registration.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "M0",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Programme registration \u2014 merqi consolidation increment",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/merqi/M0-programme-registration.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          1513
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M1/capability-inventory.md",
+        "docs/plans/merqi/M1/procedure-inventory.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/merqi/M1/capability-inventory.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "M1",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "As-is audit of the merqi applications",
+      "parallel_with": [
+        "M2",
+        "M5T",
+        "M5V",
+        "S02",
+        "T1",
+        "T11"
+      ],
+      "plan": "docs/plans/merqi/M1/capability-inventory.md",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 1,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2079
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M2/architecture-design.md",
+        "docs/plans/merqi/M2/capability-map.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/merqi/M0/briefs/M2-target-architecture.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "M2",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Full capability design \u2014 content workspace and fabric orchestration",
+      "parallel_with": [
+        "M1",
+        "M5T",
+        "M5V",
+        "S02",
+        "T1",
+        "T11"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M2-target-architecture.md",
+      "project_status": "paused",
+      "proof": "UNPROVEN",
+      "seed_status": "paused",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 1,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2104
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": true,
+      "deferred_to_tranche": 15,
+      "evidence": [
+        "docs/plans/merqi/M0/briefs/M3-sales-capability.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/merqi/M0/briefs/M3-sales-capability.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "M3",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Sales capability",
+      "parallel_with": [
+        "C1",
+        "M4",
+        "M5A",
+        "M5B",
+        "M5C",
+        "S03",
+        "T2"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M3-sales-capability.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2453
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M0/briefs/M4-marketing-capability.md"
+      ],
+      "gap": "behavioural; open unit #3345, #3346; no tables, actions or modules measured",
+      "key": "M4",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Marketing capability",
+      "parallel_with": [
+        "C1",
+        "M3",
+        "M5A",
+        "M5B",
+        "M5C",
+        "S03",
+        "T2"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "A",
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "planned",
+      "track": "merqi",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2454,
+          3345,
+          3346
+        ],
+        "open": 2,
+        "open_numbers": [
+          3345,
+          3346
+        ],
+        "ready": 2,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M0/briefs/M5A-content-creation.md"
+      ],
+      "gap": "behavioural; open unit #2417, #2442, #3286, #3346; no tables, actions or modules measured",
+      "key": "M5A",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Content creation",
+      "parallel_with": [
+        "C1",
+        "M3",
+        "M4",
+        "M5B",
+        "M5C",
+        "S03",
+        "T2"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M5A-content-creation.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "B",
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "planned",
+      "track": "merqi",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          2117,
+          2118,
+          2415,
+          2416,
+          2417,
+          2433,
+          2434,
+          2437,
+          2438,
+          2442,
+          2445,
+          3286,
+          3346
+        ],
+        "open": 4,
+        "open_numbers": [
+          2417,
+          2442,
+          3286,
+          3346
+        ],
+        "ready": 2,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M0/briefs/M5B-content-analysis.md"
+      ],
+      "gap": "behavioural; open unit #3346; no tables, actions or modules measured",
+      "key": "M5B",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Content analysis",
+      "parallel_with": [
+        "C1",
+        "M3",
+        "M4",
+        "M5A",
+        "M5C",
+        "S03",
+        "T2"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M5B-content-analysis.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "B",
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "planned",
+      "track": "merqi",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2119,
+          2121,
+          2435,
+          2436,
+          3346
+        ],
+        "open": 1,
+        "open_numbers": [
+          3346
+        ],
+        "ready": 1,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md"
+      ],
+      "gap": "behavioural; open unit #2120, #3346; no tables, actions or modules measured",
+      "key": "M5C",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Website review and redesign",
+      "parallel_with": [
+        "C1",
+        "M3",
+        "M4",
+        "M5A",
+        "M5B",
+        "S03",
+        "T2"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "B",
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "planned",
+      "track": "merqi",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2120,
+          2409,
+          3346
+        ],
+        "open": 2,
+        "open_numbers": [
+          2120,
+          3346
+        ],
+        "ready": 2,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M5T/tool-estate-spec.md",
+        "migrations/0157_tenant_service_endpoint.sql",
+        "migrations/0177_tool_credential_health.sql"
+      ],
+      "gap": "not proven live: the acceptance receipt is red: M5T-project (P0): the snapshot has no project 'M5T'",
+      "key": "M5T",
+      "measured": {
+        "actions": [
+          15,
+          15
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          2,
+          2
+        ]
+      },
+      "name": "Content tool estate \u2014 content analysis and creation",
+      "parallel_with": [
+        "M1",
+        "M2",
+        "M5V",
+        "S02",
+        "T1",
+        "T11"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "B",
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 1,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          1725,
+          2441,
+          3346
+        ],
+        "open": 2,
+        "open_numbers": [
+          2441,
+          3346
+        ],
+        "ready": 1,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M5V/video-editor-design.md",
+        "crates/actions/src/studio"
+      ],
+      "gap": "not proven live: the acceptance receipt is red: M5V-project (P0): the snapshot has no project 'M5V'",
+      "key": "M5V",
+      "measured": {
+        "actions": [
+          21,
+          21
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Video editing studio \u2014 the multi-track NLE",
+      "parallel_with": [
+        "M1",
+        "M2",
+        "M5T",
+        "S02",
+        "T1",
+        "T11"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "B",
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 1,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          1749,
+          2418,
+          3346
+        ],
+        "open": 1,
+        "open_numbers": [
+          3346
+        ],
+        "ready": 1,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [
+        "M3",
+        "M4"
+      ],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "M6",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Growth and Twenty",
+      "parallel_with": [
+        "M7",
+        "M8",
+        "S04",
+        "T13",
+        "T3"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md",
+      "project_status": "paused",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "A",
+          "E"
+        ]
+      },
+      "seed_status": "paused",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 3,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2455
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [
+        "M3",
+        "M4",
+        "M5A",
+        "M5B",
+        "M5C"
+      ],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/merqi/M0/briefs/M7-cutover-decommission.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "M7",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "w2v cutover and decommission",
+      "parallel_with": [
+        "M6",
+        "M8",
+        "S04",
+        "T13",
+        "T3"
+      ],
+      "plan": "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md",
+      "project_status": "draft",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "E"
+        ]
+      },
+      "seed_status": "draft",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 3,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2456
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [
+        "M4"
+      ],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/merqi/M8/strategy-capability.md",
+        "migrations/0200_strategy_capability.sql",
+        "crates/actions/src/strategy.rs"
+      ],
+      "gap": "not proven live: the acceptance receipt is red: M8-SET (P0): exit 1: M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8",
+      "key": "M8",
+      "measured": {
+        "actions": [
+          5,
+          5
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          4,
+          4
+        ]
+      },
+      "name": "Strategy capability \u2014 the strategy and brand set",
+      "parallel_with": [
+        "M6",
+        "M7",
+        "S04",
+        "T13",
+        "T3"
+      ],
+      "plan": "docs/plans/merqi/M8/strategy-capability.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "M8"
+        ]
+      },
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "merqi",
+      "tranche": 3,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2435,
+          2779,
+          3337,
+          3341
+        ],
+        "open": 2,
+        "open_numbers": [
+          3337,
+          3341
+        ],
+        "ready": 2,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/P0-programme-definition.md",
+        "seed/programme.json"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/P0-programme-definition.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "P0",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/P0-programme-definition.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not yet green and P2 output commit provenance is not yet recorded: the declared gate's new executable check P0-definition-set-gate passes, but P0-review fails because the live delivery contract 01a23cf4-16b0-71c3-89af-1b1986f6d4de carries Phase-G review 01a2420d-f6ef-7a68-89b3-0c9a5a393121 whose delegation_ref 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 is unpublished after the 2026-12 re-authoring (the published replacement is 01a2757d-b30b-7256-990c-b6bed029befa), and all 201 of 201 P0 outputs carry provenance.commit null pending the shared output-provenance mechanism (#2918 / batch branch). The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          120,
+          121,
+          122
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        ".github/workflows/ci-public.yml",
+        "Dockerfile"
+      ],
+      "gap": "standing project; CI and platform work continues",
+      "key": "PLATFORM",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "CI, runners and platform",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/development-process-speed.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "reopen_reason": "PLATFORM is a standing row whose declared gate reads 'The standing platform row carries an approved charter and a baseline; it does not close', and its measured acceptance is not complete: P2 output provenance is open (all 67 published outputs carry provenance.commit=null pending the shared output-provenance mechanism #2918 / batch branch; gate recorded on 67/67, no Gate unrecorded or thin placeholder page). P1 now passes with the PLATFORM-standing-gate executable capability check (4 offline CI checks exit 0, 7 sha256-pinned non-ignored tests, approved charter PLATFORM-CHARTER, 3 approved baselines). The row is reopened and held open with the remaining gap recorded.",
+      "seed_status": "closed",
+      "status": "standing",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          16,
+          17,
+          22,
+          43,
+          44,
+          45,
+          46,
+          55,
+          57,
+          71,
+          93,
+          95,
+          102,
+          193,
+          223,
+          225,
+          395,
+          476,
+          526,
+          669,
+          733,
+          755,
+          782,
+          783,
+          784,
+          803,
+          819
+        ],
+        "open": 1,
+        "open_numbers": [
+          784
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "parity/parity.yaml",
+        "parity/SUMMARY.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/slices/S00-usage-inventory.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "S00",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Usage inventory \u2192 parity/parity.yaml",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S01",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/slices/S00-usage-inventory.md",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/decisions/0001-ui-stack.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/slices/S01-ui-spike.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "S01",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "SPEC-V2",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/plans/slices/S01-ui-spike.md",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/api/src/routes/events.rs",
+        "crates/store/src/jobs.rs",
+        "migrations/0001_platform.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S02",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          2,
+          2
+        ],
+        "tables": [
+          11,
+          11
+        ]
+      },
+      "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
+      "parallel_with": [
+        "M1",
+        "M2",
+        "M5T",
+        "M5V",
+        "T1",
+        "T11"
+      ],
+      "plan": "docs/plans/slices/S02-skeleton.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 acceptance is not proved: the refreshed fresh-evidence receipt is red on S02-review (the live delivery contract's Phase-G review 01a2420e-0b8d-7f73-9137-7d1d6f83d4e4 cites unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3), and P2 fails: all 34 S02 published outputs carry commit: null / data-provenance-commit=\"unrecorded\" because the shared output-provenance backfill (#2918) is not landed; 12 outputs are retrospective bulk authoring and one delivery-contract page is thin (115 words). The new executable capability check S02-skeleton-gate passes.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 1,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/domain",
+        "crates/store",
+        "migrations/0002_domain.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S03",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          2,
+          2
+        ],
+        "tables": [
+          14,
+          14
+        ]
+      },
+      "name": "Domain and schema \u2014 aggregates, state machines, baseline domain migration",
+      "parallel_with": [
+        "C1",
+        "M3",
+        "M4",
+        "M5A",
+        "M5B",
+        "M5C",
+        "T2"
+      ],
+      "plan": "docs/plans/slices/S03-domain-schema.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P2 output provenance is not proved: all 32 S03 published outputs carry a recorded gate and owner but provenance.commit is null and the pages render data-provenance-commit=\"unrecorded\"; the shared output-provenance commit backfill (#2918 / batch) has not landed on this branch. P1 capability acceptance (S03-domain-gate) is green. Reopened so S03 is not closed on a red P2; closed only when P1 and P2 both pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions",
+        "migrations/0003_action_registry.sql"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "S04",
+      "measured": {
+        "actions": [
+          20,
+          20
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          1,
+          1
+        ]
+      },
+      "name": "Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",
+      "parallel_with": [
+        "M6",
+        "M7",
+        "M8",
+        "T13",
+        "T3"
+      ],
+      "plan": "docs/plans/slices/S04-action-registry.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 3,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          3,
+          812
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/board",
+        "migrations/0004_board.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S05",
+      "measured": {
+        "actions": [
+          39,
+          39
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          9,
+          9
+        ]
+      },
+      "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+      "parallel_with": [
+        "A1",
+        "S07",
+        "S09",
+        "T10",
+        "T14",
+        "T16",
+        "T18",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/plans/slices/S05-board.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not fully proved: the fresh-evidence receipt is red on S05-review because the live delivery contract's Phase-G review 01a23fc3-9e7d-7b72-bf0f-b06da6857c86 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). The new S05-board-gate capability check passes, but the gate is not discharged while S05-review is red; P2 output commit provenance also awaits the shared pack/provenance mechanism (#2918). The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/channel",
+        "migrations/0005_control_plane.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S06",
+      "measured": {
+        "actions": [
+          17,
+          17
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          4,
+          4
+        ]
+      },
+      "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
+      "parallel_with": [
+        "C2",
+        "S08",
+        "S17",
+        "T17",
+        "T20",
+        "T7"
+      ],
+      "plan": "docs/plans/slices/S06-control-plane.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not yet green and P2 output commit provenance is not yet recorded: S06-review fails because the live delivery contract's Phase-G review 01a23fc4-9a2f-7c64-b914-4ccc67a98247 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and architecture.reviews_record for that repair was refused 409 (one review per contract, no review-update action). P2 commit provenance is the shared pack publisher gap (#2918). The S06-control-gate capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 5,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          4,
+          604
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/slices/S06a-mcp-server-channel.md"
+      ],
+      "gap": "superseded by S06c/S06d",
+      "key": "S06a",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "mcp_server signed channel \u2014 both directions",
+      "parallel_with": [
+        "ASSET",
+        "S06b",
+        "S10",
+        "S11",
+        "T19F",
+        "W1"
+      ],
+      "plan": "docs/plans/slices/S06a-mcp-server-channel.md",
+      "project_status": "archived",
+      "proof": "NONE",
+      "seed_status": "archived",
+      "status": "archived",
+      "track": "v1",
+      "tranche": 6,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/mcp",
+        "crates/auth"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S06b",
+      "measured": {
+        "actions": [
+          1,
+          1
+        ],
+        "modules": [
+          2,
+          2
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Agent direct interface \u2014 the conveyor's own MCP surface",
+      "parallel_with": [
+        "ASSET",
+        "S06a",
+        "S10",
+        "S11",
+        "T19F",
+        "W1"
+      ],
+      "plan": "docs/plans/slices/S06b-agent-direct-interface.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a2420e-1b06-7a95-b498-07b8c3f9cc87 cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 34 S06b outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S06b-mcp-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 6,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/mcp"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S06c",
+      "measured": {
+        "actions": [
+          1,
+          1
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "MCP tasks \u2014 a long-running project asks for input",
+      "parallel_with": [
+        "S15",
+        "S16"
+      ],
+      "plan": "docs/plans/slices/S06c-mcp-tasks.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P2 output provenance is unrecorded and the fresh acceptance receipt is red: 34/34 S06c outputs carry provenance.commit=null (pages render unrecorded; shared fix #2918 / batch commit d2427cfadf), and the live delivery contract's Phase-G review 01a2420e-1fbf-76f4-b25b-c0720e505efe cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 (published replacement 01a2757d-d272-74c5-ba5e-0c063c799f5b). The new executable capability check S06c-mcp-tasks-gate passes.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 7,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/channel",
+        "crates/actions/src/channel/command.rs",
+        "crates/actions/src/channel/connectors",
+        "crates/store/src/interaction.rs",
+        "migrations/0038_s06d_connector_standard.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S06d",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          4,
+          4
+        ],
+        "tables": [
+          2,
+          2
+        ]
+      },
+      "name": "Interaction connector standard \u2014 web, Telegram, MCP first",
+      "parallel_with": [
+        "S13",
+        "S19"
+      ],
+      "plan": "docs/plans/slices/S06d-connector-standard.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "S06d is closed on a shortcut record (the retrospective rework of tranche 8, #526); the declared gate is now proved by the executable capability check S06d-connector-gate, but the fresh-evidence receipt is red on S06d-review (the live delivery contract's Phase-G review cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the governed repair through architecture.reviews_record refused 409), and P2 output provenance is not yet recorded (shared pack mechanism gap #2918). The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 8,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/store/src/search.rs",
+        "migrations/0007_requirements.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S07",
+      "measured": {
+        "actions": [
+          32,
+          32
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          3,
+          3
+        ]
+      },
+      "name": "Requirements, catalogues, revisions, quality scoring, search",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S09",
+        "T10",
+        "T14",
+        "T16",
+        "T18",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/plans/slices/S07-requirements-search.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is red on S07-review: the live delivery contract's Phase-G review 01a2420e-28e5-758a-a524-d5f23ad0891f cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 (published replacement 01a2757d-b30b-7256-990c-b6bed029befa); architecture.reviews_record refuses a second review on the same contract. P2 output provenance fails: provenance.commit is unrecorded on all 34 published S07 outputs (shared mechanism #2918 pending). The fresh-evidence receipt is red on S07-review, gate and closed-on-red; the executable capability check S07-requirements-gate passes. The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          3068
+        ],
+        "open": 1,
+        "open_numbers": [
+          3068
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "migrations/0008_s08_portfolio.sql",
+        "migrations/0009_s08_models.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S08",
+      "measured": {
+        "actions": [
+          44,
+          44
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          8,
+          8
+        ]
+      },
+      "name": "Governance, modelling, render and export",
+      "parallel_with": [
+        "C2",
+        "S06",
+        "S17",
+        "T17",
+        "T20",
+        "T7"
+      ],
+      "plan": "docs/plans/slices/S08-governance-modelling.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "measured acceptance is red and output provenance unrecorded: the live contract's Phase-G review cites unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3, and 34/34 published outputs carry provenance.commit=null rendering unrecorded",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 5,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/integrations",
+        "migrations/0013_documents.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S09",
+      "measured": {
+        "actions": [
+          26,
+          26
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          4,
+          4
+        ]
+      },
+      "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "T10",
+        "T14",
+        "T16",
+        "T18",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/plans/slices/S09-documents-integrations.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 manifest is red on S09-review: the live delivery contract 01a23cfd-29af-785f-b782-be939267b2e6 carries Phase-G review 01a223f3-489c-7ee9-9453-0240acde63fa whose delegation_ref 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 is unpublished in the 2026-12-16 snapshot; the S09-feature-gate capability check passes. P2 output provenance fails: 34 of 34 S09 outputs carry provenance.commit unrecorded and 14 of 34 are retrospective bulk authoring (tranche-4 rework #526). The project must not stay closed on the retrospective shortcut record.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          156,
+          168,
+          183,
+          195,
+          231,
+          245,
+          571,
+          577,
+          579
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/api/src/copilot",
+        "migrations/0018_copilot.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S10",
+      "measured": {
+        "actions": [
+          1,
+          1
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          2,
+          2
+        ]
+      },
+      "name": "Copilot / AG-UI \u2014 one action surface, proposals, conversations",
+      "parallel_with": [
+        "ASSET",
+        "S06a",
+        "S06b",
+        "S11",
+        "T19F",
+        "W1"
+      ],
+      "plan": "docs/plans/slices/S10-copilot-ag-ui.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance and P2 output provenance are not proved: the fresh-evidence receipt is red on S10-review (the live delivery contract's Phase-G review 01a2420e-366b-727e-9873-563a52e4278f cites unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the governed repair through architecture.reviews_record was refused 409 one review per contract), and S10's 34 published outputs carry provenance.commit unrecorded from the shared pack render (unit #2918 not yet deployed/republished). The project is closed only when P1 and P2 pass. S10-copilot-gate passes.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 6,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "migrations/0015_s11_procedure.sql",
+        "migrations/0035_process_tree.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S11",
+      "measured": {
+        "actions": [
+          13,
+          13
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          5,
+          5
+        ]
+      },
+      "name": "Processes, steps and SOPs \u2014 executable documentation",
+      "parallel_with": [
+        "ASSET",
+        "S06a",
+        "S06b",
+        "S10",
+        "T19F",
+        "W1"
+      ],
+      "plan": "docs/plans/slices/S11-procedures.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "S11 is closed on a retrospective rework record (#526) while the fresh acceptance receipt is red on S11-review (the live contract review 01a2420e-3ace-7c8f-98a4-887c69651672 cites unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; no review-update action exists and architecture.reviews_record is one review per contract) and output provenance carries unrecorded commit on all 34 outputs (shared pack mechanism #2918). The live row is closed only when P1 and P2 pass; the new S11-procedure-gate capability check passes.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 6,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          5
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/design/v2.js",
+        "apps/web/src"
+      ],
+      "gap": "behavioural; open unit #32; no tables, actions or modules measured",
+      "key": "S12",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "UI build-out",
+      "parallel_with": [
+        "T5"
+      ],
+      "plan": "docs/plans/slices/S12-ui-buildout.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 executable capability acceptance: the S12-ui-gate check passes (3 clauses, 22 screen specs and 66 state assertions mapped and bound; coverage parity native map has no orphan), but the manifest is red on S12-review: the live delivery contract's Phase-G review 01a2420e-3f44-7cb7-b38e-9c20cca3fe4f cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. P2 output provenance is not yet recorded: all 33 S12 outputs carry provenance.commit=null and 14 are retrospective bulk authoring, pending the shared output-provenance mechanism (#2918 / batch branch). The project is closed only when P1 and P2 pass, so it is reopened with these gaps recorded.",
+      "seed_status": "closed",
+      "status": "planned",
+      "track": "v1",
+      "tranche": 10,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          6,
+          26,
+          27,
+          28,
+          32,
+          370,
+          375,
+          389,
+          390,
+          391,
+          392,
+          400,
+          459,
+          468,
+          470,
+          471
+        ],
+        "open": 1,
+        "open_numbers": [
+          32
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/bus"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S13",
+      "measured": {
+        "actions": [
+          1,
+          1
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
+      "parallel_with": [
+        "S06d",
+        "S19"
+      ],
+      "plan": "docs/plans/slices/S13-n8n-engine.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is red on fresh evidence: the 2026-12-16 snapshot S13-review (review 01a2420e-43c0-79a7-84c7-1011d81036cf on the live delivery contract 01a23cff-9b47-7943-96d3-81d5f0019b16) cites delegation_ref 01a1fb9f-ac2d-732d-b274-1079be3dd2b3, which is not a published output; the governed repair through architecture.reviews_record was refused 409 (one review per contract). P2 output provenance is not recorded: all 35 S13 outputs carry provenance.commit=null and render data-provenance-commit=\"unrecorded\"; 12 of 35 carry retrospective bulk-authoring titles. The new S13-process-gate executable capability check passes; the project is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 8,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          7,
+          136,
+          179,
+          198,
+          620,
+          626
+        ],
+        "open": 1,
+        "open_numbers": [
+          626
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/slices/S14-cutover.md",
+        "docs/evidence/2026-11-10-plan-audit.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/slices/S14-cutover.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "S14",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",
+      "parallel_with": [
+        "T6",
+        "T8"
+      ],
+      "plan": "docs/plans/slices/S14-cutover.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a23fc5-7237-7d59-a7d8-1d449b81b799 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 35 S14 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S14-cutover-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 11,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          8,
+          29
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/capability",
+        "crates/actions/src/knowledge",
+        "crates/actions/src/memory",
+        "migrations/0020_capability.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S15",
+      "measured": {
+        "actions": [
+          10,
+          10
+        ],
+        "modules": [
+          3,
+          3
+        ],
+        "tables": [
+          5,
+          5
+        ]
+      },
+      "name": "Capability, knowledge and memory",
+      "parallel_with": [
+        "S06c",
+        "S16"
+      ],
+      "plan": "docs/plans/slices/S15-capability-knowledge-memory.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a23fc5-d252-7e89-8361-6601d7248db4 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 34 S15 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S15-capability-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 7,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          9
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/inference",
+        "crates/actions/src/prompt_audit",
+        "migrations/0024_s16_inference_audit.sql"
+      ],
+      "gap": "not proven live: the acceptance receipt is red: S16-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-s16:S16",
+      "key": "S16",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          2,
+          2
+        ],
+        "tables": [
+          3,
+          3
+        ]
+      },
+      "name": "Inference ledger and prompt audit",
+      "parallel_with": [
+        "S06c",
+        "S15"
+      ],
+      "plan": "docs/plans/slices/S16-inference-audit.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a2420e-483b-759b-98d1-4f239422b004 (contract 01a23d01-f3cf-7000-a761-5bd967c4914e) cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 34 S16 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch), and 14 published outputs are retrospective bulk authoring. The S16-ledger-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 7,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          10,
+          3381,
+          3382,
+          3392
+        ],
+        "open": 3,
+        "open_numbers": [
+          3381,
+          3382,
+          3392
+        ],
+        "ready": 3,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "apps/server/src/sandbox.rs",
+        "crates/actions/src/benchmark",
+        "migrations/0025_s17_benchmark.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S17",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          2,
+          2
+        ],
+        "tables": [
+          4,
+          4
+        ]
+      },
+      "name": "Native benchmark harness",
+      "parallel_with": [
+        "C2",
+        "S06",
+        "S08",
+        "T17",
+        "T20",
+        "T7"
+      ],
+      "plan": "docs/plans/slices/S17-benchmark-harness.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 acceptance manifest is red on the fresh snapshot 5a1b6912f2bf: S17-review fails because the live contract review 01a23fc6-2e5f-76b4-a228-475c694616ba cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and the governed repair through architecture.reviews_record refused 409 (one review per contract). P2 output provenance: all 34 S17 outputs carry a recorded gate and owner, no placeholder or thin pages, but provenance.commit is null on all 34 pending the shared output-provenance mechanism (#2918 / batch branch). The S17-benchmark-gate executable capability check passes (9 clauses, 20 tests mapped and bound). The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 5,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          11,
+          635,
+          3360
+        ],
+        "open": 1,
+        "open_numbers": [
+          3360
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/benchmark"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S18",
+      "measured": {
+        "actions": [
+          1,
+          1
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Kata continuous improvement",
+      "parallel_with": [
+        "S20",
+        "S21"
+      ],
+      "plan": "docs/plans/slices/S18-kata-improvement.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the Phase-G review 01a2420e-4ca8-7a90-be7e-9334dc2096ab on the live delivery contract 01a23d03-271b-7424-9b7e-27c87ae9e65b cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 33 S18 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S18-kata-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 9,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          12,
+          30
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/eval"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S19",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Eval builder",
+      "parallel_with": [
+        "S06d",
+        "S13"
+      ],
+      "plan": "docs/plans/slices/S19-eval-builder.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 manifest is red on S19-review: the live delivery contract 01a23d03-c6d7-7372-a5ee-64676e492011 carries Phase-G review 01a23fc6-8e3c-7e76-9cc5-449b8de01a3c whose delegation_ref 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 is unpublished in the 2026-12-16 snapshot; the S19-eval-gate capability check passes (12 clauses, 20 tests). P2 output provenance fails: 35 of 35 S19 outputs carry provenance.commit unrecorded and 10 of 35 are retrospective bulk authoring (tranche-8 rework). The project must not stay closed on the retrospective shortcut record.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 8,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          13,
+          31
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/eval",
+        "migrations/0026_s19_eval.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S20",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          1,
+          1
+        ]
+      },
+      "name": "Eval hillclimb",
+      "parallel_with": [
+        "S18",
+        "S21"
+      ],
+      "plan": "docs/plans/slices/S20-eval-hillclimb.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the manifest's S20-eval-gate capability check passes, but the live delivery contract's Phase-G review 01a2420e-5204-7777-ab23-473f72f85ccb cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 34 S20 outputs carry a recorded gate and owner, but provenance.commit is null pending the shared output-provenance mechanism (#2918 / batch branch). The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 9,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          14
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/executor",
+        "crates/actions/src/knowledge",
+        "crates/actions/src/memory",
+        "crates/actions/src/prompt",
+        "migrations/0030_prompt_catalogue.sql",
+        "migrations/0071_ladder_option_sets.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "S21",
+      "measured": {
+        "actions": [
+          12,
+          12
+        ],
+        "modules": [
+          4,
+          4
+        ],
+        "tables": [
+          5,
+          5
+        ]
+      },
+      "name": "Message construction (the compiled prompt)",
+      "parallel_with": [
+        "S18",
+        "S20"
+      ],
+      "plan": "docs/plans/slices/S21-message-construction.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract review 01a23fc6-e9e6-7f50-a4ec-93d1f7c8aea4 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 (architecture.reviews_record refused 409: one review per contract), so S21-review and gate are red and closed-on-red holds. P2 output provenance is not yet recorded: all 33 S21 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S21-prompt-gate executable capability check passes (5 clauses, 26 tests); the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v1",
+      "tranche": 9,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          15,
+          581,
+          590,
+          599,
+          612,
+          624,
+          649,
+          656,
+          697,
+          734,
+          3381,
+          3382,
+          3392
+        ],
+        "open": 4,
+        "open_numbers": [
+          656,
+          3381,
+          3382,
+          3392
+        ],
+        "ready": 3,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/SPEC_V2.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/SPEC_V2.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "SPEC-V2",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "SPEC V2 \u2014 the organisational operating model",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "T0",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/SPEC_V2.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 acceptance is not green on fresh evidence: the live delivery contract 01a23d05-95e0-7ddc-8a7d-ee113a8f850e Phase-G review 01a2420e-56c3-7ed9-8dda-3d5b44926043 cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 (the governed repair architecture.reviews_record refused 409; one review per contract). P2 output provenance is not recorded: all 57 SPEC-V2 outputs carry provenance.commit=null and render data-provenance-commit=unrecorded pending the shared output-provenance mechanism (#2918 / commit d2427cfadf); 34 outputs carry retrospective titles from #526. The new executable capability check SPEC-V2-acceptance-gate passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          24
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/domain/src/executor.rs",
+        "crates/domain/src/organisation.rs",
+        "crates/store/src/organisation.rs",
+        "migrations/0040_organisation.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T0",
+      "measured": {
+        "actions": [
+          15,
+          15
+        ],
+        "modules": [
+          3,
+          3
+        ],
+        "tables": [
+          9,
+          9
+        ]
+      },
+      "name": "Model and contracts",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "WEBSITE-PROSPECTS"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 acceptance is not green on fresh evidence: the live delivery contract 01a23d06-3046-70df-8be3-371709edc644 Phase-G review 01a2420e-5b15-799e-89c3-8112e16c127d cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 (the governed repair architecture.reviews_record refused 409; one review per contract). P2 output provenance is not recorded: all 35 T0 outputs carry provenance.commit=null and render data-provenance-commit=unrecorded pending the shared output-provenance mechanism (#2918 / batch commit d2427cfadf); 12 outputs carry retrospective titles from #526. The new executable capability check T0-ad-gate passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 30,
+        "numbers": [
+          34,
+          878,
+          911,
+          915,
+          998,
+          1061,
+          1163,
+          1166,
+          1285,
+          1750,
+          1795,
+          2202,
+          2575,
+          2596,
+          2682,
+          2827,
+          2828,
+          2917,
+          2997,
+          3046,
+          3069,
+          3106,
+          3122,
+          3181,
+          3251,
+          3258,
+          3260,
+          3261,
+          3262,
+          3327,
+          3328,
+          3329,
+          3330,
+          3331,
+          3332,
+          3334,
+          3350,
+          3363,
+          3364,
+          3365,
+          3369,
+          3370,
+          3371,
+          3373,
+          3374,
+          3375,
+          3376,
+          3377,
+          3378,
+          3381,
+          3382,
+          3388,
+          3392,
+          3394,
+          3398
+        ],
+        "open": 53,
+        "open_numbers": [
+          878,
+          911,
+          915,
+          998,
+          1061,
+          1163,
+          1166,
+          1750,
+          1795,
+          2202,
+          2575,
+          2596,
+          2682,
+          2827,
+          2828,
+          2917,
+          2997,
+          3046,
+          3069,
+          3106,
+          3122,
+          3181,
+          3251,
+          3258,
+          3260,
+          3261,
+          3262,
+          3327,
+          3328,
+          3329,
+          3330,
+          3331,
+          3332,
+          3334,
+          3350,
+          3363,
+          3364,
+          3365,
+          3369,
+          3370,
+          3371,
+          3373,
+          3374,
+          3375,
+          3376,
+          3377,
+          3378,
+          3381,
+          3382,
+          3388,
+          3392,
+          3394,
+          3398
+        ],
+        "ready": 6,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "migrations/0044_plan_spine.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T1",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          11,
+          11
+        ]
+      },
+      "name": "Plan spine",
+      "parallel_with": [
+        "M1",
+        "M2",
+        "M5T",
+        "M5V",
+        "S02",
+        "T11"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a23ac1-7f27-7b96-8110-802099ef18a9 cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 34 T1 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The T1-spine-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 1,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          72,
+          744,
+          746,
+          762,
+          2446,
+          3140
+        ],
+        "open": 1,
+        "open_numbers": [
+          3140
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "migrations/0056_cadence_tranche.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T10",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          1,
+          1
+        ]
+      },
+      "name": "SAFe cadence and MSP tranches",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "S09",
+        "T14",
+        "T16",
+        "T18",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is red on T10-review: the live delivery contract 01a23ac9-731b-775b-932a-5722af121630 Phase-G review 01a23ac9-842c-7d91-8a16-cea18920d865 cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 (published replacement 01a2757d-d272-74c5-ba5e-0c063c799f5b); architecture.reviews_record refuses a second review on the same contract. T10-product is red on open P0 package pi_plan_missing:tranche-15 (tranche 15 is authorised; apply_to ASSET, owner_project T10). P2 output provenance fails: provenance.commit is unrecorded on all 43 published T10 outputs (shared mechanism #2918 pending). The fresh-evidence receipt is red on T10-review, T10-product, gate and closed-on-red; the executable capability check T10-cadence-gate passes. The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 2,
+        "numbers": [
+          82,
+          502,
+          2166,
+          3064,
+          3134,
+          3403
+        ],
+        "open": 3,
+        "open_numbers": [
+          2166,
+          3064,
+          3134
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/metrics",
+        "crates/domain/src/metrics.rs",
+        "crates/store/src/metrics.rs",
+        "migrations/0059_metrics.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T11",
+      "measured": {
+        "actions": [
+          8,
+          8
+        ],
+        "modules": [
+          3,
+          3
+        ],
+        "tables": [
+          2,
+          2
+        ]
+      },
+      "name": "Metrics, metering and maturity",
+      "parallel_with": [
+        "M1",
+        "M2",
+        "M5T",
+        "M5V",
+        "S02",
+        "T1"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a23ac4-ee92-780e-b789-af636fcb214b cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 34 T11 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The T11-metrics-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 1,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          80,
+          84,
+          458,
+          3326,
+          3404
+        ],
+        "open": 2,
+        "open_numbers": [
+          80,
+          3326
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "apps/server/tests/organisation_loop.rs"
+      ],
+      "gap": "not proven live: the acceptance receipt is red: acceptance-open (P0): the acceptance manifest declares open acceptance: the rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136)",
+      "key": "T12",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "One organisation loop",
+      "parallel_with": [],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "T12's four recorded open acceptance items were measured on the recorded evidence (issue #3132): P7's live half exercised 2026-12-04 to 2026-12-06 is discharged; the conveyor-side 429 tool_budget_exceeded spend-gate refusal and the ADR 0032 budget binding are discharged. Two items remain open: the T12.P2.1 rollback receipt omits the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136), and the T12 benefit clause has no recorded acceptance verdict \u2014 the B-LOOP baseline is withdrawn, post 34.51 h against the 15 h target, benefit row draft (carried by #3134). T12 is reopened, active, until both remaining items are discharged.",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 13,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          88
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "migrations/0055_tool_platform.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T13",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          4,
+          4
+        ]
+      },
+      "name": "Tool platform",
+      "parallel_with": [
+        "M6",
+        "M7",
+        "M8",
+        "S04",
+        "T3"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P2 output provenance is not yet recorded: all 42 T13 published outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch), while P1 acceptance is green on fresh evidence (19 checks, 0 failures) after the governed Phase-G review reissue under published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b. The project is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 3,
+      "units": {
+        "blocked": 0,
+        "claimed": 4,
+        "numbers": [
+          76,
+          556,
+          557,
+          630,
+          778,
+          1287,
+          2169,
+          2679,
+          3133,
+          3181,
+          3329,
+          3368
+        ],
+        "open": 6,
+        "open_numbers": [
+          2169,
+          2679,
+          3133,
+          3181,
+          3329,
+          3368
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/toolkits"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T14",
+      "measured": {
+        "actions": [
+          3,
+          3
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Estate toolkits",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "S09",
+        "T10",
+        "T16",
+        "T18",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not proved: the live delivery contract's Phase-G review 01a23ac5-9f01-7e8b-9f00-6f16c92200e0 cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output commit provenance is null on all 36 outputs pending the shared mechanism (#2918). The fresh-evidence receipt is red on T14-review (and its gate), so the project is closed on a red manifest; the new T14-toolkit-gate capability check passes.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          83,
+          558,
+          560,
+          561,
+          688,
+          776,
+          3136
+        ],
+        "open": 1,
+        "open_numbers": [
+          3136
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/tool_authoring.rs",
+        "crates/store/src/tool_authoring.rs",
+        "migrations/0070_tool_authoring.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T15",
+      "measured": {
+        "actions": [
+          10,
+          10
+        ],
+        "modules": [
+          2,
+          2
+        ],
+        "tables": [
+          2,
+          2
+        ]
+      },
+      "name": "Tool authoring and BYO",
+      "parallel_with": [],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P2 output provenance is not recorded: all 36 T15 outputs carry provenance.commit=null (rendered unrecorded) and 11/36 are retrospective bulk authoring (tranche-12 rework #526), pending the shared output-provenance mechanism (#2918 / batch branch). P1 capability evidence is bound by the new T15-tool-gate executable check (4 clauses, 12 tests, exit 0) and the Phase-G review delegation was repaired under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b (delivery contract 01a27ff8-0a4a-701d-83a9-f336f713abbf superseding 01a23ac6-0a9a-70a0-87fb-77c7e341e0b3, review 01a27ff9-512e-7e19-9133-fc8df3449af2). The fresh live snapshot derives seed_live_drift:T15 (P1) because the committed seed still marks T15 closed while the live row is active. The project is closed only when P1 and P2 pass, so it must not stay closed on the retrospective shortcut record.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 12,
+      "units": {
+        "blocked": 1,
+        "claimed": 3,
+        "numbers": [
+          86,
+          2120,
+          2125,
+          2417,
+          2441,
+          2442,
+          2942,
+          2943,
+          2944,
+          2945,
+          3286,
+          3336,
+          3337,
+          3341,
+          3342,
+          3344,
+          3345,
+          3346
+        ],
+        "open": 17,
+        "open_numbers": [
+          2120,
+          2125,
+          2417,
+          2441,
+          2442,
+          2942,
+          2943,
+          2944,
+          2945,
+          3286,
+          3336,
+          3337,
+          3341,
+          3342,
+          3344,
+          3345,
+          3346
+        ],
+        "ready": 9,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/SPEC_V2.md"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T16",
+      "measured": {
+        "actions": [
+          5,
+          5
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "SOP, RDF/OWL and process-document ingestion",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "S09",
+        "T10",
+        "T14",
+        "T18",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not proved: the live delivery contract's Phase-G review 01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3 cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). The fresh-evidence receipt is red on T16-review (and its gate); the project is reopened because it is closed only when P1 and P2 pass. P2 output provenance passes and the T16-sop-gate capability check passes.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          85,
+          448
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/authoring",
+        "migrations/0064_authoring.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T17",
+      "measured": {
+        "actions": [
+          6,
+          6
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          2,
+          2
+        ]
+      },
+      "name": "Tenant asset authoring",
+      "parallel_with": [
+        "C2",
+        "S06",
+        "S08",
+        "S17",
+        "T20",
+        "T7"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 capability acceptance is not proved and P2 output commit provenance is incomplete: the fresh-evidence receipt is red on T17-review (the live delivery contract's Phase-G review 01a23ac7-17a7-7f29-8361-bdebd0fc7379 cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the governed repair through architecture.reviews_record refused 409, one review per contract, no review-update action), and all 35 published T17 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The project is reopened because it is closed only when P1 and P2 pass. The T17-authoring-gate capability check passes.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 5,
+      "units": {
+        "blocked": 24,
+        "claimed": 12,
+        "numbers": [
+          87,
+          629,
+          655,
+          3067,
+          3111,
+          3115,
+          3116,
+          3119,
+          3120,
+          3121,
+          3137,
+          3152,
+          3153,
+          3154,
+          3155,
+          3156,
+          3157,
+          3182,
+          3183,
+          3185,
+          3186,
+          3298,
+          3299,
+          3300,
+          3301,
+          3302,
+          3303,
+          3304,
+          3305,
+          3306,
+          3307,
+          3308,
+          3309,
+          3310,
+          3311,
+          3312,
+          3313,
+          3314,
+          3315,
+          3316,
+          3338,
+          3339,
+          3340,
+          3405
+        ],
+        "open": 40,
+        "open_numbers": [
+          3067,
+          3111,
+          3115,
+          3116,
+          3119,
+          3120,
+          3121,
+          3137,
+          3152,
+          3153,
+          3154,
+          3155,
+          3156,
+          3157,
+          3182,
+          3183,
+          3185,
+          3186,
+          3298,
+          3299,
+          3300,
+          3301,
+          3302,
+          3303,
+          3304,
+          3305,
+          3306,
+          3307,
+          3308,
+          3309,
+          3310,
+          3311,
+          3312,
+          3313,
+          3314,
+          3315,
+          3316,
+          3338,
+          3339,
+          3340
+        ],
+        "ready": 3,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/T18-real-v2-ui.md",
+        "docs/SPEC_V2.md",
+        "apps/web/src/app.rs",
+        "apps/web/e2e/portfolio.spec.ts",
+        "apps/web/e2e/programme.spec.ts",
+        "apps/web/e2e/organisation.spec.ts",
+        "apps/web/e2e/procedures.spec.ts",
+        "apps/web/e2e/authoring.spec.ts",
+        "apps/web/e2e/plan.spec.ts",
+        "apps/web/e2e/improve.spec.ts",
+        "apps/web/e2e/operations.spec.ts",
+        "apps/web/e2e/tools.spec.ts",
+        "apps/web/e2e/adm.spec.ts"
+      ],
+      "gap": "behavioural; open unit #3045, #3141, #3331; no tables, actions or modules measured",
+      "key": "T18",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "The real V2 UI",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "S09",
+        "T10",
+        "T14",
+        "T16",
+        "T19",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the closure was a re-certification shortcut: the declared T18 gate is not discharged by executable evidence \u2014 T18-coverage only checks route+spec presence, 9 of 13 destination specs do not carry the empty/error/happy/refusal case convention, procedures has no happy publish path from the app, improve route-stubs kata.adopt, and adm.spec asserts only the phase-advance refusal",
+      "seed_status": "closed",
+      "status": "planned",
+      "track": "v2",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 3,
+        "numbers": [
+          559,
+          562,
+          563,
+          564,
+          565,
+          566,
+          848,
+          3045,
+          3141,
+          3331
+        ],
+        "open": 3,
+        "open_numbers": [
+          3045,
+          3141,
+          3331
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/meetings.rs",
+        "migrations/0065_meetings.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T19",
+      "measured": {
+        "actions": [
+          12,
+          12
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          5,
+          5
+        ]
+      },
+      "name": "Decision forums (meetings)",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "S09",
+        "T10",
+        "T14",
+        "T16",
+        "T18",
+        "T4",
+        "T9"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 acceptance is not yet green on the published snapshot: the new T19-meeting-gate executable capability check exits 0, and the Phase-G review delegation was repaired live by re-issuing the delivery contract as 01a27fee-20e7-7e0c-b567-7051c1256e7f with review 01a27ff0-0626-75c1-8f65-ff0e4f7f2e81 citing the published standing delegation 01a2757d-b30b-7256-990c-b6bed029befa, but the published snapshot bundle still carries the superseded contract 01a23d07-6903-7d51-846e-7b573ae776e4 and unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 until the next snapshot publish. P2 output provenance is not yet recorded: all 36 T19 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch), and 10 retrospective-titled outputs remain recorded as historical; all 36 carry a recorded gate and owner, no page renders Gate unrecorded, and none is a placeholder or thin body. The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          605,
+          606,
+          650
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": true,
+      "deferred_to_tranche": 6,
+      "evidence": [
+        "docs/SPEC_V2.md"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T19F",
+      "measured": {
+        "actions": [
+          5,
+          5
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Decision-forum governance (follow-on)",
+      "parallel_with": [
+        "ASSET",
+        "S06a",
+        "S06b",
+        "S10",
+        "S11",
+        "W1"
+      ],
+      "plan": "docs/plans/T19F-meeting-bindings.md",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "re-certify the record-only closure against the merged review (PR #1782)",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 6,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          682,
+          683,
+          684,
+          722
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/ladder/mod.rs",
+        "crates/domain/src/ladder.rs",
+        "crates/store/src/ladder.rs"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T2",
+      "measured": {
+        "actions": [
+          11,
+          11
+        ],
+        "modules": [
+          3,
+          3
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Decision ladder",
+      "parallel_with": [
+        "C1",
+        "M3",
+        "M4",
+        "M5A",
+        "M5B",
+        "M5C",
+        "S03"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 2,
+      "units": {
+        "blocked": 0,
+        "claimed": 2,
+        "numbers": [
+          73,
+          3065,
+          3140,
+          3399
+        ],
+        "open": 2,
+        "open_numbers": [
+          3065,
+          3140
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "apps/web/src/screens/org_chart.rs",
+        "crates/actions/src/positions.rs",
+        "crates/actions/src/raci.rs",
+        "migrations/0119_organisation_position.sql",
+        "migrations/0121_organisation_raci.sql",
+        "migrations/0122_collaboration.sql"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T20",
+      "measured": {
+        "actions": [
+          29,
+          29
+        ],
+        "modules": [
+          3,
+          3
+        ],
+        "tables": [
+          6,
+          6
+        ]
+      },
+      "name": "Org charts, the chain of command and RACI",
+      "parallel_with": [
+        "C2",
+        "S06",
+        "S08",
+        "S17",
+        "T17",
+        "T7"
+      ],
+      "plan": "docs/plans/T20-org-charts-and-chain-of-command.md",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 5,
+      "units": {
+        "blocked": 0,
+        "claimed": 3,
+        "numbers": [
+          1070,
+          1130,
+          1136,
+          1141,
+          1169,
+          1182,
+          1183,
+          1194,
+          1256,
+          3142,
+          3181,
+          3327,
+          3348
+        ],
+        "open": 4,
+        "open_numbers": [
+          3142,
+          3181,
+          3327,
+          3348
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/SPEC_V2.md"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T3",
+      "measured": {
+        "actions": [
+          7,
+          7
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "PM job",
+      "parallel_with": [
+        "M6",
+        "M7",
+        "M8",
+        "S04",
+        "T13"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "measured acceptance repair #2903: P1 executable acceptance is green (19 checks, 0 failures); P2 output commit provenance is null on all 42 T3 outputs pending the shared output-provenance mechanism (#2918)",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 3,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          74,
+          797
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "migrations/0057_coach.sql"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T4",
+      "measured": {
+        "actions": [
+          4,
+          4
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          2,
+          2
+        ]
+      },
+      "name": "Kanban coach",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "S09",
+        "T10",
+        "T14",
+        "T16",
+        "T18",
+        "T19",
+        "T9"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 4,
+      "units": {
+        "blocked": 6,
+        "claimed": 10,
+        "numbers": [
+          75,
+          3064,
+          3066,
+          3068,
+          3117,
+          3146,
+          3147,
+          3150,
+          3151,
+          3158,
+          3159,
+          3160,
+          3161,
+          3162,
+          3163,
+          3164,
+          3165,
+          3400
+        ],
+        "open": 16,
+        "open_numbers": [
+          3064,
+          3066,
+          3068,
+          3117,
+          3146,
+          3147,
+          3150,
+          3151,
+          3158,
+          3159,
+          3160,
+          3161,
+          3162,
+          3163,
+          3164,
+          3165
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/kata.rs",
+        "migrations/0066_kata.sql",
+        "migrations/0067_kata_gate.sql"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T5",
+      "measured": {
+        "actions": [
+          11,
+          11
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          5,
+          5
+        ]
+      },
+      "name": "Kata",
+      "parallel_with": [
+        "S12"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P2 output provenance is not yet complete: all 36 T5 outputs carry a recorded gate and owner, no page renders Gate unrecorded and none is a placeholder, but provenance.commit is null on every output pending the shared output-provenance mechanism (#2918 / batch branch). P1 is repaired: the T5-kata-gate executable capability check passes (4 clauses, 7 tests mapped and bound, exit 0) and the Phase-G review delegation was re-issued under the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b (contract 01a27ff9-7e29-77f9-9e30-f96788009d72, review 01a27ffa-86d4-7336-97a9-884797e03afc). The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 10,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          77,
+          653
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/development.rs",
+        "migrations/0068_development_project.sql"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T6",
+      "measured": {
+        "actions": [
+          9,
+          9
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          3,
+          3
+        ]
+      },
+      "name": "Development project",
+      "parallel_with": [
+        "S14",
+        "T8"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 11,
+      "units": {
+        "blocked": 0,
+        "claimed": 2,
+        "numbers": [
+          80,
+          3136,
+          3326,
+          3401
+        ],
+        "open": 3,
+        "open_numbers": [
+          80,
+          3136,
+          3326
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/ops"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T7",
+      "measured": {
+        "actions": [
+          15,
+          15
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Operations",
+      "parallel_with": [
+        "C2",
+        "S06",
+        "S08",
+        "S17",
+        "T17",
+        "T20"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P2 output provenance is not yet recorded: all 36 T7 outputs carry provenance.commit=null (page attribute data-provenance-commit=\"unrecorded\") pending the shared output-provenance mechanism (#2918 / batch branch), and 13 of 36 published outputs are retrospective bulk authoring. P1 is green on fresh evidence: the T7-ops-gate executable capability check passes (3 clauses and 11 tests mapped and bound) and the Phase-G review was re-recorded on the re-issued live delivery contract 01a27ff6-51d2-739e-a567-cbc31aab3464 citing the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b. The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 5,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          78,
+          170,
+          171,
+          172,
+          3136
+        ],
+        "open": 1,
+        "open_numbers": [
+          3136
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/lesson.rs",
+        "crates/store/src/lesson.rs",
+        "migrations/0056_cadence_tranche.sql"
+      ],
+      "gap": "not proven live: no published closure review for the project",
+      "key": "T8",
+      "measured": {
+        "actions": [
+          3,
+          3
+        ],
+        "modules": [
+          2,
+          2
+        ],
+        "tables": [
+          1,
+          1
+        ]
+      },
+      "name": "Organisational memory",
+      "parallel_with": [
+        "S14",
+        "T6"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "closed",
+      "proof": "UNPROVEN",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 11,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          79,
+          626,
+          3402
+        ],
+        "open": 1,
+        "open_numbers": [
+          626
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "crates/actions/src/architecture.rs",
+        "migrations/0054_architecture.sql"
+      ],
+      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "key": "T9",
+      "measured": {
+        "actions": [
+          29,
+          29
+        ],
+        "modules": [
+          1,
+          1
+        ],
+        "tables": [
+          11,
+          11
+        ]
+      },
+      "name": "TOGAF ADM capability",
+      "parallel_with": [
+        "A1",
+        "S05",
+        "S07",
+        "S09",
+        "T10",
+        "T14",
+        "T16",
+        "T18",
+        "T19",
+        "T4"
+      ],
+      "plan": "docs/SPEC_V2.md#12",
+      "project_status": "active",
+      "proof": "UNPROVEN",
+      "reopen_reason": "P1 acceptance is not yet green on the published snapshot: the new T9-adm-gate executable capability check exits 0 (5 clauses and 14 tests mapped and bound), and the Phase-G review delegation was repaired live by re-issuing the delivery contract as 01a27ffa-0dc5-71cd-acde-b593a99528e0 with review 01a27ffb-4844-783b-a7ae-e44b0aeaabd4 citing the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b, but the published snapshot bundle still carries the superseded contract 01a23ac9-2936-76c2-a49d-f66cf6031889 and unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 until the next snapshot publish. P2 output provenance is not yet recorded: all 46 T9 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch), and 9 retrospective-titled outputs remain recorded as historical; all 46 carry a recorded gate and owner, no page renders Gate unrecorded or a placeholder, and none is a thin body. The project is reopened because it is closed only when P1 and P2 pass.",
+      "seed_status": "closed",
+      "status": "unproven",
+      "track": "v2",
+      "tranche": 4,
+      "units": {
+        "blocked": 0,
+        "claimed": 2,
+        "numbers": [
+          81,
+          503,
+          656,
+          1286,
+          3176,
+          3367
+        ],
+        "open": 2,
+        "open_numbers": [
+          656,
+          3367
+        ],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/plans/web-presence.md",
+        "docs/plans/inception/W1/00-project-brief.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/plans/web-presence.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "W1",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Web presence",
+      "parallel_with": [
+        "ASSET",
+        "S06a",
+        "S06b",
+        "S10",
+        "S11",
+        "T19F"
+      ],
+      "plan": "docs/plans/web-presence.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "roadmap": {
+        "path": "docs/plans/merqi/V2-ROADMAP.md",
+        "waves": [
+          "A",
+          "B",
+          "D"
+        ]
+      },
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "web",
+      "tranche": 6,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [
+          2457,
+          2652
+        ],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "deferred": false,
+      "evidence": [
+        "docs/decisions/0039-website-prospects-decision-record.md"
+      ],
+      "gap": "behavioural; plan declares acceptance in \"docs/decisions/0039-website-prospects-decision-record.md\"; no execution receipt; no tables, actions or modules measured",
+      "key": "WEBSITE-PROSPECTS",
+      "measured": {
+        "actions": [
+          0,
+          0
+        ],
+        "modules": [
+          0,
+          0
+        ],
+        "tables": [
+          0,
+          0
+        ]
+      },
+      "name": "Website prospects",
+      "parallel_with": [
+        "ARCH-BIZ",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "BLOG-PROGRAMME",
+        "CODING-DRILL",
+        "CONTENT",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "M0",
+        "P0",
+        "PLATFORM",
+        "S00",
+        "S01",
+        "SPEC-V2",
+        "T0"
+      ],
+      "plan": "docs/decisions/0039-website-prospects-decision-record.md",
+      "project_status": "active",
+      "proof": "NONE",
+      "seed_status": "active",
+      "status": "unproven",
+      "track": "programme",
+      "tranche": 0,
+      "units": {
+        "blocked": 0,
+        "claimed": 0,
+        "numbers": [],
+        "open": 0,
+        "open_numbers": [],
+        "ready": 0,
+        "unknown": 0
+      }
+    }
+  ]
+}
