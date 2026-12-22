@@ -4,9 +4,10 @@
 #   bash scripts/ci/tests/closure_followup_1213.sh CF-1213.1
 #
 # @verify=CF-1213.1 — docs/evidence/closure-followup-1213.md records the static check-category
-#   failure (UNKNOWN_SUBJECT), the missing capability branch in compose-artefact-bodies.py
-#   pick_subject(), the published design-pack-live governance-log artefact's partial state, and
-#   the missing live audit -> publish -> build-docs -> publish -> re-audit receipt with step
+#   failure (UNKNOWN_SUBJECT) seen before the lane fix, the capability branch added to
+#   compose-artefact-bodies.py pick_subject() (check-category now exits 0 on the static
+#   snapshot), the published design-pack-live governance-log artefact's partial state, and the
+#   missing live audit -> publish -> build-docs -> publish -> re-audit receipt with step
 #   outputs and shas. The scenario is BLOCKED while the live fixpoint is missing: the harness
 #   refuses to pass an incomplete record.
 set -euo pipefail
@@ -90,11 +91,17 @@ do
   fi
 done
 
-# The static blocker is real: pick_subject has no capability branch.
+# The static blocker is fixed: pick_subject carries the capability branch mirrored from
+# generate-standards build_subjects, and the category check passes on the static snapshot.
 if grep -q 'if kind == "capability"' scripts/compose-artefact-bodies.py; then
-  bad "CF-1213.1 compose-artefact-bodies.py now has a capability branch; re-measure the static blocker and update the record"
+  ok "CF-1213.1 compose-artefact-bodies.py pick_subject carries the capability branch"
 else
-  ok "CF-1213.1 compose-artefact-bodies.py pick_subject has no capability branch"
+  bad "CF-1213.1 compose-artefact-bodies.py pick_subject no longer carries the capability branch"
+fi
+if python3 scripts/generate-standards.py --check-category architecture-governance-log >/dev/null 2>&1; then
+  ok "CF-1213.1 check-category architecture-governance-log exits 0 on the static snapshot"
+else
+  bad "CF-1213.1 check-category architecture-governance-log fails on the static snapshot"
 fi
 
 # Negative control: removing the check-category refusal must fail the document check.

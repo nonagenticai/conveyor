@@ -431,7 +431,7 @@ async fn require_human_gate_tx(
             403,
             "approval_not_approved",
             format!(
-                "{action}: approval {id} is not a current approved `{gate}` gate for `{target}` opened at or after the delivery's latest write; a stale, pending or absent gate authorises nothing"
+                "{action}: approval {id} is not a current approved `{gate}` gate for `{target}` opened at or after the delivery's bound version; a stale, pending or absent gate authorises nothing"
             ),
         ));
     };
@@ -2076,13 +2076,17 @@ async fn content_page_open_pr(
             &record.plan_sha,
             record.commit_sha.as_deref(),
         );
+        // The gate target binds the immutable plan sha and commit sha. The delivery record's
+        // `updated_at` moves on `pr_opened`/`pr_adopted` bookkeeping writes performed under this
+        // very approval, so freshness binds to the record's content commit instead; otherwise an
+        // idempotent repeat adopt with the same approval would always be rejected as stale.
         let gate_id = require_human_gate_tx(
             &mut *tx,
             ctx.tenant,
             PAGE_OPEN_PR_GATE,
             &target,
             input.approval_id,
-            delivery_document.updated_at,
+            delivery_document.created_at,
             &[
                 plan_document.created_by,
                 plan_document.updated_by,

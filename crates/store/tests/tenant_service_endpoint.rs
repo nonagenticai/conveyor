@@ -4,7 +4,7 @@
 //!
 //! The None contract (`None` means "fall through to the environment, then `unconfigured`"), the
 //! list/set/delete round trip, tenant isolation under FORCE RLS, the schema's URL/key checks, and
-//! the 0157 copy + 0158 contract, 0232 canonical copy and 0239 alias drop over a database
+//! the 0157 copy + 0158 contract, 0232 canonical copy and 0267 alias drop over a database
 //! holding the legacy inference row.
 
 use crate::support;
@@ -290,7 +290,7 @@ async fn the_registry_accepts_the_legacy_plain_http_destination() {
 }
 
 /// @verify=P6.4 — 0157 copies the inference row; 0158 removes the view and the retired table;
-/// 0232 copies the legacy row to canonical `llm_medium`, and 0239 drops the legacy alias.
+/// 0232 copies the legacy row to canonical `llm_medium`, and 0267 drops the legacy alias.
 #[tokio::test]
 async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
     // The prior release's schema: the single-purpose table exists and 0157 has not run.
@@ -322,7 +322,7 @@ async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
     .bind(seed.tenant)
     .fetch_all(&db.super_pool)
     .await
-    .expect("read the pre-0239 registry rows");
+    .expect("read the pre-0267 registry rows");
     assert_eq!(
         before_drop,
         vec![
@@ -338,7 +338,7 @@ async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
         "0232 copies the legacy inference row to canonical llm_medium"
     );
 
-    // Apply the contract drop: 0239 removes the legacy alias and keeps the canonical row.
+    // Apply the contract drop: 0267 removes the legacy alias and keeps the canonical row.
     conveyor_store::migrate(&db.owner)
         .await
         .expect("apply the pending contract-drop migration");
@@ -357,7 +357,7 @@ async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
             "llm_medium".to_owned(),
             "https://legacy.example/v1".to_owned()
         )],
-        "0239 drops the legacy inference alias and keeps the canonical llm_medium row"
+        "0267 drops the legacy inference alias and keeps the canonical llm_medium row"
     );
 
     for gone in [
@@ -393,7 +393,7 @@ async fn the_migration_copies_the_inference_row_and_contracts_the_old_table() {
             .await
             .expect("read the dropped legacy destination"),
         None,
-        "the legacy inference alias is gone after 0239"
+        "the legacy inference alias is gone after 0267"
     );
     tx.rollback().await.expect("roll back the read");
 }

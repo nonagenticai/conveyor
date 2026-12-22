@@ -107,14 +107,14 @@ pub fn validate_svg_with_cap(svg: &str, max_bytes: usize) -> Result<(), SvgSafet
         scan_text_content(text)?;
 
         let rest = &trimmed[start..];
-        if let Some(comment_rest) = rest.strip_prefix("<!--") {
-            let Some(end) = comment_rest.find("-->") else {
+        if let Some(after_open) = rest.strip_prefix("<!--") {
+            let Some(end) = after_open.find("-->") else {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
                     "the SVG contains an unterminated comment",
                 ));
             };
-            let comment = &comment_rest[..end];
+            let comment = &after_open[..end];
             if comment.contains('<') || comment.contains('>') {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
@@ -124,20 +124,20 @@ pub fn validate_svg_with_cap(svg: &str, max_bytes: usize) -> Result<(), SvgSafet
             index = start + 4 + end + 3;
             continue;
         }
-        if let Some(cdata_rest) = rest.strip_prefix("<![CDATA[") {
-            let Some(end) = cdata_rest.find("]]>") else {
+        if let Some(after_open) = rest.strip_prefix("<![CDATA[") {
+            let Some(end) = after_open.find("]]>") else {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
                     "the SVG contains an unterminated CDATA section",
                 ));
             };
-            let cdata = &cdata_rest[..end];
+            let cdata = &after_open[..end];
             scan_text_content(cdata)?;
             index = start + 9 + end + 3;
             continue;
         }
-        if let Some(declaration) = rest.strip_prefix("<!") {
-            let name = declaration
+        if let Some(after_open) = rest.strip_prefix("<!") {
+            let name = after_open
                 .split(|ch: char| ch.is_ascii_whitespace() || ch == '>' || ch == '[')
                 .next()
                 .unwrap_or_default();
@@ -149,14 +149,14 @@ pub fn validate_svg_with_cap(svg: &str, max_bytes: usize) -> Result<(), SvgSafet
                 ),
             ));
         }
-        if let Some(pi_rest) = rest.strip_prefix("<?") {
-            let Some(end) = pi_rest.find("?>") else {
+        if let Some(after_open) = rest.strip_prefix("<?") {
+            let Some(end) = after_open.find("?>") else {
                 return Err(SvgSafetyError::new(
                     "svg_not_svg",
                     "the SVG contains an unterminated processing instruction",
                 ));
             };
-            let pi = &pi_rest[..end];
+            let pi = &after_open[..end];
             validate_processing_instruction(pi, start == 0)?;
             index = start + 2 + end + 2;
             continue;

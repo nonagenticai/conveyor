@@ -22,7 +22,7 @@ Measured in the worktree at head `03f7eeb2cdd0d07272472eb83dd9d3de35eac31f` (a m
 
 ### The category check
 
-The named check exits 1 on the tree's snapshot:
+Measured earlier on this lane, the named check exited 1 on the tree's snapshot:
 
 ```
 $ python3 scripts/generate-standards.py --check-category architecture-governance-log
@@ -30,14 +30,25 @@ check-category architecture-governance-log: std-togaf-architecture-governance-lo
 exit 1
 ```
 
-The static cause is visible in the committed code:
+The static cause in the committed code:
 
-- `scripts/generate-standards.py:build_subjects()` (around lines 466–473) synthesizes one
+- `scripts/generate-standards.py:build_subjects()` synthesizes one
   `capability` subject whose `id` and `key` are the programme id `01a1d039-0d24-7d16-ae52-4841e96ccfac`.
-- `scripts/compose-artefact-bodies.py:pick_subject()` (lines 92–151) handles only `programme`,
-  `tranche` and `project`; a `capability` subject falls through to `return None`, and `compose()`
-  aborts `UNKNOWN_SUBJECT`. There is no capability composer/publisher extension for the
-  `architecture-governance-log` template's `subject_kind: capability`.
+- `scripts/compose-artefact-bodies.py:pick_subject()` handled only `programme`,
+  `tranche` and `project`; a `capability` subject fell through to `return None`, and `compose()`
+  aborted `UNKNOWN_SUBJECT`.
+
+**Static fix applied in this lane (2026-12-22):** `pick_subject()` now carries a `capability`
+branch that mirrors the generator's synthesized subject (id/key = programme id, title
+"Architecture capability — <programme name>") and `--subject-kind` accepts `capability`;
+`scripts/ci/test_compose_artefact_bodies.py` covers the capability composition and the unknown
+capability refusal. At the fixed head the category check passes on the tree's snapshot:
+
+```
+$ python3 scripts/generate-standards.py --check-category architecture-governance-log
+check-category architecture-governance-log: ok (1 instance(s))
+exit 0
+```
 
 ### Published record on `design-pack-live` (read-only GitHub API)
 
@@ -63,14 +74,15 @@ the fix also needs the capability composer/publisher extension above). Missing:
    exit 0, publish (`scripts/publish-record.py` / `docs/design/scripts/publish-standards.sh`)
    exit 0, build-docs (`docs/design/scripts/build-docs.py`) exit 0, second publish exit 0, and
    re-audit exit 0 reporting the `architecture-governance-log` package resolved.
-2. A published governance-log document at a head carrying the capability publisher fix that
-   passes `python3 scripts/generate-standards.py --check-category architecture-governance-log`
-   with exit 0 and the step outputs/shas recorded here.
+2. A published governance-log document on `design-pack-live` at a head carrying the capability
+   publisher fix (the `pick_subject()` capability branch committed on this lane, which makes
+   `python3 scripts/generate-standards.py --check-category architecture-governance-log` exit 0
+   on the static snapshot), with the step outputs/shas recorded here.
 3. The live deployed revision/digest and snapshot the fixpoint ran against.
 
 ## Status
 
-`@verify=CF-1213.1` — **BLOCKED**: the static category check and the published record's partial
-state are recorded, together with the `pick_subject()` capability gap; the live
+`@verify=CF-1213.1` — **BLOCKED**: the earlier static check-category refusal, the published
+record's partial state and the static capability fix in `pick_subject()` are recorded; the live
 audit → publish → build-docs → publish → re-audit fixpoint outputs and shas are missing and
 cannot be produced statically.

@@ -2029,6 +2029,7 @@ fn cod_dup5_publish_surface_carries_artifact_tool_and_duplication_type() {
         "coding_capabilities.get",
         "coding_jobs.create",
         "coding_jobs.get",
+        "documents.store_artifact",
     ] {
         assert!(
             names.contains(action),
@@ -2047,10 +2048,14 @@ fn cod_dup5_publish_surface_carries_artifact_tool_and_duplication_type() {
         "the code_duplication_analysis process type file exists"
     );
     let type_text = std::fs::read_to_string(&type_path).expect("read the duplication type file");
+    // The process calls the verified artifact-store action (`documents.store_artifact`), which
+    // composes the coding service's `coding_jobs.artifacts` read internally; it never calls
+    // `coding_jobs.artifacts` directly. The toolkit exposes that read as the `jobs_artifacts`
+    // tool asserted above.
     for action in [
         "coding_jobs.create",
         "coding_jobs.get",
-        "coding_jobs.artifacts",
+        "documents.store_artifact",
     ] {
         assert!(
             type_text.contains(action),

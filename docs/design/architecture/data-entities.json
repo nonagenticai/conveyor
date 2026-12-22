@@ -29824,7 +29824,7 @@
     {
       "table": "dev_gate_set",
       "context": "delivery",
-      "created_in": "0248_dev_gate_set.sql",
+      "created_in": "0268_dev_gate_set.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The development gate set for one tenant repository: protected paths, required CI checks and the explicit auto-merge policy that arm the review, merge and deploy path (SPEC_V2 \u00a79.3).",

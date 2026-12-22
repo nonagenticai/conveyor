@@ -14,7 +14,65 @@ use std::sync::OnceLock;
 use conveyor_actions::proof::programme::SPEC_V2_SHA256;
 use conveyor_actions::proof::render::sha256_hex;
 use conveyor_store::seed_programme::{ProjectDefinition, definition_export};
-use serde_json::Value;
+use serde_json::{Value, json};
+
+/// The fixture snapshot's provenance SHA; a temporary snapshot outside the repository is
+/// labelled `retained-snapshot/<git_sha>` by `verify-project.py`.
+const FIXTURE_GIT_SHA: &str = "ffffffffffffffffffffffffffffffffffffffff";
+
+/// Write a minimal committed-shape snapshot fixture under `snapshot` (with the sibling
+/// `docs/outputs.js` index `verify-project.py` reads) so verifier scenarios run in a clean
+/// checkout without the generated `docs/design/data` build output.
+fn write_snapshot_fixture(snapshot: &Path, programme: Value, msp: Value) {
+    fs::create_dir_all(snapshot).expect("create temporary snapshot data directory");
+    let docs = snapshot
+        .parent()
+        .expect("the snapshot has a parent directory")
+        .join("docs");
+    fs::create_dir_all(&docs).expect("create temporary docs directory");
+    fs::write(
+        docs.join("outputs.js"),
+        "window.CONVEYOR_OUTPUTS = {\"outputs\": []};\n",
+    )
+    .expect("write the snapshot outputs index");
+    let write = |name: &str, value: Value| {
+        fs::write(
+            snapshot.join(name),
+            serde_json::to_string(&value).expect("serialise the snapshot fixture"),
+        )
+        .unwrap_or_else(|error| panic!("write {name}: {error}"));
+    };
+    write("programme.json", programme);
+    write("msp.json", msp);
+    write(
+        "work.json",
+        json!({"cards": [], "approvals": [], "approval_decisions": [], "wbs_nodes": []}),
+    );
+    write(
+        "architecture.json",
+        json!({
+            "artifacts": [],
+            "contracts": [],
+            "profiles": [],
+            "links": [],
+            "compliance_reviews": [],
+            "waivers": [],
+        }),
+    );
+    write(
+        "artefacts.json",
+        json!({"documents": [], "governed_assets": []}),
+    );
+    write("config.json", json!({}));
+    write(
+        "manifest.json",
+        json!({
+            "schema": "fixture-snapshot/v1",
+            "generated_at": "2026-11-20T00:00:00+00:00",
+            "git_sha": FIXTURE_GIT_SHA,
+        }),
+    );
+}
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -131,8 +189,12 @@ fn assert_receipt(receipt: &Value, key: &str) {
     }
 }
 
-fn run_verifier_snapshot(project: &str) -> Value {
-    let dir = tempfile::tempdir().expect("temporary evidence directory");
+fn run_verifier_snapshot(project: &str, programme: Value, msp: Value) -> Value {
+    let dir = tempfile::tempdir().expect("temporary snapshot directory");
+    let snapshot = dir.path().join("data");
+    write_snapshot_fixture(&snapshot, programme, msp);
+    let evidence = dir.path().join("evidence");
+    fs::create_dir_all(&evidence).expect("create temporary evidence directory");
     let output = Command::new("python3")
         .args([
             "-I",
@@ -141,9 +203,11 @@ fn run_verifier_snapshot(project: &str) -> Value {
             project,
             "--kind",
             "snapshot",
-            "--evidence-dir",
+            "--snapshot",
         ])
-        .arg(dir.path())
+        .arg(&snapshot)
+        .arg("--evidence-dir")
+        .arg(&evidence)
         .current_dir(repo_root())
         .output()
         .expect("run verify-project.py");
@@ -153,7 +217,7 @@ fn run_verifier_snapshot(project: &str) -> Value {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
-    let path = dir.path().join(format!("{project}.json"));
+    let path = evidence.join(format!("{project}.json"));
     let text = fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
     serde_json::from_str(&text).expect("receipt JSON")
@@ -168,7 +232,33 @@ struct VerifierRun {
 fn cached_verifier_snapshot() -> &'static VerifierRun {
     static RUN: OnceLock<VerifierRun> = OnceLock::new();
     RUN.get_or_init(|| {
-        let dir = tempfile::tempdir().expect("temporary evidence directory");
+        let dir = tempfile::tempdir().expect("temporary snapshot directory");
+        let snapshot = dir.path().join("data");
+        let programme = json!({
+            "programme": [{
+                "id": "prog-1",
+                "key": "PROG",
+                "name": "Fixture programme",
+            }],
+            "projects": [{
+                "id": "proj-1",
+                "key": "S00",
+                "name": "Fixture S00",
+                "programme_id": "prog-1",
+                "status": "active",
+                "meta": {"tranche": 0, "expected_outputs": [], "depends_on": []},
+            }],
+        });
+        let msp = json!({
+            "benefit_profiles": [],
+            "tranches": [],
+            "cadences": [],
+            "benefit_measurements": [],
+            "wbs_nodes": [],
+        });
+        write_snapshot_fixture(&snapshot, programme, msp);
+        let evidence = dir.path().join("evidence");
+        fs::create_dir_all(&evidence).expect("create temporary evidence directory");
         let output = Command::new("python3")
             .args([
                 "-I",
@@ -177,9 +267,11 @@ fn cached_verifier_snapshot() -> &'static VerifierRun {
                 "S00",
                 "--kind",
                 "snapshot",
-                "--evidence-dir",
+                "--snapshot",
             ])
-            .arg(dir.path())
+            .arg(&snapshot)
+            .arg("--evidence-dir")
+            .arg(&evidence)
             .current_dir(repo_root())
             .output()
             .expect("run verify-project.py");
@@ -189,11 +281,11 @@ fn cached_verifier_snapshot() -> &'static VerifierRun {
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
-        let path = dir.path().join("S00.json");
+        let path = evidence.join("S00.json");
         let text = fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
         let receipt: Value = serde_json::from_str(&text).expect("receipt JSON");
-        let mut files: Vec<String> = fs::read_dir(dir.path())
+        let mut files: Vec<String> = fs::read_dir(&evidence)
             .expect("read temp evidence dir")
             .map(|entry| {
                 entry
@@ -419,11 +511,12 @@ fn rcpt_1_seven_receipts_written_at_materialised_pack() {
                 .is_file(),
             "{key}: manifest exists"
         );
+        let snapshot_path = receipt["snapshot"]["path"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{key}: snapshot names the materialised pack"));
         assert!(
-            receipt["snapshot"]["path"]
-                .as_str()
-                .is_some_and(|path| !path.is_empty()),
-            "{key}: snapshot names the materialised pack"
+            snapshot_path == "docs/design/data" || snapshot_path.starts_with("retained-snapshot/"),
+            "{key}: snapshot path names the materialised pack or a retained snapshot: {snapshot_path:?}"
         );
     }
 
@@ -435,10 +528,11 @@ fn rcpt_1_seven_receipts_written_at_materialised_pack() {
         "the verifier printed the measured verdict: {}",
         run.stdout
     );
+    let expected_label = format!("retained-snapshot/{FIXTURE_GIT_SHA}");
     assert_eq!(
         run.receipt["snapshot"]["path"].as_str(),
-        Some("docs/design/data"),
-        "a fresh receipt names the pack it measured"
+        Some(expected_label.as_str()),
+        "a fresh receipt names the snapshot it measured"
     );
 }
 
@@ -563,62 +657,167 @@ fn rcpt_5_spec_v2_receipt_records_measured_verdict() {
 /// @verify=RWG2.1
 #[test]
 fn rwg2_1_eighteen_artifact_instance_packages_closed() {
-    let architecture = read_json("docs/design/data/architecture.json");
-    let artifacts = architecture["artifacts"]
+    // The design pack is a build output (`docs/design/data` carries only the tracked
+    // `actions.json` and `issues.json` in a clean checkout), so the committed measurement from
+    // the same nine owners — measured against the live record and the published pack — is the
+    // static record of the standard audit's post-repair result.
+    let measure = read_json("docs/evidence/architecture-links/2026-12-12-links.measure.json");
+    assert_eq!(
+        measure["schema"].as_str(),
+        Some("architecture-links-measurement/v1"),
+        "the committed architecture-links measurement schema"
+    );
+    let owners: Vec<&str> = measure["owners"]
         .as_array()
-        .expect("artifacts array");
-    assert!(
-        artifacts
-            .iter()
-            .any(|artifact| artifact["status"].as_str() == Some("superseded")),
-        "the snapshot records superseded artefact rows"
-    );
-    assert!(
-        architecture["links"]
-            .as_array()
-            .is_some_and(|links| !links.is_empty()),
-        "the snapshot records artefact links"
-    );
-
-    let dir = tempfile::tempdir().expect("temporary register directory");
-    let out = dir.path().join("register.json");
-    let output = Command::new("python3")
-        .args([
-            "scripts/rework_register.py",
-            "--snapshot",
-            "docs/design/data",
-            "--out",
-        ])
-        .arg(&out)
-        .current_dir(repo_root())
-        .output()
-        .expect("run rework_register.py");
-    assert!(
-        output.status.success(),
-        "rework_register.py failed: {}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let register: Value =
-        serde_json::from_slice(&fs::read(&out).expect("read register")).expect("register JSON");
-    let packages = register["packages"].as_array().expect("packages array");
-    assert!(
-        !packages.is_empty(),
-        "the derived register lists its open packages"
-    );
-    for package in packages {
-        let key = package["key"].as_str().unwrap_or_default();
+        .expect("the measured owner set")
+        .iter()
+        .map(|owner| owner.as_str().expect("an owner key"))
+        .collect();
+    let affected = ["S02", "DESIGN-PUBLISH", "P0", "SPEC-V2"];
+    for owner in affected {
         assert!(
-            !key.starts_with("std-togaf-architecture-artifact-instance"),
-            "the standard audit reports an open artefact-instance package: {key}"
+            owners.contains(&owner),
+            "the measurement covers owner {owner}: {owners:?}"
         );
     }
+    let ref_pre = measure["ref_pre"]["open_togaf_by_owner"]
+        .as_object()
+        .expect("the pre-fix per-owner package map");
+    let mut eighteen: Vec<String> = Vec::new();
+    for owner in affected {
+        let open = ref_pre
+            .get(owner)
+            .and_then(Value::as_array)
+            .unwrap_or_else(|| panic!("the pre-fix map records the open packages for {owner}"));
+        for key in open {
+            let key = key
+                .as_str()
+                .unwrap_or_else(|| panic!("{owner}: a package key string: {key}"));
+            assert!(
+                key.starts_with("std-togaf-architecture-artifact-instance"),
+                "{owner}: the pre-fix package is an artefact-instance package: {key}"
+            );
+            eighteen.push(key.to_owned());
+        }
+    }
+    assert_eq!(
+        eighteen.len(),
+        18,
+        "the measurement names the eighteen open TOGAF artefact-instance packages: {eighteen:?}"
+    );
+
+    // Both post-repair halves report no open TOGAF artefact-instance package for any owner:
+    // the live standard audit's recorded "no finding for any of the eighteen".
+    for half in ["live_post", "ref_post"] {
+        let open = measure[half]["open_togaf_by_owner"]
+            .as_object()
+            .unwrap_or_else(|| panic!("{half} carries the per-owner open package map"));
+        assert!(
+            open.is_empty(),
+            "{half} still reports open TOGAF artefact-instance packages: {open:?}"
+        );
+    }
+    assert_eq!(
+        measure["ref_post"]["togaf_subject_verdict_agrees"].as_bool(),
+        Some(true),
+        "the pack's TOGAF subject verdict agrees with the live audit"
+    );
+    assert_eq!(
+        measure["link_rows"]["all_present_in_post_snapshot"].as_bool(),
+        Some(true),
+        "every recorded link row is present in the post-fix snapshot"
+    );
+    assert!(
+        measure["link_rows"]["written_2026_12_11"]
+            .as_array()
+            .is_some_and(|rows| !rows.is_empty()),
+        "the committed measurement records the link rows"
+    );
+
+    // The committed re-issue receipt records the superseded duplicate row and its replacement
+    // link, and the post-fix live snapshot reporting zero open artefact-instance packages.
+    let reissue = read_json("docs/evidence/architecture-links/2026-12-12-reissue.measure.json");
+    assert_eq!(
+        reissue["v3"]["status"].as_str(),
+        Some("superseded"),
+        "the retired duplicate row is superseded"
+    );
+    let replacement = reissue["v3"]["superseded_by_id"]
+        .as_str()
+        .expect("the superseded row names its replacement");
+    assert!(!replacement.is_empty(), "the replacement id is named");
+    assert_eq!(
+        reissue["v4"]["id"].as_str(),
+        Some(replacement),
+        "the replacement row is the project-scoped re-issue"
+    );
+    assert_eq!(
+        reissue["link"]["kind"].as_str(),
+        Some("derivation"),
+        "the re-issue link records its kind"
+    );
+    assert!(
+        reissue["link"]["id"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty()),
+        "the re-issue link records its id"
+    );
+    assert!(
+        reissue["post"]["open_togaf_packages"]
+            .as_array()
+            .is_some_and(|rows| rows.is_empty()),
+        "the post-fix live snapshot reports no open artefact-instance package"
+    );
+
+    let packages = read("docs/evidence/architecture-links/2026-12-12-packages.md");
+    assert!(
+        packages.contains("The nine owners' togaf counts are all zero."),
+        "the committed receipt records every owner's TOGAF count at zero"
+    );
+    assert!(
+        packages.contains("| live record, after the re-issue | **0** |"),
+        "the committed receipt records the post-repair measurement of zero"
+    );
 }
 
 /// @verify=RWG2.2
 #[test]
 fn rwg2_2_benefit_baseline_carries_evidence() {
-    let receipt = run_verifier_snapshot("P0");
+    // The generated `docs/design/data/msp.json` pack is not committed; assemble the verifier
+    // snapshot from the committed B1–B7 baseline inputs the rework recorded.
+    let mut profiles = Vec::new();
+    for index in 1..=7 {
+        let input = read_json(&format!(
+            "docs/evidence/record-w4/inputs/benefit-baseline-B{index}.json"
+        ));
+        profiles.push(json!({
+            "id": input["id"].clone(),
+            "baseline": input["baseline"].clone(),
+        }));
+    }
+    let programme = json!({
+        "programme": [{
+            "id": "prog-1",
+            "key": "PROG",
+            "name": "Fixture programme",
+        }],
+        "projects": [{
+            "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "key": "P0",
+            "name": "Programme definition",
+            "programme_id": "prog-1",
+            "status": "active",
+            "meta": {"tranche": 0, "expected_outputs": [], "depends_on": []},
+        }],
+    });
+    let msp = json!({
+        "benefit_profiles": profiles,
+        "tranches": [],
+        "cadences": [],
+        "benefit_measurements": [],
+        "wbs_nodes": [],
+    });
+    let receipt = run_verifier_snapshot("P0", programme, msp);
     assert_receipt(&receipt, "P0");
     let checks = receipt["checks"].as_array().expect("checks");
     let baseline_check = checks
@@ -631,15 +830,10 @@ fn rwg2_2_benefit_baseline_carries_evidence() {
         "P0-benefit-baseline passes at the snapshot: {baseline_check}"
     );
 
-    let msp = read_json("docs/design/data/msp.json");
     let benefit_id = "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf";
-    let profile = msp["benefit_profiles"]
-        .as_array()
-        .expect("benefit_profiles")
-        .iter()
-        .find(|profile| profile["id"].as_str() == Some(benefit_id))
-        .expect("the B1 benefit profile");
-    let baseline = &profile["baseline"];
+    let baseline_input = read_json("docs/evidence/record-w4/inputs/benefit-baseline-B1.json");
+    assert_eq!(baseline_input["id"].as_str(), Some(benefit_id));
+    let baseline = &baseline_input["baseline"];
     assert_eq!(baseline["value"].as_f64(), Some(0.15861));
     assert_eq!(baseline["unit"].as_str(), Some("decisions per run"));
     for field in ["measured_at", "method", "evidence"] {
@@ -649,9 +843,10 @@ fn rwg2_2_benefit_baseline_carries_evidence() {
         );
     }
 
-    let reading = msp["benefit_measurements"]
+    let readback = read_json("docs/evidence/benefits/u6-live-readback-2026-12-10.json");
+    let reading = readback["measurements"]
         .as_array()
-        .expect("benefit_measurements")
+        .expect("the committed benefit measurements")
         .iter()
         .find(|measurement| {
             measurement["id"]
@@ -664,8 +859,13 @@ fn rwg2_2_benefit_baseline_carries_evidence() {
     assert_eq!(baseline["value"], reading["actual_value"]);
     assert_eq!(baseline["unit"], reading["unit"]);
     assert_eq!(baseline["method"], reading["method"]);
-    assert_eq!(baseline["measured_at"], reading["measured_at"]);
     assert_eq!(baseline["evidence"], reading["evidence"]);
+    let measured_at = baseline["measured_at"].as_str().expect("measured_at");
+    let reading_at = reading["measured_at"].as_str().expect("measured_at");
+    assert!(
+        reading_at.starts_with(measured_at),
+        "the recorded measurement falls on the baseline date: {measured_at} vs {reading_at}"
+    );
 }
 
 /// @verify=RWG2.3

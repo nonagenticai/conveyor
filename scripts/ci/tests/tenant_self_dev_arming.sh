@@ -25,7 +25,7 @@
 #   ARMPPLAN.1.1 decision sheet D1 complete; role-binding evidence and role resolution path present
 #   ARMPPLAN.1.2 missing-role refusal code path `role_binding_missing` and ROLERES.2 present
 #   ARMPPLAN.2.1 gate policy code paths, self-approval refusal and conveyor-approver evidence present
-#   ARMPPLAN.2.2 dev.gate_set get/set + migration 0239 + DGATE.3/DGATE.4 present
+#   ARMPPLAN.2.2 dev.gate_set get/set + migration 0268 + DGATE.3/DGATE.4 present
 #   ARMPPLAN.3.1 repositories.create/link + project_repository + charter path present
 #   ARMPPLAN.3.2 tranche resolution code path and TRANCHE.1-3 harness present
 #   ARMPPLAN.4.1 channels.policy_set + machine principal + agent wiring evidence present
@@ -188,7 +188,7 @@ def check_armp2_2(sheet, decisions, rows):
     dev = read("crates/actions/src/development.rs")
     for token in ("dev.gate_set_get", "dev.gate_set_set", "dev_gate_set", "protected_paths", "required_checks", "auto_merge"):
         assert token in dev, f"development.rs missing {token}"
-    assert (ROOT / "migrations/0248_dev_gate_set.sql").is_file(), "dev_gate_set migration missing"
+    assert (ROOT / "migrations/0268_dev_gate_set.sql").is_file(), "dev_gate_set migration missing"
     test = read("crates/actions/tests/dev_gate_set.rs")
     assert VERIFY_TAG + "DGATE.3" in test and VERIFY_TAG + "DGATE.4" in test, "DGATE.3/4 fixtures missing"
 
@@ -297,7 +297,7 @@ fi
 
 # static plan check ARMPPLAN.2.2 (scenario ARMP2.2 — live pending)
 if wants ARMP2.2; then
-  run_case ARMP2.2 ARMPPLAN.2.2 "D2 names protected paths/required checks/auto-merge; dev.gate_set_get/set, migration 0240 and DGATE.3/4 present; live gate set pending owner"
+  run_case ARMP2.2 ARMPPLAN.2.2 "D2 names protected paths/required checks/auto-merge; dev.gate_set_get/set, migration 0268 and DGATE.3/4 present; live gate set pending owner"
 fi
 
 # static plan check ARMPPLAN.3.1 (scenario ARMP3.1 — live pending)

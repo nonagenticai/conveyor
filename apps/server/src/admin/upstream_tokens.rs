@@ -27,7 +27,7 @@
 //!
 //! conveyor#3209's v2 service registry resolves the engine's canonical `<service>.token` rows
 //! (`llm_medium.token`, `decision_model.token`, …). The legacy alias secret names
-//! (`inference.token`, `llm.token`, `laya.token`) were dropped by migration 0239, so this
+//! (`inference.token`, `llm.token`, `laya.token`) were dropped by migration 0267, so this
 //! command writes and refreshes only the canonical rows; it never creates or refreshes a legacy
 //! alias. A raw BYO row is left byte-identical by the refresh. `conveyor admin upstream-token
 //! --service inference --mint` reconciles one tenant immediately.
@@ -151,7 +151,7 @@ impl UpstreamService {
     /// Every sealed row this service's credential lives in: its single canonical
     /// `<service>.token` row (`llm_medium.token`, `decision_model.token`, or the service's own
     /// declared row). The legacy alias rows (`inference.token`, `llm.token`, `laya.token`) are
-    /// dropped by migration 0239 and are never written or refreshed.
+    /// dropped by migration 0267 and are never written or refreshed.
     pub fn managed_secrets(self) -> &'static [&'static str] {
         match self {
             Self::Laya => &[DECISION_MODEL_TOKEN_SECRET],
@@ -453,7 +453,7 @@ pub struct RefreshReport {
 /// Each service's managed row is refreshed only when it exists **and** its value is a
 /// `source: "licences"` envelope; a BYO/raw row is never rewritten and a service with no minted
 /// row is never minted. Only the canonical `<service>.token` row is managed: the legacy alias
-/// rows (`inference.token`, `llm.token`, `laya.token`) were dropped by migration 0239 and are
+/// rows (`inference.token`, `llm.token`, `laya.token`) were dropped by migration 0267 and are
 /// never created or refreshed. The mint goes through the service's own licences app, so rotating
 /// lean4 cannot touch inference.
 ///

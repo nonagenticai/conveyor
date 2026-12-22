@@ -220,7 +220,7 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
 
 /// An explicit fill writes the minted envelope to the canonical llm_medium.token row only and
 /// reports it without the token. The legacy alias rows (inference.token / llm.token) are dropped
-/// by migration 0239 and are never created.
+/// by migration 0267 and are never created.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn fill_writes_only_the_canonical_secret_row_for_inference() {
     init_env();
@@ -582,7 +582,7 @@ async fn an_unknown_tenant_is_refused_and_writes_nothing() {
 }
 
 /// Inference and laya manage only their canonical v2 credential row; the legacy alias names are
-/// dropped by migration 0239 and every service manages one row.
+/// dropped by migration 0267 and every service manages one row.
 #[test]
 fn canonical_secret_names_are_managed() {
     use conveyor_actions::service_endpoint::service;

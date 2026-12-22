@@ -58,5 +58,35 @@ A new action moves a third: every registered action needs a sample in
 `crates/actions/tests/parity_http_mcp.rs` (`samples(&ctx)`), or the parity sweep names it as
 missing.
 
-The latest migration is `0248_dev_gate_set.sql`; the next free number is
-`0249`.
+## Lane migration-number reservations
+
+Parallel lanes in one repository must not pick migration numbers by guesswork. A lane claims the
+next contiguous block above the highest number reserved by any active lane branch and records the
+block in the **Reserved blocks** table below before adding a migration file. Reserved blocks are
+pairwise disjoint, and a lane may add migrations only inside its own reserved block. The block is
+reserved for the lane's whole life; unused numbers are released only when the lane merges.
+
+### Reserved blocks
+
+| Lane branch | Reserved block | Migration files |
+|---|---|---|
+| `lane/self-development` | `0267`–`0268` | `0267_tenant_service_endpoint_contract_drop.sql`, `0268_dev_gate_set.sql` |
+
+The next free number after the reserved blocks is `0269`.
+
+### Observed unmerged migrations pending renumber
+
+The table below records collisions observed on 2026-12-22 on other active lane branches. These
+ranges are **not** reserved blocks: they overlap each other and they pre-date this rule, and each
+owning lane is pending its own renumber into the next free block above `0268` when it integrates.
+Only the **Reserved blocks** table above claims numbers.
+
+| Lane branch | Observed unmerged range | State |
+|---|---|---|
+| `lane/prompt-management-followup` | `0240`–`0242` | pending renumber |
+| `lane/architecture-buildout` | `0239`–`0266` | pending renumber |
+| `lane/research-capability` | `0243`–`0245` | pending renumber |
+| `issue/3353-agent-platform-adoption` | `0244`–`0246` | pending renumber |
+
+The latest migration is `0268_dev_gate_set.sql`; the next free number is
+`0269`.

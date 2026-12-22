@@ -357,7 +357,7 @@ async fn the_decision_model_row_serves_systemone_jev() {
 
 /// @verify=TOKEN-CANONICAL.P2.5 — invoke resolves the fresh canonical tenant credential
 /// (`llm_medium.token` / `decision_model.token`) over a stale legacy alias (`inference.token` /
-/// `laya.token`) that migration 0232 copied and migration 0239 drops.
+/// `laya.token`) that migration 0232 copied and migration 0267 drops.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_canonical_fresh_token_wins_over_a_stale_legacy_alias() {
     let _serial = SERIAL.lock().await;
@@ -461,7 +461,7 @@ async fn the_canonical_fresh_token_wins_over_a_stale_legacy_alias() {
 }
 
 /// The legacy alias secret names (`inference.token` / `laya.token`) are not a runtime fallback:
-/// after migration 0239 only the canonical `llm_medium.token` / `decision_model.token` rows are
+/// after migration 0267 only the canonical `llm_medium.token` / `decision_model.token` rows are
 /// read, and a legacy alias alone never supplies a bearer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn legacy_alias_secrets_are_not_a_runtime_fallback() {

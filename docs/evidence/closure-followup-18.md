@@ -51,10 +51,10 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   - "19 slice plans" snapshot marked historical (`2026-11-07`).
   - Contract-delta register totals labelled **Inventory snapshot 2026-11-09** (inventory, not
     current status or backlog).
-  - Migration-sequence section notes **244 tracked `.sql` files** through `0248_dev_gate_set.sql`
+  - Migration-sequence section notes **244 tracked `.sql` files** through `0268_dev_gate_set.sql`
     at this delivery head (234 at `origin/main` `9f38514dae`; the ten migrations added on the
-    batched lanes, with the self-development pair renumbered to `0247_tenant_service_endpoint_contract_drop.sql`
-    and `0248_dev_gate_set.sql` at the batch merge); applied migrations are
+    batched lanes, with the self-development pair renumbered to `0267_tenant_service_endpoint_contract_drop.sql`
+    and `0268_dev_gate_set.sql` at the batch merge); applied migrations are
     never deleted or rewritten (CONTRACT §2).
   - Early remaining/progress notes for S12, S14, S17 and S20 superseded with the later build
     records and evidence (`docs/evidence/S17-CORE.md` §P4 and §Final live receipts for S17).
@@ -63,8 +63,8 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
 
 Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 234/234 base `.sql` files
 present at `origin/main` `9f38514dae`, 244/244 at the delivery head — the ten batched-lane migrations,
-with the self-development pair renumbered to `0247_tenant_service_endpoint_contract_drop.sql` and
-`0248_dev_gate_set.sql` at the batch merge). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
+with the self-development pair renumbered to `0267_tenant_service_endpoint_contract_drop.sql` and
+`0268_dev_gate_set.sql` at the batch merge). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
 an issue or a closed-with-evidence state; stale-claim guards clean).
 
 ## P3 — relative links resolve and `git diff --check` clean (CF-18.3, #18 DoD line 91)
