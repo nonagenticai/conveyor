@@ -826,7 +826,7 @@
       "review_at": "2027-01-12"
     },
     "surfaces.show": {
-      "class": "intake",
+      "class": "missing",
       "reason": "no live invocation yet: the action is new on this branch and not yet served by the deployed manifest",
       "owner": "release-manager",
       "review_at": "2027-01-12"
@@ -922,7 +922,7 @@
       "review_at": "2027-01-12"
     },
     "youtube.video_status": {
-      "class": "intake",
+      "class": "missing",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"

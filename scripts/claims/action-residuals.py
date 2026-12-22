@@ -135,10 +135,13 @@ def classify(row: dict) -> str:
         return "intake"
     if "landed" in reason and "after the deployed" in reason:
         return "intake"
+    # The policy defines `missing` as an action declared but not served by the deployed manifest
+    # (deploy lag / next intake). A reason that says exactly that earns `missing`, not `intake`
+    # ("served by a build newer than the one that answered the sweep").
     if "not served by the deployed manifest" in reason:
-        return "intake"
+        return "missing"
     if "no live invocation yet" in reason:
-        return "intake"
+        return "missing"
     if "upstream entitlement refusal" in reason:
         return "upstream"
     if "input fixture absent" in reason:
@@ -422,6 +425,7 @@ def self_test() -> None:
         row("a.rejected", "UNPROVEN", "input rejected (422): bad"),
         row("a.broker", "UNPROVEN", "broker-only internal action (403 internal_action)"),
         row("a.intake", "UNPROVEN", "declared at main after the 06:37 intake sweep"),
+        row("a.missing", "UNPROVEN", "not served by the deployed manifest the last sweep measured"),
         row("a.upstream", "UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)"),
         row("a.empty", "HONEST-EMPTY", "typed not configured (503 action-service-unconfigured)",
             remediation=None),
@@ -436,11 +440,14 @@ def self_test() -> None:
     assert classify(ledger["rows"][3]) == "rejected"
     assert classify(ledger["rows"][4]) == "broker"
     assert classify(ledger["rows"][5]) == "intake"
-    assert classify(ledger["rows"][6]) == "upstream"
+    assert classify(ledger["rows"][6]) == "missing"
+    assert classify(ledger["rows"][7]) == "upstream"
     assert classify(ledger["rows"][0]) == "unclassified"  # proven rows are never residual
 
     expected = expected_residuals(ledger, bindings)
-    assert set(expected) == {"a.fixture", "a.rejected", "a.broker", "a.intake", "a.upstream"}, expected
+    assert set(expected) == {
+        "a.fixture", "a.rejected", "a.broker", "a.intake", "a.missing", "a.upstream"
+    }, expected
 
     document = build(ledger, bindings)
     assert check(ledger, document, bindings) == [], check(ledger, document, bindings)
