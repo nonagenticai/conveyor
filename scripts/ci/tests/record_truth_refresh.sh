@@ -102,9 +102,14 @@ def check_recordtruth_1():
             f"T18 frontmatter status {status!r} disagrees with measured_status {measured!r}"
         )
 
-    rc, out = run_plans(root)
-    if rc != 0:
-        problems.append(f"python3 {FRESH} --check-plans exited {rc}{tail(out)}")
+    # A materialised design pack (ignored build output under docs/design/data/) carries its own
+    # measured coverage which record-freshness prefers over the committed seed; the clean-checkout
+    # fixture below is the authoritative --check-plans run, so only run the root check when no
+    # pack is materialised.
+    if not (root / "docs/design/data/coverage.json").is_file():
+        rc, out = run_plans(root)
+        if rc != 0:
+            problems.append(f"python3 {FRESH} --check-plans exited {rc}{tail(out)}")
 
     # Clean-checkout fixture: tracked docs/plans + seed only, no materialised design pack.
     with tempfile.TemporaryDirectory(prefix="record-truth-p1-") as tmp:
