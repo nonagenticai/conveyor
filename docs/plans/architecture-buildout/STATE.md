@@ -1155,7 +1155,7 @@ worktree; explicit-path staging only; no push.
 
 - **`2a08eeb4a0` role runtime activation**: `programme_architect`, `domain_architect`,
   `system_architect` become active `internal_agent` jobs with least-privilege grants/allowlists
-  (61/66/56 actions, `surfaces.show`, must-not clauses, escalation routes; no approve/decide);
+  (initially 61/66/56 actions; programme_architect's destructive `trace_links.delete` removed by the audit fix → 60/66/56, `surfaces.show`, must-not clauses, escalation routes; no approve/decide);
   dispositions 21 bound / 5 governance-only / 12 standby (38 roles); skills `domain-architect` +
   `system-architect` new, `programme-architect` updated to the change-management seat; CLAUDE.md
   § Roles rows; harness-role-skills rows; role-text evidence entries (agent_id null,

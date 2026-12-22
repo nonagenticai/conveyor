@@ -197,7 +197,7 @@ with its seed, skill, procedure and standard landing (`scripts/ci/tests/architec
 
 **Session 18 update (`2a08eeb4a0`).** The three remaining architecture roles are active bound
 `internal_agent` roles: `programme_architect` (change-management programme seat),
-`domain_architect` and `system_architect` — role texts and allowlists (61/66/56 actions, incl.
+`domain_architect` and `system_architect` — role texts and allowlists (60/66/56 actions — programme_architect's destructive `trace_links.delete` removed by the audit fix — incl.
 `surfaces.show`, no approve/decide), dispositions **21 bound / 5 governance-only / 12 standby**
 (38 roles), skills `domain-architect` and `system-architect`, `programme-architect` updated to
 the change-management seat, CLAUDE.md § Roles rows, harness-role-skills rows and role-text
