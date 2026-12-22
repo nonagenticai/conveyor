@@ -1327,8 +1327,13 @@ if shard_code.count("name: nextest-archive") != 1:
     fail("checks-shard does not name exactly one nextest-archive download")
 if "name: shard-plan" not in shard_code:
     fail("checks-shard does not download the balanced shard-plan artifact")
-if "--partition" in shard_code or "count:${SHARD}" in shard_code or "count:N/8" in shard_code:
+if "count:${SHARD}" in shard_code or "count:N/8" in shard_code:
     fail("checks-shard still falls back to a count partition")
+for line in shard_code.splitlines():
+    # `--partition SHARD/OF` is the RustFS wire-proof selection (shard_s3_profile.py), not a
+    # nextest count partition; any other --partition is the removed count fallback restored.
+    if "--partition" in line and "shard_s3_profile.py" not in line:
+        fail("checks-shard still falls back to a count partition")
 for needle in (
     '--archive-file "$RUNNER_TEMP/nextest-archive.tar.zst"',
     '--workspace-remap "$GITHUB_WORKSPACE"',
@@ -1443,7 +1448,12 @@ for needle in (
 # Mutation controls: the assertions above must refuse each removed clause.
 def violations(text: str) -> list[str]:
     out = []
-    if "--partition" in text:
+    # `--partition SHARD/OF` on the shard_s3_profile.py line selects the RustFS wire-proof
+    # shards; any other --partition is a nextest count partition.
+    if any(
+        "--partition" in line and "shard_s3_profile.py" not in line
+        for line in text.splitlines()
+    ):
         out.append("partition")
     if '            -E "$filter_expr" \\\n' not in text:
         out.append("balanced-filter")
