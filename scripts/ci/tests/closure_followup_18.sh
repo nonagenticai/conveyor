@@ -4,9 +4,10 @@
 # issue #3361; #18 is OPEN, reopened 2026-12-22T10:23:16Z).
 #
 # @verify=CF-18.1 — every one of the 13 rows in docs/evidence/2026-11-10-plan-audit.md
-#   § "Contradictions to reconcile" carries a disposition naming an existing resolution doc, or
-#   an explicit deferral with a reason and an owner; docs/evidence/closure-followup-18.md
-#   records the row-by-row disposition for all 13 rows.
+#   § "Contradictions to reconcile" carries a genuine resolved disposition naming an existing
+#   resolution doc for that row's subject, or an explicit deferral with a reason and an owner
+#   (negated/unresolved status and unrelated docs are rejected); docs/evidence/closure-
+#   followup-18.md records the row-by-row disposition for all 13 rows.
 # @verify=CF-18.2 — every slice row in docs/plans/00-INDEX.md names an issue or a closed-with-
 #   evidence state, no stale count is presented as current, the diff deletes/renames no applied
 #   migration file, and the check results are recorded in docs/evidence/closure-followup-18.md.
@@ -18,6 +19,8 @@
 # Usage:
 #   bash scripts/ci/tests/closure_followup_18.sh                  # run all three scenarios
 #   bash scripts/ci/tests/closure_followup_18.sh CF-18.1          # run one scenario
+#   BASE=<base-ref> bash scripts/ci/tests/closure_followup_18.sh CF-18.2
+#     # CF-18.2 migration-preservation base (default origin/main; fails closed when unresolvable)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -42,76 +45,277 @@ run_18_1() {
 import pathlib
 import re
 import sys
+import tempfile
 
 root = pathlib.Path(sys.argv[1])
 audit = pathlib.Path(sys.argv[2])
 evidence = pathlib.Path(sys.argv[3])
 
+# Contract (issue #3361 Gherkin CF-18.1 + docs/evidence/closure-followup-18.md): each of the 13
+# audit rows is resolved in the named resolution document(s) for that row's subject, or
+# explicitly deferred with a reason and an owner. Any existing doc does not satisfy a row: the
+# resolution doc must be the one that carries that row's correction (the row subjects are fixed
+# by the audit table, so the expected resolution document set per row is explicit).
+EXPECTED_DOCS = {
+    1: {"docs/plans/slices/S14-cutover.md", "docs/SPEC.md"},
+    2: {"docs/plans/slices/S13-n8n-engine.md", "docs/SPEC.md"},
+    3: {
+        "docs/plans/slices/S15-capability-knowledge-memory.md",
+        "docs/plans/slices/S14-cutover.md",
+        "docs/SPEC.md",
+    },
+    4: {"docs/plans/slices/S14-cutover.md", "docs/SPEC.md"},
+    5: {"docs/SPEC.md"},
+    6: {"docs/SPEC.md"},
+    7: {"docs/plans/01-CONTRACT.md", "docs/SPEC.md", "docs/plans/02-DATA-ARCHITECTURE.md"},
+    8: {"docs/SPEC.md", "docs/plans/00-INDEX.md"},
+    9: {"docs/SPEC.md"},
+    10: {"docs/SPEC.md", "docs/plans/slices/S20-eval-hillclimb.md"},
+    11: {"docs/SPEC.md", "docs/plans/00-INDEX.md"},
+    12: {
+        "docs/SPEC.md",
+        "docs/plans/00-INDEX.md",
+        "docs/evidence/S17-CORE.md",
+        "docs/plans/02-DATA-ARCHITECTURE.md",
+    },
+    13: {"docs/plans/00-INDEX.md"},
+}
+
+NEGATED_RESOLVED_RE = re.compile(
+    r"\b(?:un|mis|non)[- ]?resolved\b"
+    r"|\b(?:not|never|no\s+longer)\b(?:\s+\S+){0,3}\s+resolved\b",
+    re.I,
+)
+RESOLVED_RE = re.compile(r"\bresolved\b", re.I)
+DEFERRED_RE = re.compile(r"\bdefer(?:red|ral|rals|s|ring)?\b", re.I)
+DOC_RE = re.compile(r"^[A-Za-z0-9_./-]+\.md$")
+
+
+class CheckError(Exception):
+    pass
+
 
 def fail(message):
-    print(f"FAIL: CF-18.1 {message}", file=sys.stderr)
-    raise SystemExit(1)
+    raise CheckError(message)
 
 
-if not audit.is_file():
-    fail(f"missing {audit}")
-lines = audit.read_text(encoding="utf-8").splitlines()
+def classify(disp):
+    negated = bool(NEGATED_RESOLVED_RE.search(disp))
+    resolved = bool(RESOLVED_RE.search(disp)) and not negated
+    deferred = bool(DEFERRED_RE.search(disp))
+    return resolved, deferred, negated
 
-try:
-    heading = next(i for i, l in enumerate(lines) if l.strip() == "## Contradictions to reconcile")
-except StopIteration:
-    fail("missing '## Contradictions to reconcile' section")
-try:
-    header = next(i for i in range(heading, len(lines)) if lines[i].startswith("| Stale claim / contradiction |"))
-except StopIteration:
-    fail("missing contradiction table header")
 
-if not lines[header + 1].strip().startswith("| ---"):
-    fail("contradiction table has no separator row")
+def backticked_docs(text):
+    return sorted({t for t in re.findall(r"`([^`]+)`", text) if DOC_RE.match(t)})
 
-rows = []
-i = header + 2
-while i < len(lines) and lines[i].startswith("|"):
-    row = lines[i]
-    i += 1
-    cells = [c.strip() for c in row.strip().strip("|").split("|")]
-    if len(cells) != 3:
-        fail(f"row {len(rows) + 1} does not have 3 columns (got {len(cells)})")
-    rows.append(cells)
 
-if len(rows) != 13:
-    fail(f"expected 13 contradiction rows, found {len(rows)}")
-
-for n, (_claim, _correction, disp) in enumerate(rows, start=1):
-    if not disp:
-        fail(f"row {n} has an empty disposition")
-    low = disp.lower()
-    resolved = "resolved" in low
-    deferred = "defer" in low
+def require_disposition(n, disp, full_text, where):
+    if not disp.strip():
+        fail(f"{where} row {n} has an empty disposition")
+    resolved, deferred, negated = classify(disp)
     if not resolved and not deferred:
-        fail(f"row {n} disposition is neither resolved nor deferred")
-    if resolved:
-        paths = re.findall(r"`([^`]+)`", disp)
-        existing = [p for p in paths if ("/" in p or p.endswith(".md")) and (root / p).exists()]
-        if not existing:
-            fail(f"row {n} is marked resolved without naming an existing resolution doc")
+        if negated:
+            fail(
+                f"{where} row {n} disposition is negated/unresolved, not a genuine resolved "
+                "or deferred disposition"
+            )
+        fail(f"{where} row {n} disposition is neither resolved nor deferred")
     if deferred:
-        if not re.search(r"reason\s*:", disp, re.I) or not re.search(r"owner\s*:", disp, re.I):
-            fail(f"row {n} is deferred without a reason: and owner: field")
+        if not re.search(r"\breason\s*:\s*\S", full_text, re.I) or not re.search(
+            r"\bowner\s*:\s*\S", full_text, re.I
+        ):
+            fail(f"{where} row {n} is deferred without a non-empty reason: and owner: field")
+    if resolved:
+        docs = backticked_docs(full_text)
+        expected = EXPECTED_DOCS[n]
+        if not docs:
+            fail(
+                f"{where} row {n} is marked resolved without naming a resolution doc "
+                f"(expected one of {sorted(expected)})"
+            )
+        unrelated = [d for d in docs if d not in expected]
+        if unrelated:
+            fail(
+                f"{where} row {n} is marked resolved with unrelated/non-resolution doc(s) "
+                f"{unrelated}; expected {sorted(expected)}"
+            )
+        missing = [d for d in docs if not (root / d).is_file()]
+        if missing:
+            fail(f"{where} row {n} is marked resolved naming missing resolution doc(s) {missing}")
 
-if not evidence.is_file():
-    fail(f"missing {evidence}")
-ev_lines = evidence.read_text(encoding="utf-8").splitlines()
-seen = set()
-for line in ev_lines:
-    m = re.match(r"^\|\s*(\d+)\s*\|", line)
-    if m:
+
+def validate(root, audit, evidence):
+    if not audit.is_file():
+        fail(f"missing {audit}")
+    lines = audit.read_text(encoding="utf-8").splitlines()
+
+    try:
+        heading = next(i for i, l in enumerate(lines) if l.strip() == "## Contradictions to reconcile")
+    except StopIteration:
+        fail("missing '## Contradictions to reconcile' section")
+    try:
+        header = next(
+            i for i in range(heading, len(lines)) if lines[i].startswith("| Stale claim / contradiction |")
+        )
+    except StopIteration:
+        fail("missing contradiction table header")
+
+    if not lines[header + 1].strip().startswith("| ---"):
+        fail("contradiction table has no separator row")
+
+    rows = []
+    i = header + 2
+    while i < len(lines) and lines[i].startswith("|"):
+        row = lines[i]
+        i += 1
+        cells = [c.strip() for c in row.strip().strip("|").split("|")]
+        if len(cells) != 3:
+            fail(f"row {len(rows) + 1} does not have 3 columns (got {len(cells)})")
+        rows.append(cells)
+
+    if len(rows) != 13:
+        fail(f"expected 13 contradiction rows, found {len(rows)}")
+
+    for n, (_claim, _correction, disp) in enumerate(rows, start=1):
+        require_disposition(n, disp, disp, "audit")
+
+    if not evidence.is_file():
+        fail(f"missing {evidence}")
+    ev_lines = evidence.read_text(encoding="utf-8").splitlines()
+    seen = set()
+    for line in ev_lines:
+        m = re.match(r"^\|\s*(\d+)\s*\|", line)
+        if not m:
+            continue
         num = int(m.group(1))
-        if 1 <= num <= 13:
-            seen.add(num)
-missing = sorted(set(range(1, 14)) - seen)
-if missing:
-    fail(f"evidence file lacks row-by-row disposition for row(s) {missing}")
+        if not (1 <= num <= 13):
+            continue
+        if num in seen:
+            fail(f"evidence file records a duplicate disposition row {num}")
+        seen.add(num)
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 4:
+            fail(f"evidence row {num} does not have 4 columns (got {len(cells)})")
+        require_disposition(num, cells[2], line, "evidence")
+    missing = sorted(set(range(1, 14)) - seen)
+    if missing:
+        fail(f"evidence file lacks row-by-row disposition for row(s) {missing}")
+
+
+def rewrite_dispositions(text, transform):
+    out = []
+    in_table = False
+    row_idx = 0
+    for line in text.splitlines():
+        if line.startswith("| Stale claim / contradiction |"):
+            in_table = True
+            out.append(line)
+            continue
+        if in_table:
+            if line.startswith("| ---"):
+                out.append(line)
+                continue
+            if line.startswith("|"):
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) == 3:
+                    row_idx += 1
+                    cells[2] = transform(row_idx, cells[2])
+                    out.append("| " + " | ".join(cells) + " |")
+                    continue
+            in_table = False
+        out.append(line)
+    result = "\n".join(out)
+    if text.endswith("\n"):
+        result += "\n"
+    return result
+
+
+def run_self_test(name, root, audit_text, evidence, transform, expect_needle):
+    mutated = rewrite_dispositions(audit_text, transform)
+    with tempfile.TemporaryDirectory() as td:
+        tmp_audit = pathlib.Path(td) / "audit.md"
+        tmp_audit.write_text(mutated, encoding="utf-8")
+        try:
+            validate(root, tmp_audit, evidence)
+        except CheckError as exc:
+            msg = str(exc)
+            if expect_needle not in msg:
+                fail(
+                    f"self-test '{name}' failed for the wrong reason: {msg!r} "
+                    f"(expected {expect_needle!r})"
+                )
+            print(f"ok: CF-18.1 self-test '{name}': rejected — {msg}")
+        else:
+            fail(f"self-test '{name}' expected rejection but validation passed")
+
+
+def run_self_tests(root, audit, evidence):
+    audit_text = audit.read_text(encoding="utf-8")
+    # The current valid audit/evidence pair must still pass in a temp copy.
+    with tempfile.TemporaryDirectory() as td:
+        tmp_audit = pathlib.Path(td) / "audit.md"
+        tmp_audit.write_text(audit_text, encoding="utf-8")
+        validate(root, tmp_audit, evidence)
+    print("ok: CF-18.1 self-test 'valid-copy': current audit/evidence accepted")
+
+    s14 = "docs/plans/slices/S14-cutover.md"
+    run_self_test(
+        "unresolved",
+        root,
+        audit_text,
+        evidence,
+        lambda n, d: f"Unresolved — `{s14}`",
+        "negated/unresolved",
+    )
+    run_self_test(
+        "not-resolved",
+        root,
+        audit_text,
+        evidence,
+        lambda n, d: f"Not resolved — `{s14}`",
+        "negated/unresolved",
+    )
+    run_self_test(
+        "mis-resolved",
+        root,
+        audit_text,
+        evidence,
+        lambda n, d: f"mis-resolved — `{s14}`",
+        "negated/unresolved",
+    )
+    run_self_test(
+        "unrelated-doc-all-rows",
+        root,
+        audit_text,
+        evidence,
+        lambda n, d: "Resolved — `docs/plans/00-INDEX.md`",
+        "unrelated",
+    )
+    run_self_test(
+        "unrelated-doc-row-1",
+        root,
+        audit_text,
+        evidence,
+        lambda n, d: "Resolved — `docs/plans/00-INDEX.md`" if n == 1 else d,
+        "unrelated",
+    )
+    run_self_test(
+        "deferred-without-owner",
+        root,
+        audit_text,
+        evidence,
+        lambda n, d: "Deferred — reason: awaiting review",
+        "owner:",
+    )
+
+
+try:
+    validate(root, audit, evidence)
+    run_self_tests(root, audit, evidence)
+except CheckError as exc:
+    print(f"FAIL: CF-18.1 {exc}", file=sys.stderr)
+    raise SystemExit(1)
 
 print("ok: CF-18.1 all 13 contradiction rows carry a resolved named doc or a reasoned owner deferral; evidence records the 13-row disposition")
 PY
@@ -125,6 +329,7 @@ PY
 run_18_2() {
   local rc=0
   python3 -I - "$ROOT" "$INDEX" "$EVIDENCE" <<'PY' || rc=1
+import os
 import pathlib
 import re
 import subprocess
@@ -234,11 +439,31 @@ for required in [
         fail(f"00-INDEX.md lacks required reconciled statement: {required!r}")
 
 # Applied migrations: the diff deletes/renames no migration file, and every base-tracked
-# migration file is still present.
-base = "HEAD"
-r = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "-q", "origin/main"], capture_output=True, text=True)
-if r.returncode == 0:
-    base = "origin/main"
+# migration file is still present. The base must resolve to a commit distinct from HEAD;
+# falling back to HEAD (e.g. a shallow clone without origin/main) would make the diff empty
+# and let a deleted migration pass vacuously, so an unresolvable base fails closed.
+base_ref = os.environ.get("BASE", "").strip() or "origin/main"
+r = subprocess.run(
+    ["git", "-C", str(root), "rev-parse", "--verify", "-q", f"{base_ref}^{{commit}}"],
+    capture_output=True,
+    text=True,
+)
+if r.returncode != 0 or not r.stdout.strip():
+    fail(
+        f"BLOCKED: cannot resolve migration-diff base ref {base_ref!r}; refusing a vacuous "
+        "migration check (fetch origin/main or set BASE=<commit/ref>)"
+    )
+base = r.stdout.strip()
+head_rev = subprocess.run(
+    ["git", "-C", str(root), "rev-parse", "--verify", "-q", "HEAD"], capture_output=True, text=True
+)
+if head_rev.returncode != 0 or not head_rev.stdout.strip():
+    fail("BLOCKED: cannot resolve HEAD for the migration-preservation check")
+if base == head_rev.stdout.strip():
+    fail(
+        f"BLOCKED: migration-diff base {base_ref!r} resolves to HEAD ({base[:12]}); "
+        "refusing a vacuous migration check (set BASE to the base branch commit)"
+    )
 diff = subprocess.run(["git", "-C", str(root), "diff", "--name-status", base, "--", "migrations/"], capture_output=True, text=True, check=True)
 bad = []
 for line in diff.stdout.splitlines():
