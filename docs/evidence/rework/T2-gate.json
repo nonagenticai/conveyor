@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T2",
   "gate": "decision-ladder",
-  "commit": "8ed44b4319ad69ba4ebb911df863a6e70c476134",
+  "commit": "3f98f00c05f4f57fbeff48ad9d08c679ec55eb59",
   "commands": [
     [
       "cargo",
@@ -164,6 +164,6 @@
     "crates/store/src/ladder.rs": "sha256:c4b69f81d3c76faa5e316af24c41561a6a8a1c5e98ad5d8f2c7616c2406e54c8",
     "crates/store/src/seed_ladder.rs": "sha256:5bffc845032b73f60c87dc7c59f7a5bf3e2d2d1209366dbfb3e1efb97f2e9fc0"
   },
-  "output_digest": "sha256:b8e366ee843fa5a81d23ea05cb6562879513a3a27b261ed99d96def1abf85a56",
-  "ran_at": "2026-12-22T05:46:30.075884+00:00"
+  "output_digest": "sha256:cab819ee085fc75a547d134bdf2dc32d56fcef45a3829e4cec89e6876795bd77",
+  "ran_at": "2026-12-22T06:04:33.098072+00:00"
 }
