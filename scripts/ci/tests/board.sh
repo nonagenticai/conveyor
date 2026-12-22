@@ -710,6 +710,78 @@ EOF
   fi
 fi
 
+# 1c. `--snapshot` alone enables the governance reports, so it must load ALL issues and PRs
+#     (open and closed), never only the open board: a closed unit with unfilled DoD evidence or
+#     still `status:claimed` must still be reported (finding 8).
+if python3 - <<'PY'
+import contextlib
+import datetime as dt
+import io
+import json
+import os
+import sys
+import tempfile
+sys.path.insert(0, "scripts/ci")
+import board
+
+os.environ.pop("GITHUB_STEP_SUMMARY", None)
+now = dt.datetime(2026, 12, 22, 9, 0, tzinfo=dt.timezone.utc)
+body = (
+    "## Programme\n\n| Field | Value |\n|---|---|\n"
+    "| Tranche | 15 |\n| Brief | docs/plans/03-DELIVERY.md |\n"
+    "| ADM phase/plateau | none |\n| Benefits | enabling |\n\n"
+    "## Definition of done\n\n| Scenario | Evidence | Verify |\n|---|---|---|\n"
+    "| `CD.1` | to fill | `bash scripts/ci/tests/x.sh CD.1` |\n"
+)
+closed = {
+    "number": 9501, "title": "closed claimed unit with to-fill DoD",
+    "labels": [board.UNIT, "status:claimed"], "created": now,
+    "updated": now, "body": body, "state": "CLOSED", "milestone": None, "parent": None,
+}
+calls = {"all_issues": 0, "all_prs": 0}
+
+def load_all_issues(repo):
+    calls["all_issues"] += 1
+    return [closed]
+
+def load_all_prs(repo):
+    calls["all_prs"] += 1
+    return []
+
+def forbidden(*args, **kwargs):
+    raise AssertionError("--snapshot loaded only the open board")
+
+board.load_all_issues = load_all_issues
+board.load_all_prs = load_all_prs
+board.load_issues = forbidden
+board.load_prs = forbidden
+board.load_branches = lambda: []
+board.blocker_states = lambda repo: (lambda number: "missing")
+with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+    json.dump({"generated_at": "2026-12-22T00:00:00Z", "tranches": [],
+               "tranche_reviews": [], "tranche_reconciliation": []}, handle)
+    snapshot_path = handle.name
+saved_argv = sys.argv
+sys.argv = ["board.py", "--repo", "owner/repo", "--snapshot", snapshot_path, "--dry-run"]
+buf = io.StringIO()
+try:
+    with contextlib.redirect_stdout(buf):
+        rc = board.main()
+finally:
+    sys.argv = saved_argv
+    os.unlink(snapshot_path)
+text = buf.getvalue()
+assert rc == 0, (rc, text)
+assert calls == {"all_issues": 1, "all_prs": 1}, calls
+assert "- [G1] #9501 " in text and "- [G2] #9501 " in text, text
+assert "- [G3] #9501 " in text, text
+PY
+then
+  ok "1c. --snapshot alone loads all issues and PRs and reports closed-row G1-G3"
+else
+  bad "1c. --snapshot alone did not load closed issues/PRs"
+fi
+
 # 2. Determinism: two runs, byte-identical. The fixtures carry a fixed clock, so a difference
 #    means a rule has started depending on wall time.
 if a=$($B --self-test 2>&1) && b=$($B --self-test 2>&1) && [ "$a" = "$b" ]; then

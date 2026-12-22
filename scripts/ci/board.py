@@ -652,6 +652,21 @@ def programme_tranche_number(body: str) -> int | None:
     return None
 
 
+def unit_tranche_number(body: str, labels, milestone: str | None = None) -> int | None:
+    """The unit's tranche: Programme row first, then a T<n> label, then the milestone.
+
+    Explicit None checks, never `or`: tranche 0 is a real tranche (the programme board tooling
+    tranche) and a falsy 0 would silently drop it or fall through to a later source.
+    """
+    body_tranche = programme_tranche_number(body)
+    if body_tranche is not None:
+        return body_tranche
+    label_tranches = tranche_numbers_in_labels(labels)
+    if label_tranches:
+        return label_tranches[0]
+    return milestone_tranche_number(milestone)
+
+
 def _created_date(issue) -> dt.date | None:
     value = issue.get("created")
     if isinstance(value, dt.datetime):
@@ -931,12 +946,18 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
     prs = list(prs or [])
     reports: list[dict] = []
     children = rollup_children_map(issues)
+    issues_by_number = {int(issue["number"]): issue for issue in issues}
     open_rollups: dict[int, int] = {}
+    rollups_any_state: dict[int, int] = {}
     for issue in issues:
-        if is_rollup_issue(issue) and issue_state(issue) == "OPEN":
-            number = rollup_tranche_number(issue)
-            if number is not None and number not in open_rollups:
-                open_rollups[number] = int(issue["number"])
+        if not is_rollup_issue(issue):
+            continue
+        tranche_number = rollup_tranche_number(issue)
+        if tranche_number is None:
+            continue
+        rollups_any_state.setdefault(tranche_number, int(issue["number"]))
+        if issue_state(issue) == "OPEN":
+            open_rollups.setdefault(tranche_number, int(issue["number"]))
 
     # Rollup child count also honours child_count on the rollup row.
     for issue in issues:
@@ -1020,9 +1041,20 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
             milestone_tranche = milestone_tranche_number(milestone)
             if body_tranche is not None:
                 wrong_labels = [n for n in label_tranches if n != body_tranche]
-                if wrong_labels or (
-                    milestone_tranche is not None and milestone_tranche != body_tranche
-                ):
+                # A milestone that names no tranche milestone ("Sprint 1") contradicts the
+                # Programme Tranche row as much as a T-number that disagrees with it.
+                milestone_wrong = (
+                    milestone is not None and milestone_tranche != body_tranche
+                )
+                if wrong_labels or milestone_wrong:
+                    reasons = [f"label T{n}" for n in wrong_labels]
+                    if milestone_wrong:
+                        if milestone_tranche is None:
+                            reasons.append(
+                                f"milestone {milestone!r} (not a T<n> tranche milestone)"
+                            )
+                        else:
+                            reasons.append(f"milestone T{milestone_tranche}")
                     reports.append(
                         {
                             "rule": "G7",
@@ -1030,20 +1062,13 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
                             "title": title,
                             "why": (
                                 f"Programme Tranche is T{body_tranche} but "
-                                + ", ".join(
-                                    [f"label T{n}" for n in wrong_labels]
-                                    + (
-                                        [f"milestone T{milestone_tranche}"]
-                                        if milestone_tranche is not None
-                                        and milestone_tranche != body_tranche
-                                        else []
-                                    )
-                                )
+                                + ", ".join(reasons)
                             ),
                             "data": {
                                 "body_tranche": body_tranche,
                                 "label_tranches": label_tranches,
                                 "wrong_labels": wrong_labels,
+                                "milestone": milestone,
                                 "milestone_tranche": milestone_tranche,
                             },
                         }
@@ -1051,19 +1076,23 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
 
         if state == "OPEN" and unit:
             # The derived tranche for a repair: body Programme row first, then label/milestone.
-            derived_tranche = (
-                programme_tranche_number(body)
-                or next(iter(tranche_numbers_in_labels(labels)), None)
-                or milestone_tranche_number(milestone)
-            )
+            derived_tranche = unit_tranche_number(body, labels, milestone)
             if milestone is None:
+                why_g4 = "open unit has no milestone (expected the tranche milestone T<n>)"
+            elif milestone_tranche is None:
+                why_g4 = (
+                    f"open unit milestone {milestone!r} is not a T<n> tranche milestone"
+                )
+            else:
+                why_g4 = None
+            if why_g4 is not None:
                 reports.append(
                     {
                         "rule": "G4",
                         "number": number,
                         "title": title,
-                        "why": "open unit has no milestone (expected the tranche milestone T<n>)",
-                        "data": {"tranche": derived_tranche},
+                        "why": why_g4,
+                        "data": {"tranche": derived_tranche, "milestone": milestone},
                     }
                 )
             if not tranche_numbers_in_labels(labels):
@@ -1076,24 +1105,40 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
                         "data": {"tranche": derived_tranche},
                     }
                 )
-            if parent is None:
+            # A rollup parent must be an OPEN rollup issue; a unit directly under #784 is
+            # reported by G9 instead (its move repair also unlinks it from #784).
+            parent_issue = (
+                issues_by_number.get(parent) if parent is not None else None
+            )
+            parent_is_open_rollup = (
+                parent_issue is not None
+                and is_rollup_issue(parent_issue)
+                and issue_state(parent_issue) == "OPEN"
+            )
+            if not parent_is_open_rollup and parent != programme_issue:
+                if parent is None:
+                    why_g6 = (
+                        "open unit has no rollup parent "
+                        "(not a native sub-issue of a rollup)"
+                    )
+                else:
+                    why_g6 = (
+                        f"open unit parent #{parent} is not an open rollup issue "
+                        "(a native sub-issue of a rollup is required)"
+                    )
                 reports.append(
                     {
                         "rule": "G6",
                         "number": number,
                         "title": title,
-                        "why": "open unit has no rollup parent (not a native sub-issue of a rollup)",
-                        "data": {"tranche": derived_tranche},
+                        "why": why_g6,
+                        "data": {"tranche": derived_tranche, "parent": parent},
                     }
                 )
 
         if parent == programme_issue:
             if unit:
-                unit_tranche = (
-                    programme_tranche_number(body)
-                    or next(iter(tranche_numbers_in_labels(labels)), None)
-                    or milestone_tranche_number(milestone)
-                )
+                unit_tranche = unit_tranche_number(body, labels, milestone)
                 reports.append(
                     {
                         "rule": "G9",
@@ -1151,26 +1196,6 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
             mill = milestone_tranche_number(issue_milestone_title(issue))
             if mill is not None:
                 tranche_numbers.add(mill)
-    for number in sorted(tranche_numbers):
-        if number in open_rollups:
-            continue
-        reports.append(
-            {
-                "rule": "G10",
-                "number": None,
-                "ref": f"T{number}",
-                "title": f"Tranche {number}",
-                "why": f"tranche T{number} has no open rollup issue",
-                "data": {"tranche": number},
-            }
-        )
-
-    # G11/G12 — snapshot reconciliation facts, report-only.
-    recon_rows: list[dict] = []
-    if snapshot:
-        recon_rows = list(snapshot.get("tranche_reconciliation") or [])
-    if not recon_rows and isinstance(table, dict):
-        recon_rows = list(table.get("tranche_reconciliation") or [])
     tranche_states: dict[int, str] = {}
     for container in (table, snapshot):
         if isinstance(container, dict):
@@ -1181,6 +1206,36 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
                         tranche_states[int(row["number"])] = str(row.get("state") or "").lower()
                     except (TypeError, ValueError):
                         pass
+    for number in sorted(tranche_numbers):
+        if number in open_rollups:
+            continue
+        closed_tranche = tranche_states.get(number, "") == "closed"
+        # A closed tranche's rollup is normally closed with it (#1287 for T13): any rollup in
+        # any state satisfies the "each tranche has a rollup" rule; an active tranche still
+        # needs an open rollup to parent its units.
+        if closed_tranche and number in rollups_any_state:
+            continue
+        reports.append(
+            {
+                "rule": "G10",
+                "number": None,
+                "ref": f"T{number}",
+                "title": f"Tranche {number}",
+                "why": (
+                    f"tranche T{number} has no rollup issue"
+                    if closed_tranche
+                    else f"tranche T{number} has no open rollup issue"
+                ),
+                "data": {"tranche": number, "state": tranche_states.get(number)},
+            }
+        )
+
+    # G11/G12 — snapshot reconciliation facts, report-only.
+    recon_rows: list[dict] = []
+    if snapshot:
+        recon_rows = list(snapshot.get("tranche_reconciliation") or [])
+    if not recon_rows and isinstance(table, dict):
+        recon_rows = list(table.get("tranche_reconciliation") or [])
     for row in recon_rows:
         if not isinstance(row, dict):
             continue
@@ -4489,6 +4544,136 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: governance — G10 clean {g_reports!r}")
 
+    # T0 is a real tranche, never falsy (finding 5): a T0 unit derives tranche 0 from its
+    # Programme row (or T0 label/milestone) and G9 resolves the open T0 rollup #1285.
+    ctx_zero = {
+        "tranche_table": {
+            "tranches": [{"number": 0, "state": "authorised", "authorised_at": "x"}],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [],
+        }
+    }
+    t0_unit = {
+        **issue(9530, [], gov_body("`0` — T0 programme board tooling"),
+                created=gov_created),
+    }
+    rollup_t0 = {
+        **issue(1285, ["rollup", "T0"], title="T0 — tranche rollup", unit=False),
+        "state": "OPEN",
+    }
+    t0_direct = {
+        **issue(9531, ["T0"], gov_body("0"), created=gov_created),
+        "milestone": "T0",
+        "parent": 784,
+    }
+    g_reports = governance_reports([t0_unit, t0_direct, rollup_t0], [], tranche=ctx_zero)
+    total += 1
+    g_reports_0456 = [
+        (r["rule"], r["number"], (r.get("data") or {}).get("tranche"))
+        for r in g_reports if r["rule"] in ("G4", "G5", "G6")
+    ]
+    g9_t0 = [r for r in g_reports if r["rule"] == "G9" and r["number"] == 9531]
+    if (
+        g_reports_0456 == [("G4", 9530, 0), ("G5", 9530, 0), ("G6", 9530, 0)]
+        and len(g9_t0) == 1
+        and g9_t0[0]["data"]["tranche"] == 0
+        and g9_t0[0]["data"]["target_rollup"] == 1285
+    ):
+        print("ok: governance — T0 units derive tranche 0 and resolve the T0 rollup #1285")
+    else:
+        failures += 1
+        print(f"FAIL: governance — T0 derivation {g_reports!r}")
+
+    # G10: a closed tranche with an existing closed rollup is satisfied (T13 + #1287); an active
+    # tranche with only a closed rollup still lacks an open rollup.
+    ctx_closed = {
+        "tranche_table": {
+            "tranches": [
+                {"number": 13, "state": "closed"},
+                {"number": 14, "state": "authorised"},
+                {"number": 15, "state": "authorised"},
+            ],
+            "tranche_reviews": [],
+            "tranche_reconciliation": [],
+        }
+    }
+    closed_rollup_t13 = {
+        **issue(1287, ["rollup", "T13"], title="T13 — tranche rollup", unit=False),
+        "state": "CLOSED",
+        "parent": 784,
+    }
+    closed_rollup_t15 = {
+        **issue(2415, ["rollup", "T15"], title="T15 — tranche rollup", unit=False),
+        "state": "CLOSED",
+    }
+    g_reports = governance_reports(
+        [closed_rollup_t13, closed_rollup_t15], [], tranche=ctx_closed
+    )
+    total += 1
+    if [(r["rule"], r.get("ref")) for r in g_reports if r["rule"] == "G10"] == [
+        ("G10", "T14"), ("G10", "T15")
+    ]:
+        print("ok: governance — G10 accepts a closed rollup for a closed tranche and requires an open one otherwise")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G10 closed rollup {g_reports!r}")
+
+    # G4/G6/G7 tightened to the delivery contract: a non-tranche milestone ("Sprint 1") is
+    # reported by G4 and contradicts the Programme Tranche (G7); a non-rollup or closed-rollup
+    # parent is reported by G6 (a unit directly under #784 stays G9's).
+    plain_issue = {
+        **issue(9999, [], title="ordinary issue", unit=False),
+        "state": "OPEN",
+    }
+    sprint_unit = {
+        **issue(9532, ["T15"], filled_dod, created=gov_created),
+        "milestone": "Sprint 1",
+        "parent": 2415,
+    }
+    non_rollup_parent_unit = {
+        **issue(9533, ["T15"], filled_dod, created=gov_created),
+        "milestone": "T15",
+        "parent": 9999,
+    }
+    closed_rollup_parent_unit = {
+        **issue(9534, ["T15"], filled_dod, created=gov_created),
+        "milestone": "T15",
+        "parent": 2416,
+    }
+    closed_rollup_2416 = {
+        **issue(2416, ["rollup", "T15"], title="T15 — old rollup", unit=False),
+        "state": "CLOSED",
+    }
+    g_reports = governance_reports(
+        [
+            sprint_unit,
+            non_rollup_parent_unit,
+            closed_rollup_parent_unit,
+            plain_issue,
+            closed_rollup_2416,
+            rollup_2415,
+        ],
+        [],
+        tranche=tranche_ctx,
+    )
+    total += 1
+    reported = {
+        (r["rule"], r["number"]): r["why"] for r in g_reports
+        if r["rule"] in ("G4", "G6", "G7")
+    }
+    if (
+        "Sprint 1" in reported.get(("G4", 9532), "")
+        and "Sprint 1" in reported.get(("G7", 9532), "")
+        and "not an open rollup" in reported.get(("G6", 9533), "")
+        and "not an open rollup" in reported.get(("G6", 9534), "")
+        and ("G6", 9532) not in reported
+        and ("G7", 9533) not in reported
+    ):
+        print("ok: governance — G4/G7 flag a non-tranche milestone and G6 requires an open rollup parent")
+    else:
+        failures += 1
+        print(f"FAIL: governance — G4/G6/G7 tightened {g_reports!r}")
+
     # G11/G12: snapshot closed tranche with active projects + count contradiction; clean both ways.
     snapshot_bad = normalize_programme_snapshot(
         {
@@ -4796,7 +4981,10 @@ def main() -> int:
         return check_dor(args.repo, args.dor, args.json, tranche=online_tranche)
 
     try:
-        if args.governance:
+        # --snapshot alone also reports the governance rules (plan() sets governance when a
+        # snapshot is present), so it needs every open/closed issue and PR too — never only
+        # the open board, which would silently omit the closed rows G1-G3 and G9 report.
+        if args.governance or args.snapshot:
             issues = load_all_issues(args.repo)
             prs = load_all_prs(args.repo)
         else:

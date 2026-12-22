@@ -1374,8 +1374,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                     "governance-rollup-less",
                     report.get("ref") or f"T{tranche}",
                     (
-                        f"tranche T{tranche} has no open rollup issue; create a rollup and "
-                        f"link it under #{board.PROGRAMME_ISSUE}"
+                        f"{why}; create a rollup and link it under "
+                        f"#{board.PROGRAMME_ISSUE}"
                     ),
                     options=[{"action": "create-tranche-rollup", "commands": commands}],
                     tranche=tranche,

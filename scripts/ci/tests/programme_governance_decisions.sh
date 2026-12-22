@@ -12,9 +12,16 @@
 #
 # GOVDEC.2 reads the current design-pack snapshot (docs/design/data/msp.json when present, else
 # docs/plans/PROGRAMME-PROGRESS.md) and reports `pending-live` for every decision the snapshot
-# does not observe, exiting 3 (never attesting a live state it did not observe). It proves the
-# same contract over fixture snapshots: all-met exits 0, one unmet decision exits 3 naming it,
-# and an unreadable snapshot exits 2 without attesting anything.
+# does not observe, exiting 3 (never attesting a live state it did not observe). Once the owner
+# performs D1-D5 and the snapshot refreshes, the same check observes all five and exits 0; the
+# harness accepts either honest verdict (3 while pending, 0 only with all five observed) so it
+# does not turn red on the day the owner completes the decisions. The pending-live contract
+# itself stays pinned by the fixture snapshots: all-met exits 0, one unmet decision exits 3
+# naming it, and an unreadable snapshot exits 2 without attesting anything.
+#
+# ci-public.yml runs GOVDEC.1 (the static decision-record gate). GOVDEC.2 is not wired there:
+# its live snapshot legitimately exits 3 while decisions are pending, so a gate job requiring
+# exit 0 would be red on honest status, and one accepting exit 3 would only assert readability.
 #
 # @verify=GOVDEC.1
 # @verify=GOVDEC.2
@@ -327,7 +334,18 @@ if wants GOVDEC.2; then
   fi
   rc=0
   out=$(python3 -I "$TMP/govdec.py" "$ROOT" snapshot "$snap" 2>&1) || rc=$?
-  if [ "$rc" -eq 3 ] && printf '%s\n' "$out" | grep -q '^pending-live: D[1-5]'; then
+  current_ok=0
+  current_state=""
+  if [ "$rc" -eq 0 ] \
+    && printf '%s\n' "$out" | grep -q '^observed: all 5 decisions are present in the snapshot' \
+    && ! printf '%s\n' "$out" | grep -q '^pending-live:'; then
+    current_ok=1
+    current_state="observes all five decisions and exits 0"
+  elif [ "$rc" -eq 3 ] && printf '%s\n' "$out" | grep -q '^pending-live: D[1-5]'; then
+    current_ok=1
+    current_state="reports pending-live and exits 3"
+  fi
+  if [ "$current_ok" -eq 1 ]; then
     snap_ok=1
     detail=""
     # Fixture A: every decision observed in a refreshed msp.json-shaped snapshot -> exit 0.
@@ -402,12 +420,12 @@ MD
       snap_ok=0; detail="absent snapshot exited $rc5: $out5"
     fi
     if [ "$snap_ok" -eq 1 ]; then
-      ok "GOVDEC.2 the current snapshot ($snap) reports pending-live and exits 3; all-met fixtures exit 0, one-unmet exits 3 naming D1, an absent snapshot exits 2 without attesting"
+      ok "GOVDEC.2 the current snapshot ($snap) $current_state; all-met fixtures exit 0, one-unmet exits 3 naming D1, an absent snapshot exits 2 without attesting"
     else
       bad "GOVDEC.2 $detail"
     fi
   else
-    bad "GOVDEC.2 current snapshot ($snap) expected exit 3 with pending-live, got $rc: $out"
+    bad "GOVDEC.2 current snapshot ($snap) expected exit 3 with pending-live or exit 0 with all five decisions observed, got $rc: $out"
   fi
 fi
 

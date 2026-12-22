@@ -204,6 +204,50 @@ def check_govstruct2():
     rc2, plan2 = run(base_fixture(fixed), TRANCHE)
     assert rc2 == 0 and plan2["repairs"] == [] and plan2["decisions"] == [], plan2
 
+    # T0 is a valid tranche, not a falsy absence (finding 5): the Programme `Tranche` row of
+    # `0` derives tranche 0 and every command names T0 / the open T0 rollup.
+    tranche_zero = {
+        "tranches": [{"number": 0, "state": "authorised", "authorised_at": "2026-12-15T10:53:46Z"}],
+        "tranche_reviews": [{"tranche_number": 0, "decision": "continue"}],
+        "tranche_reconciliation": [],
+    }
+    zero_body = TO_FILL.replace(
+        "| Tranche | 15 |", "| Tranche | `0` — T0 programme board tooling |"
+    )
+    zero_issues = [
+        issue(9530, "T0 programme unit", ["unit"], zero_body),
+        issue(1285, "T0 — tranche rollup", ["rollup", "T0"]),
+    ]
+    rc0, plan0 = run(base_fixture(zero_issues), tranche_zero)
+    assert rc0 == 1
+    m0 = repairs(plan0, "governance-milestone", 9530)
+    l0 = repairs(plan0, "governance-label", 9530)
+    p0 = repairs(plan0, "governance-parent", 9530)
+    assert len(m0) == 1 and "--milestone T0" in m0[0]["commands"][0], m0
+    assert len(l0) == 1 and "--add-label T0" in l0[0]["commands"][0], l0
+    assert len(p0) == 1 and "issues/1285/sub_issues" in p0[0]["commands"][0], p0
+    assert not decisions(plan0, "governance-rollup-less", ref="T0"), plan0["decisions"]
+    fixed_zero = [
+        issue(9530, "T0 done", ["unit", "T0", "status:ready"], zero_body,
+              milestone="T0", parent=1285),
+        issue(1285, "T0 — tranche rollup", ["rollup", "T0"]),
+    ]
+    rc0b, plan0b = run(base_fixture(fixed_zero), tranche_zero)
+    assert rc0b == 0 and plan0b["repairs"] == [] and plan0b["decisions"] == [], plan0b
+
+    # G6 requires the parent to be an OPEN rollup issue, not merely any parent.
+    wrong_parent_issues = [
+        issue(9515, "non-rollup parent", ["unit", "T15", "status:ready"], FILLED,
+              milestone="T15", parent=9999),
+        issue(9999, "ordinary issue", []),
+        issue(2415, "T15 — tranche rollup", ["rollup", "T15"]),
+        issue(2447, "T16 — tranche rollup", ["rollup", "T16"]),
+    ]
+    rcp, planp = run(base_fixture(wrong_parent_issues), TRANCHE)
+    assert rcp == 1
+    wp = repairs(planp, "governance-parent", 9515)
+    assert len(wp) == 1 and "issues/2415/sub_issues" in wp[0]["commands"][0], wp
+
 
 def check_govstruct3():
     issues = [
@@ -231,6 +275,21 @@ def check_govstruct3():
     tdec = decisions(tplan, "governance-tranche-label", 9513)
     assert len(tdec) == 1 and "extension tranche" in tdec[0]["question"], tplan["decisions"]
     assert "--remove-label T20" in tdec[0]["options"][0]["commands"][0], tdec[0]
+
+    # A milestone that names no tranche milestone ("Sprint 1") is reported and aligned, never
+    # silently accepted (finding 7).
+    sprint_unit = issue(9514, "Sprint milestone unit", ["unit", "T15"], FILLED,
+                        milestone="Sprint 1", parent=2415)
+    src, splan = run(base_fixture([
+        sprint_unit,
+        issue(2415, "T15 — tranche rollup", ["rollup", "T15"]),
+        issue(2447, "T16 — tranche rollup", ["rollup", "T16"]),
+    ]), TRANCHE)
+    assert src == 1
+    sfix = repairs(splan, "governance-tranche-label", 9514)
+    assert len(sfix) == 1 and "--milestone T15" in sfix[0]["commands"][0], sfix
+    assert "Sprint 1" in sfix[0]["why"], sfix
+    assert repairs(splan, "governance-milestone", 9514), splan["repairs"]
 
     fixed = [
         issue(9511, "aligned unit", ["unit", "T15", "status:ready"], FILLED,
@@ -282,6 +341,29 @@ def check_govstruct4():
     ]
     rc2, plan2 = run(base_fixture(fixed), TRANCHE)
     assert rc2 == 0 and plan2["repairs"] == [] and plan2["decisions"] == [], plan2
+
+    # A closed tranche whose rollup is closed with it (T13 + #1287) is not rollup-less
+    # (finding 6): G10 accepts a rollup in any state for a closed tranche.
+    closed_table = {
+        "tranches": [{"number": 13, "state": "closed"}],
+        "tranche_reviews": [],
+        "tranche_reconciliation": [],
+    }
+    closed_snapshot = {
+        "generated_at": "2026-12-21T08:18:20Z",
+        "tranches": [{"number": 13, "state": "closed"}],
+        "tranche_reviews": [],
+        "tranche_reconciliation": [
+            {"number": 13, "declared_state": "closed",
+             "projects": {"closed": 2, "active": 0, "draft": 0, "paused": 0,
+                          "archived": 0, "total": 2}},
+        ],
+    }
+    closed_issues = [
+        issue(1287, "T13 — tranche rollup", ["rollup", "T13"], state="CLOSED"),
+    ]
+    rcc, planc = run(base_fixture(closed_issues, snapshot=closed_snapshot), closed_table)
+    assert rcc == 0 and planc["repairs"] == [] and planc["decisions"] == [], planc
 
 
 def check_govstruct5():
