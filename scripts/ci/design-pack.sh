@@ -653,8 +653,7 @@ DATA=(
   # (METAENF/GOVP/MSH/RCDAP/PREAG/TABC/OUTG/KPI/BA1/PLAT/CU3/CU4/CU5/CU9/CU6/DU4/
   # ADMP1/ADMP2/PGST/WFK/CADR/CU1/CU0/CU2/CLOWN/ARCH3100/MAT/SKL/PU1). Each command is
   # one @verify scenario, static/offline with its negative fixtures. GOVP.1 and RCDAP.1
-  # (procedure action-count pin 1201 → 1273) are wired in a follow-up once the peer session
-  # refreshes docs/plans/procedures/architecture-and-pm-procedures.md.
+  # follow the peer pin refresh (a96132ee1a); 100 scenarios in total.
   "bash scripts/ci/tests/artefact_metadata_enforcement.sh METAENF.1"
   "bash scripts/ci/tests/artefact_metadata_enforcement.sh METAENF.2"
   "bash scripts/ci/tests/governance_followup.sh GOVP.2"
@@ -753,6 +752,8 @@ DATA=(
   "bash scripts/ci/tests/arch_pf1_v5.sh PU1.3"
   "bash scripts/ci/tests/arch_pf1_v5.sh PU1.4"
   "bash scripts/ci/tests/arch_pf1_v5.sh PU1.5"
+  "bash scripts/ci/tests/governance_followup.sh GOVP.1"
+  "bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.1"
 )
 
 
