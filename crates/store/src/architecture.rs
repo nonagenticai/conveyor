@@ -3897,6 +3897,8 @@ pub(crate) struct GateArtifactType {
 pub(crate) struct GateArtifactEntry {
     /// First axis (the principle id in a catalogue).
     pub axis_a: String,
+    /// Second axis (the principle short name in a catalogue).
+    pub axis_b: String,
     /// The entry's cell value.
     pub value: Value,
 }
@@ -4787,6 +4789,17 @@ fn principles_entries_content_mismatch(
                 }
             }
         }
+        let want_short = expected
+            .get("short_name")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if entry.axis_b.trim() != want_short {
+            return Some(format!(
+                "the principles_catalog {} entries content mismatches the snapshot at {ap}: field \"axis_b\" is {:?}, the snapshot short_name is {want_short:?}",
+                catalog.id,
+                entry.axis_b.trim()
+            ));
+        }
         for field in ["short_name", "enforcement", "category", "origin"] {
             if value
                 .get(field)
@@ -4807,15 +4820,15 @@ fn principles_entries_content_mismatch(
 /// newest approved, non-superseded `principles_catalog` for the project (ordered by
 /// `created_at, id`; a row named as `supersedes_id` by another row or carrying
 /// `superseded_by_id` is excluded). Its 33 `AP-01…AP-33` keys must match the embedded PF-1 v5
-/// snapshot; a pinned `meta.snapshot_sha256` must equal the snapshot hash, and when the meta
-/// hash is absent the entry content is verified against the snapshot entries. Both approved
+/// snapshot; a pinned `meta.snapshot_sha256` must equal the snapshot hash, and the entry content
+/// is always verified against the snapshot entries. Both approved
 /// `principle_derivation` and `principle_realization` artefacts must exist. A tenant with no
 /// approved principles catalogue falls through to the ordinary missing-mandatory refusal.
 pub(crate) fn preliminary_principles_check(
     project_id: &str,
     artifacts: &[GateArtifact],
 ) -> Result<(), GateRefusal> {
-    let candidates: Vec<&GateArtifact> = artifacts
+    let mut candidates: Vec<&GateArtifact> = artifacts
         .iter()
         .filter(|artifact| {
             artifact.project_id.as_deref() == Some(project_id)
@@ -4823,6 +4836,9 @@ pub(crate) fn preliminary_principles_check(
                 && artifact.type_key.as_deref() == Some("principles_catalog")
         })
         .collect();
+    candidates.sort_by(|left, right| {
+        (left.created_at, left.id.as_str()).cmp(&(right.created_at, right.id.as_str()))
+    });
     let superseded_ids: std::collections::HashSet<String> = artifacts
         .iter()
         .filter_map(|artifact| artifact.supersedes_id.clone())
@@ -4837,8 +4853,10 @@ pub(crate) fn preliminary_principles_check(
         })
         .collect();
     if live.is_empty() {
+        // Deterministic: the newest approved (superseded) catalogue is named.
         if let Some(old) = candidates
             .iter()
+            .rev()
             .copied()
             .find(|artifact| artifact.status == "approved")
         {
@@ -4895,7 +4913,6 @@ pub(crate) fn preliminary_principles_check(
         };
         return Err(GateRefusal::PrinciplesCatalogMismatch(detail));
     }
-    let mut has_pinned_hash = false;
     match catalog.meta.get("snapshot_sha256") {
         None | Some(Value::Null) => {}
         Some(Value::String(raw)) if raw.trim().is_empty() => {
@@ -4905,7 +4922,6 @@ pub(crate) fn preliminary_principles_check(
             )));
         }
         Some(Value::String(raw)) => {
-            has_pinned_hash = true;
             let recorded = raw.trim();
             if recorded != snapshot.snapshot_sha256 {
                 return Err(GateRefusal::PrinciplesCatalogMismatch(format!(
@@ -4921,10 +4937,10 @@ pub(crate) fn preliminary_principles_check(
             )));
         }
     }
-    if !has_pinned_hash {
-        if let Some(detail) = principles_entries_content_mismatch(catalog, snapshot) {
-            return Err(GateRefusal::PrinciplesCatalogMismatch(detail));
-        }
+    // The entries content is always verified against the snapshot too: a pinned correct hash
+    // does not make tampered entries acceptable.
+    if let Some(detail) = principles_entries_content_mismatch(catalog, snapshot) {
+        return Err(GateRefusal::PrinciplesCatalogMismatch(detail));
     }
     let mut missing_evidence: Vec<&str> = Vec::new();
     for key in ["principle_derivation", "principle_realization"] {
@@ -4965,6 +4981,7 @@ async fn load_preliminary_catalog_entries_tx(
                 .into_iter()
                 .map(|entry| GateArtifactEntry {
                     axis_a: entry.axis_a,
+                    axis_b: entry.axis_b,
                     value: entry.value,
                 })
                 .collect();
@@ -4982,7 +4999,7 @@ async fn validate_preliminary_principles_tx(
     artifacts: &mut [GateArtifact],
 ) -> Result<(), ArchitectureStoreError> {
     load_preliminary_catalog_entries_tx(&mut *conn, tenant, artifacts).await?;
-    preliminary_principles_check(project_id, &*artifacts).map_err(gate_refusal_error)
+    preliminary_principles_check(project_id, artifacts).map_err(gate_refusal_error)
 }
 
 /// Advance an architecture project's current phase when the gate is satisfied.

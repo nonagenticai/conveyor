@@ -551,8 +551,7 @@ elif TAG == "PU3.3":
                 '"snapshot_sha256"',
                 "keys.len() != snapshot.ids.len()",
                 "keys != snapshot.ids",
-                "principles_entries_content_mismatch",
-                "if !has_pinned_hash",
+                "principles_entries_content_mismatch(catalog, snapshot)",
                 '"principle_derivation"',
                 '"principle_realization"',
                 "superseded_by_id",
@@ -568,7 +567,14 @@ elif TAG == "PU3.3":
         if not content_body:
             errs.append(f"{STORE}: missing principles_entries_content_mismatch")
         else:
-            for needle in ("entries content mismatches", '"statement"', '"rationale"', '"implications"'):
+            for needle in (
+                "entries content mismatches",
+                '"statement"',
+                '"rationale"',
+                '"implications"',
+                "axis_b",
+                "want_short",
+            ):
                 if needle not in content_body:
                     errs.append(f"{STORE}: content check lacks {needle}")
         load_body = body(store, "async fn load_preliminary_catalog_entries_tx(")
@@ -594,6 +600,8 @@ elif TAG == "PU3.3":
             errs.append("crates/store/src/snapshot.rs: artefact rows do not carry entries/supersession columns")
         if "a.supersedes_id, a.superseded_by_id" not in snapshot:
             errs.append("crates/store/src/snapshot.rs: artefacts query omits the supersession columns")
+        if "ORDER BY e.position, e.axis_a, e.axis_b" not in snapshot:
+            errs.append("crates/store/src/snapshot.rs: entries query does not order by axis_b like the advance")
         for rule in ("PrinciplesCatalogMismatch", "PrinciplesEvidenceMissing"):
             if f"ArchitectureRule::{rule}" not in actions:
                 errs.append(f"{ACTIONS}: does not map {rule}")
@@ -615,6 +623,7 @@ elif TAG == "PU3.3":
             ("preliminary_refuses_principles_catalog_key_mismatch", 422),
             ("preliminary_refuses_principles_catalog_count_mismatch", 422),
             ("preliminary_refuses_principles_catalog_snapshot_hash_mismatch", 422),
+            ("preliminary_refuses_tampered_entry_with_correct_snapshot_hash", 422),
             ("preliminary_accepts_catalogue_without_meta_when_entries_match", 200),
             ("preliminary_refuses_catalogue_without_meta_when_entries_differ", 422),
             ("preliminary_refuses_missing_derivation_and_realization", 422),
@@ -631,6 +640,15 @@ elif TAG == "PU3.3":
                 errs.append(f"{PHASE_TEST}: {name} does not assert the phase stayed open")
         return errs
 
+    snapshot_tests = read("crates/store/tests/snapshot_measure.rs")
+    for name in (
+        "insert_catalog_entries",
+        "phase_progress_refuses_mismatched_principles_catalogue",
+        "phase_progress_refuses_missing_principle_derivation_and_realization",
+        "phase_progress_selects_newest_approved_non_superseded_principles_catalogue",
+    ):
+        if name not in snapshot_tests:
+            error(f"crates/store/tests/snapshot_measure.rs: missing {name}")
     for msg in source_errors(store_text, actions_text, test_text, snapshot_text):
         error(msg)
     # Negative fixtures: the same static check refuses a store without the gate call, an action

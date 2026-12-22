@@ -916,7 +916,67 @@ async fn mandatory_keys(db: &common::TestDb, tenant: TenantId, phase: &str) -> V
     .expect("read the mandatory keys")
 }
 
-/// Insert one typed artefact of a standard type in a given status.
+/// The committed PF-1 v5 principles catalogue snapshot; fixtures build a valid catalogue from it.
+const PRINCIPLES_V5_SNAPSHOT: &str =
+    include_str!("../../../docs/architecture/principles/catalogue.v5.json");
+
+fn principles_snapshot() -> Value {
+    serde_json::from_str(PRINCIPLES_V5_SNAPSHOT).expect("the PF-1 v5 principles snapshot")
+}
+
+fn principles_catalog_rows(snapshot: &Value) -> Vec<(String, String, Value)> {
+    snapshot["entries"]
+        .as_array()
+        .expect("the PF-1 v5 entries")
+        .iter()
+        .map(|entry| {
+            (
+                entry["id"].as_str().expect("the entry id").to_owned(),
+                entry["short_name"]
+                    .as_str()
+                    .expect("the short name")
+                    .to_owned(),
+                serde_json::json!({
+                    "statement": entry["statement"],
+                    "rationale": entry["rationale"],
+                    "implications": entry["implications"],
+                    "enforcement": entry["enforcement"],
+                    "category": entry["category"],
+                    "origin": entry["origin"],
+                }),
+            )
+        })
+        .collect()
+}
+
+async fn insert_catalog_entries(
+    db: &common::TestDb,
+    tenant: TenantId,
+    artifact_id: Uuid,
+    rows: &[(String, String, Value)],
+) {
+    for (position, (axis_a, axis_b, value)) in rows.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO architecture_artifact_entry
+                (tenant_id, artifact_id, axis_a, axis_b, value, position)
+             VALUES ($1, $2, $3, $4, $5, $6)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(artifact_id)
+        .bind(axis_a)
+        .bind(axis_b)
+        .bind(value)
+        .bind(i32::try_from(position).unwrap_or(i32::MAX))
+        .execute(&db.super_pool)
+        .await
+        .expect("insert a catalogue entry");
+    }
+}
+
+/// Insert one typed artefact of a standard type in a given status. An approved Preliminary
+/// principles catalogue carries the valid PF-1 v5 entries (AP-01…AP-33 with snapshot content),
+/// so the shared Preliminary principles gate accepts it; a test that wants a refusal tampers
+/// with the entries explicitly.
 async fn insert_standard_artifact(
     db: &common::TestDb,
     tenant: TenantId,
@@ -925,7 +985,7 @@ async fn insert_standard_artifact(
     key: &str,
     status: &str,
 ) -> Uuid {
-    sqlx::query_scalar(
+    let id: Uuid = sqlx::query_scalar(
         "INSERT INTO architecture_artifact
             (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind, title,
              status)
@@ -944,7 +1004,12 @@ async fn insert_standard_artifact(
     .bind(status)
     .fetch_one(&db.super_pool)
     .await
-    .expect("insert an architecture artefact")
+    .expect("insert an architecture artefact");
+    if key == "principles_catalog" {
+        let snapshot = principles_snapshot();
+        insert_catalog_entries(db, tenant, id, &principles_catalog_rows(&snapshot)).await;
+    }
+    id
 }
 
 async fn approve_standard_artifact(
@@ -1650,6 +1715,189 @@ async fn accepted_phase_node_gates_phase_progress() {
     }));
 }
 
+/// Snapshot parity: phase_progress applies the shared Preliminary principles rule over the same
+/// artefact rows and entries as advance_phase_tx, naming the defect on a mismatched catalogue.
+#[tokio::test]
+async fn phase_progress_refuses_mismatched_principles_catalogue() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "preliminary"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the Preliminary phase");
+    let catalog = insert_standard_artifact(
+        &db,
+        tenant,
+        project.project,
+        "preliminary",
+        "principles_catalog",
+        "approved",
+    )
+    .await;
+    sqlx::query(
+        "DELETE FROM architecture_artifact_entry WHERE tenant_id = $1 AND artifact_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(catalog)
+    .execute(&db.super_pool)
+    .await
+    .expect("clear the valid catalogue entries");
+    let catalog_snapshot = principles_snapshot();
+    let rows = principles_catalog_rows(&catalog_snapshot);
+    insert_catalog_entries(&db, tenant, catalog, &rows[..10]).await;
+    approve_standard_artifact(
+        &db,
+        tenant,
+        project.project,
+        "preliminary",
+        "principle_derivation",
+    )
+    .await;
+    approve_standard_artifact(
+        &db,
+        tenant,
+        project.project,
+        "preliminary",
+        "principle_realization",
+    )
+    .await;
+
+    let data = snapshot(&db, tenant).await;
+    let cell = phase_cell(project_progress(&data, "MSP"), "preliminary");
+    assert_eq!(
+        cell["state"], "not-evidenced",
+        "a mismatched catalogue was evidenced by the snapshot: {cell}"
+    );
+    assert_eq!(
+        cell["refusal"], "architecture_principles_catalog_mismatch",
+        "the snapshot did not name the catalogue defect: {cell}"
+    );
+    let detail = cell["refusal_detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("carries 10 entries"), "{cell}");
+    assert!(detail.contains("33 entries"), "{cell}");
+}
+
+/// Snapshot parity: Preliminary evidence needs the approved derivation and realization
+/// artefacts, with the same named refusal the advance returns.
+#[tokio::test]
+async fn phase_progress_refuses_missing_principle_derivation_and_realization() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "preliminary"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the Preliminary phase");
+    insert_standard_artifact(
+        &db,
+        tenant,
+        project.project,
+        "preliminary",
+        "principles_catalog",
+        "approved",
+    )
+    .await;
+
+    let data = snapshot(&db, tenant).await;
+    let cell = phase_cell(project_progress(&data, "MSP"), "preliminary");
+    assert_eq!(
+        cell["state"], "not-evidenced",
+        "missing principle diagrams were evidenced: {cell}"
+    );
+    assert_eq!(
+        cell["refusal"], "architecture_principles_evidence_missing",
+        "the snapshot did not name the missing principle evidence: {cell}"
+    );
+    let detail = cell["refusal_detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("principle_derivation"), "{cell}");
+    assert!(detail.contains("principle_realization"), "{cell}");
+}
+
+/// Snapshot parity: the newest approved, non-superseded principles catalogue is selected; an
+/// older approved catalogue stays `approved` after a supersede and must not refuse the gate.
+#[tokio::test]
+async fn phase_progress_selects_newest_approved_non_superseded_principles_catalogue() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "preliminary"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the Preliminary phase");
+    let old = insert_standard_artifact(
+        &db,
+        tenant,
+        project.project,
+        "preliminary",
+        "principles_catalog",
+        "approved",
+    )
+    .await;
+    // The old approved catalogue is the retired 10-entry shape, still `approved` after supersede.
+    sqlx::query(
+        "DELETE FROM architecture_artifact_entry WHERE tenant_id = $1 AND artifact_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(old)
+    .execute(&db.super_pool)
+    .await
+    .expect("clear the old catalogue entries");
+    let catalog_snapshot = principles_snapshot();
+    let rows = principles_catalog_rows(&catalog_snapshot);
+    insert_catalog_entries(&db, tenant, old, &rows[..10]).await;
+    let new_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+            (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind, title,
+             status, supersedes_id)
+         SELECT $1, $2, t.id, 'preliminary', t.plateau, t.artifact_kind,
+                'New PF-1 v5 principles catalogue', 'approved', $3
+           FROM artifact_type t
+          WHERE t.tenant_id = $1 AND t.key = 'principles_catalog'
+            AND t.phase_code = 'preliminary'
+          ORDER BY t.plateau
+          LIMIT 1
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .bind(old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the superseding principles catalogue");
+    insert_catalog_entries(&db, tenant, new_id, &rows).await;
+    approve_standard_artifact(
+        &db,
+        tenant,
+        project.project,
+        "preliminary",
+        "principle_derivation",
+    )
+    .await;
+    approve_standard_artifact(
+        &db,
+        tenant,
+        project.project,
+        "preliminary",
+        "principle_realization",
+    )
+    .await;
+
+    let data = snapshot(&db, tenant).await;
+    let cell = phase_cell(project_progress(&data, "MSP"), "preliminary");
+    assert_eq!(
+        cell["state"], "evidenced",
+        "the newest approved non-superseded catalogue was not selected: {cell}"
+    );
+    assert!(cell["refusal"].is_null(), "{cell}");
+}
+
 // @verify=ADMP2.3
 /// The maturity plan's milestone nodes (kind='milestone', meta.assessment_id) are reported by
 /// the snapshot, and the baseline is the dated nine-dimension assessment.
@@ -2238,6 +2486,14 @@ async fn snapshot_reports_board_problems_and_unbound_principles_catalogues() {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert an unbound principles catalogue");
+    let catalog_snapshot = principles_snapshot();
+    insert_catalog_entries(
+        &db,
+        tenant,
+        catalogue,
+        &principles_catalog_rows(&catalog_snapshot),
+    )
+    .await;
 
     let data = snapshot(&db, tenant).await;
     let problems = data.architecture["board_problems"]

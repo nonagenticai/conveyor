@@ -551,6 +551,44 @@ async fn preliminary_refuses_principles_catalog_snapshot_hash_mismatch() {
 }
 
 #[tokio::test]
+async fn preliminary_refuses_tampered_entry_with_correct_snapshot_hash() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let ids = ap_ids();
+    let mut entries = catalogue_entries(&ids);
+    entries[32]["value"]["statement"] = json!("tampered statement");
+    preliminary_catalogue(
+        &f,
+        &project,
+        entries,
+        json!({ "snapshot_sha256": snapshot_sha256() }),
+        true,
+        true,
+    )
+    .await;
+
+    let (status, refused) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(
+        status, 422,
+        "a correct pinned hash let tampered entries advance: {refused}"
+    );
+    assert_eq!(
+        refused["type"], "architecture_principles_catalog_mismatch",
+        "{refused}"
+    );
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("entries content mismatches"), "{refused}");
+    assert!(detail.contains("AP-33"), "{refused}");
+    assert!(detail.contains("statement"), "{refused}");
+    assert_eq!(
+        phase_status(&f, &project, "preliminary").await,
+        "open",
+        "the refused advance recorded a phase advance"
+    );
+}
+
+#[tokio::test]
 async fn preliminary_accepts_catalogue_without_meta_when_entries_match() {
     let f = arch::fixture().await;
     adopt_blueprint(&f).await;

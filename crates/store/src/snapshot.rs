@@ -872,7 +872,7 @@ pub async fn snapshot_tx(
                     a.artifact_kind, a.title, a.status, a.artifact_version, a.change_initiative,
                     a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id, a.meta,
                     a.version, a.created_at, a.updated_at, a.supersedes_id, a.superseded_by_id,
-                    COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a)
+                    COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a, e.axis_b)
                                 FROM architecture_artifact_entry e
                                WHERE e.tenant_id = a.tenant_id AND e.artifact_id = a.id),
                              '[]'::jsonb) AS entries
@@ -2598,6 +2598,11 @@ fn phase_progress(
                             .filter_map(|entry| {
                                 Some(GateArtifactEntry {
                                     axis_a: entry.get("axis_a")?.as_str()?.to_owned(),
+                                    axis_b: entry
+                                        .get("axis_b")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned(),
                                     value: entry.get("value").cloned().unwrap_or(Value::Null),
                                 })
                             })

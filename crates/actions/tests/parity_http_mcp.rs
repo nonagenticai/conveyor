@@ -2907,7 +2907,10 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
         .enumerate()
         .map(|(position, entry)| store::architecture::NewEntry {
             axis_a: entry["id"].as_str().expect("the AP id").to_owned(),
-            axis_b: "principle".to_owned(),
+            axis_b: entry["short_name"]
+                .as_str()
+                .expect("the short name")
+                .to_owned(),
             value: json!({
                 "statement": entry["statement"],
                 "rationale": entry["rationale"],
