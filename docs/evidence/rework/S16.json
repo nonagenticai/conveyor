@@ -171,13 +171,13 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/inference.rs": "sha256:4013dfd09c93c8a902b6004ac98758bdcbddf60f75d5543ad514190afd289fa5",
-          "crates/actions/tests/inference_capture.rs": "sha256:d94a40dd8dd510ee34203790eca3f70a053b88f8ccc6270fd721cc5c306a1e49",
-          "crates/actions/tests/prompt_identity.rs": "sha256:3838aab449f6f8ab4a9e143ecc09528463a4ceeba2fe6f9e1731eec24d4f2dfa",
-          "crates/api/tests/inference_capture_http.rs": "sha256:b7d570de9d582f877215d46d2d9bb3abcb6fabdf17f438a9d18d34f10ed5e8f8",
+          "crates/actions/tests/inference.rs": "sha256:2dd2ceb1c1703242acd2ec61b7371b0ccd7706407aa2510078afad41aed10284",
+          "crates/actions/tests/inference_capture.rs": "sha256:c460c0867333b4c2baf98c8c8cad48441f264af7b4c3f37ef9883b8f783a2e02",
+          "crates/actions/tests/prompt_identity.rs": "sha256:8c90c5e6c3ac0d729a95cdab0d2d7f6c7206289ebac4e1279bd011ef07ce5114",
+          "crates/api/tests/inference_capture_http.rs": "sha256:3c82a86310350086fbf1f3acae74ab816daf8bbe2c8ead9e599185371c5a4849",
           "crates/domain/src/inference.rs": "sha256:c69686af79e10f3361339a86acb5d3bc255604de6eb0b4d9cfa0d639ddb3dbd5",
-          "crates/store/tests/inference_.rs": "sha256:0a63313abc1114cf2a268b4af3d3b805c98dbac9548a9d05bd70ba25ffa17706",
-          "crates/store/tests/s16_schema.rs": "sha256:b272e7b65cc62ad63e0146c4179c46397973c72cd08617235fb5c68905c81b96"
+          "crates/store/tests/inference_.rs": "sha256:ba4ad5f321ba9fa9f11af9792c4d7e9f7136b0c870c687278020ae1f2be3613f",
+          "crates/store/tests/s16_schema.rs": "sha256:597c3c7c85c483bb6fe109f4d879bf3a4a14c8437c6937619387c38dc96d1a5e"
         },
         "tests_passed": [
           "crates/actions/tests/inference_capture.rs::a_real_external_call_records_the_router_usage_field_for_field",
@@ -222,7 +222,7 @@
     "gate (P0): the gate check 'S16-artefact-standard' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-21T23:17:49.302804+00:00",
+  "generated_at": "2026-12-22T12:12:33.037960+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
