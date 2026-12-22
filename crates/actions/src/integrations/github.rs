@@ -162,9 +162,12 @@ pub struct PullSummary {
     /// The head ref, so an adopted PR still reports its branch.
     #[serde(default)]
     pub head: PullHead,
+    /// The base ref, so an adopted PR is only adopted for the same base branch.
+    #[serde(default)]
+    pub base: PullHead,
 }
 
-/// The `head` block of a pull request.
+/// The `head` or `base` block of a pull request.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct PullHead {
     /// The branch name.
@@ -173,6 +176,9 @@ pub struct PullHead {
     /// The head commit the PR's checks run on.
     #[serde(default)]
     pub sha: String,
+    /// The `owner:branch` label GitHub carries for the same-repo owner check.
+    #[serde(default)]
+    pub label: String,
 }
 
 /// One pull request as `get_pull` reads it: the state B07 verifies before reporting a publish.
@@ -195,6 +201,9 @@ pub struct PullStatus {
     /// The head branch and its SHA.
     #[serde(default)]
     pub head: PullHead,
+    /// The base branch the PR targets.
+    #[serde(default)]
+    pub base: PullHead,
     /// Its browser URL.
     pub html_url: String,
 }
@@ -895,22 +904,69 @@ impl GitHub {
 
     /// The repository's open pull requests (the publish's adoption check, #1158).
     ///
-    /// One page of 100 is enough: the lookup exists to find the pack PR an earlier attempt
-    /// opened — matched by the snapshot sha in its body — and never to page a large queue.
+    /// Pages of 100 are walked (bounded) rather than reading only the first page, so a busy
+    /// repository cannot hide the PR an earlier attempt opened.
     pub async fn list_pulls(&self, repo: &RepoRef) -> Result<Vec<PullSummary>, GitHubError> {
-        let value = self
-            .send(
-                Method::GET,
-                &format!(
-                    "/repos/{}/{}/pulls?state=open&per_page=100",
-                    repo.owner, repo.name
-                ),
-                "pull requests",
-            )
-            .await?;
-        serde_json::from_value(value).map_err(|error| {
-            GitHubError::Protocol(format!("the open pull list is not readable: {error}"))
-        })
+        let mut out: Vec<PullSummary> = Vec::new();
+        for page in 1..=20u32 {
+            let value = self
+                .send(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls?state=open&per_page=100&page={page}",
+                        repo.owner, repo.name
+                    ),
+                    "pull requests",
+                )
+                .await?;
+            let rows: Vec<PullSummary> = serde_json::from_value(value).map_err(|error| {
+                GitHubError::Protocol(format!("the open pull list is not readable: {error}"))
+            })?;
+            let count = rows.len();
+            out.extend(rows);
+            if count < 100 {
+                return Ok(out);
+            }
+        }
+        Err(GitHubError::Protocol(
+            "the open pull list exceeded 20 pages of 100".to_owned(),
+        ))
+    }
+
+    /// The repository's open pull requests whose head matches `owner:branch` (same-repo only,
+    /// never a fork with the same branch name), paginated and bounded.
+    pub async fn list_pulls_for_branch(
+        &self,
+        repo: &RepoRef,
+        branch: &str,
+    ) -> Result<Vec<PullSummary>, GitHubError> {
+        let mut out: Vec<PullSummary> = Vec::new();
+        for page in 1..=10u32 {
+            let value = self
+                .send(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls?state=open&head={}:{}&per_page=100&page={page}",
+                        repo.owner,
+                        repo.name,
+                        encode_component(&repo.owner),
+                        encode_component(branch)
+                    ),
+                    "pull requests",
+                )
+                .await?;
+            let rows: Vec<PullSummary> = serde_json::from_value(value).map_err(|error| {
+                GitHubError::Protocol(format!("the branch pull list is not readable: {error}"))
+            })?;
+            let count = rows.len();
+            out.extend(rows);
+            if count < 100 {
+                return Ok(out);
+            }
+        }
+        Err(GitHubError::Protocol(
+            "the branch pull list exceeded 10 pages of 100".to_owned(),
+        ))
     }
 
     /// Read one pull request: its state, head SHA and merge flags.

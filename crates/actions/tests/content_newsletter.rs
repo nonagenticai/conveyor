@@ -286,7 +286,7 @@ async fn issue_preview_and_qa() {
     assert_eq!(qa["page_plan_sha"], json!(plan_sha));
     assert_eq!(qa["issue_version"], json!(1));
     assert_eq!(qa["issue_document_id"], json!(issue_id));
-    assert_eq!(qa["profile"]["runner"], json!("media.qa_page"));
+    assert_eq!(qa["profile"]["runner"], json!("content.newsletter_preview"));
     assert_eq!(
         qa["profile"]["render_path"],
         json!("content.newsletter_preview")
@@ -322,18 +322,16 @@ async fn issue_preview_and_qa() {
         if missing == "recipients" {
             map.remove("audience_rule");
         }
-        let bad_id = compose(
-            &running,
-            "Invalid newsletter issue",
-            "# Invalid\n",
-            issue_meta(&brief_id, issue),
-        )
-        .await;
+        // The issue document is validated server-side on compose; an invalid issue never lands.
         let (status, refused) = running
             .invoke(
-                "content.newsletter_preview",
+                "documents.compose",
                 TOKEN,
-                json!({"document_id": bad_id}),
+                json!({
+                    "title": "Invalid newsletter issue",
+                    "body": "# Invalid\n",
+                    "meta": issue_meta(&brief_id, issue),
+                }),
                 None,
                 None,
                 None,
@@ -378,6 +376,9 @@ async fn approval_gated_send_no_transport() {
         .as_str()
         .expect("qa id")
         .to_owned();
+    let plan_sha = output(&previewed)["issue_plan_sha"]
+        .as_str()
+        .expect("issue plan sha");
     let recipient_set = json!({
         "recipients": ["alice@example.com", "bob@example.com"],
         "approved": true
@@ -388,7 +389,12 @@ async fn approval_gated_send_no_transport() {
         "recipient_set": recipient_set,
         "consent_granted": true
     });
-    let target = format!("newsletter_issue/{issue_id}");
+    let target = conveyor_actions::content::newsletter::newsletter_send_target(
+        Uuid::parse_str(&issue_id).expect("issue uuid"),
+        plan_sha,
+        &["alice@example.com".to_owned(), "bob@example.com".to_owned()],
+        None,
+    );
 
     // No approval: refused with zero sends and zero network calls.
     let (status, refused) = running
@@ -506,6 +512,26 @@ async fn approval_gated_send_no_transport() {
         )
         .await;
     assert_eq!(status, 422, "consent refusal: {refused}");
+    assert_eq!(refused["type"], json!("consent_required"));
+    assert!(seen.lock().expect("seen").is_empty());
+
+    // Absent consent fails closed too.
+    let mut no_consent = input.clone();
+    no_consent
+        .as_object_mut()
+        .expect("send input object")
+        .remove("consent_granted");
+    let (status, refused) = running
+        .invoke(
+            "content.newsletter_send",
+            TOKEN,
+            no_consent,
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "missing consent refusal: {refused}");
     assert_eq!(refused["type"], json!("consent_required"));
     assert!(seen.lock().expect("seen").is_empty());
 

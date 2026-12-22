@@ -13,7 +13,7 @@
 //!   `email_suppression` check (zero network calls when suppressed), then calls `email.send` once
 //!   per recipient. There is no new transport and no bulk or automatic send path.
 
-use conveyor_domain::{ApprovalStatus, TenantId};
+use conveyor_domain::TenantId;
 use conveyor_store as store;
 use conveyor_store::document::{DocumentRecord, NewDocument};
 use schemars::JsonSchema;
@@ -40,8 +40,9 @@ pub const NEWSLETTER_SEND_GATE: &str = "content.newsletter_send";
 pub const DEFAULT_QA_PROFILE: &str = "content.newsletter.preview";
 /// The existing single-recipient send action composed once per recipient.
 pub const EMAIL_SEND_ACTION: &str = "email.send";
-/// The existing QA runner profile family the preview composes with.
-pub const QA_RUNNER_PROFILE: &str = "media.qa_page";
+/// The preview QA path recorded on the report: the actual registered preview action, not an
+/// unregistered runner profile.
+pub const QA_RUNNER_PROFILE: &str = "content.newsletter_preview";
 
 fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
     common::invalid(field, code, detail)
@@ -323,25 +324,103 @@ fn issue_plan_sha(issue: &NewsletterIssue, issue_version: u64) -> String {
     }))
 }
 
-fn preview_html(issue: &NewsletterIssue) -> String {
-    if let Some(html) = issue.html_body.as_ref() {
-        return html.clone();
-    }
-    let mut escaped = String::with_capacity(issue.plain_text.len());
-    for ch in issue.plain_text.chars() {
+fn escape_html_text(text: &str, line_breaks: bool) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for ch in text.chars() {
         match ch {
             '&' => escaped.push_str("&amp;"),
             '<' => escaped.push_str("&lt;"),
             '>' => escaped.push_str("&gt;"),
             '"' => escaped.push_str("&quot;"),
             '\'' => escaped.push_str("&#39;"),
-            '\n' => escaped.push_str("<br>"),
+            '\n' if line_breaks => escaped.push_str("<br>"),
             other => escaped.push(other),
         }
     }
+    escaped
+}
+
+fn preview_html(issue: &NewsletterIssue) -> String {
+    if let Some(html) = issue.html_body.as_ref() {
+        return html.clone();
+    }
     format!(
-        "<article><h1>{}</h1><div>{escaped}</div></article>",
-        issue.subject
+        "<article><h1>{}</h1><div>{}</div></article>",
+        escape_html_text(&issue.subject, false),
+        escape_html_text(&issue.plain_text, true)
+    )
+}
+
+fn html_has_unsafe_construct(html: &str) -> bool {
+    let lower = html.to_ascii_lowercase();
+    [
+        "<script",
+        "<iframe",
+        "<object",
+        "<embed",
+        "javascript:",
+        "onerror=",
+        "onload=",
+        "onclick=",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+/// Validate and canonicalise `meta.newsletter_issue` for a newsletter document. The schema and
+/// tenant are written server-side and the issue must satisfy the closed issue contract.
+pub(crate) async fn prepare_newsletter_issue_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    meta: &mut Value,
+) -> Result<(), ActionError> {
+    let Some(raw) = meta.get(NEWSLETTER_ISSUE_KEY).cloned() else {
+        return Ok(());
+    };
+    let tenant_slug = common::tenant_slug_tx(&mut *conn, tenant).await?;
+    let issue = validate_issue(&raw, &tenant_slug)?;
+    let canonical = serde_json::to_value(&issue).map_err(|_| ActionError::internal())?;
+    if let Value::Object(map) = meta {
+        map.insert(NEWSLETTER_ISSUE_KEY.to_owned(), canonical);
+    }
+    Ok(())
+}
+
+/// Server-side recipient-set approval binding target (issue, plan sha and exact recipient set).
+pub fn recipient_set_hash(recipients: &[String], audience_rule: Option<&str>) -> String {
+    let mut sorted: Vec<String> = recipients.to_vec();
+    sorted.sort();
+    sorted.dedup();
+    common::content_hash(&json!({
+        "recipients": sorted,
+        "audience_rule": audience_rule,
+    }))
+}
+
+/// The approval target for `content.newsletter_send`: binds the issue id, plan sha (which binds
+/// the issue version) and the exact normalised recipient set (and audience rule, when used).
+pub fn newsletter_send_target(
+    issue_id: Uuid,
+    plan_sha: &str,
+    recipients: &[String],
+    audience_rule: Option<&str>,
+) -> String {
+    format!(
+        "newsletter_issue/{issue_id}/{plan_sha}/{}",
+        recipient_set_hash(recipients, audience_rule)
+    )
+}
+
+fn newsletter_recipient_idempotency_key(
+    issue_id: Uuid,
+    issue_version: u64,
+    plan_sha: &str,
+    recipient: &str,
+) -> String {
+    let digest = common::content_hash(&json!(recipient));
+    format!(
+        "content.newsletter_send:{issue_id}:{issue_version}:{}:{digest}",
+        &plan_sha[..plan_sha.len().min(16)]
     )
 }
 
@@ -473,32 +552,38 @@ async fn content_newsletter_preview(
     let checks = vec![
         PreviewCheckOut {
             name: "subject".to_owned(),
-            ok: !issue.subject.is_empty() && issue.subject.len() <= 998,
-            detail: "subject present and bounded".to_owned(),
+            ok: !issue.subject.is_empty()
+                && issue.subject.len() <= 998
+                && !issue.subject.chars().any(char::is_control),
+            detail: "subject present, bounded and free of control characters".to_owned(),
         },
         PreviewCheckOut {
             name: "recipient_rule".to_owned(),
-            ok: !issue.recipients.is_empty() || issue.audience_rule.is_some(),
-            detail: "recipients or audience rule present".to_owned(),
+            ok: (!issue.recipients.is_empty() || issue.audience_rule.is_some())
+                && issue.recipients.iter().all(|address| {
+                    normalize_address(address, "newsletter_issue.recipients").is_ok()
+                }),
+            detail: "recipients or audience rule present and valid".to_owned(),
         },
         PreviewCheckOut {
             name: "plain_text".to_owned(),
-            ok: !issue.plain_text.is_empty(),
-            detail: "plain-text body present".to_owned(),
+            ok: !issue.plain_text.is_empty() && issue.plain_text.len() <= 256 * 1024,
+            detail: "plain-text body present and bounded".to_owned(),
         },
         PreviewCheckOut {
             name: "consent_policy".to_owned(),
-            ok: !issue.consent_policy.is_empty(),
-            detail: "consent policy present".to_owned(),
+            ok: !issue.consent_policy.is_empty() && issue.consent_policy.len() <= 1024,
+            detail: "consent policy present and bounded".to_owned(),
         },
         PreviewCheckOut {
             name: "html_bounded".to_owned(),
             ok: issue
                 .html_body
                 .as_ref()
-                .map(|html| html.len() <= 512 * 1024)
+                .map(|html| html.len() <= 512 * 1024 && !html_has_unsafe_construct(html))
                 .unwrap_or(true),
-            detail: "optional HTML body is within the size bound".to_owned(),
+            detail: "optional HTML body is bounded and carries no active script or event handler"
+                .to_owned(),
         },
     ];
     let status = if checks.iter().all(|check| check.ok) {
@@ -626,7 +711,8 @@ async fn content_newsletter_preview(
 pub struct ApprovedRecipientSetIn {
     /// The recipients the set names.
     pub recipients: Vec<String>,
-    /// Whether the set is approved for this issue version.
+    /// Deprecated self-asserted flag; ignored, because the recipient set is approved
+    /// server-side by the `content.newsletter_send` gate bound to the exact recipient hash.
     #[serde(default)]
     pub approved: bool,
     /// The audience rule the set was resolved under, when the issue uses one.
@@ -640,7 +726,8 @@ pub struct ApprovedRecipientSetIn {
 pub struct NewsletterSendIn {
     /// The newsletter issue (+ spec) document.
     pub issue_document_id: Uuid,
-    /// The passing `content.qa_report/1` document, when the preview reported one.
+    /// The passing `content.qa_report/1` document for this exact issue version and plan sha
+    /// (required).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub qa_report_document_id: Option<Uuid>,
     /// The approved recipient set.
@@ -650,7 +737,7 @@ pub struct NewsletterSendIn {
     /// for the issue version, and a missing gate refuses the send.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_id: Option<Uuid>,
-    /// The tenant consent state; `Some(false)` refuses the send.
+    /// The tenant consent state; must be `Some(true)` — absent or false refuses the send.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consent_granted: Option<bool>,
     /// Optional sender config id passed to `email.send`.
@@ -692,15 +779,15 @@ async fn require_newsletter_approval_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     issue: &DocumentRecord,
+    target: &str,
     approval_id: Option<Uuid>,
     action: &'static str,
 ) -> Result<Uuid, ActionError> {
-    let target = format!("newsletter_issue/{}", issue.id);
     let state = store::approval::approved_target_state_tx(
         &mut *conn,
         tenant,
         NEWSLETTER_SEND_GATE,
-        &target,
+        target,
         issue.updated_at,
     )
     .await
@@ -727,23 +814,23 @@ async fn require_newsletter_approval_tx(
             ),
         ));
     }
-    let record = store::approval::get_approval_tx(&mut *conn, tenant, state.id)
-        .await
-        .map_err(|error| crate::control::approval_error(error, action))?
-        .ok_or_else(ActionError::internal)?;
-    if record.approval.status != ApprovalStatus::Approved {
+    let approvers = common::human_approvers_tx(&mut *conn, tenant, state.id, action).await?;
+    if approvers.is_empty() {
         return Err(ActionError::new(
             409,
             "newsletter_not_approved",
-            format!("approval {} is not approved", state.id),
+            format!(
+                "approval {} has no human approving decision; a person must decide the newsletter send gate",
+                state.id
+            ),
         ));
     }
-    let self_approved = state.approving_approvers.iter().any(|approver| {
+    let self_approved = approvers.iter().any(|approver| {
         Some(*approver) == issue.created_by
             || Some(*approver) == issue.updated_by
             || state.requested_by == Some(*approver)
     });
-    if self_approved || state.approving_approvers.is_empty() {
+    if self_approved {
         return Err(ActionError::new(
             409,
             "self_approved",
@@ -795,45 +882,78 @@ async fn content_newsletter_send(
     let issue_version = document.version.get();
     let plan_sha = issue_plan_sha(&issue, issue_version);
 
-    // QA report, when named, must be a passing report for this issue version.
-    if let Some(qa_id) = input.qa_report_document_id {
-        let qa_document = common::load_active_document_tx(
-            &mut *tx,
-            ctx.tenant,
-            qa_id,
-            "qa_report_document_id",
-            action,
-        )
-        .await?;
-        let qa = qa_document
-            .meta
-            .get(QA_REPORT_KEY)
-            .cloned()
-            .ok_or_else(|| {
-                ActionError::new(
-                    422,
-                    "qa_report_not_passing",
-                    "the named QA report document carries no meta.qa_report",
-                )
-            })?;
-        let schema = qa.get("schema").and_then(Value::as_str).unwrap_or_default();
-        let status = qa.get("status").and_then(Value::as_str).unwrap_or_default();
-        let qa_sha = qa
-            .get("page_plan_sha")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        if schema != QA_REPORT_SCHEMA || status != "pass" || qa_sha != plan_sha {
-            return Err(ActionError::new(
+    // A passing QA report is required and must bind this exact issue document version and plan.
+    let Some(qa_id) = input.qa_report_document_id else {
+        return Err(ActionError::new(
+            422,
+            "qa_report_required",
+            "content.newsletter_send requires a passing content.qa_report/1 document bound to this issue version",
+        ));
+    };
+    let qa_document = common::load_active_document_tx(
+        &mut *tx,
+        ctx.tenant,
+        qa_id,
+        "qa_report_document_id",
+        action,
+    )
+    .await?;
+    let qa = qa_document
+        .meta
+        .get(QA_REPORT_KEY)
+        .cloned()
+        .ok_or_else(|| {
+            ActionError::new(
                 422,
                 "qa_report_not_passing",
-                format!(
-                    "the QA report must be a passing {QA_REPORT_SCHEMA} bound to issue plan sha {plan_sha}"
-                ),
-            ));
-        }
+                "the named QA report document carries no meta.qa_report",
+            )
+        })?;
+    let schema = qa.get("schema").and_then(Value::as_str).unwrap_or_default();
+    let status = qa.get("status").and_then(Value::as_str).unwrap_or_default();
+    let qa_sha = qa
+        .get("page_plan_sha")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let qa_issue_doc = qa
+        .get("issue_document_id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let qa_issue_version = qa.get("issue_version").and_then(Value::as_u64);
+    let qa_checks_ok = qa
+        .get("checks")
+        .and_then(Value::as_array)
+        .filter(|checks| !checks.is_empty())
+        .is_some_and(|checks| {
+            checks.iter().all(|check| {
+                check.get("ok").and_then(Value::as_bool) == Some(true)
+                    || check
+                        .get("status")
+                        .and_then(Value::as_str)
+                        .map(|status| {
+                            status.eq_ignore_ascii_case("pass") || status.eq_ignore_ascii_case("ok")
+                        })
+                        .unwrap_or(false)
+            })
+        });
+    if schema != QA_REPORT_SCHEMA
+        || status != "pass"
+        || qa_sha != plan_sha
+        || qa_issue_doc != document.id.to_string()
+        || qa_issue_version != Some(issue_version)
+        || !qa_checks_ok
+    {
+        return Err(ActionError::new(
+            422,
+            "qa_report_not_passing",
+            format!(
+                "the QA report must be a passing {QA_REPORT_SCHEMA} bound to issue {} version {issue_version} and plan sha {plan_sha}, with every recorded check passing",
+                document.id
+            ),
+        ));
     }
 
-    // Consent policy and tenant consent state.
+    // Consent policy and tenant consent state: consent must be explicitly granted.
     if issue.consent_policy.trim().is_empty() {
         return Err(invalid(
             "consent_policy",
@@ -841,20 +961,17 @@ async fn content_newsletter_send(
             "the newsletter issue names no consent policy",
         ));
     }
-    if input.consent_granted == Some(false) {
+    if input.consent_granted != Some(true) {
         return Err(ActionError::new(
             422,
             "consent_required",
-            "the tenant consent state does not permit this newsletter send",
+            "the tenant consent state must be explicitly granted (consent_granted: true) and does not permit this newsletter send",
         ));
     }
 
-    // Current distinct-reviewer approval for the issue version, checked before any send.
-    let approval_id =
-        require_newsletter_approval_tx(&mut *tx, ctx.tenant, &document, input.approval_id, action)
-            .await?;
-
-    // Approved recipient set.
+    // Recipient set: normalised and bound to the issue's declared recipients or audience rule.
+    // The `recipient_set.approved` flag is never trusted; the approval gate below is the
+    // server-side approval and is bound to the exact recipient set hash.
     let Some(set) = input.recipient_set.as_ref() else {
         return Err(ActionError::new(
             422,
@@ -862,13 +979,6 @@ async fn content_newsletter_send(
             "content.newsletter_send requires an approved recipient set",
         ));
     };
-    if !set.approved {
-        return Err(ActionError::new(
-            422,
-            "recipient_set_not_approved",
-            "the recipient set is not approved for this issue version",
-        ));
-    }
     let mut recipients: Vec<String> = Vec::new();
     for (index, raw) in set.recipients.iter().enumerate() {
         let address = normalize_address(raw, &format!("recipient_set.recipients[{index}]"))?;
@@ -883,6 +993,26 @@ async fn content_newsletter_send(
             "the approved recipient set is empty",
         ));
     }
+    let set_rule = set
+        .audience_rule
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(issue_rule) = issue.audience_rule.as_deref() {
+        if set_rule != Some(issue_rule) {
+            return Err(ActionError::new(
+                422,
+                "recipient_set_mismatch",
+                "the recipient set's audience rule does not match the issue's audience rule",
+            ));
+        }
+    } else if set_rule.is_some() {
+        return Err(ActionError::new(
+            422,
+            "recipient_set_mismatch",
+            "the recipient set names an audience rule the issue does not declare",
+        ));
+    }
     if !issue.recipients.is_empty() {
         let mut declared = issue.recipients.clone();
         declared.sort();
@@ -895,7 +1025,30 @@ async fn content_newsletter_send(
                 "the approved recipient set does not match the issue's declared recipients",
             ));
         }
+    } else if issue.audience_rule.is_none() {
+        return Err(ActionError::new(
+            422,
+            "recipient_set_mismatch",
+            "the issue declares neither recipients nor an audience rule",
+        ));
     }
+
+    // Current distinct human approval bound to this issue version, plan sha and recipient set.
+    let target = newsletter_send_target(
+        document.id,
+        &plan_sha,
+        &recipients,
+        issue.audience_rule.as_deref(),
+    );
+    let approval_id = require_newsletter_approval_tx(
+        &mut *tx,
+        ctx.tenant,
+        &document,
+        &target,
+        input.approval_id,
+        action,
+    )
+    .await?;
 
     // Server-side suppression pre-check: any suppressed recipient refuses the whole send with
     // zero network calls and zero send rows.
@@ -922,10 +1075,15 @@ async fn content_newsletter_send(
         }
     }
 
-    // Compose the existing single-recipient `email.send` once per recipient.
+    // Compose the existing single-recipient `email.send` once per recipient. Each recipient gets
+    // a deterministic idempotency key (a retry after a partial failure replays settled sends
+    // instead of duplicating them) and its own durable outbox row written in a separate short
+    // transaction, so partial progress is recorded even if a later recipient fails.
     let pool = ctx.pool.as_ref().ok_or_else(ActionError::internal)?.clone();
     let mut sends: Vec<NewsletterSendResult> = Vec::with_capacity(recipients.len());
     for recipient in &recipients {
+        let idempotency_key =
+            newsletter_recipient_idempotency_key(document.id, issue_version, &plan_sha, recipient);
         let mut email_input = json!({
             "to": recipient,
             "subject": issue.subject,
@@ -944,7 +1102,7 @@ async fn content_newsletter_send(
             action: EMAIL_SEND_ACTION.to_owned(),
             input: email_input,
             precondition: None,
-            idempotency_key: None,
+            idempotency_key: Some(idempotency_key.clone()),
             approval_id: None,
             actor_id: ctx.actor_id,
             actor_kind: ctx.actor_kind.clone(),
@@ -981,6 +1139,36 @@ async fn content_newsletter_send(
             .and_then(Value::as_str)
             .map(str::to_owned)
             .ok_or_else(ActionError::internal)?;
+        // Durable per-recipient bookkeeping outside the handler's parent transaction: a later
+        // recipient's failure cannot roll back the record of an already-sent message.
+        let mut side = store::begin_scoped(&pool, ctx.tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "begin the per-recipient send ledger transaction");
+                ActionError::internal()
+            })?;
+        common::append_event_tx(
+            &mut *side,
+            ctx.tenant,
+            "newsletter.recipient_sent",
+            "newsletter",
+            document.id,
+            json!({
+                "issue_document_id": document.id,
+                "issue_version": issue_version,
+                "issue_plan_sha": plan_sha,
+                "approval_id": approval_id,
+                "recipient": recipient,
+                "email_send_id": email_send_id,
+                "idempotency_key": idempotency_key,
+                "transport": EMAIL_SEND_ACTION,
+            }),
+        )
+        .await?;
+        side.commit().await.map_err(|error| {
+            tracing::error!(%error, action, "commit the per-recipient send ledger row");
+            ActionError::internal()
+        })?;
         sends.push(NewsletterSendResult {
             recipient: recipient.clone(),
             email_send_id,

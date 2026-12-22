@@ -117,6 +117,25 @@ async fn public_non_fork_allowlisted() {
         json!("content.public_link_check/1")
     );
 
+    // A caller may narrow the configured allowlists but never widen them.
+    let mut widened = clean.clone();
+    widened["allowlisted_hosts"] = json!(["evil.example"]);
+    let (status, refused) = running
+        .invoke(
+            "content.public_link_check",
+            TOKEN,
+            widened,
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "widened allowlist refused: {refused}");
+    assert_eq!(
+        refused["errors"][0]["code"],
+        json!("allowlist_override_refused")
+    );
+
     // A private repository fails with a stable finding.
     let mut input = clean.clone();
     input["repository_metadata"] = json!([
@@ -275,7 +294,7 @@ async fn public_non_fork_allowlisted() {
         "{failed}"
     );
     assert!(
-        findings.contains(&"private_repository".to_owned()),
+        findings.contains(&"repository_not_found".to_owned()),
         "{failed}"
     );
     running.shutdown().await;

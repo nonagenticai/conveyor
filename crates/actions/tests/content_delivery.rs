@@ -98,6 +98,16 @@ impl GhStub {
             base: String::new(),
             state,
         };
+        stub.seed_base_index(
+            "content/index.json",
+            &json!([{
+                "route": "/old",
+                "locale": "en-GB",
+                "path": "content/pages/old.md",
+                "title": "Old page",
+                "page_plan_sha": "0".repeat(64)
+            }]),
+        );
         let app = Router::new()
             .fallback(stub_handler)
             .with_state(stub.clone());
@@ -142,6 +152,16 @@ impl GhStub {
         let mut state = self.state.lock().expect("stub state");
         state.fail_update_count = count;
         state.bump_base_on_fail = bump_base;
+    }
+
+    fn seed_base_index(&self, path: &str, entries: &Value) {
+        let mut state = self.state.lock().expect("stub state");
+        let bytes = serde_json::to_vec_pretty(entries).expect("index json");
+        let sha = "blob-base-index".to_owned();
+        state.blobs.insert(sha.clone(), bytes);
+        if let Some(tree) = state.trees.get_mut("tree-base-1") {
+            tree.insert(path.to_owned(), sha);
+        }
     }
 }
 
@@ -232,6 +252,19 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
             }}}}),
         ));
     }
+    if method == "GET" && segments.len() == 3 && segments[0] == "repos" {
+        let slug = format!("https://github.com/{}/{}", segments[1], segments[2]);
+        return Some((
+            200,
+            json!({
+                "private": false,
+                "fork": false,
+                "license": {"spdx_id": "MIT"},
+                "default_branch": "main",
+                "html_url": slug,
+            }),
+        ));
+    }
     if segments.len() < 4 || segments[0] != "repos" {
         return None;
     }
@@ -246,7 +279,15 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
                     "number": pull.number,
                     "html_url": pull.html_url,
                     "body": pull.body,
-                    "head": {"ref": pull.branch, "sha": state.refs.get(&pull.branch).cloned().unwrap_or_else(|| pull.sha.clone())},
+                    "head": {
+                        "ref": pull.branch,
+                        "label": format!("acme:{}", pull.branch),
+                        "sha": state.refs.get(&pull.branch).cloned().unwrap_or_else(|| pull.sha.clone())
+                    },
+                    "base": {
+                        "ref": pull.base,
+                        "label": format!("acme:{}", pull.base),
+                    },
                 })
             })
             .collect();
@@ -294,7 +335,15 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
                 "merge_commit_sha": pull.merge_commit_sha,
                 "mergeable": true,
                 "html_url": pull.html_url,
-                "head": {"sha": sha, "ref": pull.branch},
+                "head": {
+                    "sha": sha,
+                    "ref": pull.branch,
+                    "label": format!("acme:{}", pull.branch),
+                },
+                "base": {
+                    "ref": pull.base,
+                    "label": format!("acme:{}", pull.base),
+                },
             }),
         ));
     }
@@ -351,9 +400,8 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
                         state
                             .commits
                             .insert("base-2".to_owned(), "tree-base-2".to_owned());
-                        state
-                            .trees
-                            .insert("tree-base-2".to_owned(), BTreeMap::new());
+                        let carried = state.trees.get("tree-base-1").cloned().unwrap_or_default();
+                        state.trees.insert("tree-base-2".to_owned(), carried);
                     }
                     return Some((422, json!({"message": "Update is not a fast forward"})));
                 }
@@ -378,6 +426,18 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
                                 .iter()
                                 .map(|(path, sha)| json!({"path": path, "type": "blob", "sha": sha}))
                                 .collect::<Vec<_>>(),
+                        }),
+                    )
+                });
+            }
+            ("GET", "blobs") if rest.len() == 3 => {
+                let sha = rest[2];
+                return state.blobs.get(sha).map(|bytes| {
+                    (
+                        200,
+                        json!({
+                            "encoding": "base64",
+                            "content": base64::engine::general_purpose::STANDARD.encode(bytes),
                         }),
                     )
                 });
@@ -453,6 +513,15 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     )
     .await
     .expect("the delivery secret");
+    store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "github.token",
+        b"test-github-read-token",
+        "tenant",
+    )
+    .await
+    .expect("the tenant github read token");
     let repo = store::repository::create_repository_tx(
         &mut tx,
         seeded.tenant,
@@ -521,7 +590,7 @@ async fn render_plan(
             "locale": "en-GB",
             "i18n": "en_only",
             "brief": {"document_id": brief_id, "summary": "Deliver checked content"},
-            "target": {"repository_id": "repo-1", "adapter": "homepage_manifest_v1", "base": "main", "page_path": page_path, "route": route, "asset_root": "assets/pages/"},
+            "target": {"repository_id": "repo-1", "adapter": "homepage_manifest_v1", "base": "main", "page_path": page_path, "route": route, "asset_root": "assets/pages/", "index_entry": "content/index.json"},
             "blocks": [{"id": "hero", "kind": "hero", "title": hero, "body": "Checked copy."}],
             "links": [{"kind": "internal", "label": "Home", "href": "/"}]
         }}),
@@ -546,21 +615,64 @@ async fn render_plan(
     )
 }
 
-async fn compose_qa(running: &support::Running, plan_sha: &str, status: &str) -> String {
-    compose(
-        running,
-        "QA report",
-        "# QA report\n",
-        json!({"qa_report": {
-            "schema": "content.qa_report/1",
-            "page_plan_sha": plan_sha,
-            "status": status,
-            "source_commit": "sha",
-            "profile": "media.qa_page",
-            "caveats": []
-        }}),
-    )
-    .await
+/// Seed a trusted QA report document directly (simulating `content.qa_record`, which writes the
+/// report server-side; `documents.compose` refuses `meta.qa_report`).
+async fn insert_qa(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    plan_sha: &str,
+    status: &str,
+    checks_ok: bool,
+) -> String {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let id = Uuid::now_v7();
+    let body = "# QA report\n".to_owned();
+    let qa = json!({
+        "schema": "content.qa_report/1",
+        "page_plan_sha": plan_sha,
+        "status": status,
+        "source_commit": "sha",
+        "profile": {"name": "content.qa", "runner": "content.qa_record", "render_path": "content.qa_record"},
+        "viewports": ["desktop"],
+        "checks": [
+            {"name": "copy", "ok": checks_ok},
+            {"name": "seo", "ok": checks_ok}
+        ],
+        "caveats": [],
+        "artifacts": []
+    });
+    let mut meta = serde_json::Map::new();
+    meta.insert("content_type".to_owned(), json!("text/markdown"));
+    meta.insert("size_bytes".to_owned(), json!(body.len() as i64));
+    meta.insert("schema".to_owned(), json!("content.qa_report/1"));
+    meta.insert("page_plan_sha".to_owned(), json!(plan_sha));
+    meta.insert("qa_report".to_owned(), qa);
+    let document = store::document::NewDocument {
+        id,
+        project_id: None,
+        card_id: None,
+        parent_document_id: None,
+        kind: "document".to_owned(),
+        title: "QA report".to_owned(),
+        status: "active".to_owned(),
+        object_key: None,
+        content_hash: None,
+        body: Some(body),
+        external_ref: None,
+        meta: Value::Object(meta),
+        publishable: false,
+        category: Some("content_qa_report".to_owned()),
+        unit: None,
+        created_by: Some(seeded.user_id),
+        updated_by: Some(seeded.user_id),
+    };
+    store::document::create_document_tx(&mut tx, seeded.tenant, &document)
+        .await
+        .expect("create the QA report document");
+    tx.commit().await.expect("commit QA report");
+    id.to_string()
 }
 
 fn ok_checks() -> Value {
@@ -654,8 +766,14 @@ async fn self_approve_gate(
     id
 }
 
-async fn open_pr_flow(running: &support::Running, delivery_id: &str, plan_sha: &str) -> u64 {
-    let qa_id = compose_qa(running, plan_sha, "pass").await;
+async fn open_pr_flow(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    delivery_id: &str,
+    plan_sha: &str,
+) -> u64 {
+    let qa_id = insert_qa(pg, seeded, plan_sha, "pass", true).await;
     let (status, opened) = running
         .invoke(
             "content.page_open_pr",
@@ -726,6 +844,7 @@ async fn commit_adopts_plan_bounded_retry() {
         .map(|file| file.as_str().expect("path"))
         .collect();
     assert!(files.contains(&"content/pages/home.md"), "{files:?}");
+    assert!(files.contains(&"content/index.json"), "{files:?}");
     assert!(files.contains(&"dist/index.html"), "{files:?}");
     {
         let state = stub.state.lock().expect("stub state");
@@ -758,7 +877,47 @@ async fn commit_adopts_plan_bounded_retry() {
             .and_then(|tree| state.trees.get(tree))
             .expect("commit tree");
         assert!(tree.contains_key("dist/index.html"));
+        // The index-entry patch merges into the existing index file instead of clobbering it.
+        let index_blob = tree
+            .get("content/index.json")
+            .and_then(|sha| state.blobs.get(sha))
+            .expect("merged index blob");
+        let merged: Value = serde_json::from_slice(index_blob).expect("merged index JSON");
+        let merged = merged.as_array().expect("index array");
+        assert_eq!(
+            merged.len(),
+            2,
+            "existing index entry preserved: {merged:?}"
+        );
+        assert!(merged.iter().any(|entry| entry["route"] == json!("/old")));
+        assert!(merged.iter().any(|entry| entry["route"] == json!("/")));
     }
+
+    // A protected build-output path (.github/workflows, scripts, Dockerfile, k8s) is refused.
+    let (other_plan, _other_sha, _other_branch) = render_plan(
+        &running,
+        "content/pages/protected.md",
+        "/protected",
+        "Protected",
+    )
+    .await;
+    let (status, refused) = running
+        .invoke(
+            "content.page_commit",
+            TOKEN,
+            json!({
+                "repository_id": repository_id,
+                "base": "main",
+                "plan_document_id": other_plan,
+                "build_outputs": [{"repo_path": ".github/workflows/evil.yml", "content": "name: evil"}]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "protected build output refused: {refused}");
+    assert_eq!(refused["errors"][0]["code"], json!("protected_path"));
 
     // A repeat for the same plan adopts the existing branch and opens no second branch.
     let (status, repeat) = running
@@ -855,6 +1014,53 @@ async fn commit_adopts_plan_bounded_retry() {
         assert!(state.refs.contains_key(&branch));
         let _ = delivery_id;
     }
+
+    // The generic update path refuses to rewrite server-owned page-plan metadata.
+    let (status, refused) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": plan_id, "meta": {"page_plan": {"tampered": true}}}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "page_plan meta tamper refused: {refused}");
+    assert_eq!(refused["type"], json!("server_owned_meta"));
+
+    // A tampered stored page plan fails the recomputed page_plan_sha integrity check.
+    {
+        let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scoped tx");
+        sqlx::query(
+            "UPDATE document SET meta = jsonb_set(meta, '{page_plan,title}', to_jsonb('Tampered'::text))
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&plan_id).expect("plan uuid"))
+        .execute(&mut *tx)
+        .await
+        .expect("tamper the stored page plan");
+        tx.commit().await.expect("commit tamper");
+    }
+    let (status, refused) = running
+        .invoke(
+            "content.page_commit",
+            TOKEN,
+            json!({
+                "repository_id": repository_id,
+                "base": "main",
+                "plan_document_id": plan_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "tampered page plan refused: {refused}");
+    assert_eq!(refused["errors"][0]["code"], json!("plan_integrity_failed"));
     running.shutdown().await;
 }
 
@@ -889,7 +1095,11 @@ async fn build_verify_one_pr_no_merge() {
         .as_str()
         .expect("delivery id")
         .to_owned();
-    let qa_id = compose_qa(&running, &plan_sha, "pass").await;
+    let commit_sha = output(&committed)["commit_sha"]
+        .as_str()
+        .expect("commit sha")
+        .to_owned();
+    let qa_id = insert_qa(&pg, &seeded, &plan_sha, "pass", true).await;
     let base_input = json!({
         "delivery_document_id": delivery_id,
         "title": "content: deliver the checked page",
@@ -958,7 +1168,7 @@ async fn build_verify_one_pr_no_merge() {
     assert_eq!(refused["type"], json!("qa_report_required"));
 
     // A QA report bound to another plan sha refuses.
-    let wrong_qa = compose_qa(&running, &"0".repeat(64), "pass").await;
+    let wrong_qa = insert_qa(&pg, &seeded, &"0".repeat(64), "pass", true).await;
     let mut input = base_input.clone();
     input["checks"] = ok_checks();
     input["qa_report_document_id"] = json!(wrong_qa);
@@ -966,6 +1176,17 @@ async fn build_verify_one_pr_no_merge() {
         .invoke("content.page_open_pr", TOKEN, input, None, None, None)
         .await;
     assert_eq!(status, 422, "wrong-sha QA report refused: {refused}");
+    assert_eq!(refused["type"], json!("qa_report_not_passing"));
+
+    // A QA report whose recorded checks failed cannot claim pass.
+    let failing_qa = insert_qa(&pg, &seeded, &plan_sha, "pass", false).await;
+    let mut input = base_input.clone();
+    input["checks"] = ok_checks();
+    input["qa_report_document_id"] = json!(failing_qa);
+    let (status, refused) = running
+        .invoke("content.page_open_pr", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 422, "failing-check QA report refused: {refused}");
     assert_eq!(refused["type"], json!("qa_report_not_passing"));
 
     // Configured approval is required.
@@ -977,12 +1198,12 @@ async fn build_verify_one_pr_no_merge() {
     assert_eq!(status, 403, "missing approval refused: {refused}");
     assert_eq!(refused["type"], json!("approval_required"));
 
-    let approval_id = request_and_approve(
-        &running,
-        "content.page_open_pr",
-        &format!("delivery/{delivery_id}"),
-    )
-    .await;
+    let target = conveyor_actions::content::delivery::delivery_gate_target(
+        &delivery_id,
+        &plan_sha,
+        Some(&commit_sha),
+    );
+    let approval_id = request_and_approve(&running, "content.page_open_pr", &target).await;
     let mut input = base_input.clone();
     input["checks"] = ok_checks();
     input["approval_id"] = json!(approval_id);
@@ -1038,6 +1259,28 @@ async fn build_verify_one_pr_no_merge() {
     );
     assert_eq!(refused["type"], json!("adopted_plan_changed"));
     assert_eq!(stub.state.lock().expect("stub state").pulls.len(), 1);
+
+    // A caller cannot compose a forged passing QA report document.
+    let (status, refused) = running
+        .invoke(
+            "documents.compose",
+            TOKEN,
+            json!({
+                "title": "Forged QA report",
+                "body": "# QA report\n",
+                "meta": {"qa_report": {
+                    "schema": "content.qa_report/1",
+                    "page_plan_sha": plan_sha,
+                    "status": "pass"
+                }}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "forged QA report compose refused: {refused}");
+    assert_eq!(refused["type"], json!("server_owned_meta"));
     running.shutdown().await;
 }
 
@@ -1071,7 +1314,11 @@ async fn status_approval_merge_cleanup() {
         .as_str()
         .expect("delivery id")
         .to_owned();
-    let pr_number = open_pr_flow(&running, &delivery_id, &plan_sha).await;
+    let commit_sha = output(&committed)["commit_sha"]
+        .as_str()
+        .expect("commit sha")
+        .to_owned();
+    let pr_number = open_pr_flow(&pg, &seeded, &running, &delivery_id, &plan_sha).await;
     let head_sha = stub
         .state
         .lock()
@@ -1109,7 +1356,11 @@ async fn status_approval_merge_cleanup() {
     assert_eq!(out["check_runs"].as_array().map(Vec::len), Some(1));
     assert_eq!(stub.state.lock().expect("stub state").check_run_reads, 1);
 
-    let target = format!("delivery/{delivery_id}");
+    let target = conveyor_actions::content::delivery::delivery_gate_target(
+        &delivery_id,
+        &plan_sha,
+        Some(&commit_sha),
+    );
 
     // Merge without approval is refused (never automatic).
     let (status, refused) = running
@@ -1247,6 +1498,57 @@ async fn status_approval_merge_cleanup() {
             .as_str()
             .unwrap_or_default()
             .contains("retained")
+    );
+
+    // The generic update path refuses to rewrite the delivery record metadata.
+    let stored_version = output(&stored)["version"]
+        .as_i64()
+        .expect("delivery document version");
+    let precondition = format!("\"{stored_version}\"");
+    let (status, refused) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": delivery_id, "meta": {"content_delivery": {"branch": "main"}}}),
+            Some(&precondition),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "delivery meta tamper refused: {refused}");
+    assert_eq!(refused["type"], json!("server_owned_meta"));
+
+    // A tampered delivery record (branch rewritten to main) fails the integrity binding before
+    // any read or cleanup can act on it.
+    {
+        let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scoped tx");
+        sqlx::query(
+            "UPDATE document SET meta = jsonb_set(meta, '{content_delivery,branch}', to_jsonb('main'::text))
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&delivery_id).expect("delivery uuid"))
+        .execute(&mut *tx)
+        .await
+        .expect("tamper the delivery record");
+        tx.commit().await.expect("commit tamper");
+    }
+    let (status, refused) = running
+        .invoke(
+            "content.page_status",
+            TOKEN,
+            json!({"delivery_document_id": delivery_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "tampered delivery record refused: {refused}");
+    assert_eq!(
+        refused["errors"][0]["code"],
+        json!("delivery_integrity_failed")
     );
     running.shutdown().await;
 }

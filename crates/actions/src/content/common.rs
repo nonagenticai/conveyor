@@ -340,6 +340,61 @@ pub async fn emit_updated_tx(
     .await
 }
 
+/// Document metadata keys written only by content governance actions; `documents.compose`,
+/// `documents.create`, `documents.update` and `documents.revision_restore` must never let a
+/// caller create or rewrite them.
+pub const SERVER_OWNED_META_KEYS: [&str; 6] = [
+    "page_plan",
+    "qa_report",
+    "content_delivery",
+    "content_delivery_sha256",
+    "video_input_pack",
+    "newsletter_issue",
+];
+/// Metadata keys that must never be authored or rewritten through the generic documents family;
+/// `newsletter_issue` is validated and canonicalised by `prepare_newsletter_issue_tx` instead.
+pub const PROTECTED_DOCUMENT_META_KEYS: [&str; 5] = [
+    "page_plan",
+    "qa_report",
+    "content_delivery",
+    "content_delivery_sha256",
+    "video_input_pack",
+];
+
+/// Whether a metadata key is guarded by content governance.
+pub fn is_protected_meta_key(key: &str) -> bool {
+    SERVER_OWNED_META_KEYS.contains(&key)
+}
+
+/// Whether a metadata key may never be created or changed through the generic document family.
+pub fn is_server_owned_meta_key(key: &str) -> bool {
+    PROTECTED_DOCUMENT_META_KEYS.contains(&key)
+}
+
+/// The human `approve` decisions on one approval, ordered deterministically.
+pub async fn human_approvers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    action: &'static str,
+) -> Result<Vec<Uuid>, ActionError> {
+    let rows: Vec<(Uuid,)> = sqlx::query_as(
+        "SELECT approver_id FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2
+            AND decision = 'approve' AND decided_by_kind = 'human'
+          ORDER BY created_at, approver_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action, "read the gate's human approving decisions");
+        ActionError::internal()
+    })?;
+    Ok(rows.into_iter().map(|(approver,)| approver).collect())
+}
+
 /// The current UTC timestamp as an RFC 3339 string.
 pub fn now_rfc3339() -> String {
     Utc::now().to_rfc3339()

@@ -224,6 +224,8 @@ pub struct PagePlan {
     pub manifest_front_matter: String,
     /// The `<main>` body rendered from closed typed blocks.
     pub main_body: String,
+    /// The closed-block HTML inside `<main>` (the exact input to the plan digest).
+    pub blocks_html: String,
     /// The page title.
     pub title: String,
     /// The file plan including the file bytes.
@@ -331,7 +333,7 @@ fn extension_for(media_type: &str) -> &'static str {
     }
 }
 
-fn is_protected_path(path: &str) -> bool {
+pub(crate) fn is_protected_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     lower.starts_with("scripts/")
         || lower.starts_with(".github/")
@@ -689,6 +691,169 @@ fn branch_for(page_path: &str, route: &str) -> String {
     format!("content/{}", trimmed.trim_matches('-'))
 }
 
+fn canonical_plan_sha(plan: &PagePlan) -> String {
+    let mut metadata: Vec<Value> = plan
+        .files
+        .iter()
+        .filter(|file| {
+            file.repo_path != plan.page_path
+                && plan.index_entry.as_deref() != Some(file.repo_path.as_str())
+        })
+        .map(|file| {
+            json!({
+                "repo_path": file.repo_path,
+                "sha256": file.sha256,
+                "bytes": file.bytes,
+                "media_type": file.media_type,
+            })
+        })
+        .collect();
+    metadata.sort_by(|left, right| {
+        left["repo_path"]
+            .as_str()
+            .unwrap_or("")
+            .cmp(right["repo_path"].as_str().unwrap_or(""))
+    });
+    let canonical = json!({
+        "schema": PAGE_PLAN_SCHEMA,
+        "adapter": ADAPTER_NAME,
+        "spec_content_hash": plan.spec_content_hash,
+        "route": plan.route,
+        "locale": plan.locale,
+        "page_path": plan.page_path,
+        "asset_root": plan.asset_root,
+        "index_entry": plan.index_entry,
+        "title": plan.title,
+        "blocks": plan.blocks_html,
+        "files": metadata,
+        "renderer_contract_commit": plan.renderer_contract_commit,
+    });
+    common::content_hash(&canonical)
+}
+
+/// Verify a stored page plan's integrity: the digest must match the plan content, the manifest
+/// and main body must match the deterministic rendering, and every file's bytes must match its
+/// recorded sha256/bytes. Refuses a tampered or inconsistent plan.
+pub(crate) fn verify_page_plan_integrity(plan: &PagePlan) -> Result<(), ActionError> {
+    use base64::Engine as _;
+    let fail = |detail: &str| {
+        invalid(
+            "plan_document_id",
+            "plan_integrity_failed",
+            format!("the stored page plan failed its integrity check: {detail}"),
+        )
+    };
+    if plan.schema != PAGE_PLAN_SCHEMA || plan.adapter != ADAPTER_NAME {
+        return Err(fail("schema or adapter mismatch"));
+    }
+    if !common::is_sha256(&plan.page_plan_sha) {
+        return Err(fail("page_plan_sha is not a sha256"));
+    }
+    if !plan.branch.starts_with("content/") || plan.branch.len() <= "content/".len() {
+        return Err(fail("branch is not a content delivery branch"));
+    }
+    if canonical_plan_sha(plan) != plan.page_plan_sha {
+        return Err(fail(
+            "page_plan_sha does not match the recomputed canonical plan digest",
+        ));
+    }
+    let mut manifest_fields: BTreeMap<String, Value> = BTreeMap::new();
+    manifest_fields.insert("adapter".to_owned(), json!(ADAPTER_NAME));
+    manifest_fields.insert("locale".to_owned(), json!(plan.locale));
+    manifest_fields.insert("page_plan_sha".to_owned(), json!(plan.page_plan_sha));
+    manifest_fields.insert("route".to_owned(), json!(plan.route));
+    manifest_fields.insert("title".to_owned(), json!(plan.title));
+    let manifest_json =
+        serde_json::to_string(&manifest_fields).map_err(|_| ActionError::internal())?;
+    let expected_front = format!("{FRONT_MATTER_MARKER} {manifest_json} -->");
+    if plan.manifest_front_matter != expected_front {
+        return Err(fail("manifest front-matter does not match the plan fields"));
+    }
+    let expected_main = format!(
+        "<main data-page-plan-sha=\"{}\" data-route=\"{}\" data-locale=\"{}\">\n{}\n</main>",
+        escape_html(&plan.page_plan_sha),
+        escape_html(&plan.route),
+        escape_html(&plan.locale),
+        plan.blocks_html
+    );
+    if plan.main_body != expected_main {
+        return Err(fail(
+            "main body does not match the closed blocks and plan sha",
+        ));
+    }
+    let expected_page = format!("{}\n\n{}\n", plan.manifest_front_matter, plan.main_body);
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut page_checked = false;
+    for file in &plan.files {
+        if file.repo_path.is_empty()
+            || file.repo_path.starts_with('/')
+            || file
+                .repo_path
+                .split('/')
+                .any(|segment| segment.is_empty() || segment == ".." || segment == ".")
+        {
+            return Err(fail(
+                "a planned file path is not a repository-relative path",
+            ));
+        }
+        if is_protected_path(&file.repo_path) || file.repo_path.starts_with(RENDERER_BUILD_SCRIPT) {
+            return Err(fail(
+                "a planned file targets a protected build/hosting path",
+            ));
+        }
+        if !seen.insert(file.repo_path.clone()) {
+            return Err(fail("a planned file path appears twice"));
+        }
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(file.content.as_bytes())
+            .map_err(|_| fail("a planned file content is not base64"))?;
+        if bytes.len() as u64 != file.bytes || crate::spec::sha256_hex(&bytes) != file.sha256 {
+            return Err(fail(
+                "a planned file's bytes do not match its sha256/byte count",
+            ));
+        }
+        if file.repo_path == plan.page_path {
+            if bytes != expected_page.as_bytes() {
+                return Err(fail(
+                    "the page file does not match the rendered manifest and body",
+                ));
+            }
+            page_checked = true;
+        }
+    }
+    if !page_checked {
+        return Err(fail("the plan has no page file at page_path"));
+    }
+    match (&plan.index_entry, &plan.index_entry_patch) {
+        (None, None) => {}
+        (Some(path), Some(patch)) => {
+            if patch.repo_path.as_str() != path.as_str() || patch.max_entries == 0 {
+                return Err(fail("the index-entry patch does not match index_entry"));
+            }
+            if !plan
+                .files
+                .iter()
+                .any(|file| file.repo_path.as_str() == path.as_str())
+            {
+                return Err(fail("the index-entry path is absent from the file plan"));
+            }
+            let entry_ok = |key: &str, expected: &str| {
+                patch.entry.get(key).and_then(Value::as_str) == Some(expected)
+            };
+            if !entry_ok("route", &plan.route)
+                || !entry_ok("locale", &plan.locale)
+                || !entry_ok("path", &plan.page_path)
+                || !entry_ok("title", &plan.title)
+                || !entry_ok("page_plan_sha", &plan.page_plan_sha)
+            {
+                return Err(fail("the index-entry patch does not match the plan fields"));
+            }
+        }
+        _ => return Err(fail("index_entry and index_entry_patch disagree")),
+    }
+    Ok(())
+}
+
 // ── content.page_render ──────────────────────────────────────────────────────────────────
 
 /// Render one `site.page_spec/2` (channel `website`) through the `homepage_manifest_v1` adapter.
@@ -1028,14 +1193,16 @@ async fn content_page_render(
             "title": title,
             "page_plan_sha": page_plan_sha,
         });
-        let entries = json!([entry.clone()]);
-        if entries.as_array().map(Vec::len).unwrap_or(0) > contract.max_index_entries {
+        if contract.max_index_entries == 0 {
             return Err(invalid(
                 "meta.page_spec.target.index_entry",
                 "index_entry_unbounded",
-                "the index-entry patch exceeds the renderer contract bound",
+                "the renderer contract allows no index entries",
             ));
         }
+        // The plan carries the single-entry provisional file; `content.page_commit` merges the
+        // entry into the existing index at the base ref and enforces `max_index_entries` there.
+        let entries = json!([entry.clone()]);
         let content = serde_json::to_vec_pretty(&entries).map_err(|_| ActionError::internal())?;
         if !seen_paths.insert(index_path.clone()) {
             return Err(invalid(
@@ -1075,6 +1242,7 @@ async fn content_page_render(
         renderer_contract_commit: contract.commit.clone(),
         manifest_front_matter,
         main_body,
+        blocks_html: blocks_html.clone(),
         title,
         files,
         index_entry_patch: index_entry_patch.clone(),

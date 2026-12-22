@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # content_wp4.sh — CONTENT WP4 (conveyor#2944) delivery adapters and governance static truth.
 #
-# @verify=contentwp4.1  the website adapter emits the renderer contract and keeps the W1 seam
-# @verify=contentwp4.2  W1's publish seam stays unchanged beside the repo-native adapter
-# @verify=contentwp4.3  the adapter contract is pinned to the renderer fixture commit
-# @verify=contentwp4.4  the delivery lane claims a branch, commits with bounded retry and adopts
-# @verify=contentwp4.5  open PR requires green checks and matching QA and opens one PR, never merges
-# @verify=contentwp4.6  status is one bounded read; merge/cleanup are approval-gated
-# @verify=contentwp4.7  public link check refuses private or unallowlisted repositories
-# @verify=contentwp4.8  a newsletter issue previews and is QA-checked before send
-# @verify=contentwp4.9  newsletter send requires distinct approval, consent and suppression
-# @verify=contentwp4.10 the video-input pack references every input and renders nothing
+# Scenario contentwp4.1  the website adapter emits the renderer contract and keeps the W1 seam
+# Scenario contentwp4.2  W1's publish seam stays unchanged beside the repo-native adapter
+# Scenario contentwp4.3  the adapter contract is pinned to the renderer fixture commit
+# Scenario contentwp4.4  the delivery lane claims a branch, commits with bounded retry and adopts
+# Scenario contentwp4.5  open PR requires green checks and matching QA and opens one PR, never merges
+# Scenario contentwp4.6  status is one bounded read; merge/cleanup are approval-gated
+# Scenario contentwp4.7  public link check refuses private or unallowlisted repositories
+# Scenario contentwp4.8  a newsletter issue previews and is QA-checked before send
+# Scenario contentwp4.9  newsletter send requires distinct approval, consent and suppression
+# Scenario contentwp4.10 the video-input pack references every input and renders nothing
+#
+# The scenario ids bind to the single Rust integration test file that carries each tag; this
+# harness cross-checks the actions, registries and fixtures and does not duplicate the tag
+# declarations (a second file carrying an id would break the one-file binding rule).
 #
 # Usage: bash scripts/ci/tests/content_wp4.sh [contentwp4.1 … contentwp4.10]
 #        (no argument checks every scenario)
@@ -52,6 +56,8 @@ SCENARIOS = {
             ("crates/actions/src/content/website_adapter.rs", "manifest_front_matter"),
             ("crates/actions/src/content/website_adapter.rs", "main_body"),
             ("crates/actions/src/content/website_adapter.rs", "page_plan_sha"),
+            ("crates/actions/src/content/website_adapter.rs", "verify_page_plan_integrity"),
+            ("crates/actions/src/content/website_adapter.rs", "is_protected_path"),
         ],
         "test_markers": ["page_plan_sha", "external_asset"],
     },
@@ -78,19 +84,34 @@ SCENARIOS = {
         "file": "content_delivery.rs",
         "test": "commit_adopts_plan_bounded_retry",
         "actions": ["content.page_commit"],
-        "test_markers": ["non_fast_forward", "adopted", "content.page_commit"],
+        "markers": [
+            ("crates/actions/src/content/delivery.rs", "protected_path"),
+            ("crates/actions/src/content/delivery.rs", "merged_index_blob_sha"),
+            ("crates/actions/src/content/delivery.rs", "index_entry_unbounded"),
+        ],
+        "test_markers": ["non_fast_forward", "adopted", "content.page_commit", "protected_path", "plan_integrity_failed"],
     },
     "contentwp4.5": {
         "file": "content_delivery.rs",
         "test": "build_verify_one_pr_no_merge",
         "actions": ["content.page_open_pr"],
-        "test_markers": ["checks_not_ok", "qa_report_not_passing", "adopted_plan_changed", "Closes #2944"],
+        "markers": [
+            ("crates/actions/src/content/delivery.rs", "public_link_check_failed"),
+            ("crates/actions/src/content/delivery.rs", "delivery_gate_target"),
+            ("crates/actions/src/content/delivery.rs", "list_pulls_for_branch"),
+        ],
+        "test_markers": ["checks_not_ok", "qa_report_not_passing", "adopted_plan_changed", "Closes #2944", "server_owned_meta"],
     },
     "contentwp4.6": {
         "file": "content_delivery.rs",
         "test": "status_approval_merge_cleanup",
         "actions": ["content.page_status", "content.page_merge", "content.page_cleanup"],
-        "test_markers": ["bounded", "self_approved", "merge_queue", "content.page_cleanup"],
+        "markers": [
+            ("crates/actions/src/content/delivery.rs", "delivery_integrity_failed"),
+            ("crates/actions/src/content/delivery.rs", "approval_not_human"),
+            ("crates/actions/src/content/delivery.rs", "tenant_github_read_tx"),
+        ],
+        "test_markers": ["bounded", "self_approved", "merge_queue", "content.page_cleanup", "delivery_integrity_failed"],
     },
     "contentwp4.7": {
         "file": "content_public_links.rs",
@@ -101,8 +122,10 @@ SCENARIOS = {
             ("crates/actions/src/content/public_links.rs", "fork_repository"),
             ("crates/actions/src/content/public_links.rs", "license_not_allowlisted"),
             ("crates/actions/src/content/public_links.rs", "disallowed_host"),
+            ("crates/actions/src/content/public_links.rs", "repository_not_found"),
+            ("crates/actions/src/content/public_links.rs", "allowlist_override_refused"),
         ],
-        "test_markers": ["private_repository", "fork_repository", "license_not_allowlisted", "disallowed_host"],
+        "test_markers": ["private_repository", "fork_repository", "license_not_allowlisted", "disallowed_host", "repository_not_found", "allowlist_override_refused"],
     },
     "contentwp4.8": {
         "file": "content_newsletter.rs",
@@ -111,6 +134,8 @@ SCENARIOS = {
         "markers": [
             ("crates/actions/src/content/newsletter.rs", "content.qa_report/1"),
             ("crates/actions/src/content/newsletter.rs", "consent_policy"),
+            ("crates/actions/src/content/newsletter.rs", "escape_html_text"),
+            ("crates/actions/src/content/newsletter.rs", "prepare_newsletter_issue_tx"),
         ],
         "test_markers": ["newsletter_issue.subject", "content.qa_report/1"],
     },
@@ -121,6 +146,9 @@ SCENARIOS = {
         "markers": [
             ("crates/actions/src/content/newsletter.rs", "email_suppression"),
             ("crates/actions/src/content/newsletter.rs", "email.send"),
+            ("crates/actions/src/content/newsletter.rs", "newsletter.recipient_sent"),
+            ("crates/actions/src/content/newsletter.rs", "idempotency_key"),
+            ("crates/actions/src/content/newsletter.rs", "human_approvers_tx"),
         ],
         "test_markers": ["newsletter_not_approved", "self_approved", "recipient_suppressed"],
     },
@@ -234,8 +262,8 @@ def global_failures(root: pathlib.Path) -> list[str]:
         failures.append(f"global: {name} is declared in source but absent from actions.json")
     for name in sorted(in_dump - set(declared)):
         failures.append(f"global: {name} is in actions.json but declared nowhere in crates/actions/src")
-    # Scenario bindings both directions: every @verify=contentwp4.* tag is a known scenario in
-    # its scenario's expected file, and every known scenario has its tag.
+    # Scenario bindings both directions: every verify tag for a contentwp4 id is a known scenario
+    # in its scenario's expected file, and every known scenario has its tag.
     tests_dir = root / "crates" / "actions" / "tests"
     for path in sorted(tests_dir.glob("content_*.rs")):
         text = read(path)
@@ -348,14 +376,17 @@ def negative_fixtures(source: pathlib.Path) -> list[str]:
         mutate_tree(
             "verify-tag-removed",
             "crates/actions/tests/content_newsletter.rs",
-            lambda text: text.replace("@verify=contentwp4.8", "@verify=removed"),
+            lambda text: text.replace("@verify=" + "contentwp4.8", "verify=removed"),
             "contentwp4.8",
             "contentwp4.8",
         )
         mutate_tree(
             "unknown-verify-tag",
             "crates/actions/tests/content_video_inputs.rs",
-            lambda text: text.replace("// @verify=contentwp4.10", "// @verify=contentwp4.10\n// @verify=contentwp4.99"),
+            lambda text: text.replace(
+                "// @verify=" + "contentwp4.10",
+                "// @verify=" + "contentwp4.10\n// @verify=" + "contentwp4.99",
+            ),
             "contentwp4.99",
             "contentwp4.10",
         )
