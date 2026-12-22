@@ -130,15 +130,26 @@ def load_fixture(path: str) -> dict[str, Any]:
     }
 
 
-def _live_pr_body(repo: str, number: int) -> str:
+def _live_pr(repo: str, number: int) -> tuple[str, str]:
+    """One PR's body and head SHA in one read-only gh call (the pr-contract rows need the head)."""
     try:
         proc = subprocess.run(
-            ["gh", "pr", "view", str(number), "--repo", repo, "--json", "body", "-q", ".body"],
+            ["gh", "pr", "view", str(number), "--repo", repo, "--json", "body,headRefOid"],
             capture_output=True, text=True, timeout=30, check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        return ""
-    return proc.stdout if proc.returncode == 0 else ""
+        return "", ""
+    if proc.returncode != 0:
+        return "", ""
+    try:
+        payload = json.loads(proc.stdout)
+    except (ValueError, TypeError):
+        return "", ""
+    if not isinstance(payload, dict):
+        return "", ""
+    body = payload.get("body") or ""
+    head = payload.get("headRefOid") or ""
+    return (body if isinstance(body, str) else "", head if isinstance(head, str) else "")
 
 
 def load_live(repo: str) -> dict[str, Any]:
@@ -149,8 +160,9 @@ def load_live(repo: str) -> dict[str, Any]:
     decisions: dict[str, Any] = {}
     unique_commits: dict[str, Any] = {}
     for pr in prs:
-        pr["body"] = _live_pr_body(repo, pr["number"])
-        pr.setdefault("head_sha", "")
+        body, head = _live_pr(repo, pr["number"])
+        pr["body"] = body
+        pr["head_sha"] = head or pr.get("head_sha", "")
     return {
         "repo": repo,
         "now": now,

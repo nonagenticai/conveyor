@@ -667,6 +667,28 @@ def check_qbrd5():
     }
     rc4, plan4 = run(repaired_fixture)
     assert rc4 == 0 and plan4["repairs"] == [] and plan4["decisions"] == [], plan4
+    # The live PR read carries the body AND the head SHA in one call: without the head SHA
+    # every DoD row was reported as missing the head and every open PR got a false repair.
+    import os
+    bindir = TMP / "bin"
+    bindir.mkdir(exist_ok=True)
+    stub = bindir / "gh"
+    stub.write_text(
+        "#!/bin/sh\n"
+        "case \"$*\" in\n"
+        "  *body,headRefOid*) printf '%s' '{\"body\": \"Closes #3352\\n\", \"headRefOid\": \"abc123def456\"}' ;;\n"
+        "  *) exit 1 ;;\n"
+        "esac\n"
+    )
+    stub.chmod(0o755)
+    old_path = os.environ.get("PATH", "")
+    os.environ["PATH"] = f"{bindir}:{old_path}"
+    try:
+        live_body, live_head = board_repair._live_pr(REPO, 3358)
+    finally:
+        os.environ["PATH"] = old_path
+    assert live_body.startswith("Closes #3352") and live_head == "abc123def456", (
+        live_body, live_head)
 
 
 CASES = {
