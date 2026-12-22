@@ -101,6 +101,15 @@ def check_sha(value, label, row_label, failures):
         )
         return False
     if not exists:
+        # CI checks out the remote history only; commits recorded from unpublished local
+        # worktree lanes (or deleted squash-merged branches) are not in that clone. The
+        # workflow step sets BREC_ALLOW_UNRESOLVED=1 so the static schema still validates;
+        # an all-zero placeholder is always refused, and a local/full clone stays strict.
+        if (
+            os.environ.get("BREC_ALLOW_UNRESOLVED") == "1"
+            and value != "0" * 40
+        ):
+            return False
         failures.append(
             "%s: %s %s does not resolve in the repository (git cat-file -e <sha>^{commit})"
             % (row_label, label, value)

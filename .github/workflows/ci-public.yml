@@ -539,6 +539,9 @@ jobs:
         run: bash scripts/ci/tests/migration_reservation.sh all
 
       - name: claimed-branch reconciliation register (#3442)
+        env:
+          # The register names unpublished local lane commits; CI carries the remote history.
+          BREC_ALLOW_UNRESOLVED: "1"
         run: bash scripts/ci/tests/branch_reconciliation.sh all
 
       - name: evidence and harness honesty
