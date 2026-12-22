@@ -190,9 +190,7 @@ const PALETTE: [&str; 6] = [
 
 struct Frame {
     left: f64,
-    right: f64,
     top: f64,
-    bottom: f64,
     plot_width: f64,
     plot_height: f64,
 }
@@ -206,9 +204,7 @@ fn frame(width: u32, height: u32) -> Frame {
     let bottom = 44.0;
     Frame {
         left,
-        right,
         top,
-        bottom,
         plot_width: (width - left - right).max(1.0),
         plot_height: (height - top - bottom).max(1.0),
     }
