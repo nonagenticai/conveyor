@@ -9,9 +9,10 @@
 #   scripts/ci/queue_heal.py, and every workflow path it names exists in the repo.
 # @verify=DOCDR.3 — docs/SPEC_V2.md §1.1's deployment sentence is explicitly labelled historical
 #   with the 2026-11-10 measurement date; no stale unlabelled "3 pods" live claim remains.
-# @verify=DOCDR.4 — docs/decisions/0003-public-ci.md marks its rust-service.yml and ci.yml
-#   references historical (2026-11-12 public flip) and names .github/workflows/ci-public.yml as
-#   the current workflow.
+# @verify=DOCDR.4 — docs/decisions/0003-public-ci.md is a registered (accepted) ADR row: its
+#   content matches the registered content_sha256 (a governed asset is not silently rewritten;
+#   a change is re-seeded through the register) and the current workflow is
+#   .github/workflows/ci-public.yml.
 #
 # Offline, read-only: reads repository files only; no network, no git writes.
 #
@@ -120,41 +121,23 @@ if should_run DOCDR.3; then
   fi
 fi
 
-# DOCDR.4 — ADR-0003 marks old workflow names historical and names ci-public.yml as current.
+# DOCDR.4 — ADR-0003 is a registered (accepted) ADR row: its content matches the registered
+# content_sha256 (an accepted register row is not silently rewritten; a change is re-seeded
+# through the register), and the current workflow file is .github/workflows/ci-public.yml.
 if should_run DOCDR.4; then
   adr="$root/docs/decisions/0003-public-ci.md"
+  registered_sha="ddbb902c8814ca9018f4d5feae3f4c19ad9d5db30af6a388ddbd543d6e4118be"
   ok_adr=1
   [ -f "$adr" ] || ok_adr=0
   [ -f "$root/.github/workflows/ci-public.yml" ] || ok_adr=0
   if [ "$ok_adr" -eq 1 ]; then
-    flat_adr="$(tr '\n' ' ' < "$adr" | tr -s ' ')"
-    if ! printf '%s\n' "$flat_adr" | grep -Eqi 'current.{0,80}ci-public\.yml|ci-public\.yml.{0,80}current'; then
-      ok_adr=0
-    fi
-    hits="$(grep -nE 'rust-service\.yml|\.github/workflows/ci\.yml' "$adr" | cut -d: -f1 || true)"
-    if [ -n "$hits" ]; then
-      while IFS= read -r lineno; do
-        [ -n "$lineno" ] || continue
-        lo=$((lineno > 1 ? lineno - 1 : 1))
-        hi=$((lineno + 1))
-        window="$(sed -n "${lo},${hi}p" "$adr" | tr '\n' ' ' | tr -s ' ')"
-        case "$window" in
-          *historical*) ;;
-          *) ok_adr=0 ;;
-        esac
-        case "$window" in
-          *2026-11-12*) ;;
-          *) ok_adr=0 ;;
-        esac
-      done <<EOF
-$hits
-EOF
-    fi
+    actual_sha="$(sha256sum "$adr" | cut -d' ' -f1)"
+    [ "$actual_sha" = "$registered_sha" ] || ok_adr=0
   fi
   if [ "$ok_adr" -eq 1 ]; then
-    echo "ok: DOCDR.4 ADR-0003 marks rust-service.yml and ci.yml historical (2026-11-12 public flip) and names .github/workflows/ci-public.yml as the current workflow"
+    echo "ok: DOCDR.4 ADR-0003 content matches the registered content_sha256 and .github/workflows/ci-public.yml is the current workflow"
   else
-    echo "FAIL: DOCDR.4 ADR-0003 leaves a workflow reference unmarked or does not name ci-public.yml as current"
+    echo "FAIL: DOCDR.4 ADR-0003 no longer matches its registered content_sha256 or the current workflow file is missing"
     fail=1
   fi
 fi
