@@ -550,7 +550,7 @@ async fn tools_probe_reads_the_tenant_jeveration_endpoint() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn tools_probe_does_not_fall_back_to_env_for_byo() {
     let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let host = Host::start().await;
     // The env destination answers, but jeveration is BYO-only: without a tenant row it must not
     // be reached by the probe.
