@@ -27,11 +27,13 @@ context, dispatch `conveyor-ship` with the PR number; it runs the single `--wait
 CLEAN, FAILED, BLOCKED or DEADLINE plus the first error.
 
 It is read-only (GET calls only) and fetches classic protection plus the ruleset — never
-hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695` (verified
-2026-12-17) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`, `max_entries_to_build: 3`,
-`min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
+hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695`
+(live-verified 2026-12-22) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`,
+`max_entries_to_build: 3`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
 `max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the nine required contexts
-come from classic protection on `main`. It prints state, `mergeStateStatus`, `mergeable`,
+come from classic protection on `main`. The #2917 target is **HEADGREEN** with
+`max_entries_to_build: 1` (one validation per group head); ALLGREEN/build 3 is the recorded
+rollback while the live change is deferred. It prints state, `mergeStateStatus`, `mergeable`,
 auto-merge, the GraphQL `mergeQueueEntry`, every required context's latest conclusion on the head
 with `ABSENT` marked, any `code_scanning` tool state a ruleset declares, and
 `compare/main...<branch>` divergence. Fixtures: `bash scripts/ci/tests/pr_state.sh`.
@@ -39,14 +41,19 @@ with `ABSENT` marked, any `code_scanning` tool state a ruleset declares, and
 Landed CI units U1–U6 are live: #2804 U1 `checks-early`, #2844/#2846 U2 designed merge-group skip
 accepted by `merge_proven.py` (#2844 closed), #2803 U3 service-image PR path gate, #2805 U4
 affected-package shard selection, #2852 U5 web/walk proven-push skip and whole-stack web queue
-classify, #2917 U6 ruleset reconcile (U3–U6 via PR #2919, `dc12a5d7ec`). There is no live sweep
-and no workflow cancels a `merge_group` run: the sweep script (`queue_sweep.py`) and the `queue-alarm.yml`
-`sweep` job are removed because the sweep cancelled `merge_group` run 49980004085 (PR #2946),
-leaving required contexts green yet the run cancelled so `merge_proven.py` rejected it.
-`queue-alarm.yml` triggers `workflow_run` only on completed `ci` runs (plus `pull_request`
-synchronize and `workflow_dispatch`), `ci-public.yml` guards `merge_group` with a concurrency
-guard, `classify` runs on `ubuntu-latest`, and the Dockerfile `web` stage caches third-party Rust
-dependencies in a layer before `COPY . .`.
+classify, #2917 U6 ruleset reconcile (U3–U6 via PR #2919, `dc12a5d7ec`). The superseded-generation
+sweep is restored: `queue-alarm.yml`'s `sweep` job (trusted `arc-small` default-branch code,
+job-scoped `actions: write`, `workflow_run` `merge_group` events for `ci`/`web`/`walk`) runs
+`scripts/ci/queue_sweep.py --apply`. It cancels an older active `merge_group` generation only
+when GitHub `compare(H_old...H_new)` proves H_old is contained in the newest head
+(`merge_base_commit.sha == H_old` or status `ahead`/`identical`); an unreadable, missing or
+ambiguous compare **fails closed** (no cancel); it never cancels the newest head, the triggering
+run id, a terminal run, any non-`merge_group` run, or any `push` run. #2964 had removed the
+first sweep after it cancelled `merge_group` run 49980004085 (PR #2946), whose required contexts
+were green but whose run concluded cancelled, so `merge_proven.py` rejected it and main paid a
+full push rerun. `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`,
+`ci-public.yml` guards `merge_group` with a concurrency guard, `classify` runs on `ubuntu-latest`,
+and the Dockerfile `web` stage caches third-party Rust dependencies in a layer before `COPY . .`.
 
 ## Enqueue refusal classes
 

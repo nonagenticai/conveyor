@@ -196,6 +196,25 @@ frozen and may only shrink), and `projects.close_request` / `projects.close` ref
 `409 closure_open_items_present` when the project's published `closure-review` document still records
 one. `## Open items` reads as closed only when empty or exactly `none`, `no open items`, or `None.`.
 
+**Closure of a unit and the programme structure (2026-12-22, #3398).** A closed unit is closed on
+executed evidence: its `## Definition of done` table carries one row per scenario with a filled
+evidence cell (no `to fill`, `—` or blank) and the unit links the PR that closed it. A premature
+closure — unfilled or missing DoD evidence, no linked PR, or a closed issue still carrying
+`status:claimed` — is reported by `scripts/ci/board.py` (rules G1–G3), and a closed unit that
+fails either arm is reopened (to fill the evidence) or the missing delivery evidence is recorded;
+it is never left closed on `to fill`. Every open unit also carries its tranche milestone (`T<n>`),
+the matching `T<n>` tranche label and exactly one rollup parent (a native sub-issue of a rollup,
+never #784 directly); the label/milestone tranche number must agree with the unit's Programme
+`Tranche` row, each tranche has a rollup, and a rollup over 90 direct sub-issues is split
+(rules G4–G10). A closed tranche that still carries active projects (snapshot reconciliation) and
+any reconciliation status-count/total contradiction is reported, never fabricated (rules G11–G12).
+An owner governance decision is recorded in a dated decision record
+(`docs/plans/programme-governance-decisions-YYYY-MM-DD.md`) naming the owner and the exact
+live-app operator act for each decision; the design-pack snapshot is refreshed after recording
+(#3350), and the governance harness reports `pending-live` and exits 3 when the snapshot has not
+yet observed a decision rather than attesting unobserved live state. `scripts/ci/board_repair.py`
+emits the exact dry-run `gh` commands and decisions for these gaps and never applies them.
+
 The `design-pack` job runs `python3 scripts/build-coverage.py --check`. A failure naming `a
 non-built project has no open unit` means the slice that just closed still carries a curated row:
 update its `scripts/v2-slice-artefacts.json` entry to the measured shape and re-run the check.
@@ -496,7 +515,10 @@ a verdict in a comment alone is advice.
 | `.claude/hooks/block-unready-claim.py` | `git checkout -b` / `switch -c` / `worktree add -b` | `issue/<n>-*` on a `ready:false` unit, naming the gaps and `ready_repair.py`; an audited `DOR_OVERRIDE="reason"` admits it | deny |
 | `board.py --branch-claim REF` | the `create` event, server-side | writes the gaps comment where the claim is read | 2 instrument only |
 | `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15) | 1 gaps |
-| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
+| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
+| `scripts/ci/check-ignored-tests.py` + `scripts/ci/tests/ignored_tests_honesty.sh` | CI gate and any session | a new `#[ignore]` in a Rust test with no linked issue/unit reference (`#N`, `issue/N`, `unit N`) and no owner/marker declaration in `scripts/ci/ignored-tests.json`; reports all 41 current occurrences in 14 files (32 attributes, 9 doc-comment mentions) with file/owner and makes `proof_bridge_witnesses.rs` (12) and `search_eval.rs` (1) explicit | 1 unreferenced |
+| `scripts/ci/tests/web_no_fixture.sh` | every destination-screen check and `scripts/ci/tests/evidence_honesty.sh` | a destination screen rendering a lowercase fixture binding, a static/const dataset, a `data-fixture=` attribute, a fixture include payload, or a row-shaped `json!` literal | 1 fixture |
+| `scripts/ci/tests/test_closure_live_receipts.sh` + `scripts/ci/receipt_status.py` | `ci-public.yml` closure live receipts | a receipt line recording GATED/NOT-RUN/UNPROVEN/NEEDS-LIVE as proof of a scenario (a later measured row for the same id supersedes an earlier GATED row; an exercised receipt passes) | 1 GATED/missing; a GATED row passes only when its id is listed in `docs/evidence/gated-receipt-waivers.json` with an issue OPEN in `docs/design/data/issues.json`; closed/unknown/unreadable/unwaived fails closed | 1 GATED/missing |
 | `acceptance_producer.py` | the post-merge acceptance job at main's sha, over every unit merged in a bounded lookback window (48 h default, or `--since-sha`/`--since`) | closes every deferred `produced` row and every gated `test:web` row with an `acceptance` producer record at that sha only when its named gate actually ran (closed issue + merged closing PR + recorded successful acceptance result); closure alone keeps the row deferred and names it stale in the machine-readable board report, uploaded artifact and job summary — a deferral is never permanent | 0 (reports stale deferrals) |
 | `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
 
@@ -617,15 +639,20 @@ gh pr create --base main --head issue/N-<slug> \
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and
   whole-stack web queue classify; #2917 U6 ruleset reconcile. U3–U6 landed via PR #2919
   (`dc12a5d7ec`), U1 and U2 earlier.
-- **CI follow-ups (landed, #2964).** There is no live sweep and no workflow cancels a
-  `merge_group` run: `scripts/ci/queue_sweep.py`, its tests and the `queue-alarm.yml` `sweep` job
-  are removed. The sweep cancelled `merge_group` run 49980004085 (PR #2946) after a newer
-  cumulative head descended from it, so the required contexts were green yet the run concluded
-  cancelled and `merge_proven.py` rejected it, causing a full push rerun. `queue-alarm.yml` now
-  triggers `workflow_run` only on completed `ci` runs (plus `pull_request` synchronize and
-  `workflow_dispatch`); `ci-public.yml` carries a `merge_group` concurrency guard so no workflow
-  cancels a `merge_group` run. The Dockerfile `web` stage compiles third-party Rust dependencies
-  in a cacheable layer before `COPY . .`.
+- **CI follow-ups (landed, #2964; sweep restored #2917).** #2964 removed the first
+  superseded-generation sweep after it cancelled `merge_group` run 49980004085 (PR #2946):
+  the required contexts were green yet the run concluded cancelled, so `merge_proven.py`
+  rejected it and main paid a full push rerun. #2917 restored the sweep with the same
+  fail-closed selection: `queue-alarm.yml`'s `sweep` job (trusted `arc-small` default-branch
+  code, job-scoped `actions: write`, `workflow_run` `merge_group` events for `ci`/`web`/`walk`,
+  concurrency per triggering run id) runs `scripts/ci/queue_sweep.py --apply`. The sweep cancels
+  an older active `merge_group` generation only when GitHub `compare(H_old...H_new)` proves H_old
+  is contained in the newest head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`);
+  an unreadable, missing or ambiguous compare fails closed (no cancel); it never cancels the newest head,
+  the triggering run id, a terminal run, any non-`merge_group` run, or any `push` run.
+  `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`; `ci-public.yml`
+  carries a `merge_group` concurrency guard, `classify` runs on `ubuntu-latest`, and the Dockerfile
+  `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
@@ -669,21 +696,21 @@ gh pr create --base main --head issue/N-<slug> \
   required job always reports. Same-repo PRs save rust-cache under the PR-scoped
   `checks-pr-<n>` key; forks never save and the main/merge-group `checks` key is never written
   by a PR.
-- **The merge queue batches cumulative groups under ALLGREEN/build 3.** Ruleset 27178695
-  (`main`, verified 2026-12-17) carries only the `merge_queue` rule: merge method `SQUASH`,
-  grouping strategy **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
+- **The merge queue validates one group head.** Ruleset 27178695 (`main`, live-verified
+  2026-12-22) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
+  **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
   `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 5`,
   `check_response_timeout_minutes: 300`; the live required contexts come from classic branch
-  protection. The queue groups ready PRs (pilot `min_entries_to_merge: 2`, wait 5 on
-  2026-12-15, then 3 and 10, #2674) and GitHub dispatches one `merge_group` build per queued
-  entry, chaining each entry's synthetic commit on the previous entry's (measured 2026-12-15: a
-  5-entry queue produced four cumulative builds); the merge limits batch the landings, not the
-  builds. Each cumulative generation validates the whole group; `merge_proven.py` remains strict,
-  accepting only a successful `merge_group` run at the exact SHA. No live sweep and no workflow
-  cancels a `merge_group` run: the removed sweep cancelled run 49980004085 (PR #2946), whose
-  required contexts were green but whose run concluded cancelled after a newer cumulative head
-  descended from it, so `merge_proven.py` rejected it and main paid a full push rerun. The queue
-  ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
+  protection. The #2917 target is grouping strategy **HEADGREEN** with
+  `max_entries_to_build: 1`, so a group of N entries completes **one validation** at the group
+  head instead of N cumulative full suites; ALLGREEN with `max_entries_to_build: 3` is the
+  recorded rollback (live ruleset 27178695 was reverted to it by #2964, and the live HEADGREEN
+  change is deferred while the queue is non-empty). Under ALLGREEN/build 3 GitHub dispatches one
+  `merge_group` build per queued entry and chains each entry's synthetic commit on the previous
+  entry's (measured 2026-12-15: a 5-entry queue produced four cumulative builds); the merge
+  limits batch the landings, not the builds. Each cumulative generation validates the whole
+  group; `merge_proven.py` remains strict, accepting only a successful `merge_group` run at the
+  exact SHA. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
   `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`

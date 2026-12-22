@@ -9,8 +9,9 @@
 # measured on an older head must never label and must clear a stale queue-red — in dry-run and
 # in acting mode — while a run measured on the current head labels as before. No network and no
 # repository state: the alarm runs from a throwaway fixture root.
-# @verify=ci-followup.queue-alarm.2 — workflow_run is narrowed to completed ci runs; pull_request
-#                                      synchronize and workflow_dispatch remain
+# @verify=ci-followup.queue-alarm.2 — workflow_run covers ci/web/walk for the restored sweep;
+#                                      pull_request synchronize, workflow_dispatch and the alarm
+#                                      job remain
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -150,13 +151,33 @@ expect_has '^pr edit 999 -R test/repo --remove-label queue-red$' "$STATE/calls.l
   "a deduped alarm must still clear the stale label"
 echo "ok - deduped stale alarm: comment suppressed, stale label removed"
 
-# ── #2964 P2.2: queue-alarm triggers are narrowed to completed ci runs ──────────────────────
+# ── #2917 P2: queue-alarm restores the merge_group sweep (supersedes #2964 P2.2) ───────────
 python3 - <<'PY'
 from pathlib import Path
 import re
 import sys
 
 workflow = Path(".github/workflows/queue-alarm.yml").read_text(encoding="utf-8")
+WANT_WORKFLOWS = ["ci", "web", "walk"]
+WANT_TYPES = ["requested", "in_progress", "completed"]
+
+
+def job_text(text: str, name: str) -> str | None:
+    lines = text.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        if line == f"  {name}:":
+            start = i
+            break
+    if start is None:
+        return None
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        line = lines[j]
+        if line.startswith("  ") and not line.startswith("    ") and line.rstrip().endswith(":"):
+            end = j
+            break
+    return "\n".join(lines[start:end])
 
 
 def gaps(text: str) -> list[str]:
@@ -186,31 +207,53 @@ def gaps(text: str) -> list[str]:
             [item.strip().strip("'\"") for item in types.group(1).split(",")]
             if types else None
         )
-        if got_workflows != ["ci"]:
-            problems.append(f"workflow_run.workflows is {got_workflows}, want ['ci']")
-        if got_types != ["completed"]:
-            problems.append(f"workflow_run.types is {got_types}, want ['completed']")
-    for noise in ("requested", "in_progress"):
-        if re.search(rf"^\s*types:.*\b{noise}\b", on_block, re.M):
-            problems.append(f"workflow_run types still include {noise}")
+        if got_workflows != WANT_WORKFLOWS:
+            problems.append(f"workflow_run.workflows is {got_workflows}, want {WANT_WORKFLOWS}")
+        if got_types is None or sorted(got_types) != sorted(WANT_TYPES):
+            problems.append(f"workflow_run.types is {got_types}, want {WANT_TYPES}")
     if not re.search(r"^  pull_request:\n    types:\s*\[synchronize\]", on_block, re.M):
         problems.append("pull_request synchronize trigger is not preserved")
     if not re.search(r"^  workflow_dispatch:", on_block, re.M):
         problems.append("workflow_dispatch trigger is not preserved")
+    for line in lines:
+        if line.strip() in ("merge_group:", "push:"):
+            problems.append(f"queue-alarm.yml gained a direct trigger {line.strip()!r}")
     active = "\n".join(
         line for line in lines if not line.lstrip().startswith("#")
     )
-    if re.search(r"^  sweep:", active, re.M):
-        problems.append("the sweep job is still present")
-    if "queue_sweep" in active or "sweep" in active:
-        problems.append("queue-alarm.yml still references the sweep")
-    if re.search(r"\bgh run cancel\b", active) or "queue_sweep" in active:
-        problems.append("queue-alarm.yml still cancels runs")
-    alarm = re.search(r"^  alarm:\n((?:.*\n?)*?)(?=^  [A-Za-z0-9_-]+:|\Z)", text, re.M)
-    if not alarm:
+    sweep = job_text(active, "sweep")
+    if sweep is None:
+        problems.append("the sweep job is missing")
+    else:
+        for token in (
+            "runs-on: arc-small",
+            "timeout-minutes: 10",
+            "github.event_name == 'workflow_run'",
+            "github.event.workflow_run.event == 'merge_group'",
+            "github.event.workflow_run.name == 'ci'",
+            "github.event.workflow_run.name == 'web'",
+            "github.event.workflow_run.name == 'walk'",
+            "queue-sweep-${{ github.event.workflow_run.id }}",
+            "cancel-in-progress: false",
+            "actions: write",
+            "contents: read",
+            "pull-requests: read",
+            "TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}",
+            "scripts/ci/queue_sweep.py --repo \"$GITHUB_REPOSITORY\"",
+            "--run-id \"$TRIGGER_RUN_ID\" --apply",
+            "persist-credentials: false",
+        ):
+            if token not in sweep:
+                problems.append(f"sweep job missing {token!r}")
+        if "contents: write" in sweep or "issues: write" in sweep or "pull-requests: write" in sweep:
+            problems.append("sweep job carries a write permission beyond actions: write")
+        run_part = sweep.split("run: |", 1)[1] if "run: |" in sweep else ""
+        if "${{" in run_part:
+            problems.append("sweep run step interpolates a GitHub expression into the shell")
+    alarm = job_text(active, "alarm")
+    if alarm is None:
         problems.append("alarm job is missing")
     else:
-        alarm_body = alarm.group(1)
         for token in (
             "github.event.workflow_run.name == 'ci'",
             "github.event.workflow_run.event == 'merge_group'",
@@ -221,8 +264,10 @@ def gaps(text: str) -> list[str]:
             "github.event.pull_request.head.repo.full_name == github.repository",
             "gh pr edit \"$n\" -R \"$GITHUB_REPOSITORY\" --remove-label queue-red",
         ):
-            if token not in alarm_body:
+            if token not in alarm:
                 problems.append(f"alarm job lost behaviour: {token}")
+    if re.search(r"\bgh run cancel\b", active):
+        problems.append("queue-alarm.yml uses gh run cancel instead of queue_sweep.py")
     return problems
 
 
@@ -231,11 +276,40 @@ if issues:
     print("FAIL: " + "; ".join(issues), file=sys.stderr)
     raise SystemExit(1)
 
-# Mutation controls: widening the triggers or restoring the sweep must be refused.
+
+def drop_sweep_job(text: str) -> str:
+    marker = "\n  sweep:"
+    if marker not in text:
+        return text
+    return text.split(marker, 1)[0] + "\n"
+
+
+def drop_sweep_merge_guard(text: str) -> str:
+    marker = "\n  sweep:"
+    if marker not in text:
+        return text
+    head, tail = text.split(marker, 1)
+    tail = tail.replace(
+        "github.event.workflow_run.event == 'merge_group'",
+        "github.event.workflow_run.event == 'push'",
+        1,
+    )
+    return head + marker + tail
+
+
+# Mutation controls: narrowing the triggers, removing the sweep job, dropping its merge_group
+# guard, or adding a direct push trigger must each be refused.
 mutants = {
-    "web/walk workflow_run": workflow.replace('workflows: ["ci"]', 'workflows: ["ci", "web", "walk"]', 1),
-    "requested/in_progress types": workflow.replace("types: [completed]", "types: [requested, in_progress, completed]", 1),
-    "restored sweep job": workflow + "\n  sweep:\n    runs-on: arc-small\n",
+    "narrowed workflow_run triggers": workflow.replace(
+        'workflows: ["ci", "web", "walk"]', 'workflows: ["ci"]', 1
+    ).replace("types: [requested, in_progress, completed]", "types: [completed]", 1),
+    "missing sweep job": drop_sweep_job(workflow),
+    "sweep without merge_group guard": drop_sweep_merge_guard(workflow),
+    "direct push trigger": workflow.replace(
+        "name: queue-alarm\n\non:\n",
+        "name: queue-alarm\n\non:\n  push:\n    branches: [main]\n",
+        1,
+    ),
 }
 for name, mutant in mutants.items():
     if mutant == workflow:
@@ -244,5 +318,5 @@ for name, mutant in mutants.items():
     if not gaps(mutant):
         print(f"FAIL: mutation control did not refuse {name}", file=sys.stderr)
         raise SystemExit(1)
-print("ok: ci-followup.queue-alarm.2 workflow_run is narrowed to completed ci runs; synchronize and workflow_dispatch remain")
+print("ok: ci-followup.queue-alarm.2 workflow_run covers ci/web/walk for the restored sweep; alarm job, synchronize and dispatch remain")
 PY

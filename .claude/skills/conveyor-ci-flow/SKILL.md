@@ -7,8 +7,11 @@ description: Use when deciding what CI runs for a conveyor change, reading the t
 
 The authority is `docs/plans/03-DELIVERY.md` § "CI budget" and § "Work and gate";
 `.github/workflows/ci-public.yml` and `.github/workflows/preflight.yml` are the live triggers.
-This card describes what is live on 2026-12-21: U1–U6 are landed, the #3281 latency fast paths
-are live, and there is no live sweep.
+This card describes what is live on 2026-12-22: U1–U6 are landed, the #3281 latency fast paths
+are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
+`arc-small` running `scripts/ci/queue_sweep.py --apply`; ruleset 27178695 live tuple is still
+ALLGREEN/build 3, with **HEADGREEN**/`max_entries_to_build: 1` the recorded target and
+ALLGREEN/build 3 the rollback).
 
 ## Tiered CI (`ci-public.yml`)
 
@@ -85,10 +88,14 @@ a cancelled merge_group run or cancelled required context is not proven.
 
 ## Merge queue batching and attribution
 
-Ruleset **27178695** (`main`, verified 2026-12-17) carries only the `merge_queue` rule:
+Ruleset **27178695** (`main`, live-verified 2026-12-22) carries only the `merge_queue` rule:
 merge method `SQUASH`, grouping strategy **ALLGREEN**, `max_entries_to_build: 3`,
 `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`. The live required contexts
+`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`. The #2917 target is
+**HEADGREEN** with `max_entries_to_build: 1`, so a group of N entries completes **one validation**
+at the group head instead of N cumulative full suites; live ruleset 27178695 was reverted to
+ALLGREEN/build 3 by #2964, so those are the recorded rollback values and the live change is
+deferred while the queue is non-empty. The live required contexts
 come from classic branch protection on
 `main` (nine contexts: `no-private-refs`, `image`, `secret-scan`, `service-image`, `walk-gate`,
 `web-gate`, `design-pack`, `checks-fast` and `checks`).
@@ -114,16 +121,22 @@ when exactly one entry is implicated and verified. Enqueue and leave: `gh pr mer
 (no `--squash`, no `--delete-branch`); confirm state with `python3 scripts/ci/pr_state.py <pr>
 --wait 600` once.
 
-## CI follow-ups landed (#2964)
+## CI follow-ups landed (#2964) and sweep restored (#2917)
 
-There is no live sweep and no workflow cancels a `merge_group` run: the sweep script
-(`queue_sweep.py`), its tests and the `queue-alarm.yml` `sweep` job are removed. The sweep cancelled `merge_group`
-run 49980004085 (PR #2946) after a newer cumulative head descended from it, so the required
-contexts were green yet the run concluded cancelled and `merge_proven.py` rejected it, causing a
-full push rerun. `queue-alarm.yml` triggers `workflow_run` only on completed `ci` runs (plus
-`pull_request` synchronize and `workflow_dispatch`), `ci-public.yml` carries a `merge_group`
-concurrency guard, `classify` runs on `ubuntu-latest`, and the Dockerfile `web` stage compiles
-third-party Rust dependencies in a cacheable layer before `COPY . .`.
+The superseded-generation sweep is live again: `queue-alarm.yml`'s `sweep` job (trusted
+`arc-small` default-branch code, job-scoped `actions: write`, `workflow_run` `merge_group` events
+for `ci`/`web`/`walk`) runs `scripts/ci/queue_sweep.py --apply`. It cancels an older active
+`merge_group` generation only when GitHub `compare(H_old...H_new)` proves H_old is contained in
+the newest head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`); an unreadable,
+missing or ambiguous compare **fails closed** (no cancel); it never cancels the newest head, the
+triggering run id, a terminal run, any non-`merge_group` run, or any `push` run. Combined with
+the **HEADGREEN**/`max_entries_to_build: 1` target it gives one validation per group. #2964 had
+removed the first sweep after it cancelled `merge_group` run 49980004085 (PR #2946), whose
+required contexts were green but whose run concluded cancelled, so `merge_proven.py` rejected it
+and main paid a full push rerun; the restored sweep keeps the fail-closed selection. `ci-public.yml`
+still carries a `merge_group` concurrency guard, `queue-alarm.yml` keeps `pull_request`
+synchronize and `workflow_dispatch`, `classify` runs on `ubuntu-latest`, and the Dockerfile `web`
+stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
 
 ## Integration branch policy
 
