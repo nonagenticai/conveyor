@@ -2025,7 +2025,7 @@ fn benefit_trace_text(trace: &BenefitTrace) -> String {
         "unlinked" => "unlinked".to_owned(),
         "linked" if trace.summary.is_empty() => "linked".to_owned(),
         "linked" => format!("linked · {}", trace.summary),
-        "" | "—" => "—".to_owned(),
+        "" | "—" => "trace state unknown".to_owned(),
         other => other.to_owned(),
     }
 }

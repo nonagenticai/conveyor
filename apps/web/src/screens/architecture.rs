@@ -1,9 +1,10 @@
 //! Architecture — the TOGAF ADM capability (T9, SPEC_V2 §8.1, §10.3, D63).
 //!
-//! Four tabs, one capability: the Preliminary phase (the tailored profile, the artefact
+//! Six tabs, one capability: the Preliminary phase (the tailored profile, the artefact
 //! standard, the Board's charter), the ADM phase rail over an architecture project's `wbs_node`
-//! rows, the typed artefact repository (with the entries and links the actions return), and the
-//! Board and its contracts.
+//! rows, the typed artefact repository (with the entries and links the actions return), the
+//! Board and its contracts, the decision register, and the Motivation & Strategy tab (a
+//! published model's view, its elements by kind, its trace chips and its bound artefacts).
 //!
 //! **The phase-advance refusal is the destination's point.** A phase closes on approved
 //! artefacts and a live contract, never on a click alone, and the server's refusal is shown
@@ -455,11 +456,12 @@ pub fn ArchitectureScreen() -> impl IntoView {
     let motivation_view = RwSignal::new(Option::<String>::None);
 
     let motivation_models = LocalResource::new(move || {
+        let active = tab.get() == "motivation";
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
         let client = ctx.client();
         async move {
-            if !ctx.has_action("models.list") {
+            if !active || !ctx.has_action("models.list") {
                 return Ok(Vec::new());
             }
             let rows = read_all_rows(&client, "models.list", json!({ "limit": 200 })).await?;
@@ -490,6 +492,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
     });
 
     let motivation_views = LocalResource::new(move || {
+        let active = tab.get() == "motivation";
         let model = motivation_model.get();
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
@@ -498,7 +501,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
             let Some(model) = model else {
                 return Ok(Vec::new());
             };
-            if !ctx.has_action("model_views.list") {
+            if !active || !ctx.has_action("model_views.list") {
                 return Ok(Vec::new());
             }
             read_all_rows(
@@ -524,66 +527,91 @@ pub fn ArchitectureScreen() -> impl IntoView {
         }
     });
 
-    let motivation_structure = LocalResource::new(move || {
+    let motivation_elements = LocalResource::new(move || {
+        let active = tab.get() == "motivation";
         let model = motivation_model.get();
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
         let client = ctx.client();
         let has_elements = ctx.has_action("model_elements.list");
-        let has_traces = ctx.has_action("trace_links.list");
         async move {
             let Some(model) = model else {
-                return Ok((Vec::new(), Vec::new()));
+                return Ok(Vec::new());
             };
-            let elements = if has_elements {
-                read_all_rows(
-                    &client,
-                    "model_elements.list",
-                    json!({ "model_id": model, "limit": 200 }),
-                )
-                .await?
-            } else {
-                Vec::new()
+            if !active || !has_elements {
+                return Ok(Vec::new());
+            }
+            read_all_rows(
+                &client,
+                "model_elements.list",
+                json!({ "model_id": model, "limit": 200 }),
+            )
+            .await
+        }
+    });
+
+    // `(trace rows, truncated)`: `trace_links.list` has no cursor and returns at most 200 rows per
+    // call, so a full page means more links exist than this tab can list. The tab says so instead
+    // of claiming the model has no trace links. Kept apart from the element read so a trace
+    // failure never blanks the element list.
+    let motivation_traces = LocalResource::new(move || {
+        let active = tab.get() == "motivation";
+        let elements = motivation_elements.get();
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        let has_traces = ctx.has_action("trace_links.list");
+        async move {
+            if !active || !has_traces {
+                return Ok((Vec::new(), false));
+            }
+            let Some(Ok(elements)) = elements else {
+                return Ok((Vec::new(), false));
             };
+            if elements.is_empty() {
+                return Ok((Vec::new(), false));
+            }
+            let ids: BTreeSet<String> = elements.iter().map(|row| row_text(row, "id")).collect();
             let mut traces: Vec<Value> = Vec::new();
-            if has_traces && !elements.is_empty() {
-                let ids: BTreeSet<String> =
-                    elements.iter().map(|row| row_text(row, "id")).collect();
-                for input in [
-                    json!({ "from_type": "model_element", "limit": 200 }),
-                    json!({ "to_type": "model_element", "limit": 200 }),
-                ] {
-                    let page = parse::<Page<Value>>(
-                        client
-                            .invoke("trace_links.list", input, InvokeOptions::default())
-                            .await?
-                            .output,
-                        "the trace links",
-                    )?;
-                    for row in page.items {
-                        let from_hit = row_text(&row, "from_type") == "model_element"
-                            && ids.contains(&row_text(&row, "from_id"));
-                        let to_hit = row_text(&row, "to_type") == "model_element"
-                            && ids.contains(&row_text(&row, "to_id"));
-                        let duplicate = traces
-                            .iter()
-                            .any(|existing| row_text(existing, "id") == row_text(&row, "id"));
-                        if (from_hit || to_hit) && !duplicate {
-                            traces.push(row);
-                        }
+            let mut truncated = false;
+            for input in [
+                json!({ "from_type": "model_element", "limit": 200 }),
+                json!({ "to_type": "model_element", "limit": 200 }),
+            ] {
+                let page = parse::<Page<Value>>(
+                    client
+                        .invoke("trace_links.list", input, InvokeOptions::default())
+                        .await?
+                        .output,
+                    "the trace links",
+                )?;
+                if page.items.len() >= 200 {
+                    truncated = true;
+                }
+                for row in page.items {
+                    let from_hit = row_text(&row, "from_type") == "model_element"
+                        && ids.contains(&row_text(&row, "from_id"));
+                    let to_hit = row_text(&row, "to_type") == "model_element"
+                        && ids.contains(&row_text(&row, "to_id"));
+                    let duplicate = traces
+                        .iter()
+                        .any(|existing| row_text(existing, "id") == row_text(&row, "id"));
+                    if (from_hit || to_hit) && !duplicate {
+                        traces.push(row);
                     }
                 }
-                traces.sort_by(|left, right| {
-                    row_text(left, "kind")
-                        .cmp(&row_text(right, "kind"))
-                        .then_with(|| row_text(left, "id").cmp(&row_text(right, "id")))
-                });
             }
-            Ok((elements, traces))
+            traces.sort_by(|left, right| {
+                row_text(left, "kind")
+                    .cmp(&row_text(right, "kind"))
+                    .then_with(|| row_text(left, "id").cmp(&row_text(right, "id")))
+            });
+            Ok((traces, truncated))
         }
     });
 
     let motivation_artifacts = LocalResource::new(move || {
+        let active = tab.get() == "motivation";
         let model = motivation_model.get();
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
@@ -594,7 +622,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
             let Some(model) = model else {
                 return Ok(Vec::new());
             };
-            if !has_list {
+            if !active || !has_list {
                 return Ok(Vec::new());
             }
             let rows = read_all_rows(&client, "architecture.artifacts_list", json!({})).await?;
@@ -1135,8 +1163,11 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                                 </p>
                                             }
                                         })}
-                                        <h3>"The published view"</h3>
-                                        {move || match motivation_views.get() {
+                                        <h3>"The model's view"</h3>
+                                        {move || if !ctx.has_action("model_views.list") {
+                                            view! { <p class="muted" data-testid="ms-view-absent">"model_views.list is not in this role's manifest, so the model's views are unavailable to your role."</p> }.into_any()
+                                        } else {
+                                            match motivation_views.get() {
                                             None => view! { <p class="muted">"Reading the views…"</p> }.into_any(),
                                             Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                                             Some(Ok(views)) if views.is_empty() => view! {
@@ -1171,121 +1202,156 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                                     }}
                                                 </div>
                                             }.into_any(),
+                                            }
                                         }}
                                         <h3>"Elements by kind"</h3>
-                                        {move || match motivation_structure.get() {
-                                            None => view! { <p class="muted">"Reading the model's elements…"</p> }.into_any(),
-                                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                                            Some(Ok((elements, traces))) => {
-                                                let mut grouped: BTreeMap<String, Vec<Value>> = BTreeMap::new();
-                                                for element in &elements {
-                                                    grouped
-                                                        .entry(row_text(element, "kind"))
-                                                        .or_default()
-                                                        .push(element.clone());
-                                                }
-                                                let names: BTreeMap<String, String> = elements
-                                                    .iter()
-                                                    .map(|element| (row_text(element, "id"), row_text(element, "name")))
-                                                    .collect();
-                                                let element_count = elements.len();
-                                                let trace_count = traces.len();
-                                                let mut group_views: Vec<AnyView> = Vec::new();
-                                                for (kind, rows) in grouped {
-                                                    let count = rows.len();
-                                                    let kind_attr = kind.clone();
-                                                    let mut items: Vec<AnyView> = Vec::new();
-                                                    for element in rows {
-                                                        let meta = element.get("meta").cloned().unwrap_or(Value::Null);
-                                                        let key = meta
-                                                            .get("key")
-                                                            .and_then(Value::as_str)
-                                                            .or_else(|| meta.get("id").and_then(Value::as_str))
-                                                            .unwrap_or_default()
-                                                            .to_owned();
-                                                        let element_kind = row_text(&element, "kind");
-                                                        items.push(view! {
-                                                            <li data-testid="ms-element" data-kind=element_kind>
-                                                                {row_text(&element, "name")}
-                                                                {(!key.is_empty()).then(|| view! { <span class="mono muted">" · " {key}</span> })}
-                                                            </li>
+                                        {move || if !ctx.has_action("model_elements.list") {
+                                            view! { <p class="muted" data-testid="ms-elements-absent">"model_elements.list is not in this role's manifest, so the model's elements are unavailable to your role."</p> }.into_any()
+                                        } else {
+                                            match motivation_elements.get() {
+                                                None => view! { <p class="muted">"Reading the model's elements…"</p> }.into_any(),
+                                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                                Some(Ok(elements)) => {
+                                                    let mut grouped: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+                                                    for element in &elements {
+                                                        grouped
+                                                            .entry(row_text(element, "kind"))
+                                                            .or_default()
+                                                            .push(element.clone());
+                                                    }
+                                                    let element_count = elements.len();
+                                                    let mut group_views: Vec<AnyView> = Vec::new();
+                                                    for (kind, rows) in grouped {
+                                                        let count = rows.len();
+                                                        let kind_attr = kind.clone();
+                                                        let mut items: Vec<AnyView> = Vec::new();
+                                                        for element in rows {
+                                                            let meta = element.get("meta").cloned().unwrap_or(Value::Null);
+                                                            let key = meta
+                                                                .get("key")
+                                                                .and_then(Value::as_str)
+                                                                .or_else(|| meta.get("id").and_then(Value::as_str))
+                                                                .unwrap_or_default()
+                                                                .to_owned();
+                                                            let element_kind = row_text(&element, "kind");
+                                                            items.push(view! {
+                                                                <li data-testid="ms-element" data-kind=element_kind>
+                                                                    {row_text(&element, "name")}
+                                                                    {(!key.is_empty()).then(|| view! { <span class="mono muted">" · " {key}</span> })}
+                                                                </li>
+                                                            }.into_any());
+                                                        }
+                                                        group_views.push(view! {
+                                                            <div data-testid="ms-element-group" data-kind=kind_attr>
+                                                                <h4>{format!("{kind} · {count}")}</h4>
+                                                                <ul class="list-plain">{items.into_iter().collect_view()}</ul>
+                                                            </div>
                                                         }.into_any());
                                                     }
-                                                    group_views.push(view! {
-                                                        <div data-testid="ms-element-group" data-kind=kind_attr>
-                                                            <h4>{format!("{kind} · {count}")}</h4>
-                                                            <ul class="list-plain">{items.into_iter().collect_view()}</ul>
+                                                    view! {
+                                                        <p class="muted" data-testid="ms-counts">
+                                                            {format!("{element_count} element(s)")}
+                                                        </p>
+                                                        <div data-testid="ms-elements">
+                                                            {if group_views.is_empty() {
+                                                                view! { <p class="muted">"This model holds no elements."</p> }.into_any()
+                                                            } else {
+                                                                view! { {group_views.into_iter().collect_view()} }.into_any()
+                                                            }}
                                                         </div>
-                                                    }.into_any());
+                                                    }.into_any()
                                                 }
-                                                let mut chip_views: Vec<AnyView> = Vec::new();
-                                                for row in &traces {
-                                                    let from_type = row_text(row, "from_type");
-                                                    let from_id = row_text(row, "from_id");
-                                                    let to_type = row_text(row, "to_type");
-                                                    let to_id = row_text(row, "to_id");
-                                                    let link_kind = row_text(row, "kind");
-                                                    let chip = if from_type == "model_element" {
-                                                        let source = names
-                                                            .get(&from_id)
-                                                            .cloned()
-                                                            .unwrap_or_else(|| short_id(Some(&from_id)));
-                                                        format!(
-                                                            "{source} · {link_kind} · {to_type} {}",
-                                                            short_id(Some(&to_id))
-                                                        )
-                                                    } else {
-                                                        let target = names
-                                                            .get(&to_id)
-                                                            .cloned()
-                                                            .unwrap_or_else(|| short_id(Some(&to_id)));
-                                                        format!(
-                                                            "{from_type} {} · {link_kind} · {target}",
-                                                            short_id(Some(&from_id))
-                                                        )
+                                            }
+                                        }}
+                                        <h3>"Trace chips"</h3>
+                                        {move || if !ctx.has_action("trace_links.list") {
+                                            view! { <p class="muted" data-testid="ms-traces-absent">"trace_links.list is not in this role's manifest, so trace chips are unavailable to your role."</p> }.into_any()
+                                        } else {
+                                            match motivation_traces.get() {
+                                                None => view! { <p class="muted">"Reading the model's trace links…"</p> }.into_any(),
+                                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                                Some(Ok((traces, truncated))) => {
+                                                    let names: BTreeMap<String, String> = match motivation_elements.get() {
+                                                        Some(Ok(elements)) => elements
+                                                            .iter()
+                                                            .map(|element| (row_text(element, "id"), row_text(element, "name")))
+                                                            .collect(),
+                                                        _ => BTreeMap::new(),
                                                     };
-                                                    let link_kind_attr = link_kind.clone();
-                                                    chip_views.push(view! {
-                                                        <span
-                                                            class="rail-chip"
-                                                            data-testid="ms-trace-chip"
-                                                            data-link-kind=link_kind_attr
-                                                            data-from-type=from_type
-                                                            data-to-type=to_type
-                                                        >
-                                                            {chip}
-                                                        </span>
-                                                    }.into_any());
+                                                    let trace_count = traces.len();
+                                                    let mut chip_views: Vec<AnyView> = Vec::new();
+                                                    for row in &traces {
+                                                        let from_type = row_text(row, "from_type");
+                                                        let from_id = row_text(row, "from_id");
+                                                        let to_type = row_text(row, "to_type");
+                                                        let to_id = row_text(row, "to_id");
+                                                        let link_kind = row_text(row, "kind");
+                                                        let chip = if from_type == "model_element" {
+                                                            let source = names
+                                                                .get(&from_id)
+                                                                .cloned()
+                                                                .unwrap_or_else(|| short_id(Some(&from_id)));
+                                                            format!(
+                                                                "{source} · {link_kind} · {to_type} {}",
+                                                                short_id(Some(&to_id))
+                                                            )
+                                                        } else {
+                                                            let target = names
+                                                                .get(&to_id)
+                                                                .cloned()
+                                                                .unwrap_or_else(|| short_id(Some(&to_id)));
+                                                            format!(
+                                                                "{from_type} {} · {link_kind} · {target}",
+                                                                short_id(Some(&from_id))
+                                                            )
+                                                        };
+                                                        let link_kind_attr = link_kind.clone();
+                                                        chip_views.push(view! {
+                                                            <span
+                                                                class="rail-chip"
+                                                                data-testid="ms-trace-chip"
+                                                                data-link-kind=link_kind_attr
+                                                                data-from-type=from_type
+                                                                data-to-type=to_type
+                                                            >
+                                                                {chip}
+                                                            </span>
+                                                        }.into_any());
+                                                    }
+                                                    view! {
+                                                        <p class="muted" data-testid="ms-trace-counts">
+                                                            {format!("{trace_count} trace link(s)")}
+                                                        </p>
+                                                        {truncated.then(|| view! {
+                                                            <p class="muted" data-testid="ms-trace-truncated">
+                                                                "trace_links.list returns at most 200 rows per direction and issues no cursor: more trace links may exist than are listed here."
+                                                            </p>
+                                                        })}
+                                                        <div data-testid="ms-traces">
+                                                            {if chip_views.is_empty() {
+                                                                if truncated {
+                                                                    view! { <p class="muted">"No trace link on the first 200 rows touches this model's elements; the list is truncated."</p> }.into_any()
+                                                                } else {
+                                                                    view! { <p class="muted">"No trace link touches this model's elements yet."</p> }.into_any()
+                                                                }
+                                                            } else {
+                                                                view! {
+                                                                    <div class="rail-chips">
+                                                                        {chip_views.into_iter().collect_view()}
+                                                                    </div>
+                                                                }.into_any()
+                                                            }}
+                                                        </div>
+                                                    }.into_any()
                                                 }
-                                                view! {
-                                                    <p class="muted" data-testid="ms-counts">
-                                                        {format!("{element_count} element(s) · {trace_count} trace link(s)")}
-                                                    </p>
-                                                    <div data-testid="ms-elements">
-                                                        {if group_views.is_empty() {
-                                                            view! { <p class="muted">"This model holds no elements."</p> }.into_any()
-                                                        } else {
-                                                            view! { {group_views.into_iter().collect_view()} }.into_any()
-                                                        }}
-                                                    </div>
-                                                    <h3>"Trace chips"</h3>
-                                                    <div data-testid="ms-traces">
-                                                        {if chip_views.is_empty() {
-                                                            view! { <p class="muted">"No trace link touches this model's elements yet."</p> }.into_any()
-                                                        } else {
-                                                            view! {
-                                                                <div class="rail-chips">
-                                                                    {chip_views.into_iter().collect_view()}
-                                                                </div>
-                                                            }.into_any()
-                                                        }}
-                                                    </div>
-                                                }.into_any()
                                             }
                                         }}
                                         <h3>"Model-backed artefacts"</h3>
-                                        {move || match motivation_artifacts.get() {
-                                            None => view! { <p class="muted">"Reading the bound artefacts…"</p> }.into_any(),
+                                        {move || if !ctx.has_action("architecture.artifacts_list") {
+                                            view! { <p class="muted" data-testid="ms-artifacts-absent">"architecture.artifacts_list is not in this role's manifest, so bound artefacts are unavailable to your role."</p> }.into_any()
+                                        } else {
+                                            match motivation_artifacts.get() {
+                                                None => view! { <p class="muted">"Reading the bound artefacts…"</p> }.into_any(),
                                             Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                                             Some(Ok(artifacts)) if artifacts.is_empty() => view! {
                                                 <div data-testid="ms-artifacts">
@@ -1326,6 +1392,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                                     </table>
                                                 </div>
                                             }.into_any(),
+                                            }
                                         }}
                                     }.into_any()
                                 }
