@@ -3,9 +3,26 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T09:12:46Z"
+    "generated_at": "2026-12-22T09:52:40Z"
   },
   "issues": [
+    {
+      "number": 3384,
+      "title": "T0 \u2014 definition and tooling (closed archive)",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3384",
+      "updatedAt": "2026-12-22T09:42:38Z",
+      "labels": [
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        },
+        {
+          "name": "t0-archive",
+          "color": "BFD4F2"
+        }
+      ]
+    },
     {
       "number": 3382,
       "title": "fix: reconcile action effect classes and classify unmeasured write-class actions",
@@ -1547,7 +1564,7 @@
       "title": "ci: a PR whose own commits carry another unit's claim commit is refused",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3372",
-      "updatedAt": "2026-12-22T08:29:41Z",
+      "updatedAt": "2026-12-22T09:38:21Z",
       "labels": [
         {
           "name": "unit",
@@ -12591,9 +12608,9 @@
     {
       "number": 3273,
       "title": "fix: B-023 publication integrity \u2014 design/status grounding, process leaks and marker-strip spacing",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3273",
-      "updatedAt": "2026-12-21T21:10:21Z",
+      "updatedAt": "2026-12-22T09:39:59Z",
       "labels": [
         {
           "name": "unit",
@@ -15688,7 +15705,7 @@
       "title": "feat(media): media.jeveration_text_to_image external action over the Jeveration model host",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3200",
-      "updatedAt": "2026-12-22T05:48:31Z",
+      "updatedAt": "2026-12-22T09:41:59Z",
       "labels": [
         {
           "name": "unit",
@@ -15749,7 +15766,7 @@
               "the caller invokes media.jeveration_text_to_image"
             ],
             "then": [
-              "the action answers 503 action-service-unconfigured naming jeveration",
+              "the action answers 503 unconfigured (the tenant-services v1 contract code for a catalogued service) naming jeveration",
               "the host receives no request"
             ]
           },
@@ -15848,43 +15865,43 @@
         "dod": [
           {
             "scenario": "JEVT2I.P1.1",
-            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::jeveration_is_registrable_and_byo_only` (at `32e0d31aa`)",
+            "evidence": "PASS \u2014 `cargo nextest run -p conveyor-actions --test integration jeveration_text_to_image::jeveration_is_registrable_and_byo_only` in PR CI run `51018873957` (at `b1182d2939`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::jeveration_is_registrable_and_byo_only"
           },
           {
             "scenario": "JEVT2I.P2.1",
-            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::a_tenant_endpoint_and_token_produce_one_stored_document` (at `32e0d31aa`)",
+            "evidence": "PASS \u2014 `cargo nextest run -p conveyor-actions --test integration jeveration_text_to_image::a_tenant_endpoint_and_token_produce_one_stored_document` in PR CI run `51018873957` (at `b1182d2939`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_tenant_endpoint_and_token_produce_one_stored_document"
           },
           {
             "scenario": "JEVT2I.P2.2",
-            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::a_missing_tenant_row_or_token_is_refused` (at `32e0d31aa`)",
+            "evidence": "PASS \u2014 `cargo nextest run -p conveyor-actions --test integration jeveration_text_to_image::a_missing_tenant_row_or_token_is_refused` in PR CI run `51018873957` (at `b1182d2939`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_missing_tenant_row_or_token_is_refused"
           },
           {
             "scenario": "JEVT2I.P2.3",
-            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::prompt_seed_and_unknown_fields_are_refused_before_the_call` (at `32e0d31aa`)",
+            "evidence": "PASS \u2014 `cargo nextest run -p conveyor-actions --test integration jeveration_text_to_image::prompt_seed_and_unknown_fields_are_refused_before_the_call` in PR CI run `51018873957` (at `b1182d2939`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::prompt_seed_and_unknown_fields_are_refused_before_the_call"
           },
           {
             "scenario": "JEVT2I.P2.4",
-            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::a_host_429_maps_to_a_throttled_refusal_without_retry` (at `32e0d31aa`)",
+            "evidence": "PASS \u2014 `cargo nextest run -p conveyor-actions --test integration jeveration_text_to_image::a_host_429_maps_to_a_throttled_refusal_without_retry` in PR CI run `51018873957` (at `b1182d2939`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_host_429_maps_to_a_throttled_refusal_without_retry"
           },
           {
             "scenario": "JEVT2I.P3.1",
-            "evidence": "PASS \u2014 run `50845230809` shard 2: `estate_toolkits::a_draft_jeveration_toolkit_is_embedded` (at `32e0d31aa`)",
+            "evidence": "PASS \u2014 `cargo nextest run -p conveyor-actions --test integration estate_toolkits::a_draft_jeveration_toolkit_is_embedded` in PR CI run `51018873957` (at `b1182d2939`)",
             "evidenced": true,
             "verify": "crates/actions/tests/estate_toolkits.rs::a_draft_jeveration_toolkit_is_embedded"
           },
           {
             "scenario": "JEVT2I.P3.2",
-            "evidence": "PASS \u2014 run `50845230809` shard 1: `conveyor-api::externals_declared::every_external_action_declares_its_services_path_prefix`; registry invariants + walk coverage re-run at `32e0d31aa` (at `32e0d31aa`)",
+            "evidence": "PASS \u2014 `cargo nextest run -p conveyor-api --test integration externals_declared::every_external_action_declares_its_services_path_prefix` in PR CI run `51018873957` (at `b1182d2939`); `python3 -I scripts/check-registry-invariants.py --root . --check` exit 0; `bash scripts/ci/tests/walk_grounding.sh` passed",
             "evidenced": true,
             "verify": "crates/api/tests/externals_declared.rs::every_external_action_declares_its_services_path_prefix"
           }
@@ -211387,7 +211404,7 @@
       "title": "T0 \u2014 definition and tooling (tranche rollup)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1285",
-      "updatedAt": "2026-12-20T08:41:45Z",
+      "updatedAt": "2026-12-22T09:42:42Z",
       "labels": [
         {
           "name": "T0",
