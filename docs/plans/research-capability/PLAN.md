@@ -457,8 +457,17 @@ extension work.
 **Status (2026-12-22):** **R9-A** implemented and committed locally — the three seeded profiles
 (`business-research`, `ahtapol-hta`, `cs-research`; `migrate --research-profiles --tenant <slug>`),
 the `strategy_claim_research` link table and `strategy.claim_research` /
-`strategy.claim_cite_research` (R9.1–R9.3 tests). **R9-B** (next slice): the `apps/scientific`
-evidence-review extension from the `SCIENTIFIC-COMPAT.md` partial/app-only rows.
+`strategy.claim_cite_research` (R9.1–R9.3 tests). **R9-B** implemented and committed locally —
+the `apps/scientific` evidence-review compatibility primitives (migration
+`0248_research_compat.sql`, store `research_compat.rs`, six actions in
+`crates/actions/src/research.rs`, tests `crates/store/tests/research_compat.rs` and
+`crates/actions/tests/research_compat.rs`): the reviewer queue/stage projection
+(`research.screen_queue`), bulk import + quarantine (`research.import_create`, `import_get`,
+`quarantine_list`) and the sealed export bundle over a published output
+(`research.output_export`, `export_verify`); the `ahtapol-hta` profile's `screening.decisions`
+covers the app's closed decision vocabulary; `SCIENTIFIC-COMPAT.md` marks the lifecycle and
+review-jobs rows `app-only by design` (owner decision 2026-12-22: `apps/scientific` owns the
+review lifecycle; no HTTP client couples the two apps).
 
 **Acceptance.**
 - `@verify=R9.1` two substantively different profiles (e.g. `ahtapol-hta` and `business-research`)
@@ -466,6 +475,13 @@ evidence-review extension from the `SCIENTIFIC-COMPAT.md` partial/app-only rows.
 - `@verify=R9.2` a project pinned to a profile version stays reproducible after a newer profile is
   released.
 - `@verify=R9.3` a strategy claim citing an unaccepted research claim is refused.
+- `@verify=R9.4` the queue/stage projection reports per-seat pending/decided counts and blinds
+  another seat's decision content.
+- `@verify=R9.5` a mixed import batch imports valid records as `research_source` rows and
+  quarantines invalid records with a closed-set reason; the tables are append-only and
+  tenant-isolated.
+- `@verify=R9.6` an export of a published output pins a bundle hash and verifies; drift is
+  reported and an unpublished output is refused.
 
 ## R10 — Surfaces (web and Gemba Walk)
 

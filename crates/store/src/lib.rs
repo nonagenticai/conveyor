@@ -271,6 +271,10 @@ pub mod research_tooling;
 // R9-A of the research capability (#3423): the strategy_claim consumer link to accepted
 // research claims and evidence (migrations/0247_research_consumers.sql).
 pub mod retire;
+// R9-B of the research capability (#3423): the apps/scientific evidence-review compatibility
+// primitives — reviewer queue projection, bulk import + quarantine and the sealed export bundle
+// (migrations/0248_research_compat.sql).
+pub mod research_compat;
 pub mod strategy_research;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

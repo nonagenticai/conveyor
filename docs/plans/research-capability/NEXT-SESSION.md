@@ -29,7 +29,7 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-22, after R9-A)
+## Where things stand (2026-12-22, after R9-B)
 
 - R0 (design + plan) committed on the lane, baseline `origin/main@e14904175c`.
 - **R1–R8** implemented and committed locally (see git log and the sections below; unchanged from
@@ -71,9 +71,31 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     `crates/store/tests/research_consumers.rs` (`@verify=R9.3`), extended
     `crates/actions/tests/strategy_capability.rs` (`@verify=R9.3`), and the static map check
     `scientific_evidence_review_families_are_mapped`.
+- **R9-B implemented on the lane, committed locally, static gates green (owner decisions,
+  2026-12-22: all four gap groups this session; `apps/scientific` owns the review lifecycle and
+  review jobs; no HTTP client between the two apps):**
+  - `migrations/0248_research_compat.sql` — `research_import_batch` (counts check
+    record_count = imported + quarantined), `research_import_record` (imported/quarantined with a
+    closed-set `quarantine_reason`), `research_export` (published-output guard trigger, content
+    key `(tenant_id, output_id, bundle_hash)`); all three append-only and tenant-RLS. Ledger
+    `(248, "research compat")`; grants revoke UPDATE/DELETE.
+  - `crates/store/src/research_compat.rs` — `screening_queue_tx` (blinded queue + stage counts),
+    `import_batch_create_tx` / `import_list_tx` / `import_records_tx` / `quarantine_list_tx`,
+    `export_create_tx` / `export_verify_tx` and the canonical `export_bundle_manifest`.
+  - `crates/actions/src/research.rs` — six actions (registry 1265 → 1271):
+    `research.screen_queue`, `research.import_create`, `research.import_get`,
+    `research.quarantine_list`, `research.output_export` (`422 output_not_published`),
+    `research.export_verify`.
+  - `seed_organisation.rs` — `ahtapol-hta` definition gains a `screening` block whose `decisions`
+    cover the app's closed decision vocabulary; `SCIENTIFIC-COMPAT.md` rows updated (queue,
+    exports, imports/records/quarantine `covered`; lifecycle + review-jobs `app-only by design`);
+    superset test in `research_profiles.rs`.
+  - Catalogue + glossary for the three tables (341 tables); tests
+    `crates/store/tests/research_compat.rs` (`@verify=R9.4`–`R9.6`) and
+    `crates/actions/tests/research_compat.rs`.
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
-  - `served-spec.lock.json` is **stale** — 65 new research/strategy actions since R1 (63 through
-    R8 + 2 in R9-A) change the served OpenAPI (regenerate with the server's `--print-openapi
+  - `served-spec.lock.json` is **stale** — 71 new research/strategy actions since R1 (63 through
+    R8 + 2 in R9-A + 6 in R9-B) change the served OpenAPI (regenerate with the server's `--print-openapi
     --write-lock` flags before any PR).
   - Run `cargo test -p conveyor-store --test integration research_profile`,
     `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`,
@@ -104,14 +126,12 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 1. Read `README.md`, `PLAN.md` and `SCIENTIFIC-COMPAT.md`; `git status` in the worktree (expect a
    clean tree at the R9-A commit).
-2. Start **R9-B — `apps/scientific` evidence-review compatibility extension** (from the
-   partial/app-only rows of `SCIENTIFIC-COMPAT.md`): the concrete gaps are the reviewer queue/stage
-   projection over `research_screening_assignment`, a sealed export bundle over a published
-   `research_output`, bulk import/quarantine rows over `research_source`, and mapping review
-   lifecycle states / review jobs onto research projects + cards/runs. Extend `apps/scientific`
-   and/or add the thin research primitives the map names; update `SCIENTIFIC-COMPAT.md` rows to
-   `covered` as each lands. Static gates; a local commit.
-3. Then **R10 — surfaces (web and Gemba Walk)** per `PLAN.md`.
+2. Start **R10 — surfaces (web and Gemba Walk)** per `PLAN.md`: `apps/web` research destinations
+   (protocol, corpus, screening queue, evidence/claim trace, analysis runs, outputs) with census
+   and Playwright specs, and the Gemba Walk research rooms/role presets. Static gates; a local
+   commit.
+3. Update the served-spec lock and run the deferred compile/test/gate validation only when the
+   owner asks for the deep-validation step (single PR for the lane).
 4. Do not create the canonical regulatory model: the ADR + seated legal-governance owner gate
    stays closed; the seat remains vacant unless the owner appoints a holder.
 5. After each slice: the static gates above, then a local commit.

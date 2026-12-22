@@ -704,6 +704,8 @@ mod registry;
 mod release_layers;
 #[path = "repository_scope.rs"]
 mod repository_scope;
+#[path = "research_compat.rs"]
+mod research_compat;
 #[path = "research_evidence.rs"]
 mod research_evidence;
 #[path = "research_tools.rs"]

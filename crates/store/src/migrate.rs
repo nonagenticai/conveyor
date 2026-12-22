@@ -1010,6 +1010,11 @@ mod tests {
                 // R9-A of the research capability (conveyor#3423): the strategy_claim consumer
                 // link to accepted research claims and evidence (0247_research_consumers.sql).
                 (247, "research consumers".to_owned()),
+                // R9-B of the research capability (conveyor#3423): the apps/scientific
+                // evidence-review compatibility primitives — the import batch and its records,
+                // and the sealed export bundle over a published output
+                // (0248_research_compat.sql).
+                (248, "research compat".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

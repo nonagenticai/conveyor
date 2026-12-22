@@ -1,0 +1,975 @@
+//! R9-B of the research capability (`docs/plans/research-capability/SCIENTIFIC-COMPAT.md`;
+//! PLAN.md § R9; tracking issue #3423): the thin primitives that close the `apps/scientific`
+//! evidence-review gap list.
+//!
+//! The `apps/scientific` evidence-review surface stays the review-lifecycle owner (owner
+//! decision 2026-12-22); these store functions are the conveyor-kernel side of the compatibility
+//! map and speak only to migrations 0239–0248:
+//!
+//! * **Reviewer queue / stage projection** — [`screening_queue_tx`] projects the protocol
+//!   version's `research_screening_assignment` rows with per-stage pending/decided counts. It
+//!   never reveals another seat's decision content: a decision is shown only when the screening
+//!   is complete, the seat is held by the viewer, the viewer recorded it, or the item's conflict
+//!   is unblinded or adjudicated.
+//! * **Bulk import and quarantine** — [`import_batch_create_tx`] validates each submitted
+//!   bibliographic record and writes one `research_import_batch`, an imported
+//!   `research_import_record` + `research_source` for every valid record, and a quarantined
+//!   record with a closed-set reason for every invalid one. [`import_list_tx`],
+//!   [`import_records_tx`] and [`quarantine_list_tx`] read them back.
+//! * **Sealed export bundle** — [`export_create_tx`] freezes a bundle manifest and its content
+//!   hash over a published `research_output` ([`export_bundle_manifest`]); [`export_verify_tx`]
+//!   re-derives the hash from the pinned output and reports `verified` / `drifted` /
+//!   `output_missing`.
+//!
+//! All queries bind `tenant_id` explicitly and run under the table's forced RLS.
+
+use std::collections::BTreeSet;
+
+use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
+use conveyor_domain::compare::content_hash;
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::research_output::{
+    ResearchOutputRow, ResearchOutputStoreError, manifest_hash, output_get_tx,
+};
+use crate::research_screening::{ResearchScreeningStoreError, conflict_list_tx, result_get_tx};
+use crate::research_source::{NewResearchSource, source_register_tx};
+
+/// The bundle manifest schema recorded by [`export_bundle_manifest`].
+pub const EXPORT_BUNDLE_SCHEMA: &str = "conveyor.research.export_bundle/1";
+
+/// The closed quarantine-reason vocabulary (the 0248 CHECK).
+pub const QUARANTINE_REASONS: [&str; 6] = [
+    "missing_title",
+    "missing_identifier",
+    "invalid_identifier",
+    "duplicate_in_batch",
+    "denied_identifier",
+    "invalid_record",
+];
+
+/// The closed source-kind vocabulary (the `research_source` CHECK).
+const SOURCE_KINDS: [&str; 12] = [
+    "journal_article",
+    "book",
+    "book_chapter",
+    "report",
+    "guideline",
+    "regulation",
+    "statute",
+    "standard",
+    "preprint",
+    "dataset",
+    "web_page",
+    "other",
+];
+
+/// Why a research compat read or write failed.
+#[derive(Debug, thiserror::Error)]
+pub enum ResearchCompatStoreError {
+    /// The database refused the statement.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// No such row in this tenant.
+    #[error("the {0} does not exist in this tenant")]
+    NotFound(&'static str),
+    /// The caller named a value the compat model refuses.
+    #[error("research_compat_invalid: {0}")]
+    Invalid(&'static str),
+    /// The output is not published; only a published output may be exported.
+    #[error("output_not_published: the output is {0}")]
+    OutputNotPublished(String),
+}
+
+// ── reviewer queue / stage projection ────────────────────────────────────────────────────
+
+/// One assignment row of the reviewer queue, blinded for the viewer.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ScreeningQueueRow {
+    /// The assignment id.
+    pub assignment_id: Uuid,
+    /// The research source being screened.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round.
+    pub round_number: i32,
+    /// The reviewer seat.
+    pub reviewer_position_id: Uuid,
+    /// `assigned | completed | withdrawn`.
+    pub assignment_status: String,
+    /// Whether the assignment has a current (leaf) decision.
+    pub decided: bool,
+    /// The decision (`include | exclude | maybe`) when visible to the viewer, else `None`.
+    pub decision: Option<String>,
+}
+
+/// Per-stage counts of the queue projection.
+#[derive(Clone, Debug)]
+pub struct ScreeningStageCount {
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// Assignments in the stage.
+    pub total: i64,
+    /// Assignments with a current decision.
+    pub decided: i64,
+    /// Assignments without a current decision.
+    pub pending: i64,
+}
+
+/// The reviewer queue and stage projection of one protocol version.
+#[derive(Clone, Debug)]
+pub struct ScreeningQueueProjection {
+    /// The assignments, blinded for the viewer.
+    pub assignments: Vec<ScreeningQueueRow>,
+    /// The per-stage counts over the returned assignments.
+    pub stages: Vec<ScreeningStageCount>,
+    /// Whether the screening of the protocol version is complete.
+    pub completed: bool,
+}
+
+/// Raw queue row before blinding.
+#[derive(Clone, Debug, sqlx::FromRow)]
+struct RawQueueRow {
+    assignment_id: Uuid,
+    source_id: Uuid,
+    stage: String,
+    round_number: i32,
+    reviewer_position_id: Uuid,
+    assignment_status: String,
+    decision_id: Option<Uuid>,
+    decision: Option<String>,
+    decided_by_user_id: Option<Uuid>,
+}
+
+const RAW_QUEUE_SQL: &str = "SELECT a.id AS assignment_id, a.source_id, a.stage, a.round_number, \
+        a.reviewer_position_id, a.status AS assignment_status, \
+        d.id AS decision_id, d.decision, d.decided_by_user_id \
+   FROM research_screening_assignment a \
+   LEFT JOIN research_screening_decision d \
+     ON d.tenant_id = a.tenant_id AND d.assignment_id = a.id \
+    AND NOT EXISTS ( \
+        SELECT 1 FROM research_screening_decision s \
+         WHERE s.tenant_id = d.tenant_id AND s.supersedes_decision_id = d.id) \
+  WHERE a.tenant_id = $1 AND a.protocol_version_id = $2 \
+    AND ($3::text IS NULL OR a.stage = $3) \
+    AND ($4::uuid IS NULL OR a.reviewer_position_id = $4) \
+  ORDER BY a.stage, a.round_number, a.created_at, a.id";
+
+/// Project the reviewer queue and per-stage counts of one protocol version.
+///
+/// `viewer` is the acting user (the blinded seat basis). The projection never returns another
+/// seat's decision content: a decision is shown only when the screening is complete, the viewer
+/// holds the assignment's seat, the viewer recorded the decision, or the item's conflict is
+/// unblinded or adjudicated.
+pub async fn screening_queue_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    protocol_version_id: Uuid,
+    stage: Option<&str>,
+    position_id: Option<Uuid>,
+    viewer: Option<Uuid>,
+) -> Result<ScreeningQueueProjection, ResearchCompatStoreError> {
+    if let Some(stage) = stage
+        && !matches!(stage, "title_abstract" | "full_text")
+    {
+        return Err(ResearchCompatStoreError::Invalid(
+            "stage is title_abstract or full_text",
+        ));
+    }
+    let version_exists: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if version_exists.is_none() {
+        return Err(ResearchCompatStoreError::NotFound(
+            "research protocol version",
+        ));
+    }
+
+    let completed = match result_get_tx(&mut *conn, tenant, protocol_version_id).await {
+        Ok(Some(_)) => true,
+        Ok(None) | Err(ResearchScreeningStoreError::NotFound(_)) => false,
+        Err(ResearchScreeningStoreError::Database(error)) => {
+            return Err(ResearchCompatStoreError::Database(error));
+        }
+        Err(_) => {
+            return Err(ResearchCompatStoreError::Invalid(
+                "the screening result could not be read",
+            ));
+        }
+    };
+
+    let mut held: BTreeSet<Uuid> = BTreeSet::new();
+    if let Some(viewer) = viewer {
+        let positions: Vec<(Uuid,)> = sqlx::query_as(
+            "SELECT id FROM position \
+              WHERE tenant_id = $1 AND holder_user_id = $2 AND status IN ('open', 'active')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(viewer)
+        .fetch_all(&mut *conn)
+        .await?;
+        held = positions.into_iter().map(|(id,)| id).collect();
+    }
+
+    let conflicts = match conflict_list_tx(&mut *conn, tenant, protocol_version_id, None).await {
+        Ok(conflicts) => conflicts,
+        Err(ResearchScreeningStoreError::NotFound(_)) => Vec::new(),
+        Err(ResearchScreeningStoreError::Database(error)) => {
+            return Err(ResearchCompatStoreError::Database(error));
+        }
+        Err(_) => {
+            return Err(ResearchCompatStoreError::Invalid(
+                "the screening conflicts could not be read",
+            ));
+        }
+    };
+    let mut unblinded: BTreeSet<(Uuid, String, i32)> = BTreeSet::new();
+    for conflict in conflicts {
+        if conflict.status == "unblinded" || conflict.status == "adjudicated" {
+            unblinded.insert((
+                conflict.source_id,
+                conflict.stage.clone(),
+                conflict.round_number,
+            ));
+        }
+    }
+
+    let raw: Vec<RawQueueRow> = sqlx::query_as(RAW_QUEUE_SQL)
+        .bind(tenant.as_uuid())
+        .bind(protocol_version_id)
+        .bind(stage)
+        .bind(position_id)
+        .fetch_all(&mut *conn)
+        .await?;
+
+    let mut assignments = Vec::with_capacity(raw.len());
+    for row in raw {
+        let own = viewer.is_some() && row.decided_by_user_id == viewer;
+        let visible = completed
+            || own
+            || held.contains(&row.reviewer_position_id)
+            || unblinded.contains(&(row.source_id, row.stage.clone(), row.round_number));
+        assignments.push(ScreeningQueueRow {
+            assignment_id: row.assignment_id,
+            source_id: row.source_id,
+            stage: row.stage,
+            round_number: row.round_number,
+            reviewer_position_id: row.reviewer_position_id,
+            assignment_status: row.assignment_status,
+            decided: row.decision_id.is_some(),
+            decision: if visible { row.decision } else { None },
+        });
+    }
+
+    let mut stages: Vec<ScreeningStageCount> = Vec::new();
+    for assignment in &assignments {
+        let entry = match stages.iter_mut().find(|s| s.stage == assignment.stage) {
+            Some(entry) => entry,
+            None => {
+                stages.push(ScreeningStageCount {
+                    stage: assignment.stage.clone(),
+                    total: 0,
+                    decided: 0,
+                    pending: 0,
+                });
+                stages.last_mut().expect("just pushed")
+            }
+        };
+        entry.total += 1;
+        if assignment.decided {
+            entry.decided += 1;
+        } else {
+            entry.pending += 1;
+        }
+    }
+    stages.sort_by(|a, b| a.stage.cmp(&b.stage));
+
+    Ok(ScreeningQueueProjection {
+        assignments,
+        stages,
+        completed,
+    })
+}
+
+// ── bulk import and quarantine ───────────────────────────────────────────────────────────
+
+/// One `research_import_batch` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchImportBatchRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the import is anchored to.
+    pub protocol_version_id: Uuid,
+    /// The source system the records came from.
+    pub source_system: String,
+    /// Records submitted.
+    pub record_count: i32,
+    /// Records imported as `research_source` rows.
+    pub imported_count: i32,
+    /// Records quarantined.
+    pub quarantined_count: i32,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const IMPORT_BATCH_COLUMNS: &str = "id, project_id, protocol_version_id, source_system, \
+                                    record_count, imported_count, quarantined_count, \
+                                    created_by_kind, created_by, created_at";
+
+/// One `research_import_record` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchImportRecordRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The batch it belongs to.
+    pub import_batch_id: Uuid,
+    /// The created `research_source` row when imported, else `None`.
+    pub research_source_id: Option<Uuid>,
+    /// `imported | quarantined`.
+    pub status: String,
+    /// The closed-set quarantine reason when quarantined.
+    pub quarantine_reason: Option<String>,
+    /// The submitted record as received.
+    pub raw_payload: Value,
+    /// SHA-256 of the canonical raw payload.
+    pub record_hash: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const IMPORT_RECORD_COLUMNS: &str = "id, import_batch_id, research_source_id, status, \
+                                     quarantine_reason, raw_payload, record_hash, created_at";
+
+/// The outcome of one import batch write.
+#[derive(Clone, Debug)]
+pub struct ImportBatchOutcome {
+    /// The batch row.
+    pub batch: ResearchImportBatchRow,
+    /// The imported record ids, in submission order.
+    pub imported_record_ids: Vec<Uuid>,
+    /// The quarantined record ids, in submission order.
+    pub quarantined_record_ids: Vec<Uuid>,
+}
+
+/// The decision for one submitted record before any write.
+struct ValidatedImportRecord {
+    source: Option<NewResearchSource>,
+    reason: Option<&'static str>,
+    raw: Value,
+    hash: String,
+}
+
+/// Collect the identifier key/value pairs of one record's metadata.
+fn import_identifiers(meta: &Value) -> Result<Vec<(String, String)>, &'static str> {
+    const IDENTIFIER_KEYS: [&str; 5] = ["doi", "pmid", "arxiv", "isbn", "url"];
+    let mut out = Vec::new();
+    let nested = meta.get("identifiers");
+    if let Some(nested) = nested
+        && !nested.is_object()
+    {
+        return Err("invalid_record");
+    }
+    for key in IDENTIFIER_KEYS {
+        let candidate = meta.get(key).or_else(|| {
+            nested
+                .and_then(|identifiers| identifiers.get(key))
+                .filter(|value| !value.is_null())
+        });
+        if let Some(value) = candidate {
+            let Some(text) = value.as_str() else {
+                return Err("invalid_identifier");
+            };
+            let text = text.trim();
+            if text.is_empty() {
+                return Err("invalid_identifier");
+            }
+            out.push((key.to_owned(), text.to_owned()));
+        }
+    }
+    if let Some(value) = meta.get("identifier") {
+        let Some(text) = value.as_str() else {
+            return Err("invalid_identifier");
+        };
+        let text = text.trim();
+        if text.is_empty() {
+            return Err("invalid_identifier");
+        }
+        out.push(("identifier".to_owned(), text.to_owned()));
+    }
+    Ok(out)
+}
+
+/// Validate one submitted record and its batch-unique identifiers.
+fn validate_import_record(
+    record: &Value,
+    seen_identifiers: &mut BTreeSet<String>,
+) -> Result<NewResearchSource, &'static str> {
+    if !record.is_object() {
+        return Err("invalid_record");
+    }
+    if crate::research_denylist::find_denied_identifier(record).is_some() {
+        return Err("denied_identifier");
+    }
+    let title = record
+        .get("title")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|title| !title.is_empty())
+        .ok_or("missing_title")?;
+    let kind = match record.get("kind") {
+        None | Some(Value::Null) => "other",
+        Some(Value::String(kind)) => kind.as_str(),
+        Some(_) => return Err("invalid_record"),
+    };
+    if !SOURCE_KINDS.contains(&kind) {
+        return Err("invalid_record");
+    }
+    let authors = match record.get("authors") {
+        None | Some(Value::Null) => json!([]),
+        Some(value) if value.is_array() => value.clone(),
+        Some(_) => return Err("invalid_record"),
+    };
+    let year = match record.get("year") {
+        None | Some(Value::Null) => None,
+        Some(value) => {
+            let Some(year) = value.as_i64() else {
+                return Err("invalid_record");
+            };
+            if !(1000..=9999).contains(&year) {
+                return Err("invalid_record");
+            }
+            Some(year as i32)
+        }
+    };
+    let meta = match record.get("meta") {
+        None | Some(Value::Null) => json!({}),
+        Some(value) if value.is_object() => value.clone(),
+        Some(_) => return Err("invalid_record"),
+    };
+    let rights = match record.get("rights") {
+        None | Some(Value::Null) => json!({}),
+        Some(value) if value.is_object() => value.clone(),
+        Some(_) => return Err("invalid_record"),
+    };
+    let origin = match record.get("origin") {
+        None | Some(Value::Null) => json!({}),
+        Some(value) if value.is_object() => value.clone(),
+        Some(_) => return Err("invalid_record"),
+    };
+    let identifiers = import_identifiers(&meta)?;
+    if identifiers.is_empty() {
+        return Err("missing_identifier");
+    }
+    let mut keys = Vec::with_capacity(identifiers.len());
+    for (key, value) in identifiers {
+        keys.push(format!("{key}:{}", value.to_lowercase()));
+    }
+    if keys.iter().any(|key| seen_identifiers.contains(key)) {
+        return Err("duplicate_in_batch");
+    }
+    for key in keys {
+        seen_identifiers.insert(key);
+    }
+    Ok(NewResearchSource {
+        kind: kind.to_owned(),
+        title: title.to_owned(),
+        authors,
+        year,
+        meta,
+        rights,
+        origin,
+        source_id: None,
+        document_id: None,
+        created_by: None,
+    })
+}
+
+/// Write one import batch and its records in the caller's transaction.
+///
+/// Every valid record becomes a `research_source` row and an `imported` record; every invalid
+/// record becomes a `quarantined` record carrying its closed-set reason. The batch row records
+/// the counts. `created_by` is stamped on the sources it creates.
+pub async fn import_batch_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    protocol_version_id: Uuid,
+    source_system: &str,
+    records: &[Value],
+    created_by_kind: &str,
+    created_by: Option<Uuid>,
+) -> Result<ImportBatchOutcome, ResearchCompatStoreError> {
+    if !matches!(created_by_kind, "user" | "agent" | "service") {
+        return Err(ResearchCompatStoreError::Invalid(
+            "created_by_kind is user, agent or service",
+        ));
+    }
+    let source_system = source_system.trim();
+    if source_system.is_empty() {
+        return Err(ResearchCompatStoreError::Invalid(
+            "source_system must not be empty",
+        ));
+    }
+    if records.is_empty() {
+        return Err(ResearchCompatStoreError::Invalid(
+            "at least one record is required",
+        ));
+    }
+    if records.len() > 1000 {
+        return Err(ResearchCompatStoreError::Invalid(
+            "at most 1000 records per batch",
+        ));
+    }
+    let project_exists: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if project_exists.is_none() {
+        return Err(ResearchCompatStoreError::NotFound("project"));
+    }
+    let version_project: Option<Uuid> = sqlx::query_scalar(
+        "SELECT p.project_id \
+           FROM research_protocol_version v \
+           JOIN research_protocol p \
+             ON p.tenant_id = v.tenant_id AND p.id = v.protocol_id \
+          WHERE v.tenant_id = $1 AND v.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(version_project) = version_project else {
+        return Err(ResearchCompatStoreError::NotFound(
+            "research protocol version",
+        ));
+    };
+    if version_project != project_id {
+        return Err(ResearchCompatStoreError::Invalid(
+            "the protocol version does not belong to the project",
+        ));
+    }
+
+    let mut seen_identifiers: BTreeSet<String> = BTreeSet::new();
+    let mut validated = Vec::with_capacity(records.len());
+    for record in records {
+        let hash = content_hash(record);
+        let mut source = None;
+        let mut reason = None;
+        match validate_import_record(record, &mut seen_identifiers) {
+            Ok(mut candidate) => {
+                candidate.created_by = created_by;
+                source = Some(candidate);
+            }
+            Err(record_reason) => reason = Some(record_reason),
+        }
+        validated.push(ValidatedImportRecord {
+            source,
+            reason,
+            raw: record.clone(),
+            hash,
+        });
+    }
+    let record_count = validated.len() as i32;
+    let imported_count = validated
+        .iter()
+        .filter(|entry| entry.source.is_some())
+        .count() as i32;
+    let quarantined_count = record_count - imported_count;
+
+    let batch_sql = format!(
+        "INSERT INTO research_import_batch \
+             (tenant_id, project_id, protocol_version_id, source_system, record_count, \
+              imported_count, quarantined_count, created_by_kind, created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) \
+         RETURNING {IMPORT_BATCH_COLUMNS}"
+    );
+    let batch: ResearchImportBatchRow = sqlx::query_as(sqlx::AssertSqlSafe(batch_sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(protocol_version_id)
+        .bind(source_system)
+        .bind(record_count)
+        .bind(imported_count)
+        .bind(quarantined_count)
+        .bind(created_by_kind)
+        .bind(created_by)
+        .fetch_one(&mut *conn)
+        .await?;
+
+    let mut imported_record_ids = Vec::new();
+    let mut quarantined_record_ids = Vec::new();
+    for entry in validated {
+        let source_id = match &entry.source {
+            Some(source) => {
+                let row = source_register_tx(&mut *conn, tenant, source)
+                    .await
+                    .map_err(|error| match error {
+                        crate::research_source::ResearchSourceStoreError::Database(error) => {
+                            ResearchCompatStoreError::Database(error)
+                        }
+                        _ => {
+                            ResearchCompatStoreError::Invalid("the source could not be registered")
+                        }
+                    })?;
+                Some(row.id)
+            }
+            None => None,
+        };
+        let (status, reason) = match source_id {
+            Some(_) => ("imported", None),
+            None => (
+                "quarantined",
+                Some(entry.reason.unwrap_or("invalid_record")),
+            ),
+        };
+        let record_sql = format!(
+            "INSERT INTO research_import_record \
+                 (tenant_id, import_batch_id, research_source_id, status, quarantine_reason, \
+                  raw_payload, record_hash) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) \
+             RETURNING {IMPORT_RECORD_COLUMNS}"
+        );
+        let row: ResearchImportRecordRow = sqlx::query_as(sqlx::AssertSqlSafe(record_sql))
+            .bind(tenant.as_uuid())
+            .bind(batch.id)
+            .bind(source_id)
+            .bind(status)
+            .bind(reason)
+            .bind(&entry.raw)
+            .bind(&entry.hash)
+            .fetch_one(&mut *conn)
+            .await?;
+        if source_id.is_some() {
+            imported_record_ids.push(row.id);
+        } else {
+            quarantined_record_ids.push(row.id);
+        }
+    }
+
+    Ok(ImportBatchOutcome {
+        batch,
+        imported_record_ids,
+        quarantined_record_ids,
+    })
+}
+
+/// Read one import batch by id in the caller's tenant.
+pub async fn import_batch_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    batch_id: Uuid,
+) -> Result<ResearchImportBatchRow, ResearchCompatStoreError> {
+    let sql = format!(
+        "SELECT {IMPORT_BATCH_COLUMNS} FROM research_import_batch \
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(batch_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchCompatStoreError::NotFound("research import batch"))
+}
+
+/// List import batches of the tenant, newest first, optionally narrowed by project.
+pub async fn import_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    limit: i64,
+) -> Result<Vec<ResearchImportBatchRow>, ResearchCompatStoreError> {
+    let sql = format!(
+        "SELECT {IMPORT_BATCH_COLUMNS} FROM research_import_batch \
+          WHERE tenant_id = $1 AND ($2::uuid IS NULL OR project_id = $2) \
+          ORDER BY created_at DESC, id DESC LIMIT $3"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// List the records of one import batch, in submission order.
+pub async fn import_records_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    batch_id: Uuid,
+) -> Result<Vec<ResearchImportRecordRow>, ResearchCompatStoreError> {
+    import_batch_get_tx(&mut *conn, tenant, batch_id).await?;
+    let sql = format!(
+        "SELECT {IMPORT_RECORD_COLUMNS} FROM research_import_record \
+          WHERE tenant_id = $1 AND import_batch_id = $2 \
+          ORDER BY created_at ASC, id ASC"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(batch_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// List quarantined records, narrowed by batch and/or protocol version, newest first.
+pub async fn quarantine_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    batch_id: Option<Uuid>,
+    protocol_version_id: Option<Uuid>,
+    limit: i64,
+) -> Result<Vec<ResearchImportRecordRow>, ResearchCompatStoreError> {
+    let sql = format!(
+        "SELECT r.id, r.import_batch_id, r.research_source_id, r.status, \
+                r.quarantine_reason, r.raw_payload, r.record_hash, r.created_at \
+           FROM research_import_record r \
+           JOIN research_import_batch b \
+             ON b.tenant_id = r.tenant_id AND b.id = r.import_batch_id \
+          WHERE r.tenant_id = $1 AND r.status = 'quarantined' \
+            AND ($2::uuid IS NULL OR r.import_batch_id = $2) \
+            AND ($3::uuid IS NULL OR b.protocol_version_id = $3) \
+          ORDER BY r.created_at DESC, r.id DESC LIMIT $4"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(batch_id)
+        .bind(protocol_version_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+// ── sealed export bundle ─────────────────────────────────────────────────────────────────
+
+/// One `research_export` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchExportRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The published research output the bundle pins.
+    pub output_id: Uuid,
+    /// The pinned JSON artifact document.
+    pub document_id: Uuid,
+    /// The canonical bundle manifest.
+    pub bundle_manifest: Value,
+    /// SHA-256 of the canonical bundle manifest.
+    pub bundle_hash: String,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+const EXPORT_COLUMNS: &str = "id, output_id, document_id, bundle_manifest, bundle_hash, \
+                              created_by_kind, created_by, created_at";
+
+/// The canonical bundle manifest of one research output.
+///
+/// It pins the output's identity, its pinned protocol/corpus versions and claim/observation/run
+/// ids, the snapshot and template identity, the three rendered document hashes, the artifact and
+/// manifest hashes and the publication approval. Timestamps and the publisher are excluded so
+/// identical published content hashes identically.
+pub fn export_bundle_manifest(row: &ResearchOutputRow) -> Value {
+    json!({
+        "schema": EXPORT_BUNDLE_SCHEMA,
+        "output_id": row.id,
+        "project_id": row.project_id,
+        "protocol_version_id": row.protocol_version_id,
+        "corpus_version_id": row.corpus_version_id,
+        "claim_ids": row.claim_ids,
+        "observation_ids": row.observation_ids,
+        "analysis_run_ids": row.analysis_run_ids,
+        "snapshot_hash": row.snapshot_hash,
+        "template": {
+            "name": row.template_name,
+            "profile_version_id": row.template_profile_version_id,
+            "content_hash": row.template_content_hash,
+        },
+        "documents": row.documents,
+        "artifact_hash": row.artifact_hash,
+        "manifest_hash": row.manifest_hash,
+        "publication_approval_id": row.publication_approval_id,
+    })
+}
+
+/// The canonical bundle hash.
+pub fn export_bundle_hash(manifest: &Value) -> String {
+    content_hash(manifest)
+}
+
+fn output_read_error(error: ResearchOutputStoreError) -> ResearchCompatStoreError {
+    match error {
+        ResearchOutputStoreError::Database(error) => ResearchCompatStoreError::Database(error),
+        _ => ResearchCompatStoreError::Invalid("the research output could not be read"),
+    }
+}
+
+/// Load the output of one export.
+async fn output_for_export_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    output_id: Uuid,
+) -> Result<ResearchOutputRow, ResearchCompatStoreError> {
+    output_get_tx(&mut *conn, tenant, output_id)
+        .await
+        .map_err(output_read_error)?
+        .ok_or(ResearchCompatStoreError::NotFound("research output"))
+}
+
+/// Read one export by id in the caller's tenant.
+pub async fn export_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    export_id: Uuid,
+) -> Result<ResearchExportRow, ResearchCompatStoreError> {
+    let sql = format!(
+        "SELECT {EXPORT_COLUMNS} FROM research_export \
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(export_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchCompatStoreError::NotFound("research export"))
+}
+
+/// Create (or return the existing) sealed export bundle over a published research output.
+pub async fn export_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    output_id: Uuid,
+    created_by_kind: &str,
+    created_by: Option<Uuid>,
+) -> Result<ResearchExportRow, ResearchCompatStoreError> {
+    if !matches!(created_by_kind, "user" | "agent" | "service") {
+        return Err(ResearchCompatStoreError::Invalid(
+            "created_by_kind is user, agent or service",
+        ));
+    }
+    let row = output_for_export_tx(&mut *conn, tenant, output_id).await?;
+    if row.status != "published" {
+        return Err(ResearchCompatStoreError::OutputNotPublished(row.status));
+    }
+    let document_id = row
+        .documents
+        .get("json")
+        .and_then(|entry| entry.get("document_id"))
+        .and_then(Value::as_str)
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .ok_or(ResearchCompatStoreError::Invalid(
+            "the published output carries no JSON document",
+        ))?;
+    let manifest = export_bundle_manifest(&row);
+    let bundle_hash = export_bundle_hash(&manifest);
+
+    let existing_sql = format!(
+        "SELECT {EXPORT_COLUMNS} FROM research_export \
+          WHERE tenant_id = $1 AND output_id = $2 AND bundle_hash = $3"
+    );
+    if let Some(existing) =
+        sqlx::query_as::<_, ResearchExportRow>(sqlx::AssertSqlSafe(existing_sql))
+            .bind(tenant.as_uuid())
+            .bind(output_id)
+            .bind(&bundle_hash)
+            .fetch_optional(&mut *conn)
+            .await?
+    {
+        return Ok(existing);
+    }
+
+    let insert_sql = format!(
+        "INSERT INTO research_export \
+             (tenant_id, output_id, document_id, bundle_manifest, bundle_hash, \
+              created_by_kind, created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7) \
+         RETURNING {EXPORT_COLUMNS}"
+    );
+    let export: ResearchExportRow = sqlx::query_as(sqlx::AssertSqlSafe(insert_sql))
+        .bind(tenant.as_uuid())
+        .bind(output_id)
+        .bind(document_id)
+        .bind(&manifest)
+        .bind(&bundle_hash)
+        .bind(created_by_kind)
+        .bind(created_by)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(export)
+}
+
+/// The re-derived state of one sealed export bundle.
+#[derive(Clone, Debug)]
+pub struct ExportVerifyOutcome {
+    /// The stored export row.
+    pub export: ResearchExportRow,
+    /// `verified | drifted | output_missing`.
+    pub verdict: &'static str,
+    /// The stored bundle hash.
+    pub stored_hash: String,
+    /// The hash re-derived from the current output, when the output still exists.
+    pub recomputed_hash: Option<String>,
+    /// The current output status, when the output still exists.
+    pub output_status: Option<String>,
+}
+
+/// Verify one sealed export bundle against the current state of its output.
+///
+/// The verdict is `verified` only when the output still exists, its re-derived bundle hash
+/// equals the stored hash, its snapshot still hashes to `snapshot_hash` and its manifest still
+/// hashes to `manifest_hash`. A missing output is `output_missing`; any other mismatch is
+/// `drifted`.
+pub async fn export_verify_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    export_id: Uuid,
+) -> Result<ExportVerifyOutcome, ResearchCompatStoreError> {
+    let export = export_get_tx(&mut *conn, tenant, export_id).await?;
+    let current = output_get_tx(&mut *conn, tenant, export.output_id)
+        .await
+        .map_err(output_read_error)?;
+    let Some(row) = current else {
+        return Ok(ExportVerifyOutcome {
+            stored_hash: export.bundle_hash.clone(),
+            export,
+            verdict: "output_missing",
+            recomputed_hash: None,
+            output_status: None,
+        });
+    };
+    let recomputed = export_bundle_hash(&export_bundle_manifest(&row));
+    let snapshot_ok = content_hash(&row.snapshot) == row.snapshot_hash;
+    let manifest_ok = row
+        .manifest_hash
+        .as_deref()
+        .is_some_and(|stored| manifest_hash(&row.manifest) == stored);
+    let verdict = if recomputed == export.bundle_hash && snapshot_ok && manifest_ok {
+        "verified"
+    } else {
+        "drifted"
+    };
+    Ok(ExportVerifyOutcome {
+        stored_hash: export.bundle_hash.clone(),
+        export,
+        verdict,
+        recomputed_hash: Some(recomputed),
+        output_status: Some(row.status),
+    })
+}

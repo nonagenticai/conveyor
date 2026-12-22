@@ -288,3 +288,19 @@ BEGIN
             ON TABLE public.research_output TO conveyor_runtime;
     END IF;
 END $$;
+
+-- R9-B of the research capability (0248): an import batch, its records and an export bundle are
+-- append-only; the runtime role holds no UPDATE and no DELETE on any of the three. Guarded by
+-- to_regclass for partial migrations.
+DO $$
+BEGIN
+    IF to_regclass('public.research_import_batch') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_import_batch FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_import_record') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_import_record FROM conveyor_runtime;
+    END IF;
+    IF to_regclass('public.research_export') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_export FROM conveyor_runtime;
+    END IF;
+END $$;

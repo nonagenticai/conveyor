@@ -8904,3 +8904,553 @@ async fn research_appraise_draft(
     .map_err(|error| tooling_error(error, action))?;
     Ok(HandlerOutput::created(appraisal_draft_view(&row)))
 }
+
+// ── R9-B — apps/scientific evidence-review compatibility primitives ──────────────────────
+
+fn compat_error(
+    error: store::research_compat::ResearchCompatStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_compat::ResearchCompatStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("research_compat", "invalid_value", detail),
+        E::OutputNotPublished(status) => ActionError::new(
+            422,
+            "output_not_published",
+            format!(
+                "{action}: the research output is {status}; only a published output may be exported"
+            ),
+        ),
+    }
+}
+
+/// `research.screen_queue` input — the reviewer queue / stage projection of one protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenQueueIn {
+    /// The protocol version.
+    pub protocol_version_id: Uuid,
+    /// Narrow to one stage (`title_abstract | full_text`).
+    #[serde(default)]
+    pub stage: Option<String>,
+    /// Narrow to one reviewer seat.
+    #[serde(default)]
+    pub position_id: Option<Uuid>,
+}
+
+/// One assignment of the reviewer queue, blinded for the viewer.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenQueueAssignmentOut {
+    /// The assignment id.
+    pub assignment_id: Uuid,
+    /// The research source being screened.
+    pub source_id: Uuid,
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// The screening round.
+    pub round_number: i32,
+    /// The reviewer seat.
+    pub reviewer_position_id: Uuid,
+    /// `assigned | completed | withdrawn`.
+    pub assignment_status: String,
+    /// Whether the assignment has a current decision.
+    pub decided: bool,
+    /// The decision when visible to the caller (own seat, own decision, unblinded conflict or
+    /// completed screening); omitted while blinded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<String>,
+}
+
+/// Per-stage counts of the reviewer queue.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenQueueStageOut {
+    /// `title_abstract | full_text`.
+    pub stage: String,
+    /// Assignments in the stage.
+    pub total: i64,
+    /// Assignments with a current decision.
+    pub decided: i64,
+    /// Assignments without a current decision.
+    pub pending: i64,
+}
+
+/// `research.screen_queue` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScreenQueueOut {
+    /// The queue assignments, blinded for the caller.
+    pub assignments: Vec<ScreenQueueAssignmentOut>,
+    /// Per-stage counts.
+    pub stages: Vec<ScreenQueueStageOut>,
+    /// Whether the protocol version's screening is complete.
+    pub completed: bool,
+}
+
+/// Project the reviewer queue / stage summary of one protocol version.
+#[crate::action(
+    name = "research.screen_queue",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_screen_queue(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ScreenQueueIn,
+) -> Result<ScreenQueueOut, ActionError> {
+    let action = "research.screen_queue";
+    let projection = store::research_compat::screening_queue_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.protocol_version_id,
+        input.stage.as_deref(),
+        input.position_id,
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(ScreenQueueOut {
+        assignments: projection
+            .assignments
+            .into_iter()
+            .map(|row| ScreenQueueAssignmentOut {
+                assignment_id: row.assignment_id,
+                source_id: row.source_id,
+                stage: row.stage,
+                round_number: row.round_number,
+                reviewer_position_id: row.reviewer_position_id,
+                assignment_status: row.assignment_status,
+                decided: row.decided,
+                decision: row.decision,
+            })
+            .collect(),
+        stages: projection
+            .stages
+            .into_iter()
+            .map(|stage| ScreenQueueStageOut {
+                stage: stage.stage,
+                total: stage.total,
+                decided: stage.decided,
+                pending: stage.pending,
+            })
+            .collect(),
+        completed: projection.completed,
+    })
+}
+
+/// `research.import_create` input — one bibliographic import batch.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImportCreateIn {
+    /// The owning research project.
+    pub project_id: Uuid,
+    /// The protocol version the import is anchored to.
+    pub protocol_version_id: Uuid,
+    /// The source system the records came from (e.g. `pubmed`, `ris_file`).
+    pub source_system: String,
+    /// The raw bibliographic records (each a JSON object: `kind`, `title`, `authors`, `year`,
+    /// `meta`, `rights`, `origin`). Invalid records are quarantined, not refused.
+    pub records: Vec<Value>,
+}
+
+/// One `research_import_batch` row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ImportBatchOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the import is anchored to.
+    pub protocol_version_id: Uuid,
+    /// The source system the records came from.
+    pub source_system: String,
+    /// Records submitted.
+    pub record_count: i32,
+    /// Records imported as `research_source` rows.
+    pub imported_count: i32,
+    /// Records quarantined.
+    pub quarantined_count: i32,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One `research_import_record` row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ImportRecordOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The batch it belongs to.
+    pub import_batch_id: Uuid,
+    /// The created `research_source` row when imported.
+    pub research_source_id: Option<Uuid>,
+    /// `imported | quarantined`.
+    pub status: String,
+    /// The closed-set quarantine reason when quarantined.
+    pub quarantine_reason: Option<String>,
+    /// The submitted record as received.
+    pub raw_payload: Value,
+    /// SHA-256 of the canonical raw payload.
+    pub record_hash: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.import_create` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ImportCreateOut {
+    /// The batch row.
+    pub batch: ImportBatchOut,
+    /// The imported record ids, in submission order.
+    pub imported_record_ids: Vec<Uuid>,
+    /// The quarantined record ids, in submission order.
+    pub quarantined_record_ids: Vec<Uuid>,
+}
+
+/// `research.import_get` input — one batch by id, or the tenant's batches (optionally by project).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImportGetIn {
+    /// The batch to read, with its records.
+    #[serde(default)]
+    pub batch_id: Option<Uuid>,
+    /// Narrow the batch list to one project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// List size (1–200, default 20).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.import_get` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ImportGetOut {
+    /// The batch named by `batch_id`, when one was named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch: Option<ImportBatchOut>,
+    /// The records of the batch named by `batch_id`.
+    pub records: Vec<ImportRecordOut>,
+    /// The batch list (empty when a batch id was named).
+    pub batches: Vec<ImportBatchOut>,
+}
+
+/// `research.quarantine_list` input — quarantined records by batch and/or protocol version.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct QuarantineListIn {
+    /// Narrow to one import batch.
+    #[serde(default)]
+    pub batch_id: Option<Uuid>,
+    /// Narrow to the batches of one protocol version.
+    #[serde(default)]
+    pub protocol_version_id: Option<Uuid>,
+    /// List size (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.quarantine_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct QuarantineListOut {
+    /// The quarantined records, newest first.
+    pub records: Vec<ImportRecordOut>,
+}
+
+fn import_batch_view(row: &store::research_compat::ResearchImportBatchRow) -> ImportBatchOut {
+    ImportBatchOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        source_system: row.source_system.clone(),
+        record_count: row.record_count,
+        imported_count: row.imported_count,
+        quarantined_count: row.quarantined_count,
+        created_by_kind: row.created_by_kind.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn import_record_view(row: &store::research_compat::ResearchImportRecordRow) -> ImportRecordOut {
+    ImportRecordOut {
+        id: row.id,
+        import_batch_id: row.import_batch_id,
+        research_source_id: row.research_source_id,
+        status: row.status.clone(),
+        quarantine_reason: row.quarantine_reason.clone(),
+        raw_payload: row.raw_payload.clone(),
+        record_hash: row.record_hash.clone(),
+        created_at: row.created_at,
+    }
+}
+
+/// Create one bibliographic import batch over `research_source`: valid records import, invalid
+/// records are quarantined with a closed-set reason.
+#[crate::action(
+    name = "research.import_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_import_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ImportCreateIn,
+) -> Result<HandlerOutput<ImportCreateOut>, ActionError> {
+    let action = "research.import_create";
+    let outcome = store::research_compat::import_batch_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.protocol_version_id,
+        &input.source_system,
+        &input.records,
+        &proposed_kind(&ctx.actor_kind),
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(HandlerOutput::created(ImportCreateOut {
+        batch: import_batch_view(&outcome.batch),
+        imported_record_ids: outcome.imported_record_ids,
+        quarantined_record_ids: outcome.quarantined_record_ids,
+    }))
+}
+
+/// Read one import batch with its records, or list the tenant's batches.
+#[crate::action(
+    name = "research.import_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_import_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ImportGetIn,
+) -> Result<ImportGetOut, ActionError> {
+    let action = "research.import_get";
+    if let Some(batch_id) = input.batch_id {
+        let batch = store::research_compat::import_batch_get_tx(&mut *tx, ctx.tenant, batch_id)
+            .await
+            .map_err(|error| compat_error(error, action))?;
+        let records = store::research_compat::import_records_tx(&mut *tx, ctx.tenant, batch_id)
+            .await
+            .map_err(|error| compat_error(error, action))?;
+        return Ok(ImportGetOut {
+            batch: Some(import_batch_view(&batch)),
+            records: records.iter().map(import_record_view).collect(),
+            batches: Vec::new(),
+        });
+    }
+    let limit = input.limit.unwrap_or(20);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let batches =
+        store::research_compat::import_list_tx(&mut *tx, ctx.tenant, input.project_id, limit)
+            .await
+            .map_err(|error| compat_error(error, action))?;
+    Ok(ImportGetOut {
+        batch: None,
+        records: Vec::new(),
+        batches: batches.iter().map(import_batch_view).collect(),
+    })
+}
+
+/// List quarantined import records by batch and/or protocol version.
+#[crate::action(
+    name = "research.quarantine_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_quarantine_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: QuarantineListIn,
+) -> Result<QuarantineListOut, ActionError> {
+    let action = "research.quarantine_list";
+    if input.batch_id.is_none() && input.protocol_version_id.is_none() {
+        return Err(invalid(
+            "batch_id",
+            "required",
+            "name a batch_id or a protocol_version_id",
+        ));
+    }
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let records = store::research_compat::quarantine_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.batch_id,
+        input.protocol_version_id,
+        limit,
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(QuarantineListOut {
+        records: records.iter().map(import_record_view).collect(),
+    })
+}
+
+/// `research.output_export` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OutputExportIn {
+    /// The published research output to export.
+    pub output_id: Uuid,
+}
+
+/// One `research_export` row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ExportOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The published research output the bundle pins.
+    pub output_id: Uuid,
+    /// The pinned JSON artifact document.
+    pub document_id: Uuid,
+    /// The canonical bundle manifest.
+    pub bundle_manifest: Value,
+    /// SHA-256 of the canonical bundle manifest.
+    pub bundle_hash: String,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.export_verify` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportVerifyIn {
+    /// The sealed export bundle to verify.
+    pub export_id: Uuid,
+}
+
+/// `research.export_verify` output — the export detail and the verified/drifted verdict.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ExportVerifyOut {
+    /// The stored export row.
+    pub export: ExportOut,
+    /// `verified | drifted | output_missing`.
+    pub verdict: String,
+    /// The stored bundle hash.
+    pub stored_hash: String,
+    /// The hash re-derived from the current output, when the output still exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recomputed_hash: Option<String>,
+    /// The current output status, when the output still exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_status: Option<String>,
+}
+
+fn export_view(row: &store::research_compat::ResearchExportRow) -> ExportOut {
+    ExportOut {
+        id: row.id,
+        output_id: row.output_id,
+        document_id: row.document_id,
+        bundle_manifest: row.bundle_manifest.clone(),
+        bundle_hash: row.bundle_hash.clone(),
+        created_by_kind: row.created_by_kind.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+/// Create (or return the existing) sealed export bundle over a published research output.
+#[crate::action(
+    name = "research.output_export",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_output_export(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: OutputExportIn,
+) -> Result<HandlerOutput<ExportOut>, ActionError> {
+    let action = "research.output_export";
+    let row = store::research_compat::export_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.output_id,
+        &proposed_kind(&ctx.actor_kind),
+        recorded_actor(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| compat_error(error, action))?;
+    Ok(HandlerOutput::created(export_view(&row)))
+}
+
+/// Verify one sealed export bundle against the current state of its output.
+#[crate::action(
+    name = "research.export_verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_export_verify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ExportVerifyIn,
+) -> Result<ExportVerifyOut, ActionError> {
+    let action = "research.export_verify";
+    let outcome = store::research_compat::export_verify_tx(&mut *tx, ctx.tenant, input.export_id)
+        .await
+        .map_err(|error| compat_error(error, action))?;
+    Ok(ExportVerifyOut {
+        export: export_view(&outcome.export),
+        verdict: outcome.verdict.to_owned(),
+        stored_hash: outcome.stored_hash,
+        recomputed_hash: outcome.recomputed_hash,
+        output_status: outcome.output_status,
+    })
+}

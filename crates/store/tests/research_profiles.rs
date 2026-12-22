@@ -620,3 +620,52 @@ fn profile_definitions_are_json_objects() {
         assert!(value.is_object());
     }
 }
+
+/// Compatibility rule 1 (SCIENTIFIC-COMPAT.md): the `ahtapol-hta` profile's screening vocabulary
+/// is a superset of the closed decision vocabulary of the `apps/scientific` evidence-review
+/// contract (`ck_decision_disposition` in `apps/scientific/migrations/0001_evidence_review.sql`).
+#[test]
+fn ahtapol_profile_screening_vocabulary_covers_the_evidence_review_contract() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("repository root");
+    let migration =
+        std::fs::read_to_string(root.join("apps/scientific/migrations/0001_evidence_review.sql"))
+            .expect("read the evidence-review migration");
+    let marker = "ck_decision_disposition CHECK (disposition IN (";
+    let start = migration
+        .find(marker)
+        .expect("the ck_decision_disposition constraint is present")
+        + marker.len();
+    let rest = &migration[start..];
+    let end = rest.find("))").expect("the constraint list closes");
+    let app_decisions: BTreeSet<String> = rest[..end]
+        .split(',')
+        .filter_map(|part| {
+            let part = part.trim();
+            part.strip_prefix('\'')
+                .and_then(|text| text.strip_suffix('\''))
+                .map(str::to_owned)
+        })
+        .collect();
+    assert!(
+        app_decisions.len() >= 3,
+        "parsed too few app decisions: {app_decisions:?}"
+    );
+    let hta = ahtapol_hta_profile_definition();
+    let kernel_decisions: BTreeSet<String> = hta["screening"]["decisions"]
+        .as_array()
+        .expect("the ahtapol-hta profile declares its screening decisions")
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    for decision in &app_decisions {
+        assert!(
+            kernel_decisions.contains(decision),
+            "the ahtapol-hta screening vocabulary must cover the evidence-review decision \
+             `{decision}`: {kernel_decisions:?}"
+        );
+    }
+}

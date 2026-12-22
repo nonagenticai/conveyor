@@ -756,6 +756,10 @@ pub fn ahtapol_hta_profile_definition() -> Value {
         ],
         "interpretation_ceiling": "non_authoritative_summary",
         "screening_frameworks": ["picots", "prisma"],
+        "screening": {
+            "stages": ["title_abstract", "full_text"],
+            "decisions": ["include", "exclude", "maybe", "uncertain"]
+        },
         "appraisal_frameworks": ["rob", "grade", "agree", "applicability"],
         "economic_model": {
             "required": true,
