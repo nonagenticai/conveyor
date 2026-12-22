@@ -90,7 +90,8 @@ dated deployment/pull-request/migration justifies `demonstrated`, and a dated me
 hypothesis evidence is recorded as `context`; #3275's publish rule still moves RQ status only on
 `demonstrated` or `measured`. A repository-path artefact takes its `capture_status`/`capture_date`
 from the repository document's own header/front matter/dated heading while its `date` stays the
-observation date.
+observation date. The publish step takes its register edit and backlog row RQ stances from the
+effective contract `rqs`, so a downgraded stance never conflicts with the article manifest.
 
 The editor also enforces the live v11 manifest citation parity rule (the editor user prompt
 names the declared ids as `Declared manifest \`sources:\` ids: {{run.inputs.contract.sources}}`):

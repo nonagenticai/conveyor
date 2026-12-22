@@ -3526,8 +3526,8 @@ async fn full_run_reaches_the_validated_publish_plan() {
         .expect("the register entry");
     assert_eq!(
         register["register_edit"]["rqs"],
-        json!(["RQ-1:supports", "RQ-2:context"]),
-        "the plan carries one register edit per manifest RQ"
+        json!(["RQ-1:context", "RQ-2:context"]),
+        "the plan carries one register edit per effective manifest RQ; repo_path-only evidence is hypothesis and downgrades supports to context"
     );
     assert_eq!(register["register_edit"]["article_slug"], json!(slug));
 
@@ -3551,13 +3551,14 @@ async fn full_run_reaches_the_validated_publish_plan() {
         fixture.github.merge_calls()
     );
 
-    // The register edit was applied deterministically to the base bytes: one entry per manifest
-    // RQ with that RQ's own stance.
+    // The register edit was applied deterministically to the base bytes: one entry per effective
+    // manifest RQ with that RQ's own stance. The fake dossier carries only a repo_path artefact,
+    // so the contract caps evidence to hypothesis and downgrades RQ-1 supports to context; the
+    // register status therefore stays open (#3275 moves status only on demonstrated/measured).
     let expected_register = register_base
-        .replacen("status: open\n", "status: supported\n", 1)
         .replacen(
             "articles: —\n",
-            &format!("articles: `{slug}` (supports)\n"),
+            &format!("articles: `{slug}` (context)\n"),
             1,
         )
         .replacen(

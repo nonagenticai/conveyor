@@ -74,6 +74,33 @@ pub struct BacklogEditIn {
     pub row: String,
 }
 
+/// Accept a register edit's `rqs` either as the action's JSON array or as the manifest contract's
+/// comma-separated `rqs:` string, so a process input template can pass `steps.3.output.rqs`
+/// directly without re-joining it into an array.
+fn deserialize_rqs<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany {
+        One(String),
+        Many(Vec<String>),
+    }
+    let split = |text: &str| {
+        text.split(',')
+            .map(str::trim)
+            .filter(|entry| !entry.is_empty())
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let values = match OneOrMany::deserialize(deserializer)? {
+        OneOrMany::One(text) => split(&text),
+        OneOrMany::Many(values) => values.iter().flat_map(|value| split(value)).collect(),
+    };
+    Ok(values)
+}
+
 /// A typed edit to `docs/blog/research-questions.md`: append the article to the named RQ's
 /// `articles:` list. The applied bytes are deterministic; a repeat listing is a no-op.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -85,7 +112,8 @@ pub struct RegisterEditIn {
     pub rq: Option<String>,
     /// One edit per manifest RQ: each entry is `RQ-n` or `RQ-n:stance` (the manifest `rqs:`
     /// spelling). The edit must cover every RQ the article manifest declares.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_rqs")]
+    #[schemars(with = "Vec<String>")]
     pub rqs: Vec<String>,
     /// The article slug appended to each RQ's `articles:` list (must be the published slug).
     pub article_slug: String,
@@ -2484,6 +2512,22 @@ mod tests {
             text.contains("articles: `lineage-article` (supports)\n"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn register_edit_rqs_accepts_the_contract_scalar_string() {
+        let edit: RegisterEditIn = serde_json::from_value(json!({
+            "rqs": "RQ-1:context, RQ-2:context",
+            "article_slug": "lineage-article",
+        }))
+        .expect("the contract's comma-separated rqs string deserializes");
+        assert_eq!(edit.rqs, vec!["RQ-1:context", "RQ-2:context"]);
+        let array: RegisterEditIn = serde_json::from_value(json!({
+            "rqs": ["RQ-1:context, RQ-2:context"],
+            "article_slug": "lineage-article",
+        }))
+        .expect("the JSON array form carries the contract string and splits it");
+        assert_eq!(array.rqs, vec!["RQ-1:context", "RQ-2:context"]);
     }
 
     #[test]
