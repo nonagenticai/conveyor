@@ -473,3 +473,130 @@ async fn contract_fixture_pinned_commit() {
     );
     running.shutdown().await;
 }
+
+async fn render_with_target(
+    running: &support::Running,
+    page_path: &str,
+    asset_root: Option<&str>,
+    index_entry: Option<&str>,
+) -> (u16, Value) {
+    let brief_id = compose(
+        running,
+        "Path brief",
+        "# Path brief\n",
+        json!({"content_brief": {
+            "schema": "content.content_brief/1",
+            "channel": "website",
+            "audience": "Tenant content owners",
+            "goals": ["Refuse repository path escapes"],
+            "claims": ["The adapter owns only content/ and assets/"],
+            "caveats": ["Repository paths outside the content roots are refused"],
+            "i18n": "en_only",
+            "target": {"repository_id": "repo-1", "adapter": "homepage_manifest_v1", "base": "main", "page_path": "content/pages/path.md", "route": "/path"}
+        }}),
+    )
+    .await;
+    let mut target = json!({
+        "repository_id": "repo-1",
+        "adapter": "homepage_manifest_v1",
+        "base": "main",
+        "page_path": page_path,
+        "route": "/path"
+    });
+    if let Some(asset_root) = asset_root {
+        target["asset_root"] = json!(asset_root);
+    }
+    if let Some(index_entry) = index_entry {
+        target["index_entry"] = json!(index_entry);
+    }
+    let spec_id = compose(
+        running,
+        "Path page spec",
+        "# Path page spec\n",
+        json!({"page_spec": {
+            "schema": "site.page_spec/2",
+            "domain": "merqi.nl",
+            "channel": "website",
+            "locale": "en-GB",
+            "i18n": "en_only",
+            "brief": {"document_id": brief_id, "summary": "Refuse path escapes"},
+            "target": target,
+            "blocks": [{"id": "hero", "kind": "hero", "title": "Path guard"}]
+        }}),
+    )
+    .await;
+    running
+        .invoke(
+            "content.page_render",
+            TOKEN,
+            json!({"document_id": spec_id}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repository_paths_outside_content_and_assets_are_refused() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let cases: [(&str, Option<&str>, Option<&str>, &str); 10] = [
+        ("src/main.rs", None, None, "path_not_allowed"),
+        ("package.json", None, None, "protected_path"),
+        (".env", None, None, "invalid_path"),
+        ("../content/pages/home.md", None, None, "invalid_path"),
+        ("assets/pages/home.md", None, None, "path_not_allowed"),
+        (
+            "content/pages/path.md",
+            Some("src/"),
+            None,
+            "path_not_allowed",
+        ),
+        (
+            "content/pages/path.md",
+            Some("content/"),
+            None,
+            "path_not_allowed",
+        ),
+        (
+            "content/pages/path.md",
+            None,
+            Some("Cargo.toml"),
+            "protected_path",
+        ),
+        ("content/pages/path.md", None, Some(".env"), "invalid_path"),
+        (
+            "content/pages/path.md",
+            None,
+            Some("assets/index.json"),
+            "path_not_allowed",
+        ),
+    ];
+    for (page_path, asset_root, index_entry, expected_code) in cases {
+        let (status, refused) =
+            render_with_target(&running, page_path, asset_root, index_entry).await;
+        assert_eq!(
+            status, 422,
+            "path case {page_path:?}/{asset_root:?}/{index_entry:?} must be refused: {refused}"
+        );
+        assert_eq!(
+            refused["errors"][0]["code"],
+            json!(expected_code),
+            "path case {page_path:?}/{asset_root:?}/{index_entry:?}: {refused}"
+        );
+    }
+
+    // The same spec under the adapter-owned roots still renders.
+    let (status, rendered) = render_with_target(
+        &running,
+        "content/pages/path.md",
+        Some("assets/pages/path/"),
+        Some("content/index.json"),
+    )
+    .await;
+    assert_eq!(status, 200, "contained paths render: {rendered}");
+    running.shutdown().await;
+}

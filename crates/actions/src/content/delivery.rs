@@ -33,8 +33,8 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::integrations::github::{GitHub, GitHubError, RepoRef, TreeChange};
-use crate::invoke::{ActionError, HandlerCtx};
-use crate::site::page_spec::ContentSpec;
+use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
+use crate::site::page_spec::{ContentSpec, PAGE_SPEC_SCHEMA_V2};
 
 use super::common;
 use super::public_links::{
@@ -42,8 +42,8 @@ use super::public_links::{
     repository_slugs_for,
 };
 use super::website_adapter::{
-    PAGE_PLAN_KEY, PAGE_PLAN_SCHEMA, PagePlan, RENDERER_BUILD_SCRIPT, is_protected_path,
-    verify_page_plan_integrity,
+    ADAPTER_NAME, ASSET_PATH_ROOT, PAGE_PATH_ROOT, PAGE_PLAN_KEY, PAGE_PLAN_SCHEMA, PagePlan,
+    is_protected_path, validate_allowed_repo_path, verify_page_plan_integrity,
 };
 
 /// The document metadata key carrying the delivery record.
@@ -64,6 +64,8 @@ pub const PAGE_MERGE_GATE: &str = "content.page_merge";
 pub const PAGE_CLEANUP_GATE: &str = "content.page_cleanup";
 /// How many non-fast-forward retries are allowed after re-reading the base.
 pub const MAX_COMMIT_RETRIES: u32 = 2;
+/// The deterministic content checks a page delivery must pass, by stable check id.
+pub const REQUIRED_PAGE_CHECKS: [&str; 5] = ["copy", "evidence", "figure", "seo", "caveats"];
 
 fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
     common::invalid(field, code, detail)
@@ -101,6 +103,9 @@ pub struct DeliveryRecord {
     pub pr_url: Option<String>,
     /// The files the branch carries.
     pub files: Vec<String>,
+    /// The canonical digest of the build outputs committed on the branch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build_outputs_sha256: Option<String>,
     /// `committed | pr_open | merge_queued | closed`.
     pub status: String,
     /// Whether opening the PR requires an approved `content.page_open_pr` gate.
@@ -564,9 +569,27 @@ struct CommitFile {
 /// The only repository roots a `build_outputs` entry may write to.
 const BUILD_OUTPUT_ROOTS: [&str; 2] = ["dist/", "build/"];
 
+/// The canonical digest over the sorted `(repo_path, sha256)` pairs of the committed build
+/// outputs; the QA report binds this digest so a changed build output cannot enter the PR.
+pub fn build_outputs_digest(files: &[(String, String)]) -> String {
+    let mut entries: Vec<Value> = files
+        .iter()
+        .map(|(repo_path, sha256)| json!({"repo_path": repo_path, "sha256": sha256}))
+        .collect();
+    entries.sort_by(|left, right| {
+        left["repo_path"]
+            .as_str()
+            .unwrap_or("")
+            .cmp(right["repo_path"].as_str().unwrap_or(""))
+    });
+    common::content_hash(&Value::Array(entries))
+}
+
 fn validate_commit_path(field: &str, path: &str) -> Result<(), ActionError> {
     if path.is_empty()
         || path.starts_with('/')
+        || path.contains('\\')
+        || path.chars().any(char::is_control)
         || path
             .split('/')
             .any(|segment| segment.is_empty() || segment == ".." || segment == ".")
@@ -574,22 +597,28 @@ fn validate_commit_path(field: &str, path: &str) -> Result<(), ActionError> {
         return Err(invalid(
             field,
             "invalid_path",
-            "a repository path must be relative without empty or parent segments",
+            "a repository path must be relative without empty, parent or backslash segments",
         ));
     }
     Ok(())
 }
 
-/// A rendered plan file is a page or asset only: never a build script, workflow, hosting or
-/// cluster configuration path.
-fn validate_plan_path(field: &str, path: &str) -> Result<(), ActionError> {
-    validate_commit_path(field, path)?;
-    if is_protected_path(path) || path.starts_with(RENDERER_BUILD_SCRIPT) {
+/// A rendered plan file is a page or asset only, contained in the adapter-owned `content/` or
+/// `assets/` roots and in one of the plan's page path, asset root or index entry: never a source
+/// file, manifest, workflow, hosting or cluster configuration path.
+fn validate_plan_path(plan: &PagePlan, field: &str, path: &str) -> Result<(), ActionError> {
+    validate_allowed_repo_path(field, path, &[PAGE_PATH_ROOT, ASSET_PATH_ROOT])?;
+    let owned_by_plan = path == plan.page_path.as_str()
+        || plan.index_entry.as_deref() == Some(path)
+        || (!plan.asset_root.is_empty()
+            && plan.asset_root.starts_with(ASSET_PATH_ROOT)
+            && path.starts_with(&plan.asset_root));
+    if !owned_by_plan {
         return Err(invalid(
             field,
-            "protected_path",
+            "path_not_allowed",
             format!(
-                "path {path:?} is a protected build, hosting, workflow or cluster path; a content plan emits page and asset files only"
+                "path {path:?} is outside the plan's page path, asset root and index entry; a content plan emits page and asset files only"
             ),
         ));
     }
@@ -630,12 +659,13 @@ fn validate_build_output_path(field: &str, path: &str) -> Result<(), ActionError
                 | "compose.yaml"
                 | "docker-compose.yml"
         )
-    }) {
+    }) || path.split('/').any(|segment| segment.starts_with('.'))
+    {
         return Err(invalid(
             field,
             "protected_path",
             format!(
-                "build output path {path:?} targets a protected configuration path; build outputs never edit workflows, scripts, hosting or cluster configuration"
+                "build output path {path:?} targets a protected or hidden configuration path; build outputs never edit workflows, scripts, hosting or cluster configuration"
             ),
         ));
     }
@@ -821,9 +851,10 @@ async fn content_page_commit(
     // Decode the rendered file plan and the build outputs.
     let mut files: Vec<CommitFile> = Vec::new();
     let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut build_output_digests: Vec<(String, String)> = Vec::new();
     for (index, file) in plan.files.iter().enumerate() {
         let field = format!("plan.files[{index}]");
-        validate_plan_path(&field, &file.repo_path)?;
+        validate_plan_path(&plan, &field, &file.repo_path)?;
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(file.content.as_bytes())
             .map_err(|_| ActionError::internal())?;
@@ -854,11 +885,13 @@ async fn content_page_commit(
             ));
         }
         let bytes = file.bytes(&field)?;
+        build_output_digests.push((path.clone(), crate::spec::sha256_hex(&bytes)));
         files.push(CommitFile {
             repo_path: path,
             bytes,
         });
     }
+    let build_outputs_sha256 = build_outputs_digest(&build_output_digests);
     if files.is_empty() {
         return Err(invalid(
             "plan_document_id",
@@ -1016,6 +1049,7 @@ async fn content_page_commit(
         pr_number: None,
         pr_url: None,
         files: file_paths.clone(),
+        build_outputs_sha256: Some(build_outputs_sha256),
         status: "committed".to_owned(),
         requires_approval: input.requires_approval.unwrap_or(false),
         open_pr_approval_id: None,
@@ -1202,13 +1236,96 @@ fn validate_checks(checks: Option<&ChecksGateIn>) -> Result<(), ActionError> {
     Ok(())
 }
 
+/// The caller's `checks` strings are only accepted when the server-recorded QA report checks
+/// every required id as passing; an unbacked `"ok"` string is refused.
+fn validate_checks_against_recorded(
+    checks: Option<&ChecksGateIn>,
+    recorded: &BTreeMap<String, bool>,
+) -> Result<(), ActionError> {
+    validate_checks(checks)?;
+    let unbacked: Vec<String> = REQUIRED_PAGE_CHECKS
+        .iter()
+        .filter(|id| recorded.get(**id) != Some(&true))
+        .map(|id| format!("{id}=unrecorded"))
+        .collect();
+    if !unbacked.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "checks_not_ok",
+            format!(
+                "content.page_open_pr refuses: caller-asserted checks are not backed by the server QA report ({})",
+                unbacked.join(", ")
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Parse the recorded check map from the server-produced `content.qa_report/1`: every recorded
+/// check must carry a name/id and be passing; a failed or duplicate check is refused.
+fn recorded_qa_checks(raw: &Value) -> Result<BTreeMap<String, bool>, ActionError> {
+    let checks = raw
+        .get("checks")
+        .and_then(Value::as_array)
+        .filter(|checks| !checks.is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "qa_report_not_passing",
+                "the QA report carries no recorded checks",
+            )
+        })?;
+    let mut recorded: BTreeMap<String, bool> = BTreeMap::new();
+    for check in checks {
+        let name = check
+            .get("name")
+            .or_else(|| check.get("id"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "qa_report_not_passing",
+                    format!("the QA report check carries no name or id: {check}"),
+                )
+            })?;
+        let passed = check
+            .get("ok")
+            .and_then(Value::as_bool)
+            .or_else(|| {
+                check.get("status").and_then(Value::as_str).map(|status| {
+                    status.eq_ignore_ascii_case("pass") || status.eq_ignore_ascii_case("ok")
+                })
+            })
+            .unwrap_or(false);
+        if !passed {
+            return Err(ActionError::new(
+                422,
+                "qa_report_not_passing",
+                format!("the QA report records a failing check: {check}"),
+            ));
+        }
+        let key = name.to_ascii_lowercase();
+        if recorded.insert(key, passed).is_some() {
+            return Err(ActionError::new(
+                422,
+                "qa_report_not_passing",
+                format!("the QA report records check {name:?} twice"),
+            ));
+        }
+    }
+    Ok(recorded)
+}
+
 async fn validate_qa_report_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     document_id: Option<Uuid>,
     expected_plan_sha: &str,
+    expected_build_outputs_sha256: &str,
     action: &str,
-) -> Result<Uuid, ActionError> {
+) -> Result<(Uuid, BTreeMap<String, bool>), ActionError> {
     let Some(document_id) = document_id else {
         return Err(ActionError::new(
             422,
@@ -1278,38 +1395,315 @@ async fn validate_qa_report_tx(
             "the QA report binds no source_commit",
         ));
     }
+    let build_digest = raw
+        .get("build_outputs_sha256")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or_default();
+    if build_digest.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "qa_report_not_passing",
+            "the QA report binds no build_outputs_sha256",
+        ));
+    }
+    if build_digest != expected_build_outputs_sha256 {
+        return Err(ActionError::new(
+            422,
+            "qa_report_not_passing",
+            format!(
+                "the QA report binds build_outputs_sha256 {build_digest:?}, not the committed build outputs digest {expected_build_outputs_sha256:?}"
+            ),
+        ));
+    }
     // The reported status is not trusted on its own: every recorded check must be present and
     // passing, so a report with a failed blocking check cannot claim `status: pass`.
-    let checks = raw
-        .get("checks")
-        .and_then(Value::as_array)
-        .filter(|checks| !checks.is_empty())
-        .ok_or_else(|| {
+    let recorded = recorded_qa_checks(&raw)?;
+    Ok((document.id, recorded))
+}
+
+/// Invoke one existing deterministic check action through the engine with `Authority::Internal`
+/// so `content.page_open_pr` recomputes the check server-side instead of trusting caller strings.
+async fn run_server_check(
+    ctx: &HandlerCtx,
+    check_action: &'static str,
+    input: Value,
+    check_id: &str,
+) -> Result<(), ActionError> {
+    let Some(pool) = ctx.pool.as_ref() else {
+        return Err(ActionError::internal());
+    };
+    let request = InvokeRequest {
+        action: check_action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: ctx.actor_kind.clone(),
+        role: ctx.role,
+        policy: ctx.policy.clone(),
+        authority: Authority::Internal,
+        request_id: Some(format!(
+            "content.page_open_pr:check:{check_id}:{}",
+            ctx.request_id.as_deref().unwrap_or("derive")
+        )),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+        credential_alias: None,
+    };
+    let outcome = crate::invoke::invoke(pool, crate::registry::registry(), ctx.tenant, request)
+        .await
+        .map_err(|error| {
+            tracing::warn!(
+                check = check_id,
+                action = check_action,
+                status = error.status,
+                code = error.code,
+                "content.page_open_pr: server-side check failed to run"
+            );
             ActionError::new(
                 422,
-                "qa_report_not_passing",
-                "the QA report carries no recorded checks",
+                "checks_not_ok",
+                format!(
+                    "content.page_open_pr refuses: server-side {check_id} check could not be verified ({})",
+                    error.detail
+                ),
             )
         })?;
-    for check in checks {
-        let passed = check
-            .get("ok")
-            .and_then(Value::as_bool)
-            .or_else(|| {
-                check.get("status").and_then(Value::as_str).map(|status| {
-                    status.eq_ignore_ascii_case("pass") || status.eq_ignore_ascii_case("ok")
-                })
-            })
-            .unwrap_or(false);
-        if !passed {
-            return Err(ActionError::new(
-                422,
-                "qa_report_not_passing",
-                format!("the QA report records a failing check: {check}"),
+    let output = outcome.body.get("output").cloned().unwrap_or(Value::Null);
+    let ok = output.get("ok").and_then(Value::as_bool).unwrap_or(false);
+    if !ok {
+        let mut details: Vec<String> = Vec::new();
+        if let Some(findings) = output.get("findings").and_then(Value::as_array) {
+            for finding in findings {
+                if finding.get("severity").and_then(Value::as_str) == Some("error")
+                    && let Some(detail) = finding.get("detail").and_then(Value::as_str)
+                {
+                    details.push(detail.to_owned());
+                }
+            }
+        }
+        let detail = if details.is_empty() {
+            "check returned ok=false".to_owned()
+        } else {
+            details.join("; ")
+        };
+        return Err(ActionError::new(
+            422,
+            "checks_not_ok",
+            format!("content.page_open_pr refuses: server-side {check_id} check failed ({detail})"),
+        ));
+    }
+    Ok(())
+}
+
+/// Verify the stored plan still binds the stored spec (schema, channel, target, locale and the
+/// recorded spec content hash) and parse the spec the deterministic checks run against.
+fn plan_spec_binding(
+    plan: &PagePlan,
+    spec_document: &DocumentRecord,
+) -> Result<ContentSpec, ActionError> {
+    let raw = spec_document
+        .meta
+        .get("page_spec")
+        .cloned()
+        .ok_or_else(|| {
+            invalid(
+                "spec_document_id",
+                "plan_integrity_failed",
+                "the plan's spec document carries no meta.page_spec",
+            )
+        })?;
+    let spec: ContentSpec = serde_json::from_value(raw).map_err(|error| {
+        invalid(
+            "spec_document_id",
+            "plan_integrity_failed",
+            format!("the plan's stored page spec is not readable: {error}"),
+        )
+    })?;
+    let fail = |detail: &str| {
+        invalid(
+            "plan_document_id",
+            "plan_integrity_failed",
+            format!("the stored page plan does not match its spec document: {detail}"),
+        )
+    };
+    if spec.schema != PAGE_SPEC_SCHEMA_V2 {
+        return Err(fail("the spec schema is not site.page_spec/2"));
+    }
+    if spec.channel != "website" {
+        return Err(fail("the spec channel is not website"));
+    }
+    if spec.target.adapter.trim() != ADAPTER_NAME {
+        return Err(fail("the spec target adapter is not homepage_manifest_v1"));
+    }
+    let spec_value = serde_json::to_value(&spec).map_err(|_| ActionError::internal())?;
+    if common::content_hash(&spec_value) != plan.spec_content_hash {
+        return Err(fail("spec_content_hash does not match the stored spec"));
+    }
+    if spec.target.page_path.as_deref().map(str::trim) != Some(plan.page_path.as_str()) {
+        return Err(fail("target.page_path differs from the plan page_path"));
+    }
+    if spec.target.route.as_deref().map(str::trim) != Some(plan.route.as_str()) {
+        return Err(fail("target.route differs from the plan route"));
+    }
+    if spec.locale != plan.locale {
+        return Err(fail("locale differs from the plan locale"));
+    }
+    let mut spec_asset_root = spec
+        .target
+        .asset_root
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("assets/pages/")
+        .to_owned();
+    if !spec_asset_root.ends_with('/') {
+        spec_asset_root.push('/');
+    }
+    if spec_asset_root != plan.asset_root {
+        return Err(fail("target.asset_root differs from the plan asset_root"));
+    }
+    let spec_index_entry = spec
+        .target
+        .index_entry
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    if spec_index_entry != plan.index_entry {
+        return Err(fail("target.index_entry differs from the plan index_entry"));
+    }
+    Ok(spec)
+}
+
+/// Recompute the copy, evidence, figure, seo and caveats checks server-side from the stored spec
+/// (and the brief's caveats) through the existing deterministic check actions.
+async fn recompute_required_checks(
+    ctx: &HandlerCtx,
+    spec: &ContentSpec,
+    caveats: &[String],
+) -> Result<(), ActionError> {
+    let spec_value = serde_json::to_value(spec).map_err(|_| ActionError::internal())?;
+    let ledger_document_id = spec
+        .evidence
+        .as_ref()
+        .and_then(|evidence| evidence.ledger_document_id);
+    let route = spec
+        .target
+        .route
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or_default();
+    run_server_check(
+        ctx,
+        "content.copy_check",
+        json!({
+            "content_plan": spec_value.clone(),
+            "adapter": ADAPTER_NAME,
+            "caveats": caveats,
+            "ledger_document_id": ledger_document_id,
+        }),
+        "copy",
+    )
+    .await?;
+    run_server_check(
+        ctx,
+        "content.evidence_check",
+        json!({
+            "content_plan": spec_value.clone(),
+            "caveats": caveats,
+            "ledger_document_id": ledger_document_id,
+        }),
+        "evidence",
+    )
+    .await?;
+    run_server_check(
+        ctx,
+        "content.seo_a11y_check",
+        json!({
+            "content_plan": spec_value,
+            "route": route,
+            "i18n": spec.i18n.clone(),
+        }),
+        "seo",
+    )
+    .await?;
+    if let Some(figure_plan_document_id) = spec.figure_plan_document_id {
+        run_server_check(
+            ctx,
+            "content.figure_check",
+            json!({"figure_plan_document_id": figure_plan_document_id}),
+            "figure",
+        )
+        .await?;
+    } else if spec.blocks.iter().any(|block| {
+        matches!(
+            block.kind.as_str(),
+            "figure" | "image" | "screenshot" | "still"
+        )
+    }) {
+        return Err(ActionError::new(
+            422,
+            "checks_not_ok",
+            "content.page_open_pr refuses: server-side figure check failed (the spec carries a figure block without a figure_plan_document_id)",
+        ));
+    }
+    if caveats.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "checks_not_ok",
+            "content.page_open_pr refuses: server-side caveats check failed (the content brief carries no caveats)",
+        ));
+    }
+    Ok(())
+}
+
+/// Refuse when the live delivery branch head has moved away from the commit the delivery record
+/// (and its approval target) binds. Returns the live head, which equals `record.commit_sha`.
+async fn require_live_head_matches_record(
+    github: &GitHub,
+    repo: &RepoRef,
+    record: &DeliveryRecord,
+    action: &'static str,
+) -> Result<String, ActionError> {
+    let Some(expected) = record
+        .commit_sha
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return Err(conflict(
+            "commit_missing",
+            "the delivery record binds no commit sha; branch head cannot be verified",
+        ));
+    };
+    let live = match github.branch_head(repo, &record.branch).await {
+        Ok(sha) => sha,
+        Err(GitHubError::NotFound { .. }) => {
+            return Err(conflict(
+                "branch_head_mismatch",
+                format!(
+                    "the delivery branch {:?} for plan {} no longer exists; expected the approved commit {expected}",
+                    record.branch, record.plan_sha
+                ),
             ));
         }
+        Err(error) => return Err(crate::blog::github_failure(action, error)),
+    };
+    if live != expected {
+        return Err(conflict(
+            "branch_head_mismatch",
+            format!(
+                "the delivery branch {:?} is at {live}, not the approved commit {expected} for plan {}; the branch moved after approval and is refused",
+                record.branch, record.plan_sha
+            ),
+        ));
     }
-    Ok(document.id)
+    Ok(live)
 }
 
 async fn require_brief_caveats_tx(
@@ -1317,7 +1711,7 @@ async fn require_brief_caveats_tx(
     tenant: TenantId,
     plan_document_id: Uuid,
     action: &str,
-) -> Result<DocumentRecord, ActionError> {
+) -> Result<(DocumentRecord, Vec<String>), ActionError> {
     let plan_document = common::load_active_document_tx(
         &mut *conn,
         tenant,
@@ -1390,26 +1784,29 @@ async fn require_brief_caveats_tx(
         }
         Err(error) => return Err(error),
     };
-    let caveats = brief
+    let caveats: Vec<String> = brief
         .meta
         .get("content_brief")
         .and_then(|brief| brief.get("caveats"))
-        .and_then(Value::as_array);
-    let non_empty = caveats.is_some_and(|items| {
-        items.iter().any(|item| {
-            item.as_str()
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str())
                 .map(str::trim)
-                .is_some_and(|value| !value.is_empty())
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+                .collect()
         })
-    });
-    if non_empty {
-        Ok(spec_document)
-    } else {
+        .unwrap_or_default();
+    if caveats.is_empty() {
         Err(ActionError::new(
             422,
             "caveats_missing",
             "content.page_open_pr refuses: the content brief carries no caveats",
         ))
+    } else {
+        Ok((spec_document, caveats))
     }
 }
 
@@ -1614,17 +2011,27 @@ async fn content_page_open_pr(
         ));
     }
     validate_checks(input.checks.as_ref())?;
-    let spec_document =
+    let (spec_document, caveats) =
         require_brief_caveats_tx(&mut *tx, ctx.tenant, plan_document.id, action).await?;
+    let spec = plan_spec_binding(&plan, &spec_document)?;
     let spec_link_items = spec_links(&spec_document)?;
-    let qa_report_id = validate_qa_report_tx(
+    let expected_build_outputs_sha256 = record.build_outputs_sha256.clone().ok_or_else(|| {
+        conflict(
+            "delivery_integrity_failed",
+            "the delivery record carries no committed build outputs digest; refusing to open a PR",
+        )
+    })?;
+    let (qa_report_id, recorded_checks) = validate_qa_report_tx(
         &mut *tx,
         ctx.tenant,
         input.qa_report_document_id,
         &record.plan_sha,
+        &expected_build_outputs_sha256,
         action,
     )
     .await?;
+    validate_checks_against_recorded(input.checks.as_ref(), &recorded_checks)?;
+    recompute_required_checks(&ctx, &spec, &caveats).await?;
 
     let story = input.story.as_ref().ok_or_else(|| {
         ActionError::new(
@@ -1731,6 +2138,9 @@ async fn content_page_open_pr(
         action,
     )
     .await?;
+    // The approval and delivery record bind `record.commit_sha`; refuse before opening or
+    // adopting a PR when the live branch head moved after approval.
+    require_live_head_matches_record(&github, &repo, &record, action).await?;
 
     // Governance: full public-link policy (host, visibility, fork, licence) runs before a PR
     // opens, reading GitHub metadata for every repository the spec links to.
@@ -1816,6 +2226,16 @@ async fn content_page_open_pr(
                 format!(
                     "PR #{} already covers {} with a different plan; a changed plan on an open branch is refused",
                     pull.number, record.branch
+                ),
+            ));
+        }
+        let expected_head = record.commit_sha.as_deref().unwrap_or_default();
+        if !pull.head.sha.is_empty() && pull.head.sha != expected_head {
+            return Err(conflict(
+                "branch_head_mismatch",
+                format!(
+                    "PR #{} head is {}, not the approved commit {expected_head} for plan {}; refusing to adopt a moved branch",
+                    pull.number, pull.head.sha, record.plan_sha
                 ),
             ));
         }
@@ -2166,13 +2586,22 @@ async fn content_page_merge(
         action,
     )
     .await?;
-    let head_sha = match github.branch_head(&repo, &record.branch).await {
-        Ok(sha) => sha,
-        Err(GitHubError::NotFound { .. }) => record.commit_sha.clone().unwrap_or_default(),
-        Err(error) => return Err(crate::blog::github_failure(action, error)),
-    };
+    // The merge approval binds `record.commit_sha`; read the live branch head and refuse when it
+    // moved, and pass the approved commit (not an arbitrary live sha) as the expected PR head.
+    require_live_head_matches_record(&github, &repo, &record, action).await?;
+    let expected_head = record
+        .commit_sha
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            conflict(
+                "commit_missing",
+                "the delivery record binds no commit sha; refusing to enqueue the merge",
+            )
+        })?;
     let entry = github
-        .enqueue_pull(&repo, pr_number, &head_sha)
+        .enqueue_pull(&repo, pr_number, expected_head)
         .await
         .map_err(|error| match error {
             GitHubError::Validation { status, body } => conflict(

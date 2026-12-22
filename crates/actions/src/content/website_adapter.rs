@@ -48,6 +48,10 @@ pub const PAGE_PLAN_SCHEMA: &str = "content.page_plan/1";
 pub const RENDERER_CONTRACT_SCHEMA: &str = "content.renderer_contract/1";
 /// The manifest front-matter opening marker.
 pub const FRONT_MATTER_MARKER: &str = "<!--build";
+/// The repository root a rendered page source must live under.
+pub const PAGE_PATH_ROOT: &str = "content/";
+/// The repository root assets and the asset root must live under.
+pub const ASSET_PATH_ROOT: &str = "assets/";
 
 fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
     common::invalid(field, code, detail)
@@ -347,15 +351,45 @@ pub(crate) fn is_protected_path(path: &str) -> bool {
         || lower.starts_with("dist/")
         || lower.starts_with("build/")
         || lower.contains("/.github/")
-        || matches!(
-            lower.as_str(),
-            "dockerfile" | "makefile" | "compose.yaml" | "docker-compose.yml"
-        )
+        || lower.split('/').any(|segment| {
+            matches!(
+                segment,
+                "scripts"
+                    | ".github"
+                    | ".gitlab"
+                    | "k8s"
+                    | "kubernetes"
+                    | "deploy"
+                    | "hosting"
+                    | "cluster"
+                    | "infra"
+                    | "dist"
+                    | "build"
+                    | "dockerfile"
+                    | "makefile"
+                    | "compose.yaml"
+                    | "docker-compose.yml"
+                    | "package.json"
+                    | "package-lock.json"
+                    | "pnpm-lock.yaml"
+                    | "yarn.lock"
+                    | "cargo.toml"
+                    | "cargo.lock"
+                    | "go.mod"
+                    | "go.sum"
+                    | "pyproject.toml"
+            )
+        })
 }
 
-fn validate_repo_path(field: &str, path: &str) -> Result<(), ActionError> {
+/// Validate a repository-relative path: no absolute path, no backslash or control character, no
+/// empty, `.` or `..` segment, no hidden (dot-prefixed) segment, and never a protected renderer
+/// build, hosting, workflow or cluster path.
+pub(crate) fn validate_repo_relative_path(field: &str, path: &str) -> Result<(), ActionError> {
     if path.is_empty()
         || path.starts_with('/')
+        || path.contains('\\')
+        || path.chars().any(char::is_control)
         || path
             .split('/')
             .any(|segment| segment.is_empty() || segment == ".." || segment == ".")
@@ -363,7 +397,7 @@ fn validate_repo_path(field: &str, path: &str) -> Result<(), ActionError> {
         return Err(invalid(
             field,
             "invalid_path",
-            "a repository path must be relative without empty or parent segments",
+            "a repository path must be relative without empty, parent or backslash segments",
         ));
     }
     if is_protected_path(path) || path.starts_with(RENDERER_BUILD_SCRIPT) {
@@ -373,6 +407,43 @@ fn validate_repo_path(field: &str, path: &str) -> Result<(), ActionError> {
             format!(
                 "path {path:?} is a renderer build, hosting or cluster path; the adapter emits \
                  page and asset files only"
+            ),
+        ));
+    }
+    if path.split('/').any(|segment| segment.starts_with('.')) {
+        return Err(invalid(
+            field,
+            "invalid_path",
+            format!(
+                "path {path:?} carries a hidden dot-prefixed segment; the adapter never emits \
+                 dotfiles or system configuration"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Validate a repository-relative path contained under one of the adapter-owned roots
+/// (`content/`, `assets/`). Any other repository path (for example `src/main.rs`,
+/// `package.json`, `.env` or `Cargo.toml`) is refused.
+pub(crate) fn validate_allowed_repo_path(
+    field: &str,
+    path: &str,
+    allowed_roots: &[&str],
+) -> Result<(), ActionError> {
+    validate_repo_relative_path(field, path)?;
+    let contained = allowed_roots.iter().any(|root| {
+        path.strip_prefix(*root)
+            .is_some_and(|rest| !rest.is_empty())
+    });
+    if !contained {
+        return Err(invalid(
+            field,
+            "path_not_allowed",
+            format!(
+                "path {path:?} is outside the adapter-owned repository roots ({}); the adapter \
+                 emits page and asset files only",
+                allowed_roots.join(", ")
             ),
         ));
     }
@@ -752,6 +823,41 @@ pub(crate) fn verify_page_plan_integrity(plan: &PagePlan) -> Result<(), ActionEr
     if !plan.branch.starts_with("content/") || plan.branch.len() <= "content/".len() {
         return Err(fail("branch is not a content delivery branch"));
     }
+    if validate_allowed_repo_path(
+        "meta.page_spec.target.page_path",
+        &plan.page_path,
+        &[PAGE_PATH_ROOT],
+    )
+    .is_err()
+    {
+        return Err(fail(
+            "the planned page_path is outside the adapter-owned content/ root",
+        ));
+    }
+    if !plan.asset_root.ends_with('/')
+        || validate_allowed_repo_path(
+            "meta.page_spec.target.asset_root",
+            plan.asset_root.trim_end_matches('/'),
+            &[ASSET_PATH_ROOT],
+        )
+        .is_err()
+    {
+        return Err(fail(
+            "the planned asset_root is outside the adapter-owned assets/ root",
+        ));
+    }
+    if let Some(index_entry) = plan.index_entry.as_deref()
+        && validate_allowed_repo_path(
+            "meta.page_spec.target.index_entry",
+            index_entry,
+            &[PAGE_PATH_ROOT],
+        )
+        .is_err()
+    {
+        return Err(fail(
+            "the planned index_entry is outside the adapter-owned content/ root",
+        ));
+    }
     if canonical_plan_sha(plan) != plan.page_plan_sha {
         return Err(fail(
             "page_plan_sha does not match the recomputed canonical plan digest",
@@ -785,20 +891,23 @@ pub(crate) fn verify_page_plan_integrity(plan: &PagePlan) -> Result<(), ActionEr
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut page_checked = false;
     for file in &plan.files {
-        if file.repo_path.is_empty()
-            || file.repo_path.starts_with('/')
-            || file
-                .repo_path
-                .split('/')
-                .any(|segment| segment.is_empty() || segment == ".." || segment == ".")
+        if validate_allowed_repo_path(
+            "plan.files",
+            &file.repo_path,
+            &[PAGE_PATH_ROOT, ASSET_PATH_ROOT],
+        )
+        .is_err()
         {
             return Err(fail(
-                "a planned file path is not a repository-relative path",
+                "a planned file path is outside the adapter-owned content/ and assets/ roots",
             ));
         }
-        if is_protected_path(&file.repo_path) || file.repo_path.starts_with(RENDERER_BUILD_SCRIPT) {
+        let owned_by_plan = file.repo_path == plan.page_path
+            || plan.index_entry.as_deref() == Some(file.repo_path.as_str())
+            || file.repo_path.starts_with(&plan.asset_root);
+        if !owned_by_plan {
             return Err(fail(
-                "a planned file targets a protected build/hosting path",
+                "a planned file path is outside the page path, asset root and index entry",
             ));
         }
         if !seen.insert(file.repo_path.clone()) {
@@ -1004,7 +1113,11 @@ async fn content_page_render(
             )
         })?
         .to_owned();
-    validate_repo_path("meta.page_spec.target.page_path", &page_path)?;
+    validate_allowed_repo_path(
+        "meta.page_spec.target.page_path",
+        &page_path,
+        &[PAGE_PATH_ROOT],
+    )?;
     let mut asset_root = spec
         .target
         .asset_root
@@ -1016,9 +1129,10 @@ async fn content_page_render(
     if !asset_root.ends_with('/') {
         asset_root.push('/');
     }
-    validate_repo_path(
+    validate_allowed_repo_path(
         "meta.page_spec.target.asset_root",
         asset_root.trim_end_matches('/'),
+        &[ASSET_PATH_ROOT],
     )?;
     let index_entry = spec
         .target
@@ -1028,7 +1142,7 @@ async fn content_page_render(
         .filter(|value| !value.is_empty())
         .map(str::to_owned);
     if let Some(path) = index_entry.as_deref() {
-        validate_repo_path("meta.page_spec.target.index_entry", path)?;
+        validate_allowed_repo_path("meta.page_spec.target.index_entry", path, &[PAGE_PATH_ROOT])?;
     }
 
     // Asset files: active supplied documents only; an external asset URL is refused.
@@ -1081,7 +1195,18 @@ async fn content_page_render(
             extension_for(&media_type)
         );
         let repo_path = format!("{asset_root}{filename}");
-        validate_repo_path(&format!("meta.page_spec.assets[{index}]"), &repo_path)?;
+        validate_allowed_repo_path(
+            &format!("meta.page_spec.assets[{index}]"),
+            &repo_path,
+            &[ASSET_PATH_ROOT],
+        )?;
+        if !repo_path.starts_with(&asset_root) {
+            return Err(invalid(
+                &format!("meta.page_spec.assets[{index}]"),
+                "path_not_allowed",
+                format!("asset path {repo_path:?} is outside the target asset root {asset_root:?}"),
+            ));
+        }
         if !seen_paths.insert(repo_path.clone()) {
             return Err(invalid(
                 &format!("meta.page_spec.assets[{index}].id"),

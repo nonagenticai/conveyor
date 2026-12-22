@@ -154,6 +154,11 @@ impl GhStub {
         state.bump_base_on_fail = bump_base;
     }
 
+    fn set_branch_head(&self, branch: &str, sha: &str) {
+        let mut state = self.state.lock().expect("stub state");
+        state.refs.insert(branch.to_owned(), sha.to_owned());
+    }
+
     fn seed_base_index(&self, path: &str, entries: &Value) {
         let mut state = self.state.lock().expect("stub state");
         let bytes = serde_json::to_vec_pretty(entries).expect("index json");
@@ -405,7 +410,7 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
                     }
                     return Some((422, json!({"message": "Update is not a fast forward"})));
                 }
-                state.refs.insert(branch, sha);
+                state.refs.insert(branch.clone(), sha);
                 return Some((200, json!({"ref": format!("refs/heads/{branch}")})));
             }
             ("GET", "commits") if rest.len() == 3 => {
@@ -563,6 +568,16 @@ async fn render_plan(
     route: &str,
     hero: &str,
 ) -> (String, String, String) {
+    render_plan_with_body(running, page_path, route, hero, "Checked copy.").await
+}
+
+async fn render_plan_with_body(
+    running: &support::Running,
+    page_path: &str,
+    route: &str,
+    hero: &str,
+    hero_body: &str,
+) -> (String, String, String) {
     let brief_id = compose(
         running,
         "Delivery brief",
@@ -591,7 +606,7 @@ async fn render_plan(
             "i18n": "en_only",
             "brief": {"document_id": brief_id, "summary": "Deliver checked content"},
             "target": {"repository_id": "repo-1", "adapter": "homepage_manifest_v1", "base": "main", "page_path": page_path, "route": route, "asset_root": "assets/pages/", "index_entry": "content/index.json"},
-            "blocks": [{"id": "hero", "kind": "hero", "title": hero, "body": "Checked copy."}],
+            "blocks": [{"id": "hero", "kind": "hero", "title": hero, "body": hero_body}],
             "links": [{"kind": "internal", "label": "Home", "href": "/"}]
         }}),
     )
@@ -617,32 +632,17 @@ async fn render_plan(
 
 /// Seed a trusted QA report document directly (simulating `content.qa_record`, which writes the
 /// report server-side; `documents.compose` refuses `meta.qa_report`).
-async fn insert_qa(
+async fn insert_qa_document(
     pg: &support::Pg,
     seeded: &support::Seeded,
     plan_sha: &str,
-    status: &str,
-    checks_ok: bool,
+    qa: Value,
 ) -> String {
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
     let id = Uuid::now_v7();
     let body = "# QA report\n".to_owned();
-    let qa = json!({
-        "schema": "content.qa_report/1",
-        "page_plan_sha": plan_sha,
-        "status": status,
-        "source_commit": "sha",
-        "profile": {"name": "content.qa", "runner": "content.qa_record", "render_path": "content.qa_record"},
-        "viewports": ["desktop"],
-        "checks": [
-            {"name": "copy", "ok": checks_ok},
-            {"name": "seo", "ok": checks_ok}
-        ],
-        "caveats": [],
-        "artifacts": []
-    });
     let mut meta = serde_json::Map::new();
     meta.insert("content_type".to_owned(), json!("text/markdown"));
     meta.insert("size_bytes".to_owned(), json!(body.len() as i64));
@@ -673,6 +673,48 @@ async fn insert_qa(
         .expect("create the QA report document");
     tx.commit().await.expect("commit QA report");
     id.to_string()
+}
+
+fn empty_build_outputs_digest() -> String {
+    conveyor_actions::content::delivery::build_outputs_digest(&[])
+}
+
+fn passing_qa_checks() -> Value {
+    json!([
+        {"name": "copy", "ok": true},
+        {"name": "evidence", "ok": true},
+        {"name": "figure", "ok": true},
+        {"name": "seo", "ok": true},
+        {"name": "caveats", "ok": true}
+    ])
+}
+
+async fn insert_qa(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    plan_sha: &str,
+    status: &str,
+    checks_ok: bool,
+) -> String {
+    let qa = json!({
+        "schema": "content.qa_report/1",
+        "page_plan_sha": plan_sha,
+        "status": status,
+        "source_commit": "sha",
+        "profile": {"name": "content.qa", "runner": "content.qa_record", "render_path": "content.qa_record"},
+        "viewports": ["desktop"],
+        "checks": [
+            {"name": "copy", "ok": checks_ok},
+            {"name": "evidence", "ok": checks_ok},
+            {"name": "figure", "ok": checks_ok},
+            {"name": "seo", "ok": checks_ok},
+            {"name": "caveats", "ok": checks_ok}
+        ],
+        "build_outputs_sha256": empty_build_outputs_digest(),
+        "caveats": [],
+        "artifacts": []
+    });
+    insert_qa_document(pg, seeded, plan_sha, qa).await
 }
 
 fn ok_checks() -> Value {
@@ -1073,7 +1115,7 @@ async fn build_verify_one_pr_no_merge() {
     let running =
         support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
     let repository_id = repository(&pg, &seeded).await;
-    let (plan_id, plan_sha, _branch) =
+    let (plan_id, plan_sha, branch) =
         render_plan(&running, "content/pages/home.md", "/", "A clear promise").await;
     let (status, committed) = running
         .invoke(
@@ -1189,6 +1231,54 @@ async fn build_verify_one_pr_no_merge() {
     assert_eq!(status, 422, "failing-check QA report refused: {refused}");
     assert_eq!(refused["type"], json!("qa_report_not_passing"));
 
+    // A QA report missing a required check id cannot back caller-asserted "ok" strings.
+    let incomplete_qa = insert_qa_document(
+        &pg,
+        &seeded,
+        &plan_sha,
+        json!({
+            "schema": "content.qa_report/1",
+            "page_plan_sha": plan_sha,
+            "status": "pass",
+            "source_commit": "sha",
+            "checks": [{"name": "copy", "ok": true}, {"name": "seo", "ok": true}],
+            "build_outputs_sha256": empty_build_outputs_digest(),
+        }),
+    )
+    .await;
+    let mut input = base_input.clone();
+    input["checks"] = ok_checks();
+    input["qa_report_document_id"] = json!(incomplete_qa);
+    let (status, refused) = running
+        .invoke("content.page_open_pr", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 422, "unbacked checks refused: {refused}");
+    assert_eq!(refused["type"], json!("checks_not_ok"));
+
+    // A QA report bound to a different build-outputs digest is refused.
+    let wrong_digest_qa = insert_qa_document(
+        &pg,
+        &seeded,
+        &plan_sha,
+        json!({
+            "schema": "content.qa_report/1",
+            "page_plan_sha": plan_sha,
+            "status": "pass",
+            "source_commit": "sha",
+            "checks": passing_qa_checks(),
+            "build_outputs_sha256": "0".repeat(64),
+        }),
+    )
+    .await;
+    let mut input = base_input.clone();
+    input["checks"] = ok_checks();
+    input["qa_report_document_id"] = json!(wrong_digest_qa);
+    let (status, refused) = running
+        .invoke("content.page_open_pr", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 422, "wrong build digest refused: {refused}");
+    assert_eq!(refused["type"], json!("qa_report_not_passing"));
+
     // Configured approval is required.
     let mut input = base_input.clone();
     input["checks"] = ok_checks();
@@ -1204,9 +1294,25 @@ async fn build_verify_one_pr_no_merge() {
         Some(&commit_sha),
     );
     let approval_id = request_and_approve(&running, "content.page_open_pr", &target).await;
+    // A branch moved after approval is refused before any PR opens.
+    stub.set_branch_head(&branch, "moved-sha");
     let mut input = base_input.clone();
     input["checks"] = ok_checks();
     input["approval_id"] = json!(approval_id);
+    let (status, refused) = running
+        .invoke(
+            "content.page_open_pr",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "moved branch refused: {refused}");
+    assert_eq!(refused["type"], json!("branch_head_mismatch"));
+    assert_eq!(stub.state.lock().expect("stub state").pulls.len(), 0);
+    stub.set_branch_head(&branch, &commit_sha);
     let (status, opened) = running
         .invoke(
             "content.page_open_pr",
@@ -1259,6 +1365,61 @@ async fn build_verify_one_pr_no_merge() {
     );
     assert_eq!(refused["type"], json!("adopted_plan_changed"));
     assert_eq!(stub.state.lock().expect("stub state").pulls.len(), 1);
+
+    // A passing-looking QA report cannot override a server-side deterministic check failure.
+    let (unsafe_plan, unsafe_sha, _unsafe_branch) = render_plan_with_body(
+        &running,
+        "content/pages/unsafe.md",
+        "/unsafe",
+        "Unsafe page",
+        "See /api/internal/secret for details",
+    )
+    .await;
+    let (status, committed_unsafe) = running
+        .invoke(
+            "content.page_commit",
+            TOKEN,
+            json!({
+                "repository_id": repository_id,
+                "base": "main",
+                "plan_document_id": unsafe_plan
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "unsafe page commit: {committed_unsafe}");
+    let unsafe_delivery_id = output(&committed_unsafe)["delivery_document_id"]
+        .as_str()
+        .expect("unsafe delivery id")
+        .to_owned();
+    let unsafe_qa = insert_qa(&pg, &seeded, &unsafe_sha, "pass", true).await;
+    let (status, refused) = running
+        .invoke(
+            "content.page_open_pr",
+            TOKEN,
+            json!({
+                "delivery_document_id": unsafe_delivery_id,
+                "story": story(),
+                "dod_evidence": [{"scenario": "contentwp4.5", "evidence": "server recompute"}],
+                "checks": ok_checks(),
+                "qa_report_document_id": unsafe_qa,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "unsafe copy recomputation refused: {refused}");
+    assert_eq!(refused["type"], json!("checks_not_ok"));
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("copy"),
+        "{refused}"
+    );
 
     // A caller cannot compose a forged passing QA report document.
     let (status, refused) = running
@@ -1393,8 +1554,25 @@ async fn status_approval_merge_cleanup() {
     assert_eq!(refused["type"], json!("self_approved"));
     assert_eq!(stub.state.lock().expect("stub state").graphql_enqueues, 0);
 
-    // An explicit approved gate enqueues on the merge queue (never a direct merge).
+    // A branch moved after the merge approval is refused and never enqueued.
     let merge_gate = request_and_approve(&running, "content.page_merge", &target).await;
+    stub.set_branch_head(&branch, "moved-sha");
+    let (status, refused) = running
+        .invoke(
+            "content.page_merge",
+            TOKEN,
+            json!({"delivery_document_id": delivery_id, "approval_id": merge_gate}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "moved branch merge refused: {refused}");
+    assert_eq!(refused["type"], json!("branch_head_mismatch"));
+    assert_eq!(stub.state.lock().expect("stub state").graphql_enqueues, 0);
+    stub.set_branch_head(&branch, &head_sha);
+
+    // An explicit approved gate enqueues on the merge queue (never a direct merge).
     let (status, merged) = running
         .invoke(
             "content.page_merge",
