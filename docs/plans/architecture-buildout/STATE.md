@@ -1540,3 +1540,119 @@ Stream D (served-spec lock, walk census/exemptions, GEMBA-WALK gate, design-pack
   live-pending ADM gap rows (A-01, A-06, D-04, E-09, H-01, H-02, H-04, F-03, F-04, G-05…07,
   ADM-P-GAP-04…07, C-05…07); matrix re-assessment Board-pending; ADR-0041 live seed; D100 prepared
   pack 110/41; peer evidence no-private-refs scrub.
+
+### Session 21 (2026-12-22) — `architecture-marketing-buildout`: all remaining local build-out — Wave E.3–E.6, C2 surfaces, A3/A4, C3 screens, H1 receipts/wiring, integration, validator fixes
+
+Owner decisions (AskUserQuestion 2026-12-22): build all four remaining streams locally; Wave E.3 follows
+the definition **and adds a dedicated action family**; C3 adds **new web routes + Playwright specs**
+(coordinate walk re-freeze with peer); #3186 PT-1 accepts the four measured baselines and sets ambitious
+targets (BL-01 ≤ 1.8 s median, BL-03 ≤ 4 manual touches/deal, BL-04 ≤ USD 0.0016/asset, BL-05 ≤ 2.75
+failed runs/week; BL-02 unavailable/unset). Local only: no push/PR/GitHub/live writes.
+
+- **Committed locally (signed; session-21 WPs then integration):**
+  - `1da3ea8990` **WP-M3 Wave E.5** — migration `0257_locale_catalog.sql` (`i18n_locale`,
+    `i18n_catalogue`, `i18n_catalogue_entry`; ENABLE+FORCE RLS, composite tenant FKs, eight-locale CHECK,
+    key-complete DB CHECK), store/actions `i18n.catalog_set|get|list`, `i18n.locale_list` (key-complete
+    gating, rtl ar/he), `site.plan` closed locale set validation, `site.publish` `<html lang><dir="rtl">`;
+    `locales_i18n.rs`, `merqi_wave_e_locales.sh` WVE.5.1–5.4, doc updated live-pending.
+  - `09a1574b14` **WP-S2 A4 data-maturity H3-D1/D2** — migration `0252_data_maturity_improvement.sql`
+    (trigger enforcing tenant-composite C1 `improvement_baseline` link in systemic `data_incident.evidence`
+    without schema drift; assurance-calendar review refs on existing `compliance_obligation`),
+    `metrics.data_maturity` read model recomputed read-time over ten dimensions, incident open/close
+    validation + retention/classification review refs; `data_maturity.rs`, `data_maturity.sh`
+    DATA-MAT.1–3, evidence `docs/evidence/architecture-buildout/data-maturity-h3/`.
+  - `ed7ea184cf` **WP-M1 Wave E.3** — migration `0253_proposals_pricing_contracts.sql` (5 tables,
+    RLS/tenant composite FKs, `e_signature_claimed` pinned false); 13 actions `pricing.basis_*`,
+    `proposal.create|get|list|submit|send`, `contract.create|get|list|submit|send` (approved strategy
+    claims only, approved basis+version, distinct-human approval gate, suppression-aware send);
+    tests + `merqi_wave_e_proposals.sh` WVE.3.1–3.3; docs/M3 updated with owner new-family ruling.
+  - `c9036cedb3` **WP-S1 A3 lineage** — migration `0251_lineage_gap_closure.sql` (`knowledge_retrieval_leaf`
+    persisted leaf ids; tenant-composite FKs for `eval_trace.eval_run_id`, `knowledge_retrieval.run_id`;
+    typed shape checks for ledger refs; honest polymorphic/external boundaries in `REFERENCE_REGISTRY`);
+    query/retrieval persist leaves; lineage closes both gaps and exposes leaf→pack edges; DATA-LIN.6–7.
+  - `3134844ff8` **WP-M2 Wave E.4** — tenant B (raisemytickets) and tenant C (commonpractice) strategy +
+    brand content packages (32 B + 40 C grounded claims, honest GAPs, live-pending), cross-tenant
+    RLS/campaign tests + `merqi_tenant_bc_content.sh` WVE.4.1–4.4.
+  - `d73ff173a6` **WP-M4 C2 demand sequences** — migration `0254_demand_sequences.sql` (4 tables);
+    `sequence.create|get|list|add_step|enroll|run_step|status` enforcing consent at enroll/run-step,
+    suppression, caps/delays, nested dispatch via existing invocation seam; tests + `merqi_demand_sequences.sh`
+    SEQ.1–4; M4 docs.
+  - `263eb48e96` **WP-M5 C2 campaign diagnostics** — migration `0255_campaign_diagnostics.sql`
+    (append-only `campaign_diagnostic` pinned to analyse invocation provenance, read-time measures);
+    `campaign.diagnose|diagnostics_get|diagnostics_list`; tests + `merqi_campaign_diagnostics.sh`
+    CDIAG.1–3; wave-d/M5B docs.
+  - `48ee44fb14` **WP-M8 C3 console screens** — 5 new routes/screens `/sales`, `/marketing`,
+    `/strategy/business-model-canvas`, `/strategy/operating-model`, `/strategy/go-to-market` reading
+    served actions with four states + honest absence panels; Playwright specs C3UI.1–3; STUDIO-SPEC.
+  - `9575dfc71f` **WP-M7 Wave E.6 + doc fixes** — `u7-retirement-parity.json`,
+    `scripts/check-merqi-site-retirement.py` (refuses partial (<8 locales)/unproven retirement, checks
+    archived helpers/untouched old apps, no live act), `merqi_u7_retirement.sh` WVE.6.1–6.4; fixed stale
+    merqi briefs/docs (M0/M2/M6/M7/u8/README).
+  - `caaa50472c` **WP-M6 C2 typed CRM links + D3 approval policy** — migration
+    `0256_crm_typed_links.sql` (`lead_link` typed lead↔contact/company, primary slots);
+    `contact.link_lead|lead_links`, `opportunity.create` requires typed links; `decks.render`/`produce.deck`
+    declare `approval_target` (target_decks_render/target_produce_deck = deck/<format>/<sha256>) enforced
+    before output/document write (approved approval or in-force earned waiver; default human-only);
+    `approval_policies` target-gated; tests + `merqi_crm_links_d3.sh` CRML/D3POL; M3/wave-d docs.
+  - `a1c24a53ba` D3 harness/caller alignment (WVD.2 locally-built gate assertions, WVE.2.1 action count,
+    parity sweep + deck tests seed earned waivers; support::allow_action).
+  - `4d734fa298` **WP-H1 H1** — PT-1 owner disposition + targets in `pt1-benefit-baselines/` (no approval
+    row), ADR 0041 offline seed pack `adr-0041-seed/`, D100 prepared pack 109→110 rows, privacy scrub of
+    phase-g/pt1 evidence (hosts/keys/paths → role aliases, values/hashes unchanged), Wave E harness wiring
+    into design-pack DATA + acceptance TOMLs, stale rework receipts regenerated honestly.
+  - `46c16f2652` **integration** — modules wired in actions/store lib.rs + tests/all.rs, migration ledger
+    251–257 (`253 migrations match the ledger`), registry mirrors via `--write` **1273 actions / 219
+    families**, data catalogue **339 tables / 4221 columns** (15 new tables authored: definitions,
+    glossary terms, owners, classifications, retention, bounded contexts; generated data-architecture
+    sections, ERD, architecture.js embedded source, data-full-scope/data-master-metadata diagrams
+    re-rendered 339/253 + work (70)/knowledge (44)/operations (10)), append-only grants for 7 new
+    ledgers, count pins, design-pack DATA 316 (105/105/106) and acceptance checks (M3 CRML/D3POL/C3UI.1,
+    M4 SEQ/C3UI.2, M5B CDIAG, M8 C3UI.3, W1 WVE.6), merqi M1/M3/M4/u8 docs.
+  - Follow-ups: `6a8d887479` #3185 phase-g Verify section/corrected citations + #3182 claims
+    count (3631/30) + WFK pin 257; `25f88569c7` architecture.js 253 migration caption;
+    `3deba71afe` deck waivers in produce_run/audit_variants/app_review_family fixtures;
+    `ec77431a51` D3 README shipped-caller consequence; `e63785da6d` merqi doc consistency (wiring/counts/
+    routes now landed); `037f405c6a` + `b7043fe5b8` rework receipts regenerated (M3/M4/M5B/M8/W1/C2/M6/M7,
+    honest snapshot/preflight reds) + W1 web-presence/walk notes; `3b3c0cc26d` u8 Gemba Walk census/room.
+- **Peer session 22 (`togaf-architecture-buildout`)**: merged origin/main `e14904175c` at `589399e610`
+  (served-spec conflict kept lane side); compile fixes `e9c55835ea` (`PRODUCE_DECK` const;
+  `normalize_address` 1 arg); served-spec refreshed from cargo-guard build `e61a61cec9` (1328 ops,
+  `--check` 0); walk census re-frozen `d3a44baca4` (87 routes / 1273 actions, 5 new rooms/exemptions,
+  game catalogs); claims ledger `47c15e398f` (3661 rows / 227 residuals / 0 await intake); design-pack
+  DATA 335 (111/112/112) incl. R04/ARCHVP/REF/ARCHROLE; arch count pins `8c0fd9e601` (253/339/1273);
+  GEMBA-WALK gate re-recorded `b25ec07b94` (55/55 at 037f405c6a on fresh pg19+redis stack); docs/pack
+  fixes `a01364a0bc`, `56340dd3ff` (roadmap counts, programme-architecture 339, PROGDOC.11); session-22
+  streams `8d8b80fb91` (output-standard 93 cats), `6856039df9` (25 ArchiMate viewpoints), `3ee910e32e`
+  (18 re-author payloads), `d633faeb08` (R-04 pack).
+- **Validator-deep (session-21 diff)**: initial FAIL — 2 compile errors (fixed `e9c55835ea`), served-spec
+  stale (fixed `e61a61cec9`), red count/walk/claims/progress harnesses (peer Stream D), plus medium
+  architecture.js count (`25f88569c7`), stale receipts (`037f405c6a`, `b7043fe5b8`), stale claims/residuals
+  (`47c15e398f`), shipped deck callers now gated (documented `ec77431a51`; tests waived `a1c24a53ba`,
+  `3deba71afe`); clean otherwise (tenant isolation, migrations, PT-1 targets/redaction, harnesses).
+- **Verified at HEAD `3b3c0cc26d` (all exit 0)**: early-gate; check-migration-ledger (253); check-data-
+  architecture (339/4221 clean); check-registry-invariants (1273); check-principles; check-p0-notation;
+  verify_id_audit; check-skills (40/4); check-modelling-skills --all; build-coverage --check;
+  check-gemba-walk-gate --check; verify-claims --check (3661 obs, 0 await intake); walk_coverage;
+  walk_grounding; build-walk-coverage --check (87/1273); no-private-refs; data_architecture_review
+  (10/10); data_metadata_management; data_governance_quality; data_lineage (DATA-LIN.1–7); data_maturity
+  (DATA-MAT.1–3); WFK.2; PT2GOV.1–3; PF5PAGE.1–3; PT1BASE.1–2; D100REG.1–2; design-pack self-test;
+  merqi harnesses WVE.1–8, WVE.2.1–2.9, WVE.3, WVE.4, WVE.5, WVE.7, WVD1–4, WVD2, SEQ.1–4, CDIAG.1–3,
+  CRML.1–2, D3POL.1–2, C3UI.1–3, WVE.6.1–6.4, MVDOC.1–4, RPUB.1–2, PIN.1–2, MA.1–2; rustfmt --check on
+  all 58 changed Rust files; git diff --check. Design-pack `--data` (REPORT-ALL, 335 commands) from peer:
+  330 pass; remaining 5 reds: adr-0041 missing governed_asset row in published snapshot (live seed;
+  `adr-0041-seed/` prepared, 3 cmds), `shortcut_rollup.sh` RUP-SHORTCUT.6 stale gate-test pins needing
+  cargo/CI run, PROGDOC.11 fixed in `56340dd3ff`.
+- **OPEN / BLOCKED**: no push/PR/GitHub/live writes; Rust compile/clippy/runtime tests for session-20/21/22
+  code and migrations 0247–0257 pending preflight (server binary compiled by cargo-guard at `e9c55835ea`;
+  test targets not compiled); Playwright specs not executed; migrations not executed; live acts pending
+  (tenant A/B/C authoring + person approvals, Wave D/E live runs, E.5 published content/external
+  `websites` repo, U7 retirement, ADR-0041 live seed + publish, D100 live register, PT-1 live benefit
+  rows, 19 ADM live gap rows, maturity Board re-assessment); remaining designed-not-built local items:
+  proposal/contract document templates + acceptance flow (e-signature not claimed), M2 fabric-run
+  lifecycle (ADR 0037 paused), M6 G1–G3 (owner-pending); `check-standards-coverage.py --check` depends on
+  gitignored local build product (published-docs snapshot gaps).
+- **DONE**: all session-21 WPs committed locally on `lane/architecture-buildout`; integration/Stream D at
+  `56340dd3ff` + `3b3c0cc26d`; tree clean of session-21 work; no push.
+- **NEXT (this lane)**: owner approval to push `lane/architecture-buildout`, one bounded preflight check
+  (compile/lint/runtime verdict), then `bash scripts/ci/gate-affected.sh` and one non-draft lane PR.
+- **NOT THIS LANE**: book product (ruling 29); M2 (ADR 0037); peer TOGAF/ArchiMate architecture paths.
