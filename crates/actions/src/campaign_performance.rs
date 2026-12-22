@@ -1031,7 +1031,7 @@ fn render_performance_body(campaign_name: &str, payload: &Value) -> String {
         }
     }
     body.push_str("\n## Summary\n\n");
-    body.push_str(field_str(payload, "summary"));
+    body.push_str(&field_str(payload, "summary"));
     body.push('\n');
     body
 }

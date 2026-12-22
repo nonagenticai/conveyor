@@ -1123,6 +1123,12 @@ async fn governance_policy_history(
         );
     }
 
+    let decision_count = count(decision_out.len());
+    let refinement_count = count(refinement_out.len());
+    let option_set_count = count(option_set_out.len());
+    let approval_policy_count = count(approval_out.len());
+    let job_authority_count = count(job_authority_out.len());
+    let autonomy_count = count(autonomy_out.len());
     Ok(GovernancePolicyHistoryOut {
         mode: "derived".to_owned(),
         entries,
@@ -1144,12 +1150,12 @@ async fn governance_policy_history(
             entries: entry_count,
             audit_entries,
             event_entries,
-            decision_policies: count(decision_out.len()),
-            refinements: count(refinement_out.len()),
-            option_sets: count(option_set_out.len()),
-            approval_policies: count(approval_out.len()),
-            job_authorities: count(job_authority_out.len()),
-            capability_autonomy: count(autonomy_out.len()),
+            decision_policies: decision_count,
+            refinements: refinement_count,
+            option_sets: option_set_count,
+            approval_policies: approval_policy_count,
+            job_authorities: job_authority_count,
+            capability_autonomy: autonomy_count,
         },
         empty,
         notes,

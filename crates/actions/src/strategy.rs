@@ -2371,7 +2371,7 @@ async fn strategy_icp_get(
     for claim_id in &claim_ids {
         let claim = load_claim_tx(&mut *tx, ctx.tenant, *claim_id, action)
             .await?
-            .ok_or(ActionError::internal)?;
+            .ok_or_else(ActionError::internal)?;
         claims.push(claim_out_tx(&mut *tx, ctx.tenant, &claim, action).await?);
     }
     let persona_rows = store::icp::list_personas_tx(&mut *tx, ctx.tenant, row.id)
@@ -3034,7 +3034,7 @@ async fn strategy_artefact_set(
         )
         .await
         .map_err(|error| store_error(error, action))?
-        .ok_or(ActionError::internal)?;
+        .ok_or_else(ActionError::internal)?;
         store::strategy_artefact::delete_artefact_claim_links_tx(&mut *tx, ctx.tenant, updated.id)
             .await
             .map_err(|error| store_error(error, action))?;
@@ -3162,7 +3162,7 @@ async fn strategy_artefact_get(
     let document = store::document::get_document_tx(&mut *tx, ctx.tenant, row.document_id)
         .await
         .map_err(|error| document_error(error, action))?
-        .ok_or(ActionError::internal)?;
+        .ok_or_else(ActionError::internal)?;
     let claim_ids =
         store::strategy_artefact::list_artefact_claim_ids_tx(&mut *tx, ctx.tenant, row.id)
             .await

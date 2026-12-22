@@ -24,7 +24,7 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use rust_decimal::Decimal;
-use sqlx::{AssertSqlSafe, PgConnection};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// The approval gate name a campaign budget increase is opened under.
