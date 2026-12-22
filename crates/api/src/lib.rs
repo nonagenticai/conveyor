@@ -175,6 +175,9 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::signup::approve))
         .routes(routes!(routes::signup::reject))
         .routes(routes!(routes::signup::retry))
+        .routes(routes!(routes::signup::removal))
+        .routes(routes!(routes::signup::removal_retry))
+        .routes(routes!(routes::signup::resolve))
         // Portal-admin tenant services (the `tenant_service_endpoint` registry).
         .routes(routes!(routes::tenant_services::catalog))
         .routes(routes!(routes::tenant_services::list_services))

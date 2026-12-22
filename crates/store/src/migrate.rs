@@ -1011,6 +1011,9 @@ mod tests {
                 // migration role carries no tenant GUC; re-apply under NO FORCE/FORCE
                 // (0271_tool_row_timeout_backfill_rls.sql).
                 (271, "tool row timeout backfill rls".to_owned()),
+                // conveyor#2441 P5: signup removal lifecycle SECURITY DEFINER delete helpers
+                // (0272_tenant_removal.sql; renumbered from 0242 over main's later migrations).
+                (272, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
