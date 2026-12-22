@@ -924,3 +924,10 @@ path; absent policy skips with `laya_no_policy`), and agent compaction through t
 after compaction still refuses with the measured size. The manifest records `budget.parts` and
 `budget.preparation`; no compiled or compacted text is stored. `prompt_recipes.update` creates the
 next draft from any version.
+
+## 26. Action effect-class reconciliation (#3382, 2026-12-22)
+
+The write-claim proof set is the canonical `Effect` scale minus read: write, publish, destructive,
+spend, send. `blog.publish` declares and is recorded as `publish`; a declared proof-class action
+without a measured ledger effect is refused until classified in `scripts/claims/write-bindings.json`
+(binding, residual or live probe) with the declared class.

@@ -364,3 +364,17 @@ and `budget.preparation` (SPEC_V2 §7.7). `prompt_findings.apply` applies to any
 compiles fact-bearing recipes from the case's `prompt_facts`, `prompt_climb` may target a draft
 candidate, and `prompt_recipes.activate` records verified `eval_run_id`/`signoff_id` evidence with
 the optional `prompt_improvement.require_eval` tenant gate (§9.4).
+
+## 26. Action effect-class reconciliation (#3382, 2026-12-22)
+
+`publish` is a proof class of its own (the canonical `Effect` scale in `crates/proof-core`:
+read < write < publish < send < spend < destructive), so the write-claim gate reads
+write/publish/destructive/spend/send. `blog.publish`'s declaration stays `publish`, its ledger
+observation is refreshed from the declaration (`evidence.detail.effect = publish`) by the write-run
+recorder, and its binding class is `publish`. A declared proof-class action whose ledger row carries
+no measured effect is refused by `verify-claims.py --check`/`--writes` until the bindings map
+classifies it with the declared class — a resolving binding, a named residual (reason, owner,
+review date) or a live probe. `decks.slide_preview` gains its execution binding
+(`crates/actions/tests/deck_theme.rs::slide_preview_accepts_themes_and_stores_document_mode`);
+`approvals.escalate`, `authoring.draft_catalogue` and `pm.baseline` keep their bindings;
+`studio.propose` stays an owned residual.

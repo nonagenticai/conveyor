@@ -285,12 +285,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "decks.slide_preview": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [deck:empty_deck]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "development_projects.github_state": {
       "class": "unclassified",
       "reason": "no probe recorded",

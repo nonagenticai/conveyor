@@ -1184,7 +1184,7 @@ class WriteProofs(unittest.TestCase):
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
         self.assertEqual(
             {effect: sum(1 for item in effects.values() if item == effect)
-             for effect in ("write", "destructive", "spend", "send")},
+             for effect in ("write", "publish", "destructive", "spend", "send")},
             # Measured 2026-12-11 on the tree that merged origin/main, from the deployed
             # manifest's Tier-A effect classes and the recorded run: the merged manifest serves
             # media.generate_deck, media.mux_video and storyboards.fork (write) and
@@ -1223,7 +1223,9 @@ class WriteProofs(unittest.TestCase):
             # After merging #3200's media.jeveration_text_to_image (spend, 623 -> 624 spend
             # candidates) with the #3381 discard-effect downgrade (write -> destructive): 622
             # writes (622 before prompt_recipes.update), 46 destructive, 29 spend, one send.
-            {"write": 623, "destructive": 46, "spend": 29, "send": 1},
+            # #3382 reconciles blog.publish with its declaration: effect publish (was a stale
+            # write observation) — 622 writes, one publish, 46 destructive, 29 spend, one send.
+            {"write": 622, "publish": 1, "destructive": 46, "spend": 29, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1247,6 +1249,17 @@ class WriteProofs(unittest.TestCase):
                 if name not in targets
             },
         }
+        # #3382: a declared write-class action with no measured effect is refused unless the map
+        # classifies it, so this complete fixture names those rows as residuals too.
+        declared = module.declared_action_effects(ROOT)
+        for name, effect in declared.items():
+            if effect in module.WRITE_CLASSES and name not in effects and name not in targets:
+                document["residuals"][name] = {
+                    "class": effect,
+                    "reason": "declared write-class action with no measured effect in this fixture",
+                    "owner": "solution-architect",
+                    "review_at": "2027-01-12",
+                }
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / "write-bindings.json"
             path.write_text(json.dumps(document), encoding="utf-8")
@@ -1341,11 +1354,14 @@ class WriteProofs(unittest.TestCase):
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
         # 567 bindings and 130 residuals reproduce.
+        # #3382 classifies the five declared write-class actions with an absent measured
+        # effect: decks.slide_preview gains its execution binding (deck_theme.rs), blog.publish
+        # is the publish class: 568 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("567 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("568 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1563,12 +1579,180 @@ class WriteProofs(unittest.TestCase):
             ),
             failures,
         )
-        # A declaration outside the write classes (publish vs write) is not a false failure.
+        # #3382: publish is a proof class of its own (crates/proof-core), so a stale `write`
+        # observation of a declared `publish` action is refused like any other disagreement.
         publish = write_document()
         publish["rows"].append(write_row("widgets.publish", "write"))
-        self.assertEqual(
-            module.check_rows(publish, staleness=False, root=self.root), []
+        failures = module.check_rows(publish, staleness=False, root=self.root)
+        self.assertTrue(
+            any(
+                "action:widgets.publish" in failure
+                and "'write'" in failure
+                and "'publish'" in failure
+                for failure in failures
+            ),
+            failures,
         )
+        agree = write_document()
+        agree["rows"].append(write_row("widgets.publish", "publish"))
+        self.assertEqual(module.check_rows(agree, staleness=False, root=self.root), [])
+
+    # @verify=PFG.1
+    def test_blog_publish_declaration_ledger_and_binding_agree_on_publish(self) -> None:
+        # #3382 P1: the declaration is `publish` (the canonical Effect scale ranks publish above
+        # write), the ledger observation is refreshed to that class, and the binding says
+        # publish; verify-claims --check passes on the real ledger.
+        module = load_verify_claims()
+        declared = module.declared_action_effects(ROOT)
+        self.assertEqual(declared.get("blog.publish"), "publish")
+        row = next(
+            item for item in ledger()["rows"] if item.get("id") == "action:blog.publish"
+        )
+        self.assertEqual(module.evidence_effect(row), "publish")
+        self.assertEqual(row["verdict"], "PROVEN")
+        bindings = json.loads(
+            (ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(bindings["bindings"]["blog.publish"]["class"], "publish")
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # @verify=PFG.2
+    def test_a_declared_proof_class_action_without_a_measured_effect_is_classified(self) -> None:
+        # #3382 P2: a declared write-class action whose ledger row has no measured effect is
+        # refused until the bindings map classifies it with the declared class.
+        module = load_verify_claims()
+        declared = {"widgets.create": "write"}
+        unmeasured = write_document()
+        unmeasured["rows"][0]["evidence"] = {"detail": {}}
+        unmeasured = {"version": 1, "schema": "claims/v1", "evidence_window_days": 30,
+                      "rows": [unmeasured["rows"][0]]}
+        # No classification: refused by check_rows when a bindings document is supplied, and by
+        # check_writes.
+        failures = module.check_rows(
+            unmeasured, staleness=False, root=self.root, declared_effects=declared,
+            bindings={"schema": 1, "bindings": {}, "residuals": {}},
+        )
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure
+                and "no measured ledger effect" in failure
+                and "no binding or residual classification" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        unresolved = {
+            "schema": 1,
+            "bindings": {
+                "widgets.create": {
+                    "class": "write",
+                    "target": "crates/api/tests/absent.rs::widgets_create_round_trip",
+                }
+            },
+            "residuals": {},
+        }
+        failures, _ = module.check_writes(
+            unmeasured, unresolved, self.root, declared_effects=declared
+        )
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure and "does not resolve" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        # A matching binding with a resolving target classifies it.
+        bound = {
+            "schema": 1,
+            "bindings": {
+                "widgets.create": {
+                    "class": "write",
+                    "target": "crates/api/tests/writes.rs::widgets_create_round_trip",
+                }
+            },
+            "residuals": {},
+        }
+        self.assertEqual(
+            module.check_rows(
+                unmeasured, staleness=False, root=self.root, declared_effects=declared,
+                bindings=bound,
+            ),
+            [],
+        )
+        failures, _ = module.check_writes(unmeasured, bound, self.root, declared_effects=declared)
+        self.assertEqual(failures, [])
+        # A class that disagrees with the declaration is refused, not accepted as classification.
+        wrong_class = {
+            "schema": 1,
+            "bindings": {},
+            "residuals": {
+                "widgets.create": {
+                    "class": "destructive",
+                    "reason": "owned gap",
+                    "owner": "programme owner",
+                    "review_at": "2027-01-12",
+                }
+            },
+        }
+        failures = module.check_rows(
+            unmeasured, staleness=False, root=self.root, declared_effects=declared,
+            bindings=wrong_class,
+        )
+        self.assertTrue(
+            any(
+                "action:widgets.create" in failure and "disagrees with the declaration" in failure
+                for failure in failures
+            ),
+            failures,
+        )
+        # A named owned residual with the declared class classifies it too.
+        residual = {
+            "schema": 1,
+            "bindings": {},
+            "residuals": {
+                "widgets.create": {
+                    "class": "write",
+                    "reason": "needs a live tenant execution",
+                    "owner": "solution-architect",
+                    "review_at": "2027-01-12",
+                }
+            },
+        }
+        self.assertEqual(
+            module.check_rows(
+                unmeasured, staleness=False, root=self.root, declared_effects=declared,
+                bindings=residual,
+            ),
+            [],
+        )
+        # Real tree: every declared proof-class action is measured or classified, and the five
+        # actions from #3382 are named (decks.slide_preview bound, studio.propose residual).
+        real_declared = module.declared_action_effects(ROOT)
+        real_bindings = json.loads(
+            (ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            module.unclassified_declared_actions(
+                ledger(), real_declared, real_bindings, ROOT
+            ),
+            [],
+        )
+        for name in ("approvals.escalate", "authoring.draft_catalogue", "decks.slide_preview",
+                     "pm.baseline"):
+            self.assertIn(name, real_bindings["bindings"], name)
+            self.assertEqual(
+                real_bindings["bindings"][name]["class"], real_declared[name], name
+            )
+        self.assertIn("studio.propose", real_bindings["residuals"])
+        self.assertEqual(
+            real_bindings["residuals"]["studio.propose"]["class"],
+            real_declared["studio.propose"],
+        )
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--writes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("unbound 0", result.stdout)
+        self.assertIn("publish 1", result.stdout)
 
     def test_record_runs_refreshes_the_effect_from_declaration_or_binding(self) -> None:
         module = load_verify_claims()
@@ -2193,7 +2377,7 @@ class ReadProof(unittest.TestCase):
         # (write, destructive, spend, send) is a different proof: a bound test run or a scratch
         # receipt, gated by `--writes` (#2084). It carries no read receipt, so it is not a read
         # and is not here.
-        write_classes = {"write", "destructive", "spend", "send"}
+        write_classes = {"write", "publish", "destructive", "spend", "send"}
         return [
             row
             for row in ledger()["rows"]

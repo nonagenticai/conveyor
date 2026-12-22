@@ -246,7 +246,7 @@
       "target": "crates/actions/tests/blog_og_render.rs::stores_card_png"
     },
     "blog.publish": {
-      "class": "write",
+      "class": "publish",
       "target": "crates/actions/tests/blog_figures.rs::publish_accepts_figure_paths"
     },
     "blog.render": {
@@ -620,6 +620,10 @@
     "decks.render": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
+    },
+    "decks.slide_preview": {
+      "class": "write",
+      "target": "crates/actions/tests/deck_theme.rs::slide_preview_accepts_themes_and_stores_document_mode"
     },
     "departments.create": {
       "class": "write",
