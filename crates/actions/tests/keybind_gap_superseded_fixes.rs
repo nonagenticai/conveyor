@@ -799,7 +799,10 @@ fn sessretry_2_concurrency_six_shows_no_start_timeout_withholding() {
     for needle in [
         "The live concurrency-6 scenario (`SESSRETRY.2`) is **met** on run `01a261a4-…`: zero session-start timeouts, hence no case withheld for a start timeout",
         "the retry path itself was exercised on run `01a2616f-…` (attempts 1→3 observed on the same code), so the retry and its recorded outcome are both evidenced.",
-        "`session_not_ready_is_retryable` (`@verify=SESSRETRY.1`)",
+        concat!(
+            "`session_not_ready_is_retryable` (`@verify=",
+            "SESSRETRY.1`)"
+        ),
         "`JobFailure::retryable(\"the case session is not ready: …\")`",
     ] {
         assert!(

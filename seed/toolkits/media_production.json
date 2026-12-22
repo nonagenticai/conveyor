@@ -256,6 +256,15 @@
       }
     },
     {
+      "key": "media_render_mermaid",
+      "action": "media.render_mermaid",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
       "key": "media_render_segment",
       "action": "media.render_segment",
       "idempotency": "required",

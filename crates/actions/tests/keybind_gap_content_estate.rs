@@ -1748,12 +1748,96 @@ fn m5t_p1_2_the_m5t_adr_register_passes_the_register_verifier() {
     assert!(adr.contains("M5T-adr-register"));
     assert!(adr.contains("M5T-ADR-001"));
     assert!(adr.contains("D10"));
+    // The design pack is a build output and `docs/design/data` carries only the tracked
+    // `actions.json` and `issues.json` in a clean checkout, so the verifier runs against a
+    // temporary snapshot assembled from committed inputs: the M5T ADR register document and
+    // the committed ADR governed asset the composer resolves its register row from.
+    let facts = read_repo_json("docs/evidence/record-w3/facts/adr-register.facts.json");
+    let programme_id = facts["subject"]["id"]
+        .as_str()
+        .expect("the ADR register facts name the programme subject");
+    let mut governed = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for heading in facts["headings"]
+        .as_array()
+        .expect("the ADR register facts headings")
+    {
+        for item in heading["items"].as_array().into_iter().flatten() {
+            let Some(id) = item["id"].as_str() else {
+                continue;
+            };
+            if !seen.insert(id.to_owned()) {
+                continue;
+            }
+            governed.push(item.clone());
+        }
+    }
+    assert!(
+        !governed.is_empty(),
+        "the committed ADR register facts carry the governed ADR row"
+    );
+    let dir = tempfile::tempdir().expect("temporary ADR snapshot");
+    let snapshot = dir.path().join("snapshot");
+    let outputs = dir.path().join("outputs");
+    std::fs::create_dir_all(&snapshot).expect("create temporary snapshot directory");
+    std::fs::create_dir_all(&outputs).expect("create temporary outputs directory");
+    let write = |name: &str, value: Value| {
+        std::fs::write(
+            snapshot.join(name),
+            serde_json::to_string(&value).expect("serialise snapshot fixture"),
+        )
+        .unwrap_or_else(|error| panic!("write {name}: {error}"));
+    };
+    write(
+        "programme.json",
+        json!({
+            "programme": [{
+                "id": programme_id,
+                "key": programme_id,
+                "name": "conveyor buildout",
+                "status": "active",
+            }],
+            "projects": [],
+        }),
+    );
+    write(
+        "artefacts.json",
+        json!({
+            "documents": [{
+                "id": "m5t-adr-register",
+                "category": "adr-register",
+                "title": "M5T ADR register",
+                "programme_id": programme_id,
+                "publishable": true,
+                "published_at": "2026-12-22T00:00:00+00:00",
+                "created_at": "2026-12-22T00:00:00+00:00",
+                "body": adr,
+            }],
+            "governed_assets": governed,
+        }),
+    );
+    for name in ["msp.json", "work.json", "architecture.json", "config.json"] {
+        write(name, json!({}));
+    }
+    write(
+        "manifest.json",
+        json!({
+            "schema": "fixture-snapshot/v1",
+            "generated_at": "2026-12-22T00:00:00+00:00",
+        }),
+    );
+    let snapshot_arg = snapshot.to_string_lossy().into_owned();
+    let outputs_arg = outputs.to_string_lossy().into_owned();
     let stdout = assert_command_ok(
         "python3",
         &[
             "scripts/generate-standards.py",
             "--check-category",
             "adr-register",
+            "--snapshot",
+            &snapshot_arg,
+            "--outputs-dir",
+            &outputs_arg,
         ],
     );
     assert!(
