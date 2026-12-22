@@ -264,6 +264,19 @@ fn link_out(record: store::sales_pipeline::ContactCompanyLinkRecord) -> LinkOut 
     }
 }
 
+fn lead_link_out(record: store::sales_pipeline::LeadLinkRecord) -> LeadLinkOut {
+    LeadLinkOut {
+        id: record.id,
+        lead_card_id: record.lead_card_id,
+        contact_id: record.contact_id,
+        company_id: record.company_id,
+        relation: record.relation,
+        is_primary: record.is_primary,
+        created_by: record.created_by,
+        created_at: record.created_at,
+    }
+}
+
 fn step_out(record: store::sales_pipeline::SalesStepRecord) -> SalesStepOut {
     SalesStepOut {
         id: record.id,
@@ -853,6 +866,67 @@ pub struct ContactLinksIn {
     pub page: PageIn,
 }
 
+/// `contact.link_lead` input — the typed lead/card <-> contact/company relation (WP-M6).
+///
+/// Exactly one of `contact_id` and `company_id` names the target; the lead card is a
+/// `crm_lead` card and the target record's card carries the matching `crm_contact` or
+/// `crm_company` type, all resolved inside the caller's tenant.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ContactLinkLeadIn {
+    /// The `crm_lead` card.
+    pub lead_card_id: Uuid,
+    /// The linked `contact` row, when the target is a contact.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_id: Option<Uuid>,
+    /// The linked `company` row, when the target is a company.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub company_id: Option<Uuid>,
+    /// The relation kind; `associated` when absent (the only supported relation).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relation: Option<String>,
+    /// Whether this is the lead's primary slot for the target kind.
+    #[serde(default)]
+    pub is_primary: bool,
+}
+
+/// One typed lead/card <-> contact/company relation.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct LeadLinkOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The `crm_lead` card.
+    pub lead_card_id: Uuid,
+    /// The linked `contact` row, when the target is a contact.
+    pub contact_id: Option<Uuid>,
+    /// The linked `company` row, when the target is a company.
+    pub company_id: Option<Uuid>,
+    /// The relation kind.
+    pub relation: String,
+    /// Whether this is the lead's primary slot for the target kind.
+    pub is_primary: bool,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `contact.lead_links` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ContactLeadLinksIn {
+    /// Filter by the `crm_lead` card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lead_card_id: Option<Uuid>,
+    /// Filter by the `contact` row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_id: Option<Uuid>,
+    /// Filter by the `company` row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub company_id: Option<Uuid>,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
 /// Link a `crm_contact` card to a `crm_company` card through the typed relation table.
 ///
 /// Both cards are resolved in the caller's tenant and their card types are verified; a wrong
@@ -973,6 +1047,177 @@ async fn contact_links(
     };
     Ok(Page {
         items: rows.into_iter().map(link_out).collect(),
+        next_cursor,
+    })
+}
+
+/// Link a `crm_lead` card to a `contact` or `company` record through the typed relation table.
+///
+/// Exactly one of `contact_id` and `company_id` must be supplied. The lead card's `crm_lead`
+/// type and the target record's `crm_contact` / `crm_company` card type are verified inside the
+/// caller's tenant; a wrong type is a 422 `card_type_mismatch` and a self link is a 422
+/// `invalid_value`, writing no row. A duplicate link is a 409 from the unique active slot.
+#[crate::action(
+    name = "contact.link_lead",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn contact_link_lead(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ContactLinkLeadIn,
+) -> Result<HandlerOutput<LeadLinkOut>, ActionError> {
+    let action = "contact.link_lead";
+    match (input.contact_id, input.company_id) {
+        (Some(_), Some(_)) => {
+            return Err(invalid(
+                "company_id",
+                "invalid_value",
+                "name exactly one of contact_id and company_id, not both",
+            ));
+        }
+        (None, None) => {
+            return Err(invalid(
+                "contact_id",
+                "required",
+                "name either contact_id or company_id",
+            ));
+        }
+        _ => {}
+    }
+    let relation = optional_trimmed(input.relation).unwrap_or_else(|| "associated".to_owned());
+    if relation != "associated" {
+        return Err(invalid(
+            "relation",
+            "invalid_value",
+            "only the associated relation is supported",
+        ));
+    }
+    require_card_of_type(
+        &mut *tx,
+        ctx.tenant,
+        input.lead_card_id,
+        store::campaign::LEAD_CARD_TYPE_CODE,
+        "lead_card_id",
+        action,
+    )
+    .await?;
+    if let Some(contact_id) = input.contact_id {
+        let contact = store::sales_pipeline::get_contact_tx(&mut *tx, ctx.tenant, contact_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such contact"))?;
+        if contact.card_id == input.lead_card_id {
+            return Err(invalid(
+                "contact_id",
+                "invalid_value",
+                "a lead card cannot be linked to itself",
+            ));
+        }
+        require_card_of_type(
+            &mut *tx,
+            ctx.tenant,
+            contact.card_id,
+            store::sales_pipeline::CONTACT_CARD_TYPE_CODE,
+            "contact_id",
+            action,
+        )
+        .await?;
+    }
+    if let Some(company_id) = input.company_id {
+        let company = store::sales_pipeline::get_company_tx(&mut *tx, ctx.tenant, company_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such company"))?;
+        if company.card_id == input.lead_card_id {
+            return Err(invalid(
+                "company_id",
+                "invalid_value",
+                "a lead card cannot be linked to itself",
+            ));
+        }
+        require_card_of_type(
+            &mut *tx,
+            ctx.tenant,
+            company.card_id,
+            store::sales_pipeline::COMPANY_CARD_TYPE_CODE,
+            "company_id",
+            action,
+        )
+        .await?;
+    }
+    let record = store::sales_pipeline::insert_lead_link_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::sales_pipeline::NewLeadLink {
+            lead_card_id: input.lead_card_id,
+            contact_id: input.contact_id,
+            company_id: input.company_id,
+            relation,
+            is_primary: input.is_primary,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    Ok(HandlerOutput::created(lead_link_out(record)))
+}
+
+/// One page of typed lead/card <-> contact/company relations, newest first.
+#[crate::action(
+    name = "contact.lead_links",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn contact_lead_links(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ContactLeadLinksIn,
+) -> Result<Page<LeadLinkOut>, ActionError> {
+    let action = "contact.lead_links";
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::sales_pipeline::list_lead_links_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.lead_card_id,
+        input.contact_id,
+        input.company_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(lead_link_out).collect(),
         next_cursor,
     })
 }
@@ -1232,7 +1477,10 @@ pub struct OpportunityPaidStepOut {
 ///
 /// The card must be a qualified `crm_lead` with an accepted `lead_handover` record and an active
 /// accountable seat. When both a company and a contact are linked, the typed
-/// `contact_company_link` between their cards must already exist (`contact.link_company`).
+/// `contact_company_link` between their cards must already exist (`contact.link_company`), and
+/// every supplied `company_id` / `contact_id` must itself be linked to the lead card through
+/// the typed `lead_link` relation (`contact.link_lead`). Both records are resolved inside the
+/// caller's tenant; an unlinked or cross-tenant record is refused and writes no row.
 #[crate::action(
     name = "opportunity.create",
     version = 1,
@@ -1342,6 +1590,46 @@ async fn opportunity_create(
             format!(
                 "contact {} is not linked to company {}; call contact.link_company first",
                 contact.id, company.id
+            ),
+        ));
+    }
+    if let Some(company) = company.as_ref()
+        && store::sales_pipeline::get_lead_link_by_lead_company_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.card_id,
+            company.id,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?
+        .is_none()
+    {
+        return Err(ActionError::new(
+            409,
+            "lead_link_missing",
+            format!(
+                "company {} is not linked to lead card {}; call contact.link_lead first",
+                company.id, input.card_id
+            ),
+        ));
+    }
+    if let Some(contact) = contact.as_ref()
+        && store::sales_pipeline::get_lead_link_by_lead_contact_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.card_id,
+            contact.id,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?
+        .is_none()
+    {
+        return Err(ActionError::new(
+            409,
+            "lead_link_missing",
+            format!(
+                "contact {} is not linked to lead card {}; call contact.link_lead first",
+                contact.id, input.card_id
             ),
         ));
     }

@@ -309,6 +309,44 @@ pub struct NewContactCompanyLink {
     pub created_by: Option<Uuid>,
 }
 
+/// One `lead_link` row (WP-M6: the typed lead/card <-> contact/company relation).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct LeadLinkRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The `crm_lead` card.
+    pub lead_card_id: Uuid,
+    /// The linked `contact` row, when the target is a contact.
+    pub contact_id: Option<Uuid>,
+    /// The linked `company` row, when the target is a company.
+    pub company_id: Option<Uuid>,
+    /// The relation kind (`associated`).
+    pub relation: String,
+    /// Whether this is the lead's primary contact/company slot.
+    pub is_primary: bool,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+}
+
+/// A typed lead/card <-> contact/company link to write.
+#[derive(Clone, Debug)]
+pub struct NewLeadLink {
+    /// The `crm_lead` card.
+    pub lead_card_id: Uuid,
+    /// The linked `contact` row, when the target is a contact.
+    pub contact_id: Option<Uuid>,
+    /// The linked `company` row, when the target is a company.
+    pub company_id: Option<Uuid>,
+    /// The relation kind.
+    pub relation: String,
+    /// Whether this is the lead's primary slot for the target kind.
+    pub is_primary: bool,
+    /// The recording user.
+    pub created_by: Option<Uuid>,
+}
+
 /// One `opportunity` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct OpportunityRecord {
@@ -495,6 +533,8 @@ const CONTACT_COLUMNS: &str = "id, card_id, name, email, title, owner_id, attrib
                                created_at, updated_at";
 const LINK_COLUMNS: &str = "id, contact_card_id, company_card_id, relation, role_title, \
                             is_primary, created_by, created_at";
+const LEAD_LINK_COLUMNS: &str = "id, lead_card_id, contact_id, company_id, relation, is_primary, \
+                                 created_by, created_at";
 const OPPORTUNITY_COLUMNS: &str = "id, card_id, lead_id, pipeline_id, company_id, contact_id, \
                                    stage, amount_cents, currency, probability, owner_id, source, \
                                    next_action, expected_close_date, attributes, stage_entered_at, \
@@ -759,6 +799,117 @@ pub async fn list_contact_company_links_tx(
         .bind(tenant.as_uuid())
         .bind(contact_card_id)
         .bind(company_card_id)
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
+/// Insert one typed lead/card <-> contact/company link.
+pub async fn insert_lead_link_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewLeadLink,
+) -> Result<LeadLinkRecord, sqlx::Error> {
+    let sql = format!(
+        "INSERT INTO lead_link
+             (tenant_id, lead_card_id, contact_id, company_id, relation, is_primary, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING {LEAD_LINK_COLUMNS}"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.lead_card_id)
+        .bind(new.contact_id)
+        .bind(new.company_id)
+        .bind(&new.relation)
+        .bind(new.is_primary)
+        .bind(new.created_by)
+        .fetch_one(&mut *conn)
+        .await
+}
+
+/// Read one typed lead link by id in the caller's tenant.
+pub async fn get_lead_link_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<LeadLinkRecord>, sqlx::Error> {
+    let sql = format!("SELECT {LEAD_LINK_COLUMNS} FROM lead_link WHERE tenant_id = $1 AND id = $2");
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Read the typed lead <-> contact link for a lead card and contact row, when it exists.
+pub async fn get_lead_link_by_lead_contact_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    lead_card_id: Uuid,
+    contact_id: Uuid,
+) -> Result<Option<LeadLinkRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {LEAD_LINK_COLUMNS}
+           FROM lead_link
+          WHERE tenant_id = $1 AND lead_card_id = $2 AND contact_id = $3"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(lead_card_id)
+        .bind(contact_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Read the typed lead <-> company link for a lead card and company row, when it exists.
+pub async fn get_lead_link_by_lead_company_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    lead_card_id: Uuid,
+    company_id: Uuid,
+) -> Result<Option<LeadLinkRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {LEAD_LINK_COLUMNS}
+           FROM lead_link
+          WHERE tenant_id = $1 AND lead_card_id = $2 AND company_id = $3"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(lead_card_id)
+        .bind(company_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// One keyset page of typed lead links, newest first.
+pub async fn list_lead_links_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    lead_card_id: Option<Uuid>,
+    contact_id: Option<Uuid>,
+    company_id: Option<Uuid>,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<LeadLinkRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {LEAD_LINK_COLUMNS}
+           FROM lead_link
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR lead_card_id = $2)
+            AND ($3::uuid IS NULL OR contact_id = $3)
+            AND ($4::uuid IS NULL OR company_id = $4)
+            AND ($5::timestamptz IS NULL OR (created_at, id) < ($5, $6))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $7"
+    );
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(lead_card_id)
+        .bind(contact_id)
+        .bind(company_id)
         .bind(cursor.map(|(at, _)| at))
         .bind(cursor.map(|(_, id)| id))
         .bind(limit.max(1))

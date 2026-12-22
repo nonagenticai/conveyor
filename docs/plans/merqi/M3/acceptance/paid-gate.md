@@ -57,19 +57,26 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   `crates/actions/tests/speech_transcribe.rs` cover the usage/ledger path and the audio/transcript
   licence-gated calls. `docs/plans/merqi/M5A/acceptance/budget.md` records the same enforcement
   point and its own gap honestly.
-- **The sales-specific step and the programme-level budget are not evidenced.** No `sales.*`
-  action generates a paid asset today (`crates/actions/src/sales.rs` carries only `sales.advance`
-  and `sales.approve`), and the repository does not evidence a per-programme spend-budget field,
-  programme usage roll-up or a "crossing needs a person's approval" path — the M3 brief marks
-  paid asset generation `acceptance-blocked-by M5A` for this reason. The M3 paid step is
-  therefore **designed to call an existing capturing action, not a shipped sales capability**.
+- **The sales-specific paid step is locally built; the programme-level budget is not evidenced.**
+  The local WP-E1 build-out adds `opportunity.paid_step` (migration `0247_sales_pipeline.sql`,
+  `crates/actions/src/sales_pipeline.rs`): it gates a paid M3 stage on the tenant's licence row
+  (`licence_get`) before any write, records the metered unit once in the tenant's `usage_event`
+  ledger under the widened `sales_paid_step` kind, and refuses with `sales_licence_refused` /
+  `403 licence_required` before any spend; `crates/actions/tests/sales_pipeline.rs` (WVE.2.3)
+  covers the licence gate and the metered row. The earlier statement that no sales paid step was
+  built is corrected: the step is locally built source, runtime/preflight pending and not live.
+  The repository still does not evidence a per-programme spend-budget field, programme usage
+  roll-up or a "crossing needs a person's approval" path — the M3 brief marks paid asset
+  generation `acceptance-blocked-by M5A` for that reason. The M3 paid step remains **designed to
+  call an existing capturing action, not a live shipped sales capability**.
 
 ## Design and verify plan (prepared)
 
 1. A sales step that generates a paid asset calls an existing registered capturing action
    (`media.generate_image`, `media.generate_svg`, `produce.speech` or the M5A production actions)
    rather than a new transport, so the licence gate, spend-class budget check and usage ledger
-   apply unchanged.
+   apply unchanged. The local `opportunity.paid_step` is the built sales-side gate and meter for
+   that step (`licence_get` before the `usage_event` write, kind `sales_paid_step`).
 2. The tenant's sealed `licence.token` or BYO service endpoint resolves the destination; an
    unconfigured or refused destination returns the typed refusal before any spend.
 3. Verify with repository tests that the refusal precedes the upstream call, the usage/cost row
@@ -97,13 +104,19 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 - `crates/actions/tests/image_budgets.rs`
 - `crates/actions/tests/tool_ledger.rs`
 - `crates/actions/tests/speech_transcribe.rs`
+- `migrations/0247_sales_pipeline.sql`
+- `crates/actions/src/sales_pipeline.rs`
+- `crates/actions/tests/sales_pipeline.rs`
+- `docs/plans/merqi/wave-e/sales-pipeline.md`
 
 ## Evidence status
 
 The invoke-boundary licence/spend gates, the capturing action declarations, the usage read
-surfaces and the budget tests exist in the repository. Their runtime verdict belongs to
-preflight/CI and is not claimed here. No live spend, refusal or usage ledger row was produced
-for this record, and no sales paid step is claimed built.
+surfaces and the budget tests exist in the repository. The sales paid step (`opportunity.paid_step`,
+migration 0247) is locally built source (WP-E1): it checks the tenant licence before writing and
+meters the unit as `sales_paid_step`. Its runtime verdict belongs to preflight/CI and is not
+claimed here. No live spend, refusal or usage ledger row was produced for this record, and the
+paid step is not claimed shipped or live.
 
 ## Live clauses
 

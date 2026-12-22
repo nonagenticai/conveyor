@@ -74,11 +74,17 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   electronic signature is claimed. The family is not yet wired into `docs/design/data/actions.json`
   or the compiled registry and every live clause stays `live-pending`; runtime/preflight verdict
   is pending.
-- **What is still not built.** No proposal/contract document template and no document-generation
-  step in `seed/processes/types/crm_lead.yaml` (the READY procedure records comments, a gate and
-  a lane move); no signature or acceptance flow; no live deployment of the family. The M3
-  brief's proposal and contract steps are locally built as source only, **not claimed as
-  shipped or delivered live**.
+- **What is built locally and what is still not built.** The earlier statement that no
+  proposal/contract document-generation step existed is corrected: `opportunity.step_document`
+  (WP-E1, migration `0247_sales_pipeline.sql` / `crates/actions/src/sales_pipeline.rs`) stores
+  a versioned governed proposal or contract document and parks the M3 step on a server-side
+  approval gate (`sales.proposal` / `sales.contract`), and the local WP-M1 family (migration
+  `0253_proposals_pricing_contracts.sql`, `crates/actions/src/proposals.rs`) builds the dedicated
+  pricing/proposal/contract records over the same governed document store. What is still not
+  built: no proposal/contract document template bound into `seed/processes/types/crm_lead.yaml`
+  (the READY procedure records comments, a gate and a lane move); no signature or acceptance
+  flow; no live deployment of either family. The M3 brief's proposal and contract steps are
+  locally built as source only, **not claimed as shipped or delivered live**.
 
 ## Design and verify plan (prepared)
 
@@ -120,14 +126,19 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 - `crates/actions/tests/proposals_pricing_contracts.rs`
 - `scripts/ci/tests/merqi_wave_e_proposals.sh`
 - `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`
+- `migrations/0247_sales_pipeline.sql`
+- `crates/actions/src/sales_pipeline.rs`
+- `crates/actions/tests/sales_pipeline.rs`
+- `docs/plans/merqi/wave-e/sales-pipeline.md`
 
 ## Evidence status
 
 The document store, revision history, approval store, publication gate and the existing sales
-approval path exist in the repository. WP-M1 landed the local dedicated proposals/pricing/
-contracts source under the owner ruling of 2026-12-22 (migration 0253, store, actions, tests,
-harness) but it is not yet wired into the action catalog or registry; the templates, signature
-flow and a live execution remain absent. No compile, test or live execution verdict is claimed
+approval path exist in the repository, and the local `opportunity.step_document` governed
+document step (migration 0247) plus the local dedicated proposals/pricing/contracts source
+(migration 0253, WP-M1) are built as source under the owner ruling of 2026-12-22. The WP-M1
+family is not yet wired into the action catalog or registry; the seed-process templates,
+signature flow, live execution and compile/runtime verdict remain pending and are not claimed
 here.
 
 ## Live clauses

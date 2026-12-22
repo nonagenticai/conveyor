@@ -53,10 +53,17 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
 - **The typed fields, links and owner are existing primitives.** Typed fields are the board's
   custom fields (`crates/actions/src/board/custom_fields.rs`; the CRM machine write path in
   `crates/actions/tests/crm_write_path.rs` shows the capture fields `source`, `email`,
-  `company_name`). Links are generic trace edges (`trace_links.create` / `trace_links.list` in
-  `crates/actions/src/governance/trace.rs`, kind `traces`) to `crm_contact` and `crm_company`
-  cards, not a typed card-to-card relation — the typed-link shape is M2's design item, not
-  claimed here. The owner is the lead's `accountable_seat` (`migrations/0208_campaign_lead_sales.sql`).
+  `company_name`). Links are typed card-to-card relations, not only generic trace edges:
+  `migrations/0247_sales_pipeline.sql` builds `contact_company_link` (a `crm_contact` card
+  works at a `crm_company` card) with `contact.link_company` / `contact.links`, and the local
+  WP-M6 build-out adds `migrations/0256_crm_typed_links.sql` (`lead_link`: a `crm_lead` card
+  linked to a `contact` or `company` record) with `contact.link_lead` / `contact.lead_links`;
+  `opportunity.create` validates every supplied `company_id` / `contact_id` as a same-tenant
+  record linked to the lead card (`409 lead_link_missing`) and the contact/company pair
+  (`409 contact_company_link_missing`). Generic trace edges (`trace_links.create` /
+  `trace_links.list` in `crates/actions/src/governance/trace.rs`, kind `traces`) remain for
+  unrelated governance edges. The owner is the lead's `accountable_seat`
+  (`migrations/0208_campaign_lead_sales.sql`).
 - **The sales procedure is a published process over the existing engine.** `seed/processes/types/crm_lead.yaml`
   defines `crm_lead.READY` (two computed `cards.comment` evidence steps, a `human_approval` gate,
   then `cards.move` to the active lane) plus minimal `DOING`, `QA` and `DONE` stages.
@@ -75,11 +82,15 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   fail-closed); `crates/actions/tests/campaign_lead.rs` covers intake refusals.
 - **Designed vs built, stated plainly.** Built in the repository: the card types, `lead` /
   `sales_transition` schema, `lead.capture`, `lead.intake`, qualification/handover, the
-  `crm_lead` procedure rows, `sales.advance` and `sales.approve`, and the tests above. Designed
-  and not built or not measured here: a typed contact/company link relation; the "run visible in
-  the manifest and both clients" clause (the run ledger and `/runs/:id` exist, but no
-  sales-specific client screen exists — see `docs/plans/merqi/M3/acceptance/destinations.md`); a
-  live tenant end-to-end run.
+  `crm_lead` procedure rows, `sales.advance` and `sales.approve`, the tests above, and the
+  typed CRM link relations — `contact_company_link` (migration 0247, `contact.link_company` /
+  `contact.links`) and the local `lead_link` relation (migration 0256, `contact.link_lead` /
+  `contact.lead_links`). Designed and not built or not measured here: the "run visible in the
+  manifest and both clients" clause (the run ledger and `/runs/:id` exist, but no sales-specific
+  client screen exists — see `docs/plans/merqi/M3/acceptance/destinations.md`); a live tenant
+  end-to-end run. The earlier statement that no typed contact/company link relation existed is
+  corrected: the typed relation is built locally (migrations 0247 and 0256), runtime/preflight
+  verdict pending.
 - **Local WP-M1 build-out (owner ruling 2026-12-22).** Besides the documents-only design, the
   owner ruling of 2026-12-22 authorised a dedicated local sales proposals/pricing/contracts
   family: migration `migrations/0253_proposals_pricing_contracts.sql`, store
@@ -89,6 +100,21 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`). It is locally built source only —
   not yet wired into the action catalog or registry, no live writes, every live clause
   `live-pending`, runtime/preflight verdict pending.
+- **Local WP-M6 build-out (C2 typed CRM links, owner ruling 2026-12-22).** `migrations/0256_crm_typed_links.sql`
+  adds the tenant-scoped `lead_link` table (ENABLE + FORCE RLS with `tenant_isolation`;
+  tenant-composite FKs to `contact (tenant_id, id)` / `company (tenant_id, id)`; one target CHECK;
+  unique active slots per lead card and partial unique primary indexes).
+  `crates/store/src/sales_pipeline.rs` gains `insert_lead_link_tx`,
+  `get_lead_link_tx`, `get_lead_link_by_lead_contact_tx`, `get_lead_link_by_lead_company_tx`
+  and `list_lead_links_tx`; `crates/actions/src/sales_pipeline.rs` declares
+  `contact.link_lead` and `contact.lead_links` and extends `opportunity.create` so supplied
+  `company_id` / `contact_id` must be linked to the lead card (`lead_link_missing`) as well as
+  the contact/company pair (`contact_company_link_missing`). Tests are
+  `crates/actions/tests/crm_typed_links.rs` (CRML.1–CRML.2) and the updated
+  `crates/actions/tests/sales_pipeline.rs`; the offline harness is
+  `scripts/ci/tests/merqi_crm_links_d3.sh`. This is locally built source only — the new actions
+  are not yet wired into `docs/design/data/actions.json`, the compiled registry or `tests/all.rs`;
+  no live writes, every live clause stays `live-pending`, runtime/preflight verdict pending.
 
 ## Sources
 
@@ -124,11 +150,15 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
 - `crates/actions/tests/proposals_pricing_contracts.rs`
 - `scripts/ci/tests/merqi_wave_e_proposals.sh`
 - `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`
+- `migrations/0256_crm_typed_links.sql`
+- `crates/actions/tests/crm_typed_links.rs`
+- `scripts/ci/tests/merqi_crm_links_d3.sh`
 
 ## Evidence status
 
 The schema, seed rows, actions, procedure file and tests exist in the repository at this
-revision. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is
+revision, including the local WP-M6 `lead_link` relation (migration 0256) and its actions and
+tests. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is
 not claimed by this document; no local Rust compilation is run (owner direction 2026-11-20). No
 live tenant executed the sales procedure for this record.
 

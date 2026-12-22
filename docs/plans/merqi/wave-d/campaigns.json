@@ -317,8 +317,8 @@
         "action": "produce.deck",
         "delegate": "decks.render",
         "choice_note": "chosen over produce.asset, which M5T CR-M5T-004 retired as an asset-search name; produce.deck is the named deck primitive over decks.render's one renderer (crates/actions/src/deck.rs)",
-        "approval_target": null,
-        "approval_target_note": "produce.deck declares no approval_target (crates/actions/src/deck.rs); ActionSpec.approval_target is None means not gated at the invoke boundary (crates/actions/src/spec.rs)",
+        "approval_target": "target_produce_deck",
+        "approval_target_note": "produce.deck and decks.render declare approval_target target_produce_deck / target_decks_render (crates/actions/src/deck.rs); the handler computes deck/<format>/<sha256> and enforces the tenant approval_policy gate (WP-M6 local build-out, live-pending)",
         "output": {
           "type": "DeckRenderOut",
           "fields": [
@@ -337,13 +337,18 @@
       },
       "policy_check": {
         "subject_action": "produce.deck",
-        "approval_policy_gate": "absent",
-        "approval_target": null,
-        "approval_policies_get": "not_applicable",
-        "reason": "no produce.*/decks.* action declares an approval_target, so produce.deck is not gated at the invoke boundary; approval_policies.get returns not_applicable (crates/actions/src/control/policies.rs) and approval_policies.set refuses this non-destructive non-governed action",
-        "source": "crates/actions/src/control/policies.rs",
-        "enforced_at": "crates/actions/src/invoke.rs",
+        "approval_policy_gate": "enforced-locally",
+        "approval_target": "target_produce_deck",
+        "approval_policies_get": "required",
+        "reason": "produce.deck and decks.render declare approval_target target_produce_deck / target_decks_render (crates/actions/src/deck.rs); approval_policies.get returns the tenant policy or the strict human-only default required/forbidden/human (never not_applicable), approval_policies.set records the tenant decision (crates/actions/src/control/policies.rs), and the handler requires an approved approval for the computed deck/<format>/<sha256> target unless an in-force earned auto waiver applies; locally built source only, runtime/preflight verdict pending",
+        "source": "crates/actions/src/deck.rs",
+        "enforced_at": "crates/actions/src/deck.rs (invocation handler gate)",
         "enforced_controls": [
+          {
+            "name": "approval_policy",
+            "action": "approval_policies.get",
+            "detail": "produce.deck and decks.render declare an approval_target; approval_policies.get/set treat them as governed, and invocation requires an approved approval for the computed deck/<format>/<sha256> target (or an in-force earned auto waiver), with the strict human-only default when no policy row exists"
+          },
           {
             "name": "scope",
             "detail": "caller must hold the declared capabilities:write scope"
@@ -363,8 +368,8 @@
             "detail": "effective capability_autonomy and programme/project autonomy_ceiling dials for run/conversation-attributed calls: off refuses, assist/approval require an approved approval, automatic proceeds; no ceiling set is unchanged"
           }
         ],
-        "status": "gap-live-pending",
-        "gap": "no approval_policy gate exists for produce.deck yet; recorded live-pending rather than claiming an enforced approval policy"
+        "status": "built-locally-live-pending",
+        "gap": "the D3 approval-policy gate is locally built source only: no live approval_policies row, approval decision or produce.deck invocation is claimed on a deployed tenant, and the runtime/preflight verdict is pending"
       },
       "steps": [
         {
@@ -382,7 +387,7 @@
       ],
       "live_run": {
         "status": "live-pending",
-        "clause": "one asset produced through produce.deck (decks.render), subject to the real invoke-boundary controls (scope, seat authority, tenant halt, autonomy ceiling); no approval_policy gate exists for produce.deck and produce.qc is not wired because it cannot consume a deck output",
+        "clause": "one asset produced through produce.deck (decks.render), subject to the declared approval_target policy gate and the real invoke-boundary controls (scope, seat authority, tenant halt, autonomy ceiling); the policy gate is locally built source only and produce.qc is not wired because it cannot consume a deck output",
         "blocked_by": [
           "#3164"
         ],
@@ -668,7 +673,7 @@
     "No live site.plan, site.publish, site.verify, documents.create, produce.deck, analyse.site, lead.capture, lead.qualify or lead.handover invocation is claimed by this definition set.",
     "No live page is published, no governed document is stored, no asset is produced and no diagnostics measurement has run.",
     "No action_invocation row exists for these live runs and no console audit read-back is claimed.",
-    "No approval_policy gate exists for produce.deck and none is claimed.",
+    "The D3 approval-policy gate for produce.deck/decks.render is locally built source only: no live approval_policies row, approval decision or live produce.deck invocation is claimed, and no runtime/preflight verdict is claimed.",
     "No live blog action (blog.start, blog.research, blog.divergent_authoring, blog.review, blog.publish, blog.verify_start or blog.verify_retrieval) is claimed for D2; no publish PR is opened or merged, no merge SHA is invented, no article is published, and no blog file, blog repository or blog worktree is touched."
   ]
 }

@@ -249,6 +249,42 @@ async fn link_contact_company(
     .await
 }
 
+async fn link_lead_company(
+    running: &support::Running,
+    lead_card_id: &str,
+    company_id: &str,
+) -> (u16, Value) {
+    call(
+        running,
+        "contact.link_lead",
+        TOKEN,
+        json!({
+            "lead_card_id": lead_card_id,
+            "company_id": company_id,
+            "is_primary": true
+        }),
+    )
+    .await
+}
+
+async fn link_lead_contact(
+    running: &support::Running,
+    lead_card_id: &str,
+    contact_id: &str,
+) -> (u16, Value) {
+    call(
+        running,
+        "contact.link_lead",
+        TOKEN,
+        json!({
+            "lead_card_id": lead_card_id,
+            "contact_id": contact_id,
+            "is_primary": true
+        }),
+    )
+    .await
+}
+
 async fn create_opportunity(
     running: &support::Running,
     card_id: &str,
@@ -434,6 +470,10 @@ async fn wve_2_1_qualified_lead_becomes_governed_typed_sales_card() {
     let (status, link) = link_contact_company(&running, &contact_card_id, &company_card_id).await;
     assert_eq!(status, 201, "{link}");
     assert_eq!(output(&link)["relation"], "works_at", "{link}");
+    let (status, lead_company) = link_lead_company(&running, &card_id, &company_id).await;
+    assert_eq!(status, 201, "{lead_company}");
+    let (status, lead_contact) = link_lead_contact(&running, &card_id, &contact_id).await;
+    assert_eq!(status, 201, "{lead_contact}");
 
     let opportunity = create_opportunity(
         &running,
@@ -1099,6 +1139,8 @@ async fn wve_2_4_sales_work_rides_existing_destinations() {
         create_contact(&running, &seeded, &board_id, &intake_id).await;
     let (status, link) = link_contact_company(&running, &contact_card_id, &company_card_id).await;
     assert_eq!(status, 201, "{link}");
+    let (status, lead_company) = link_lead_company(&running, &card_id, &company_id).await;
+    assert_eq!(status, 201, "{lead_company}");
     let opportunity =
         create_opportunity(&running, &card_id, None, Some(company_id.as_str()), None).await;
     assert_eq!(opportunity["stage"], "qualified", "{opportunity}");
@@ -1384,7 +1426,26 @@ async fn wve_2_7_opportunity_handover_and_deal_close() {
     );
     let _ = company_card_id;
 
-    // With the typed link the opportunity exists and walks to the contract step.
+    // The lead card must carry the typed lead <-> company link before the opportunity exists.
+    let (status, missing_lead_link) = call(
+        &running,
+        "opportunity.create",
+        TOKEN,
+        json!({"card_id": card_id, "company_id": company_id}),
+    )
+    .await;
+    assert_eq!(status, 409, "{missing_lead_link}");
+    assert_eq!(
+        output(&missing_lead_link)["type"],
+        "lead_link_missing",
+        "{missing_lead_link}"
+    );
+
+    // With the typed links the opportunity exists and walks to the contract step.
+    let (status, lead_company) = link_lead_company(&running, &card_id, &company_id).await;
+    assert_eq!(status, 201, "{lead_company}");
+    let (status, lead_contact) = link_lead_contact(&running, &card_id, &contact_id).await;
+    assert_eq!(status, 201, "{lead_contact}");
     let opportunity =
         create_opportunity(&running, &card_id, None, Some(company_id.as_str()), None).await;
     let opportunity_id = text(&opportunity, "id");
