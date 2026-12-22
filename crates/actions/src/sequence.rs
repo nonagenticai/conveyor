@@ -1087,7 +1087,7 @@ async fn sequence_enroll(
             "the lead has no email address to enroll",
         ));
     }
-    let email = normalize_address(&email_raw, "email").map_err(|_| {
+    let email = normalize_address(&email_raw).map_err(|_| {
         ActionError::new(
             422,
             "invalid_address",

@@ -51,6 +51,9 @@ use crate::spec::{FieldError, sha256_hex};
 /// The action's name, as the broker and the registry spell it.
 pub const DECKS_RENDER: &str = "decks.render";
 
+/// The `produce.deck` action's name (§10.4's deck primitive, #2331; WP-M6 D3 gate).
+pub const PRODUCE_DECK: &str = "produce.deck";
+
 /// The persisted deck action's name, as the broker and the registry spell it.
 pub const GENERATE_DECK: &str = "media.generate_deck";
 
