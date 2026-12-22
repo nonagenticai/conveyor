@@ -31,7 +31,7 @@ Checks the authored Phase D / E / H / A package content in
     (CON is type `constraint`; an RQ without a source-assigned type stays explicit GAP; zero
     model edges on con-01..con-08).
   * every `source` value resolves to an existing repository/package path token; the DRAFT
-    Motivation/Strategy model is unchanged (143 elements / 241 relationships / 4 views); the
+    Motivation/Strategy model is at 143 elements / 263 relationships / 4 views; the
     markdown page has the five required sections, the scenario ids and every authored id; valid
     AP-01..AP-33 principle citations are allowed, while retired P1..P11 / DP-n / PR-nn ids and
     out-of-range AP ids are refused.

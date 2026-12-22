@@ -503,7 +503,7 @@
       },
       {
         "id": "ADM-D-GAP-03",
-        "text": "closed 2026-12-22 (session 19): the Phase D Technology Architecture model is authored as the CONVEYOR-TECHNOLOGY project (docs/architecture/conveyor-technology/models/technology_hld.archimate.json; 37 elements — the 18 baseline items TECH-B-01…18, the 12 target items TECH-T-01…12 and the processing/location elements derived from them — 17 matrix-legal relationships and three views: platform_decomposition, processing, environments_locations); the DRAFT Motivation/Strategy model conveyor-target.archimate.json stays 143 elements / 217 relationships / 4 views; offline draft, no live publish.",
+        "text": "closed 2026-12-22 (session 19): the Phase D Technology Architecture model is authored as the CONVEYOR-TECHNOLOGY project (docs/architecture/conveyor-technology/models/technology_hld.archimate.json; 37 elements — the 18 baseline items TECH-B-01…18, the 12 target items TECH-T-01…12 and the processing/location elements derived from them — 17 matrix-legal relationships and three views: platform_decomposition, processing, environments_locations); the DRAFT Motivation/Strategy model conveyor-target.archimate.json stays 143 elements / 263 relationships / 4 views; offline draft, no live publish.",
         "source": "docs/architecture/conveyor-technology/manifest.json; docs/architecture/conveyor-technology/models/technology_hld.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md; crates/domain/src/profile/archimate.rs"
       },
       {

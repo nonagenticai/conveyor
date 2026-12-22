@@ -335,7 +335,7 @@ if tag == "ADMC.1":
         "Technology baseline (as-is)", "Technology target (to-be)",
         "`technology_standards`",
         "prepared — live-pending",
-        "143 elements / 217 relationships / 4 views",
+        "143 elements / 263 relationships / 4 views",
         "not a published",
     ):
         must_contain(doc, needle, "ADM-PHASES.md")
