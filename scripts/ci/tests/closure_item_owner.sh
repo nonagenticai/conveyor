@@ -5,6 +5,8 @@
 #   bash scripts/ci/tests/closure_item_owner.sh CLO.1
 #   bash scripts/ci/tests/closure_item_owner.sh CLO.2
 #   bash scripts/ci/tests/closure_item_owner.sh CLO.3
+#   bash scripts/ci/tests/closure_item_owner.sh CLOWN.REMAINDER.1
+#   bash scripts/ci/tests/closure_item_owner.sh CLOWN.REMAINDER.2
 #
 # #3042: a closure-review item pointed at a CLOSED issue has no route to delivery. The carrier
 # ledger (`docs/evidence/closure-open-items.json`) is checked against the offline issue registry
@@ -23,6 +25,11 @@
 # @verify=CLO.3 — the closure gate gets past the open-items assertion: a new Rust test in
 #                 crates/actions/tests/programme_close.rs proves the refusal then the clean
 #                 close, and assert_project_can_close calls the open-items assertion.
+# @verify=CLOWN.REMAINDER.1 (#3069) — every remaining closure-review item's issue carrier resolves
+#                 OPEN in the registry/owners supplement; the catch-all unit #3069 is OPEN and
+#                 carries the remaining reviews (#3069), so no item points at a closed carrier.
+# @verify=CLOWN.REMAINDER.2 (#3069) — the S03 P1 item v1-s03-1 is carried by OPEN #3069, not its
+#                 former closed carrier #2091, in the S03 review generation that records it.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -36,9 +43,9 @@ programme="crates/actions/src/programme.rs"
 
 want="${1:-all}"
 case "$want" in
-  all|CLO.1|CLO.2|CLO.3) ;;
+  all|CLO.1|CLO.2|CLO.3|CLOWN.REMAINDER.1|CLOWN.REMAINDER.2) ;;
   *)
-    echo "usage: bash scripts/ci/tests/closure_item_owner.sh [CLO.1|CLO.2|CLO.3]" >&2
+    echo "usage: bash scripts/ci/tests/closure_item_owner.sh [CLO.1|CLO.2|CLO.3|CLOWN.REMAINDER.1|CLOWN.REMAINDER.2]" >&2
     exit 2
     ;;
 esac
@@ -397,8 +404,112 @@ PY
   ok "CLO.3 the Rust close-gate test proves the closure_open_items_present refusal then the closed success; the mutated copies are refused"
 }
 
+
+clown_remainder_1() {
+  local rc=0 out
+  out="$(python3 -I scripts/closure-open-items.py --check 2>&1)" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    bad "CLOWN.REMAINDER.1 closure-open-items.py --check exited $rc"
+    printf '%s\n' "$out" >&2
+    return
+  fi
+  if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
+import json
+import sys
+
+ledger = json.load(open(sys.argv[1], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8"))
+owners = json.load(open(sys.argv[3], encoding="utf-8"))
+states = {row["number"]: row.get("state") for row in registry["issues"]}
+for row in owners["issues"]:
+    states.setdefault(row["number"], row.get("state"))
+
+def state_of(number):
+    value = states.get(number)
+    return str(value).strip().upper() if value is not None else None
+
+problems = []
+catch_all = 3069
+if state_of(catch_all) != "OPEN":
+    problems.append(f"catch-all #{catch_all} is {state_of(catch_all)}, not OPEN")
+carried = 0
+catch_all_items = 0
+for row in ledger.get("reviews", []):
+    for item in row.get("items", []):
+        carrier = item.get("carrier", "")
+        if isinstance(carrier, str) and carrier.startswith("issue:"):
+            number = int(carrier.split(":", 1)[1])
+            carried += 1
+            if number == catch_all:
+                catch_all_items += 1
+            if state_of(number) != "OPEN":
+                problems.append(f"{row.get('review')} :: {carrier} is {state_of(number)}, not OPEN")
+if carried == 0:
+    problems.append("no closure-review item is carried by an issue; the check would be vacuous")
+if catch_all_items == 0:
+    problems.append(f"catch-all #{catch_all} carries no closure-review item")
+if problems:
+    print("\n".join(problems[:20]))
+    raise SystemExit(1)
+print(f"{carried} closure-review item(s) carried by OPEN issues; catch-all #{catch_all} carries {catch_all_items}")
+PY
+  then
+    ok "CLOWN.REMAINDER.1 every remaining closure-review item resolves to an OPEN carrier (catch-all #3069 OPEN)"
+  else
+    bad "CLOWN.REMAINDER.1 a closure-review item is not carried by an open carrier"
+  fi
+}
+
+clown_remainder_2() {
+  if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
+import json
+import sys
+
+ledger = json.load(open(sys.argv[1], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8"))
+owners = json.load(open(sys.argv[3], encoding="utf-8"))
+states = {row["number"]: row.get("state") for row in registry["issues"]}
+for row in owners["issues"]:
+    states.setdefault(row["number"], row.get("state"))
+
+def state_of(number):
+    value = states.get(number)
+    return str(value).strip().upper() if value is not None else None
+
+problems = []
+s03_reviews = [row for row in ledger.get("reviews", []) if "S03" in (row.get("title") or "")]
+if not s03_reviews:
+    problems.append("no S03 closure review is recorded in the ledger")
+matches = []
+for row in s03_reviews:
+    for item in row.get("items", []):
+        if "v1-s03-1" in (item.get("text") or ""):
+            matches.append((row.get("review"), item.get("carrier")))
+if not matches:
+    problems.append("the S03 v1-s03-1 item is not carried in the ledger")
+for review, carrier in matches:
+    if carrier != "issue:3069":
+        problems.append(f"{review}: v1-s03-1 carrier is {carrier!r}, not issue:3069")
+if state_of(3069) != "OPEN":
+    problems.append(f"catch-all #3069 is {state_of(3069)}, not OPEN")
+if state_of(2091) == "OPEN":
+    problems.append("former carrier #2091 is unexpectedly OPEN; the fixture assumption is stale")
+if problems:
+    print("\n".join(problems[:20]))
+    raise SystemExit(1)
+print(f"{len(matches)} S03 v1-s03-1 record(s) carried by OPEN #3069 (former carrier #2091 closed)")
+PY
+  then
+    ok "CLOWN.REMAINDER.2 the S03 P1 item v1-s03-1 is carried by this OPEN catch-all unit (#3069), not closed #2091"
+  else
+    bad "CLOWN.REMAINDER.2 v1-s03-1 is not carried by OPEN #3069"
+  fi
+}
+
 [ "$want" = "all" ] || [ "$want" = "CLO.1" ] && clo1
 [ "$want" = "all" ] || [ "$want" = "CLO.2" ] && clo2
 [ "$want" = "all" ] || [ "$want" = "CLO.3" ] && clo3
+[ "$want" = "all" ] || [ "$want" = "CLOWN.REMAINDER.1" ] && clown_remainder_1
+[ "$want" = "all" ] || [ "$want" = "CLOWN.REMAINDER.2" ] && clown_remainder_2
 
 exit "$fail"
