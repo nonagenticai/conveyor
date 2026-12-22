@@ -123,6 +123,18 @@ Architecture Board, the owner and the named gate approvers sign decisions throug
 - **Refused: a diagram has no `meta.viewpoint` or `document_id`; a metadata row is not a
   diagram.**
 
+## Handoffs
+
+| When | Hand to |
+|---|---|
+| A system's `application_use_case`, `class_diagram` or `sequence_diagram` (PR-DIAG-02) | `uml-modeller` (with `solution-architect` as lead where the delivery is in scope) |
+| ArchiMate system views (PR-DIAG-01) | `archimate-modeller` |
+| A project delivery process `process_flow` (PR-DIAG-03) | `bpmn-modeller` with `solution-architect` |
+| A delivery-item BDD (PR-DIAG-04) | `bdd-delivery` |
+| PR-DIAG-01/02 need model/view/document actions outside this allowlist | allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| The accepted design and enabler intake | `solution-architect` / `programme-architect` |
+| A decision, approval or Board act | the Architecture Board / `solution-architect` (never this role) |
+
 ## Links
 
 - Role split: [architecture-roles-and-capabilities.md](../../../docs/plans/architecture/architecture-roles-and-capabilities.md)

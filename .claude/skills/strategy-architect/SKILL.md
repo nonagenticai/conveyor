@@ -141,3 +141,11 @@ sign-off or gate act, and nothing in this playbook is authority to do so.
 - Never write a tenant's owner, approver or `approved_by` row on a person's behalf.
 - Never invent an element, edge, measurement or `unlinked[]` resolution that is not in the record.
 - Never treat a render or a document as the source of truth: the published model revision is.
+
+## Handoffs
+
+| When | Hand to |
+|---|---|
+| Motivation/Strategy views of a seeded ArchiMate diagram key (`principle_derivation`, `principle_realization`, `business_capability_map`, `value_stream_stages`, `benefits_diagram`; PR-DIAG-01) | `strategic-architect` (lead seat) and `archimate-modeller` (execution playbook) |
+| A seeded catalogue or matrix key (`stakeholder_map`, `driver_goal_objective`) is the demand | `standards-author` entries route, with `artifact-taxonomy` for metadata |
+| An approval, Board decision or gate outcome | the Architecture Board / owner or the named gate approver (never this role) |

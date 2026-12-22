@@ -3,7 +3,7 @@
 
 Usage: python3 05-model/check_adm_phases.py [ADM-PHASE-ARTEFACTS.json]
 
-Checks the authored Phase D / E / F / G / H / A package content in
+Checks the authored Phase D / E / F / G / H / A / B package content in
 `05-model/ADM-PHASE-ARTEFACTS.json` and `05-model/ADM-PHASES.md`:
   * Phase D (ADMC.1): a technology baseline and technology target (non-empty, indexed) whose
     ArchiMate kinds are the profile's four Technology kinds; a populated `technology_standards`
@@ -33,7 +33,7 @@ Checks the authored Phase D / E / F / G / H / A package content in
     catalog/f/hld) with 26 entries: evolution phases 0–4 (`IMP-00..IMP-04`), waves 1–4
     (`WAVE-1..WAVE-4`), measured migration files (`MIG-01..MIG-08`) and plateau roadmap entries
     (`PL-01..PL-09`), each entry grounded in its cited source; the measured migration state
-    (highest committed migration file at HEAD 46c16f2652, migrate.rs vector pin, renumbered landed
+    (highest committed migration file at HEAD 9c0b2c321e, migrate.rs vector pin, renumbered landed
     ids) and the phase-F delivery_contract gate.
   * Phase G (ADMC.4): a prepared `compliance_review` catalogue (seeded type catalog/g/hld) with 13
     entries: the six COMPLIANCE_LEVELS (CR-01..CR-06), the compliance review record (CR-07), the
@@ -42,6 +42,12 @@ Checks the authored Phase D / E / F / G / H / A package content in
     architecture_artifact_model_stale), the adopted governance baseline (CR-11), the prepared PT-2
     live acts (CR-12, matching evidence.json) and the contract chain (CR-13); no live review,
     waiver or approval is claimed.
+  * Phase B (ADMC.6): populated `business_capability_map` diagram artefact (seeded type diagram/b/hld,
+    mandatory; 21 active capabilities C-01..C-10 and C-12..C-22, C-11 excluded, grounded in
+    BUSINESS-ARCHITECTURE.md §4, §6, §7, BUSINESS-VIEWPOINTS.md and the DRAFT CONVEYOR-STRATEGY model),
+    the optional Business-layer view bindings `business_footprint` (two views), `functional_decomposition`
+    and `value_stream_stages`, the optional notation keys `business_use_case` and `process_flow` recorded
+    as GAP/not-authored, and gaps `ADM-B-GAP-01..04`; no live artefact row or approval is claimed.
   * Preliminary (ADMC.5): the tailored `adm_profile` content — the live adopted profile
     `conveyor-software-delivery` v3 cited from the read-only receipt (key, name, id, version,
     status, adopted_at, board_decision_id, phase_set preliminary–h, the four contract kinds, the
@@ -52,17 +58,27 @@ Checks the authored Phase D / E / F / G / H / A package content in
     source; no seeded artifact_type key exists for it); the architecture capability project plan
     (5 ARCH projects, 11 milestones MS-01..MS-11, 28 work packages WP-01..WP-28, 6 roles, 2
     capabilities and 6 foundations grounded in PROGRAMME.md, the preliminary-phase assessment and
-    the roles document); served from the snapshot, no live row claimed.
-  * Phase C (ADMC.5): the measured committed-HEAD state (339 tables, 13 contexts, 4221 columns,
-    28 core entities, 1645 glossary terms, 13 tenancy_allowlist, 326 force-RLS, 789 FK
-    relationships on 301 entities, lifecycle 233/97/9, 253 committed migration files ending 0257,
-    migrate.rs pin 257, HEAD 46c16f2652) and three prepared diagram artefacts under the seeded
+    the roles document); the three seeded mandatory Preliminary artefacts `principles_catalog`,
+    `principle_derivation` and `principle_realization` (33 AP-01..AP-33 entries each, grounded in
+    the PF-1 v5 catalogue snapshot and the P0 preliminary derivation/realization views); served
+    from the snapshot, no live row claimed.
+  * Phase C (ADMC.5): the measured committed-HEAD state (357 tables, 13 contexts, 4438 columns,
+    28 core entities, 1704 glossary terms, 13 tenancy_allowlist, 344 force-RLS, 865 FK
+    relationships on 319 entities, lifecycle 238/110/9, 260 committed migration files ending 0265,
+    migrate.rs pin 265, HEAD 9c0b2c321e) and three prepared diagram artefacts under the seeded
     c/hld types `conceptual_data` (10 entries CD-01..CD-10), `logical_data` (12 entries
     LD-01..LD-12) and `data_dissemination` (10 entries DD-01..DD-10: 7 external stores + 3
-    rules), each entry source-grounded; no live artefact row, count or approval is invented.
+    rules), each entry source-grounded; plus the seeded mandatory `data_entity_catalog` catalogue
+    (13 bounded-context entries with pinned table counts and core entities); no live artefact row,
+    count or approval is invented.
+  * every seeded mandatory artifact_type key from `seed_standard_tx` is covered by a prepared
+    artefact inside the key's own phase that passes `check_artefact`, or by a structured
+    ADM-<phase letter>-GAP-NN gap row naming the key as a backticked token or `key` field
+    (fail closed naming the key).
   * every `source` value resolves to an existing repository/package path token; the DRAFT
-    Motivation/Strategy model is at 143 elements / 263 relationships / 4 views; the
-    markdown page has the nine required sections, the scenario ids and every authored id; valid
+    Motivation/Strategy model is at 143 elements / 263 relationships / 4 views (checked in the
+    file and in every prose count string in the JSON and markdown, so stale 267/217 counts are
+    refused); the markdown page has the ten required sections, the scenario ids and every authored id; valid
     AP-01..AP-33 principle citations are allowed, while retired P1..P11 / DP-n / PR-nn ids and
     out-of-range AP ids are refused (the tranche-17 WBS ids P1.M1.1 etc. are not principle ids).
 
@@ -140,19 +156,37 @@ P_PHASE_PLATEAU = [("preliminary", "psa"), ("a", "psa"), ("b", "hld"), ("c", "hl
 C_ARTEFACT_KEYS = ["conceptual_data", "logical_data", "data_dissemination"]
 C_ENTRY_COUNTS = {"conceptual_data": 10, "logical_data": 12, "data_dissemination": 10}
 C_PREFIX = {"conceptual_data": "CD", "logical_data": "LD", "data_dissemination": "DD"}
+C_MANDATORY_KEY = "data_entity_catalog"
+C_EXPECTED_ARTEFACT_KEYS = C_ARTEFACT_KEYS + [C_MANDATORY_KEY]
+C_CONTEXT_ORDER = ["spine", "architecture", "delivery", "organisation", "work", "knowledge",
+                   "inference", "benefits", "kata", "operations", "benchmark", "eval", "licensing"]
 C_GAP_IDS = [f"ADM-C-GAP-{i:02d}" for i in range(1, 8)]
+B_ARTEFACT_KEYS = ["business_capability_map", "business_footprint",
+                   "functional_decomposition", "value_stream_stages"]
+B_OPTIONAL_VIEW_KEYS = ["business_footprint", "functional_decomposition", "value_stream_stages"]
+B_ACTIVE_CAPABILITIES = [f"C-{i:02d}" for i in list(range(1, 11)) + list(range(12, 23))]
+B_NOTATION_KEYS = ["business_use_case", "process_flow"]
+B_GAP_IDS = [f"ADM-B-GAP-{i:02d}" for i in range(1, 5)]
+B_MODEL_REL = "docs/architecture/conveyor-strategy/models/business_hld.archimate.json"
+P_ARTEFACT_KEYS = ["principles_catalog", "principle_derivation", "principle_realization"]
+P_PRINCIPLES_SNAPSHOT_REL = "docs/architecture/principles/catalogue.v5.json"
+P_P0_MODEL_REL = "docs/architecture/p0/models/preliminary_psa.archimate.json"
+MODEL_COUNT_ALLOWED = {(143, 263, 4), (37, 17, 3), (164, 318, 5)}
+MODEL_COUNT_PROSE_RE = re.compile(
+    r"(\d+)\s+elements\s*[/,]\s*(\d+)\s+relationships\s*[/,]\s*(\d+)\s+views"
+)
 C_MEASURED = {
-    "tables": 339, "contexts": 13, "columns": 4221, "core_entities": 28, "glossary_terms": 1645,
-    "tenancy_allowlist": 13, "force_rls_tables": 326, "fk_relationships": 789,
-    "entities_with_fk": 301, "external_stores": 7, "committed_migration_files": 253,
-    "highest_version": 257, "migrate_rs_pin": 257,
+    "tables": 357, "contexts": 13, "columns": 4438, "core_entities": 28, "glossary_terms": 1704,
+    "tenancy_allowlist": 13, "force_rls_tables": 344, "fk_relationships": 865,
+    "entities_with_fk": 319, "external_stores": 7, "committed_migration_files": 260,
+    "highest_version": 265, "migrate_rs_pin": 265,
 }
-C_CONTEXT_COUNTS = {"delivery": 49, "spine": 46, "work": 70, "knowledge": 44, "architecture": 39,
+C_CONTEXT_COUNTS = {"delivery": 49, "spine": 46, "work": 86, "knowledge": 46, "architecture": 39,
                     "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
                     "benefits": 6, "benchmark": 4, "licensing": 3}
-C_LIFECYCLE = {"mutable": 233, "append_only": 97, "configuration": 9}
-C_CLASSIFICATION = {"internal": 232, "confidential": 94, "restricted": 12, "public": 1}
-C_RETENTION = {"tenant_lifetime": 239, "permanent": 88, "operational": 10, "snapshot_window": 2}
+C_LIFECYCLE = {"mutable": 238, "append_only": 110, "configuration": 9}
+C_CLASSIFICATION = {"internal": 232, "confidential": 112, "restricted": 12, "public": 1}
+C_RETENTION = {"tenant_lifetime": 246, "permanent": 99, "operational": 10, "snapshot_window": 2}
 C_EXTERNAL_STORE_NAMES = ["apps/research", "apps/licenses", "apps/inference-router",
                           "apps/scientific", "strata", "minio", "served-record"]
 C_REVIEW_REL = "docs/plans/architecture/data-architecture-review.md"
@@ -208,6 +242,7 @@ DOC_SECTIONS = [
     "## 7. Phase G — Implementation Governance",
     "## 8. Preliminary — establishment",
     "## 9. Phase C — Data Architecture",
+    "## 10. Phase B — Business Architecture",
 ]
 
 VERSION_GROUNDING = [
@@ -332,13 +367,17 @@ def principle_violations(text: str) -> list[str]:
 
 def load_seed_standard(errors: list[str]) -> dict[str, tuple[str, str, str, str, bool]]:
     text = read_text(ROOT / STORE_REL, errors, STORE_REL)
-    try:
-        segment = text.split("let rows: [(&str, &str, &str, &str, &str, bool); 47] = [", 1)[1].split("];", 1)[0]
-    except IndexError:
+    header = re.search(
+        r"let rows: \[\(&str, &str, &str, &str, &str, bool(?:, Option<&str>)?\); (\d+)\] = \[",
+        text,
+    )
+    if not header:
         errors.append(f"{STORE_REL}: seed_standard_tx row array not found")
         return {}
+    segment = text[header.end():].split("];", 1)[0]
     rows = re.findall(
-        r'\(\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(true|false),?\s*\)',
+        r'\(\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(true|false),?\s*'
+        r'(?:None|Some\("[^"]*"\))?\s*,?\s*\)',
         segment,
     )
     standard = {key: (name, kind, phase, plateau, mandatory == "true") for key, name, kind, phase, plateau, mandatory in rows}
@@ -541,6 +580,7 @@ def load_catalogue_measurements(errors: list[str]) -> dict | None:
         errors.append(f"{DATA_ENTITIES_REL}: missing entities list")
         return None
     context_counts: dict[str, int] = {str(c): 0 for c in (cat.get("contexts") or {})}
+    core_by_context: dict[str, list[str]] = {str(c): [] for c in (cat.get("contexts") or {})}
     lifecycle = {"mutable": 0, "append_only": 0, "configuration": 0}
     classifications = {"internal": 0, "confidential": 0, "restricted": 0, "public": 0}
     retentions = {"tenant_lifetime": 0, "permanent": 0, "operational": 0, "snapshot_window": 0}
@@ -555,6 +595,7 @@ def load_catalogue_measurements(errors: list[str]) -> dict | None:
         columns += len(cols) if isinstance(cols, list) else 0
         if entity.get("core"):
             core += 1
+            core_by_context.setdefault(ctx, []).append(str(entity.get("table")))
         rels = entity.get("relationships") or []
         if isinstance(rels, list) and rels:
             with_fk += 1
@@ -591,6 +632,7 @@ def load_catalogue_measurements(errors: list[str]) -> dict | None:
         "entities_with_fk": with_fk,
         "external_stores": len(cat.get("external_stores") or []),
         "context_table_counts": context_counts,
+        "core_entities_by_context": {k: sorted(v) for k, v in core_by_context.items()},
         "lifecycle": lifecycle,
         "classification_counts": classifications,
         "retention_counts": retentions,
@@ -629,6 +671,21 @@ def main() -> int:
             "model changed: expected 143 elements / 263 relationships / 4 views, got "
             f"{len(model.get('elements', []))}/{len(model.get('relationships', []))}/{len(model.get('views', []))}"
         )
+    if "143 elements / 263 relationships / 4 views" not in str(data.get("model_unchanged", "")):
+        errors.append(
+            "header model_unchanged must state 143 elements / 263 relationships / 4 views for conveyor-target.archimate.json"
+        )
+
+    def check_model_count_prose(text: str, label: str) -> None:
+        for elems, rels, views in MODEL_COUNT_PROSE_RE.findall(text or ""):
+            triple = (int(elems), int(rels), int(views))
+            if triple not in MODEL_COUNT_ALLOWED:
+                errors.append(
+                    f"{label}: stale model count {triple[0]} elements / {triple[1]} relationships / "
+                    f"{triple[2]} views (expected 143 elements / 263 relationships / 4 views for conveyor-target.archimate.json)"
+                )
+
+    check_model_count_prose(json.dumps(data, ensure_ascii=False), "ADM-PHASE-ARTEFACTS.json")
     check_sources(data, errors)
     if "b6d109b07c" in json.dumps(data):
         errors.append("payload: stale HEAD b6d109b07c remains in ADM-PHASE-ARTEFACTS.json")
@@ -1103,6 +1160,154 @@ def main() -> int:
     if not a_gap_ids or any(not re.fullmatch(r"ADM-A-GAP-\d\d", str(g)) for g in a_gap_ids):
         errors.append(f"phase_a gaps must be a populated ADM-A-GAP-NN list, got {a_gap_ids}")
 
+    # ---- Phase B (ADMC.6) ----
+    phase_b = data.get("phase_b") or {}
+    if phase_b.get("scenario") != "ADMC.6":
+        errors.append(f"phase_b.scenario is {phase_b.get('scenario')!r}, expected 'ADMC.6'")
+    b_artefacts = phase_b.get("artefacts")
+    if not isinstance(b_artefacts, list):
+        errors.append("phase_b.artefacts must be a list")
+        b_artefacts = []
+    b_by_key = {a.get("artifact_type_key"): a for a in b_artefacts if isinstance(a, dict)}
+    if sorted(b_by_key) != sorted(B_ARTEFACT_KEYS):
+        errors.append(f"phase_b.artefacts must be {B_ARTEFACT_KEYS}, got {sorted(b_by_key)}")
+    b_model_text = read_text(ROOT / B_MODEL_REL, errors, B_MODEL_REL)
+    try:
+        b_model = json.loads(b_model_text or "{}")
+    except json.JSONDecodeError:
+        b_model = {}
+        errors.append(f"{B_MODEL_REL}: invalid JSON")
+    if (len(b_model.get("elements", [])), len(b_model.get("relationships", [])), len(b_model.get("views", []))) != (164, 318, 5):
+        errors.append(
+            f"{B_MODEL_REL}: expected 164 elements / 318 relationships / 5 views, got "
+            f"{len(b_model.get('elements', []))}/{len(b_model.get('relationships', []))}/{len(b_model.get('views', []))}"
+        )
+    b_model_els = {e.get("key"): e for e in b_model.get("elements", []) if isinstance(e, dict)}
+    b_model_views = {v.get("key"): v for v in b_model.get("views", []) if isinstance(v, dict)}
+    for bkey in B_ARTEFACT_KEYS:
+        art_b = b_by_key.get(bkey)
+        if not isinstance(art_b, dict):
+            continue
+        seed_row = seed_standard.get(bkey)
+        want_mandatory = bkey == "business_capability_map"
+        if not seed_row or seed_row[1:] != ("diagram", "b", "hld", want_mandatory):
+            errors.append(f"seeded {bkey} is {seed_row}, expected diagram/b/hld/mandatory={want_mandatory}")
+        b_bind = art_b.get("binding")
+        if isinstance(b_bind, dict):
+            for bfld in ("model", "manifest", "artefact_binding"):
+                bval = b_bind.get(bfld)
+                if bval is not None and (not isinstance(bval, str) or not (ROOT / bval).is_file()):
+                    errors.append(f"phase_b.{bkey}: binding.{bfld} {bval!r} does not resolve to a file")
+    b_cap = b_by_key.get("business_capability_map")
+    b_cap_entries = check_artefact(b_cap, "phase_b.business_capability_map", seed_standard, errors)
+    if sorted(e.get("axis_a") for e in b_cap_entries if isinstance(e, dict)) != sorted(B_ACTIVE_CAPABILITIES):
+        errors.append("phase_b business_capability_map entries must be the 21 active capabilities C-01..C-10 and C-12..C-22")
+    for entry in b_cap_entries:
+        if not isinstance(entry, dict):
+            continue
+        cid = entry.get("axis_a")
+        value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+        for field in ("name", "definition", "domain", "domain_label", "owner_role", "business_service",
+                      "model_element", "source"):
+            if not isinstance(value.get(field), str) or not value[field].strip():
+                errors.append(f"phase_b business_capability_map {cid}: missing {field}")
+        if not isinstance(value.get("realizing_functions"), list) or not value["realizing_functions"]:
+            errors.append(f"phase_b business_capability_map {cid}: missing realizing_functions")
+        el_b = b_model_els.get(str(value.get("model_element", "")))
+        if el_b is None:
+            errors.append(f"phase_b business_capability_map {cid}: model_element {value.get('model_element')!r} is not in {B_MODEL_REL}")
+        else:
+            meta_b = el_b.get("meta") or {}
+            if el_b.get("kind") != "capability":
+                errors.append(f"phase_b business_capability_map {cid}: model_element is not a capability")
+            if value.get("name") != el_b.get("name"):
+                errors.append(f"phase_b business_capability_map {cid}: name does not equal the model element name")
+            if value.get("domain") != meta_b.get("domain"):
+                errors.append(f"phase_b business_capability_map {cid}: domain {value.get('domain')!r} != model meta.domain {meta_b.get('domain')!r}")
+            if value.get("definition") != el_b.get("documentation"):
+                errors.append(f"phase_b business_capability_map {cid}: definition does not equal the model element documentation")
+        check_entry_grounding(entry, f"phase_b business_capability_map {cid}", errors)
+    if any(e.get("axis_a") == "C-11" for e in b_cap_entries if isinstance(e, dict)):
+        errors.append("phase_b business_capability_map must exclude the deferred C-11")
+    for vkey in B_OPTIONAL_VIEW_KEYS:
+        art_v = b_by_key.get(vkey)
+        if not isinstance(art_v, dict):
+            continue
+        v_entries = check_artefact(art_v, f"phase_b.{vkey}", seed_standard, errors, allow_non_mandatory=True)
+        if not v_entries:
+            errors.append(f"phase_b {vkey} must carry populated view-binding entries")
+        for entry in v_entries:
+            if not isinstance(entry, dict):
+                continue
+            eid = entry.get("axis_a")
+            value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+            for field in ("name", "view", "viewpoint", "binding", "model", "description", "source"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_b {vkey} {eid}: missing {field}")
+            view = b_model_views.get(str(value.get("view", "")))
+            if view is None:
+                errors.append(f"phase_b {vkey} {eid}: view {value.get('view')!r} is not in {B_MODEL_REL}")
+            elif (view.get("meta") or {}).get("viewpoint") != value.get("viewpoint"):
+                errors.append(f"phase_b {vkey} {eid}: viewpoint {value.get('viewpoint')!r} != model viewpoint {(view.get('meta') or {}).get('viewpoint')!r}")
+            binding_rel = str(value.get("binding", ""))
+            if not binding_rel or not (ROOT / binding_rel).is_file():
+                errors.append(f"phase_b {vkey} {eid}: binding {binding_rel!r} does not resolve to a file")
+            else:
+                try:
+                    bd = json.loads((ROOT / binding_rel).read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    bd = {}
+                    errors.append(f"phase_b {vkey} {eid}: binding unreadable: {exc}")
+                if bd and bd.get("artifact_type_key") != vkey:
+                    errors.append(f"phase_b {vkey} {eid}: binding artifact_type_key is {bd.get('artifact_type_key')!r}")
+                if bd and bd.get("view") != value.get("view"):
+                    errors.append(f"phase_b {vkey} {eid}: binding view is {bd.get('view')!r}, expected {value.get('view')!r}")
+            check_entry_grounding(entry, f"phase_b {vkey} {eid}", errors)
+    b_notation = phase_b.get("notation")
+    if not isinstance(b_notation, dict):
+        errors.append("phase_b.notation must be an object")
+    else:
+        if sorted(b_notation) != sorted(B_NOTATION_KEYS):
+            errors.append(f"phase_b.notation must carry {B_NOTATION_KEYS}, got {sorted(b_notation)}")
+        for nkey in B_NOTATION_KEYS:
+            item = b_notation.get(nkey)
+            seed_row = seed_standard.get(nkey)
+            if not seed_row or seed_row[1:] != ("diagram", "b", "hld", False):
+                errors.append(f"seeded notation key {nkey} is {seed_row}, expected diagram/b/hld/non-mandatory")
+            if not isinstance(item, dict):
+                errors.append(f"phase_b.notation {nkey} is not an object")
+                continue
+            for field in ("artifact_type_key", "artifact_kind", "phase_code", "plateau", "status", "rationale", "source"):
+                if not isinstance(item.get(field), str) or not item[field].strip():
+                    errors.append(f"phase_b.notation {nkey}: missing {field}")
+            if (item.get("artifact_type_key"), item.get("artifact_kind"), item.get("phase_code"), item.get("plateau")) != (
+                    nkey, "diagram", "b", "hld"):
+                errors.append(f"phase_b.notation {nkey}: binding fields do not match the seeded diagram/b/hld type")
+            b_status = str(item.get("status", ""))
+            if "GAP" not in b_status or "not authored" not in b_status.lower():
+                errors.append(f"phase_b.notation {nkey}: status must record GAP and not authored, got {b_status!r}")
+            if item.get("entries"):
+                errors.append(f"phase_b.notation {nkey}: optional key must carry no invented prepared entries")
+    if any(a.get("artifact_type_key") in B_NOTATION_KEYS for a in b_artefacts if isinstance(a, dict)):
+        errors.append("phase_b.artefacts must not carry prepared content for the unauthored notation keys")
+    b_gaps = phase_b.get("gaps")
+    if not isinstance(b_gaps, list) or not b_gaps:
+        errors.append("phase_b.gaps must be a populated list")
+        b_gaps = []
+    b_gap_ids = [g.get("id") for g in b_gaps if isinstance(g, dict)]
+    if b_gap_ids != B_GAP_IDS:
+        errors.append(f"phase_b gaps must be {B_GAP_IDS}, got {b_gap_ids}")
+    for gap in b_gaps:
+        if not isinstance(gap, dict):
+            errors.append("phase_b gap is not an object")
+            continue
+        for field in ("text", "source"):
+            if not isinstance(gap.get(field), str) or not gap[field].strip():
+                errors.append(f"phase_b gap {gap.get('id')}: missing {field}")
+        if gap.get("scenario") != "ADMC.6":
+            errors.append(f"phase_b gap {gap.get('id')}: scenario must be ADMC.6")
+    forbidden_live_keys(phase_b, "phase_b", errors)
+
     # ---- Phase F (ADMC.4) ----
     phase_f = data.get("phase_f") or {}
     if phase_f.get("scenario") != "ADMC.4":
@@ -1175,7 +1380,7 @@ def main() -> int:
             match = re.match(r"^(\d{4})_", Path(highest).name)
             if not match or not isinstance(f_ms.get("highest_version"), int) or int(match.group(1)) != f_ms["highest_version"]:
                 errors.append("phase_f.migration_state.highest_version does not match the highest migration file")
-            elif f"({f_ms['highest_version']}, " not in migrate_text:
+            elif not re.search(rf"\(\s*{f_ms['highest_version']},\s*\"", migrate_text):
                 errors.append(f"phase_f.migration_state highest_version {f_ms['highest_version']} is not pinned in {MIGRATE_REL}")
         if isinstance(f_ms.get("highest_version"), int):
             if f_ms.get("next_free_id") != f"{f_ms['highest_version'] + 1:04d}":
@@ -1217,7 +1422,7 @@ def main() -> int:
     f_gap2 = next((g for g in f_gaps if isinstance(g, dict) and g.get("id") == "ADM-F-GAP-02"), None)
     if f_gap2 is not None:
         ft = str(f_gap2.get("text", ""))
-        for needle in ("46c16f2652", "0257_locale_catalog.sql", "(257, locale catalog)", "0258"):
+        for needle in ("9c0b2c321e", "0265_tenant_composite_document_and_board_list_fks.sql", "tenant composite document and board list fks", "0266"):
             if needle not in ft:
                 errors.append(f"phase_f ADM-F-GAP-02 text lacks the current ledger fact {needle!r}")
     forbidden_live_keys(phase_f, "phase_f", errors)
@@ -1625,6 +1830,63 @@ def main() -> int:
                     errors.append(f"phase_preliminary plan foundation missing {field}")
             if isinstance(fnd.get("name"), str) and fnd["name"] not in assess_doc:
                 errors.append(f"phase_preliminary plan foundation {fnd.get('name')!r} not in {P_ASSESS_REL}")
+    p_artefacts = phase_p.get("artefacts")
+    if not isinstance(p_artefacts, list):
+        errors.append("phase_preliminary.artefacts must be a list of the three seeded mandatory Preliminary artefacts")
+        p_artefacts = []
+    p_by_key = {a.get("artifact_type_key"): a for a in p_artefacts if isinstance(a, dict)}
+    if sorted(p_by_key) != sorted(P_ARTEFACT_KEYS):
+        errors.append(f"phase_preliminary.artefacts must be {P_ARTEFACT_KEYS}, got {sorted(p_by_key)}")
+    p_snapshot = {}
+    try:
+        p_snapshot = json.loads(read_text(ROOT / P_PRINCIPLES_SNAPSHOT_REL, errors, P_PRINCIPLES_SNAPSHOT_REL) or "{}")
+    except json.JSONDecodeError as exc:
+        errors.append(f"{P_PRINCIPLES_SNAPSHOT_REL}: invalid JSON: {exc}")
+    p_snap_entries = {e.get("id"): e for e in p_snapshot.get("entries", []) if isinstance(e, dict)}
+    if len(p_snap_entries) != 33:
+        errors.append(f"{P_PRINCIPLES_SNAPSHOT_REL}: expected 33 principle entries, got {len(p_snap_entries)}")
+    if not (ROOT / P_P0_MODEL_REL).is_file():
+        errors.append(f"{P_P0_MODEL_REL}: missing")
+    p_want_ids = [f"AP-{i:02d}" for i in range(1, 34)]
+    for pkey in P_ARTEFACT_KEYS:
+        art_p = p_by_key.get(pkey)
+        seed_row = seed_standard.get(pkey)
+        want_kind = "principles_catalog" if pkey == "principles_catalog" else "diagram"
+        if not seed_row or seed_row[1:] != (want_kind, "preliminary", "psa", True):
+            errors.append(f"seeded {pkey} is {seed_row}, expected {want_kind}/preliminary/psa/mandatory")
+        pentries = check_artefact(art_p, f"phase_preliminary.{pkey}", seed_standard, errors)
+        if len(pentries) != 33:
+            errors.append(f"phase_preliminary {pkey} carries {len(pentries)} entries, expected 33")
+        if [e.get("axis_a") for e in pentries if isinstance(e, dict)] != p_want_ids:
+            errors.append(f"phase_preliminary {pkey} entries must be AP-01..AP-33")
+        for entry in pentries:
+            if not isinstance(entry, dict):
+                continue
+            pid = entry.get("axis_a")
+            value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+            for field in ("name", "category", "source"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_preliminary {pkey} {pid}: missing {field}")
+            if pkey == "principles_catalog":
+                for field in ("statement", "description"):
+                    if not isinstance(value.get(field), str) or not value[field].strip():
+                        errors.append(f"phase_preliminary {pkey} {pid}: missing {field}")
+                if not isinstance(value.get("derivation"), list):
+                    errors.append(f"phase_preliminary {pkey} {pid}: derivation must be a list")
+            elif pkey == "principle_derivation":
+                if not isinstance(value.get("derivation"), list) or not value["derivation"]:
+                    errors.append(f"phase_preliminary {pkey} {pid}: missing derivation list")
+                if value.get("view") != "view-principle-derivation":
+                    errors.append(f"phase_preliminary {pkey} {pid}: view must be view-principle-derivation")
+            elif pkey == "principle_realization":
+                if not isinstance(value.get("realization"), list) or not value["realization"]:
+                    errors.append(f"phase_preliminary {pkey} {pid}: missing realization list")
+                if value.get("view") != "view-principle-realization":
+                    errors.append(f"phase_preliminary {pkey} {pid}: view must be view-principle-realization")
+            snap_entry = p_snap_entries.get(str(pid))
+            if snap_entry is not None and value.get("name") != snap_entry.get("short_name"):
+                errors.append(f"phase_preliminary {pkey} {pid}: name does not equal the PF-1 v5 catalogue short_name")
+            check_entry_grounding(entry, f"phase_preliminary {pkey} {pid}", errors)
     p_gap_ids = [g.get("id") for g in phase_p.get("gaps", []) if isinstance(g, dict)]
     if p_gap_ids != P_GAP_IDS:
         errors.append(f"phase_preliminary gaps must be {P_GAP_IDS[0]}..{P_GAP_IDS[-1]}, got {p_gap_ids}")
@@ -1650,15 +1912,15 @@ def main() -> int:
         for key, want in C_MEASURED.items():
             if c_ms.get(key) != want:
                 errors.append(f"phase_c.measured_state.{key} is {c_ms.get(key)!r}, expected {want!r}")
-        if c_ms.get("measured_head") != "46c16f2652":
-            errors.append(f"phase_c.measured_state.measured_head is {c_ms.get('measured_head')!r}, expected '46c16f2652'")
+        if c_ms.get("measured_head") != "9c0b2c321e":
+            errors.append(f"phase_c.measured_state.measured_head is {c_ms.get('measured_head')!r}, expected '9c0b2c321e'")
         for field in ("measured_at", "measurement", "highest_committed_migration", "next_free_committed_id", "note", "source"):
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
-        if c_ms.get("highest_committed_migration") != "migrations/0257_locale_catalog.sql":
-            errors.append("phase_c.measured_state.highest_committed_migration must be 0257_locale_catalog.sql")
-        if c_ms.get("next_free_committed_id") != "0258":
-            errors.append("phase_c.measured_state.next_free_committed_id must be 0258")
+        if c_ms.get("highest_committed_migration") != "migrations/0265_tenant_composite_document_and_board_list_fks.sql":
+            errors.append("phase_c.measured_state.highest_committed_migration must be 0265_tenant_composite_document_and_board_list_fks.sql")
+        if c_ms.get("next_free_committed_id") != "0266":
+            errors.append("phase_c.measured_state.next_free_committed_id must be 0266")
         if c_ms.get("lifecycle") != C_LIFECYCLE:
             errors.append(f"phase_c.measured_state.lifecycle is {c_ms.get('lifecycle')!r}, expected {C_LIFECYCLE}")
         if c_ms.get("classification_counts") != C_CLASSIFICATION:
@@ -1687,25 +1949,25 @@ def main() -> int:
         ckey = art.get("artifact_type_key")
         blob = f"{art.get('purpose', '')} {art.get('scope', '')}"
         for hit in re.findall(r"HEAD\s+`?([0-9a-f]{10})`?", blob):
-            if hit != "46c16f2652":
+            if hit != "9c0b2c321e":
                 errors.append(f"phase_c {ckey}: purpose/scope cites stale HEAD {hit}")
         if "untracked" in blob.lower():
             errors.append(f"phase_c {ckey}: purpose/scope still calls migrations untracked")
-        if ckey in ("conceptual_data", "logical_data") and "46c16f2652" not in blob:
-            errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD 46c16f2652")
-        if not (ROOT / "migrations/0257_locale_catalog.sql").is_file():
-            errors.append("committed migration 0257_locale_catalog.sql is missing")
+        if ckey in ("conceptual_data", "logical_data") and "9c0b2c321e" not in blob:
+            errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD 9c0b2c321e")
+        if not (ROOT / "migrations/0265_tenant_composite_document_and_board_list_fks.sql").is_file():
+            errors.append("committed migration 0265_tenant_composite_document_and_board_list_fks.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
-        if '(257, "locale catalog"' not in c_migrate_text:
-            errors.append(f"{MIGRATE_REL}: migration 257 pin is missing")
+        if not re.search(r'\(\s*265,\s*"tenant composite document and board list fks"', c_migrate_text):
+            errors.append(f"{MIGRATE_REL}: migration 265 pin is missing")
         review_text = read_text(ROOT / C_REVIEW_REL, errors, C_REVIEW_REL)
         review_norm = " ".join(review_text.split())
         for needle in (
-            "339 tables in 13 bounded contexts", "4221 columns and 28 core entities",
-            "1645 glossary terms", "789 foreign-key relationships on 301 entities",
-            "233 mutable / 97 append-only / 9 configuration lifecycle classes",
-            "13 `tenancy_allowlist` tables (326 force-RLS, 13 none)",
-            "253 migration files", "0257_locale_catalog.sql",
+            "357 tables in 13 bounded contexts", "4438 columns and 28 core entities",
+            "1704 glossary terms", "865 foreign-key relationships on 319 entities",
+            "238 mutable / 110 append-only / 9 configuration lifecycle classes",
+            "13 `tenancy_allowlist` tables (344 force-RLS, 13 none)",
+            "260 migration files", "0265_tenant_composite_document_and_board_list_fks.sql",
         ):
             if needle not in review_norm:
                 errors.append(f"{C_REVIEW_REL}: missing the committed measurement statement {needle!r}")
@@ -1719,8 +1981,8 @@ def main() -> int:
         errors.append("phase_c.artefacts must be a list")
         c_arts = []
     by_c = {a.get("artifact_type_key"): a for a in c_arts if isinstance(a, dict)}
-    if sorted(by_c) != sorted(C_ARTEFACT_KEYS):
-        errors.append(f"phase_c.artefacts must be {C_ARTEFACT_KEYS}, got {sorted(by_c)}")
+    if sorted(by_c) != sorted(C_EXPECTED_ARTEFACT_KEYS):
+        errors.append(f"phase_c.artefacts must be {C_EXPECTED_ARTEFACT_KEYS}, got {sorted(by_c)}")
     conceptual_entries: list = []
     dd_entries: list = []
     for key in C_ARTEFACT_KEYS:
@@ -1834,12 +2096,42 @@ def main() -> int:
                     for needle in (
                         f"public {cl['public']}, internal {cl['internal']}, confidential {cl['confidential']}, restricted {cl['restricted']}",
                         f"tenant-lifetime {rt['tenant_lifetime']}, permanent {rt['permanent']}, operational {rt['operational']}, snapshot-window {rt['snapshot_window']}",
-                        "committed HEAD 46c16f2652",
+                        "committed HEAD 9c0b2c321e",
                     ):
                         if needle not in rule_text:
                             errors.append(f"phase_c data_dissemination DD-09: rule text lacks measured '{needle}'")
                     if "71a57e4380" in rule_text:
                         errors.append("phase_c data_dissemination DD-09: rule text cites stale HEAD 71a57e4380")
+    cat_art = by_c.get(C_MANDATORY_KEY)
+    cat_seed = seed_standard.get(C_MANDATORY_KEY)
+    if not cat_seed or cat_seed[1:] != ("catalog", "c", "hld", True):
+        errors.append(f"seeded {C_MANDATORY_KEY} is {cat_seed}, expected catalog/c/hld/mandatory")
+    cat_entries = check_artefact(cat_art, "phase_c.data_entity_catalog", seed_standard, errors)
+    if [e.get("axis_a") for e in cat_entries if isinstance(e, dict)] != C_CONTEXT_ORDER:
+        errors.append(f"phase_c data_entity_catalog entries must be the 13 bounded contexts in catalogue order: {C_CONTEXT_ORDER}")
+    for entry in cat_entries:
+        if not isinstance(entry, dict):
+            continue
+        cid = entry.get("axis_a")
+        value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+        for field in ("name", "category", "owns", "description", "source"):
+            if not isinstance(value.get(field), str) or not value[field].strip():
+                errors.append(f"phase_c data_entity_catalog {cid}: missing {field}")
+        if value.get("category") != "bounded_context":
+            errors.append(f"phase_c data_entity_catalog {cid}: category must be bounded_context")
+        if value.get("name") != cid:
+            errors.append(f"phase_c data_entity_catalog {cid}: name must equal the context code")
+        if value.get("table_count") != C_CONTEXT_COUNTS.get(cid):
+            errors.append(f"phase_c data_entity_catalog {cid}: table_count {value.get('table_count')!r} != pinned {C_CONTEXT_COUNTS.get(cid)!r}")
+        if catalogue is not None:
+            core_list = value.get("core_entities")
+            if not isinstance(core_list, list):
+                errors.append(f"phase_c data_entity_catalog {cid}: core_entities must be a list")
+            elif sorted(str(x) for x in core_list) != catalogue["core_entities_by_context"].get(cid, []):
+                errors.append(f"phase_c data_entity_catalog {cid}: core_entities do not match the catalogue")
+        if value.get("measured_head") != "9c0b2c321e":
+            errors.append(f"phase_c data_entity_catalog {cid}: measured_head must be 9c0b2c321e")
+        check_entry_grounding(entry, f"phase_c data_entity_catalog {cid}", errors)
     covered_contexts = set()
     for entry in conceptual_entries:
         value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
@@ -1873,16 +2165,19 @@ def main() -> int:
               "ADM-F-GAP-01", "ADM-F-GAP-02", "ADM-G-GAP-01", "ADM-G-GAP-02",
               "ADM-G-GAP-03", "ADM-G-GAP-04",
               "ADM-P-GAP-01", "ADM-P-GAP-02", "ADM-P-GAP-03",
-              "ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04"}
+              "ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04",
+              "ADM-B-GAP-01", "ADM-B-GAP-03"}
     LIVE_PENDING = {"ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-01", "ADM-H-GAP-02",
                     "ADM-H-GAP-04", "ADM-A-GAP-01", "ADM-A-GAP-06",
                     "ADM-F-GAP-03", "ADM-F-GAP-04", "ADM-G-GAP-05", "ADM-G-GAP-06",
                     "ADM-G-GAP-07",
                     "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07",
-                    "ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07"}
+                    "ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07",
+                    "ADM-B-GAP-02", "ADM-B-GAP-04"}
     all_gap_ids: list[str] = []
-    for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_f", "phase_g",
-                       "phase_preliminary", "phase_c"):
+    all_gap_texts: list[str] = []
+    for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_b", "phase_f",
+                       "phase_g", "phase_preliminary", "phase_c"):
         for gap in (data.get(phase_name) or {}).get("gaps", []) or []:
             if not isinstance(gap, dict):
                 continue
@@ -1890,6 +2185,7 @@ def main() -> int:
             if gid:
                 all_gap_ids.append(str(gid))
             text = str(gap.get("text", ""))
+            all_gap_texts.append(text)
             if gid not in CLOSED and gid not in LIVE_PENDING:
                 errors.append(f"{phase_name} gap {gid}: not classified in the closure-state sets")
             if gid in CLOSED and "closed 2026-12-22" not in text:
@@ -1899,12 +2195,89 @@ def main() -> int:
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must not claim closed")
                 if "live-pending" not in text.lower():
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must state the literal 'live-pending'")
-    if len(all_gap_ids) != 49 or len(set(all_gap_ids)) != 49:
-        errors.append(f"gap register must hold 49 unique rows, got {len(all_gap_ids)} ({len(set(all_gap_ids))} unique)")
-    if len(CLOSED) != 30 or len(LIVE_PENDING) != 19:
-        errors.append(f"closure-state sets must hold 30 closed and 19 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
+    if len(all_gap_ids) != 53 or len(set(all_gap_ids)) != 53:
+        errors.append(f"gap register must hold 53 unique rows, got {len(all_gap_ids)} ({len(set(all_gap_ids))} unique)")
+    if len(CLOSED) != 32 or len(LIVE_PENDING) != 21:
+        errors.append(f"closure-state sets must hold 32 closed and 21 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
     if set(CLOSED) - set(all_gap_ids) or set(LIVE_PENDING) - set(all_gap_ids):
         errors.append("closure-state sets name gap ids that are absent from the payload")
+
+    # ---- mandatory seeded artefact-type coverage (fail closed naming the key) ----
+    # A mandatory key is covered only by (a) a prepared artefact inside the phase matching the
+    # key's seeded phase that passes the existing check_artefact shape, or (b) a structured gap
+    # row in that same phase with an id ADM-<phase letter>-GAP-NN whose text names the key as a
+    # backticked token (or in an explicit key field). Free-text mentions elsewhere do not count.
+    phase_gap_letters = {
+        "preliminary": "P", "a": "A", "b": "B", "c": "C", "d": "D",
+        "e": "E", "f": "F", "g": "G", "h": "H",
+    }
+
+    def phase_artefact_candidates(phase_obj) -> list:
+        candidates = []
+        single = phase_obj.get("artefact")
+        if isinstance(single, dict):
+            candidates.append(single)
+        many = phase_obj.get("artefacts")
+        if isinstance(many, list):
+            candidates.extend(item for item in many if isinstance(item, dict))
+        return candidates
+
+    def gap_row_covers_key(gap, key: str) -> bool:
+        if gap.get("key") == key or gap.get("artifact_type_key") == key:
+            return True
+        text = gap.get("text")
+        if not isinstance(text, str):
+            return False
+        if re.search(r"`" + re.escape(key) + r"`", text):
+            return True
+        return re.search(r"\bkey\s*:\s*`?" + re.escape(key) + r"`?(?![A-Za-z0-9_])", text) is not None
+
+    for mandatory_key in sorted(k for k, v in seed_standard.items() if v[4]):
+        _name, _kind, phase_code, _plateau, _mandatory = seed_standard[mandatory_key]
+        phase_name = "phase_preliminary" if phase_code == "preliminary" else f"phase_{phase_code}"
+        phase_obj = data.get(phase_name)
+        covered = False
+        if isinstance(phase_obj, dict):
+            for candidate in phase_artefact_candidates(phase_obj):
+                if candidate.get("artifact_type_key") != mandatory_key:
+                    continue
+                entries = candidate.get("entries")
+                status = str(candidate.get("status", "")).lower()
+                if not (status.startswith("draft") or status.startswith("prepared")):
+                    continue
+                if not isinstance(entries, list) or not entries:
+                    continue
+                shape_errors: list[str] = []
+                checked = check_artefact(
+                    candidate,
+                    f"{phase_name} {mandatory_key} mandatory coverage",
+                    seed_standard,
+                    shape_errors,
+                )
+                if not shape_errors and checked:
+                    covered = True
+                    break
+            if not covered:
+                letter = phase_gap_letters.get(phase_code)
+                gaps = phase_obj.get("gaps")
+                if letter and isinstance(gaps, list):
+                    gap_id = re.compile(rf"ADM-{letter}-GAP-\d\d")
+                    for gap in gaps:
+                        if not isinstance(gap, dict):
+                            continue
+                        row_id = gap.get("id")
+                        if not isinstance(row_id, str) or not gap_id.fullmatch(row_id):
+                            continue
+                        if gap_row_covers_key(gap, mandatory_key):
+                            covered = True
+                            break
+        if not covered:
+            letter = phase_gap_letters.get(phase_code, phase_code.upper())
+            errors.append(
+                f"mandatory seeded artifact_type_key {mandatory_key!r} has neither a prepared artefact "
+                f"in {phase_name} passing the artefact shape nor a structured ADM-{letter}-GAP-NN row "
+                "naming it (backticked token or key field)"
+            )
 
     # ---- markdown doc checks ----
     if doc_text:
@@ -1914,9 +2287,10 @@ def main() -> int:
         for marker in DOC_SECTIONS:
             if marker not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing section {marker!r}")
-        for scenario in ("ADMC.1", "ADMC.2", "ADMC.3", "ADMC.4", "ADMC.5"):
+        for scenario in ("ADMC.1", "ADMC.2", "ADMC.3", "ADMC.4", "ADMC.5", "ADMC.6"):
             if scenario not in doc_text:
                 errors.append(f"ADM-PHASES.md: does not name scenario {scenario}")
+        check_model_count_prose(doc_text, "ADM-PHASES.md")
         for needle in (
             "Technology baseline",
             "Technology target",
@@ -1935,7 +2309,7 @@ def main() -> int:
             "architecture_soi_missing",
             "architecture_review_missing",
             "architecture_artifact_model_stale",
-            "0257_locale_catalog.sql",
+            "0265_tenant_composite_document_and_board_list_fks.sql",
             "P-tranche-16",
             "plan | do | check | act",
             "100 of 153",
@@ -1948,10 +2322,22 @@ def main() -> int:
             "`conceptual_data`",
             "`logical_data`",
             "`data_dissemination`",
-            "339 tables",
-            "4221 columns",
+            "357 tables",
+            "4438 columns",
             "ADM-P-GAP-01",
             "ADM-C-GAP-01",
+            "Phase B — Business Architecture",
+            "business_capability_map",
+            "business_use_case",
+            "process_flow",
+            "`principles_catalog`",
+            "`principle_derivation`",
+            "`principle_realization`",
+            "`data_entity_catalog`",
+            "ADM-B-GAP-01",
+            "ADM-B-GAP-04",
+            "53 recorded GAP rows",
+            "32 closed and 21 open",
         ):
             if needle not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing {needle!r}")
@@ -1981,13 +2367,18 @@ def main() -> int:
         for wp in plan_doc.get("work_packages", []) or []:
             if isinstance(wp, dict) and wp.get("id"):
                 doc_tokens.add(wp["id"])
+        for art_b in phase_b.get("artefacts", []) or []:
+            if isinstance(art_b, dict):
+                for entry in art_b.get("entries", []) or []:
+                    if isinstance(entry, dict) and entry.get("axis_a"):
+                        doc_tokens.add(entry["axis_a"])
         for art_c in phase_c.get("artefacts", []) or []:
             if isinstance(art_c, dict):
                 for entry in art_c.get("entries", []) or []:
                     if isinstance(entry, dict) and entry.get("axis_a"):
                         doc_tokens.add(entry["axis_a"])
-        for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_f", "phase_g",
-                           "phase_preliminary", "phase_c"):
+        for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_b", "phase_f",
+                           "phase_g", "phase_preliminary", "phase_c"):
             for gap in (data.get(phase_name) or {}).get("gaps", []) or []:
                 if isinstance(gap, dict) and gap.get("id"):
                     doc_tokens.add(gap["id"])
@@ -2017,12 +2408,15 @@ def main() -> int:
         f"{len(cs_entries)} candidate_solutions entries; Phase H {len(triggers)} change triggers, CHG-01, prepared "
         "request_for_architecture; Phase A prepared Statement of Architecture Work, "
         f"{len(sh_entries)} stakeholder_map entries (11 authored edges), {len(rq_entries)} requirements_catalog entries; "
-        f"Phase F {len(f_entries)} implementation_migration_plan entries (migration 0257 measured, 4 gaps); "
+        f"Phase F {len(f_entries)} implementation_migration_plan entries (migration 0265 measured, 4 gaps); "
         f"Phase G {len(g_entries)} compliance_review entries (6 compliance levels, PT-2 prepared acts, 7 gaps); "
         "Preliminary live-adopted adm_profile conveyor-software-delivery v3 cited, 34 terminology terms, "
-        "architecture capability project plan 5 projects / 11 milestones / 28 work packages (7 gaps); "
-        "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries (339 tables measured, 7 gaps); "
-        "49 gap rows (30 closed, 19 live-pending); model 143/263/4; prepared/live-pending, no approval claimed"
+        "architecture capability project plan 5 projects / 11 milestones / 28 work packages, and 3 mandatory "
+        "artefacts principles_catalog/principle_derivation/principle_realization (33 entries each, 7 gaps); "
+        "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries plus data_entity_catalog "
+        "13 entries (357 tables measured, 7 gaps); Phase B business_capability_map 21 entries + 3 optional views "
+        "+ 2 notation keys (4 gaps); 53 gap rows (32 closed, 21 live-pending); all 18 mandatory seeded keys covered; "
+        "model 143/263/4; prepared/live-pending, no approval claimed"
     )
     return 0
 

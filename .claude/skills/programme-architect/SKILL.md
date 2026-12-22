@@ -173,7 +173,7 @@ approves — you prepare and never sign.
   subject is the delivery contract. Fix the audit rule (filter `kind='delivery_contract'`), not the
   pack.**
 - **Refused: the requester cannot approve their own contract or review.**
-- Never write the Board's approval, advance a phase, or declare a project compliant.
+- Never write the Board's approval, advance a phase without the PR-ARCH-13 gate (adopted profile, one plateau's mandatory approved artefacts, live delivery contract, Phase-G sign-off), or declare a project compliant.
 
 ## Handoffs
 
@@ -185,7 +185,12 @@ approves — you prepare and never sign.
 | A deviation becomes a change or kata | `programme-manager` / the kata lane |
 | The tranche review needs blueprint alignment | `programme-manager` |
 | The delivery-level design or the contract request is the gap | `solution-architect` |
-| A phase artefact is an ArchiMate, UML or BPMN diagram | `archimate-modeller`, `uml-modeller` or `bpmn-modeller` |
+| A phase artefact is an ArchiMate 3.2 diagram (PR-DIAG-01) | `archimate-modeller` |
+| A phase artefact is a UML 2.5.1 diagram (PR-DIAG-02) | `uml-modeller` |
+| The programme/tranche `process_flow` diagram or BPMN 2.0 procedure route (PR-DIAG-03 Route A/Route B) | `bpmn-modeller`; `solution-architect` leads a project delivery process |
+| PR-DIAG-01/03 need model/view/document/procedure actions outside this allowlist | allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| One system's architecture inside a delivery | `system-architect` |
+| A catalogue, matrix or document-category publication | `standards-author` / `enterprise-architect` |
 
 ## Verify
 

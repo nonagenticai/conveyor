@@ -1,6 +1,13 @@
 ---
 name: bdd-delivery
 description: Use when this repository's delivery-item standard must be applied — one BDD user story, Gherkin acceptance with a `@verify` per scenario, the six INVEST rows with issue-specific evidence, and a Definition of Done with one row per scenario. Load it before authoring, claiming or delivering a unit issue, and whenever a card's work-package spec is written or read.
+allowed-actions:
+  - cards.spec_get
+  - cards.spec_put
+  - cards.get
+  - trace_links.create
+  - trace_links.list
+  - media.run_gherkin
 ---
 
 # bdd-delivery — the delivery-item standard
@@ -87,6 +94,30 @@ or a produced record); an unfilled, skipped or absent node is refused as `unit_s
 
 The refusal codes are `work_package_story_incomplete`, `work_package_scenarios_missing`,
 `work_package_dor_unmet` and `work_package_evidence_unmet`.
+
+## 4. Relations and the diagram/BDD procedure
+
+Link a BDD card to the architecture record with `trace_links.create`: `card` → `model_element` /
+`architecture_artifact` where a diagram or artefact implements or is accepted by the card; read
+the chain with `trace_links.list`. The trace-end vocabulary is the store's `END_TYPES` (19 types:
+`governed_asset`, `card`, `project`, `document`, `feature`, `architecture_artifact`,
+`architecture_contract`, `run`, `step`, `artefact`, `evidence`, `model_element`, `benefit_profile`,
+`programme`, `capability`, `value_stream`, `nonfunctional_requirement`, `strategy_set`, `campaign`):
+there is **no** `work_package_spec`, scenario or `goal` END_TYPE — a goal is a `model_element` of
+kind `goal`, and a card's work-package spec is read and written with `cards.spec_get` /
+`cards.spec_put` (`cards.get` reads the card), not as a trace end.
+
+The authoring procedure is `docs/plans/procedures/diagram-development-procedures.md` PR-DIAG-04:
+lead seats are `enterprise_architect` for the service BDD and the unit/card's authoring role (for
+example `solution_architect`) for a delivery-item BDD; the ordering rule is that an artefact or
+diagram is reviewable only with its BDD acceptance scenarios authored, and BDD never replaces the
+artefact's own gates.
+
+## Handoffs
+
+| When | Hand to |
+|---|---|
+| The diagram/BDD authoring procedure and lead seats | `docs/plans/procedures/diagram-development-procedures.md` PR-DIAG-01..04 — lead roles `enterprise_architect`, `strategic_architect`, `solution_architect`, `system_architect`, `programme_architect` |
 
 ## Completion checklist
 

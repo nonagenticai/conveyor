@@ -130,6 +130,15 @@ owner and the named gate approvers sign decisions through their own acts.
 - **Refused: a diagram has no `meta.viewpoint` or `document_id`; a metadata row is not a
   diagram.**
 
+## Handoffs
+
+| When | Hand to |
+|---|---|
+| A bounded domain's ArchiMate baseline/target views (PR-DIAG-01) | `archimate-modeller`, led under this role |
+| PR-DIAG-01 steps 6 and 8 need model publication or document publication | outside this role's seed allowlist — allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| The enterprise standard, principles or a catalogue/matrix change | `enterprise-architect` / `standards-author` |
+| A decision, approval or Board act | the Architecture Board / `enterprise-architect` (never this role) |
+
 ## Links
 
 - Role split: [architecture-roles-and-capabilities.md](../../../docs/plans/architecture/architecture-roles-and-capabilities.md)

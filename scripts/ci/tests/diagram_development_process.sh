@@ -101,13 +101,13 @@ BPMN_KEYS = frozenset({"process_flow"})
 UML_FAMILIES = frozenset({"class", "package", "component", "use_case", "sequence"})
 
 SEED_RE = re.compile(
-    r"let rows: \[\(&str, &str, &str, &str, &str, bool\); (?P<count>\d+)\] = \["
+    r"let rows: \[\(&str, &str, &str, &str, &str, bool(?:, Option<&str>)?\); (?P<count>\d+)\] = \["
     r"(?P<body>.*?)\n\s*\];",
     re.S,
 )
 SEED_TUPLE_RE = re.compile(
     r'\(\s*"([a-z_]+)",\s*"([^"]*)",\s*"([a-z_]+)",\s*"([a-z0-9]+)",\s*"([a-z0-9]+)",'
-    r"\s*(true|false),?\s*\)"
+    r'\s*(true|false),?\s*(?:None|Some\("[^"]*"\))?\s*,?\s*\)'
 )
 
 
@@ -338,6 +338,11 @@ def check_matrix_keys(doc_text):
                 f"matrix key {key} skill is {skill_tokens[0]!r}, expected {expected_skill!r}"
             )
         row = diagrams[key]
+        name_cell = cells[2].strip()
+        if name_cell != row["name"]:
+            problems.append(
+                f"matrix key {key} name is {name_cell!r}, seeded standard says {row['name']!r}"
+            )
         phase_cell = cells[3].lower()
         phase_token = f"{row['phase']}/{row['plateau']}"
         if phase_token not in phase_cell:
@@ -558,6 +563,13 @@ def check_bpmn_procedure(doc_text):
     for action in ("models.create", "models.validate", "models.publish", "models.render"):
         if action not in route_a:
             problems.append(f"PR-DIAG-03 Route A does not name {action!r}")
+    for rule in ("unresolved_endpoint", "flow_endpoint_not_flow_node", "dead_end_event",
+                 "unreachable_node", "unbounded_loop", "duplicate_outcome_name"):
+        if rule not in folded:
+            problems.append(f"PR-DIAG-03 does not name BPMN flow rule {rule!r}")
+    for token in ('renderer:"none"', "process_id", "source_asset_id", "converter_version", "process_key"):
+        if token not in route_b:
+            problems.append(f"PR-DIAG-03 Route B does not name procedure-route metadata {token!r}")
     for action in ("procedures.ingest_process", "procedures.validate",
                    "procedures.review_source", "procedures.publish"):
         if action not in route_b:

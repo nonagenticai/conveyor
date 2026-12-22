@@ -4,15 +4,19 @@
 A skill is prose; the profile, the actions and the index are code and data. This check fails when
 the prose stops agreeing with them:
 
-  --skill archimate|uml|bpmn  the skill's notation tables equal the Rust profile, and every
-                              action it cites is allowed or the named approver handoff
-  --actions [skill]            every `allowed-actions:` name is a declared action
-  --integration                CLAUDE.md indexes the three skills and the roles hand off
-  --plan FILE                  every action token in a proposed plan is a declared action
-  --plan FILE --require-model  the plan also names the model lifecycle a diagram needs
-  --self-test                  the checker fails on a synthetic bad input
-  --all                        every check above except --self-test, plus: every seeded diagram
-                              type has exactly one owning skill (the store's seeded standard)
+  --skill archimate|uml|bpmn|bdd  the skill's notation tables equal the Rust profile, every
+                                  action it cites is allowed or the named approver handoff, no
+                                  allowed action approves or decides, and every `Diagram key`
+                                  token in every `### Viewpoints*` table is a seeded diagram key
+                                  or carries an explicit matrix/catalog/not-seeded annotation
+  --actions [skill]               every `allowed-actions:` name is a declared action
+  --integration                   CLAUDE.md indexes the three skills and the roles hand off
+  --plan FILE                     every action token in a proposed plan is a declared action
+  --plan FILE --require-model     the plan also names the model lifecycle a diagram needs
+  --self-test                     the checker fails on a synthetic bad input
+  --all                           every check above except --self-test, plus: every seeded
+                                  diagram type has exactly one owning skill (the store's seeded
+                                  standard)
 
 No network, no database, no cargo. Run it with `python3 -I` so a local module cannot shadow the
 stdlib.
@@ -35,6 +39,14 @@ ARCHITECTURE_STORE = ROOT / "crates" / "store" / "src" / "architecture.rs"
 INDEX = ROOT / "CLAUDE.md"
 
 MODELLERS = ("archimate-modeller", "uml-modeller", "bpmn-modeller")
+# CLI short name -> skill directory. `bdd` is the fourth modelling-adjacent skill: its
+# allowed-actions and cited actions are held to the same contract.
+SKILL_DIRS = {
+    "archimate": "archimate-modeller",
+    "uml": "uml-modeller",
+    "bpmn": "bpmn-modeller",
+    "bdd": "bdd-delivery",
+}
 # Only the action families a modelling plan may use. A dotted field path such as
 # `meta.diagram_kind` is not an action and must not be read as one.
 ACTION_FAMILIES = (
@@ -50,10 +62,36 @@ ACTION_FAMILIES = (
     "approvals",
     "governed_assets",
     "processes",
+    "trace_links",
+    "cards",
+    "media",
 )
 # The one action a skill names but never holds: the distinct approver's signature. It is
 # exempt from the prose-vs-allowed check (and must itself be a declared action).
 HANDOFF_ACTIONS = frozenset({"architecture.artifacts_approve"})
+# A modeller prepares; a distinct approver signs. These actions are never in a modelling skill's
+# allowed-actions — naming one in prose is the handoff, not a grant.
+APPROVER_ACTIONS = frozenset({
+    "architecture.artifacts_approve",
+    "architecture.contracts_approve",
+    "architecture.board_decide",
+    "architecture.board_sit_decide",
+    "approvals.decide",
+    "governed_assets.approve",
+})
+
+
+def is_approver_action(action: str) -> bool:
+    """An action that approves or decides — never a modeller's own capability."""
+    if action in APPROVER_ACTIONS or action.startswith("architecture.board_"):
+        return True
+    leaf = action.rsplit(".", 1)[-1]
+    return leaf in {"approve", "decide"} or leaf.endswith(("_approve", "_decide"))
+
+
+def skill_path(name: str, root: Path = ROOT) -> Path:
+    """The SKILL.md for a CLI short name (`archimate`, `uml`, `bpmn`, `bdd`) or a directory."""
+    return root / ".claude" / "skills" / SKILL_DIRS.get(name, name) / "SKILL.md"
 ACTION_RE = re.compile(
     r"\b((?:" + "|".join(ACTION_FAMILIES) + r")\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*)\b"
 )
@@ -223,16 +261,122 @@ def first_column_tokens(section_text: str | None) -> set[str]:
     return tokens
 
 
+def view_table_cells(line: str) -> list[str]:
+    """A Markdown table row split on unescaped pipes."""
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", stripped)]
+
+
+def viewpoint_key_tokens(text: str) -> list[tuple[int, str, str]]:
+    """Every ``Diagram key`` token in every table under every ``### Viewpoints*`` heading.
+
+    Returns ``(line number, token, heading)`` triples. A key column is any column whose header
+    contains ``Diagram key``; the standard-catalogue table carries its key mapping in the
+    ``Conveyor diagram key / viewpoint row`` column while its ``Standard viewpoint id`` column is
+    a viewpoint id and is never read as a diagram key.
+    """
+    entries: list[tuple[int, str, str]] = []
+    in_viewpoints = False
+    heading = ""
+    key_columns: list[int] | None = None
+    for lineno, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("### "):
+            in_viewpoints = stripped.startswith("### Viewpoints")
+            heading = stripped
+            key_columns = None
+            continue
+        if stripped.startswith("## "):
+            in_viewpoints = False
+            key_columns = None
+            continue
+        if not in_viewpoints:
+            continue
+        if not stripped.startswith("|"):
+            key_columns = None
+            continue
+        cells = view_table_cells(stripped)
+        separator = all(
+            re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in cells if cell
+        )
+        if key_columns is None:
+            if separator:
+                continue
+            key_columns = [
+                index
+                for index, header in enumerate(cells)
+                if "diagram key" in header.lower()
+            ]
+            continue
+        if separator:
+            continue
+        for index in key_columns:
+            if index < len(cells):
+                for token in re.findall(r"`([^`]+)`", cells[index]):
+                    entries.append((lineno, token, heading))
+    return entries
+
+
+def annotated(text: str, token: str, marker: str) -> bool:
+    """Whether the doc carries an explicit bullet annotation for ``token`` naming ``marker``."""
+    needle = f"`{token}`"
+    marker = marker.lower()
+    if marker == "not seeded":
+        pattern = re.compile(r"not seeded")
+    else:
+        # The classification must be `seeded **kind**`, not the token or a later prose mention.
+        pattern = re.compile(r"seeded\s+\*{0,2}" + re.escape(marker) + r"\*{0,2}")
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith(("- ", "* ")):
+            continue
+        if needle not in stripped:
+            continue
+        # The token itself may contain the marker (`matrix_key` contains `matrix`); only the
+        # words outside the backticked token classify the key.
+        rest = re.sub(r"`[^`]*`", "", stripped).lower()
+        if pattern.search(rest):
+            return True
+    return False
+
+
+def viewpoint_table_failures(text: str, kinds: dict[str, str]) -> list[str]:
+    """Every ``Diagram key`` token is a seeded diagram key or has a classification annotation."""
+    failures: list[str] = []
+    for lineno, token, heading in viewpoint_key_tokens(text):
+        kind = kinds.get(token)
+        if kind == "diagram":
+            continue
+        if kind is None:
+            if not annotated(text, token, "not seeded"):
+                failures.append(
+                    f"diagram key `{token}` at line {lineno} ({heading}) is not a seeded "
+                    "diagram and has no annotation line naming 'not seeded'"
+                )
+        elif not annotated(text, token, kind):
+            failures.append(
+                f"diagram key `{token}` at line {lineno} ({heading}) is seeded {kind!r}, not a "
+                f"diagram, and has no annotation line naming {kind!r}"
+            )
+    return failures
+
+
 # The seeded artefact standard: `seed_standard_tx`'s function-local typed array of
-# (key, title, kind, phase, plateau, mandatory) tuples. `static_body` cannot read a `let`.
+# (key, title, kind, phase, plateau, mandatory[, chart_extent]) tuples. The optional seventh
+# column (migration 0263) is accepted alongside the six-column shape. `static_body` cannot read
+# a `let`.
 SEED_RE = re.compile(
-    r"let rows: \[\(&str, &str, &str, &str, &str, bool\); (?P<count>\d+)\] = \["
+    r"let rows: \[\(&str, &str, &str, &str, &str, bool(?:, Option<&str>)?\); (?P<count>\d+)\] = \["
     r"(?P<body>.*?)\n\s*\];",
     re.S,
 )
 SEED_TUPLE_RE = re.compile(
     r'\(\s*"([a-z_]+)",\s*"[^"]*",\s*"([a-z_]+)",\s*"[a-z0-9]+",\s*"[a-z0-9]+",'
-    r"\s*(?:true|false)\s*,?\s*\)"
+    r'\s*(?:true|false)\s*(?:,\s*(?:None|Some\("[a-z]+"\)))?\s*,?\s*\)'
 )
 
 
@@ -255,13 +399,18 @@ def seed_diagram_keys(text: str) -> set[str]:
     return {key for key, kind in seed_rows(text) if kind == "diagram"}
 
 
+def seed_kinds(root: Path = ROOT) -> dict[str, str]:
+    """Every seeded artifact_type key -> kind (`diagram`, `matrix`, `catalog`, ...)."""
+    return dict(seed_rows(read(root / "crates" / "store" / "src" / "architecture.rs")))
+
+
 # The section of each skill that declares the diagram keys it owns. ArchiMate's Viewpoints
 # table already has one cell per key; UML and BPMN declare theirs under `### Seeded keys`.
 KEY_TABLES = {"archimate": "Viewpoints", "uml": "Seeded keys", "bpmn": "Seeded keys"}
 
 
 def skill_key_table(name: str, root: Path = ROOT) -> set[str]:
-    path = root / ".claude" / "skills" / f"{name}-modeller" / "SKILL.md"
+    path = skill_path(name, root)
     notation = section(read(path), "Notation")
     require(notation is not None, f"{path.name}: no ## Notation section")
     return first_column_tokens(subsection(notation, KEY_TABLES[name]))
@@ -344,10 +493,11 @@ def require(condition: bool, message: str) -> None:
 
 
 def check_skill(name: str, root: Path = ROOT) -> None:
-    path = root / ".claude" / "skills" / f"{name}-modeller" / "SKILL.md"
+    path = skill_path(name, root)
+    expected_name = SKILL_DIRS[name]
     text = read(path)
     meta = frontmatter(text, path)
-    require(meta["name"] == f"{name}-modeller", f"{path.name}: name must be {name}-modeller")
+    require(meta["name"] == expected_name, f"{path.name}: name must be {expected_name}")
     require(
         str(meta["description"]).lower().startswith("use when"),
         f"{path.name}: description must start with 'Use when'",
@@ -360,9 +510,21 @@ def check_skill(name: str, root: Path = ROOT) -> None:
         not stray,
         f"{path.name}: action(s) cited in the skill but not in allowed-actions: {stray}",
     )
+    approver_grants = sorted(action for action in meta["actions"] if is_approver_action(action))
+    require(
+        not approver_grants,
+        f"{path.name}: allowed-actions names approver action(s) {approver_grants}; "
+        "a modeller never approves or decides",
+    )
+    key_failures = viewpoint_table_failures(text, seed_kinds(root))
+    require(
+        not key_failures,
+        f"{path.name}: viewpoint table key(s) unexplained: " + "; ".join(key_failures),
+    )
 
     notation = section(text, "Notation")
-    require(notation is not None, f"{path.name}: no ## Notation section")
+    if name != "bdd":
+        require(notation is not None, f"{path.name}: no ## Notation section")
 
     if name == "archimate":
         source = profile(PROFILE_ARCHIMATE)
@@ -447,17 +609,68 @@ def check_skill(name: str, root: Path = ROOT) -> None:
         require(all(position >= 0 for position in positions), f"{path.name}: lifecycle action missing")
         require(
             positions == sorted(positions),
-            f"{path.name}: the lifecycle must be ingest -> validate -> review -> publish",
+            f"{path.name}: the procedure lifecycle must be ingest -> validate -> review -> publish",
         )
+        for action in (
+            "models.create",
+            "model_elements.create",
+            "model_relationships.create",
+            "model_views.create",
+            "view_objects.create",
+            "view_connections.create",
+            "models.validate",
+            "models.publish",
+            "models.render",
+            "models.export_bpmn",
+            "models.get",
+            "documents.create",
+            "architecture.artifacts_create",
+            "architecture.artifacts_approve",
+        ):
+            require(action in text, f"{path.name}: BPMN model-route action {action!r} missing")
+        for phrase in (
+            "crates/render/src/svg.rs",
+            "crates/render/tests/bpmn.rs",
+            "SVG",
+            "graph_hash",
+            "unresolved_endpoint",
+            "flow_endpoint_not_flow_node",
+            "dead_end_event",
+            "unreachable_node",
+            "unbounded_loop",
+            "duplicate_outcome_name",
+        ):
+            require(
+                phrase in text,
+                f"{path.name}: truthful BPMN renderer/flow statement {phrase!r} missing",
+            )
         require('"none"' in text or "`none`" in text, f"{path.name}: meta.renderer none missing")
-        require(
-            "no BPMN-to-image renderer" in text,
-            f"{path.name}: the no-renderer honesty clause is missing",
-        )
-        require("models." not in text, f"{path.name}: BPMN must not claim the models family")
-        require("graph_hash" not in text, f"{path.name}: BPMN must not claim graph_hash")
-        require("SVG" not in text, f"{path.name}: BPMN must not claim SVG")
         require("self-review" in text.lower(), f"{path.name}: the human gate clause is missing")
+        for stale in (
+            "no BPMN-to-image renderer",
+            "Never call the models family",
+            "missing image renderer",
+        ):
+            require(
+                stale not in text,
+                f"{path.name}: stale false renderer claim {stale!r} remains",
+            )
+    elif name == "bdd":
+        for phrase in (
+            "PR-DIAG-04",
+            "diagram-development-procedures.md",
+            "trace_links.create",
+            "model_element",
+            "architecture_artifact",
+            "END_TYPE",
+            "work_package_spec",
+            "cards.spec_get",
+            "cards.spec_put",
+        ):
+            require(
+                phrase in text,
+                f"{path.name}: BDD trace/procedure clause {phrase!r} missing",
+            )
     else:
         raise Failure(f"unknown skill {name!r}")
 
@@ -469,12 +682,18 @@ def check_actions(name: str | None, root: Path = ROOT) -> None:
         not undeclared_handoffs,
         f"the handoff exemption names undeclared action(s) {undeclared_handoffs}",
     )
-    targets = [name] if name else ["archimate", "uml", "bpmn"]
+    targets = [name] if name else list(SKILL_DIRS)
     for target in targets:
-        path = root / ".claude" / "skills" / f"{target}-modeller" / "SKILL.md"
+        path = skill_path(target, root)
         meta = frontmatter(read(path), path)
         missing = [action for action in meta["actions"] if action not in known]
         require(not missing, f"{path.name}: unknown action(s) {missing}")
+        approver_grants = sorted(action for action in meta["actions"] if is_approver_action(action))
+        require(
+            not approver_grants,
+            f"{path.name}: allowed-actions names approver action(s) {approver_grants}; "
+            "a modeller never approves or decides",
+        )
 
 
 def check_integration(root: Path = ROOT) -> None:
@@ -592,9 +811,95 @@ def self_test() -> None:
         pass
     else:
         raise Failure("seed_rows accepted a declared count that does not match the parsed rows")
+    # The current seven-column shape (chart extent, migration 0263) parses too.
+    current = (
+        "let rows: [(&str, &str, &str, &str, &str, bool, Option<&str>); 2] = [\n"
+        '    ("a", "A", "diagram", "b", "hld", false, Some("core")),\n'
+        '    ("b", "B", "catalog", "b", "hld", false, None),\n'
+        "    ];\n"
+    )
+    require(
+        seed_rows(current) == [("a", "diagram"), ("b", "catalog")],
+        "seed_rows must parse the seven-column chart-extent shape",
+    )
     require(
         first_column_tokens("| `a` | `not_a_key` |\n|---|---|") == {"a"},
         "first_column_tokens read a second-column backtick as an owned key",
+    )
+    # The extended action families (trace_links/cards/media) are read as actions too.
+    require(
+        action_tokens("trace_links.create cards.spec_get media.run_gherkin")
+        == {"trace_links.create", "cards.spec_get", "media.run_gherkin"},
+        "action_tokens missed an extended-family action",
+    )
+    # An approver/decision action is never a modeller's grant; a request is not an approval.
+    for action in (
+        "architecture.artifacts_approve",
+        "approvals.decide",
+        "architecture.board_decide",
+        "governed_assets.approve",
+    ):
+        require(is_approver_action(action), f"is_approver_action missed {action}")
+    for action in ("approvals.request", "architecture.artifacts_create"):
+        require(not is_approver_action(action), f"is_approver_action refused {action}")
+    # Every ### Viewpoints* table (not only the first): a seeded diagram key passes; a seeded
+    # matrix/catalog key needs its kind in an explicit bullet annotation; an unseeded key needs
+    # "not seeded". The standard-catalogue id column is never read as a diagram key.
+    seed_map = {"ok_key": "diagram", "matrix_key": "matrix", "catalog_key": "catalog"}
+    viewpoint_doc = (
+        "### Viewpoints\n"
+        "| Diagram key | Viewpoint |\n"
+        "|---|---|\n"
+        "| `ok_key` | X |\n"
+        "\n"
+        "### Viewpoints — strategy-architect keys\n"
+        "| Diagram key | Viewpoint |\n"
+        "|---|---|\n"
+        "| `matrix_key` | M |\n"
+        "| `catalog_key` | C |\n"
+        "| `ghost` | G |\n"
+        "- `matrix_key` — seeded **matrix**, not a diagram\n"
+        "- `catalog_key` — seeded **catalog**, not a diagram\n"
+        "- `ghost` — **not seeded** (no artifact_type row)\n"
+        "\n"
+        "### Viewpoints — standard catalogue\n"
+        "| Standard viewpoint id | Name | Conveyor diagram key / viewpoint row |\n"
+        "|---|---|---|\n"
+        "| `organization` | Organization | GAP |\n"
+        "| `stakeholder` | Stakeholder | `matrix_key` (M) |\n"
+    )
+    require(
+        viewpoint_table_failures(viewpoint_doc, seed_map) == [],
+        "viewpoint_table_failures refused a fully annotated viewpoint pack",
+    )
+    require(
+        any(
+            "`ghost`" in failure and "not seeded" in failure
+            for failure in viewpoint_table_failures(
+                viewpoint_doc.replace("- `ghost` — **not seeded** (no artifact_type row)\n", ""),
+                seed_map,
+            )
+        ),
+        "viewpoint_table_failures accepted an unseeded diagram key with no annotation",
+    )
+    require(
+        any(
+            "`matrix_key`" in failure and "matrix" in failure
+            for failure in viewpoint_table_failures(
+                viewpoint_doc.replace("seeded **matrix**", "seeded **catalog**"),
+                seed_map,
+            )
+        ),
+        "viewpoint_table_failures accepted a matrix key annotated with the wrong kind",
+    )
+    require(
+        viewpoint_table_failures(
+            "### Viewpoints\n| Diagram key | Viewpoint |\n|---|---|\n| `ok_key` | X |\n"
+            "\n### Viewpoints — strategy-architect keys\n| Diagram key | Viewpoint |\n|---|---|\n"
+            "| `matrix_key` | M |\n",
+            {"ok_key": "diagram", "matrix_key": "matrix"},
+        ),
+        "viewpoint_table_failures accepted a second-table key with no annotation",
     )
     print("self-test: ok")
 
@@ -606,8 +911,10 @@ def check_plan_text(text: str, known: set[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--skill", choices=("archimate", "uml", "bpmn"))
-    parser.add_argument("--actions", nargs="?", const="", choices=("", "archimate", "uml", "bpmn"))
+    parser.add_argument("--skill", choices=tuple(SKILL_DIRS))
+    parser.add_argument(
+        "--actions", nargs="?", const="", choices=("",) + tuple(SKILL_DIRS)
+    )
     parser.add_argument("--integration", action="store_true")
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--require-model", action="store_true")
@@ -622,7 +929,7 @@ def main() -> int:
         if args.self_test:
             self_test()
         if args.all:
-            for name in ("archimate", "uml", "bpmn"):
+            for name in SKILL_DIRS:
                 check_skill(name)
                 print(f"skill {name}: ok")
             check_actions(None)

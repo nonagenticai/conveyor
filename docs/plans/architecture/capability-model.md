@@ -353,9 +353,10 @@ scenario that carries the exception.
 
 ## 7. What the model does not claim
 
-- **Not a full ArchiMate metamodel.** Only the `conveyor-archimate-3.2-v1` profile's 30 element
-  kinds and 11 relationships are in play; the other 31 registered concepts are out (`archimate-modeller`
-  skill; §8.6).
+- **Not a full ArchiMate metamodel.** The `conveyor-archimate-3.2-v1` profile carries 61 element
+  kinds / 11 relationship kinds and all 61 registered concepts are admitted (none deferred; owner
+  decision 2026-12-22) (`archimate-modeller` skill; §8.6). This page models only the Motivation
+  and Strategy kinds it cites; the profile is wider than this model.
 - **No `models.*` row until the project's ADM unit.** This is the derivation document. The model,
   its validation, its published revision, its render and its typed `architecture_artifact` row are
   authored under a delivery project's ADM unit (§8.1, T9).

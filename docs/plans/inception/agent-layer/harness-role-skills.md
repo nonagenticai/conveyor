@@ -11,15 +11,15 @@ position rather than a suspected omission.
 |---|---|---|
 | `programme-manager` | harness-only | a tranche boundary, end-of-tranche review or baseline update is prepared for the sponsoring group |
 | `pmo-lead` | harness-only | the programme office runs its registers, change control and assurance calendar |
-| `programme-architect` | harness-only | a programme or tranche runs its change-management architecture — architecture contract chain, ADM phase/plateau set, Phase-G compliance review, waiver/PDCA, just-in-time architecture and the architecture runway under PR-CMA-01..03 and CMA-AS-1 |
-| `solution-architect` | harness-only | a delivery project's analysis and architecture inception and its contract request |
-| `strategic-architect` | harness-only | the line-management strategic architecture (Motivation/Strategy model, BMC, operating model, go-to-market, horizons, continuum) is set and reviewed under PR-LMA-01 and LMA-AS-1 |
-| `enterprise-architect` | harness-only | the line-management enterprise architecture (baseline/target, ADM profile, artefact standard, governance calendar, maturity/skills) is governed under PR-LMA-02/03 and LMA-AS-1 |
-| `domain-architect` | harness-only | one bounded architecture domain — its baseline/target, artefacts and views and standards conformance — is authored under the enterprise seat (PR-LMA-02/03 inputs, LMA-AS-1) |
-| `system-architect` | harness-only | one system's architecture inside a delivery — its artefacts, NFRs and architecture-runway enablers — is designed under the solution seat (PR-CMA-01/02 inputs, CMA-AS-1) |
-| `archimate-modeller` | harness-only | an ArchiMate 3.2 model becomes a rendered document and a typed artefact |
-| `uml-modeller` | harness-only | a UML 2.5.1 model becomes a rendered document and a typed artefact |
-| `bpmn-modeller` | harness-only | a BPMN 2.0 draft is authored for its human review gate |
+| `programme-architect` | harness-only | a programme or tranche runs its change-management architecture — architecture contract chain, ADM phase/plateau set, Phase-G compliance review, waiver/PDCA, just-in-time architecture and the architecture runway under PR-CMA-01..03 and CMA-AS-1; leads the programme/tranche `process_flow` procedure route under PR-DIAG-03 |
+| `solution-architect` | harness-only | a delivery project's analysis and architecture inception and its contract request; leads project UML diagrams and delivery processes under PR-DIAG-02/03 and project ArchiMate Phase C/D diagrams under PR-DIAG-01 |
+| `strategic-architect` | harness-only | the line-management strategic architecture (Motivation/Strategy model, BMC, operating model, go-to-market, horizons, continuum) is set and reviewed under PR-LMA-01 and LMA-AS-1; receives the Motivation/Strategy diagram views under PR-DIAG-01 |
+| `enterprise-architect` | harness-only | the line-management enterprise architecture (baseline/target, ADM profile, artefact standard, governance calendar, maturity/skills) is governed under PR-LMA-02/03 and LMA-AS-1; leads the seeded ArchiMate 3.2 diagrams (PR-DIAG-01), the `business_use_case` diagram (PR-DIAG-02) and the service BDD (PR-ARCH-07 / PR-DIAG-04) |
+| `domain-architect` | harness-only | one bounded architecture domain — its baseline/target, artefacts and views and standards conformance — is authored under the enterprise seat (PR-LMA-02/03 inputs, LMA-AS-1) and its domain views under PR-DIAG-01 |
+| `system-architect` | harness-only | one system's architecture inside a delivery — its artefacts, NFRs and architecture-runway enablers — is designed under the solution seat (PR-CMA-01/02 inputs, CMA-AS-1) and its system ArchiMate/UML views under PR-DIAG-01/02 |
+| `archimate-modeller` | harness-only | the execution playbook of the named lead role for PR-DIAG-01: an ArchiMate 3.2 model becomes a rendered document and a typed artefact (not a seed agent row) |
+| `uml-modeller` | harness-only | the execution playbook of the named lead role for PR-DIAG-02: a UML 2.5.1 model becomes a rendered document and a typed artefact (not a seed agent row) |
+| `bpmn-modeller` | harness-only | the execution playbook of the named lead role for PR-DIAG-03: a BPMN 2.0 draft is authored for its human review gate (not a seed agent row) |
 | `benefits-manager` | harness-only | benefit profiles, baselines, transitions and realization are made measurable |
 | `business-analyst` | harness-only | a project brief or an analysis/architecture inception is authored |
 | `project-manager` | harness-only | a charter, WBS, baseline, gate set or closure is prepared |
@@ -33,13 +33,13 @@ position rather than a suspected omission.
 | `issue-sweep` | harness-only | the queue's claim truth is reported without changing it |
 | `issue-create` | harness-only | a plan remainder becomes an issue that carries the delivery contract |
 | `issue-deliver` | harness-only | one claimed issue is delivered as one PR |
-| `bdd-delivery` | harness-only | the story, Gherkin, INVEST and per-scenario DoD standard is applied |
+| `bdd-delivery` | harness-only | the story, Gherkin, INVEST and per-scenario DoD standard is applied under PR-DIAG-04 |
 | `delivery-unit` | harness-only | a delivery is chartered, advanced, gated and closed as a `development_project` row |
 | `programme-sync` | harness-only | a delivery unit's record is repaired from GitHub facts |
 | `architecture-maturity` | harness-only | the nine-dimension maturity and seven-category Skills Framework assessments are recorded, read and planned |
 | `architecture-rcda` | harness-only | an architectural concern is prioritised by risk and cost, decided and carried as an architecture-runway enabler |
 | `architecture-board-operation` | harness-only | an Architecture Board charter, sitting, decision, compliance review or waiver is operated under its charter |
-| `artifact-taxonomy` | harness-only | a TOGAF artefact type, kind and mandatory metadata are resolved and authored to the 38-type standard |
+| `artifact-taxonomy` | harness-only | a TOGAF artefact type, kind and mandatory metadata are resolved and authored to the 47-type standard |
 | `principles-author` | harness-only | the AP-01…AP-33 principles catalogue, snapshot projection and citation lint are authored and checked |
 | `strategy-architect` | harness-only | the Motivation/Strategy model core, strategy sets, campaign links, benefit traces and capability/value-stream links are authored under a declared allowlist with no approve/decide action |
 

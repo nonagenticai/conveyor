@@ -125,6 +125,19 @@ the owner and the named gate approvers sign decisions through their own acts.
 - **Refused: a diagram has no `meta.viewpoint` or `document_id`; a metadata row is not a
   diagram.**
 
+## Handoffs
+
+| When | Hand to |
+|---|---|
+| A seeded ArchiMate 3.2 diagram key must be authored (19 keys; lead for PR-DIAG-01) | `archimate-modeller`; hand `principle_derivation`, `principle_realization`, `business_capability_map`, `value_stream_stages` and `benefits_diagram` to `strategic-architect` with `archimate-modeller` for Motivation/Strategy views |
+| A UML diagram is the subject — `business_use_case` (PR-DIAG-02) | `uml-modeller` |
+| A service BDD is needed (PR-ARCH-07 step 4, PR-DIAG-04) | `bdd-delivery` |
+| A bounded domain's baseline/target views | `domain-architect` |
+| A delivery-level design or one system's architecture | `solution-architect` / `system-architect` |
+| The contract chain or Phase-G compliance | `programme-architect` |
+| PR-DIAG-01/02 steps 6 and 8 need model publication or document publication | outside this role's seed allowlist — allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| A decision, approval or Board act | the Architecture Board / owner (distinct approver; never this role) |
+
 ## Links
 
 - Role split: [architecture-roles-and-capabilities.md](../../../docs/plans/architecture/architecture-roles-and-capabilities.md)

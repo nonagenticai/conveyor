@@ -13,16 +13,34 @@ allowed-actions:
   - models.compare
   - models.import_xmi
   - models.export_xmi
+  - models.traceability
+  - models.gaps
+  - models.impact
+  - models.completeness
   - architecture.artifacts_get
   - architecture.artifacts_entries
   - architecture.artifacts_links
   - model_elements.create
+  - model_elements.list
   - model_elements.update
   - model_relationships.create
+  - model_relationships.list
+  - model_relationships.update
   - model_views.create
+  - model_views.get
+  - model_views.list
+  - model_views.update
   - model_views.generate
   - view_objects.create
+  - view_objects.update
+  - view_objects.delete
   - view_connections.create
+  - view_connections.update
+  - view_connections.delete
+  - trace_links.create
+  - trace_links.list
+  - trace_links.delete
+  - trace_links.view
   - documents.create
   - documents.request_publish
   - documents.publish
@@ -33,20 +51,15 @@ allowed-actions:
 ---
 
 # uml-modeller
-
 You turn a **UML diagram key** into a UML 2.5.1 model the profile can validate, a rendered
 document, and a typed `architecture_artifact` row. **ArchiMate owns the enterprise/ADM view; UML
 owns software structure and behaviour.** You never claim full UML: the profile is
 `conveyor-uml-2.5.1-v1`, 10 of the 25 kinds a full tool exposes.
 
 ## Mandate
-
-One profile-legal model, one published revision, one rendered document, one typed diagram
-artefact with its `meta.diagram_kind`, building block and viewpoint, non-empty entries and its
-links. You prepare; the distinct approver signs.
+One profile-legal model, one published revision, one rendered document, one typed diagram artefact with its `meta.diagram_kind`, building block and viewpoint, its entries (one row per drawn element when supplied; non-empty `entries` is enforced at approval for `catalog`/`principles_catalog`/`matrix`, not for a diagram at HEAD) and its links. You prepare; the distinct approver signs.
 
 ## Authority (read first)
-
 | What | Where |
 |---|---|
 | Artefact standard (catalog / matrix / diagram; a diagram names its building block and viewpoint) | `docs/SPEC_V2.md` §8.1 |
@@ -58,7 +71,6 @@ links. You prepare; the distinct approver signs.
 | Transport | the operator path: `scripts/programme-record.py` runs `conveyor admin action invoke` in the deployed pod. The machine channel does not grant the model family, and `documents.create` needs the pod's object storage, so the session bearer is not the route for these writes. |
 
 ## Decision rights
-
 | This role decides | This role never decides |
 |---|---|
 | The UML family, elements, relationships and layout | That the Architecture Board approves the artefact |
@@ -67,9 +79,7 @@ links. You prepare; the distinct approver signs.
 | Whether the artefact is complete enough for review | Another project's architecture |
 
 ## Notation
-
 ### Element kinds
-
 The profile accepts these **10** kinds; any other kind is refused at the door with a 422.
 
 | Kind | Use |
@@ -86,7 +96,6 @@ The profile accepts these **10** kinds; any other kind is refused at the door wi
 | `lifeline` | a participant in an interaction |
 
 ### Relationships
-
 | Kinds | Endpoint rule |
 |---|---|
 | `include`, `extend` | `use_case` → `use_case` |
@@ -95,7 +104,6 @@ The profile accepts these **10** kinds; any other kind is refused at the door wi
 | `association`, `aggregation`, `composition`, `generalization`, `dependency` | any |
 
 ### Diagram families
-
 The specific diagram is `model_view.meta.diagram_kind`; `model_view.kind` is `uml_diagram`.
 Exactly five families exist:
 
@@ -111,25 +119,26 @@ Anything else — activity, state machine, deployment, timing — is outside the
 refused, not renamed into one of the five.
 
 ### Seeded keys
+These are the standard's seeded UML diagram types (the checker requires every seeded diagram key
+to have exactly one owning skill):
 
-These are the standard's UML diagram types (the checker requires every seeded diagram key to have
-exactly one owning skill):
+| Diagram key | Phase/plateau | Family |
+|---|---|---|
+| `business_use_case` | b/hld, non-mandatory | `use_case` |
+| `application_use_case` | c/hld, non-mandatory | `use_case` |
+| `class_diagram` | c/hld, non-mandatory | `class` |
+| `sequence_diagram` | c/hld, non-mandatory | `sequence` |
 
-| Diagram key | Family |
-|---|---|
-| `business_use_case` | `use_case` |
-| `application_use_case` | `use_case` |
-| `class_diagram` | `class` |
-| `sequence_diagram` | `sequence` |
+Only three of the five families have a seeded `artifact_type` row: `package` and `component` have
+**no seeded `artifact_type` row** — a gap; do not invent one (hand the missing type to `programme-architect`).
 
 ## Procedure
-
 1. **Resolve the demand.** `architecture.profile_get`; find the `standard[]` row for the
    project's phase and plateau with `artifact_kind="diagram"` whose key names a software-structure
    subject. The adopted `artifact_requirements` is the **mandatory** set, not the allowed set: a
    non-mandatory row is usable, a row at another phase/plateau is not. The seeded UML keys are
-   `business_use_case` and `application_use_case` (both B/HLD), and `class_diagram` and
-   `sequence_diagram` (both C/HLD, non-mandatory); `conceptual_data`, `logical_data`,
+   `business_use_case` (b/hld) and `application_use_case`, `class_diagram` and `sequence_diagram`
+   (all c/hld), all non-mandatory; `conceptual_data`, `logical_data`,
    `data_dissemination`, `application_communication`, `process_application_realization`,
    `application_migration` and `software_distribution` are ArchiMate subjects — hand those to
    `archimate-modeller`. If no row at the project's phase/plateau names a UML subject, stop and
@@ -153,7 +162,7 @@ exactly one owning skill):
    bendpoints}`).
 6. **Validate, then wait.** `models.validate` returns the graph's `content_hash`. Poll
    `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it; stop on a
-   timeout, a newer hash, or any `severity="error"` finding. Do not publish around a finding.
+   timeout, a newer hash, or any `severity="error"` finding. Do not publish around a finding. Read analysis with `models.traceability`, `models.gaps`, `models.impact`, `models.completeness`.
 7. **Publish.** `models.publish` → `revision_id`, `content_hash` (256 KiB cap; split or trim, never
    truncate). A graph edited after this point invalidates the next render.
 8. **Render.** `models.render` with the `view_id` and `format` `svg`/`png`/`pdf`; assert
@@ -167,11 +176,13 @@ exactly one owning skill):
 10. **Create the artefact and link it.** `architecture.artifacts_create` with the standard row's
     ids, `artifact_kind="diagram"`, `document_id`, a `meta` carrying `building_block="UML 2.5.1"`,
     `viewpoint`, `diagram_kind`, `model_id`, `view_id`, `graph_hash`, `render_sha256` and
-    `ruleset="conveyor-uml-2.5.1-v1"`, and non-empty entries: one row per drawn element,
-    `axis_a` = element id, `axis_b` = kind, `value` = `{name, view_object_id}`. Then
+    `ruleset="conveyor-uml-2.5.1-v1"`, and `entries`: one row per drawn element,
+    `axis_a` = element id, `axis_b` = kind, `value` = `{name, view_object_id}` (non-empty entries
+    is enforced at approval for catalogs and matrices, not for a diagram at HEAD). Then
     `architecture.artifacts_link` the derivation/realization/reuse/dependency edges, then hand the
     artefact to the tenant's `conveyor-approver` seat under its published standing delegation
-    (`--actor-id` on the operator CLI); never approve your own diagram.
+    (`--actor-id` on the operator CLI); never approve your own diagram (governance rule AP-03; the action does not refuse self-approval at HEAD).
+    `trace_links.create` links the artefact to the model_element / capability / goal (a `model_element` of kind `goal`) / strategy ends.
 
 **Register unit.** Author a project's key set under `docs/architecture/<project>/` and drive it
 with `python3 scripts/model-artefacts.py --check --plan --apply --verify --project <KEY>`.
@@ -185,7 +196,6 @@ against the published revision, validate, and publish after review. `models.expo
 interchange path back to a UML tool.
 
 ## Record
-
 | Output | Where |
 |---|---|
 | Model and revision | `models.create`/`publish`; read back with `models.get` |
@@ -196,23 +206,18 @@ interchange path back to a UML tool.
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
 
 ## Refusals
-
 - **Refused: `meta.diagram_kind` `<kind>` is not one of `class`, `package`, `component`,
   `use_case`, `sequence`; a `uml_diagram` without a legal family is a 422.**
 - **Refused: `<kind>` is out-of-profile; activity, state machine, deployment, timing, combined
   fragments, multiplicity expressions and OCL are outside `conveyor-uml-2.5.1-v1`.**
-- **Refused: `include`/`extend` must connect `use_case` to `use_case`; `message` must connect
-  `lifeline` to `lifeline`; `realization` must target `interface` or `component`.**
-- **Refused: the standard has no UML diagram type at the project's phase/plateau, or the only
-  rows are at another phase; hand the type to `programme-architect`, never invent one.**
-- **Refused: entries are empty; a diagram whose row carries no elements is a skeleton.**
+- **Refused: `include`/`extend` must connect `use_case` to `use_case`; `message` must connect `lifeline` to `lifeline`; `realization` must target `interface` or `component`.**
+- **Refused: the standard has no UML diagram type at the project's phase/plateau, or the only rows are at another phase; hand the type to `programme-architect`, never invent one.**
+- **Not refused at HEAD: a diagram with empty `entries`.** Approval requires `document_id` + `meta.viewpoint`; non-empty `entries` is enforced for `catalog`, `principles_catalog` and `matrix`, not for a diagram — author the entries anyway (an empty diagram is a skeleton).
 - **Refused: the render `graph_hash` is not the published `content_hash`; re-publish first.**
-- **Refused: self-approval; the author prepares and the distinct approver signs.**
-- Never claim full UML conformance — this profile takes 10 of 25 kinds and has no OCL, profiles
-  or stereotypes beyond `meta.stereotype`.
+- **Governance rule, not a code refusal at HEAD: never self-approve; the author prepares and the distinct approver signs (AP-03); `architecture.artifacts_approve` does not refuse self-approval at HEAD.**
+- Never claim full UML conformance — this profile takes 10 of 25 kinds and has no OCL, profiles or stereotypes beyond `meta.stereotype`.
 
 ## Handoffs
-
 | When | Hand to |
 |---|---|
 | The artefact's subject is enterprise/ADM context | `archimate-modeller` |
@@ -220,10 +225,10 @@ interchange path back to a UML tool.
 | The artefact is a catalog or matrix | `standards-author` |
 | The standard names no UML diagram type | `programme-architect` |
 | The diagram's content is a delivery-level design option | `solution-architect` |
+| The diagram/BDD authoring procedure and lead seats | `docs/plans/procedures/diagram-development-procedures.md` PR-DIAG-01..04 — lead roles `enterprise_architect`, `strategic_architect`, `solution_architect`, `system_architect`, `programme_architect` |
 | The artefact is ready for a decision | the distinct approver / Architecture Board |
 
 ## Verify
-
 ```bash
 test -f .claude/skills/uml-modeller/SKILL.md
 python3 -I scripts/ci/check-modelling-skills.py --skill uml
@@ -232,5 +237,4 @@ python3 -I scripts/ci/check-modelling-skills.py --actions uml
 python3 scripts/programme-record.py --action architecture.profile_get --input '{}'
 ```
 
-The last line is the operator path the skill uses. A `403` there is the seat's or a gate's
-refusal, never a missing channel grant — the machine channel is not this route.
+The last line is the operator path the skill uses. A `403` there is the seat's or a gate's refusal, never a missing channel grant — the machine channel is not this route.

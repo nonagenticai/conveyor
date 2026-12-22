@@ -1,6 +1,6 @@
 ---
 name: artifact-taxonomy
-description: Use when an architecture artefact's TOGAF type, kind (catalog, principles_catalog, matrix or diagram), phase, plateau or mandatory metadata is chosen, authored, challenged or refused; when the tenant artefact standard must be read or grown; or when an approval is blocked by missing metadata, entries, document_id or a viewpoint. Guards the 38-type standard and the mandatory metadata; approval stays with a distinct approver.
+description: Use when an architecture artefact's TOGAF type, kind (catalog, principles_catalog, matrix or diagram), phase, plateau or mandatory metadata is chosen, authored, challenged or refused; when the tenant artefact standard must be read or grown; or when an approval is blocked by missing metadata, entries, document_id or a viewpoint. Guards the 47-type standard and the mandatory metadata; approval stays with a distinct approver.
 allowed-actions:
   - architecture.profile_get
   - architecture.types_create
@@ -30,18 +30,18 @@ it makes no `job_catalogue` claim.
 
 - An architecture artefact must be classified by its TOGAF type and kind (catalog,
   `principles_catalog`, matrix or diagram) and by its phase and plateau.
-- The tenant's artefact standard (the 38 seeded `artifact_type` rows) must be read, or a new type
+- The tenant's artefact standard (the 47 seeded `artifact_type` rows) must be read, or a new type
   must be added with `architecture.types_create`.
 - An artefact is authored, updated or reviewed and its mandatory metadata or kind-specific fields
   are challenged.
-- An approval is refused for missing metadata, empty entries, a diagram without `document_id` or a
-  diagram without `meta.viewpoint`.
+- An approval is refused for missing metadata, empty entries on a catalog, principles catalog or
+  matrix, a diagram without `document_id` or a diagram without `meta.viewpoint`.
 
 ## Authority (read first)
 
 | What | Where |
 |---|---|
-| The 38-type required inventory (catalogues, matrices, diagrams) and the metadata standard | [artifact-taxonomy-and-metadata.md](../../../docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md) |
+| The 47-type required inventory (catalogues, matrices, diagrams) and the metadata standard | [artifact-taxonomy-and-metadata.md](../../../docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md) |
 | Preliminary-phase artefact standard and repository state | [preliminary-phase-assessment.md](../../../docs/plans/architecture/preliminary/preliminary-phase-assessment.md) §2 |
 | Artefact standard and phase gates | `docs/SPEC_V2.md` §8.1; `docs/plans/T9-architecture-capability.md` §4.1 |
 | Schema (`artifact_type`, `architecture_artifact`, entries, links) | `migrations/0054_architecture.sql` |
@@ -61,9 +61,10 @@ it makes no `job_catalogue` claim.
 ## Procedure
 
 1. **Read the tenant standard.** Call `architecture.profile_get` to read the tenant's artefact
-   standard (`standard`) and profile; never hardcode a type id. The standard is 38 seeded
+   standard (`standard`) and profile; never hardcode a type id. The standard is 47 seeded
    `artifact_type` rows across catalogs, matrices and diagrams with `key`, `name`, `artifact_kind`,
-   `phase_code`, `plateau`, `mandatory` and `position`.
+   `phase_code`, `plateau`, `mandatory` and `position` (grown 36 → 38 via migration 0168, then
+   38 → 41 via 0243 and 41 → 47 via 0246).
 2. **Resolve the kind and type.** Pick `artifact_kind` from `catalog`, `principles_catalog`,
    `matrix` or `diagram` and the matching `artifact_type_key`. The TOGAF chart's groups are the
    catalogues, matrices, core diagrams and extension diagrams; the phase-mandatory set is the
@@ -88,11 +89,13 @@ it makes no `job_catalogue` claim.
 6. **Grow the standard deliberately.** A tenant adds a type through `architecture.types_create`
    only when the assessed maturity demands it and the type is in the adopted standard's scope;
    record why. The standard grows with assessed maturity, never by inventing a type id.
-7. **Hand approval to a distinct approver.** Approval runs `ensure_artifact_complete_tx` and
+7. **Hand approval to a distinct approver.** Approval runs `ensure_artifact_complete_tx`: it
    refuses blank `change_initiative`, `purpose`, `stakeholders` or `scope` naming the missing
-   field, refuses a non-diagram with neither `document_id` nor `contract_id`, requires a diagram's
-   `document_id` and `meta.viewpoint`, and requires non-empty entries. The author never approves
-   its own artefact.
+   field; for `catalog`, `principles_catalog` and `matrix` it requires `document_id` or
+   `contract_id` and non-empty entries; for a `diagram` it requires `document_id` and
+   `meta.viewpoint` (entries are not required for a diagram at HEAD). The procedure requires a
+   distinct approver (AP-03); the approval action records the acting principal as reviewer and
+   does not refuse self-approval in code at HEAD (an enforcement gap).
 
 ## Record
 
@@ -116,7 +119,7 @@ it makes no `job_catalogue` claim.
   evidence.**
 - **Refused: Phase C is claimed satisfied by `data_entity_catalog` alone; the data matrices and the
   `conceptual_data`, `logical_data` and `data_dissemination` diagrams are in the Phase C set.**
-- **Refused: the author approves its own artefact; approval is a distinct approver's act.**
+- **Governance rule (AP-03), not a code refusal at HEAD: the author never approves its own artefact; approval is a distinct approver's act.** The approval action does not compare reviewer to author at HEAD (an enforcement gap).
 - Never write `owner`, `reviewer_id`, `approved_by` or an approval row on a person's behalf.
 
 ## Handoffs
@@ -124,7 +127,9 @@ it makes no `job_catalogue` claim.
 | When | Hand to |
 |---|---|
 | The artefact standard or ADM profile is changing | `programme-architect` |
-| The subject is an ArchiMate, UML or BPMN diagram model | `archimate-modeller`, `uml-modeller`, `bpmn-modeller` |
+| The subject is an ArchiMate, UML or BPMN diagram model (PR-DIAG-01/02/03) | `archimate-modeller`, `uml-modeller`, `bpmn-modeller` |
+| The subject is a BDD acceptance artefact (PR-DIAG-04) | the lead role's skill with `bdd-delivery` |
+| A seeded diagram or BDD key must be assigned to its lead role and procedure | [architecture-roles-and-capabilities.md](../../../docs/plans/architecture/architecture-roles-and-capabilities.md) §7 |
 | The artefact is a principles catalogue | `principles-author` |
 | The artefact's approval is blocked by a compliance level or waiver | `architecture-board-operation` / `programme-architect` |
 | The output must be authored as a document to the output standard | `standards-author` |

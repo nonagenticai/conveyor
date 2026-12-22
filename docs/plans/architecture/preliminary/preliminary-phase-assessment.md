@@ -126,3 +126,15 @@ The preliminary-phase deliverables are written through the four claimed follow-u
 | #3114 | `issue/3114-togaf-taxonomy-metadata` | `artifact-taxonomy-and-metadata.md` — the TOGAF artifact chart as the required inventory, metadata standard |
 | #3118 | `issue/3118-governance-integration` | `governance-baseline.md` — Board charter, Design Board, six compliance categories, waiver/PDCA, contract chain, risk integration |
 | #3112 | `issue/3112-rcda-practice` | `rcda-practice.md` — RCDA decision cycle procedure map and architecture runway practice |
+
+## 6. Correction note (2026-12-22)
+
+The 2026-12-19 assessment above is kept as written. One count has moved since then: the seeded
+`artifact_type` standard (`seed_standard_tx`) now carries **47 rows**, grown 36 → 38 (migration
+`0168`: `class_diagram`, `sequence_diagram`) → 41 (migration `0243`: three Phase B business
+diagram types) → 47 (migration `0246`: six Phase D technology types). The taxonomy and metadata standard in
+`artifact-taxonomy-and-metadata.md` is adopted (#3114), the seeded diagram keys are 24 (19
+ArchiMate 3.2, 4 UML 2.5.1, 1 BPMN 2.0) and their lead-role/skill/procedure ownership is
+recorded in `docs/plans/procedures/diagram-development-procedures.md` and
+`docs/plans/architecture/architecture-roles-and-capabilities.md` §7. The line above that reads
+"38 seeded rows" in §2 is the 2026-12-19 state; the current standard is 47 rows.

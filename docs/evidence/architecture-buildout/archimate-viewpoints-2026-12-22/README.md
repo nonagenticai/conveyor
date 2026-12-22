@@ -102,9 +102,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 | Union of allowed concepts | 61 | 61 | 61 distinct profile kinds | PASS |
 | Allowed concepts not in the 61-kind profile | 0 | — | 0 | PASS |
 | Invented standard-viewpoint edge kinds | — | — | 0 | PASS |
-| Authored diagram-key edge rows / edge segments | — | — | 11 rows (10 edge rows, 37 segments; 1 prose row) | PASS |
+| Authored viewpoint-table edge rows / edge segments | — | — | 11 rows (10 edge rows, 37 segments; 1 prose row) | PASS |
 | Illegal edge segments under the 61 × 11 × 61 matrix | — | — | 0 | PASS |
-| Standard viewpoints mapped to seeded diagram keys | — | — | 12 | PASS |
+| Standard viewpoints mapped to seeded diagram keys | — | — | 10 | PASS |
+| Standard viewpoints mapped to seeded non-diagram keys (matrix/catalog; annotated in the skill) | — | — | 2 | PASS |
 | Standard viewpoints recorded as explicit GAP | — | — | 13 | PASS |
 | Negative fixtures rejected (unknown kind / illegal edge / unknown concept) | — | — | 3 of 3 | PASS |
 
@@ -113,11 +114,12 @@ OTHER DEALINGS IN THE SOFTWARE.
 - **Mapped (12):** `implementation_deployment` → `environments_locations`; `technology` →
   `platform_decomposition`, `software_distribution`; `technology_usage` → `processing`;
   `information_structure` → `conceptual_data`, `logical_data`, `data_dissemination`;
-  `stakeholder` → `stakeholder_map`; `goal_realization` → `driver_goal_objective`; `motivation`
+  `stakeholder` → `stakeholder_map` (seeded matrix at a/psa, not a diagram); `goal_realization`
+  → `driver_goal_objective` (seeded catalog at a/psa, not a diagram); `motivation`
   → `principle_derivation`, `principle_realization`; `capability` → `business_capability_map`;
-  `value_stream` → `value_stream_stages`, `value_stream_map`; `project` →
-  `project_context_diagram`; `migration` → `application_migration`; `implementation_migration` →
-  `application_migration`, `process_application_realization`.
+  `value_stream` → `value_stream_stages`, `value_stream_map` (not seeded — no `artifact_type`
+  row); `project` → `project_context_diagram`; `migration` → `application_migration`;
+  `implementation_migration` → `application_migration`, `process_application_realization`.
 - **Explicit GAP (13):** `organization`, `business_process_cooperation`, `product`,
   `application_cooperation`, `application_structure`, `application_usage`,
   `service_realization`, `physical`, `requirements_realization`, `strategy`,
@@ -125,10 +127,13 @@ OTHER DEALINGS IN THE SOFTWARE.
   in the skill row without claiming an exact standard mapping (e.g. `application_cooperation`'s
   existing `application_communication` key maps to "Application Communication", not a registry
   id; `outcome_realization`'s nearest key `benefits_diagram` maps to "Benefits").
-- Existing authored diagram keys (`stakeholder_map`, `driver_goal_objective`,
-  `business_capability_map`, `value_stream_map`, `benefits_diagram`, `principle_derivation`,
-  `principle_realization`, `project_context_diagram`, `platform_decomposition`, `processing`,
-  `environments_locations`) remain documented with their pinned edge tables. The
+- Existing authored viewpoint rows (`business_capability_map`, `benefits_diagram`,
+  `principle_derivation`, `principle_realization`, `project_context_diagram`,
+  `platform_decomposition`, `processing`, `environments_locations` — seeded diagram keys — plus
+  `stakeholder_map` [seeded matrix, not a diagram], `driver_goal_objective` [seeded catalog, not
+  a diagram] and the unseeded `value_stream_map`) remain documented with their pinned edge
+  tables, with an explicit annotation line under the strategy-architect table for the three
+  non-diagram keys. The
   `principle_realization` cell keeps `requirement -[realization]-> principle` and the direct
   realizing-element note moved to the sentence below the table so the cell parses cleanly.
 

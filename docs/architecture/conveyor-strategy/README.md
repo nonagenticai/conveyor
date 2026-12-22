@@ -26,7 +26,7 @@ are created by DB migration `migrations/0243_phase_b_business_artifact_types.sql
 new tenants by `crates/store/src/architecture.rs` `seed_standard_tx` (P-BA-08, BA1.3 WP-14
 #3164). The model remains an offline draft until a live publish (live-pending).
 
-**Rules applied.** Profile `conveyor-archimate-3.2-v1` (32 element kinds / 11 relationship kinds;
+**Rules applied.** Profile `conveyor-archimate-3.2-v1` (61 element kinds / 11 relationship kinds;
 Business kinds: `business_actor`, `business_role`, `business_process`, `business_function`,
 `business_service`, `business_object`). `C-11` Sales is DEFERRED and absent; `ST-14` is deferred
 and no active process realizes it. Structural relationships (`composition`, `flow` from the

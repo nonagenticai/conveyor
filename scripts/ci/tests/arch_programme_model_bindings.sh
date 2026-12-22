@@ -334,7 +334,8 @@ elif tag == "CU6.3":
                    "pub struct BindingDuplicateOut"):
         if needle not in documents_source:
             error(f"{DOCUMENTS} lacks {needle!r}")
-    for needle in ("async fn binding_report", "let bindings = binding_report",
+    for needle in ("async fn binding_report", "binding_report(&mut *tx, &ctx, &snapshot)",
+                   "not_applicable_bindings",
                    "bindings,", "STORE" if False else "model_binding::active_capabilities_tx",
                    "model_binding::links_for_model_elements_tx",
                    "model_binding::programme_campaigns_tx",

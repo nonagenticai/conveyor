@@ -101,14 +101,14 @@ file adds the three procedures that were missing.
 | id | **LMA-AS-1** |
 | owner | enterprise architect proposes; Board/owner approves by a distinct approver |
 | scope | strategic and enterprise architecture artefacts at the continuous strategic and tactical levels |
-| seed rows | the 41 `artifact_type` rows (`crates/store/src/architecture.rs:722`); mandatory per phase/plateau through the ADM profile |
+| seed rows | the 47 `artifact_type` rows (`crates/store/src/architecture.rs` `seed_standard_tx`); mandatory per phase/plateau through the ADM profile |
 | categories | `architecture-principles`, `adm-profile`, `artifact-standard`, `architecture-governance-log`, `architecture-capability`, `architecture-analysis`, `architecture-design`, `architecture-artifact`, `architecture-artifact-instance`, `maturity-assessment`, `skills-assessment`, `phase-preliminary`, `phase-a`, `phase-b`, `phase-c`, `phase-d`, `phase-e`, `phase-f`, `candidate-solutions`, `gap-analysis`, `benefits-diagram`, `project-context-diagram`, `business-model-canvas`, `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`, `strategic-workshop-sequence` |
 | required metadata | the common metadata of `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §3 (owner, reviewer, review date, version, purpose, stakeholders, scope, project, published document); a diagram also carries `meta.viewpoint` and `document_id`; a catalog/matrix carries its entries |
-| traceability | `trace_link` to the capability/value stream/goal it serves; principle citations through `capability.meta.principles` and the `AP-01…AP-33` entries |
+| traceability | `trace_link` to the capability and value-stream ends, and to the goal `model_element` it serves (there is no `goal` end type — a goal is a `model_element` of kind `goal`); principle citations through `capability.meta.principles` and the `AP-01…AP-33` entries |
 | gate | the ADM phase-gate rule (`architecture.phases_advance` / snapshot `phase_progress`); stale model-bound artefacts refuse (`architecture_artifact_model_stale`) |
 | strategic categories | `business-model-canvas`, `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard` and `strategic-workshop-sequence` were added to `seed/output-standard.json` on 2026-12-22 as grounded templates (authored documents, `due: false`, no live rows); the #3116 Table C gap is closed |
 
-Diagram and BDD authoring: [`diagram-development-procedures.md`](diagram-development-procedures.md) binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories, a different namespace from the seeded `artifact_type` rows.
+Diagram and BDD authoring: [`diagram-development-procedures.md`](diagram-development-procedures.md) binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories (authored and published through `documents.compose` / `documents.publish` by `standards-author`), a different namespace from the 47 seeded `artifact_type` rows. The seven strategic categories (`business-model-canvas`, `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard`, `strategic-workshop-sequence`) are document templates in `seed/output-standard.json`, not `artifact_type` rows — no type is invented for them.
 
 ### Gherkin
 
@@ -139,6 +139,11 @@ Feature: Line-management architecture assigns its procedures, artifacts and stan
     When the categories, their templates and LMA-AS-1 are read
     Then business-model-canvas, target-operating-model, go-to-market, three-horizon-planning, enterprise-continuum, swot-balanced-scorecard and strategic-workshop-sequence each exist as a category with a template and required headings, LMA-AS-1 names them, and an unanswered template cell stays GAP
 ```
+
+Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.1 — PR-LMA-01 strategic architecture review.
+Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.2 — PR-LMA-02 enterprise architecture standard and principles governance.
+Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.3 — PR-LMA-03 architecture governance calendar and maturity cycle.
+Verify: bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.4 — grounded strategic-artefact output-standard categories.
 
 ## 5. What this does not claim
 

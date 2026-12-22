@@ -103,6 +103,15 @@ named gate approvers sign decisions through their own acts.
 - **Refused: a diagram has no `meta.viewpoint` or `document_id`; a metadata row is not a
   diagram.**
 
+## Handoffs
+
+| When | Hand to |
+|---|---|
+| The Motivation/Strategy views of a seeded ArchiMate 3.2 diagram key (`principle_derivation`, `principle_realization`, `business_capability_map`, `value_stream_stages`, `benefits_diagram`) are required | `archimate-modeller` under PR-DIAG-01, with the `strategy-architect` model-authoring skill |
+| PR-DIAG-01 needs profile read, view creation or document publication (steps 1, 4 and 8) | outside this role's seed allowlist — allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
+| The enterprise standard, taxonomy or plateau roadmap is the question | `enterprise-architect` |
+| A decision, approval or Board act | the Architecture Board / the project manager (distinct approver; never this role) |
+
 ## Links
 
 - Role split: [architecture-roles-and-capabilities.md](../../../docs/plans/architecture/architecture-roles-and-capabilities.md)

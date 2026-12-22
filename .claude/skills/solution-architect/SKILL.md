@@ -5,10 +5,40 @@ allowed-actions:
   - architecture.artifacts_create
   - architecture.artifacts_update
   - architecture.artifacts_link
+  - architecture.artifacts_get
   - architecture.artifacts_list
+  - architecture.artifacts_entries
+  - architecture.artifacts_links
   - architecture.contracts_request
   - architecture.contracts_get
+  - architecture.contracts_list
   - architecture.phases_advance
+  - architecture.reviews_get
+  - architecture.reviews_list
+  - models.get
+  - models.list
+  - models.compare
+  - models.traceability
+  - models.validate
+  - models.completeness
+  - procedures.get
+  - procedures.list
+  - procedures.validate
+  - cards.get
+  - cards.list
+  - cards.spec_get
+  - cards.comment
+  - documents.compose
+  - documents.get
+  - documents.list
+  - documents.update
+  - documents.revision_get
+  - documents.revision_list
+  - surfaces.show
+  - architecture.profile_get
+  - architecture.board_get
+  - architecture.board_list
+  - architecture.waivers_list
 ---
 
 # solution-architect
@@ -105,7 +135,11 @@ existing surface.
 | The brief or inception is missing | `business-analyst` |
 | The project must be chartered | `project-manager` |
 | The artefact's form or publication is the gap | `standards-author` |
-| A Phase B–D diagram is an ArchiMate, UML or BPMN view | `archimate-modeller`, `uml-modeller` or `bpmn-modeller` |
+| `application_use_case`, `class_diagram` or `sequence_diagram` (PR-DIAG-02) | `uml-modeller`, with `system-architect` where a system's architecture |
+| A project Phase C/D ArchiMate diagram (PR-DIAG-01) | `archimate-modeller` |
+| A project delivery process `process_flow` (PR-DIAG-03) | `bpmn-modeller`, with `system-architect` where a system's architecture is in scope |
+| A delivery-item BDD (PR-DIAG-04) | `bdd-delivery` |
+| PR-DIAG-01/02/03 need model/view/document/procedure actions outside the seed allowlist | allowlist reconciliation pending (see `architecture-roles-and-capabilities.md` §7.1) |
 | A live acceptance needs an independent verdict | `quality-manager` |
 
 ## Verify

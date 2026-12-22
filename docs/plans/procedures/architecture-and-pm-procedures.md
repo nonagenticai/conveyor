@@ -38,7 +38,7 @@ path (`docs/SPEC_V2.md` §4.5, §5.6; `seed/processes/README.md`). It is not a h
 not a second engine.
 
 **Action names are real.** Every action named below resolves in
-[`../../design/data/actions.json`](../../design/data/actions.json) (1273 actions, version 1), except a
+[`../../design/data/actions.json`](../../design/data/actions.json) (1327 actions, version 1), except a
 step explicitly marked **`to create`** where the registry serves no action. A step marked
 `to create` is a design target, not a callable claim. Tables are named only where
 `docs/SPEC_V2.md` §10.3 or §11.8 names them; this document adds none.
@@ -71,10 +71,13 @@ unit creates.
 Total: 14 procedures, 96 steps, 55 scenarios.
 
 **Separation of duties applies to every procedure.** The seat that drafts is never the seat that
-approves; `architecture.artifacts_approve`, `architecture.contracts_approve`,
-`approvals.decide` and every meeting decision resolve the accountable seat through
-`authority.resolve` / `raci.list`, and an author-as-approver attempt is refused. The Board is a
-`governance_body` row, not a seat (`docs/SPEC_V2.md` §8.1).
+approves. The code enforces distinct approvers on the approvals path and on contract approval:
+`approvals.decide` refuses the requester deciding their own gate and enforces dual control
+(`required_decisions` distinct approvers), and `architecture.contracts_approve` refuses the
+contract requester (`409 requester_is_approver`). At HEAD `architecture.artifacts_approve` records
+the action context's `actor_id` as `reviewer_id` and does not compare the reviewer to the author: the distinct
+approver on an artefact is a governance rule (AP-03 dual control), not a code refusal — an
+enforcement gap. The Board is a `governance_body` row, not a seat (`docs/SPEC_V2.md` §8.1).
 
 ---
 
@@ -103,9 +106,12 @@ capabilities defined.
    `architecture.artifacts_create`, `architecture.artifacts_link`.
 8. Approve the artefact by a distinct approver — `architecture.artifacts_approve`.
 
-**Gates and approvals.** Step 5 is a fail-closed validation. Step 8 is the approval gate: a
-distinct holder (the Architecture Board, or a seat delegated `approve`) approves; the author cannot.
-The Board decision, where the artefact is principle-level, is `architecture.board_decide`.
+**Gates and approvals.** Step 5 is a fail-closed validation. Step 8 is the approval gate: the
+procedure requires a distinct holder (the Architecture Board, or a seat delegated `approve`) to
+approve; the author does not approve its own artefact. At HEAD `architecture.artifacts_approve`
+records the acting principal as reviewer and does not refuse self-approval (an enforcement gap;
+the procedure rule is AP-03 dual control). The Board decision, where the artefact is
+principle-level, is `architecture.board_decide`.
 
 **Outputs and evidence.** One capability row per capability, a published model revision, one typed
 `architecture_artifact` with entries and links, one approval row, one event.
@@ -116,7 +122,9 @@ The Board decision, where the artefact is principle-level, is `architecture.boar
 **Failure branches.**
 - A profile-illegal element or relationship: `models.validate` fails; no artefact is written; return
   to step 4.
-- The approver is the author: `architecture.artifacts_approve` refuses; escalate to the Board.
+- The approver is the author: the procedure forbids it (AP-03 dual control; escalate to the
+  Board); at HEAD `architecture.artifacts_approve` does not refuse self-approval in code (an
+  enforcement gap).
 - A resource is not in the resource catalogue: step 4 refuses; the resource is proposed as a
   recorded change, never invented.
 
@@ -150,7 +158,7 @@ Feature: PR-ARCH-01 capability modelling
 ```
 
 `Verify: to create at tests/pr-arch-01.rs::request_and_baseline`, `...::capability_and_resources`,
-`...::validate_and_publish`, `...::distinct_approver`.
+`...::validate_and_publish`, `...::approval_records_the_approver`.
 
 ---
 
@@ -362,7 +370,7 @@ Feature: PR-ARCH-04 future state and gap closure
 ```
 
 `Verify: to create at tests/pr-arch-04.rs::load_gaps_and_target`,
-`...::write_target_and_links`, `...::layering_and_contract`, `...::distinct_approver`.
+`...::write_target_and_links`, `...::layering_and_contract`, `...::approval_records_the_approver`.
 
 ---
 
