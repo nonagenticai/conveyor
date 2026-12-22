@@ -11254,6 +11254,17 @@ legality only", never "ArchiMate conformance certified".
      (3), stage (14) and outcome (4) has at least one relationship edge; every goal except GO-09
      (11) has at least one edge; requirements except RQ-04/RQ-11 (12) have at least one edge;
      resources RES-01…10 and RES-14 have at least one `assignment` edge.
+
+   **Update 2026-12-22 (session 19, owner decision — close the offline ADM gaps).** The model is
+   now 143 elements / 263 relationships / 4 views. Authored edges: 11 `stakeholder -[influence]->
+   goal` edges for `SH-01…SH-08` (§4.2 of `ADM-PHASES.md`), 8 `constraint -[influence]->
+   goal/principle` edges for `CON-01…CON-08` and 14 RQ types (§4.3); the earlier `RQ-05`→`AP-01`,
+   `RQ-07`→`AP-07`, `RQ-08`→`AP-08`, `RQ-10`→`AP-10` edges were already present and `RQ-04`→`GO-01`,
+   `RQ-11`→`GO-11`, `RQ-12`→`AP-14` were added; 24 `realization` edges give `COA-03`, `COA-04`,
+   `COA-05`, `COA-07` capability and goal realization (§2.3). `GO-09` now has edges (`SH-01`,
+   `SH-04`). Still edge-less: `RES-11…13`, `DR-01/03/06/09/10`, `AS-01/02/05/06/07`, `OUT-05`
+   (no value stream realizes it), and the `sh`/`con`/`COA` gap rows of `TRACEABILITY.md` read
+   GAP-01/03/05/10 as resolved 2026-12-22.
 4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
    The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
    (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
