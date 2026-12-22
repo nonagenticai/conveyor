@@ -974,6 +974,11 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
+                // Owner decision 2026-12-22: price the Jeveration image surface at $0.04 per
+                // image, mirroring the `image_gen` gpt-image-1 unit rate in 0047
+                // (0269_jeveration_price.sql; numbered above the active lanes' reserved blocks
+                // 0239–0268).
+                (269, "jeveration price".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

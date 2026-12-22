@@ -399,9 +399,14 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// whether or not the owning lane has landed, so this test is green before and after it.
 const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
 
-/// Numbers held by another in-flight lane on this branch alone: C-U1's `0232`
-/// (capability domain vocabulary) has not merged yet, and C-U2 ships `0233_trace_link_meta.sql`.
-const IN_FLIGHT_GAPS: [i64; 1] = [232];
+/// Numbers reserved for other in-flight lanes on this branch, per the 2026-12-22 reservation
+/// table (conveyor#3441): `lane/architecture-buildout` holds 0239–0266 and
+/// `lane/self-development` 0267–0268, so this branch's Jeveration price migration takes the next
+/// free number, 0269. Reserved gaps stay allowed whether or not the owning lane has landed.
+const IN_FLIGHT_GAPS: [i64; 30] = [
+    239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257,
+    258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268,
+];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

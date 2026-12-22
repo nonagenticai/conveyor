@@ -368,6 +368,24 @@ async fn a_tenant_endpoint_and_token_produce_one_stored_document() {
     assert_eq!(call.0, "jeveration", "the surface is the pricing identity");
     assert_eq!(call.1.as_deref(), Some("image"));
     assert_eq!(call.2, Some(1.0), "one render, one image");
+
+    // The catalogue prices the surface at $0.04 per image: the read-time join every report uses
+    // resolves this call to one priced image unit and a $0.040000 cost.
+    let priced: (String, Option<f64>, Option<f64>) = sqlx::query_as(
+        "SELECT p.unit, p.unit_usd::float8, (ic.usage_units * p.unit_usd)::float8
+           FROM inference_call ic
+           JOIN commercial_price p
+             ON p.model = coalesce(ic.served_model, ic.model)
+            AND ((p.unit = 'token' AND ic.usage_unit IS NULL) OR p.unit = ic.usage_unit)",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the priced ledger row");
+    assert_eq!(priced.0, "image");
+    let rate = priced.1.expect("the catalogue unit rate");
+    assert!((rate - 0.04).abs() < 1e-9, "unit rate is $0.04: {rate}");
+    let cost = priced.2.expect("the derived cost");
+    assert!((cost - 0.04).abs() < 1e-9, "one image costs $0.04: {cost}");
 }
 
 /// @verify=JEVT2I.P2.2 — a missing tenant row or missing token is a typed refusal before any call.

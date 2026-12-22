@@ -30,9 +30,9 @@
 //! run executor's retry policy) honours the cooldown. This action changes no engine behaviour
 //! for any other action.
 //!
-//! **Billing.** The ledger records one image unit on the `jeveration` surface. No
-//! `commercial_price` row exists for `jeveration` at this baseline, so the report counts those
-//! ledger rows as unpriced, never as $0; adding a rate is a commercial decision.
+//! **Billing.** The ledger records one image unit on the `jeveration` surface. Migration 0269
+//! prices that surface at $0.04 per image (owner decision 2026-12-22), so the report derives
+//! the cost at read time; a call whose unit cannot be measured stays unpriced, never $0.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
