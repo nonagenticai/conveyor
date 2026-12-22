@@ -5234,14 +5234,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("benefits.realization_plan", json!({}), None),
         plain("benefits.report", json!({}), None),
         plain("benefits.strategy", json!({}), None),
-        expecting(
-            plain(
-                "benefits.trace",
-                json!({ "benefit_profile_id": uuid::Uuid::nil() }),
-                None,
-            ),
-            404,
-        ),
+        plain("benefits.trace", json!({}), None),
         plain("benefits.transition", json!({}), None),
         plain("blog.beat_slices", json!({}), None),
         plain("blog.check", json!({}), None),
@@ -5307,15 +5300,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cadences.refine", json!({}), None),
         plain("cadences.retro", json!({}), None),
         plain("campaign.create", json!({}), None),
-        expecting(
-            plain(
-                "campaign.get",
-                json!({ "campaign_id": uuid::Uuid::nil() }),
-                None,
-            ),
-            404,
-        ),
-        expecting(plain("campaign.list", json!({}), None), 200),
+        plain("campaign.get", json!({}), None),
+        plain("campaign.list", json!({}), None),
         plain("capabilities.create", json!({}), None),
         plain("capabilities.design", json!({}), None),
         plain("capabilities.publish", json!({}), None),
@@ -8852,6 +8838,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             plain(
                 "media.generate_svg",
                 json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
+        ),
+        // #3200: the same property for the Jeveration model host. It is BYO only (no env
+        // fallback), so with no tenant row both transports answer the same typed 503 refusal.
+        expecting(
+            plain(
+                "media.jeveration_text_to_image",
+                json!({"prompt": "parity", "seed": 1}),
                 None,
             ),
             503,

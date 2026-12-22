@@ -53,6 +53,14 @@ const DESTINATIONS: &[Destination] = &[
         evidence: "nonagenticai/unlimited-svg — axum front + MLX engine sidecar — 2026-12-07",
     },
     Destination {
+        service: "jeveration",
+        runtime: "model runtime",
+        // Like `laya`, this is a CUDA model runtime behind a bearer-token bridge, ruled a model
+        // host rather than a conveyor job tool. The tenant registers its endpoint; no address is
+        // compiled into this repository.
+        evidence: "Jeveration text-to-image model host behind a bearer-token bridge — 2026-12-20",
+    },
+    Destination {
         service: "inference",
         runtime: "Rust",
         evidence: "mac-mini mlx-inference-server / vLLM behind the router — 2026-11-19",

@@ -93,7 +93,7 @@ two are not conflated: `closed` 49, `active` 21, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 1204-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1205-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's: ten projects are `built` (`S05`, `S06`, `S06c`,
 `S15`, `S18`, `S19`, `S21`, `T17`, `T19F`, `T3`; 13 rows are `PROVEN`), while `S08` and `S10` are
 `unproven`.
@@ -165,9 +165,9 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1204 actions** across **206
+`docs/design/data/actions.json` (version 1, a build output) contains **1205 actions** across **206
 distinct family prefixes**. The largest measured families include: `architecture.*` 45, `blog.*` 38,
-`github.*` 37, `compliance.*` 29, `media.*` 28, `projects.*` 24, `storyboards.*` 24, `studio.*` 24,
+`github.*` 37, `compliance.*` 29, `media.*` 29, `projects.*` 24, `storyboards.*` 24, `studio.*` 24,
 `benefits.*` 23, `produce.*` 22, `book.*` 21, `ops.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
 `data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
 
@@ -223,12 +223,12 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-22, `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **240 migration files** under `migrations/`; the catalogue
-`docs/design/architecture/data-entities.json` derives **308 tables in 13 bounded contexts**, 28 core entities, **295 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
+`ls migrations/*.sql | wc -l`): **241 migration files** under `migrations/`; the catalogue
+`docs/design/architecture/data-entities.json` derives **307 tables in 13 bounded contexts**, 28 core entities, **294 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
-`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 652 foreign-key relationships across 269
-entities, and a lifecycle split of 216 mutable-in-place / 83 append-only / 9 configuration with
+`source_of_truth_matrix`, `tenant`, `worker_heartbeat`), 650 foreign-key relationships across 268
+entities, and a lifecycle split of 215 mutable-in-place / 83 append-only / 9 configuration with
 zero soft-delete tables. `coverage.json` attributes **151 table sightings across 32 projects**,
 **441 action declarations across 34 projects** and **57 module sightings across 34 projects**; a
 table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is
@@ -393,7 +393,7 @@ state.
 **61 of 81 rows are `unproven`** by the coverage record's live-probe rule and **8 are `planned`**;
 **10 are `built`** (S05, S06, S06c, S15, S18, S19, S21, T17, T19F, T3), **1 is `standing`**
 (PLATFORM) and **1 is `archived`** (S06a). The served surface is broad
-(1204 actions) while the proven surface is narrow. The as-is baseline is therefore
+(1205 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -420,15 +420,15 @@ state.
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 16 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 308 tables from the migrations (`data-entities.json`, 2026-12-22).
-4. Whether the 1204 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 307 tables from the migrations (`data-entities.json`, 2026-12-22).
+4. Whether the 1205 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (308 tables; 240 migrations).
+   (307 tables; 241 migrations).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value).
 10. V2 route coverage in `apps/web` (the 34 design-pack screens are design evidence, not app
