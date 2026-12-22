@@ -9,7 +9,7 @@
 //! invented; the recorded result carries the measured container/scenes/audio facts, which is the
 //! evidence `analyse.video` scores.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_store::jobs;

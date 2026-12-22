@@ -5,7 +5,7 @@
 //! `@verify=REPOSP2.2` — an unbound tenant gets the named `ci-unconfigured` refusal and no
 //! request leaves the process.
 
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

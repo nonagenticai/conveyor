@@ -22,7 +22,7 @@
 //! @verify=BOOK-REAPER `coaching_reap_and_revive`: the 15-minute reaper abandons an idle live
 //! session and a new message revives it with a monotonic epoch.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Authority, InvokeRequest, Precondition};
 use conveyor_auth::Role;

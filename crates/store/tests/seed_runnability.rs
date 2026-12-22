@@ -10,8 +10,7 @@
 //!
 //! `cargo test -p conveyor-store --test seed_runnability`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use uuid::Uuid;
 

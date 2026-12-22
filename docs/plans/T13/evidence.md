@@ -30,7 +30,7 @@ over the window.
 - Wire proof: `crates/actions/tests/s3_wire.rs::the_s3_wire_round_trips_over_http_with_sigv4`,
   `::the_job_storage_adapter_round_trips_under_the_tenant_prefix`,
   `crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process`
-  (un-ignored; child half `::the_child_process_reads_the_job_object` stays reachable only
+  (un-ignored; child half `tool_job_storage::the_child_process_reads_the_job_object` stays reachable only
   through the parent re-exec), `::every_sealed_write_requests_sse_s3_aes256`.
 - `scripts/prove-s3.sh` starts RustFS with `RUSTFS_SSE_S3_MASTER_KEY`, creates the bucket,
   refuses `CONVEYOR_S3_BACKEND=memory`, runs `s3_wire` and `tool_job_storage` un-ignored and

@@ -6,7 +6,7 @@
 //! The compile is live, not cached: renaming the card changes the compiled text and therefore the
 //! hash, which is the property that makes the recorded `prompt_sha256` a provenance key.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

@@ -15,7 +15,7 @@
 //! recorded on the issue with the deployed digest; the offline half records the exercised
 //! rollback's evidence, including the schema generation (issue #669).
 
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

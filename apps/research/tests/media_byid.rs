@@ -11,7 +11,7 @@
 //! `scoring::freshness`), so two calls a day apart can legitimately differ. That test compares the
 //! document's identity and membership instead, which is what "the same report" means there.
 
-mod common;
+use crate::common;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};

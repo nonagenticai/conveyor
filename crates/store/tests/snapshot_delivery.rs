@@ -4,8 +4,7 @@
 //!
 //! `cargo test -p conveyor-store --test snapshot_delivery`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;

@@ -26,7 +26,7 @@
 //! is deduped on the graph hash, and `model_views.generate` because it replaces the view's
 //! objects.
 
-mod support;
+use crate::support;
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -8611,6 +8611,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             plain(
                 "media.generate_svg",
                 json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
+        ),
+        // #3200: the same property for the Jeveration model host. It is BYO only (no env
+        // fallback), so with no tenant row both transports answer the same typed 503 refusal.
+        expecting(
+            plain(
+                "media.jeveration_text_to_image",
+                json!({"prompt": "parity", "seed": 1}),
                 None,
             ),
             503,

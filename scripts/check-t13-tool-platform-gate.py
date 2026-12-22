@@ -258,11 +258,10 @@ def wire_script_problems(root: Path = ROOT) -> list[str]:
 def ci_proof_problems(root: Path = ROOT) -> list[str]:
     """CI runs a real S3-compatible endpoint (RustFS + SSE-S3) for the un-ignored wire tests.
 
-    The RustFS step must be gated by the shard's actual selection (not a hard-coded shard
-    number): `scripts/ci/shard_s3_profile.py` decides from the same `shard_packages.py` argv the
-    nextest step runs. This check proves the helper selects exactly the shards the full shard
-    plan assigns the two wire targets to (full plan currently shards 2 and 3), and that the
-    workflow invokes the helper for the RustFS guard.
+    #1893: the checks-shard legs consume test-case partitions of the compile-once nextest
+    archive, not package subsets, so any leg can carry the two wire tests. The workflow asks
+    `scripts/ci/shard_s3_profile.py --partition S/N` before the RustFS step; every shard gets
+    `needs_s3=true`, and the real endpoint is exported on every leg, never the memory backend.
     """
     problems: list[str] = []
     path = root / CI_PUBLIC
@@ -281,58 +280,21 @@ def ci_proof_problems(root: Path = ROOT) -> list[str]:
         )
     if "needs_s3 == 'true'" not in text:
         problems.append(f"{CI_PUBLIC} does not gate the RustFS step on the shard's wire selection")
+    if "--partition" not in text:
+        problems.append(f"{CI_PUBLIC} does not pass the archive partition to shard_s3_profile.py")
     helper = root / "scripts/ci/shard_s3_profile.py"
-    sharder = root / "scripts/ci/shard_packages.py"
     if not helper.is_file():
         problems.append("scripts/ci/shard_s3_profile.py is missing")
         return problems
-    if not sharder.is_file() or not (root / "Cargo.toml").is_file():
-        return problems
-    try:
-        plan = subprocess.run(
-            [sys.executable, "-I", str(sharder), "--json", "--of", "4", "--root", str(root)],
-            cwd=root, capture_output=True, text=True, timeout=120, check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        problems.append(f"cannot read the shard plan for the S3 proof wiring: {error}")
-        return problems
-    if plan.returncode != 0:
-        problems.append(f"shard_packages.py --json --of 4 failed: {plan.stderr.strip()[:200]}")
-        return problems
-    try:
-        assignment = json.loads(plan.stdout)
-    except json.JSONDecodeError as error:
-        problems.append(f"shard_packages.py emitted invalid JSON: {error}")
-        return problems
-    wire_targets = {"s3_wire", "tool_job_storage"}
-    expected: set[int] = set()
-    for group in assignment.get("groups", []):
-        shard = int(group.get("shard") or 0)
-        for slice_row in group.get("slices", []):
-            if slice_row.get("package") == "conveyor-actions" and wire_targets & set(
-                slice_row.get("tests") or []
-            ):
-                expected.add(shard)
-        if "conveyor-actions" in (group.get("packages") or []):
-            expected.add(shard)
-    if not expected:
-        problems.append("the full shard plan assigns neither wire target to any shard")
-    for shard in sorted(int(number) for number in assignment.get("shards", [])):
-        args = subprocess.run(
-            [sys.executable, "-I", str(sharder), "--shard", str(shard), "--of", "4", "--root", str(root)],
-            cwd=root, capture_output=True, text=True, timeout=60, check=False,
-        )
-        if args.returncode != 0:
-            problems.append(f"shard_packages.py --shard {shard} failed: {args.stderr.strip()[:200]}")
-            continue
+    for shard in range(1, 9):
         selected = subprocess.run(
-            [sys.executable, "-I", str(helper)],
-            input=args.stdout, capture_output=True, text=True, timeout=30, check=False,
+            [sys.executable, "-I", str(helper), "--partition", f"{shard}/8"],
+            cwd=root, capture_output=True, text=True, timeout=30, check=False,
         )
-        if (selected.returncode == 0) != (shard in expected):
+        if selected.returncode != 0:
             problems.append(
-                f"scripts/ci/shard_s3_profile.py disagrees with the shard plan on shard {shard} "
-                f"(expected {'wire' if shard in expected else 'no wire'})"
+                f"scripts/ci/shard_s3_profile.py --partition {shard}/8 exited "
+                f"{selected.returncode} (every archive partition leg must get RustFS)"
             )
     return problems
 

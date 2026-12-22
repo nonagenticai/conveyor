@@ -8,7 +8,7 @@
 //! Both tenants publish to the SAME topic string on purpose: the tenant isolation being
 //! proven is RLS, not the topic filter.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

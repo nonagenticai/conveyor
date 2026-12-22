@@ -1,6 +1,6 @@
 //! The Laya policy, quality loop and breaker enablers (conveyor#3099).
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

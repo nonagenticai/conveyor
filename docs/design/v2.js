@@ -5741,7 +5741,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → delivery → backend",
         memory: "work-package hot + one digest",
         grants: ["coding_jobs.create", "coding_jobs.get", "test_runs.create"],
-        binding: "toolkit coding@4 · ceiling write · credential coding.tenant",
+        binding: "toolkit github@1 · ceiling write · credential github.token",
         limits: "12 turns · 40k tokens · $2.50",
         gates: "design (conditional) · merge · deploy",
         authority: "implement, test, propose PR",
@@ -5764,7 +5764,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → delivery → architecture",
         memory: "work-package hot + one digest",
         grants: ["models.create", "trace_links.create"],
-        binding: "toolkit strata@2 · ceiling read · credential strata_rag.tenant",
+        binding: "toolkit retrieval@3 · ceiling read · credential strata_rag.tenant",
         limits: "16 turns · 60k tokens · $4.00",
         gates: "design · architecture contract · closure",
         authority: "draft contracts and ADRs; no merge",
@@ -5787,7 +5787,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → project office",
         memory: "portfolio digest + project hot",
         grants: ["projects.create", "wbs.write", "approvals.request"],
-        binding: "toolkit billing@1 · ceiling read · credential billing.tenant",
+        binding: "toolkit coding@8 · ceiling read · credential licence.token",
         limits: "8 turns · 20k tokens · $1.00",
         gates: "charter · baseline · change · closure",
         authority: "create/close project; never sole approver",
@@ -5810,7 +5810,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → improvement",
         memory: "board hot + interruption digest",
         grants: ["cards.create", "cards.move", "coach.triage", "coach.remedy"],
-        binding: "toolkit coding@4 · ceiling read · credential coding.tenant",
+        binding: "toolkit coding@8 · ceiling read · credential licence.token",
         limits: "closed sets · no LLM remedy",
         gates: "escalation only",
         authority: "triage + remedy within the closed set",
@@ -5833,7 +5833,7 @@ window.installV2 = function (api, enterprise) {
         knowledge: "base → software → operations",
         memory: "incident hot + postmortem digest",
         grants: ["ops.k8s_read", "ops.k8s_restart", "ops.git_read"],
-        binding: "toolkit ops@5 · ceiling destructive · credential ops.namespace",
+        binding: "toolkit ops@1 · ceiling destructive · credential ops.namespace",
         limits: "10 turns · 30k tokens · $3.00",
         gates: "destructive action · postmortem",
         authority: "read-first; write behind a gate",
@@ -6228,31 +6228,37 @@ window.installV2 = function (api, enterprise) {
       { id: "PM-18", incident: "INC-042", state: "Published", finding: "connection pool exhaustion", outcome: "systemic → kata candidate K-07" },
     ],
     toolkits: [
-      { key: "coding", version: 4, service: "coding.example.com", status: "live", probe: "green", ops: 11, licence: "coding", note: "gateway, analysis, containers, github, jobs, realtime, repo-jobs, security, test-runs, testing, ai" },
-      { key: "strata", version: 2, service: "strata_rag + strata_ingest", status: "live", probe: "green", ops: 6, licence: "strata", note: "pinned-leaf retrieval and ingestion" },
-      { key: "webscraper", version: 3, service: "webscraper :9119", status: "live", probe: "green", ops: 4, licence: "webscraper", note: "four-backend scraping → Markdown/JSON" },
-      { key: "media", version: 2, service: "media_discovery :8809", status: "live", probe: "green", ops: 3, licence: "media", note: "federated media search + transcripts" },
-      { key: "scientific", version: 1, service: "scientific_processor :8808", status: "draft", probe: "unknown", ops: 5, licence: "ahtapol", note: "deployed but scaled to 0; probe needed" },
-      { key: "lean4", version: 1, service: "lean4_prover :8812", status: "live", probe: "green", ops: 3, licence: "verification", note: "Lean 4 typecheck/elaborate/prove" },
-      { key: "w2v", version: 1, service: "w2v-orchestrator :6300", status: "live", probe: "green", ops: 8, licence: "w2v", note: "deliverable runs; migration target" },
-      { key: "ops", version: 5, service: "k8s · GitHub · Flux · Prometheus/Loki", status: "live", probe: "green", ops: 14, licence: "ops", note: "read verbs live; write verbs gated" },
-      { key: "billing", version: 1, service: "billing_service + licenses :8544", status: "live", probe: "green", ops: 3, licence: "billing", note: "usage and entitlement facts" },
-      { key: "discovery", version: 0, service: "AHTAPol discovery :8807", status: "draft", probe: "—", ops: 0, licence: "ahtapol", note: "specified; binds when its slice deploys it" },
+      { key: "coding", version: 8, service: "coding", status: "published", probe: "green", ops: 29, licence: "—", note: "coding fleet · jobs, workspaces and analysis tools" },
+      { key: "github", version: 1, service: "coding", status: "published", probe: "green", ops: 37, licence: "—", note: "GitHub gateway · issues, pulls, branches, commits, actions and workflows; published v1 by #3178" },
+      { key: "retrieval", version: 3, service: "strata_rag", status: "published", probe: "green", ops: 1, licence: "—", note: "pinned-leaf retrieval · retrieval.query" },
+      { key: "webscraper", version: 3, service: "webscraper", status: "published", probe: "green", ops: 2, licence: "—", note: "scrape_url and scrape_bulk → Markdown/JSON" },
+      { key: "media_discovery", version: 3, service: "media_discovery", status: "published", probe: "green", ops: 4, licence: "—", note: "federated media search, sources and collections" },
+      { key: "scientific", version: 1, service: "scientific", status: "published", probe: "green", ops: 5, licence: "—", note: "scientific statistics and formal tools" },
+      { key: "lean4", version: 2, service: "lean4", status: "published", probe: "green", ops: 3, licence: "—", note: "Lean 4 check, elaborate and prove" },
+      { key: "ops", version: 1, service: "ops", status: "published", probe: "green", ops: 9, licence: "—", note: "cluster reads and gated writes · internal destination" },
+      { key: "discovery", version: 2, service: "discovery", status: "published", probe: "green", ops: 5, licence: "—", note: "scholarly discovery · published after its dated probe and call" },
+      { key: "speech", version: 4, service: "tts", status: "published", probe: "green", ops: 1, licence: "—", note: "speech synthesis" },
+      { key: "transcription", version: 2, service: "asr", status: "published", probe: "green", ops: 1, licence: "—", note: "speech transcription" },
+      { key: "image_gen", version: 2, service: "image_gen", status: "published", probe: "green", ops: 1, licence: "—", note: "image generation" },
+      { key: "unlimited_svg", version: 2, service: "unlimited_svg", status: "published", probe: "green", ops: 1, licence: "—", note: "vector drawing · media.generate_svg" },
+      { key: "media_production", version: 1, service: "media_production", status: "draft", probe: "—", ops: 91, licence: "—", note: "draft by design (#2935, #3187) · internal production family" },
+      { key: "youtube", version: 1, service: "youtube", status: "draft", probe: "—", ops: 17, licence: "—", note: "draft by design (#3059, #3187) · internal YouTube channel surface" },
     ],
     toolBindings: [
-      { id: "TB-11", job: "backend", toolkit: "coding", pin: "coding@4", ceiling: "write", credential: "coding.tenant", rate: "60 calls / run" },
-      { id: "TB-12", job: "architect", toolkit: "strata", pin: "strata@2", ceiling: "read", credential: "strata_rag.tenant", rate: "20 calls / run" },
-      { id: "TB-13", job: "sre", toolkit: "ops", pin: "ops@5", ceiling: "destructive", credential: "ops.namespace", rate: "30 calls / run" },
-      { id: "TB-14", job: "pm", toolkit: "billing", pin: "billing@1", ceiling: "read", credential: "billing.tenant", rate: "10 calls / run" },
+      { id: "TB-11", job: "backend_engineer", toolkit: "github", pin: "github@1", ceiling: "write", credential: "github.token", rate: "37 tools · seeded (#3178)" },
+      { id: "TB-12", job: "qa_engineer · reviewer", toolkit: "github", pin: "github@1", ceiling: "read", credential: "github.token", rate: "15 tools · seeded (#3178)" },
+      { id: "TB-13", job: "backend_engineer · qa_engineer", toolkit: "coding", pin: "coding@8", ceiling: "write", credential: "licence.token", rate: "29 tools · seeded (#3178)" },
+      { id: "TB-14", job: "reviewer", toolkit: "coding", pin: "coding@8", ceiling: "read", credential: "licence.token", rate: "20 tools · seeded (#3178)" },
     ],
     toolCalls: [
-      { id: "TC-9001", run: "RUN-151", step: "03", tool: "coding.jobs.create", version: "coding@4", status: "ok", latency: "412 ms", bytes: "1.2 KB", cost: "$0.004" },
-      { id: "TC-9002", run: "RUN-151", step: "04", tool: "coding.test_runs.create", version: "coding@4", status: "ok", latency: "8.4 s", bytes: "3.1 KB", cost: "$0.011" },
-      { id: "TC-9003", run: "RUN-158", step: "02", tool: "ops.k8s_read", version: "ops@5", status: "ok", latency: "190 ms", bytes: "6.7 KB", cost: "$0.000" },
-      { id: "TC-9004", run: "RUN-160", step: "01", tool: "strata.knowledge.query", version: "strata@2", status: "precondition_failed", latency: "—", bytes: "0", cost: "$0.000" },
+      { id: "TC-9001", run: "RUN-151", step: "03", tool: "coding_jobs_create", version: "coding@8", status: "ok", latency: "412 ms", bytes: "1.2 KB", cost: "$0.004" },
+      { id: "TC-9002", run: "RUN-151", step: "04", tool: "coding_jobs_get", version: "coding@8", status: "ok", latency: "8.4 s", bytes: "3.1 KB", cost: "$0.011" },
+      { id: "TC-9003", run: "RUN-158", step: "02", tool: "ops.pods", version: "ops@1", status: "ok", latency: "190 ms", bytes: "6.7 KB", cost: "$0.000" },
+      { id: "TC-9004", run: "RUN-160", step: "01", tool: "retrieval.query", version: "retrieval@3", status: "precondition_failed", latency: "—", bytes: "0", cost: "$0.000" },
     ],
     credentials: [
-      { alias: "coding.tenant", secret: "coding.token", holder: "tenant", fingerprint: "fp_9a31…", state: "Configured" },
+      { alias: "github.token", secret: "github.token", holder: "tenant", fingerprint: "fp_8a42…", state: "Configured" },
+      { alias: "licence.token", secret: "licence.token", holder: "tenant", fingerprint: "fp_3b70…", state: "Configured" },
       { alias: "strata_rag.tenant", secret: "strata_rag.token", holder: "tenant", fingerprint: "fp_4c07…", state: "Configured" },
       { alias: "strata_ingest.tenant", secret: "strata_ingest.token", holder: "tenant", fingerprint: "fp_1d92…", state: "Configured" },
       { alias: "ops.namespace", secret: "ops.service_account", holder: "platform", fingerprint: "fp_7e10…", state: "Platform-managed" },
@@ -6266,7 +6272,7 @@ window.installV2 = function (api, enterprise) {
       job: { label: "software.delivery.backend_engineer", tokens: "1.4M", cost: "$31.10", tools: "$4.00", budget: "37%" },
       run: { label: "RUN-151", tokens: "184k", cost: "$4.12", tools: "$0.42", budget: "18%" },
       step: { label: "RUN-151 / step 04", tokens: "62k", cost: "$1.48", tools: "$0.11", budget: "—" },
-      call: { label: "TC-9002 · coding.test_runs.create", tokens: "—", cost: "$0.011", tools: "$0.011", budget: "—" },
+      call: { label: "TC-9002 · coding_jobs_get", tokens: "—", cost: "$0.011", tools: "$0.011", budget: "—" },
     },
     metrics: [
       ["Flow", "lead time 4.2 d · cycle time 2.1 d · WIP 14 · throughput 9 / wk", "card · list · event · run"],
@@ -6511,7 +6517,7 @@ window.installV2 = function (api, enterprise) {
       .filter((c) => c.run === "RUN-151")
       .map(
         (c) =>
-          `<tr><td class="mono">${E(c.step)}</td><td><strong class="mono">${E(c.tool)}</strong></td><td class="mono">${E(c.version)}</td><td class="mono">${E(c.credential || "coding.tenant")}</td><td>${B(c.status, c.status === "ok" ? "green" : "amber")}</td><td>${E(c.latency)}</td><td>${E(c.cost)}</td></tr>`,
+          `<tr><td class="mono">${E(c.step)}</td><td><strong class="mono">${E(c.tool)}</strong></td><td class="mono">${E(c.version)}</td><td class="mono">${E(c.credential || "licence.token")}</td><td>${B(c.status, c.status === "ok" ? "green" : "amber")}</td><td>${E(c.latency)}</td><td>${E(c.cost)}</td></tr>`,
       )
       .join("");
     const manifest = [
@@ -6542,7 +6548,7 @@ window.installV2 = function (api, enterprise) {
       B("manifest v3", "purple"),
     );
     const panelHtml =
-      `<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>The run inspector gains the tools panel and the explain-context manifest: which versions were eligible, what was selected, excluded or truncated, and why.</span><span class="v2-src">D41/D52 · proposed in T13</span></div>` +
+      `<div class="v2-ribbon" role="note"><strong>V2 · PROPOSED</strong><span>Design-study mock of the run inspector. The live app at /execution renders the executor kind, job binding, release pin, tool-call ledger and recorded context manifest (runs.context_get / context.manifest_get, SPEC_V2 §7.7).</span><span class="v2-src">T13/T18-3c implemented · local study fixture</span></div>` +
       panel(
         "Run binding & tools",
         `${kv([["Job binding", "bind-backend · active"], ["Release hash", `<span class="mono">3f9c…a1</span>`], ["Executor", B("procedure", "") + " with an internal_agent step"], ["Budget", "$2.50 · 184k tokens · enforced before the next call"], ["Prompt sources", "knowledge · episodic memory · PDDL request · curated tool list"], ["Artifacts", "MinIO · tenant prefix · content hash"]])}${table(["Step", "Tool", "Version", "Credential", "Status", "Latency", "Cost"], [calls])}${note("One <span class='mono'>tool_call</span> row and one <span class='mono'>tool.called</span> event per call. A tool call is not an <span class='mono'>action_invocation</span> and never transitions a card; the credential is injected by the broker and never recorded.")}`,
@@ -13842,10 +13848,10 @@ window.installV2 = function (api, enterprise) {
     let content = "";
     if (tab === "Toolkits") {
       const rows = F.toolkits.map((t) =>
-        `<tr class="${t.key === v.toolkit ? "selected" : ""}"><td><button class="e-project-link" data-v2="toolkit" data-key="${t.key}"><span><strong>${E(t.key)}@${t.version}</strong><small>${E(t.service)}</small></span></button></td><td>${t.ops}</td><td>${B(t.status, t.status === "live" ? "green" : "amber")}</td><td>${B(v.probe[t.key] === "failed" ? "failed" : t.probe, v.probe[t.key] === "failed" ? "bad" : t.probe === "green" ? "green" : "amber")}</td><td>${E(t.licence)}</td></tr>`
+        `<tr class="${t.key === v.toolkit ? "selected" : ""}"><td><button class="e-project-link" data-v2="toolkit" data-key="${t.key}"><span><strong>${E(t.key)}@${t.version}</strong><small>${E(t.service)}</small></span></button></td><td>${t.ops}</td><td>${B(t.status, (t.status === "published" || t.status === "live") ? "green" : "amber")}</td><td>${B(v.probe[t.key] === "failed" ? "failed" : t.probe, v.probe[t.key] === "failed" ? "bad" : t.probe === "green" ? "green" : "amber")}</td><td>${E(t.licence)}</td></tr>`
       ).join("");
       content =
-        `<div class="v2-split"><div>${panel("Toolkits", `${table(["Toolkit", "Ops", "Status", "Probe", "Licence app"], [rows])}`)}</div><div>${panel(E(tk.key) + "@" + tk.version, `${kv([["Service", E(tk.service)], ["Operations", tk.ops], ["Status", B(tk.status, tk.status === "live" ? "green" : "amber")], ["Probe", B(v.probe[tk.key] || tk.probe, "green")], ["Licence app", E(tk.licence)], ["Immutability", "published key@version · never patched in place"]])}${note(E(tk.note))}${note("A toolkit is an immutable, versioned bundle of one service's tools plus an auth adapter, licence app and destination. A port is not an identity: 8812 is two distinct services on different hosts.")}`)}</div></div>`;
+        `<div class="v2-split"><div>${panel("Toolkits", `${table(["Toolkit", "Ops", "Status", "Probe", "Licence app"], [rows])}`)}</div><div>${panel(E(tk.key) + "@" + tk.version, `${kv([["Service", E(tk.service)], ["Operations", tk.ops], ["Status", B(tk.status, (tk.status === "published" || tk.status === "live") ? "green" : "amber")], ["Probe", B(v.probe[tk.key] || tk.probe, (v.probe[tk.key] || tk.probe) === "green" ? "green" : "amber")], ["Licence app", E(tk.licence)], ["Immutability", "published key@version · never patched in place"]])}${note(E(tk.note))}${note("A toolkit is an immutable, versioned bundle of one service's tools plus an auth adapter, licence app and destination. A port is not an identity: 8812 is two distinct services on different hosts.")}`)}</div></div>`;
     } else if (tab === "Bindings & grants") {
       const rows = F.toolBindings.map((b) =>
         `<tr class="${b.id === tb.id ? "selected" : ""}"><td class="mono">${E(b.id)}</td><td>${E(b.job)}</td><td class="mono">${E(b.pin)}</td><td>${B(b.ceiling, b.ceiling === "destructive" ? "bad" : b.ceiling === "write" ? "purple" : "green")}</td><td>${E(b.credential)}</td><td>${E(b.rate)}</td></tr>`
@@ -13885,7 +13891,7 @@ window.installV2 = function (api, enterprise) {
         panel("Credential profiles", `${table(["Alias", "Sealed secret", "Holder", "Fingerprint", "State"], [rows])}${note("The broker resolves the credential by alias and injects it into the call. The prompt never carries it and the <span class='mono'>tool_call</span> row never records it. Only metadata is read back; no action reveals a value.")}${note("A missing credential is a refusal, never a silent fallback. Tenant BYO tokens live in the conveyor database; deployment configuration holds service base URLs, not secrets.")}`, B("metadata only", "green")) +
         note("V1's wired names are strata_ingest.token, strata_rag.token and laya.token; the planned services are listed with disabled controls until their consumers exist.");
     }
-    return `<div class="page enterprise">${heading("Tools", "The governed tool estate: toolkit versions, bindings, effect ceilings, the call ledger, probes, BYO tools, authoring and direct MinIO storage.", `${route("Organisation", "organisation", "", "layers")}${route("Operations", "operations", "", "run")}`, "ORGANISATION")}${ribbon("V2 tool estate: tool, toolkit, tool_binding, tool_call, the broker, effect classes and the MinIO adapter. Proposed in T13/T14/T15; V1's twelve external actions are the seed.")}${tabs(["Toolkits", "Bindings & grants", "Calls ledger", "Probes", "BYO import", "Tool authoring", "Storage", "Credential profiles"], tab, "toolkits")}${content}<div class="toolbar" style="margin-top:16px"><span class="mono muted">V1 surface:</span>${route("Coding action catalogue (367 operations)", "tools", "small", "code")}</div></div>`;
+    return `<div class="page enterprise">${heading("Tools", "The governed tool estate: toolkit versions, bindings, effect ceilings, the call ledger, probes, BYO tools, authoring and direct MinIO storage.", `${route("Organisation", "organisation", "", "layers")}${route("Operations", "operations", "", "run")}`, "ORGANISATION")}${ribbon("V2 tool estate — implemented in the app at /tools (T13/T14) over the 13 published and 2 draft seed toolkits, including the github@1 gateway toolkit and the conveyor tenant bindings; this page is the design-study mock. V1's twelve external actions were the seed.")}${tabs(["Toolkits", "Bindings & grants", "Calls ledger", "Probes", "BYO import", "Tool authoring", "Storage", "Credential profiles"], tab, "toolkits")}${content}<div class="toolbar" style="margin-top:16px"><span class="mono muted">V1 surface:</span>${route("Coding action catalogue (367 operations)", "tools", "small", "code")}</div></div>`;
   }
 
   /* ------------------------------------------------------------------ Metering */

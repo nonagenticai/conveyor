@@ -10,7 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test ops`.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;

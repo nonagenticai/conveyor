@@ -1,0 +1,71 @@
+{
+  "http_status": 200,
+  "result": {
+    "approvals": 1,
+    "card_id": null,
+    "created_at": "2026-12-21T20:42:12.406185Z",
+    "decisions": [],
+    "description": "Record the tranche 16 review: continue (owner decision 2026-12-21) closing tranche 16 and authorising tranche 17 - Architecture buildout; evidence: 3 approved baselines, 13 benefit profiles, 5 open risks, 3 live delivery contracts; document 01a29a56-7c1e-765f-a5d1-26d1741f3d59.",
+    "expires_at": null,
+    "gate": "tranches.review",
+    "id": "01a29a57-271d-75c8-8639-a1a6319da09e",
+    "kind": "action",
+    "project_id": null,
+    "proposed_input": {
+      "decision": "continue",
+      "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+      "document_id": "01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a24254-95b3-7965-a84b-7db46e35d455",
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+          "01a27f47-4863-7268-b892-d3468bebd96b",
+          "01a27f47-4899-7328-aeee-80f416ff1699",
+          "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+          "01a27f47-48ff-7731-8531-75c4fb1eac5c"
+        ],
+        "blueprint_alignment": [
+          "01a2800d-66b0-7f9d-9681-d975ced7f458",
+          "01a27ffa-0dc5-71cd-acde-b593a99528e0",
+          "01a27ffe-d487-75b9-af5a-285e781ad0b0"
+        ],
+        "detail": {
+          "authorises_tranche": 17,
+          "authorises_tranche_id": "01a29281-cf55-7e8a-82bb-903f1b6a28e5",
+          "owner_decision": "continue (2026-12-21): authorise tranche 17 - Architecture buildout",
+          "review_document": "01a29a56-7c1e-765f-a5d1-26d1741f3d59",
+          "tranche": 16
+        },
+        "risk_register": [
+          "01a1ffa9-032a-7792-98c3-a85aa9bad193",
+          "01a1ffa9-1b48-7f8b-974a-c8d8e5366922",
+          "01a1ffa9-3907-7c8d-a6c0-819281d6c050",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb"
+        ],
+        "snapshot_sha": "79fceed7904298b708171a343386509e145b8464"
+      },
+      "id": "01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6"
+    },
+    "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "requested_by_label": "FR Test",
+    "required_decisions": 1,
+    "requires_answer": false,
+    "run_id": null,
+    "status": "approved",
+    "target": "tranche/01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6/review",
+    "version": 2
+  }
+}

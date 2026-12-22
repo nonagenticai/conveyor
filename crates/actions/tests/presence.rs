@@ -6,7 +6,7 @@
 //! only fixture seam. One running run is `working`; a queued run of the same tenant is listed
 //! with `working = false` and its own status, so the HUD can say *waiting*, not *idle*.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

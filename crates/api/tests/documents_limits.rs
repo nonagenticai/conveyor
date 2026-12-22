@@ -13,8 +13,7 @@
 //! limit is 16 MiB. Before that layer existed axum refused the legal upload with its own 413 and the action's cap
 //! was unreachable over HTTP — the reason this file uploads a real 10 MiB body instead of asserting the constant.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

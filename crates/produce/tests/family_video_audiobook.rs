@@ -8,7 +8,7 @@
 //! span acting with its QA re-roll and pronunciation hooks — under the blueprint's real phase ids
 //! and proves it sits at exactly the path its node template reads.
 
-mod family_support;
+use crate::family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node, NodeKindTag};

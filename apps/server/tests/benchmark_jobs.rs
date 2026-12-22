@@ -302,7 +302,7 @@ fn the_runner_script_keeps_swebench_order_and_markers() {
 
 // ── the driver tick against a stub Kubernetes API ───────────────────────────────────────────
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

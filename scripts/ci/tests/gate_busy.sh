@@ -70,6 +70,7 @@ git -C "$REPO" commit -q -m head
 
 run_gate() { # extra env assignments as "$@"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      -u GATE_LOCAL_NEXTEST -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       GATE_BUSY_TARGET="$SB/target" TEST_DATABASE_URL="postgres://fixture/db" \
       "$@" bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1

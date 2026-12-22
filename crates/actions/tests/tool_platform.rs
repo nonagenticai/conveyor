@@ -8,7 +8,7 @@
 //! T14). That is the point of the test: the broker's authority is the binding row, not a compiled
 //! constant, so a fixture that binds a tool is exactly what a tenant's published toolkit will be.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use bytes::Bytes;

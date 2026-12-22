@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """Tell whether one checks-shard invocation runs the real-S3 wire proof targets.
 
-Reads the nextest argv lines for a shard on stdin (the output of
-`scripts/ci/shard_packages.py --shard S --of N [--packages ...]`) and exits 0 when the shard
-selects `conveyor-actions`' `s3_wire` or `tool_job_storage` test target — either directly by
-name, or through the whole `conveyor-actions` package selection. Otherwise exits 1.
+Two shard shapes exist:
 
-The ci-public `checks-shard` job uses this before the RustFS step so the real S3 endpoint starts
-only on the shards that actually run the un-ignored wire tests, whatever the shard plan (full or
-affected) puts there. The T13 gate runs the same helper over the planned shards to bind the CI
-wiring to the shard assignment rather than to a comment.
+* `--partition S/N` — the compile-once archive (#1893): each shard runs a test-case partition
+  of the whole workspace, not a package subset, so any shard can carry `s3_wire` or
+  `tool_job_storage`; the helper answers 0 so every shard starts RustFS and the endpoint is
+  available wherever a wire test lands.
+* stdin argv lines — the legacy package-selection shape (`scripts/ci/shard_packages.py --shard
+  S --of N [--packages ...]`): exits 0 when the shard selects `conveyor-actions`' `s3_wire` or
+  `tool_job_storage` target, directly or through the whole package; otherwise 1.
+
+The ci-public `checks-shard` job invokes the helper before the RustFS step and the T13 gate
+binds the CI wiring to the helper rather than to a hard-coded shard number.
 """
 
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 WIRE_TARGETS = frozenset({"s3_wire", "tool_job_storage"})
 WIRE_PACKAGE = "conveyor-actions"
@@ -48,7 +52,14 @@ def selects_wire(lines: list[str]) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    _ = argv
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args:
+        if len(args) == 2 and args[0] == "--partition":
+            # archive test-case partitions have no package assignment; every shard may carry
+            # the wire tests, so every shard gets the real endpoint.
+            return 0
+        print(f"usage: {Path(__file__).name} [--partition S/N]", file=sys.stderr)
+        return 2
     lines = [line.strip() for line in sys.stdin.read().splitlines() if line.strip()]
     return 0 if selects_wire(lines) else 1
 

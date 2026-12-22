@@ -4,8 +4,7 @@
 //! one thing that matters: the SAME caller is refused, then allowed, then refused again as the
 //! tenant's stored override changes — with no restart and no cache to clear.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::json;
 

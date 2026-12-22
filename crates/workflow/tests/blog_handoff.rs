@@ -724,6 +724,9 @@ fn drive_review_sentences(
                         Err("self_certification_refused".to_owned())
                     }
                 }
+                id if id.starts_with("certify_final") => {
+                    Ok(json!({"publication_state": "pass", "accepted": true}))
+                }
                 id if id.starts_with("target") => {
                     let source_node = match id {
                         "target1" => "editor",
@@ -1011,7 +1014,29 @@ fn review_passes_at_the_first_recheck_and_skips_later_fixes() {
     assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
     assert!(run.emitted.contains(&"fix1".to_string()));
     assert!(run.emitted.contains(&"recheck1".to_string()));
+    assert!(run.emitted.contains(&"certify_final1".to_string()));
     assert!(run.emitted.contains(&"render_final1".to_string()));
+    let certify_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "certify_final1")
+        .expect("certify_final1 ran");
+    let render_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "render_final1")
+        .expect("render_final1 ran");
+    assert!(
+        certify_at < render_at,
+        "certify_final1 precedes render_final1: {:?}",
+        run.emitted
+    );
+    let certify_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "certify_final1")
+        .expect("the certify_final1 row exists");
+    assert_eq!(certify_row.output["accepted"], json!(true));
     for skipped in [
         "fix2",
         "apply2",

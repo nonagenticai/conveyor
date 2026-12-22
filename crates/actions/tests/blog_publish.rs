@@ -4,8 +4,8 @@
 //! The fake GitHub records every call, so "one branch, one commit, one PR, no merge" is asserted
 //! from the record; the second run asserts `adopted = true` with the same PR number and branch.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};

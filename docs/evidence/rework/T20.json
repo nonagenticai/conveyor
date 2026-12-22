@@ -166,14 +166,14 @@
         },
         "source_files": {},
         "test_files": {
-          "apps/server/tests/organisation_loop.rs": "sha256:9002914e126497774802caa8d64fb00802231991c35adbe60bbc13474b25623f",
-          "crates/actions/tests/benefits_accountability.rs": "sha256:bb59c5f16ad94168cc2bc5dedbd49654a97cdee08d99dcbd8d2063e1407e898f",
-          "crates/actions/tests/development_project.rs": "sha256:e9ec055781e4075f3954d7a97aec641298faadf0808b8a718d6b18afcea3b126",
-          "crates/actions/tests/messages.rs": "sha256:10a4f687c98503d66144c3956ae62f278b0791a8ea064c2a9d6edb30c00f25b9",
-          "crates/actions/tests/positions.rs": "sha256:87b0ef90afb6a0249d2bc5f42a3a81046ea9d834b11c29838e7655104557ffda",
-          "crates/actions/tests/raci.rs": "sha256:86d24799cca07e3d0a4dba09bb836868e7a51f66aff789a682728d6b94b9c1bd",
-          "crates/store/tests/collaboration_graph.rs": "sha256:f9cde97bc971e413d999bc74af0d8c5aba62f0fb84cc977e7e506d2c7804d0bb",
-          "crates/store/tests/raci_graph.rs": "sha256:1f6bd86fa6ab708e51a49f02fa632b2eb5ac06062bf4ddc07277fdcd7ad8cec1"
+          "apps/server/tests/organisation_loop.rs": "sha256:44339674d94b895113cad76b4ca6a0f6809b36134d7a113af2fd8fbca054c088",
+          "crates/actions/tests/benefits_accountability.rs": "sha256:c238ab5596fd340f701fadf825085ed64a72dee9ef775e168eb77e650dac499a",
+          "crates/actions/tests/development_project.rs": "sha256:7382a3ee54abc5dc49ba05a688bac1a13b69875bbde74faca6a65f6c3faf17c2",
+          "crates/actions/tests/messages.rs": "sha256:ad831dfe586ad3085777051a2f238326755e1261080bc2d9bcb1013157e156bf",
+          "crates/actions/tests/positions.rs": "sha256:e40dfaa7a0cc5eb9da059aa9c8ab83db85329080707de76943e5b4dc4935df71",
+          "crates/actions/tests/raci.rs": "sha256:ebf7b722dc19e681ef79c856b8814e0dc4542527f01d1caaff0abe63cd0703bc",
+          "crates/store/tests/collaboration_graph.rs": "sha256:c002ae669a2ead5b4fd0257b4aed47d9f895060dec690f4e151b9f10d8b49b34",
+          "crates/store/tests/raci_graph.rs": "sha256:4e3d05f0466a0ea0c49bc5e6a18e52ba002f394bbe16c258f5081bf7caa96c9d"
         },
         "tests_passed": [
           "crates/actions/tests/positions.rs::the_chain_and_the_chart_read_the_same_graph",
@@ -223,7 +223,7 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-21T14:10:12.775528+00:00",
+  "generated_at": "2026-12-22T10:29:44.953171+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",

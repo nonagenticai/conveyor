@@ -7,7 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test authoring`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::authoring::AUTHORING_CATALOGUE_PROCESS_KEY;
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};

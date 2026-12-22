@@ -2234,7 +2234,10 @@ class Proof:
         scope = json.loads(scope_raw)
         if not isinstance(scope, dict):
             raise RuntimeError("--duplication-scope must be a JSON object")
-        return {"repository_url": repo_url, "git_ref": ref, "scope": scope}
+        return {
+            "source": {"kind": "git", "url": repo_url, "ref": ref},
+            "scope": scope,
+        }
 
     def run_duplication_rollout(self):
         """CODDUP6.ROLLOUT — assert a live code_duplication_analysis card's stored evidence."""

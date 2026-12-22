@@ -5,7 +5,7 @@
 //! the hash cross the call path. The oversize cap is the adapter's own check and is exercised at
 //! the adapter boundary.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::json;

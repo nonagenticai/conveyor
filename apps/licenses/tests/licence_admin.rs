@@ -6,7 +6,7 @@
 //! against the captured schema rather than a mock. The assertions pin the EXACT JSON the
 //! capture describes (the 22-property `LicenseResponse`, explicit nulls included).
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

@@ -11,7 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test proof_policy_s5`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

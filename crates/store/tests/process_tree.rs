@@ -12,8 +12,7 @@
 //!
 //! `cargo test -p conveyor-store --test process_tree -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use sqlx::Row;
 

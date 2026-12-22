@@ -147,6 +147,9 @@ enum CodingJobKind {
     Traceability,
     /// Change impact for changed paths (worker-side, no Pod).
     Impact,
+    /// Structural redundancy candidates (`coding.redundancy/1`) over a source tree
+    /// (worker-side; no Pod).
+    Redundancy,
 }
 
 /// The coding service's `JobInput`, restricted to the fields a request may set. The server-filled
@@ -203,8 +206,8 @@ struct CodingJobInput {
     /// The upgrade settings for `dependency_upgrade`; only that kind may set it.
     #[serde(default)]
     upgrade: Option<CodingUpgradeSpec>,
-    /// The code-intelligence options for `graph`, `diagram`, `architecture`, `traceability` and
-    /// `impact`; only those worker-side kinds may set it.
+    /// The code-intelligence options for `graph`, `diagram`, `architecture`, `traceability`,
+    /// `impact` and `redundancy`; only those worker-side kinds may set it.
     #[serde(default)]
     intelligence: Option<CodingIntelligenceSpec>,
 }
@@ -748,8 +751,8 @@ struct CodingAnchorInput {
 }
 
 /// The code-intelligence options for the batch kinds `graph`, `diagram`, `architecture`,
-/// `traceability` and `impact`. Closed and `deny_unknown_fields`: scope fields apply to all five
-/// and each kind-specific field is refused for the other kinds.
+/// `traceability`, `impact` and `redundancy`. Closed and `deny_unknown_fields`: scope fields apply
+/// to all six and each kind-specific field is refused for the other kinds.
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]

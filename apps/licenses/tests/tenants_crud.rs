@@ -6,7 +6,7 @@
 //! mock. The assertions pin the EXACT JSON the capture describes (eleven properties,
 //! explicit nulls included) and the reference's exact refusal bodies.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

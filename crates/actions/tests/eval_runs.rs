@@ -8,7 +8,7 @@
 //!
 //! Nothing here drives a case; the driver's own proof is `apps/server/tests/eval_runner.rs`.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

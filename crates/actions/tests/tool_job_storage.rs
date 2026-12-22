@@ -14,7 +14,7 @@
 //! a green run means bytes were re-read by another process over HTTP with SigV4, never that a
 //! fake agreed with itself. The child half is reachable only through the parent's re-exec.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::integrations::objects::MinioProfile;
@@ -64,7 +64,8 @@ async fn a_job_storage_round_trip_survives_a_new_process() {
     let output = std::process::Command::new(exe)
         .args([
             "--exact",
-            "the_child_process_reads_the_job_object",
+            // The merged integration-test binary (issue #1893) names tests by module path.
+            "tool_job_storage::the_child_process_reads_the_job_object",
             "--ignored",
             "--nocapture",
         ])

@@ -1,7 +1,7 @@
 //! `seed-apps` against a real Postgres built by `common`: a fresh database (schema, no rows)
 //! gains the `conveyor` app with its standard plan and issuer, and a re-run writes nothing.
 
-mod common;
+use crate::common;
 
 use conveyor_licenses::commands::seed_apps;
 use conveyor_licenses::db;

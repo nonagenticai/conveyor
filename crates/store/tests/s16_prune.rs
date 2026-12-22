@@ -2,8 +2,7 @@
 //! S16 retention: the ledger prunes at 90 days and an audit at 180 days after its last finding is
 //! decided; an audit with an open finding is never pruned.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::Utc;
 use conveyor_domain::TenantId;

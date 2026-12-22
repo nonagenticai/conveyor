@@ -12,7 +12,7 @@
 //! Each `dev.*` action composes its `development_projects.*` counterpart: one store, one gate
 //! path, never a second lifecycle. The proof here is the outcome through the spec's names.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

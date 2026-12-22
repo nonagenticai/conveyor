@@ -139,8 +139,8 @@ if runs T13P1.1; then
   else
     ok "the child half stays reachable only through the parent re-exec"
   fi
-  have_text crates/actions/tests/tool_job_storage.rs '"the_child_process_reads_the_job_object"' \
-    "the parent re-execs the child by exact name"
+  have_text crates/actions/tests/tool_job_storage.rs '"tool_job_storage::the_child_process_reads_the_job_object"' \
+    "the parent re-execs the child by its merged-binary exact name"
   have_text crates/actions/tests/tool_job_storage.rs '"--exact"' \
     "the parent re-exec uses --exact"
   have_text scripts/prove-s3.sh 's3_wire' "prove-s3 runs the s3_wire target"
