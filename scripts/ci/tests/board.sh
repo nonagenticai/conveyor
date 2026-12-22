@@ -18,8 +18,8 @@ fail=0
 
 only="${1:-}"
 case "$only" in
-  ""|QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5) ;;
-  *) echo "board.sh: unknown scenario $only (want QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5)" >&2; exit 2 ;;
+  ""|QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5|QG.1) ;;
+  *) echo "board.sh: unknown scenario $only (want QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5|QG.1)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
