@@ -43,7 +43,10 @@
     "gap_units": 11,
     "carried_by_3388": 28,
     "note": "Static structural check only: dispositions record the reopen/gap-unit triage; the gap units carry the missing executed tests/harness and are not implemented here. The 2026-12-22 reopen pass reopened all 66 dispositioned issues on GitHub (all 66 are OPEN after the pass).",
-    "reopened_on_github": 66
+    "reopened_on_github": 66,
+    "resolved_issues": 33,
+    "resolved_keys": 104,
+    "resolved_note": "Rows whose keys are now literally bound by the gap-unit Rust tests carry a resolution block mapping every baseline key to path::fn; verify_key_bindings.sh validates each resolution against the tree."
   },
   "edge_cases": [
     {
@@ -246,7 +249,31 @@
       "disposition": "reopen",
       "evidence": "18 unbound key(s) (M5T.P1.1, M5T.P1.2, M5T.P2.1, M5T.P2.2, M5T.P3.1, M5T.P3.2, M5T.P4.1, M5T.P4.2, M5T.P5.1, M5T.P5.2, M5T.P6.1, M5T.P6.2, M5T.P7.1, M5T.P7.2, M5T.P8.1, M5T.P8.2, M5T.P9.1, M5T.P9.2): no executed test/harness carries the literal @verify tag for `M5T.P1.1`, `M5T.P1.2`, `M5T.P2.1`, `M5T.P2.2`, `M5T.P3.1`, `M5T.P3.2`, `M5T.P4.1`, `M5T.P4.2`, `M5T.P5.1`, `M5T.P5.2`, `M5T.P6.1`, `M5T.P6.2`, `M5T.P7.1`, `M5T.P7.2`, `M5T.P8.1`, `M5T.P8.2`, `M5T.P9.1`, `M5T.P9.2`. M5T.P1.1: docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md; D7/D8; DECISION-REGISTER.md (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P1.2: python3 scripts/generate-standards.py --check-category adr-register (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P2.1: docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md; docs/plans/merqi/M5T/inception-analysis.md; tool-estate-spec.md; python3 -I scripts/check-output-standard.py (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P2.2: python3 -I scripts/model-artefacts.py --check --project M5T (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P3.1: python3 scripts/generate-standards.py --check && python3 docs/design/scripts/build-docs.py --check (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P3.2: docs/plans/merqi/M5T/compliance-review.md (status draft) + live architecture.contracts_get/reviews_get (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P4.1: scripts/ci/tests/merqi_m0_registration.sh:101 (merqi-m0-seed-row) / header:4 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); M5T.P4.2: bash scripts/ci/build-design-pack.sh && node docs/design/scripts/check-coverage.cjs (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P5.1: live GET /tts/health, /asr/health; docs/evidence/live-connections/2026-12-14/probes.json (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P5.2: live token POSTs to /tts/ and /asr/; docs/evidence/live-connections/2026-12-14/README.md:43 (produce.speech CON.P2.1 PASS) (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P6.1: crates/store/tests/tenant_service_endpoint.rs:23 (destination_list_set_and_delete_follow_the_none_contract, @verify tag P6.1); :134 (the_registry_is_tenant_isolated_under_fo... (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); M5T.P6.2: apps/web/e2e/settings-services.spec.ts:308 (services-page-saves-and-tests; @verify tag TSVC.P3.1) and :511 (clears tokens and registrations) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); M5T.P7.1: crates/actions/tests/registry.rs:1417 (the_registry_is_exactly_the_declared_set, @verify tag PRB.4.1); parity_http_mcp.rs:11338 (every_registered_action_returns_the_same_bod... (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); M5T.P7.2: crates/actions/tests/produce_phases.rs:219 (the_asset_qc_and_delivery_phases_execute, @verify tag P6.3.1) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); M5T.P8.1: crates/actions/tests/video_contract.rs:291 (a_submit_and_two_polls_store_the_clip, @verify tag M5A-SV-5.2) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); M5T.P8.2: crates/produce/blueprints/unresolved.json == [] (verified []); crates/produce/tests/define.rs:117 asserts unresolved.is_empty (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P9.1: bash scripts/ci/gate-affected.sh; python3 scripts/ci/board.py --contract 1725; PR body Closes #1725 (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M5T.P9.2: live proof table (health 200, token POST 200, /settings/services); docs/evidence/live-connections/2026-12-14/README.md (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); triage note: 18 keys: 6 bindable to existing tests/harness, 12 proof-path (docs/scripts/live). Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3412 carries the missing dedicated tests/harness.",
       "gap_unit": 3412,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3412 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3412 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3412,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "M5T.P1.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p1_1_d10_supersedes_d6_for_m5t_only_and_d7_d8_point_at_it",
+          "M5T.P1.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p1_2_the_m5t_adr_register_passes_the_register_verifier",
+          "M5T.P2.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p2_1_the_inception_documents_satisfy_the_published_artefact_standard",
+          "M5T.P2.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p2_2_the_typed_architecture_artefact_validates",
+          "M5T.P3.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p3_1_the_wbs_baseline_registers_and_change_control_are_published",
+          "M5T.P3.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p3_2_the_contract_request_and_phase_g_review_are_prepared_and_pending",
+          "M5T.P4.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p4_1_the_seed_and_the_programme_carry_the_m5t_row",
+          "M5T.P4.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p4_2_the_design_pack_covers_the_registered_project",
+          "M5T.P5.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p5_1_the_tts_and_asr_health_routes_answer_publicly",
+          "M5T.P5.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p5_2_a_conveyor_tenant_token_authorises_a_service_call",
+          "M5T.P6.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p6_1_the_endpoint_row_is_tenant_isolated_and_its_secret_is_write_only",
+          "M5T.P6.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p6_2_resolution_prefers_the_tenant_row_and_the_settings_page_drives_it",
+          "M5T.P7.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p7_1_the_new_actions_are_registered_in_every_mirror",
+          "M5T.P7.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p7_2_the_asset_qc_and_delivery_phases_execute",
+          "M5T.P8.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p8_1_the_video_transport_submits_and_polls_against_a_stub",
+          "M5T.P8.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p8_2_the_blueprint_reconciliation_closes",
+          "M5T.P9.1": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p9_1_the_gates_and_one_pr_contract_hold",
+          "M5T.P9.2": "crates/actions/tests/keybind_gap_content_estate.rs::m5t_p9_2_the_deployed_unit_answers_on_the_public_platform"
+        }
+      }
     },
     {
       "issue": 1802,
@@ -268,7 +295,24 @@
       "disposition": "reopen",
       "evidence": "11 unbound key(s) (W1802.P1.1, W1802.P1.2, W1802.P2.1, W1802.P2.2, W1802.P3.1, W1802.P3.2, W1802.P3.3, W1802.P4.1, W1802.P4.2, W1802.P5.1, W1802.P5.2): no executed test/harness carries the literal @verify tag for `W1802.P1.1`, `W1802.P1.2`, `W1802.P2.1`, `W1802.P2.2`, `W1802.P3.1`, `W1802.P3.2`, `W1802.P3.3`, `W1802.P4.1`, `W1802.P4.2`, `W1802.P5.1`, `W1802.P5.2`. W1802.P1.1: crates/actions/tests/browser_auth.rs:99 (records_with_a_sealed_tenant_session; @verify tag P1.1) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P1.2: crates/actions/tests/browser_auth.rs:726 (refuses_a_malformed_session; @verify tag P1.2) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P2.1: crates/actions/tests/walkthrough_chain.rs:307 (composes_recording_to_video; @verify tag M5A-BC-5.2) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P2.2: crates/actions/tests/walkthrough_chain.rs:747 (a_failed_step_is_typed) and :672 (a_failed_narration_is_typed) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P3.1: crates/actions/tests/youtube_publish.rs:296 (upload_returns_the_video_id) and :231 (the_consent_url_action_builds_from_the_stored_client); apps/server/tests/youtube_uplo... (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P3.2: crates/actions/tests/youtube_publish.rs:434 (publish_phase_binds_upload) and walkthrough_chain.rs:467 (a_publish_segment_enqueues_the_upload) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P3.3: crates/actions/tests/youtube_publish.rs:472 (a_missing_channel_is_a_typed_refusal) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P4.1: crates/actions/tests/walkthrough_chain.rs:525 (narration_is_muxed_into_the_video) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P4.2: crates/actions/tests/walkthrough_chain.rs:1215 (media_mux_declares_its_inputs_and_output) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P5.1: crates/actions/tests/generate_deck.rs:160 (a_two_slide_deck_is_stored_as_a_pptx_document; @verify tag M5A-DK-2.1) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); W1802.P5.2: crates/actions/tests/generate_deck.rs:220 (zero_slides_is_a_typed_refusal) and :251 (an_unknown_layout_is_a_typed_refusal; @verify tag M5A-DK-2.2) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); triage note: All 11 unbound keys map to existing tests under M5A-BC/P1/P9/M5A-DK keys. Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3412 carries the missing dedicated tests/harness.",
       "gap_unit": 3412,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3412 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3412 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3412,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "W1802.P1.1": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p1_1_a_tenant_session_is_applied_to_the_recording",
+          "W1802.P1.2": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p1_2_a_bad_session_is_a_typed_refusal_and_no_session_keeps_the_path",
+          "W1802.P2.1": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p2_1_one_invocation_produces_a_stored_video",
+          "W1802.P2.2": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p2_2_a_failing_step_is_typed_and_claims_nothing",
+          "W1802.P3.1": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p3_1_upload_scope_and_consent_are_declared_and_an_upload_completes",
+          "W1802.P3.2": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p3_2_the_publish_phase_binds_the_upload",
+          "W1802.P3.3": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p3_3_a_missing_channel_is_a_typed_refusal",
+          "W1802.P4.1": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p4_1_narration_is_muxed_into_the_video",
+          "W1802.P4.2": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p4_2_media_mux_declares_its_inputs_and_output",
+          "W1802.P5.1": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p5_1_a_two_slide_deck_is_stored_as_a_pptx_document",
+          "W1802.P5.2": "crates/actions/tests/keybind_gap_content_estate.rs::w1802_p5_2_an_empty_deck_or_unknown_layout_is_refused_and_stores_nothing"
+        }
+      }
     },
     {
       "issue": 1907,
@@ -320,7 +364,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (AGWIRE.1.1): no executed test/harness carries the literal @verify tag for `AGWIRE.1.1`. AGWIRE.1.1: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md (live state measurement doc; lines 18-20 counts 627 agents, 0 role, 8 bindings) + SQL queries in it (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "AGWIRE.1.1": "crates/actions/tests/keybind_gap_coding_toolkit.rs::agwire_1_1_state_document_reproduces_from_the_stated_queries"
+        }
+      }
     },
     {
       "issue": 1924,
@@ -419,7 +470,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (SPEC.10.4.1): no executed test/harness carries the literal @verify tag for `SPEC.10.4.1`. SPEC.10.4.1: crates/actions/tests/proof_programme.rs:28 (the_pinned_spec_digest_matches_the_spec) + docs/SPEC_V2.md:2096 (analysis row names analyse.assess/analyse.extract_frames etc... (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "SPEC.10.4.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::spec_10_4_1_table_and_pin_agree_with_analysis_verbs"
+        }
+      }
     },
     {
       "issue": 2030,
@@ -486,7 +544,18 @@
       "disposition": "reopen",
       "evidence": "5 unbound key(s) (RUP-GOV.1, RUP-GOV.2, RUP-GOV.3, RUP-GOV.4, RUP-GOV.5): no executed test/harness carries the literal @verify tag for `RUP-GOV.1`, `RUP-GOV.2`, `RUP-GOV.3`, `RUP-GOV.4`, `RUP-GOV.5`. RUP-GOV.1: scripts/ci/tests/governance_rollup.sh:5 header / step :37-39 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-GOV.2: scripts/ci/tests/governance_rollup.sh:6 header / step :42-44 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-GOV.3: scripts/ci/tests/governance_rollup.sh:7 header / step :47-49 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-GOV.4: scripts/ci/tests/governance_rollup.sh:8 header / step :52-59 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-GOV.5: scripts/ci/tests/governance_rollup.sh:9 header / step :64-68 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "RUP-GOV.1": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_gov_1_declared_metric_and_deployed_revision",
+          "RUP-GOV.2": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_gov_2_decisive_comparison_recorded",
+          "RUP-GOV.3": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_gov_3_screen_matches_api_readback",
+          "RUP-GOV.4": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_gov_4_closure_review_no_open_item_and_verifier",
+          "RUP-GOV.5": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_gov_5_evidence_file_records_runs_and_closure"
+        }
+      }
     },
     {
       "issue": 2070,
@@ -510,7 +579,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (TOOL.16): no executed test/harness carries the literal @verify tag for `TOOL.16`. TOOL.16: crates/actions/tests/tool_spend_budget.rs:312 (a_spend_call_with_no_budget_is_refused_tool_budget_exceeded) and :345 (a_rate_limited_tool_is_refused_on_its_second_call_i... (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "TOOL.16": "crates/actions/tests/keybind_gap_coding_toolkit.rs::tool_16_budget_exhausted_refuses_spend_call_with_429"
+        }
+      }
     },
     {
       "issue": 2104,
@@ -523,7 +599,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (M2.6, M2.7): no executed test/harness carries the literal @verify tag for `M2.6`, `M2.7`. M2.6: python3 -I scripts/ci/check-m2-coverage.py (ran in triage: PASS: every row has exactly one family owner and one destination kind; 183 rows; exit 0) (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); M2.7: docs/plans/merqi/M2/orchestration-design.md exists (also architecture-design.md, capability-map.md, design-validation.md) (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "M2.6": "crates/actions/tests/keybind_gap_spec_evidence.rs::m2_6_coverage_has_one_owner_and_destination",
+          "M2.7": "crates/actions/tests/keybind_gap_spec_evidence.rs::m2_7_orchestration_design_maps_run_and_providers"
+        }
+      }
     },
     {
       "issue": 2106,
@@ -551,7 +635,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (TOOL.16): no executed test/harness carries the literal @verify tag for `TOOL.16`. TOOL.16: crates/actions/tests/tool_spend_budget.rs:312 and :345 (@verify tag RESB.6) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "TOOL.16": "crates/actions/tests/keybind_gap_coding_toolkit.rs::tool_16_burst_above_rate_limit_is_refused_with_429"
+        }
+      }
     },
     {
       "issue": 2167,
@@ -566,7 +657,17 @@
       "disposition": "reopen",
       "evidence": "4 unbound key(s) (PROJ.1, PROJ.2, PROJ.3, PROJ.4): no executed test/harness carries the literal @verify tag for `PROJ.1`, `PROJ.2`, `PROJ.3`, `PROJ.4`. Class B partial: PROJ.1-PROJ.4 plan-declared acceptance was replaced in the record by manifest-based acceptance under #2497/#2224 (PRJ.P1.1-PRJ.P4.2 / PRJ.1-6); docs/evidence/claims.json carries 75 project rows, all UNPROVEN with null receipt (evidence.recorded_at null, no receipt), and no literal PROJ.* test or receipt remains. Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3420 carries the missing dedicated tests/harness.",
       "gap_unit": 3420,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3420 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3420 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3420,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "PROJ.1": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::proj_1_behavioural_project_claim_names_manifest_gate_checks_and_plan_path",
+          "PROJ.2": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::proj_2_manifestless_project_is_honest_empty_with_output_and_gate",
+          "PROJ.3": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::proj_3_manifest_command_executes_and_writes_receipt",
+          "PROJ.4": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::proj_4_failing_acceptance_is_not_built_and_names_failing_check"
+        }
+      }
     },
     {
       "issue": 2178,
@@ -579,7 +680,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (ADRSRC.1, ADRSRC.2): no executed test/harness carries the literal @verify tag for `ADRSRC.1`, `ADRSRC.2`. ADRSRC.1: scripts/ci/tests/seed_adr_register.sh:48-52 (runs seed-adr-register.py --check and asserts check: OK; header @verify tag DR.5/PACK.1) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); ADRSRC.2: scripts/ci/tests/seed_adr_register.sh:66-76 (runs check-registers --only adr and refuses adr_missing_row/adr_content_mismatch); scripts/ci/tests/register_review.sh:4 nam... (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "ADRSRC.1": "crates/actions/tests/keybind_gap_governance_claims.rs::adrsrc_1_five_adr_sources_on_main",
+          "ADRSRC.2": "crates/actions/tests/keybind_gap_governance_claims.rs::adrsrc_2_register_has_no_missing_or_mismatched_adr_row"
+        }
+      }
     },
     {
       "issue": 2193,
@@ -603,7 +712,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (EXEMPTDATE.1): no executed test/harness carries the literal @verify tag for `EXEMPTDATE.1`. EXEMPTDATE.1: scripts/ci/tests/exemption_discipline.sh:15 (bash scripts/ci/check-exemptions.sh --self-test; header @verify tag STD5B.P3.3/P3.4) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "EXEMPTDATE.1": "crates/actions/tests/keybind_gap_governance_claims.rs::exemptdate_1_exemption_self_test_is_date_independent"
+        }
+      }
     },
     {
       "issue": 2221,
@@ -615,7 +731,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (SPEC.10.6.1): no executed test/harness carries the literal @verify tag for `SPEC.10.6.1`. SPEC.10.6.1: docs/SPEC_V2.md:2329 (Redis bus nudge, never record); crates/actions/tests/proof_programme.rs:28 digest pin test; bash scripts/ci/tests/bpmn_model_language.sh:1-21 (dige... (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "SPEC.10.6.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::spec_10_6_1_redis_bus_is_nudge_never_record"
+        }
+      }
     },
     {
       "issue": 2227,
@@ -627,7 +750,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (RWG.1): no executed test/harness carries the literal @verify tag for `RWG.1`. RWG.1: python3 -I scripts/verify-project.py --project {T0,T1,T2,T11} --kind all --evidence-dir docs/evidence/rework; receipts docs/evidence/rework/{T0,T1,T2,T11}.json exist (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "RWG.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired"
+        }
+      }
     },
     {
       "issue": 2235,
@@ -643,7 +773,18 @@
       "disposition": "reopen",
       "evidence": "5 unbound key(s) (RCPT.1, RCPT.2, RCPT.3, RCPT.4, RCPT.5): no executed test/harness carries the literal @verify tag for `RCPT.1`, `RCPT.2`, `RCPT.3`, `RCPT.4`, `RCPT.5`. RCPT.1: docs/evidence/rework/{S00,S01,S02,S03,DESIGN-PUBLISH,P0,SPEC-V2}.json (all exist); verify-project.py --project <K> --kind all --evidence-dir docs/evidence/rework (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); RCPT.2: git diff --exit-code origin/main...HEAD -- acceptance/ scripts/verify-project.py scripts/ci/ + verify-project.py --self-test (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); RCPT.3: git diff --name-only origin/main...HEAD filtered to docs/evidence/rework/ receipts (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); RCPT.4: PR #2239 body verdict table (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); RCPT.5: docs/evidence/rework/SPEC-V2.json receipt (verdict red, no refusal) (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "RCPT.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::rcpt_1_seven_receipts_written_at_materialised_pack",
+          "RCPT.2": "crates/actions/tests/keybind_gap_spec_evidence.rs::rcpt_2_genuine_failure_recorded_never_edited_away",
+          "RCPT.3": "crates/actions/tests/keybind_gap_spec_evidence.rs::rcpt_3_only_receipt_files_are_written",
+          "RCPT.4": "crates/actions/tests/keybind_gap_spec_evidence.rs::rcpt_4_verdict_table_names_every_failing_check",
+          "RCPT.5": "crates/actions/tests/keybind_gap_spec_evidence.rs::rcpt_5_spec_v2_receipt_records_measured_verdict"
+        }
+      }
     },
     {
       "issue": 2240,
@@ -657,7 +798,16 @@
       "disposition": "reopen",
       "evidence": "3 unbound key(s) (RWG2.1, RWG2.2, RWG2.3): no executed test/harness carries the literal @verify tag for `RWG2.1`, `RWG2.2`, `RWG2.3`. RWG2.1: live writes recorded on issue + regenerated receipts artefact-standard check; docs/evidence/rework/ receipts (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); RWG2.2: python3 -I scripts/verify-project.py --project P0 --kind all --evidence-dir docs/evidence/rework; docs/evidence/rework/P0.json exists (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); RWG2.3: python3 -I scripts/verify-project.py --project {S02,DESIGN-PUBLISH,P0,SPEC-V2} --kind all --evidence-dir docs/evidence/rework; receipts exist (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "RWG2.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::rwg2_1_eighteen_artifact_instance_packages_closed",
+          "RWG2.2": "crates/actions/tests/keybind_gap_spec_evidence.rs::rwg2_2_benefit_baseline_carries_evidence",
+          "RWG2.3": "crates/actions/tests/keybind_gap_spec_evidence.rs::rwg2_3_four_receipts_measured_honestly"
+        }
+      }
     },
     {
       "issue": 2241,
@@ -670,7 +820,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (S13.PLAN.1, S13.SPEC.1): no executed test/harness carries the literal @verify tag for `S13.PLAN.1`, `S13.SPEC.1`. S13.SPEC.1: python3 docs/design/scripts/build-docs.py --check; ! grep -n 'no recordings in this repo' docs/SPEC.md (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); S13.PLAN.1: python3 docs/design/scripts/build-docs.py --check; ! grep -n 'Not blocked, not shipped' docs/plans/slices/S13-n8n-engine.md (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "S13.PLAN.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::s13_plan_1_items_13_and_14_measured_state",
+          "S13.SPEC.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::s13_spec_1_spec_row_states_measured_engine"
+        }
+      }
     },
     {
       "issue": 2244,
@@ -684,7 +842,16 @@
       "disposition": "reopen",
       "evidence": "3 unbound key(s) (T12E.1, T12E.2, T12E.3): no executed test/harness carries the literal @verify tag for `T12E.1`, `T12E.2`, `T12E.3`. T12E.1: docs/plans/T12/evidence.md:65 (withdrawn as evidence) and :75 (post id 01a249be-43e0-7fd6-b9b7-e87836dadb71); git grep (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); T12E.2: docs/plans/T12/evidence.md B8/B7 ids (01a23f7d-9cb6-..., 01a2426b-4fcb-...); git grep -F (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); T12E.3: python3 docs/design/scripts/build-docs.py && python3 docs/design/scripts/build-docs.py --check (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "T12E.1": "crates/actions/tests/keybind_gap_spec_evidence.rs::t12e_1_unsupported_baseline_withdrawn_post_recorded",
+          "T12E.2": "crates/actions/tests/keybind_gap_spec_evidence.rs::t12e_2_sound_deltas_b8_b7_recorded",
+          "T12E.3": "crates/actions/tests/keybind_gap_spec_evidence.rs::t12e_3_build_docs_index_pin_and_check"
+        }
+      }
     },
     {
       "issue": 2345,
@@ -698,7 +865,16 @@
       "disposition": "reopen",
       "evidence": "3 unbound key(s) (VOICES.1, VOICES.2, VOICES.3): no executed test/harness carries the literal @verify tag for `VOICES.1`, `VOICES.2`, `VOICES.3`. VOICES.1: #2775 (QVOICES.1-3) (triage action was superseded; strict ruling forbids legacy tagging of existing successor tests); VOICES.2: #2775 (QVOICES.1-3) (triage action was superseded; strict ruling forbids legacy tagging of existing successor tests); VOICES.3: #2775 (QVOICES.1-3) (triage action was superseded; strict ruling forbids legacy tagging of existing successor tests); triage note: Not behaviour-identical; superseded, not legacy-tag bound. Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "VOICES.1": "crates/actions/tests/keybind_gap_coding_toolkit.rs::voices_1_catalogue_returns_one_default",
+          "VOICES.2": "crates/actions/tests/keybind_gap_coding_toolkit.rs::voices_2_every_voice_carries_language_and_gender",
+          "VOICES.3": "crates/actions/tests/keybind_gap_coding_toolkit.rs::voices_3_unknown_member_is_refused_before_run"
+        }
+      }
     },
     {
       "issue": 2379,
@@ -711,7 +887,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (CODET.4, CODET.5): no executed test/harness carries the literal @verify tag for `CODET.4`, `CODET.5`. CODET.4: live toolkits.publish (coding v3 01a26c58-4aad-79c4-acb4-884eed76aaf2, v6 live 2026-12-17) + tool_bindings.create (01a26c59-2031-7d3c-a723-e3ccfcc6fe85) + toolkits.list;... (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); CODET.5: live drill run 01a27a93-acc4-7c5c-896b-7c6063029e32 -> coding job a8aeffe3-cefd-41f9-8136-c58e171449e0 succeeded 4/4 checks; DB verified 2026-12-17 (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "CODET.4": "crates/actions/tests/keybind_gap_coding_toolkit.rs::codet_4_coding_toolkit_publishes_above_v2_and_a_fresh_binding_pins_it",
+          "CODET.5": "crates/actions/tests/keybind_gap_coding_toolkit.rs::codet_5_fresh_agent_run_creates_check_job_and_polls_it_to_success"
+        }
+      }
     },
     {
       "issue": 2410,
@@ -723,7 +907,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (CODET.8): no executed test/harness carries the literal @verify tag for `CODET.8`. CODET.8: live drill toolkits.publish > v3 + fresh binding + repo_file read; run ids recorded in issue body; CODET.6/7 bound at crates/actions/tests/external_actions.rs:211 and :4... (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "CODET.8": "crates/actions/tests/keybind_gap_coding_toolkit.rs::codet_8_fresh_agent_reads_a_repo_file_and_answers_from_it"
+        }
+      }
     },
     {
       "issue": 2440,
@@ -743,7 +934,22 @@
       "disposition": "reopen",
       "evidence": "9 unbound key(s) (PRV.P1.1, PRV.P1.2, PRV.P1.3, PRV.P2.1, PRV.P2.2, PRV.P2.3, PRV.P3.1, PRV.P3.2, PRV.P3.3): no executed test/harness carries the literal @verify tag for `PRV.P1.1`, `PRV.P1.2`, `PRV.P1.3`, `PRV.P2.1`, `PRV.P2.2`, `PRV.P2.3`, `PRV.P3.1`, `PRV.P3.2`, `PRV.P3.3`. Explicit supersession record on the issue (comment 2026-12-17): superseded by #2441 (open, owner decision 2026-12-17), whose TENANT-PROVISIONING chunk absorbs the old provisioning/Telegram flow; #2987 delivered signup RUP-SIGNUP.1-4. Strict ruling reopens because PRV.P1.1-PRV.P3.3 are untagged. Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3420 carries the missing dedicated tests/harness.",
       "gap_unit": 3420,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3420 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3420 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3420,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "PRV.P1.1": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p1_1_signup_intake_records_pending_without_creating_anything",
+          "PRV.P1.2": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p1_2_telegram_approve_records_approver_and_moves_to_approved",
+          "PRV.P1.3": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p1_3_telegram_reject_closes_request_without_provisioning",
+          "PRV.P2.1": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p2_1_approved_request_provisions_tenant_first_user_and_admin",
+          "PRV.P2.2": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p2_2_one_time_licence_token_is_served_once_and_sealed",
+          "PRV.P2.3": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p2_3_retried_provisioning_does_not_duplicate",
+          "PRV.P3.1": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p3_1_removal_schema_contract_and_absent_route_refusal",
+          "PRV.P3.2": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p3_2_removal_retry_refusal_and_no_double_deletion",
+          "PRV.P3.3": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::prv_p3_3_stuck_request_visibility_and_resolve_refusal"
+        }
+      }
     },
     {
       "issue": 2453,
@@ -756,7 +962,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (M3-SALES-REFUSAL, M3-SALES-RUN): no executed test/harness carries the literal @verify tag for `M3-SALES-REFUSAL`, `M3-SALES-RUN`. M3-SALES-RUN: crates/actions/tests/m3.rs:835 (m3_sales_procedure_runs_to_gate; @verify tag M3-SALES-PROCEDURE at :833) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); M3-SALES-REFUSAL: crates/actions/tests/m3.rs:933 (m3_sales_ungated_transition_refused; @verify tag M3-SALES-GATE at :931) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "M3-SALES-REFUSAL": "crates/actions/tests/keybind_gap_coding_toolkit.rs::m3_sales_refusal_rejects_an_ungated_transition_with_a_typed_code",
+          "M3-SALES-RUN": "crates/actions/tests/keybind_gap_coding_toolkit.rs::m3_sales_run_records_evidence_and_parks_at_the_gate"
+        }
+      }
     },
     {
       "issue": 2484,
@@ -785,7 +999,19 @@
       "disposition": "reopen",
       "evidence": "6 unbound key(s) (RUP-RECORD.1, RUP-RECORD.2, RUP-RECORD.3, RUP-RECORD.4, RUP-RECORD.5, RUP-RECORD.6): no executed test/harness carries the literal @verify tag for `RUP-RECORD.1`, `RUP-RECORD.2`, `RUP-RECORD.3`, `RUP-RECORD.4`, `RUP-RECORD.5`, `RUP-RECORD.6`. RUP-RECORD.1: scripts/ci/tests/record_rollup.sh:64 step RUP-RECORD.1 / header :5 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-RECORD.2: scripts/ci/tests/record_rollup.sh:101 step RUP-RECORD.2 / header :6 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-RECORD.3: scripts/ci/tests/record_rollup.sh:108 step RUP-RECORD.3 / header :7 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-RECORD.4: scripts/ci/tests/record_rollup.sh:116 step RUP-RECORD.4 / header :8 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-RECORD.5: scripts/ci/tests/record_rollup.sh:121 step RUP-RECORD.5 / header :9 (runs test_verify_claims.py) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); RUP-RECORD.6: scripts/ci/tests/record_rollup.sh:127 step RUP-RECORD.6 / header :10 (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "RUP-RECORD.1": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_record_1_project_receipts_hold_verdicts",
+          "RUP-RECORD.2": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_record_2_project_rows_and_receipts_agree_no_false_proven",
+          "RUP-RECORD.3": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_record_3_residual_action_claims_owned",
+          "RUP-RECORD.4": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_record_4_reauthor_path_suites_green",
+          "RUP-RECORD.5": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_record_5_claims_ledger_covers_published_outputs",
+          "RUP-RECORD.6": "crates/actions/tests/keybind_gap_governance_claims.rs::rup_record_6_record_surfaces_feed_green"
+        }
+      }
     },
     {
       "issue": 2509,
@@ -798,7 +1024,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (RESEED.1, RESEED.2): no executed test/harness carries the literal @verify tag for `RESEED.1`, `RESEED.2`. RESEED.1: python3 scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json --outputs <pack>/docs/design/docs; bash scripts/ci/tests/closure_reviews.sh --... (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); RESEED.2: scripts/ci/tests/closure_reviews.sh:145-146 (RETAG.1/RETAG.2 carrier reuse by item text; RETAG.3 refusal at :148-230); scripts/closure-open-items.py --self-test (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "RESEED.1": "crates/actions/tests/keybind_gap_governance_claims.rs::reseed_1_closed_reviews_contribute_no_item_and_check_passes",
+          "RESEED.2": "crates/actions/tests/keybind_gap_governance_claims.rs::reseed_2_restaged_review_reuses_carriers_and_refuses_change"
+        }
+      }
     },
     {
       "issue": 2546,
@@ -825,7 +1059,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (CLM.R2, CLM.R4): no executed test/harness carries the literal @verify tag for `CLM.R2`, `CLM.R4`. CLM.R2: scripts/ci/tests/test_action_residuals.py:247 (test_the_residual_check_is_exact_and_remediation_is_stamped; @verify tag ACT.P4.1 at :246) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); CLM.R4: scripts/ci/tests/test_verify_claims.py:419 (test_a_signed_in_screen_is_observed; @verify tag CLAIM.7 at :418) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); triage note: COLLISION: scripts/ci/tests/test_verify_claims.py is modified (unstaged) by another session. Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "CLM.R2": "crates/actions/tests/keybind_gap_governance_claims.rs::clm_r2_non_proven_action_rows_name_owner_and_check_exact",
+          "CLM.R4": "crates/actions/tests/keybind_gap_governance_claims.rs::clm_r4_probed_screens_cite_shipped_probe_file"
+        }
+      }
     },
     {
       "issue": 2554,
@@ -837,7 +1079,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (CONSIST.1): no executed test/harness carries the literal @verify tag for `CONSIST.1`. CONSIST.1: scripts/ci/tests/test_verify_claims.py:419 (test_a_signed_in_screen_is_observed; @verify tag CLAIM.7) and :332 (test_an_unproven_screen_is_published_as_unproven; @verify tag CLA... (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); triage note: COLLISION: test_verify_claims.py modified by another session. Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "CONSIST.1": "crates/actions/tests/keybind_gap_governance_claims.rs::consist_1_screen_rows_and_coverage_consistent"
+        }
+      }
     },
     {
       "issue": 2565,
@@ -851,7 +1100,16 @@
       "disposition": "reopen",
       "evidence": "3 unbound key(s) (seed-def-adm-phase-optional, seed-def-adm-phase-present, seed-def-embedded-parses): no executed test/harness carries the literal @verify tag for `seed-def-adm-phase-optional`, `seed-def-adm-phase-present`, `seed-def-embedded-parses`. seed-def-adm-phase-optional: crates/store/src/seed_programme.rs:967 (tests::the_definition_accepts_a_deferred_phase; deferred parses adm_phase None) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); seed-def-adm-phase-present: crates/store/src/seed_programme.rs:967 (same test; assigned adm_phase Some(G)) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests); seed-def-embedded-parses: crates/store/src/seed_programme.rs:982 (tests::the_embedded_definition_parses; version 1, projects.len()==75 now vs issue 70) (triage action was bind; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3418 carries the missing dedicated tests/harness.",
       "gap_unit": 3418,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3418 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3418,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "seed-def-adm-phase-optional": "crates/actions/tests/keybind_gap_spec_evidence.rs::seed_def_adm_phase_optional",
+          "seed-def-adm-phase-present": "crates/actions/tests/keybind_gap_spec_evidence.rs::seed_def_adm_phase_present",
+          "seed-def-embedded-parses": "crates/actions/tests/keybind_gap_spec_evidence.rs::seed_def_embedded_parses"
+        }
+      }
     },
     {
       "issue": 2570,
@@ -888,7 +1146,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (CR3-P2.2): no executed test/harness carries the literal @verify tag for `CR3-P2.2`. CR3-P2.2: python3 scripts/check-agent-wiring.py --check (ran in triage: exit 0 OK: the agent wiring is decided, granted and prompted); scripts/ci/tests/agent_wiring_check.sh runs... (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "CR3-P2.2": "crates/actions/tests/keybind_gap_coding_toolkit.rs::cr3_p2_2_every_repo_touching_agent_is_wired_to_the_full_coding_toolkit"
+        }
+      }
     },
     {
       "issue": 2722,
@@ -901,7 +1166,15 @@
       "disposition": "reopen",
       "evidence": "2 unbound key(s) (ADRR.1, ADRR.2): no executed test/harness carries the literal @verify tag for `ADRR.1`, `ADRR.2`. ADRR.1: python3 scripts/seed-adr-register.py --check (check: OK; seed_adr_register.sh:48 asserts); live --apply recorded on issue (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests); ADRR.2: python3 scripts/audit-programme-conformance.py --rework-check adr_rows_complete:programme (refuses cleared key) / --rework-out receipt; scripts/ci/tests/conformance_inst... (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "ADRR.1": "crates/actions/tests/keybind_gap_governance_claims.rs::adrr_1_spec_d80_d86_rows_approved_and_check_ok",
+          "ADRR.2": "crates/actions/tests/keybind_gap_governance_claims.rs::adrr_2_conformance_audit_no_adr_rows_complete_gap"
+        }
+      }
     },
     {
       "issue": 2741,
@@ -1056,7 +1329,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (GOV.5): no executed test/harness carries the literal @verify tag for `GOV.5`. GOV.5: python3 scripts/build-walk-coverage.py --check --game (ran in triage: exit 0; routes 82, actions 1200, gaps 0); route /governance in walk census/game data (triage action was proof-path; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3416 carries the missing dedicated tests/harness.",
       "gap_unit": 3416,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3416 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3416,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "GOV.5": "crates/actions/tests/keybind_gap_governance_claims.rs::gov_5_governance_route_in_walk_game_and_parity_check"
+        }
+      }
     },
     {
       "issue": 2987,
@@ -1083,7 +1363,14 @@
       "disposition": "reopen",
       "evidence": "1 unbound key(s) (COD-DUP4-CAPS): no executed test/harness carries the literal @verify tag for `COD-DUP4-CAPS`. COD-DUP4-CAPS: #3061 (PR #3072 commit 3dbbec8548; COD-DUP6-PROBE/DIGEST/PUBLISH) (triage action was superseded; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "COD-DUP4-CAPS": "crates/actions/tests/keybind_gap_coding_toolkit.rs::cod_dup4_caps_probe_and_docs_name_the_duplication_contract"
+        }
+      }
     },
     {
       "issue": 3047,
@@ -1097,7 +1384,16 @@
       "disposition": "reopen",
       "evidence": "3 unbound key(s) (LSR-1.1, LSR-1.2, LSR-3.1): no executed test/harness carries the literal @verify tag for `LSR-1.1`, `LSR-1.2`, `LSR-3.1`. Class B partial: LSR-1.1/LSR-1.2/LSR-3.1 have no matching tests; apps/inference-router/migrations/0023_laya_enablers.sql records the owner decision 2026-12-19 superseding the 0018/0022 shadow table (#3099, closed, LAYAF.*/layastate.* keys); strict ruling reopens because the LSR keys are untagged and requires dedicated literal-key tests/harness or a recorded replacement proof. Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3420 carries the missing dedicated tests/harness.",
       "gap_unit": 3420,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3420 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3420 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3420,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "LSR-1.1": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::lsr_1_1_duplicate_fingerprint_updates_single_row_to_latest_answer",
+          "LSR-1.2": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::lsr_1_2_schema_unique_per_fingerprint_and_tool_columns",
+          "LSR-3.1": "crates/actions/tests/keybind_gap_provisioning_lsr.rs::lsr_3_1_tool_bearing_request_structured_row_and_successor_contract"
+        }
+      }
     },
     {
       "issue": 3050,
@@ -1111,7 +1407,16 @@
       "disposition": "reopen",
       "evidence": "3 unbound key(s) (COD-DUP5-DIGEST, COD-DUP5-PROBE, COD-DUP5-PUBLISH): no executed test/harness carries the literal @verify tag for `COD-DUP5-DIGEST`, `COD-DUP5-PROBE`, `COD-DUP5-PUBLISH`. COD-DUP5-PROBE: #3061 (PR #3072 commit 3dbbec8548; COD-DUP6-* keys) (triage action was superseded; strict ruling forbids legacy tagging of existing successor tests); COD-DUP5-DIGEST: #3061 (PR #3072 commit 3dbbec8548; COD-DUP6-* keys) (triage action was superseded; strict ruling forbids legacy tagging of existing successor tests); COD-DUP5-PUBLISH: #3061 (PR #3072 commit 3dbbec8548; COD-DUP6-* keys) (triage action was superseded; strict ruling forbids legacy tagging of existing successor tests) Strict owner ruling 2026-12-22: no legacy tagging of successor keys on existing tests; the closed issue is reopened and gap unit #3419 carries the missing dedicated tests/harness.",
       "gap_unit": 3419,
-      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness."
+      "reason": "closed unit has unbound scenario keys; reopened under the strict 2026-12-22 owner ruling, gap unit #3419 carries the missing dedicated tests/harness.",
+      "resolution": {
+        "gap_unit": 3419,
+        "head": "0ccb9a643b8f3da2b70afebc7508aafca461c515",
+        "tests": {
+          "COD-DUP5-DIGEST": "crates/actions/tests/keybind_gap_coding_toolkit.rs::cod_dup5_digest_pins_agree_with_the_spec_and_test_files",
+          "COD-DUP5-PROBE": "crates/actions/tests/keybind_gap_coding_toolkit.rs::cod_dup5_probe_asserts_the_duplication_capability_and_presence_harness_runs",
+          "COD-DUP5-PUBLISH": "crates/actions/tests/keybind_gap_coding_toolkit.rs::cod_dup5_publish_surface_carries_artifact_tool_and_duplication_type"
+        }
+      }
     },
     {
       "issue": 3281,

@@ -300,8 +300,11 @@ def record_failures(record, expected, closed, bound, registry):
     all_recorded_keys = [k for row in rows if isinstance(row, dict) for k in (row.get("unbound_keys") or [])]
     total_keys = len(all_recorded_keys)
     unique_keys = len(set(all_recorded_keys))
-    if base.get("unbound_closed_issues") != len(expected):
-        failures.append(f"baseline.unbound_closed_issues is {base.get('unbound_closed_issues')} != {len(expected)}")
+    recorded_row_count = len([row for row in rows if isinstance(row, dict)])
+    if base.get("unbound_closed_issues") != recorded_row_count:
+        failures.append(
+            f"baseline.unbound_closed_issues is {base.get('unbound_closed_issues')} != {recorded_row_count}"
+        )
     if base.get("unbound_keys_total") != total_keys:
         failures.append(f"baseline.unbound_keys_total is {base.get('unbound_keys_total')} != {total_keys}")
     if base.get("unbound_keys_unique") != unique_keys:
