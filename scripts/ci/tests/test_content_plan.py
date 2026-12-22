@@ -57,8 +57,34 @@ class ContentDesignPlanTest(unittest.TestCase):
 
     # @verify=content.7
     def test_draft_bodies_pass_the_issue_contract(self) -> None:
-        result = run("scripts/ci/check-content-plan.py", "--issues")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        # The five draft bodies declare Tranche 15, which the committed tranche fixture marks
+        # review_missing (its real state): the contract preview correctly fails closed, naming
+        # each body and the review-missing tranche. Do not weaken the tranche check.
+        failed = run("scripts/ci/check-content-plan.py", "--issues")
+        self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+        bodies = (
+            "wp1-content-contract-evidence.md",
+            "wp2-figures-checks.md",
+            "wp3-qa-build-verify.md",
+            "wp4-delivery-adapters-governance.md",
+            "wp5-orchestration-ui-proof.md",
+        )
+        for name in bodies:
+            self.assertIn(
+                f"docs/plans/content-production/issues/{name}: contract preview failed: "
+                "not ready — missing `Programme` Tranche 15 is authorised and "
+                "review-missing (review_missing flag)",
+                failed.stderr,
+            )
+        # With a fixture whose Tranche 15 carries a recorded review, the same bodies pass the
+        # contract preview: the bodies are complete and only the missing review blocks them.
+        passed = run(
+            "scripts/ci/check-content-plan.py",
+            "--issues",
+            "--tranche-table",
+            "scripts/ci/tests/fixtures/tranches-reviewed.json",
+        )
+        self.assertEqual(passed.returncode, 0, passed.stderr)
 
     # @verify=content.8
     def test_requirements_and_scenarios_trace_through_the_design(self) -> None:

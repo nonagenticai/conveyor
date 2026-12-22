@@ -13,8 +13,9 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract", SPEC_V2 §5.8)
 - Every contract section is present and non-empty.
 - The `Programme` rows (tranche, brief, ADM phase/plateau, benefits) carry a value. A numeric
   Tranche resolves against the programme's tranche rows when a table/source is supplied
-  (conveyor#3328): authorised or closed, with an `authorised_at` (or reconciliation `authorised`),
-  a recorded review and no review-missing flag.
+  (conveyor#3328): authorised or closed, with an `authorised_at` (or, only for a closed legacy
+  tranche with `authorised_at: null`, the reconciliation's `authorised: true` plus a recorded
+  review), a recorded review and no review-missing flag.
 - Every `### P<n>` part carries a `Verify:` line.
 - A unit created on/after `INVEST_SINCE` names the six INVEST criteria with its own evidence —
   a row that restates the template's generic explanation is not evidence.
@@ -52,8 +53,10 @@ PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
 # The Programme `Tranche` cell resolution (conveyor#3328, ARMP3.2): a numeric tranche value is
 # resolved against the programme's tranche rows. A tranche authorises delivery in states
 # `authorised` and `closed`; it must also carry an authorisation record -- the row's
-# `authorised_at`, or for the closed legacy shape (tranches 0 and 14) the snapshot
-# reconciliation's explicit `authorised: true` -- a recorded review and no review-missing flag.
+# `authorised_at`, or only for the closed legacy shape (tranches 0 and 14, which predate the
+# column: `authorised_at: null`) the snapshot reconciliation's explicit `authorised: true` with
+# a recorded review decision -- a recorded review and no review-missing flag. An `authorised`
+# row with `authorised_at: null` is never accepted by the reconciliation fallback.
 # `pending #N` and other non-numeric values remain authored values; only a value that names a
 # number is resolved.
 TRANCHE_ACCEPTED_STATES = frozenset({"authorised", "closed"})
@@ -442,15 +445,23 @@ def _tranche_gaps(
             f"`Programme` Tranche {number} is {state} and review-missing "
             "(no recorded review)"
         )
-    # Evidence of authorisation: the row's `authorised_at`, or the snapshot reconciliation's
-    # explicit `authorised: true` (closed legacy tranches 0 and 14 predate the column).
+    # Evidence of authorisation: the row's `authorised_at`, or -- only for a closed legacy
+    # tranche whose `authorised_at` is null (live tranches 0 and 14 predate the column) -- the
+    # snapshot reconciliation's explicit `authorised: true` with a recorded review decision.
+    # An `authorised` state still requires its own `authorised_at`; a row/field `authorised`
+    # flag never substitutes for it (docs/plans/03-DELIVERY.md § Issue content contract).
     authorised_at = row.get("authorised_at")
-    authorised = row.get("authorised") is True or (
-        isinstance(recon, dict) and recon.get("authorised") is True
+    authorised_at_present = bool(authorised_at) and not (
+        isinstance(authorised_at, str) and not authorised_at.strip()
     )
-    if not authorised and (
-        not authorised_at or (isinstance(authorised_at, str) and not authorised_at.strip())
-    ):
+    legacy_closed_authorised = (
+        state.lower() == "closed"
+        and not authorised_at_present
+        and isinstance(recon, dict)
+        and recon.get("authorised") is True
+        and _tranche_has_review(row, reviews_list, recon)
+    )
+    if not authorised_at_present and not legacy_closed_authorised:
         gaps.append(
             f"`Programme` Tranche {number} is {state} with no authorised_at"
         )
@@ -484,9 +495,10 @@ def programme_gaps(
     When a numeric Tranche reaches `tranche_table` (the rendered programme snapshot's
     `tranches`, `tranche_reviews` and `tranche_reconciliation` arrays), it must resolve to an
     authorised or closed tranche with an authorisation record -- the row's `authorised_at`, or
-    the reconciliation's explicit `authorised: true` for a closed legacy tranche whose
-    `authorised_at` is null (tranches 0 and 14) -- a recorded review and no review-missing flag;
-    the returned gaps name the tranche number and its missing or refused state (conveyor #3328).
+    the reconciliation's explicit `authorised: true` with a recorded review for a closed legacy
+    tranche whose `authorised_at` is null (tranches 0 and 14); an `authorised` state still
+    requires `authorised_at` -- a recorded review and no review-missing flag; the returned gaps
+    name the tranche number and its missing or refused state (conveyor #3328).
     A configured `tranche_source` with no readable table fails closed naming the source, and never
     returns a gap-free Programme for a numeric tranche.
     """

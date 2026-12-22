@@ -53,6 +53,7 @@ VERIFICATION = PACK / "verification.md"
 ARCH = ROOT / "docs" / "architecture" / "content"
 MANIFEST = ARCH / "manifest.json"
 BPMN_DIR = ARCH / "processes"
+DEFAULT_TRANCHE_TABLE = ROOT / "scripts" / "ci" / "tests" / "fixtures" / "tranches.json"
 
 META_FIELDS = (
     "Status",
@@ -418,7 +419,7 @@ def check_issue_map(gaps: Gaps) -> list[dict]:
     return wps
 
 
-def body_scenarios(gaps: Gaps) -> dict[str, list[str]]:
+def body_scenarios(gaps: Gaps, tranche_table: Path | None = None) -> dict[str, list[str]]:
     bodies = sorted(ISSUES.glob("*.md"))
     if not bodies:
         gaps.add("issues", "no draft issue bodies found")
@@ -426,6 +427,9 @@ def body_scenarios(gaps: Gaps) -> dict[str, list[str]]:
     seen: dict[str, str] = {}
     by_body: dict[str, list[str]] = {}
     board = ROOT / "scripts" / "ci" / "board.py"
+    table = tranche_table or DEFAULT_TRANCHE_TABLE
+    if not table.is_absolute():
+        table = ROOT / table
     for body in bodies:
         rel = body.relative_to(ROOT).as_posix()
         if body.stat().st_size < 4000:
@@ -438,7 +442,7 @@ def body_scenarios(gaps: Gaps) -> dict[str, list[str]]:
                 "--contract-body",
                 str(body),
                 "--tranche-table",
-                str(ROOT / "scripts" / "ci" / "tests" / "fixtures" / "tranches.json"),
+                str(table),
             ],
             cwd=ROOT,
             capture_output=True,
@@ -829,6 +833,11 @@ def main() -> int:
     parser.add_argument("--traceability", action="store_true")
     parser.add_argument("--verification", action="store_true")
     parser.add_argument("--bpmn", action="store_true")
+    parser.add_argument(
+        "--tranche-table",
+        default=None,
+        help="tranche table used by --issues (default: scripts/ci/tests/fixtures/tranches.json)",
+    )
     args = parser.parse_args()
     modes = [args.definition, args.continuity, args.issue_map, args.issues, args.traceability,
              args.verification, args.bpmn]
@@ -843,7 +852,9 @@ def main() -> int:
     if all_modes or args.issue_map:
         wps = check_issue_map(gaps)
     if all_modes or args.issues:
-        bodies = body_scenarios(gaps)
+        bodies = body_scenarios(
+            gaps, Path(args.tranche_table) if args.tranche_table else None
+        )
     if all_modes or args.traceability:
         if not wps and ISSUE_MAP.is_file():
             wps = work_packages(read(ISSUE_MAP))

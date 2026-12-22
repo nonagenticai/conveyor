@@ -6,7 +6,8 @@
 # committed tranche-table fixture; no network, no git writes, no clock.
 #
 # @verify=TRANCHE.1 an authorised, reviewed tranche is accepted
-# @verify=TRANCHE.2 a missing, planned or review-missing tranche is refused with its number and state
+# @verify=TRANCHE.2 a missing, planned, retired, review-missing or authorised-without-authorised_at
+#   tranche is refused with its number and state
 # @verify=TRANCHE.3 an unreadable tranche source fails closed
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -164,10 +165,12 @@ if runs TRANCHE.2; then
   body16="$tmp/tranche-16.md"
   body18="$tmp/tranche-18.md"
   body15="$tmp/tranche-15.md"
+  body21="$tmp/tranche-21.md"
   write_body 20 "$body20"
   write_body 16 "$body16"
   write_body 18 "$body18"
   write_body 15 "$body15"
+  write_body 21 "$body21"
 
   rc20=0
   out20=$($B --contract-body "$body20" --tranche-table "$FIXTURE" --json 2>&1) || rc20=$?
@@ -177,6 +180,8 @@ if runs TRANCHE.2; then
   out18=$($B --contract-body "$body18" --tranche-table "$FIXTURE" --json 2>&1) || rc18=$?
   rc15=0
   out15=$($B --contract-body "$body15" --tranche-table "$FIXTURE" --json 2>&1) || rc15=$?
+  rc21=0
+  out21=$($B --contract-body "$body21" --tranche-table "$FIXTURE" --json 2>&1) || rc21=$?
 
   if [ "$rc20" -eq 1 ] && [[ "$out20" == *'"ready": false'* ]] \
     && [[ "$out20" == *"Tranche 20"* ]] && [[ "$out20" == *"missing"* ]]; then
@@ -202,8 +207,19 @@ if runs TRANCHE.2; then
   else
     bad "TRANCHE.2 tranche 15 was not refused as review-missing (rc=$rc15): $out15"
   fi
+  # Tranche 21 is `authorised` with authorised_at null, a recorded review, and both the row's
+  # `authorised: true` flag and the reconciliation's `authorised: true` set: the fallback is
+  # restricted to closed legacy tranches, so an authorised state still requires its own
+  # authorised_at and is refused naming it.
+  if [ "$rc21" -eq 1 ] && [[ "$out21" == *'"ready": false'* ]] \
+    && [[ "$out21" == *"Tranche 21"* ]] && [[ "$out21" == *"authorised"* ]] \
+    && [[ "$out21" == *"no authorised_at"* ]] && [[ "$out21" != *"review-missing"* ]]; then
+    :
+  else
+    bad "TRANCHE.2 authorised tranche 21 with authorised_at null was not refused naming no authorised_at (rc=$rc21): $out21"
+  fi
   if [ "$fail" -eq 0 ]; then
-    ok "TRANCHE.2 missing 20, planned 16, retired 18 and review-missing 15 are refused and not ready"
+    ok "TRANCHE.2 missing 20, planned 16, retired 18, review-missing 15 and authorised-no-authorised_at 21 are refused and not ready"
   fi
 fi
 
