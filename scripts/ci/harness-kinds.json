@@ -24,7 +24,8 @@
     "walk_wave6_e2e.sh": "source-seam",
     "walk_wave7_e2e.sh": "source-seam",
     "walk_wave8_e2e.sh": "source-seam",
-    "walk_game_e2e.sh": "source-seam"
+    "walk_game_e2e.sh": "source-seam",
+    "verify_key_bindings.sh": "source-seam"
   },
   "scenario_classes": {}
 }
