@@ -626,6 +626,29 @@ DATA=(
   "bash scripts/ci/tests/merqi_crm_links_d3.sh"
   "bash scripts/ci/tests/merqi_console_screens.sh"
   "bash scripts/ci/tests/merqi_u7_retirement.sh"
+  # session 22 (2026-12-22): architecture role split (ARCHROLE.1–4, ARCHROLE.LMA.1–4,
+  # ARCHROLE.CMA.1–3), the ArchiMate 3.2 standard viewpoint catalogue (ARCHVP.1–3), the
+  # 18 compliance-review re-author payload check (REF.1–3) and the R-04 capability catalogue
+  # adoption evidence (R04.1–2). All static/offline with their negative fixtures.
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.1"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.2"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.3"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.4"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.1"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.2"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.3"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.LMA.4"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.CMA.1"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.CMA.2"
+  "bash scripts/ci/tests/architecture_roles_split.sh ARCHROLE.CMA.3"
+  "bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.1"
+  "bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.2"
+  "bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.3"
+  "bash scripts/ci/tests/p_series_refactor_reports.sh REF.1"
+  "bash scripts/ci/tests/p_series_refactor_reports.sh REF.2"
+  "bash scripts/ci/tests/p_series_refactor_reports.sh REF.3"
+  "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1"
+  "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.2"
 )
 
 # The DATA list is partitioned into three contiguous, equal-sized groups for the parallel
