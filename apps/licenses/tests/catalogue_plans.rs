@@ -25,6 +25,7 @@ use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
 use conveyor_licenses::router::catalogue_plans::{
     create_plan, create_region, delete_plan, get_plan, list_plans, list_regions, update_plan,
+    update_region,
 };
 use conveyor_licenses::state::AppState;
 use serde_json::{Value, json};
@@ -109,6 +110,7 @@ fn route(db: &common::TestDb, caller: User, metering: Option<Arc<MeteringProvisi
             route_get(get_plan).patch(update_plan).delete(delete_plan),
         )
         .route("/regions", route_get(list_regions).post(create_region))
+        .route("/regions/{region_id}", axum::routing::patch(update_region))
         .layer(axum::Extension(caller))
         .with_state(app_state(db.pool.clone(), metering))
 }
@@ -1197,4 +1199,131 @@ async fn list_regions_defaults_to_active_only() {
 
     let (status, _) = get(route(&db, user(&[], "nobody", None), None), "/regions").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn patch_region_updates_name_and_active_keeps_code() {
+    let db = seeded().await;
+    let (status, body) = patch(
+        route(&db, admin("owner-a"), None),
+        &format!("/regions/{REGION_EU}"),
+        json!({"name": "Europe Updated", "active": false}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        json!({
+            "id": REGION_EU.to_string(),
+            "code": "eu",
+            "name": "Europe Updated",
+            "active": false,
+            "created_at": CREATED
+        })
+    );
+
+    // Deactivating hides it from the default active-only list but leaves plans intact.
+    let (_, listed) = get(route(&db, admin("owner-a"), None), "/regions").await;
+    assert_eq!(ids(&listed), vec![REGION_US.to_string()]);
+    let referencing = count(
+        &db,
+        "SELECT count(*) FROM plan WHERE region_id = $1",
+        REGION_EU,
+    )
+    .await;
+    assert_eq!(referencing, 1);
+
+    let (status, body) = patch(
+        route(&db, admin("owner-a"), None),
+        &format!("/regions/{REGION_EU}"),
+        json!({"active": true}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["code"], "eu");
+    assert_eq!(body["name"], "Europe Updated");
+    assert_eq!(body["active"], true);
+}
+
+#[tokio::test]
+async fn patch_region_refuses_code_change() {
+    let db = seeded().await;
+    let (status, body) = patch(
+        route(&db, admin("owner-a"), None),
+        &format!("/regions/{REGION_EU}"),
+        json!({"code": "eur"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({"detail": "Region code is immutable"}));
+    let code: String = sqlx::query_scalar("SELECT code FROM region WHERE id = $1")
+        .bind(REGION_EU)
+        .fetch_one(&db.pool)
+        .await
+        .expect("code");
+    assert_eq!(code, "eu");
+
+    let (status, body) = patch(
+        route(&db, admin("owner-a"), None),
+        &format!("/regions/{REGION_EU}"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({"detail": "No fields to update"}));
+
+    let (status, body) = patch(
+        route(&db, admin("owner-a"), None),
+        &format!("/regions/{REGION_EU}"),
+        json!({"active": null}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({"detail": "active must be true or false"}));
+
+    for bad in [json!({"name": null}), json!({"active": "maybe"})] {
+        let (status, answer) = patch(
+            route(&db, admin("owner-a"), None),
+            &format!("/regions/{REGION_EU}"),
+            bad.clone(),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{bad} -> {answer}"
+        );
+        assert!(answer["detail"].is_array(), "{answer}");
+    }
+}
+
+#[tokio::test]
+async fn patch_region_requires_admin_and_existing_region() {
+    let db = seeded().await;
+    let (status, body) = patch(
+        route(&db, reader(), None),
+        &format!("/regions/{REGION_EU}"),
+        json!({"name": "Nope"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body, json!({"detail": "Role 'license-admin' required"}));
+
+    let (status, body) = patch(
+        route(&db, admin("owner-a"), None),
+        "/regions/not-a-uuid",
+        json!({"name": "Nope"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({"detail": "Invalid region ID: not-a-uuid"}));
+
+    let (status, body) = patch(
+        route(&db, admin("owner-a"), None),
+        &format!("/regions/{}", Uuid::from_u128(9)),
+        json!({"name": "Missing"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body, json!({"detail": "Region not found"}));
 }

@@ -45,6 +45,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/apps/{app_id}"),
     ("GET", "/apps/{app_id}/licenses"),
     ("GET", "/apps/{app_id}/plans"),
+    ("PATCH", "/apps/{app_id}"),
     ("POST", "/apps"),
     ("GET", "/health"),
     ("GET", "/health/live"),
@@ -86,6 +87,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("PATCH", "/plans/{plan_id}"),
     ("POST", "/plans"),
     ("GET", "/regions"),
+    ("PATCH", "/regions/{region_id}"),
     ("POST", "/regions"),
     ("GET", "/tenants"),
     ("POST", "/tenants"),
@@ -112,6 +114,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         catalogue_apps::list_app_licenses,
         catalogue_apps::list_app_plans,
         catalogue_apps::list_apps,
+        catalogue_apps::update_app,
         catalogue_offerings::create_offering,
         catalogue_offerings::delete_offering,
         catalogue_offerings::get_offering,
@@ -123,6 +126,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         catalogue_plans::list_plans,
         catalogue_plans::list_regions,
         catalogue_plans::update_plan,
+        catalogue_plans::update_region,
         health::health,
         health::liveness,
         health::readiness,
@@ -168,6 +172,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     components(schemas(
         catalogue_apps::AppCreate,
         catalogue_apps::AppResponse,
+        catalogue_apps::AppUpdate,
         catalogue_apps::PlanResponse,
         catalogue_offerings::OfferingCreate,
         catalogue_offerings::OfferingDeleteResponse,
@@ -177,6 +182,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         catalogue_plans::PlanUpdate,
         catalogue_plans::RegionCreate,
         catalogue_plans::RegionResponse,
+        catalogue_plans::RegionUpdate,
         health::ErrorResponse,
         health::HealthResponse,
         health::LivenessResponse,
@@ -247,7 +253,9 @@ pub fn router(state: AppState) -> Router {
         )
         .route(
             "/apps/{app_id}",
-            get(catalogue_apps::get_app).delete(catalogue_apps::delete_app),
+            get(catalogue_apps::get_app)
+                .patch(catalogue_apps::update_app)
+                .delete(catalogue_apps::delete_app),
         )
         .route(
             "/apps/{app_id}/licenses",
@@ -275,6 +283,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/regions",
             get(catalogue_plans::list_regions).post(catalogue_plans::create_region),
+        )
+        .route(
+            "/regions/{region_id}",
+            patch(catalogue_plans::update_region),
         )
         .route("/health", get(health::health))
         .route("/health/live", get(health::liveness))

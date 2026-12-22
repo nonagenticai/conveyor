@@ -17,7 +17,7 @@ use conveyor_licenses::auth::{JwtVerifier, UnavailableJwks, User};
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
 use conveyor_licenses::router::catalogue_apps::{
-    create_app, delete_app, get_app, list_app_licenses, list_app_plans, list_apps,
+    create_app, delete_app, get_app, list_app_licenses, list_app_plans, list_apps, update_app,
 };
 use conveyor_licenses::state::AppState;
 use serde_json::{Value, json};
@@ -92,7 +92,10 @@ fn reader(tenant: Uuid) -> User {
 fn route(db: &common::TestDb, caller: User) -> Router {
     Router::new()
         .route("/apps", route_get(list_apps).post(create_app))
-        .route("/apps/{app_id}", route_get(get_app).delete(delete_app))
+        .route(
+            "/apps/{app_id}",
+            route_get(get_app).patch(update_app).delete(delete_app),
+        )
         .route("/apps/{app_id}/plans", route_get(list_app_plans))
         .route("/apps/{app_id}/licenses", route_get(list_app_licenses))
         .layer(axum::Extension(caller))
@@ -129,6 +132,10 @@ async fn get(app: Router, path: &str) -> (StatusCode, Value) {
 
 async fn delete(app: Router, path: &str) -> (StatusCode, Value) {
     send(app, Method::DELETE, path, None).await
+}
+
+async fn patch(app: Router, path: &str, body: Value) -> (StatusCode, Value) {
+    send(app, Method::PATCH, path, Some(body)).await
 }
 
 /// Ids in a bare JSON array, sorted so an assertion never depends on row order where the
@@ -851,4 +858,236 @@ async fn delete_app_guards_ids_roles_and_the_confirmation_type() {
     )
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
+async fn patch_app_updates_mutable_fields_and_keeps_key() {
+    let db = seeded().await;
+    let (status, body) = patch(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({
+            "name": "Alpha Renamed",
+            "description": "updated",
+            "audience": "platform"
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        json!({
+            "id": APP_ALPHA.to_string(),
+            "key": "alpha",
+            "name": "Alpha Renamed",
+            "description": "updated",
+            "revoked": false,
+            "audience": "platform",
+            "created_at": CREATED
+        })
+    );
+
+    // A null description clears it; lookup by key is accepted like GET /apps/{app_id}.
+    let (status, body) = patch(
+        route(&db, admin("owner-a")),
+        "/apps/alpha",
+        json!({"description": null, "audience": "automation"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["key"], "alpha");
+    assert_eq!(body["description"], Value::Null);
+    assert_eq!(body["audience"], "automation");
+
+    let issuers: Vec<String> =
+        sqlx::query_scalar("SELECT owner_key FROM app_issuer WHERE app_id = $1 ORDER BY owner_key")
+            .bind(APP_ALPHA)
+            .fetch_all(&db.pool)
+            .await
+            .expect("app_issuer");
+    assert_eq!(issuers, vec!["owner-a".to_owned()]);
+}
+
+#[tokio::test]
+async fn patch_app_refuses_key_change() {
+    let db = seeded().await;
+    for body in [json!({"key": "renamed"}), json!({"app_key": "renamed"})] {
+        let (status, answer) = patch(
+            route(&db, admin("owner-a")),
+            &format!("/apps/{APP_ALPHA}"),
+            body.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body} -> {answer}");
+        assert_eq!(answer, json!({"detail": "App key is immutable"}));
+    }
+    let key: String = sqlx::query_scalar("SELECT key FROM app WHERE id = $1")
+        .bind(APP_ALPHA)
+        .fetch_one(&db.pool)
+        .await
+        .expect("key");
+    assert_eq!(key, "alpha");
+
+    let (status, answer) = patch(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(answer, json!({"detail": "No fields to update"}));
+
+    for bad in [
+        json!({"audience": "bogus"}),
+        json!({"issuers": []}),
+        json!({"name": null}),
+    ] {
+        let (status, answer) = patch(
+            route(&db, admin("owner-a")),
+            &format!("/apps/{APP_ALPHA}"),
+            bad.clone(),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{bad} -> {answer}"
+        );
+        assert!(answer["detail"].is_array(), "{answer}");
+    }
+}
+
+#[tokio::test]
+async fn patch_app_requires_admin_and_issuer() {
+    let db = seeded().await;
+    let (status, body) = patch(
+        route(&db, reader(TENANT_A)),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"name": "Nope"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body, json!({"detail": "Role 'license-admin' required"}));
+
+    let (status, body) = patch(
+        route(&db, admin("owner-b")),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"name": "Nope"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["detail"]["error"], "app_not_administrable_by_caller");
+
+    let (status, body) = patch(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{}", Uuid::from_u128(9)),
+        json!({"name": "Missing"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body, json!({"detail": "App not found"}));
+
+    // cross_owner is the audited break-glass path.
+    let (status, body) = patch(
+        route(&db, cross_owner()),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"name": "Break Glass"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["name"], "Break Glass");
+}
+
+#[tokio::test]
+async fn patch_app_issuer_rules_and_preservation() {
+    let db = seeded().await;
+    let (status, body) = patch(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"issuers": ["owner-b"]}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["detail"]["error"], "issuer_not_caller_owner");
+    let issuers: Vec<String> =
+        sqlx::query_scalar("SELECT owner_key FROM app_issuer WHERE app_id = $1 ORDER BY owner_key")
+            .bind(APP_ALPHA)
+            .fetch_all(&db.pool)
+            .await
+            .expect("app_issuer");
+    assert_eq!(issuers, vec!["owner-a".to_owned()]);
+
+    let (status, body) = patch(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"issuers": ["ghost-owner"]}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["detail"]["error"], "owner_not_found");
+
+    // Duplicates are collapsed, and omitting issuers preserves the existing set.
+    let (status, _) = patch(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"issuers": ["owner-a", "owner-a"], "name": "Issuer Dedupe"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        count(
+            &db,
+            "SELECT count(*) FROM app_issuer WHERE app_id = $1",
+            APP_ALPHA
+        )
+        .await,
+        1
+    );
+    let (status, body) = patch(
+        route(&db, admin("owner-a")),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"name": "No Issuer Change"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let issuers: Vec<String> =
+        sqlx::query_scalar("SELECT owner_key FROM app_issuer WHERE app_id = $1 ORDER BY owner_key")
+            .bind(APP_ALPHA)
+            .fetch_all(&db.pool)
+            .await
+            .expect("app_issuer");
+    assert_eq!(issuers, vec!["owner-a".to_owned()]);
+
+    let (status, _) = patch(
+        route(&db, cross_owner()),
+        &format!("/apps/{APP_ALPHA}"),
+        json!({"issuers": ["owner-a", "owner-b"]}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let issuers: Vec<String> =
+        sqlx::query_scalar("SELECT owner_key FROM app_issuer WHERE app_id = $1 ORDER BY owner_key")
+            .bind(APP_ALPHA)
+            .fetch_all(&db.pool)
+            .await
+            .expect("app_issuer");
+    assert_eq!(issuers, vec!["owner-a".to_owned(), "owner-b".to_owned()]);
+}
+
+#[test]
+fn app_and_region_updates_are_routes_and_openapi_operations() {
+    let routes = conveyor_licenses::router::ROUTES;
+    assert!(routes.contains(&("PATCH", "/apps/{app_id}")));
+    assert!(routes.contains(&("PATCH", "/regions/{region_id}")));
+    let doc = serde_json::to_value(conveyor_licenses::router::openapi()).expect("openapi");
+    assert_eq!(
+        doc["paths"]["/apps/{app_id}"]["patch"]["operationId"],
+        "update_app"
+    );
+    assert_eq!(
+        doc["paths"]["/regions/{region_id}"]["patch"]["operationId"],
+        "update_region"
+    );
+    assert!(doc["components"]["schemas"]["AppUpdate"].is_object());
+    assert!(doc["components"]["schemas"]["RegionUpdate"].is_object());
 }
