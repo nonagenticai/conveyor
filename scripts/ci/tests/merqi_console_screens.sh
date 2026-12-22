@@ -160,9 +160,12 @@ SCREEN_STATES = {
         "strategy-models-error",
         "strategy-honest",
         "strategy-gtm-campaigns-empty",
-        "No dedicated business-model-canvas action",
-        "No dedicated operating-model action",
-        "No dedicated go-to-market action",
+        "strategy.artefact_list",
+        "strategy.artefact_get",
+        "strategy.icp_list",
+        "strategy.icp_match",
+        "target-operating-model",
+        "No strategy.set_list read exists",
     ],
 }
 
@@ -489,7 +492,7 @@ def fixture_mutations(tag):
                 "dropped refusal state title",
                 lambda t: t.__setitem__(
                     SALES_SPEC,
-                    t[SALES_SPEC].replace("[four-state][refusal]", "[four-state][other]", 1),
+                    t[SALES_SPEC].replace("[four-state][refusal]", "[four-state][other]"),
                 ),
                 "[four-state][refusal]",
             ),

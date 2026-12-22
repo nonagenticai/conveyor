@@ -3,10 +3,11 @@ import { expect, test, type Page } from "./fixture";
 import { getJson, invoke } from "./helpers";
 
 // Merqi Wave E C3 — the Sales pipeline & SDR destination at `/sales`. Every panel reads a served
-// registry action (`sdr.policy_get`, `lead.handover_list` and the record lookups `pipeline.get`,
-// `company.get`, `contact.get`, `contact.links`, `opportunity.get`, `deal.get`); the screen
-// renders no fixture row. The four-state cases stub the action reads (never the DOM) and the
-// happy path drives the real actions.
+// registry action (`sdr.policy_get`, `lead.handover_list`, the ICP profile reads
+// `strategy.icp_list` / `strategy.icp_get` with a cross-link to the strategy room, and the record
+// lookups `pipeline.get`, `company.get`, `contact.get`, `contact.links`, `opportunity.get`,
+// `deal.get`); the screen renders no fixture row. The four-state cases stub the action reads
+// (never the DOM) and the happy path drives the real actions.
 
 async function stubAction(page: Page, name: string, status: number, body: unknown) {
   await page.route(`**/api/actions/${name}/invocations`, (route) =>
@@ -30,9 +31,67 @@ const POLICY_OUTPUT = {
   updated_at: "2026-12-22T00:00:00Z",
 };
 
+const ICP_PROFILE_ID = "00000000-0000-0000-0000-0000000000a1";
+
+const ICP_PROFILE = {
+  id: ICP_PROFILE_ID,
+  strategy_set_id: "00000000-0000-0000-0000-0000000000b1",
+  name: "Operator teams",
+  summary: "Operations leaders running governed delivery",
+  firmographics: { size: "mid-market" },
+  criteria: { budget: "stored" },
+  source: {
+    document_id: "00000000-0000-0000-0000-0000000000c1",
+    title: "ICP source document",
+    content_hash: "abc",
+    published_at: "2026-12-22T00:00:00Z",
+  },
+  source_ref: "section 2",
+  claim_ids: [],
+  version: 1,
+  created_at: "2026-12-22T00:00:00Z",
+  updated_at: "2026-12-22T00:00:00Z",
+};
+
+const ICP_DETAIL = {
+  ...ICP_PROFILE,
+  claims: [],
+  personas: [
+    {
+      id: "00000000-0000-0000-0000-0000000000d1",
+      icp_profile_id: ICP_PROFILE_ID,
+      name: "Buyer",
+      role_title: "Head of Operations",
+      needs: ["governed delivery"],
+      pains: ["spreadsheet tracking"],
+      triggers: ["audit"],
+      source: ICP_PROFILE.source,
+      source_ref: null,
+      version: 1,
+      created_at: "2026-12-22T00:00:00Z",
+      updated_at: "2026-12-22T00:00:00Z",
+    },
+  ],
+  segments: [
+    {
+      id: "00000000-0000-0000-0000-0000000000e1",
+      icp_profile_id: ICP_PROFILE_ID,
+      name: "Mid-market",
+      description: "Established operators",
+      criteria: { employees: 500 },
+      source: ICP_PROFILE.source,
+      source_ref: null,
+      version: 1,
+      created_at: "2026-12-22T00:00:00Z",
+      updated_at: "2026-12-22T00:00:00Z",
+    },
+  ],
+};
+
 test("[four-state][empty] an empty sales surface says so, never a fixture", async ({ page }) => {
   await stubAction(page, "sdr.policy_get", 200, { output: null });
   await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.icp_list", 200, { output: { items: [] } });
 
   await page.goto("/sales");
   await expect(page.getByTestId("sales-screen")).toBeVisible();
@@ -40,6 +99,9 @@ test("[four-state][empty] an empty sales surface says so, never a fixture", asyn
 
   await expect(page.getByTestId("sales-sdr-policy-empty")).toContainText(
     "No SDR policy row was returned for this tenant.",
+  );
+  await expect(page.getByTestId("sales-icp-profiles-empty")).toContainText(
+    "No ICP profile exists in this tenant.",
   );
   await expect(page.getByTestId("sales-handovers-empty")).toContainText(
     "No lead handover row in this tenant.",
@@ -55,6 +117,7 @@ test("[four-state][error] a failed sales read is the error panel, with a retry",
 }) => {
   await stubAction(page, "sdr.policy_get", 500, { detail: "forced by the spec" });
   await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.icp_list", 500, { detail: "forced icp by the spec" });
   await stubAction(page, "pipeline.get", 500, { detail: "forced lookup by the spec" });
 
   await page.goto("/sales");
@@ -63,6 +126,11 @@ test("[four-state][error] a failed sales read is the error panel, with a retry",
   await expect(policy.getByRole("heading", { name: "That did not load" })).toBeVisible();
   await expect(policy).toContainText("forced by the spec");
   await expect(policy.getByRole("button", { name: "Try again" })).toBeVisible();
+
+  const profiles = page.getByTestId("sales-icp-profiles");
+  await expect(profiles.locator("div.panel.problem[role=alert]")).toBeVisible();
+  await expect(profiles).toContainText("forced icp by the spec");
+  await expect(profiles.getByRole("button", { name: "Try again" })).toBeVisible();
 
   await page.getByLabel("Sales record action").selectOption("pipeline.get");
   await page.getByLabel("Sales record id").fill("00000000-0000-0000-0000-000000000001");
@@ -105,6 +173,12 @@ test("@verify=C3UI.1 [four-state][happy] the sales screen reads the real SDR pol
   await expect(page.getByTestId("sales-sdr-policy-required")).toContainText("budget");
   await expect(page.getByTestId("sales-sdr-policy-no-outbound")).toHaveText("yes");
 
+  // The ICP profiles panel renders the tenant's real read (rows or the honest empty state).
+  await expect(page.getByTestId("sales-icp-profiles")).toBeVisible();
+  await expect(
+    page.getByTestId("sales-icp-profiles-table").or(page.getByTestId("sales-icp-profiles-empty")),
+  ).toBeVisible();
+
   // The handovers panel renders the tenant's real read (rows or the honest empty state).
   await expect(page.getByTestId("sales-handovers")).toBeVisible();
   await expect(
@@ -119,6 +193,25 @@ test("@verify=C3UI.1 [four-state][happy] the sales screen reads the real SDR pol
   await expect(page.getByTestId("sales-lookup-detail")).toContainText("sales.m3");
 });
 
+test("[four-state][happy] the sales screen lists ICP profiles, reads personas and segments and cross-links the strategy room", async ({
+  page,
+}) => {
+  await stubAction(page, "sdr.policy_get", 200, { output: POLICY_OUTPUT });
+  await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.icp_list", 200, { output: { items: [ICP_PROFILE] } });
+  await stubAction(page, "strategy.icp_get", 200, { output: ICP_DETAIL });
+
+  await page.goto("/sales");
+  await expect(page.getByTestId("sales-icp-profiles-table")).toContainText("Operator teams");
+  await expect(
+    page.getByRole("link", { name: /Open the strategy room/ }).first(),
+  ).toHaveAttribute("href", "/strategy/business-model-canvas");
+  await page.getByTestId("sales-icp-open").click();
+  await expect(page.getByTestId("sales-icp-detail")).toContainText("Operator teams");
+  await expect(page.getByTestId("sales-icp-personas")).toContainText("Buyer");
+  await expect(page.getByTestId("sales-icp-segments")).toContainText("Mid-market");
+});
+
 test("[four-state][refusal] a refused sales read shows the server's sentence verbatim", async ({
   page,
 }) => {
@@ -126,6 +219,14 @@ test("[four-state][refusal] a refused sales read shows the server's sentence ver
   await stubAction(page, "lead.handover_list", 404, {
     status: 404,
     detail: "such handover list",
+  });
+  await stubAction(page, "strategy.icp_list", 403, {
+    status: 403,
+    detail: "not permitted: icp read denied",
+  });
+  await stubAction(page, "strategy.icp_get", 404, {
+    status: 404,
+    detail: "such ICP profile",
   });
   await stubAction(page, "pipeline.get", 403, {
     status: 403,
@@ -136,11 +237,32 @@ test("[four-state][refusal] a refused sales read shows the server's sentence ver
   await expect(page.getByTestId("sales-handovers-error")).toContainText(
     "Refused · 404: such handover list",
   );
+  await expect(page.getByTestId("sales-icp-profiles-error")).toContainText(
+    "Refused · 403: not permitted: icp read denied",
+  );
 
   await page.getByLabel("Sales record action").selectOption("pipeline.get");
   await page.getByLabel("Sales record id").fill("00000000-0000-0000-0000-000000000002");
   await page.getByTestId("sales-lookup-read").click();
   await expect(page.getByTestId("sales-lookup-refusal")).toContainText(
     "pipeline.get refused: 403: not permitted: pipeline read denied",
+  );
+});
+
+test("[four-state][refusal] a refused ICP profile read shows the server's sentence verbatim", async ({
+  page,
+}) => {
+  await stubAction(page, "sdr.policy_get", 200, { output: POLICY_OUTPUT });
+  await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.icp_list", 200, { output: { items: [ICP_PROFILE] } });
+  await stubAction(page, "strategy.icp_get", 404, {
+    status: 404,
+    detail: "such ICP profile",
+  });
+
+  await page.goto("/sales");
+  await page.getByTestId("sales-icp-open").click();
+  await expect(page.getByTestId("sales-icp-detail-refusal")).toContainText(
+    "strategy.icp_get refused: 404: such ICP profile",
   );
 });

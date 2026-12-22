@@ -1,23 +1,26 @@
 //! Sales pipeline & SDR — the served M3 sales records and the conversational SDR surface.
 //!
 //! Every panel reads a real registry action through the one action client: `sdr.policy_get` and
-//! `lead.handover_list` render the tenant's rows directly, and the record lookup invokes the
-//! served get reads `pipeline.get`, `company.get`, `contact.get`, `contact.links`,
-//! `opportunity.get` and `deal.get` by id (the M3 action family has no list action at HEAD, so
-//! the screen offers honest id lookups rather than inventing a list). Each read is gated by the
-//! caller's manifest: an absent action names itself, an empty result is the empty state, a 5xx
-//! is the shared error panel with a retry, and a 4xx refusal is the server's own sentence
-//! verbatim. No fixture row is rendered.
+//! `lead.handover_list` render the tenant's rows directly, the ICP profiles panel surfaces the
+//! tenant's evidence-backed ICP profiles (`strategy.icp_list` / `strategy.icp_get`) with a
+//! cross-link to the strategy room, and the record lookup invokes the served get reads
+//! `pipeline.get`, `company.get`, `contact.get`, `contact.links`, `opportunity.get` and
+//! `deal.get` by id (the M3 action family has no list action at HEAD, so the screen offers
+//! honest id lookups rather than inventing a list). Each read is gated by the caller's manifest:
+//! an absent action names itself, an empty result is the empty state, a 5xx is the shared error
+//! panel with a retry, and a 4xx refusal is the server's own sentence verbatim. No fixture row
+//! is rendered.
 
 use leptos::prelude::*;
+use leptos_router::components::A;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, Planned};
 use crate::screens::merqi_reads::{
-    detail_table, field_text, input_value, read_error, refusal_text, select_value,
+    detail_table, field_text, input_value, nested_text, read_error, refusal_text, select_value,
 };
-use crate::screens::v2_data::rows;
+use crate::screens::v2_data::{read_all_rows, rows};
 use crate::state::AppCtx;
 
 /// The served get/read actions the record lookup can invoke, with the input field each names.
@@ -64,6 +67,14 @@ async fn load_handovers(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {
     Ok(rows(&invocation.output))
 }
 
+async fn load_icp_profiles(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {
+    if !ctx.has_action("strategy.icp_list") {
+        return Ok(Vec::new());
+    }
+    let client = ctx.client();
+    read_all_rows(&client, "strategy.icp_list", json!({ "limit": 50 })).await
+}
+
 #[component]
 pub fn SalesScreen() -> impl IntoView {
     view! {
@@ -72,11 +83,12 @@ pub fn SalesScreen() -> impl IntoView {
                 <div>
                     <h1 id="sales-title">"Sales pipeline & SDR"</h1>
                     <p class="muted">
-                        "The M3 sales records (pipelines, companies, contacts, opportunities and deals) and the conversational SDR policy and handovers, read through the served sales actions. Each read is a real action gated by the manifest; no fixture row is rendered."
+                        "The M3 sales records (pipelines, companies, contacts, opportunities and deals), the ICP profiles surfaced from the strategy actions with a cross-link to the strategy room, and the conversational SDR policy and handovers, read through the served sales actions. Each read is a real action gated by the manifest; no fixture row is rendered."
                     </p>
                 </div>
             </header>
             <SdrPolicyPanel/>
+            <SalesIcpPanel/>
             <SalesHandoversPanel/>
             <SalesLookupPanel/>
         </section>
@@ -150,6 +162,279 @@ fn SdrPolicyPanel() -> impl IntoView {
                     }
                     .into_any(),
                 }
+            }}
+        </section>
+    }
+}
+
+fn icp_sales_detail(output: &Value) -> AnyView {
+    let personas: Vec<Value> = output
+        .get("personas")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let segments: Vec<Value> = output
+        .get("segments")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    view! {
+        <div data-testid="sales-icp-detail">
+            <dl class="kv">
+                <dt>"Id"</dt>
+                <dd class="mono">{field_text(output, "id")}</dd>
+                <dt>"Name"</dt>
+                <dd>{field_text(output, "name")}</dd>
+                <dt>"Strategy set"</dt>
+                <dd class="mono">{field_text(output, "strategy_set_id")}</dd>
+                <dt>"Summary"</dt>
+                <dd>{field_text(output, "summary")}</dd>
+                <dt>"Source"</dt>
+                <dd>{nested_text(output, &["source", "title"])}</dd>
+                <dt>"Version"</dt>
+                <dd>{field_text(output, "version")}</dd>
+            </dl>
+            <h3>"Personas"</h3>
+            {if personas.is_empty() {
+                view! {
+                    <div data-testid="sales-icp-personas-empty">
+                        <Empty message="No persona recorded on this ICP profile.".to_owned()/>
+                    </div>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table" data-testid="sales-icp-personas">
+                            <thead>
+                                <tr>
+                                    <th>"Name"</th>
+                                    <th>"Role"</th>
+                                    <th>"Needs"</th>
+                                    <th>"Pains"</th>
+                                    <th>"Triggers"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {personas.iter().map(|persona| view! {
+                                    <tr>
+                                        <td><strong>{field_text(persona, "name")}</strong></td>
+                                        <td>{field_text(persona, "role_title")}</td>
+                                        <td>{field_text(persona, "needs")}</td>
+                                        <td>{field_text(persona, "pains")}</td>
+                                        <td>{field_text(persona, "triggers")}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+            <h3>"Segments"</h3>
+            {if segments.is_empty() {
+                view! {
+                    <div data-testid="sales-icp-segments-empty">
+                        <Empty message="No segment recorded on this ICP profile.".to_owned()/>
+                    </div>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <div class="tablewrap">
+                        <table class="table" data-testid="sales-icp-segments">
+                            <thead>
+                                <tr>
+                                    <th>"Name"</th>
+                                    <th>"Description"</th>
+                                    <th>"Criteria"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {segments.iter().map(|segment| view! {
+                                    <tr>
+                                        <td><strong>{field_text(segment, "name")}</strong></td>
+                                        <td>{field_text(segment, "description")}</td>
+                                        <td>{field_text(segment, "criteria")}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+            <p class="muted">
+                <A href="/strategy/business-model-canvas">
+                    "Open the strategy room for the artefact and ICP match reads ↗"
+                </A>
+            </p>
+        </div>
+    }
+    .into_any()
+}
+
+#[component]
+fn SalesIcpPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let profiles = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        async move { load_icp_profiles(ctx).await }
+    });
+    let retry = Callback::new(move |_| refresh.update(|count| *count += 1));
+
+    let busy = RwSignal::new(false);
+    let detail = RwSignal::new(Option::<Value>::None);
+    let refusal = RwSignal::new(Option::<String>::None);
+    let error = RwSignal::new(Option::<ApiError>::None);
+    let last = RwSignal::new(Option::<String>::None);
+    let run = Callback::new(move |id: String| {
+        busy.set(true);
+        refusal.set(None);
+        error.set(None);
+        detail.set(None);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "strategy.icp_get",
+                    json!({ "icp_profile_id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => detail.set(Some(invocation.output)),
+                Err(failure) => {
+                    if crate::screens::merqi_reads::is_refusal(&failure) {
+                        refusal.set(Some(format!(
+                            "strategy.icp_get refused: {}",
+                            refusal_text(&failure)
+                        )));
+                    } else {
+                        error.set(Some(failure));
+                    }
+                }
+            }
+            busy.set(false);
+        });
+    });
+    let retry_detail = Callback::new(move |_| {
+        if let Some(id) = last.get() {
+            run.run(id);
+        }
+    });
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="sales-icp-profiles">
+            <div class="ph">
+                <span>"ICP profiles"</span>
+                <span class="muted">"strategy.icp_list · strategy.icp_get"</span>
+            </div>
+            <p class="muted">
+                "The tenant's evidence-backed ICP profiles, personas and segments are read from the strategy actions; the strategy room carries the governed artefact and profiling reads. "
+                <A href="/strategy/business-model-canvas">"Open the strategy room ↗"</A>
+            </p>
+            {move || {
+                if !ctx.has_action("strategy.icp_list") {
+                    return view! {
+                        <Planned
+                            title="ICP profiles are not in this role's manifest".to_owned()
+                            detail="strategy.icp_list is required to read the tenant's ICP profiles; no profile is invented here.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                view! {
+                    <div>
+                        {move || match profiles.get() {
+                            None => view! {
+                                <p class="muted" data-testid="sales-icp-profiles-loading">"Reading the ICP profiles…"</p>
+                            }
+                            .into_any(),
+                            Some(Err(error)) => read_error(error, retry, "sales-icp-profiles-error"),
+                            Some(Ok(items)) if items.is_empty() => view! {
+                                <div data-testid="sales-icp-profiles-empty">
+                                    <Empty message="No ICP profile exists in this tenant.".to_owned()/>
+                                </div>
+                            }
+                            .into_any(),
+                            Some(Ok(items)) => view! {
+                                <div class="tablewrap">
+                                    <table class="table" data-testid="sales-icp-profiles-table">
+                                        <thead>
+                                            <tr>
+                                                <th>"Name"</th>
+                                                <th>"Strategy set"</th>
+                                                <th>"Summary"</th>
+                                                <th class="num">"Version"</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {items.iter().map(|row| {
+                                                let open_id = field_text(row, "id");
+                                                view! {
+                                                    <tr>
+                                                        <td><strong>{field_text(row, "name")}</strong></td>
+                                                        <td class="mono">{field_text(row, "strategy_set_id")}</td>
+                                                        <td>{field_text(row, "summary")}</td>
+                                                        <td class="num">{field_text(row, "version")}</td>
+                                                        <td>
+                                                            {ctx.has_action("strategy.icp_get").then(|| view! {
+                                                                <button
+                                                                    class="btn small"
+                                                                    data-testid="sales-icp-open"
+                                                                    on:click=move |_| {
+                                                                        last.set(Some(open_id.clone()));
+                                                                        run.run(open_id.clone());
+                                                                    }
+                                                                >
+                                                                    "Read ICP"
+                                                                </button>
+                                                            })}
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }).collect_view()}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            .into_any(),
+                        }}
+                        <div data-testid="sales-icp-detail-region">
+                            {move || {
+                                if busy.get() {
+                                    return view! {
+                                        <p class="muted" data-testid="sales-icp-detail-loading">"Reading the ICP profile…"</p>
+                                    }
+                                    .into_any();
+                                }
+                                if let Some(failure) = error.get() {
+                                    return read_error(failure, retry_detail, "sales-icp-detail-error");
+                                }
+                                if let Some(message) = refusal.get() {
+                                    return view! {
+                                        <p class="notice" role="alert" data-testid="sales-icp-detail-refusal">{message}</p>
+                                    }
+                                    .into_any();
+                                }
+                                match detail.get() {
+                                    None => view! {
+                                        <p class="muted" data-testid="sales-icp-detail-idle">
+                                            "Choose an ICP profile and read its personas and segments."
+                                        </p>
+                                    }
+                                    .into_any(),
+                                    Some(output) => icp_sales_detail(&output),
+                                }
+                            }}
+                        </div>
+                    </div>
+                }
+                .into_any()
             }}
         </section>
     }

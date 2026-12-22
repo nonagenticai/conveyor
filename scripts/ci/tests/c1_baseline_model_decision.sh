@@ -303,14 +303,15 @@ def manifest_errors(manifest_text, source_actions):
         tmp_migrations = tmp / "migrations"
         tmp_migrations.mkdir()
         for path in sorted((ROOT / "migrations").glob("*.sql")):
-            if path.name == Path(MIG).name:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            # 0252 mentions improvement_baseline in a comment/FK; strip every migration that
+            # names the table so the negative fixture truly removes it, not just 0250.
+            if path.name == Path(MIG).name or "improvement_baseline" in text:
                 (tmp_migrations / path.name).write_text(
                     "-- tampered: the baseline table is absent\n", encoding="utf-8"
                 )
             else:
-                (tmp_migrations / path.name).write_text(
-                    path.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8"
-                )
+                (tmp_migrations / path.name).write_text(text, encoding="utf-8")
         code, _ = run_manifest_command(command, tmp)
         if code == 0:
             errs.append("negative fixture: C1-baseline-model accepts migrations without improvement_baseline")
