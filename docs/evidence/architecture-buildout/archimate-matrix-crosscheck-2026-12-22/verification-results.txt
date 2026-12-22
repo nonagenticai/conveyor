@@ -1,0 +1,51 @@
+# ArchiMate matrix cross-check — verification results (2026-12-22)
+# worktree: /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout branch=lane/architecture-buildout head=b6d109b07cbd7079b3db031d6a3b8d6ec8d340da
+
+$ python3 -I scripts/ci/check-archimate-matrix.py
+ok: archimate-matrix concepts=61 relationships=11 rows=671 allowed_triples=11443 mismatches=0 ruleset=archimate-3.2/archi-5.10.0
+exit=0
+
+$ python3 -I scripts/ci/check-archimate-matrix.py --self-test
+ok: self-test baseline snapshot passes
+ok: self-test removed triple rejected (rc=1, target='junction')
+ok: self-test added triple rejected (rc=1, target='resource')
+ok: self-test archimate matrix checker is not vacuous
+exit=0
+
+$ bash scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.1
+ok: ARCHMTX.1 archimate matrix crosscheck scenario passed
+exit=0
+
+$ bash scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.2
+ok: ARCHMTX.2 archimate matrix crosscheck scenario passed
+exit=0
+
+$ bash scripts/ci/tests/archimate_profile_full.sh ARCHPROF.2
+ok: ARCHPROF.2 archimate profile full scenario passed
+exit=0
+
+$ bash scripts/ci/early-gate.sh
+ok: shell syntax (37 scripts)
+ok: python syntax (184 files)
+ok: workflow lint (22 workflows)
+ok: fixture merge_proven
+ok: fixture commit_msg_signoff
+ok: fixture board
+ok: fixture install_hooks
+ok: fixture hook_lib_link
+ok: fixture install_hooks_libs
+ok: fixture push_check
+ok: fixture principles
+ok: fixture gate_remediation_wiring
+ok: fixture unfinished_push_range
+ok: fixture foreign_claim
+early-gate: OK
+exit=0
+
+$ git diff --check
+exit=0
+
+$ bash -n scripts/ci/tests/archimate_matrix_crosscheck.sh
+exit=0
+
+ALL_COMMANDS_EXIT=0
