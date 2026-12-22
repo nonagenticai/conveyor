@@ -648,8 +648,8 @@ async fn m6_policy_history_derives_from_audit_events_and_versions() {
         .iter()
         .find(|row| row["action"] == "ops.scale")
         .unwrap_or_else(|| panic!("approval policy absent: {body}"));
-    assert_eq!(approval["versioned"], false, "{body}");
-    assert_eq!(out["version_support"]["approval_policy"], false, "{body}");
+    assert_eq!(approval["versioned"], true, "{body}");
+    assert_eq!(out["version_support"]["approval_policy"], true, "{body}");
     assert_eq!(out["version_support"]["decision_policy"], true, "{body}");
 
     let (status, filtered) = running

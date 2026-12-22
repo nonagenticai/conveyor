@@ -395,9 +395,12 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// 135–139 ship with the #1590–#1594 lane: 135/136 are the numbers main reserved for it, and
 /// its 137–138 renumbered to 138–139 above #1575's 0134 and conveyor#1577's 0137 at the
 /// integration merge. 217–222 are reserved for the #3044 memory lane (its migrations
-/// 0217–0222); the conversation-surface lane starts at 0223. Reserved numbers stay allowed
-/// whether or not the owning lane has landed, so this test is green before and after it.
-const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
+/// 0217–0222); the conversation-surface lane starts at 0223. 262 was skipped during the
+/// 2026-12-22 session-23 migration allocation and never shipped (0261 is followed by 0263);
+/// it stays reserved so the shipped numbers 0263–0266 keep matching the lane's pins and docs.
+/// Reserved numbers stay allowed whether or not the owning lane has landed, so this test is
+/// green before and after it.
+const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
 /// Numbers held by another in-flight lane on this branch alone: none — C-U1's capability domain
 /// vocabulary migration was renumbered to `0237` at the 2026-12-21 merge and main's `0232`

@@ -806,22 +806,21 @@ async fn pricing_template_set(
     }
     let body_template = match input.body_template {
         Some(raw) => {
-            let trimmed = raw.trim();
-            if trimmed.is_empty() {
+            if raw.trim().is_empty() {
                 return Err(invalid("body_template", "required", "must not be empty"));
             }
-            if trimmed.len() > crate::documents::MAX_OUTPUT_BYTES {
+            if raw.len() > crate::documents::MAX_OUTPUT_BYTES {
                 return Err(ActionError::new(
                     413,
                     "payload_too_large",
                     format!(
                         "the body template is {} bytes; the cap is {}",
-                        trimmed.len(),
+                        raw.len(),
                         crate::documents::MAX_OUTPUT_BYTES
                     ),
                 ));
             }
-            Some(trimmed.to_owned())
+            Some(raw)
         }
         None => None,
     };

@@ -113,6 +113,7 @@ fn budget_error(
 
 /// `campaign.budget_set` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CampaignBudgetSetIn {
     /// The campaign whose budget is set.
     pub campaign_id: Uuid,
@@ -128,6 +129,7 @@ pub struct CampaignBudgetSetIn {
 
 /// `campaign.budget_get` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CampaignBudgetGetIn {
     /// The campaign whose budget is read.
     pub campaign_id: Uuid,
@@ -143,6 +145,7 @@ pub struct CampaignBudgetListIn {
 
 /// `campaign.usage_get` input: one campaign; no metric is accepted from the caller.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CampaignUsageGetIn {
     /// The campaign whose read-time usage roll-up is read.
     pub campaign_id: Uuid,
@@ -150,6 +153,7 @@ pub struct CampaignUsageGetIn {
 
 /// `campaign.budget_approval_request` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CampaignBudgetApprovalRequestIn {
     /// The campaign whose budget ceiling is to be raised.
     pub campaign_id: Uuid,
