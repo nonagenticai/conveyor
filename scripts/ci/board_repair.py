@@ -48,7 +48,7 @@ import pr_contract  # noqa: E402
 SCHEMA = "board-repair/v1"
 DOCS_PATH_RE = re.compile(r"`(docs/[A-Za-z0-9_./-]+\.md)`")
 TRANCHE_LABEL_RE = re.compile(r"^T(\d+)$")
-SECTION_RE = re.compile(r"^(#{1,2})[ \t]+(.+?)[ \t]*$")
+SECTION_RE = re.compile(r"^(#{1,3})[ \t]+(.+?)[ \t]*#*[ \t]*$")
 PROGRAMME_SECTION = "Programme"
 
 
@@ -101,7 +101,20 @@ def _merge_decisions(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, A
     return merged
 
 
-def load_fixture(path: str) -> dict[str, Any]:
+def _tranche_context(tranche_table: str | None) -> dict[str, Any]:
+    """Resolve the tranche table the same way `board.py`'s online modes do.
+
+    An explicit `--tranche-table` wins; otherwise the rendered programme snapshot at
+    `board.DEFAULT_TRANCHE_SOURCE` is read. A missing or unreadable source is returned as a
+    fail-closed context (`tranche_table` None plus the source and error), so the contract and
+    Programme checks report the unreadable source and never silently skip tranche resolution.
+    """
+    source = tranche_table if tranche_table else board.DEFAULT_TRANCHE_SOURCE
+    context = board.tranche_context(source)
+    return context or {"tranche_table": None, "tranche_source": source, "tranche_error": None}
+
+
+def load_fixture(path: str, tranche_table: str | None = None) -> dict[str, Any]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("fixture must be a JSON object")
@@ -125,6 +138,7 @@ def load_fixture(path: str) -> dict[str, Any]:
         "branches": branches,
         "blocker_state": blocker_state,
         "branch_unique_commits": unique_commits,
+        "tranche": _tranche_context(tranche_table),
         "decisions": data.get("decisions") or {},
         "live": False,
     }
@@ -152,7 +166,7 @@ def _live_pr(repo: str, number: int) -> tuple[str, str]:
     return (body if isinstance(body, str) else "", head if isinstance(head, str) else "")
 
 
-def load_live(repo: str) -> dict[str, Any]:
+def load_live(repo: str, tranche_table: str | None = None) -> dict[str, Any]:
     now = dt.datetime.now(dt.timezone.utc)
     issues = board.load_issues(repo)
     prs = board.load_prs(repo)
@@ -171,6 +185,7 @@ def load_live(repo: str) -> dict[str, Any]:
         "branches": branches,
         "blocker_state": board.blocker_states(repo),
         "branch_unique_commits": unique_commits,
+        "tranche": _tranche_context(tranche_table),
         "decisions": decisions,
         "live": True,
     }
@@ -197,10 +212,26 @@ def _section_bounds(lines: list[str], name: str) -> tuple[int, int] | None:
 
 
 def insert_blocker_line(body: str, line: str) -> str:
-    """Insert `Blocker: #N` as the last non-empty line inside `## Dependencies` (or at end)."""
-    if any(existing.strip().startswith("Blocker:") for existing in body.splitlines()):
+    """Insert `Blocker: #N` as the last non-empty line inside `## Dependencies` (or at end).
+
+    Presence is judged by `board.blockers_of`, the same parser `board.py` uses, so a
+    non-conforming placeholder (`Blocker: none yet.`) does not count as a blocker line; it is
+    replaced in place by the conforming one so `board.blockers_of(body_after)` is non-empty.
+    """
+    if board.blockers_of(body):
         return body
     lines = body.splitlines()
+    if any(existing.strip().startswith("Blocker:") for existing in lines):
+        rebuilt: list[str] = []
+        inserted = False
+        for existing in lines:
+            if existing.strip().startswith("Blocker:"):
+                if not inserted:
+                    rebuilt.append(line)
+                    inserted = True
+                continue
+            rebuilt.append(existing)
+        return "\n".join(rebuilt).rstrip() + "\n"
     bounds = _section_bounds(lines, "Dependencies")
     if bounds is not None:
         start, end = bounds
@@ -283,11 +314,31 @@ def _pr_structural_gaps(
     return list(dict.fromkeys(gaps))
 
 
-def _contract_gaps_for(issue: dict[str, Any], body: str | None = None) -> list[str]:
+def _programme_gaps_for(
+    body: str, strict: bool, tranche: dict[str, Any] | None
+) -> list[str]:
+    kwargs = tranche or {}
+    return board.programme_gaps(
+        body,
+        strict_values=strict,
+        tranche_table=kwargs.get("tranche_table"),
+        tranche_source=kwargs.get("tranche_source"),
+        tranche_error=kwargs.get("tranche_error"),
+    )
+
+
+def _contract_gaps_for(
+    issue: dict[str, Any],
+    body: str | None = None,
+    tranche: dict[str, Any] | None = None,
+    issue_state: Any = None,
+) -> list[str]:
     candidate = dict(issue)
     if body is not None:
         candidate["body"] = body
-    return board.pr_contract_issue_gaps(candidate)
+    return board.pr_contract_issue_gaps(
+        candidate, tranche=tranche or {}, issue_state=issue_state
+    )
 
 
 # --------------------------------------------------------------------------- planners
@@ -299,6 +350,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
     prs = data["prs"]
     branches = data["branches"]
     blocker_state = data["blocker_state"]
+    tranche_ctx = data.get("tranche")
     now: dt.datetime = data["now"]
     decisions: dict[str, Any] = data.get("decisions") or {}
     unique_commits: dict[str, Any] = data.get("branch_unique_commits") or {}
@@ -320,6 +372,13 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                 supplied_bodies[int(key)] = entry["body"]
             except (TypeError, ValueError):
                 pass
+
+    def current_body(issue: dict[str, Any]) -> str:
+        """The issue body as accumulated by earlier repairs (a supplied decision body wins)."""
+        number = issue["number"]
+        return planned_bodies.get(
+            number, supplied_bodies.get(number, issue["body"])
+        )
 
     def decision(kind: str, number: int, question: str, **extra: Any) -> None:
         item = {"kind": kind, "issue": number, "question": question}
@@ -484,7 +543,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
     for issue in issues:
         labels = set(issue["labels"])
         number = issue["number"]
-        body = supplied_bodies.get(number, issue["body"])
+        body = current_body(issue)
         if board.BLOCKED not in labels or board.blockers_of(body):
             continue
         deps = board.dependency_blockers(body)
@@ -492,6 +551,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
         if open_deps:
             line = "Blocker: " + ", ".join(f"#{dep}" for dep in open_deps)
             body_after = insert_blocker_line(body, line)
+            planned_bodies[number] = body_after
             repairs.append(
                 {
                     "kind": "blocker",
@@ -653,8 +713,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
         if issue["created"].date() < board.PROGRAMME_SINCE:
             continue
         strict = issue["created"].date() >= contract.PROGRAMME_VALUES_SINCE
-        body = supplied_bodies.get(number, issue["body"])
-        gaps = board.programme_gaps(body, strict_values=strict)
+        body = current_body(issue)
+        gaps = _programme_gaps_for(body, strict, tranche_ctx)
         if not gaps:
             continue
         choice = decisions.get("programme", {}).get(str(number), {}) if isinstance(
@@ -689,7 +749,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
             )
             continue
         body_after = add_programme_section(body, values)
-        remaining = board.programme_gaps(body_after, strict_values=strict)
+        remaining = _programme_gaps_for(body_after, strict, tranche_ctx)
         if remaining:
             decision(
                 "programme",
@@ -717,15 +777,16 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
         pr = board.pr_for(number, prs)
         if pr is None:
             continue
-        gaps = _contract_gaps_for(issue)
-        if not gaps:
-            continue
         choice = decisions.get("issues", {}).get(str(number), {}) if isinstance(
             decisions.get("issues", {}), dict
         ) else {}
         supplied = choice.get("body")
         if isinstance(supplied, str) and supplied.strip():
-            remaining = _contract_gaps_for(issue, supplied)
+            gaps = _contract_gaps_for(issue, issue["body"], tranche_ctx, blocker_state)
+            if not gaps:
+                continue
+            candidate = planned_bodies.get(number, supplied)
+            remaining = _contract_gaps_for(issue, candidate, tranche_ctx, blocker_state)
             if remaining:
                 decision(
                     "issue-contract",
@@ -733,7 +794,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                     f"supplied body for #{number} still fails the issue-content contract: {'; '.join(remaining)}",
                 )
                 continue
-            planned_bodies[number] = supplied
+            planned_bodies[number] = candidate
             repairs.append(
                 {
                     "kind": "issue-contract",
@@ -741,7 +802,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                     "issue": number,
                     "title": issue["title"],
                     "pr": pr["number"],
-                    "body_after": supplied,
+                    "body_after": candidate,
                     "why": (
                         f"open PR #{pr['number']} cannot pass `pr-contract`; the issue-content "
                         f"contract has gaps: {'; '.join(gaps)}"
@@ -750,6 +811,9 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                 }
             )
         else:
+            gaps = _contract_gaps_for(issue, current_body(issue), tranche_ctx, blocker_state)
+            if not gaps:
+                continue
             decision(
                 "issue-contract",
                 number,
@@ -933,6 +997,15 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                 }
             )
 
+    # Every body-replacing repair for one issue carries the final accumulated body, so the
+    # repairs can be applied in any order (or only the last one) without dropping an edit.
+    for repair in repairs:
+        if repair["kind"] not in ("blocker", "programme", "issue-contract"):
+            continue
+        final = planned_bodies.get(repair["issue"])
+        if final is not None and repair.get("body_after") is not None:
+            repair["body_after"] = final
+
     return {
         "schema": SCHEMA,
         "repo": repo,
@@ -975,6 +1048,17 @@ def render_text(plan: dict[str, Any]) -> str:
                 evidence = repair.get("add_line") or "; ".join(repair.get("values", {}).items())
                 if evidence:
                     lines.append(f"  body: {evidence}")
+                if any(
+                    "--body-file -" in command for command in repair.get("commands", [])
+                ):
+                    lines.extend(
+                        [
+                            "  body_after (pipe the lines between the markers):",
+                            "----- BEGIN body_after -----",
+                            repair["body_after"],
+                            "----- END body_after -----",
+                        ]
+                    )
             for command in repair.get("commands", []):
                 lines.append(f"  $ {command}")
     if plan["decisions"]:
@@ -998,6 +1082,15 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--repo", help="owner/name: read the live board read-only")
     source.add_argument("--fixture", help="offline board fixture JSON")
     parser.add_argument("--decisions", metavar="PATH", help="explicit decisions JSON")
+    parser.add_argument(
+        "--tranche-table",
+        metavar="PATH",
+        help=(
+            "the programme tranche table (rendered msp.json snapshot or a fixture) used to "
+            "resolve a numeric Programme Tranche; defaults to board.DEFAULT_TRANCHE_SOURCE and "
+            "fails closed naming the source when unreadable"
+        ),
+    )
     parser.add_argument("--json", action="store_true", help="emit the board-repair/v1 record")
     parser.add_argument(
         "--dry-run",
@@ -1018,7 +1111,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     try:
-        data = load_fixture(args.fixture) if args.fixture else load_live(args.repo)
+        data = (
+            load_fixture(args.fixture, args.tranche_table)
+            if args.fixture
+            else load_live(args.repo, args.tranche_table)
+        )
         if args.decisions:
             extra = json.loads(Path(args.decisions).read_text(encoding="utf-8"))
             if not isinstance(extra, dict):

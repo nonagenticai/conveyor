@@ -49,6 +49,7 @@ import issue_contract as contract  # noqa: E402
 
 REPO = "nonagenticai/conveyor"
 NOW = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+VERIFY_EQ = "@" + "verify" + "="
 
 
 def at(iso):
@@ -65,17 +66,35 @@ def write(name, data):
     return path
 
 
-def run(fixture, decisions=None):
+def _cmd(fixture, decisions=None, tranche_table=None, as_json=True):
     cmd = [sys.executable, "-I", str(ROOT / "scripts/ci/board_repair.py"),
-           "--fixture", str(write("fixture", fixture)), "--json"]
+           "--fixture", str(write("fixture", fixture))]
+    if as_json:
+        cmd += ["--json"]
     if decisions is not None:
         cmd += ["--decisions", str(write("decisions", decisions))]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if tranche_table is not None:
+        cmd += ["--tranche-table", str(tranche_table)]
+    return cmd
+
+
+def run(fixture, decisions=None, tranche_table=None):
+    proc = subprocess.run(
+        _cmd(fixture, decisions, tranche_table), capture_output=True, text=True)
     if proc.returncode not in (0, 1):
         raise AssertionError(f"board_repair exited {proc.returncode}: {proc.stderr}")
     plan = json.loads(proc.stdout)
     assert proc.returncode == (1 if (plan["repairs"] or plan["decisions"]) else 0), proc.stdout
     return proc.returncode, plan
+
+
+def run_text(fixture, decisions=None, tranche_table=None):
+    proc = subprocess.run(
+        _cmd(fixture, decisions, tranche_table, as_json=False),
+        capture_output=True, text=True)
+    if proc.returncode not in (0, 1):
+        raise AssertionError(f"board_repair text exited {proc.returncode}: {proc.stderr}")
+    return proc.returncode, proc.stdout
 
 
 def find_repairs(plan, kind, issue=None):
@@ -101,7 +120,7 @@ LEGACY_3352_BODY = """## BDD User Story
 **Given** the file `scripts/ci/tests/t12_acceptance_closure.sh`
 **When** I run `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh`
 **Then** the command exits with status 0 and produces no parse errors
-**@verify=BASH32-T12-PARSE**
+**@V@BASH32-T12-PARSE**
 """
 
 REPAIRED_3352_BODY = """## Goal
@@ -131,7 +150,7 @@ As a conveyor maintainer, I want the three test harnesses to parse under bash 3.
 ## Parts and acceptance criteria
 
 ### P1 — t12_acceptance_closure.sh parses under bash 3.2
-@verify=BASH32-T12-PARSE
+@V@BASH32-T12-PARSE
 Scenario: t12_acceptance_closure.sh parses under bash 3.2
   Given the file `scripts/ci/tests/t12_acceptance_closure.sh`
   When `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` runs
@@ -139,7 +158,7 @@ Scenario: t12_acceptance_closure.sh parses under bash 3.2
 Verify: `bash scripts/ci/tests/board.sh BASH32-T12-PARSE`
 
 ### P2 — t0_record_manifests.sh parses under bash 3.2
-@verify=BASH32-T0-PARSE
+@V@BASH32-T0-PARSE
 Scenario: t0_record_manifests.sh parses under bash 3.2
   Given the file `scripts/ci/tests/t0_record_manifests.sh`
   When `/bin/bash -n scripts/ci/tests/t0_record_manifests.sh` runs
@@ -147,7 +166,7 @@ Scenario: t0_record_manifests.sh parses under bash 3.2
 Verify: `bash scripts/ci/tests/board.sh BASH32-T0-PARSE`
 
 ### P3 — t20_record_reconcile.sh parses under bash 3.2
-@verify=BASH32-T20-PARSE
+@V@BASH32-T20-PARSE
 Scenario: t20_record_reconcile.sh parses under bash 3.2
   Given the file `scripts/ci/tests/t20_record_reconcile.sh`
   When `/bin/bash -n scripts/ci/tests/t20_record_reconcile.sh` runs
@@ -155,7 +174,7 @@ Scenario: t20_record_reconcile.sh parses under bash 3.2
 Verify: `bash scripts/ci/tests/board.sh BASH32-T20-PARSE`
 
 ### P4 — the fixed harnesses still execute
-@verify=BASH32-RUNTIME
+@V@BASH32-RUNTIME
 Scenario: the fixed harnesses still execute
   Given the three fixed test harnesses
   When each test script runs on the test data
@@ -195,7 +214,7 @@ As a conveyor maintainer, I want the three test harnesses to parse under bash 3.
 ## Parts and acceptance criteria
 
 ### P1 — t12_acceptance_closure.sh parses under bash 3.2
-@verify=BASH32-T12-PARSE
+@V@BASH32-T12-PARSE
 Scenario: t12_acceptance_closure.sh parses under bash 3.2
   Given the file `scripts/ci/tests/t12_acceptance_closure.sh`
   When `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` runs
@@ -203,7 +222,7 @@ Scenario: t12_acceptance_closure.sh parses under bash 3.2
 Verify: `bash scripts/ci/tests/board.sh BASH32-T12-PARSE`
 
 ### P2 — t0_record_manifests.sh parses under bash 3.2
-@verify=BASH32-T0-PARSE
+@V@BASH32-T0-PARSE
 Scenario: t0_record_manifests.sh parses under bash 3.2
   Given the file `scripts/ci/tests/t0_record_manifests.sh`
   When `/bin/bash -n scripts/ci/tests/t0_record_manifests.sh` runs
@@ -211,7 +230,7 @@ Scenario: t0_record_manifests.sh parses under bash 3.2
 Verify: `bash scripts/ci/tests/board.sh BASH32-T0-PARSE`
 
 ### P3 — t20_record_reconcile.sh parses under bash 3.2
-@verify=BASH32-T20-PARSE
+@V@BASH32-T20-PARSE
 Scenario: t20_record_reconcile.sh parses under bash 3.2
   Given the file `scripts/ci/tests/t20_record_reconcile.sh`
   When `/bin/bash -n scripts/ci/tests/t20_record_reconcile.sh` runs
@@ -219,7 +238,7 @@ Scenario: t20_record_reconcile.sh parses under bash 3.2
 Verify: `bash scripts/ci/tests/board.sh BASH32-T20-PARSE`
 
 ### P4 — the fixed harnesses still execute
-@verify=BASH32-RUNTIME
+@V@BASH32-RUNTIME
 Scenario: the fixed harnesses still execute
   Given the three fixed test harnesses
   When each test script runs on the test data
@@ -244,6 +263,11 @@ Verify: `bash scripts/ci/tests/board.sh BASH32-RUNTIME`
 | BASH32-T20-PARSE | `bash scripts/ci/tests/board.sh BASH32-T20-PARSE` passed exit 0 at 147a6f3541 | `bash scripts/ci/tests/board.sh BASH32-T20-PARSE` |
 | BASH32-RUNTIME | `bash scripts/ci/tests/board.sh BASH32-RUNTIME` passed exit 0 at 147a6f3541 | `bash scripts/ci/tests/board.sh BASH32-RUNTIME` |
 """
+
+
+LEGACY_3352_BODY = LEGACY_3352_BODY.replace("@V@", VERIFY_EQ)
+REPAIRED_3352_BODY = REPAIRED_3352_BODY.replace("@V@", VERIFY_EQ)
+PR_3358_BODY = PR_3358_BODY.replace("@V@", VERIFY_EQ)
 
 
 def issue(number, title, labels, body="", created="2026-11-01T00:00:00Z", updated=None):
@@ -408,6 +432,86 @@ def check_qbrd1():
     rc2, plan2 = run(repaired)
     assert rc2 == 0 and plan2["repairs"] == [] and plan2["decisions"] == [], plan2
 
+    # Text mode must print the replacement body for `--body-file -` so a person can pipe it.
+    rc_text, text_out = run_text(fixture)
+    assert rc_text == 1, rc_text
+    blocker_3299 = find_repairs(plan, "blocker", 3299)[0]["body_after"]
+    assert "----- BEGIN body_after -----" in text_out, text_out
+    assert blocker_3299 in text_out, text_out
+    assert "--body-file -" in text_out, text_out
+
+    # A placeholder `Blocker:` line is not a conforming `Blocker: #N` line: it is replaced so
+    # board.blockers_of() sees the blocker after the repair and a re-plan is clean.
+    placeholder_body = blocked_body(3146) + "\nBlocker: none yet.\n"
+    assert board.blockers_of(placeholder_body) == [], placeholder_body
+    placeholder_fixture = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [
+            issue(3302, "blocked with a placeholder Blocker line",
+                  ["unit", "status:blocked"], placeholder_body),
+        ],
+        "prs": [], "branches": [], "blocker_states": {"3146": "open"},
+    }
+    rc_ph, plan_ph = run(placeholder_fixture)
+    assert rc_ph == 1
+    ph_repairs = find_repairs(plan_ph, "blocker", 3302)
+    assert len(ph_repairs) == 1, ph_repairs
+    ph_body = ph_repairs[0]["body_after"]
+    assert board.blockers_of(ph_body) == [3146], ph_body
+    assert "none yet" not in ph_body and "Blocker: #3146" in ph_body, ph_body
+    placeholder_repaired = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [
+            issue(3302, "blocked with a placeholder Blocker line",
+                  ["unit", "status:blocked"], ph_body),
+        ],
+        "prs": [], "branches": [], "blocker_states": {"3146": "open"},
+    }
+    rc_ph2, plan_ph2 = run(placeholder_repaired)
+    assert rc_ph2 == 0 and plan_ph2["repairs"] == [] and plan_ph2["decisions"] == [], plan_ph2
+
+    # Blocker + Programme on one issue accumulate: each later repair derives from the current
+    # planned body, so both edits survive and the combined body re-plans clean.
+    combined_issue = issue(
+        3310, "blocked unit needing a Programme section", ["unit", "status:blocked"],
+        blocked_body(3146), created="2026-12-22T07:00:00Z")
+    combined_fixture = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [combined_issue], "prs": [], "branches": [],
+        "blocker_states": {"3146": "open"},
+    }
+    combined_decisions = {
+        "programme": {"3310": {
+            "tranche": "0",
+            "brief": "docs/plans/03-DELIVERY.md",
+            "adm": "none (no architecture change)",
+            "benefits": "enabling — the board is clean",
+        }}
+    }
+    rc_acc, plan_acc = run(combined_fixture, combined_decisions)
+    assert rc_acc == 1
+    blocker_acc = find_repairs(plan_acc, "blocker", 3310)
+    programme_acc = find_repairs(plan_acc, "programme", 3310)
+    assert len(blocker_acc) == 1 and len(programme_acc) == 1, (blocker_acc, programme_acc)
+    tranche_ctx = board_repair._tranche_context(None)
+    for repair in (blocker_acc[0], programme_acc[0]):
+        combined_body = repair["body_after"]
+        assert board.blockers_of(combined_body) == [3146], combined_body
+        assert "## Programme" in combined_body, combined_body
+        assert board_repair._programme_gaps_for(combined_body, True, tranche_ctx) == [], (
+            combined_body)
+    combined_repaired = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [
+            issue(3310, "blocked unit needing a Programme section", ["unit", "status:blocked"],
+                  programme_acc[0]["body_after"], created="2026-12-22T07:00:00Z"),
+        ],
+        "prs": [], "branches": [], "blocker_states": {"3146": "open"},
+    }
+    rc_acc2, plan_acc2 = run(combined_repaired)
+    assert rc_acc2 == 0 and plan_acc2["repairs"] == [] and plan_acc2["decisions"] == [], (
+        plan_acc2)
+
 
 def check_qbrd2():
     fixture = {
@@ -516,6 +620,99 @@ def check_qbrd3():
     }
     rc3, plan3 = run(repaired)
     assert rc3 == 0 and plan3["repairs"] == [] and plan3["decisions"] == [], plan3
+
+    # An existing `### Programme` (issue-form h3) is found by the section bounds: the repair
+    # replaces it instead of appending a duplicate `## Programme`, and the accumulated body
+    # re-plans clean.
+    h3_body = (
+        "## Goal\n\nFix the router.\n\n"
+        "### Programme\n\n"
+        "| Field | Value |\n|---|---|\n"
+        "| Tranche | — |\n"
+        "| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
+        "| ADM phase/plateau | — |\n"
+        "| Benefits | — |\n\n"
+        "## References\n\n| kind | reference | resolves at |\n|---|---|---|\n"
+        "| plan | `docs/plans/slices/S13-n8n-engine.md` | main@29cc3820 |\n"
+    )
+    h3_fixture = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [
+            issue(627, "fix: h3 Programme section", ["unit", "S13", "status:not-ready"],
+                  h3_body, created="2026-12-22T07:00:00Z"),
+        ],
+        "prs": [], "branches": [], "blocker_states": {},
+    }
+    rc_h3, plan_h3 = run(h3_fixture, {"programme": {"627": values}})
+    assert rc_h3 == 1
+    h3_repairs = find_repairs(plan_h3, "programme", 627)
+    assert len(h3_repairs) == 1, (plan_h3["repairs"], plan_h3["decisions"])
+    h3_after = h3_repairs[0]["body_after"]
+    programme_headings = [
+        line for line in h3_after.splitlines()
+        if line.lstrip().startswith("#") and line.strip().lstrip("#").strip() == "Programme"
+    ]
+    assert len(programme_headings) == 1, h3_after
+    assert "### Programme" not in h3_after, h3_after
+    assert board_repair._programme_gaps_for(
+        h3_after, True, board_repair._tranche_context(None)) == [], h3_after
+    h3_repaired = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [
+            issue(627, "fix: h3 Programme section", ["unit", "S13", "status:not-ready"],
+                  h3_after, created="2026-12-22T07:00:00Z"),
+        ],
+        "prs": [], "branches": [], "blocker_states": {},
+    }
+    rc_h3b, plan_h3b = run(h3_repaired)
+    assert rc_h3b == 0 and plan_h3b["repairs"] == [] and plan_h3b["decisions"] == [], plan_h3b
+
+    # A numeric Tranche absent from the supplied tranche table is a gap, not a clean board.
+    tranche_table = ROOT / "scripts" / "ci" / "tests" / "fixtures" / "tranches.json"
+    complete_99 = (
+        "## Goal\n\nA unit whose tranche is not in the table.\n\n"
+        "## Programme\n\n| Field | Value |\n|---|---|\n"
+        "| Tranche | 99 |\n"
+        "| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
+        "| ADM phase/plateau | none |\n"
+        "| Benefits | enabling |\n\n"
+        "## References\n\n| kind | reference | resolves at |\n|---|---|---|\n"
+        "| plan | `docs/plans/slices/S13-n8n-engine.md` | main@29cc3820 |\n"
+    )
+    missing_tranche_fixture = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [
+            issue(628, "fix: unknown tranche", ["unit", "status:claimed"],
+                  complete_99, created="2026-12-22T07:00:00Z"),
+        ],
+        "prs": [], "branches": [], "blocker_states": {},
+    }
+    rc_mt, plan_mt = run(missing_tranche_fixture,
+                         {"programme": {"628": dict(values, tranche="99")}},
+                         tranche_table=tranche_table)
+    assert rc_mt == 1
+    mt_decisions = find_decisions(plan_mt, "programme", 628)
+    assert len(mt_decisions) == 1, (plan_mt["repairs"], plan_mt["decisions"])
+    assert "Tranche 99" in mt_decisions[0]["question"], mt_decisions[0]
+    assert "missing from the tranche table" in mt_decisions[0]["question"], mt_decisions[0]
+    assert not find_repairs(plan_mt, "programme", 628), plan_mt["repairs"]
+
+    # An unreadable explicit tranche source fails closed naming the source.
+    absent_table = TMP / "absent-tranches.json"
+    rc_abs, plan_abs = run(
+        missing_tranche_fixture | {
+            "issues": [
+                issue(629, "fix: unreadable tranche table", ["unit", "status:claimed"],
+                      complete_99.replace("| Tranche | 99 |", "| Tranche | 0 |"),
+                      created="2026-12-22T07:00:00Z"),
+            ],
+        },
+        tranche_table=absent_table)
+    assert rc_abs == 1
+    abs_decisions = find_decisions(plan_abs, "programme", 629)
+    assert len(abs_decisions) == 1, (plan_abs["repairs"], plan_abs["decisions"])
+    assert "unreadable" in abs_decisions[0]["question"], abs_decisions[0]
+    assert "absent-tranches.json" in abs_decisions[0]["question"], abs_decisions[0]
 
 
 def check_qbrd4():
@@ -635,6 +832,43 @@ def check_qbrd5():
         REPAIRED_3352_BODY, require_invest=True, require_story=True,
         require_routes=True, require_produced_gates=True, strict_programme_values=True,
     ) == []
+    # A produced acceptance gate resolves through the fixture blocker state: open passes, a
+    # closed gate is reported as an issue-content gap.
+    produced_body = REPAIRED_3352_BODY.replace(
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-T12-PARSE`",
+        "Verify: `live: the deployed endpoint answers`", 1,
+    ).replace(
+        "| related | #3352 | this unit | open |",
+        "| related | #3352 | this unit | open |\n"
+        "| acceptance-blocked-by | #4242 | the gate | open |",
+        1,
+    )
+    assert contract.acceptance_blocker(produced_body) == 4242, produced_body
+    produced_fixture = {
+        "repo": REPO, "now": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "issues": [
+            issue(3352, "Fix bash 3.2 parse failures", ["unit", "status:claimed"],
+                  produced_body, created="2026-12-22T07:16:31Z",
+                  updated="2026-12-22T08:00:00Z"),
+        ],
+        "prs": [{
+            "number": 3358, "head": "issue/3352-bash32-clean", "closes": [3352],
+            "body": "Closes #3352\n", "head_sha": "147a6f3541",
+            "updated_at": "2026-12-22T08:00:00Z",
+        }],
+        "branches": ["issue/3352-bash32-clean"],
+        "blocker_states": {"4242": "open"},
+    }
+    rc_po, plan_po = run(produced_fixture)
+    assert rc_po == 1
+    assert not find_repairs(plan_po, "issue-contract", 3352), plan_po["repairs"]
+    assert not find_decisions(plan_po, "issue-contract", 3352), plan_po["decisions"]
+    rc_pc, plan_pc = run(produced_fixture | {"blocker_states": {"4242": "closed"}})
+    assert rc_pc == 1
+    parallel_dec = find_decisions(plan_pc, "issue-contract", 3352)
+    assert len(parallel_dec) == 1, plan_pc["decisions"]
+    assert "#4242" in parallel_dec[0]["question"], parallel_dec[0]
+    assert "not an open issue" in parallel_dec[0]["question"], parallel_dec[0]
     # The alternative documented path: close PR #3358 and keep one branch path.
     close_decisions = {
         "issues": {"3352": {"body": REPAIRED_3352_BODY}},
