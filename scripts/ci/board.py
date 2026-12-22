@@ -1103,6 +1103,19 @@ def tranche_context(source: str | None) -> dict | None:
     return {"tranche_table": table, "tranche_source": source, "tranche_error": error}
 
 
+def online_tranche_context(explicit: dict | None) -> dict | None:
+    """The one tranche context every online readiness mode uses (conveyor#3328).
+
+    An explicit `--tranche-table` wins; otherwise the rendered programme snapshot at
+    `DEFAULT_TRANCHE_SOURCE` is resolved once and passed to `--dor`, `--claim-check`,
+    `--branch-claim`, `--not-ready`, `--dor-metrics` and `--contract` alike, so a unit can
+    never be ready for one of them and not the others.
+    """
+    if explicit is not None:
+        return explicit
+    return tranche_context(DEFAULT_TRANCHE_SOURCE)
+
+
 def readiness_verdict(
     repo: str, raw: dict, check_blockers: bool = False, tranche: dict | None = None
 ) -> tuple[int, list[str], str]:
@@ -3120,6 +3133,60 @@ def self_test() -> int:
         failures += 1
         print("FAIL: ready+blocked would claim an issue that is still blocked")
 
+    # Every online readiness mode resolves the same default tranche context (conveyor#3328):
+    # readiness_verdict (the shared derivation of --dor/--claim-check/--branch-claim/--not-ready/
+    # --dor-metrics) and the contract parser see the same Programme Tranche refusal.
+    global DEFAULT_TRANCHE_SOURCE
+    import tempfile as _tempfile
+
+    with _tempfile.TemporaryDirectory() as tranche_tmp:
+        fixture_path = os.path.join(tranche_tmp, "msp.json")
+        with open(fixture_path, "w", encoding="utf-8") as handle:
+            json.dump(tranche_table, handle)
+        saved_source = DEFAULT_TRANCHE_SOURCE
+        try:
+            DEFAULT_TRANCHE_SOURCE = fixture_path
+            default_ctx = online_tranche_context(None)
+        finally:
+            DEFAULT_TRANCHE_SOURCE = saved_source
+    total += 1
+    raw_issue = {
+        "number": 9100,
+        "labels": [{"name": "unit"}],
+        "createdAt": "2026-12-22T00:00:00Z",
+        "body": body_with_tranche("20"),
+    }
+    code, gaps, _ = readiness_verdict("fixture/repo", raw_issue, tranche=default_ctx)
+    parser_gaps = contract_gaps(
+        raw_issue["body"],
+        require_invest=True,
+        require_story=True,
+        strict_programme_values=True,
+        tranche_table=default_ctx.get("tranche_table"),
+        tranche_source=default_ctx.get("tranche_source"),
+        tranche_error=default_ctx.get("tranche_error"),
+    )
+    if code == 1 and any("Tranche 20" in gap for gap in gaps) and any(
+        "Tranche 20" in gap for gap in parser_gaps
+    ):
+        print(
+            "ok: contract — the online readiness default resolves the tranche source for "
+            "readiness_verdict and the contract parser alike"
+        )
+    else:
+        failures += 1
+        print(
+            f"FAIL: contract — online tranche default: readiness {gaps!r} vs parser "
+            f"{parser_gaps!r}"
+        )
+    total += 1
+    explicit_ctx = {"tranche_table": tranche_table, "tranche_source": "fixture"}
+    if online_tranche_context(explicit_ctx) is explicit_ctx:
+        print("ok: contract — an explicit --tranche-table overrides the default source")
+    else:
+        failures += 1
+        print("FAIL: contract — explicit tranche table did not override the default source")
+
     print(f"\n{total - failures} passing, {failures} failing")
     return 1 if failures else 0
 
@@ -3220,6 +3287,8 @@ def main() -> int:
     explicit_tranche = (
         tranche_context(args.tranche_table) if args.tranche_table else None
     )
+    # Every online readiness mode shares the same resolved tranche context (conveyor#3328).
+    online_tranche = online_tranche_context(explicit_tranche)
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
@@ -3261,14 +3330,14 @@ def main() -> int:
     if args.lane_count:
         return lane_count(args.repo)
     if args.branch_claim is not None:
-        return branch_claim(args.repo, args.branch_claim, tranche=explicit_tranche)
+        return branch_claim(args.repo, args.branch_claim, tranche=online_tranche)
     if args.not_ready:
-        return not_ready_queue(args.repo, args.json, tranche=explicit_tranche)
+        return not_ready_queue(args.repo, args.json, tranche=online_tranche)
     if args.dor_metrics:
-        return dor_metrics(args.repo, args.json, tranche=explicit_tranche)
+        return dor_metrics(args.repo, args.json, tranche=online_tranche)
     if args.claim_check is not None:
         return claim_check(
-            args.repo, args.claim_check, args.override_reason, tranche=explicit_tranche
+            args.repo, args.claim_check, args.override_reason, tranche=online_tranche
         )
     if args.contract is not None:
         # The online contract check reads the rendered programme snapshot by default and fails
@@ -3278,12 +3347,10 @@ def main() -> int:
             args.contract,
             args.apply,
             args.json,
-            tranche=explicit_tranche
-            if explicit_tranche is not None
-            else tranche_context(DEFAULT_TRANCHE_SOURCE),
+            tranche=online_tranche,
         )
     if args.dor is not None:
-        return check_dor(args.repo, args.dor, args.json, tranche=explicit_tranche)
+        return check_dor(args.repo, args.dor, args.json, tranche=online_tranche)
 
     try:
         issues = load_issues(args.repo)
