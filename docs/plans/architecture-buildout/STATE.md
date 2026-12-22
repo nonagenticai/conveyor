@@ -1656,3 +1656,107 @@ failed runs/week; BL-02 unavailable/unset). Local only: no push/PR/GitHub/live w
 - **NEXT (this lane)**: owner approval to push `lane/architecture-buildout`, one bounded preflight check
   (compile/lint/runtime verdict), then `bash scripts/ci/gate-affected.sh` and one non-draft lane PR.
 - **NOT THIS LANE**: book product (ruling 29); M2 (ADR 0037); peer TOGAF/ArchiMate architecture paths.
+
+### Session 22 (2026-12-22) — `togaf-architecture-buildout`: capability depth, prepared live-act payloads, Stream D re-freeze, validator-deep audit
+
+Owner decisions (AskUserQuestion 2026-12-22): take **all four** remaining local streams — capability
+depth (output-standard categories + templates; full ArchiMate 3.2 standard viewpoint catalogue),
+ship-readiness refresh (Stream D), prepared live-act payloads, lane-wide validator-deep audit — with
+static gates + harnesses + audit. Local only: no push/PR/GitHub/live writes. Shared worktree with
+`architecture-marketing-buildout` (session 21); disjoint files, explicit-path commits.
+
+- **Capability depth:**
+  - `8d8b80fb91` **strategic-artefact output standard** — `seed/output-standard.json` 86 → **93
+    categories**: the seven LMA-AS-1 gap categories (`business-model-canvas`,
+    `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`,
+    `swot-balanced-scorecard`, `strategic-workshop-sequence`) with grounded templates (unanswered
+    cells explicit GAP, `due: false`, no live rows), `governance/standards-coverage.json` entries,
+    LMA-AS-1 §4/§5, `architecture-roles-and-capabilities.md` §6, STRATEGY-ARTEFACTS.md, merqi M8/u8
+    pins; `architecture_roles_split.sh ARCHROLE.LMA.4` with fail-closed fixtures; evidence
+    `docs/evidence/architecture-buildout/arch-strategic-artefact-categories-2026-12-22/`. The
+    recorded #3116 Table C category gap is closed locally.
+  - `6856039df9` **ArchiMate 3.2 standard viewpoint catalogue** — all **25 registry viewpoints**
+    snapshotted (`docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/`, ruleset
+    `archimate-3.2/archi-5.10.0`, source sha256 `8f4494b0…`): allowed concepts per viewpoint, 12
+    mapped to seeded diagram keys, 13 explicit GAP, edge kinds governed by the profile matrix
+    (registry `allowed_relationships: []`; none invented); `archimate-modeller` + `strategy-architect`
+    skills; VIEWPOINTS.md §(i); `profile_viewpoints.rs` 25-viewpoint matrix-legality test; harness
+    `archimate_viewpoints.sh` ARCHVP.1–3 with tampered-edge negative fixtures.
+- **Prepared live-act payloads:**
+  - `3ee910e32e` **18 compliance-review re-author payloads** (#3299–#3316) under
+    `docs/evidence/architecture-preliminary/p-series-refactor/re-authors/`: only retired SPEC §3
+    P-id citations rewritten through `crosswalk.spec_v2_s3`; S06c/S16 replay text explicit GAP; index
+    + `re-authors.json`; `p_series_refactor_reports.sh REF.3` with tampered-payload/wrong-mapping
+    fixtures; immutable new version, no level change, no waiver, live DB verification pending.
+  - `d633faeb08` **R-04 capability catalogue adoption** (#3298) measured satisfied by committed
+    sources at HEAD (22 defined / 21 active / C-11 deferred, 7 L1 domains, adoption 2026-12-19, 0
+    mismatches): evidence pack `r04-capability-catalogue-adoption/` + `r04_catalogue_adoption.sh`
+    R04.1–2 with fail-closed fixtures; no live row claimed.
+- **Stream D / integration:**
+  - `589399e610` **merge origin/main `e14904175c`** (served-spec.lock.json conflict kept lane side).
+  - `e9c55835ea` **compile fixes** surfaced by the cargo-guard build: `deck.rs` declares
+    `PRODUCE_DECK = "produce.deck"`; `sequence.rs` calls one-arg `lead::normalize_address`.
+  - `e61a61cec9` **served-spec.lock.json refreshed** from the cargo-guard `conveyor` build at the
+    merged tree: 1292 → **1328 operations** (`--check` 0).
+  - `d3a44baca4` **walk census re-frozen**: **87 routes / 1273 actions** (gaps 0); 5 new session-21
+    routes registered in ROUTES (governance room), walk router rows, destinations `sales.js`,
+    `marketing.js`, `strategy-rooms.js`, 3 Playwright specs, 5 `@route` feature scenarios, walk-game
+    destinations/screens rows (level 8); 30 new-action exemptions (expires 2027-03-22);
+    `walk-census.json` + `world.json` regenerated.
+  - `47c15e398f` **claims ledger rebuilt** for the 30 session-21 actions: 3661 rows, 30 new action
+    rows with evidence objects + delivery-family provenance, action-residuals 197 → **227**,
+    coverage refreshed (81 projects / 34 screens, 0 cycles).
+  - `4fec94bec2` **design-pack DATA 316 → 335** (111/112/112) incl. ARCHROLE.1–4/LMA.1–4/CMA.1–3,
+    ARCHVP.1–3, REF.1–3, R04.1–2; `design_pack.sh` part-size pin updated.
+  - `8c0fd9e601` **architecture count pins refreshed** to 253 migrations through
+    `0257_locale_catalog.sql` (pin 257, next free 0258) / 339 tables / 4221 columns / 1645 terms /
+    326 force-RLS / 789 FK on 301 / lifecycle 233-97-9 / 1273 actions / 219 prefixes / 93 categories:
+    ADM-PHASE-ARTEFACTS.json, ADM-PHASES.md, check_adm_phases.py, package docs (build_package.py),
+    current-state, data-architecture-review, future-state, plateau-plan, TOGAF inventory,
+    Program_Architecture doc, ADMC/MATR/DATA-REV harness pins.
+  - `b25ec07b94` **GEMBA-WALK gate re-recorded**: `check-gemba-walk-gate.py --run` exit 0 on a fresh
+    local stack (postgres:19 + redis on 55480/56390, lane binary on 8936 with 253 migrations +
+    `--dev-seed` + conveyor-test tenant, dev-server on 8932, browser lease held/released, containers
+    removed); 55/55 named checks/tests; `--check` 0.
+  - `a01364a0bc` **docs/pack fixes**: VIEWPOINTS.md §(i) skill reference made pack-resolvable
+    (build-docs refused the `.claude/skills` link); package + docs pack rebuilt (2420 documents).
+  - `56340dd3ff` **validator-deep findings closed**: data-maturity-roadmap.md §2.2 counts refreshed
+    (339/4221/1645, notes 40/339, comments 73 over 24 migrations, 326/339 RLS, 233-97-9, read-time
+    `metrics.data_maturity` noted with the level kept as baseline pending Board re-assessment);
+    programme-architecture.md 308 → 339 tables; re-author spec-v2 wording verbatim id-only +
+    README citation-form rule; `docs/plans/PROGRAMME-PROGRESS.md` regenerated (T0-REC.4/PROGDOC.11).
+- **Validator-deep (session-22 arch diff)**: PASS-WITH-FINDINGS — 2 medium (stale roadmap/programme
+  counts) and 1 low (re-author wording) closed in `56340dd3ff`; accepted notes: ARCHVP.1 does not
+  recompute the external source sha offline; R04.1 negative fixtures live in R04.2.
+- **Verified at HEAD (all exit 0)**: early-gate; check_adm_phases; check_package; check_model;
+  check_strategy_artefacts; check_business_model; check_kpi_heatmap_view; ADMC.1–5; ARCHTECH.1–4;
+  ARCHPROF.1–4; ARCHMTX.1–2; ARCHVP.1–3; MATR.1; CU9.1–3; BA1.1–3; ARCHROLE.1–4,
+  ARCHROLE.LMA.1–4, ARCHROLE.CMA.1–3; REF.1–3; R04.1–2; check-output-standard (+ --self-test);
+  check-principles; check-skills (40/4); check-modelling-skills --all; check-p0-notation;
+  verify_id_audit; model-artefacts CONVEYOR-STRATEGY + CONVEYOR-TECHNOLOGY; build-coverage --check;
+  check-migration-ledger (253); check-data-architecture (339/4221 clean); check-registry-invariants
+  (1273); build-docs --check + check-docs (2420 sources, 0 failures); walk_coverage; walk_grounding;
+  build-walk-coverage --check --game; walk_read_parity; ui_parity; gate_affected_walk;
+  verify-claims --check (3661 obs, 0 await intake); action-residuals --check (227);
+  generate-write-bindings --check; check-claims-feed; test_verify_claims (54 OK);
+  check-gemba-walk-gate --check; walk_gate_decision; gemba_walk_motivation;
+  programme_progress_docs all; rustfmt --check (3 Rust files); git diff --check.
+- **design-pack --data (REPORT-ALL, 335 commands)**: 330 pass; 5 reds, all outside the session-22
+  diff and reported to the peer: `register_review.sh` / `seed_adr_register.sh` / `record_hygiene.sh`
+  — adr-0041 has no governed_asset(kind='adr') row in the published snapshot (live
+  `seed-adr-register.py --apply` + publish; prepared `adr-0041-seed/`); `shortcut_rollup.sh`
+  RUP-SHORTCUT.6 — T16/T2/T4 gate evidence stale after session-21 shared test/source changes (needs
+  gate-evidence.yml `--run` with cargo on GitHub at ship time); `programme_progress_docs.sh`
+  T0-REC.4 fixed in `56340dd3ff`. `gate-affected.sh` not run (pre-PR gate; no push this session).
+- **OPEN / BLOCKED**: no push/PR/GitHub/live writes; preflight compile/clippy/runtime tests pending
+  (server binary built by cargo-guard at `e9c55835ea`; test targets not compiled); migrations
+  0247–0257 not executed; live-pending as session 21 (19 ADM gap rows, model/ADM publishes, Board
+  maturity re-assessment, ADR-0041 live seed, D100 live register, PT-1 live rows, procedure
+  publication, agent rows).
+- **DONE**: session-22 streams committed locally on `lane/architecture-buildout`; tree green of
+  session-22 work; no push.
+- **NEXT (this lane)**: owner approval to push; preflight compile/test verdict; run
+  gate-evidence.yml for T16/T2/T4 + live ADR-0041 seed; `bash scripts/ci/gate-affected.sh`; one
+  non-draft lane PR.
+- **NOT THIS LANE**: MSP and SAFe build-outs (after architecture); book product (ruling 29); M2
+  fabric-run lifecycle (ADR 0037).

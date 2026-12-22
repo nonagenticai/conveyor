@@ -270,3 +270,45 @@ migrations `0247`–`0257` landed):
   `0257_locale_catalog.sql` (`migrate.rs` vector pin 257, next free 0258). Coverage sums:
   151 table sightings across 32 projects, 441 action declarations across 34 projects and 57
   module sightings across 34 projects.
+
+## 7. Session 22 update (2026-12-22)
+
+Capability depth, prepared live-act payloads and the Stream D refresh after the session-21 integration
+(`46c16f2652`); all local, no push, no live rows.
+
+- **Strategic-artefact output standard** — commit `8d8b80fb91`: `seed/output-standard.json` 86 → **93
+  categories**, adding the seven LMA-AS-1 strategic-artefact categories (`business-model-canvas`,
+  `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`,
+  `swot-balanced-scorecard`, `strategic-workshop-sequence`) with grounded templates (unanswered cells
+  explicit GAP, `due: false`), standards-coverage entries, LMA-AS-1 and design-doc pins; harness
+  `architecture_roles_split.sh ARCHROLE.LMA.4` with fail-closed fixtures. The recorded #3116 Table C
+  category gap is closed locally; no live output/artefact row is claimed.
+- **ArchiMate 3.2 standard viewpoints** — commit `6856039df9`: all **25 registry viewpoints**
+  catalogued (snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/`, ruleset
+  `archimate-3.2/archi-5.10.0`, source sha256 `8f4494b0…`): allowed concepts per viewpoint, 12 mapped
+  to seeded diagram keys, 13 explicit GAP (no seeded key), edge kinds governed by the profile matrix
+  (registry `allowed_relationships: []`, none invented); `profile_viewpoints.rs` 25-viewpoint test;
+  harness `archimate_viewpoints.sh` ARCHVP.1–3 with tampered-edge negative fixtures.
+- **Prepared live-act payloads** — `3ee910e32e`: 18 re-author payloads
+  (`p-series-refactor/re-authors/`, #3299–#3316) rewriting only retired SPEC §3 P-id citations through
+  `crosswalk.spec_v2_s3` (S06c/S16 replay text explicit GAP), harness REF.3; `d633faeb08`: R-04
+  capability-catalogue adoption measured satisfied by committed sources at HEAD (#3298; pack +
+  harness R04.1–2); both live DB verification pending, no live claim.
+- **Stream D** — origin/main merged (`589399e610`); compile fixes `e9c55835ea` (two session-21 Rust
+  errors surfaced by the cargo-guard build); `served-spec.lock.json` refreshed from the cargo-guard
+  binary (`e61a61cec9`, 1292 → **1328 operations**, `--check` 0); walk census re-frozen
+  (`d3a44baca4`, **87 routes / 1273 actions**, 5 new session-21 routes surfaced as walk destinations
+  with specs/features/game rows, 30 exemptions); claims ledger rebuilt (`47c15e398f`, 3661 rows, 30 new
+  action rows, 227 residuals); design-pack DATA **335 commands** (111/112/112) incl. R04/ARCHVP/REF/
+  ARCHROLE (`4fec94bec2`); count pins refreshed (`8c0fd9e601`, 253 migrations / 339 tables / 1273
+  actions); GEMBA-WALK gate re-recorded on a fresh local stack (`b25ec07b94`, 55/55); docs/pack fixes
+  `a01364a0bc`, `56340dd3ff`.
+- **Independent audit** — validator-deep on the session-22 diff: PASS-WITH-FINDINGS; the two medium
+  stale-count findings (data-maturity-roadmap §2.2, programme-architecture) and the re-author wording
+  low were closed in `56340dd3ff`; remaining notes are documented (ARCHVP.1/R04.1 fixture strength) or
+  live/CI pending.
+- **Still open (live/CI pending, unchanged)**: 19 live-pending ADM gap rows; model/ADM publications and
+  Board re-assessment; ADR-0041 live seed (3 design-pack reds: register_review, seed_adr_register,
+  record_hygiene); RUP-SHORTCUT.6 T16/T2/T4 gate evidence stale after session-21 code changes
+  (gate-evidence.yml `--run` on GitHub at ship time); Rust compile/tests via preflight; migrations
+  0247–0257 not executed; procedures/agent rows/live artefacts not published.
