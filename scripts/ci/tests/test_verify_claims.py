@@ -515,9 +515,9 @@ class Claims(unittest.TestCase):
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-measured 2026-12-21 on design-pack-data 4d317d19c9: 2,208 outputs (4 new
-        # tranche/closure reviews published after the previous record, ledger rebuilt).
-        self.assertEqual(len(rows), 2208, "the published output set changed without a re-record")
+        # Re-measured 2026-12-22 on design-pack-data ba0a0ec5a5 (built at 19aaf470b5): 2,209
+        # outputs (the tranche-16 review published after the previous record, ledger rebuilt).
+        self.assertEqual(len(rows), 2209, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -1221,11 +1221,12 @@ class WriteProofs(unittest.TestCase):
             # development_projects.sync_github adds one write claim: 623 writes, 45 destructive,
             # 28 spend, one send.
             # Re-measured after merging #3200's media.jeveration_text_to_image (spend) with
-            # main's #3177 and the agent-platform adoption lane (#3353-#3356), which adds 31
-            # authoring/ERP/release/run write actions and 3 ERP payment spend actions; the
-            # batched self-development lane adds no net change to these four classes:
-            # 654 writes, 45 destructive, 32 spend, one send.
-            {"write": 654, "destructive": 45, "spend": 32, "send": 1},
+            # main's #3177, the agent-platform adoption lane (#3353-#3356), which adds 31
+            # authoring/ERP/release/run write actions and 3 ERP payment spend actions, and the
+            # batched self-development lane (#3409/#3334), which adds the CONTENT WP2/WP4 and
+            # dev gate-set/job-bindings action claims: 666 writes, 45 destructive, 32 spend,
+            # two send.
+            {"write": 666, "destructive": 45, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
