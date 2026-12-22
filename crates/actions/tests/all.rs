@@ -448,6 +448,8 @@ mod inference_refusal;
 mod ingest_diff;
 #[path = "internal_agent_runtime.rs"]
 mod internal_agent_runtime;
+#[path = "jeveration_text_to_image.rs"]
+mod jeveration_text_to_image;
 #[path = "job_activation.rs"]
 mod job_activation;
 #[path = "job_authority.rs"]
