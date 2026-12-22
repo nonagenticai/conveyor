@@ -197,21 +197,25 @@ The development-process-speed document is an optimization proposal. Address meas
 
 ## Contradictions to reconcile
 
-| Stale claim / contradiction | Required correction |
-| --- | --- |
-| SPEC D8/§8/§9 and S14 require replacement, old-engine rehearsals and decommission. | Apply independent-system/coexistence ruling. Rewrite objective, dependencies, commands and evidence; do not merely reorder shutdown steps. |
-| S13 couples native runtime completion to reauthoring/retiring old flows. | Retain native execution/editor requirements and useful regression fixtures; remove retirement gates. |
-| Signed old inventory/S15 ownership become a mandatory ledger migration. | Express retained native memory/provenance requirements directly; no automatic old-ledger import gate. |
-| S14 HMAC/gateway settings and `mcp_server` approval wording contradict D19. | Direct new-app `/mcp` plus licence principal. Keep old connections untouched. |
-| D27 means both compiled prompts and multi-tenant identity. | Assign distinct stable decision identifiers. |
-| SPEC startup migrations contradict explicit code/compose `migrate`. | Document actual pre-rollout migration model; do not add implicit migration to `serve`. |
-| Blanket version checks contradict guarded status/quorum transition exemptions. | Align SPEC/data architecture with CONTRACT's edit-versus-transition rule. |
-| Old one-membership prose contradicts active-tenant selection. | Update plans; current multi-membership implementation exists. |
-| D23 completeness contradicts optional/best-effort capture; prompt identities differ. | W7 coverage/recovery and compiled identity, or explicit contract amendment. |
-| D25 ledger-derived cost contradicts hillclimb prose/code. | One ledger/accounting model (W12). |
-| S20 evidence says retire special `AGENT_TOOLS`; invocation still uses it (`invoke.rs:532`). | Reconcile one authorization contract before expanding access, preserving human signoff/held-out restrictions. Necessary for claimed agent-driven improvement; not a wholesale auth rebuild. |
-| R12 says no grading node chosen; index records the grading node. | Carry recorded decision into current config/proof. |
-| Frontmatter/counts/early remaining paragraphs/UI hints lag later build records. | Replace append-only status with current disposition/evidence. Counts are inventory, not backlog. Preserve applied migrations. |
+Disposition recorded 2026-12-22 in [`docs/evidence/closure-followup-18.md`](closure-followup-18.md):
+each row carries the named resolution doc and, where a residual sentence lives in a file outside
+this unit's owned files, an explicit deferral with its reason and owner.
+
+| Stale claim / contradiction | Required correction | Disposition (2026-12-22) |
+| --- | --- | --- |
+| SPEC D8/§8/§9 and S14 require replacement, old-engine rehearsals and decommission. | Apply independent-system/coexistence ruling. Rewrite objective, dependencies, commands and evidence; do not merely reorder shutdown steps. | Resolved — `docs/plans/slices/S14-cutover.md` §1/§3/§4/§5 (rewritten 2026-11-29, #29) and `docs/SPEC.md` D16/§8 S14 carry independent deployment and coexistence; residual old-cutover wording in SPEC D8/§9/R9 deferred: reason: SPEC.md is outside this unit's owned files; owner: programme architect (George) |
+| S13 couples native runtime completion to reauthoring/retiring old flows. | Retain native execution/editor requirements and useful regression fixtures; remove retirement gates. | Resolved — `docs/plans/slices/S13-n8n-engine.md` §5.9/§7 Scope correction (old-flow retirement is not a launch gate; the n8n fixtures stay as the engine's regression test) and `docs/SPEC.md` §8 S13 |
+| Signed old inventory/S15 ownership become a mandatory ledger migration. | Express retained native memory/provenance requirements directly; no automatic old-ledger import gate. | Resolved — `docs/plans/slices/S15-capability-knowledge-memory.md` §7 gate (no ledger/import step) and `docs/plans/slices/S14-cutover.md` §3 OUT (the old card ledger excluded); `docs/SPEC.md` §4 (never imports it and never gates on the old system stopping) |
+| S14 HMAC/gateway settings and `mcp_server` approval wording contradict D19. | Direct new-app `/mcp` plus licence principal. Keep old connections untouched. | Resolved — `docs/plans/slices/S14-cutover.md` §5 agent seam (D19: direct `/mcp` + tenant licence; old `mcp_server` untouched) and `docs/SPEC.md` D19 |
+| D27 means both compiled prompts and multi-tenant identity. | Assign distinct stable decision identifiers. | Resolved — `docs/SPEC.md` D27 (compiled prompts) and D32 (one identity, many tenants; split 2026-11-12, distinct from D27) |
+| SPEC startup migrations contradict explicit code/compose `migrate`. | Document actual pre-rollout migration model; do not add implicit migration to `serve`. | Resolved — `docs/SPEC.md` §5.3 (migrations run before rollout as the separate `migrate` subcommand with `DATABASE_MIGRATE_URL`; `serve` never migrates implicitly) |
+| Blanket version checks contradict guarded status/quorum transition exemptions. | Align SPEC/data architecture with CONTRACT's edit-versus-transition rule. | Resolved — `docs/plans/01-CONTRACT.md` §3 (state transitions are status-guarded, not version-guarded), `docs/SPEC.md` §2 and `docs/plans/02-DATA-ARCHITECTURE.md` |
+| Old one-membership prose contradicts active-tenant selection. | Update plans; current multi-membership implementation exists. | Resolved — `docs/SPEC.md` D32/§5.4 (one identity, many tenants; `X-Active-Tenant`) and `docs/plans/00-INDEX.md` (several without `X-Active-Tenant` is 400) |
+| D23 completeness contradicts optional/best-effort capture; prompt identities differ. | W7 coverage/recovery and compiled identity, or explicit contract amendment. | Resolved — `docs/SPEC.md` D23 amended 2026-11-12 (capture failure is logged and continues; the ledger never claims a row it did not write; `prompt_ref` + version + rendered-prompt SHA-256) |
+| D25 ledger-derived cost contradicts hillclimb prose/code. | One ledger/accounting model (W12). | Resolved — `docs/SPEC.md` D25 and §6 (cost derived from `inference_call` at read time, never stored; spend is derived from the same ledger model, W12) and `docs/plans/slices/S20-eval-hillclimb.md` (no result-row sum) |
+| S20 evidence says retire special `AGENT_TOOLS`; invocation still uses it (`invoke.rs:532`). | Reconcile one authorization contract before expanding access, preserving human signoff/held-out restrictions. Necessary for claimed agent-driven improvement; not a wholesale auth rebuild. | Resolved — `docs/SPEC.md` D25 (one machine-channel grant set; `AGENT_TOOLS` allowlist, renamed — not retired) and `docs/plans/00-INDEX.md` S20 row (grant set stays one contract, no retirement; role matrix is its S06d floor) |
+| R12 says no grading node chosen; index records the grading node. | Carry recorded decision into current config/proof. | Resolved — `docs/SPEC.md` R12 (grading node recorded, never silently repointed), `docs/plans/00-INDEX.md` Decision register grading-node row (`SANDBOX_NODE_SELECTOR=conveyor.ai/grading=compute-1` live run; `hp1` relay deployment) and `docs/evidence/S17-CORE.md`; residual `docs/plans/02-DATA-ARCHITECTURE.md` §8 sentence deferred: reason: outside owned files; owner: programme architect |
+| Frontmatter/counts/early remaining paragraphs/UI hints lag later build records. | Replace append-only status with current disposition/evidence. Counts are inventory, not backlog. Preserve applied migrations. | Resolved — `docs/plans/00-INDEX.md` (Current disposition column; stale counts and early remaining notes corrected; counts are inventory, not backlog; applied migrations preserved) |
 
 ## Coverage and completed work to preserve
 
