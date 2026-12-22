@@ -274,13 +274,13 @@ async fn providers_list(
     ctx: HandlerCtx,
     _input: InventoryIn,
 ) -> Result<ProvidersOut, ActionError> {
-    let destination = store::tenant_service_endpoint::destination(
-        &mut *tx,
-        ctx.tenant,
-        crate::integrations::inference::SERVICE,
-    )
-    .await
-    .map_err(|error| store_failure(error, ctx.action))?;
+    // #3334: the legacy `inference` alias row is dropped by migration 0240; read the canonical
+    // `llm_medium` row the engine resolves the service to.
+    let service =
+        crate::service_endpoint::service::normalise(crate::integrations::inference::SERVICE);
+    let destination = store::tenant_service_endpoint::destination(&mut *tx, ctx.tenant, service)
+        .await
+        .map_err(|error| store_failure(error, ctx.action))?;
     Ok(ProvidersOut {
         providers: vec![ProviderOut {
             key: "inference".to_owned(),
