@@ -1419,6 +1419,7 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                 "{}",
                 serde_json::json!({
                     "secret": filled.secret,
+                    "secrets": filled.secrets,
                     "source": filled.source,
                     "expires_at": filled.expires_at,
                 })

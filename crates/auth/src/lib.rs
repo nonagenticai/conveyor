@@ -18,6 +18,7 @@ pub mod keycloak_admin;
 pub mod licence;
 pub mod machine;
 pub mod oauth;
+pub mod portal_admin;
 pub mod principal;
 pub mod provisioning;
 pub mod service;
@@ -33,6 +34,10 @@ pub use keycloak_admin::{KeycloakAdmin, KeycloakUser};
 pub use licence::{LICENCE_MAX_AGE_SECS, LicenceRefusal, LicenceSyncClient, SyncOutcome, Verdict};
 pub use machine::{CACHE_TTL, MachineAuthenticator, MachineIdentity, is_jwt_shaped};
 pub use oauth::{ClientCredentials, TokenError};
+pub use portal_admin::{
+    PortalAdminError, PortalAdminPrincipal, PortalAdminVerifier,
+    actor_ref as portal_admin_actor_ref,
+};
 pub use principal::{
     ChannelAuthority, Membership, Principal, PrincipalKind, Role, ScopePolicy, Session,
 };
