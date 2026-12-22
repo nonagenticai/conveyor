@@ -19,5 +19,14 @@ for src in architecture/diagrams/*.mmd; do
   base="${src%.mmd}"
   mmdc -i "$src" -o "${base}.light.svg" -c architecture/mermaid-light.json -b transparent -w 1600 -q
   mmdc -i "$src" -o "${base}.dark.svg" -c architecture/mermaid-dark.json -b transparent -w 1600 -q
+  # STUD.3 (conveyor#3344): record the source digest beside the renders so DATA-DIA.1 can tell
+  # a stale render from a fresh one.
+  python3 -I - "$src" "${base}.source.sha256" <<'PY'
+import hashlib
+import pathlib
+import sys
+source = pathlib.Path(sys.argv[1])
+pathlib.Path(sys.argv[2]).write_text(hashlib.sha256(source.read_bytes()).hexdigest() + "\n", encoding="utf-8")
+PY
 done
 echo "rendered $(ls architecture/diagrams/*.light.svg | wc -l | tr -d ' ') diagram(s) in light and dark"
