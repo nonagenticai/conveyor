@@ -978,6 +978,11 @@ mod tests {
                 // protected paths, required checks and the explicit auto-merge policy
                 // (0239_dev_gate_set.sql).
                 (239, "dev gate set".to_owned()),
+                // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
+                // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
+                // the canonical `llm_medium`/`decision_model` rows and secrets
+                // (0240_tenant_service_endpoint_contract_drop.sql).
+                (240, "tenant service endpoint contract drop".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
