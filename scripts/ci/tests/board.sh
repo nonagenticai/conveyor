@@ -13,6 +13,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 B="python3 scripts/ci/board.py"
+tranche_fixture="scripts/ci/tests/fixtures/tranches.json"
 fail=0
 
 only="${1:-}"
@@ -94,6 +95,24 @@ esac
 case "$out" in
   *"contract — a unit created before the rule date keeps a to-fill row"*) ok "PROGVAL.5 the to-fill forward-only fixture ran" ;;
   *) bad "PROGVAL.5 the to-fill forward-only fixture did not run" ;;
+esac
+
+# The closed legacy tranche shape and the dependency-aware Rule B are part of the self-test
+# matrix: a silently skipped case is a red.
+case "$out" in
+  *"ok: contract — a closed legacy tranche authorised by reconciliation is accepted"*)
+    ok "the reconciliation-authorised legacy tranche fixture ran" ;;
+  *) bad "the legacy tranche fixture did not run" ;;
+esac
+case "$out" in
+  *"ok: plan — Rule B keeps a block whose dependency blocker is open (no flip-flop)"*)
+    ok "the dependency-blocker Rule B fixture ran" ;;
+  *) bad "the dependency-blocker Rule B fixture did not run" ;;
+esac
+case "$out" in
+  *"ok: plan — a duplicate branch report does not hide the Rule P and R gaps"*)
+    ok "the P/R-before-continue fixture ran" ;;
+  *) bad "the P/R-before-continue fixture did not run" ;;
 esac
 
 # @verify=CLAIM.1
@@ -319,6 +338,33 @@ buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     board.emit(fixes, reports, True, "owner/repo", board.lane_report([]))
 assert "[B]" not in buf.getvalue(), buf.getvalue()
+
+# Rule B also reads the typed `blocked-by` row, not only the plain `Blocker:` line: a closed
+# plain blocker plus an open/missing/unknown dependency blocker must not release (no flip-flop).
+dep = ("## Dependencies\n\n| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+       "| blocked-by | #{n} | dep | open |\n")
+def dep_states(n):
+    return {120: "closed", 151: "open", 777: "unknown", 999: "missing"}.get(n, "missing")
+
+old_created = dt.datetime(2026, 11, 1, tzinfo=dt.timezone.utc)
+def b_issue(body):
+    row = issue(3299, [board.UNIT, board.BLOCKED], body)
+    row["created"] = old_created
+    return row
+
+for dep_n, want_report, needle in ((151, False, None), (999, True, "#999 missing"),
+                                   (777, True, "#777 unknown")):
+    row = b_issue("Blocker: #120\n" + dep.format(n=dep_n))
+    fixes, reports = board.plan([row], [], [], dep_states, now)
+    assert fixes == [], (dep_n, fixes)
+    if want_report:
+        assert [(r["rule"], r["number"]) for r in reports] == [("B", 3299)], (dep_n, reports)
+        assert needle in reports[0]["why"], (dep_n, reports)
+    else:
+        assert reports == [], (dep_n, reports)
+closed_dep = b_issue("Blocker: #120\n" + dep.format(n=120))
+fixes, reports = board.plan([closed_dep], [], [], dep_states, now)
+assert [f["number"] for f in fixes] == [3299] and fixes[0].get("release"), fixes
 PY
   then
     ok "QBRD.1 the dry-run report prints a [B] line for each unrepaired blocked issue and none after repair"
@@ -369,6 +415,27 @@ with contextlib.redirect_stdout(buf):
     board.emit(fixes, reports, True, "owner/repo",
                board.lane_report(board.active_lanes(one_each, [])))
 assert "[D]" not in buf.getvalue(), buf.getvalue()
+
+# Rules P and R are reported before the fix branches: a duplicate-branch report and a
+# ready+evidence/status fix must not hide them behind a continue.
+late = dt.datetime(2026, 12, 22, 7, 0, tzinfo=dt.timezone.utc)
+def late_issue(n, labels):
+    return {"number": n, "title": f"issue {n}", "labels": labels,
+            "created": late, "updated": late, "body": "### Goal\nshort\n"}
+dup = late_issue(9440, [board.UNIT, board.READY])
+fixes, reports = board.plan(
+    [dup], [{"number": 9441, "head": "issue/9440-b", "closes": [9440]}],
+    ["issue/9440-a", "issue/9440-b"], lambda n: "open", now)
+rules = [(r["rule"], r["number"]) for r in reports]
+assert fixes == [], fixes
+assert ("D", 9440) in rules and ("P", 9440) in rules and ("R", 9440) in rules, rules
+fixable = late_issue(9442, [board.UNIT, board.READY])
+fixes, reports = board.plan(
+    [fixable], [{"number": 9443, "head": "issue/9442-x", "closes": [9442]}],
+    ["issue/9442-x"], lambda n: "open", now)
+rules = [(r["rule"], r["number"]) for r in reports]
+assert [f["number"] for f in fixes] == [9442], fixes
+assert ("P", 9442) in rules and ("R", 9442) in rules, rules
 PY
   then
     ok "QBRD.2 the dry-run report prints [D] lines for #2441/#3352 and none with one live branch each"
@@ -393,9 +460,12 @@ if wants QBRD.3; then
 import contextlib
 import datetime as dt
 import io
+import json
 import sys
 sys.path.insert(0, "scripts/ci")
 import board
+tranche_table = json.load(open("scripts/ci/tests/fixtures/tranches.json", encoding="utf-8"))
+tranche = {"tranche_table": tranche_table, "tranche_source": "scripts/ci/tests/fixtures/tranches.json"}
 created = dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc)
 now = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
 def issue(body):
@@ -413,11 +483,20 @@ complete = ("## Programme\n\n| Field | Value |\n|---|---|\n"
             "| Tranche | 13 |\n| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
             "| ADM phase/plateau | none (router bug fix) |\n"
             "| Benefits | enabling — honest router contract |\n")
-fixes, reports = board.plan([issue(complete)], [], [], lambda n: "open", now)
+fixes, reports = board.plan([issue(complete)], [], [], lambda n: "open", now, tranche=tranche)
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     board.emit(fixes, reports, True, "owner/repo", board.lane_report([]))
 assert "[P]" not in buf.getvalue(), buf.getvalue()
+# Rule P resolves the Tranche through plan(): a missing tranche 20 is reported P by number/state,
+# and a valid closed tranche 0 passes.
+missing = complete.replace("| Tranche | 13 |", "| Tranche | 20 |")
+fixes, reports = board.plan([issue(missing)], [], [], lambda n: "open", now, tranche=tranche)
+assert fixes == [] and [(r["rule"], r["number"]) for r in reports] == [("P", 626)], reports
+assert "Tranche 20" in reports[0]["why"] and "missing" in reports[0]["why"], reports
+valid = complete.replace("| Tranche | 13 |", "| Tranche | 0 |")
+fixes, reports = board.plan([issue(valid)], [], [], lambda n: "open", now, tranche=tranche)
+assert fixes == [] and reports == [], reports
 PY
   then
     ok "QBRD.3 the dry-run report prints a [P] line for #626 and none once Programme is complete"
@@ -489,6 +568,16 @@ if wants QBRD.5; then
     *"ok: QBRD.5 repaired #3352 with one branch passes with no R or P report"*)
       ok "QBRD.5 repaired #3352 with one branch clears the [R] report" ;;
     *) bad "QBRD.5 the repaired #3352/PR #3358 fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: plan — Rule R resolves the tranche through pr_contract_issue_gaps"*)
+      ok "QBRD.5 Rule R resolves the tranche through pr_contract_issue_gaps" ;;
+    *) bad "QBRD.5 Rule R tranche fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: plan — Rule R passes the issue-state callable for the produced gate"*)
+      ok "QBRD.5 Rule R passes the issue-state callable for the produced gate" ;;
+    *) bad "QBRD.5 Rule R produced-gate fixture did not run or failed" ;;
   esac
   tmp5=$(mktemp -d) || exit 2
   trap 'rm -rf "$tmp5"' EXIT
@@ -600,16 +689,24 @@ Verify: `bash scripts/ci/tests/board.sh BASH32-RUNTIME`
 | BASH32-RUNTIME | to fill | `bash scripts/ci/tests/board.sh BASH32-RUNTIME` |
 EOF
   rc=0
-  out5=$($B --contract-body "$tmp5/legacy3352.md" 2>&1) || rc=$?
+  out5=$($B --contract-body "$tmp5/legacy3352.md" --tranche-table "$tranche_fixture" 2>&1) || rc=$?
   if [ "$rc" -eq 1 ] && [[ "$out5" == *"Goal"* ]] && [[ "$out5" == *"Programme"* ]]; then
     ok "QBRD.5 --contract-body refuses the #3352 legacy body and names Goal and Programme"
   else
     bad "QBRD.5 --contract-body on the #3352 legacy body exited $rc: $out5"
   fi
-  if out5=$($B --contract-body "$tmp5/repaired3352.md" 2>&1); then
-    ok "QBRD.5 --contract-body accepts the repaired #3352 contract body"
+  rc5=0
+  out5=$($B --contract-body "$tmp5/repaired3352.md" 2>&1) || rc5=$?
+  if [ "$rc5" -eq 1 ] && [[ "$out5" == *"Tranche 0"* ]] && [[ "$out5" == *"--tranche-table"* ]] \
+    && [[ "$out5" == *"unreadable"* ]]; then
+    ok "QBRD.5 --contract-body without --tranche-table fails closed naming the missing tranche source"
   else
-    bad "QBRD.5 --contract-body refused the repaired #3352 body: $out5"
+    bad "QBRD.5 --contract-body without a tranche table exited $rc5: $out5"
+  fi
+  if out5=$($B --contract-body "$tmp5/repaired3352.md" --tranche-table "$tranche_fixture" 2>&1); then
+    ok "QBRD.5 --contract-body accepts the repaired #3352 contract body with a tranche table"
+  else
+    bad "QBRD.5 --contract-body refused the repaired #3352 body with a tranche table: $out5"
   fi
 fi
 

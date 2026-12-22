@@ -122,7 +122,7 @@ sed 's/EVIDENCE_CELL/to fill/' "$complete" >"$unfilled"
 # DORGATE.1 — the DoD evidence is judged where it can be: an issue body may carry the placeholder
 # (the evidence exists only at the PR head), and the same table with a filled cell raises no gap.
 rc=0
-out=$(python3 scripts/ci/board.py --contract-body "$unfilled" --json 2>&1) || rc=$?
+out=$(python3 scripts/ci/board.py --contract-body "$unfilled" --tranche-table "$tranche_table" --json 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] && [[ "$out" == *'"ready": true'* ]] && [[ "$out" == *'"schema": "unit-contract/v1"'* ]]; then
   ok "DORGATE.1a the issue-time contract accepts the DoD placeholder and emits unit-contract/v1"
 else

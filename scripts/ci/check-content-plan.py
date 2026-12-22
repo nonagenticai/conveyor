@@ -431,7 +431,15 @@ def body_scenarios(gaps: Gaps) -> dict[str, list[str]]:
         if body.stat().st_size < 4000:
             gaps.add("issues", f"{rel}: body is too short to be a complete contract brief")
         proc = subprocess.run(
-            [sys.executable, "-I", str(board), "--contract-body", str(body)],
+            [
+                sys.executable,
+                "-I",
+                str(board),
+                "--contract-body",
+                str(body),
+                "--tranche-table",
+                str(ROOT / "scripts" / "ci" / "tests" / "fixtures" / "tranches.json"),
+            ],
             cwd=ROOT,
             capture_output=True,
             text=True,

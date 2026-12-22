@@ -92,7 +92,9 @@ USAGE
     board.py --contract-body PATH [--tranche-table PATH]
                                                      # the same check over a body file (offline);
                                                      # --tranche-table resolves a numeric Programme
-                                                     # Tranche against that snapshot/table
+                                                     # Tranche against that snapshot/table; without
+                                                     # a table the preview fails closed naming the
+                                                     # missing tranche source
     board.py --repo nonagenticai/conveyor --claim-check N
                                                      # refuse claiming N while the active-lane
                                                      # count is at or above the WIP cap
@@ -178,8 +180,8 @@ DOR_VERDICT_RE = re.compile(r"<!--\s*dor-verdict\s+(\{.*?\})\s*-->", re.S)
 # The verdict schema the CLI prints with `--json` and the comment embeds verbatim.
 CONTRACT_SCHEMA = "unit-contract/v1"
 # The rendered programme snapshot the online contract check reads for the programme's tranche
-# rows (`tranches`, `tranche_reviews`, `tranche_reconciliation`). The offline preview accepts an
-# explicit table path with `--tranche-table`; an unreadable configured source fails closed naming
+# rows (`tranches`, `tranche_reviews`, `tranche_reconciliation`). The offline preview requires an
+# explicit table path with `--tranche-table`; a missing or unreadable source fails closed naming
 # the source and never reports a numeric tranche ready (conveyor#3328).
 DEFAULT_TRANCHE_SOURCE = "docs/design/data/msp.json"
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -355,7 +357,7 @@ def lane_issue(ref: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
-def pr_contract_issue_gaps(issue) -> list[str]:
+def pr_contract_issue_gaps(issue, tranche=None, issue_state=None) -> list[str]:
     """The issue-content contract gaps a PR closing this issue is held to (#3377 P4).
 
     `pr_contract.py` checks the linked issue created on/after DOR_GATE_SINCE whether or not it
@@ -364,16 +366,25 @@ def pr_contract_issue_gaps(issue) -> list[str]:
     The parser is the same `contract_gaps` and the same gate date and forward-only switches
     `pr_contract.py`'s DoR gate uses (`require_invest`, `require_story`, produced gates and the
     strict Programme values; the `Verify:` line routes are a PR-side rule and not part of it).
+    `tranche` is the resolved tranche context (`tranche_table`/`tranche_source`/`tranche_error`);
+    `issue_state(number)` resolves the produced-gate `acceptance-blocked-by` state, exactly as
+    `pr_contract.py` passes its `_issue_state_lookup` (#3377).
     """
     created = issue["created"].date()
     if created < DOR_GATE_SINCE:
         return []
+    require_produced = created >= contract.PRODUCED_GATE_SINCE
+    tranche_kwargs = tranche or {}
     return contract_gaps(
         issue["body"],
         require_invest=True,
         require_story=True,
-        require_produced_gates=created >= contract.PRODUCED_GATE_SINCE,
+        require_produced_gates=require_produced,
         strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
+        issue_state=issue_state if require_produced else None,
+        tranche_table=tranche_kwargs.get("tranche_table"),
+        tranche_source=tranche_kwargs.get("tranche_source"),
+        tranche_error=tranche_kwargs.get("tranche_error"),
     )
 
 
@@ -544,11 +555,13 @@ def claim_verdict(number: int, lanes, override: str | None = None) -> tuple[int,
     )
 
 
-def plan(issues, prs, branches, blocker_state, now):
+def plan(issues, prs, branches, blocker_state, now, tranche=None):
     """Return (fixes, reports). Pure: every input is a plain value.
 
     `blocker_state(number)` is called at most once per distinct blocker and must return
-    "open", "closed" or "missing".
+    "open", "closed" or "missing". `tranche` is the resolved tranche context
+    (`tranche_table`/`tranche_source`/`tranche_error`) for Rules P and R; absent, the parser
+    keeps the field-only Programme check.
     """
     fixes, reports = [], []
     for issue in issues:
@@ -610,6 +623,54 @@ def plan(issues, prs, branches, blocker_state, now):
                 }
             )
 
+        # Rule P: the programme context, resolved against the programme's tranche rows when a
+        # tranche context is supplied. Forward-only: an issue created before the contract
+        # changed is exempt (it gains the section at its next claim), and this rule never edits.
+        # The placeholder tightening (#3285) is forward-only on its own date: a unit created
+        # before it keeps the reading it was authored under. Computed before the fix branches so
+        # a ready/blocked/duplicate-lane fix can never hide the gap.
+        tranche_kwargs = tranche or {}
+        if UNIT in labels and issue["created"].date() >= PROGRAMME_SINCE:
+            gaps = programme_gaps(
+                issue["body"],
+                strict_values=issue["created"].date() >= contract.PROGRAMME_VALUES_SINCE,
+                tranche_table=tranche_kwargs.get("tranche_table"),
+                tranche_source=tranche_kwargs.get("tranche_source"),
+                tranche_error=tranche_kwargs.get("tranche_error"),
+            )
+            if gaps:
+                reports.append(
+                    {
+                        "rule": "P",
+                        "number": number,
+                        "title": issue["title"],
+                        "why": "no `## Programme` section or empty field(s): " + ", ".join(gaps),
+                    }
+                )
+
+        # Rule R: an open PR closing this issue is held to the issue-content contract by
+        # `pr-contract` on/after DOR_GATE_SINCE, whether or not the issue carries `unit`.
+        # Report the gap before the PR's own check reds on it (#3377 P4); it mirrors the
+        # pr-contract DoR gate's tranche context and produced-gate issue-state lookup, and is
+        # computed before the fix branches so no fix can hide it.
+        if pr is not None:
+            gaps = pr_contract_issue_gaps(
+                issue, tranche=tranche, issue_state=blocker_state
+            )
+            if gaps:
+                reports.append(
+                    {
+                        "rule": "R",
+                        "number": number,
+                        "title": issue["title"],
+                        "why": (
+                            f"open PR #{pr['number']} (head `{pr['head']}`) cannot pass "
+                            "`pr-contract`; the issue-content contract has gaps: "
+                            + ", ".join(gaps)
+                        ),
+                    }
+                )
+
         # A ready issue whose body names an open blocked-by is not safe to claim. This runs
         # before the ready+evidence fix, so a branch or PR cannot turn a gated issue into a
         # claim. The block is cleared by rule B once every named blocker closes. A duplicate
@@ -646,8 +707,8 @@ def plan(issues, prs, branches, blocker_state, now):
             continue
 
         if BLOCKED in labels:
-            blockers = blockers_of(issue["body"])
-            if not blockers:
+            plain_blockers = blockers_of(issue["body"])
+            if not plain_blockers:
                 open_deps = [
                     blocker
                     for blocker in dependency_blockers(issue["body"])
@@ -669,6 +730,10 @@ def plan(issues, prs, branches, blocker_state, now):
                     }
                 )
                 continue
+            # The typed `blocked-by` rows gate exactly as a `Blocker:` line does. Release only
+            # when EVERY named blocker -- both shapes -- is positively closed, so a dependency
+            # row cannot release a block that rule A then re-blocks (a flip-flop).
+            blockers = all_blockers(issue["body"])
             states = {blocker: blocker_state(blocker) for blocker in blockers}
             named = ", ".join(f"#{b} {s}" for b, s in states.items())
             # A block is real while ANY named blocker is open.
@@ -746,43 +811,6 @@ def plan(issues, prs, branches, blocker_state, now):
                     }
                 )
 
-        # Rule P: the programme context. Forward-only: an issue created before the contract
-        # changed is exempt (it gains the section at its next claim), and this rule never edits.
-        # The placeholder tightening (#3285) is forward-only on its own date: a unit created
-        # before it keeps the reading it was authored under.
-        if UNIT in labels and issue["created"].date() >= PROGRAMME_SINCE:
-            gaps = programme_gaps(
-                issue["body"],
-                strict_values=issue["created"].date() >= contract.PROGRAMME_VALUES_SINCE,
-            )
-            if gaps:
-                reports.append(
-                    {
-                        "rule": "P",
-                        "number": number,
-                        "title": issue["title"],
-                        "why": "no `## Programme` section or empty field(s): " + ", ".join(gaps),
-                    }
-                )
-
-        # Rule R: an open PR closing this issue is held to the issue-content contract by
-        # `pr-contract` on/after DOR_GATE_SINCE, whether or not the issue carries `unit`.
-        # Report the gap before the PR's own check reds on it (#3377 P4).
-        if pr is not None:
-            gaps = pr_contract_issue_gaps(issue)
-            if gaps:
-                reports.append(
-                    {
-                        "rule": "R",
-                        "number": number,
-                        "title": issue["title"],
-                        "why": (
-                            f"open PR #{pr['number']} (head `{pr['head']}`) cannot pass "
-                            "`pr-contract`; the issue-content contract has gaps: "
-                            + ", ".join(gaps)
-                        ),
-                    }
-                )
     return fixes, reports
 
 
@@ -2719,6 +2747,10 @@ def self_test() -> int:
         "tranches": [
             {"id": "t0", "number": 0, "state": "closed",
              "authorised_at": "2026-11-17T00:00:00+00:00"},
+            # The closed legacy shape (live tranches 0 and 14): authorised_at is null and the
+            # snapshot reconciliation carries the explicit authorisation; never fabricate a
+            # timestamp to accept it.
+            {"id": "t12", "number": 12, "state": "closed", "authorised_at": None},
             {"id": "t14", "number": 14, "state": "closed", "authorised_at": None},
             {"id": "t15", "number": 15, "state": "authorised",
              "authorised_at": "2026-12-15T10:53:46+00:00"},
@@ -2729,9 +2761,11 @@ def self_test() -> int:
         ],
         "tranche_reviews": [
             {"id": "r0", "tranche_id": "t0", "decision": "continue"},
+            {"id": "r12", "tranche_id": "t12", "decision": "continue"},
             {"id": "r19", "tranche_id": "t19", "decision": "continue"},
         ],
         "tranche_reconciliation": [
+            {"number": 12, "authorised": True, "flags": []},
             {"number": 15, "flags": ["review_missing"]},
             {"number": 19, "flags": ["review_missing"]},
         ],
@@ -2775,6 +2809,12 @@ def self_test() -> int:
             body_with_tranche("14"),
             {"tranche_table": tranche_table, "tranche_source": "fixture"},
             ["Tranche 14", "no authorised_at"],
+        ),
+        (
+            "a closed legacy tranche authorised by reconciliation is accepted",
+            body_with_tranche("12"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            [],
         ),
         (
             "a review-missing tranche is refused by number",
@@ -3187,6 +3227,293 @@ def self_test() -> int:
         failures += 1
         print("FAIL: contract — explicit tranche table did not override the default source")
 
+    # Offline preview with no configured tranche source fails closed naming the missing source
+    # (conveyor#3328 finding 1): a numeric Tranche must never skip resolution.
+    total += 1
+    missing_ctx = {
+        "tranche_table": None,
+        "tranche_source": "--tranche-table",
+        "tranche_error": "no tranche table supplied to --contract-body",
+    }
+    gaps = contract_gaps(
+        body_with_tranche("20"),
+        require_invest=True,
+        require_story=True,
+        strict_programme_values=True,
+        tranche_table=missing_ctx["tranche_table"],
+        tranche_source=missing_ctx["tranche_source"],
+        tranche_error=missing_ctx["tranche_error"],
+    )
+    joined = "; ".join(gaps)
+    if "--tranche-table" in joined and "unreadable" in joined and "Tranche 20" in joined:
+        print(
+            "ok: contract — the offline preview with no tranche source fails closed naming "
+            "the missing source"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: contract — missing offline tranche source: gaps {gaps!r}")
+
+    fixture_ctx = {"tranche_table": tranche_table, "tranche_source": "fixture"}
+
+    # Rule P and Rule R resolve the tranche through plan() (conveyor#3328 finding 3): a
+    # missing tranche is reported P/R, and a valid one raises neither gap.
+    late = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+    invalid_p_issue = issue(
+        9400, ["status:not-ready"], body_with_tranche("20"), created=late
+    )
+    p_fixes, p_reports = plan(
+        [invalid_p_issue], [], [], blocker_state, late, tranche=fixture_ctx
+    )
+    total += 1
+    if (
+        p_fixes == []
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9400)]
+        and "Tranche 20" in p_reports[0]["why"]
+        and "missing" in p_reports[0]["why"]
+    ):
+        print("ok: plan — Rule P resolves the tranche and reports a missing tranche 20")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule P tranche missing report {p_reports!r}")
+
+    valid_p_issue = issue(
+        9401, ["status:not-ready"], body_with_tranche("0"), created=late
+    )
+    p_fixes, p_reports = plan(
+        [valid_p_issue], [], [], blocker_state, late, tranche=fixture_ctx
+    )
+    total += 1
+    if p_fixes == [] and p_reports == []:
+        print("ok: plan — Rule P accepts a valid tranche 0 with the supplied context")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule P valid tranche report {p_reports!r}")
+
+    invalid_r_pr = [{"number": 9402, "head": "issue/9402-x", "closes": [9402]}]
+    r_fixes, r_reports = plan(
+        [invalid_p_issue | {"number": 9402}],
+        invalid_r_pr,
+        [],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        r_fixes == []
+        and [(r["rule"], r["number"]) for r in r_reports] == [("P", 9402), ("R", 9402)]
+        and "Tranche 20" in r_reports[1]["why"]
+    ):
+        print("ok: plan — Rule R resolves the tranche through pr_contract_issue_gaps")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule R tranche report {r_reports!r}")
+
+    # Rule R mirrors pr-contract's produced-gate issue_state lookup (conveyor#3377 finding 1):
+    # an `acceptance-blocked-by` whose state is not "open" is a gap; an open gate is clean.
+    def produced_body(blocker: int) -> str:
+        body = body_with_tranche("0").replace(
+            "  Verify: `true`", "  Verify: live: the endpoint answers"
+        )
+        return body.replace(
+            "### Dependencies\n| Relation | Issue | Why | State |\n|---|---|---|---|",
+            "### Dependencies\n| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+            f"| acceptance-blocked-by | #{blocker} | the gate | open |",
+        )
+
+    produced_unknown = issue(
+        9410, [CLAIMED], produced_body(777), created=late
+    )
+    r_fixes, r_reports = plan(
+        [produced_unknown],
+        [{"number": 9411, "head": "issue/9410-x", "closes": [9410]}],
+        [],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        r_fixes == []
+        and [(r["rule"], r["number"]) for r in r_reports] == [("R", 9410)]
+        and "#777" in r_reports[0]["why"]
+        and "not an open issue" in r_reports[0]["why"]
+    ):
+        print("ok: plan — Rule R passes the issue-state callable for the produced gate")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule R produced-gate report {r_reports!r}")
+
+    produced_open = issue(9412, [CLAIMED], produced_body(151), created=late)
+    r_fixes, r_reports = plan(
+        [produced_open],
+        [{"number": 9413, "head": "issue/9412-x", "closes": [9412]}],
+        [],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if r_fixes == [] and r_reports == []:
+        print("ok: plan — Rule R accepts a produced gate whose issue is open")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule R open produced gate report {r_reports!r}")
+
+    # Rule B uses all_blockers() so a typed `blocked-by` dependency row gates release exactly
+    # as a `Blocker:` line does (conveyor#3377 finding 2); it cannot flip-flop with Rule A.
+    dep_body = (
+        "## Dependencies\n\n"
+        "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| blocked-by | #{dep} | the dependency | open |\n"
+    )
+    blocked_closed_plain_open_dep = issue(
+        9420, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#151")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_open_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if b_fixes == [] and b_reports == []:
+        print(
+            "ok: plan — Rule B keeps a block whose dependency blocker is open (no flip-flop)"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B open dependency roll {b_fixes!r} {b_reports!r}")
+
+    blocked_closed_plain_missing_dep = issue(
+        9421, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#999")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_missing_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        b_fixes == []
+        and [(r["rule"], r["number"]) for r in b_reports] == [("B", 9421)]
+        and "#999 missing" in b_reports[0]["why"]
+    ):
+        print("ok: plan — Rule B refuses release when a dependency blocker is missing")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B missing dependency report {b_fixes!r} {b_reports!r}")
+
+    blocked_closed_plain_unknown_dep = issue(
+        9422, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#777")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_unknown_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        b_fixes == []
+        and [(r["rule"], r["number"]) for r in b_reports] == [("B", 9422)]
+        and "#777 unknown" in b_reports[0]["why"]
+    ):
+        print("ok: plan — Rule B refuses release when a dependency blocker is unknown")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B unknown dependency report {b_fixes!r} {b_reports!r}")
+
+    blocked_closed_plain_closed_dep = issue(
+        9423, [BLOCKED], "Blocker: #120\n" + dep_body.format(dep="#120")
+    )
+    b_fixes, b_reports = plan(
+        [blocked_closed_plain_closed_dep], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        [f["number"] for f in b_fixes] == [9423]
+        and b_reports == []
+        and b_fixes[0].get("release")
+    ):
+        print("ok: plan — Rule B releases only when the dependency blocker is also closed")
+    else:
+        failures += 1
+        print(f"FAIL: plan — Rule B closed dependency release {b_fixes!r} {b_reports!r}")
+
+    # Rules P and R are computed before the fix branches (conveyor#3377 finding 3): a
+    # ready/duplicate/blocked fix path must not hide them behind a continue.
+    no_programme = "### Goal\nOne outcome that is true after this lands.\n"
+    branch_fix_issue = issue(9430, [READY], no_programme, created=late)
+    p_fixes, p_reports = plan(
+        [branch_fix_issue],
+        [],
+        ["issue/9430-x"],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        [f["number"] for f in p_fixes] == [9430]
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9430)]
+    ):
+        print("ok: plan — a ready+evidence fix does not hide the Rule P gap")
+    else:
+        failures += 1
+        print(f"FAIL: plan — ready+evidence P gap {p_fixes!r} {p_reports!r}")
+
+    pr_fix_issue = issue(9431, [READY], no_programme, created=late)
+    p_fixes, p_reports = plan(
+        [pr_fix_issue],
+        [{"number": 9432, "head": "issue/9431-x", "closes": [9431]}],
+        ["issue/9431-x"],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        [f["number"] for f in p_fixes] == [9431]
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9431), ("R", 9431)]
+    ):
+        print("ok: plan — a ready+evidence fix does not hide the Rule P and R gaps")
+    else:
+        failures += 1
+        print(f"FAIL: plan — ready+evidence P/R gaps {p_fixes!r} {p_reports!r}")
+
+    blocked_fix_issue = issue(
+        9433, [READY], "Blocker: #151\n" + no_programme, created=late
+    )
+    p_fixes, p_reports = plan(
+        [blocked_fix_issue], [], [], blocker_state, late, tranche=fixture_ctx
+    )
+    total += 1
+    if (
+        [f["number"] for f in p_fixes] == [9433]
+        and p_fixes[0].get("to_blocked")
+        and [(r["rule"], r["number"]) for r in p_reports] == [("P", 9433)]
+    ):
+        print("ok: plan — a ready+open-blocker fix does not hide the Rule P gap")
+    else:
+        failures += 1
+        print(f"FAIL: plan — ready+open-blocker P gap {p_fixes!r} {p_reports!r}")
+
+    duplicate_fix_issue = issue(9434, [READY], no_programme, created=late)
+    d_fixes, d_reports = plan(
+        [duplicate_fix_issue],
+        [{"number": 9435, "head": "issue/9434-x", "closes": [9434]}],
+        ["issue/9434-a", "issue/9434-b"],
+        blocker_state,
+        late,
+        tranche=fixture_ctx,
+    )
+    total += 1
+    if (
+        d_fixes == []
+        and [(r["rule"], r["number"]) for r in d_reports]
+        == [("D", 9434), ("P", 9434), ("R", 9434)]
+    ):
+        print(
+            "ok: plan — a duplicate branch report does not hide the Rule P and R gaps"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: plan — duplicate-branch P/R gaps {d_fixes!r} {d_reports!r}")
+
     print(f"\n{total - failures} passing, {failures} failing")
     return 1 if failures else 0
 
@@ -3298,9 +3625,15 @@ def main() -> int:
                 # (…)` is refused here too, so an author never learns it at the claim gate.
                 # The DoD evidence cell is deliberately not required here: it is filled at the PR
                 # head, and `pr_contract.py` refuses it unfilled where it can be judged (#2472).
-                # The tranche table is supplied explicitly for fixtures (--tranche-table); an
-                # unreadable supplied table fails closed naming the source.
-                tranche_kwargs = explicit_tranche or {}
+                # The tranche table is supplied explicitly (--tranche-table). Without one the
+                # offline preview has no configured source and fails closed naming the missing
+                # tranche source rather than skipping tranche resolution; an unreadable supplied
+                # table fails closed naming the source too.
+                tranche_kwargs = explicit_tranche or {
+                    "tranche_table": None,
+                    "tranche_source": "--tranche-table",
+                    "tranche_error": "no tranche table supplied to --contract-body",
+                }
                 gaps = contract_gaps(
                     handle.read(),
                     require_invest=True,
@@ -3361,7 +3694,9 @@ def main() -> int:
         return 2
 
     now = dt.datetime.now(dt.timezone.utc)
-    fixes, reports = plan(issues, prs, branches, blocker_states(args.repo), now)
+    fixes, reports = plan(
+        issues, prs, branches, blocker_states(args.repo), now, tranche=online_tranche
+    )
     # The queue report reads the same branch and PR evidence twice: once per issue above, and
     # once as the lane set. It is report-only, so it never adds a fix and never changes the exit
     # code. A lane on a closed issue is residue, not a claim, and is excluded exactly as the

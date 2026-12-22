@@ -109,8 +109,12 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   Because the buildout is delivered under MSP and TOGAF, not merely documented by them, the
   end-of-tranche review reads these fields from the issue ledger. A numeric `Tranche` resolves
   against the programme's tranche rows: a missing row, a state other than `authorised` or `closed`,
-  an absent `authorised_at`, or a missing review refuses the issue by tranche number and state
-  (conveyor#3328), so a unit cannot be ready under an unauthorised tranche.
+  no authorisation record, or a missing review refuses the issue by tranche number and state
+  (conveyor#3328), so a unit cannot be ready under an unauthorised tranche. The authorisation
+  record is the row's `authorised_at`, or for a closed legacy tranche that predates the column
+  (`authorised_at: null`, live tranches 0 and 14) the snapshot reconciliation's explicit
+  `authorised: true` with a recorded review decision; such a legacy row is never given a
+  fabricated `authorised_at`.
 - **References.** Every spec/plan/audit/code/test reference is a path that resolves at the ref it
   names, or an issue number that resolves. Cite `path:symbol`; line numbers only when re-verified at
   the baseline. A path the issue must create is marked `to create`.

@@ -19,6 +19,24 @@
       "authorisation_review_id": "review-0"
     },
     {
+      "id": "tranche-13",
+      "number": 13,
+      "name": "Tranche 13",
+      "state": "closed",
+      "authorised_at": "2026-11-30T12:49:24+00:00",
+      "review_at": "2026-11-30T12:49:24+00:00",
+      "authorisation_review_id": "review-13"
+    },
+    {
+      "id": "tranche-14",
+      "number": 14,
+      "name": "Tranche 14",
+      "state": "closed",
+      "authorised_at": null,
+      "review_at": "2026-12-21T07:56:54+00:00",
+      "authorisation_review_id": "review-14"
+    },
+    {
       "id": "tranche-15",
       "number": 15,
       "name": "Tranche 15",
@@ -60,11 +78,27 @@
       "decision": "continue",
       "reviewed_at": "2026-12-21T07:57:05+00:00",
       "reviewed_by": "user-reviewer"
+    },
+    {
+      "id": "review-13",
+      "tranche_id": "tranche-13",
+      "decision": "continue",
+      "reviewed_at": "2026-11-30T13:00:00+00:00",
+      "reviewed_by": "user-reviewer"
+    },
+    {
+      "id": "review-14",
+      "tranche_id": "tranche-14",
+      "decision": "continue",
+      "reviewed_at": "2026-12-21T07:56:54+00:00",
+      "reviewed_by": "user-reviewer"
     }
   ],
   "tranche_reconciliation": [
     {"number": 0, "flags": []},
     {"number": 1, "flags": []},
+    {"number": 13, "authorised": true, "flags": []},
+    {"number": 14, "authorised": true, "flags": [], "review": {"decision": "continue"}},
     {"number": 15, "flags": ["review_missing"]},
     {"number": 16, "flags": ["review_missing"]},
     {"number": 18, "flags": []}

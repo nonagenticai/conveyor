@@ -127,6 +127,35 @@ PY
   else
     bad "TRANCHE.1 an authorised reviewed tranche 0 was refused (direct=$direct, rc=$rc, json=$jrc): $out $jout"
   fi
+
+  # The closed legacy shape (live tranches 0 and 14): authorised_at is absent and the snapshot
+  # reconciliation carries the explicit authorisation with a recorded review. It is accepted
+  # without fabricating an authorised_at timestamp.
+  legacy="$tmp/tranche-14-legacy.md"
+  write_body 14 "$legacy"
+  if python3 - "$FIXTURE" <<'PY'
+import json
+import sys
+
+table = json.load(open(sys.argv[1], encoding="utf-8"))
+row = next(t for t in table["tranches"] if t["number"] == 14)
+assert row["authorised_at"] is None, row
+recon = next(r for r in table["tranche_reconciliation"] if r["number"] == 14)
+assert recon.get("authorised") is True, recon
+PY
+  then
+    fixture_ok=0
+  else
+    fixture_ok=1
+  fi
+  rc14=0
+  out14=$($B --contract-body "$legacy" --tranche-table "$FIXTURE" --json 2>&1) || rc14=$?
+  if [ "$fixture_ok" -eq 0 ] && [ "$rc14" -eq 0 ] \
+    && [[ "$out14" == *'"ready": true'* ]]; then
+    ok "TRANCHE.1 a closed legacy tranche 14 with authorised_at null and reconciliation authorised true is accepted"
+  else
+    bad "TRANCHE.1 the reconciliation-authorised legacy tranche 14 was refused (fixture=$fixture_ok, rc=$rc14): $out14"
+  fi
 fi
 
 # ---------------------------------------------------------------- TRANCHE.2
@@ -194,6 +223,10 @@ if runs TRANCHE.3; then
   out_bad=$($B --contract-body "$body" --tranche-table "$malformed" --json 2>&1) || rc_bad=$?
   rc_shape=0
   out_shape=$($B --contract-body "$body" --tranche-table "$noarray" --json 2>&1) || rc_shape=$?
+  # The offline preview with no --tranche-table at all has no configured source and must fail
+  # closed naming the missing source rather than skipping tranche resolution.
+  rc_missing=0
+  out_missing=$($B --contract-body "$body" --json 2>&1) || rc_missing=$?
 
   ok3=1
   if [ "$rc_abs" -eq 1 ] && [[ "$out_abs" == *"$absent"* ]] \
@@ -219,6 +252,16 @@ if runs TRANCHE.3; then
   else
     ok3=0
     bad "TRANCHE.3 a tranche source with no tranches array did not fail closed naming the source (rc=$rc_shape): $out_shape"
+  fi
+  if [ "$rc_missing" -eq 1 ] && [[ "$out_missing" == *"Tranche 0"* ]] \
+    && [[ "$out_missing" == *"--tranche-table"* ]] \
+    && [[ "$out_missing" == *"unreadable"* ]] \
+    && [[ "$out_missing" == *'"ready": false'* ]] \
+    && [[ "$out_missing" != *'"ready": true'* ]]; then
+    :
+  else
+    ok3=0
+    bad "TRANCHE.3 the offline preview with no tranche source did not fail closed naming the missing source (rc=$rc_missing): $out_missing"
   fi
   if [ "$ok3" -eq 1 ]; then
     ok "TRANCHE.3 an absent or unreadable tranche source fails closed naming the source and is never ready"

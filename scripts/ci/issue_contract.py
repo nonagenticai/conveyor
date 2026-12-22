@@ -51,9 +51,11 @@ PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
 
 # The Programme `Tranche` cell resolution (conveyor#3328, ARMP3.2): a numeric tranche value is
 # resolved against the programme's tranche rows. A tranche authorises delivery in states
-# `authorised` and `closed`; it must also carry an `authorised_at`, a recorded review and no
-# review-missing flag. `pending #N` and other non-numeric values remain authored values; only a
-# value that names a number is resolved.
+# `authorised` and `closed`; it must also carry an authorisation record -- the row's
+# `authorised_at`, or for the closed legacy shape (tranches 0 and 14) the snapshot
+# reconciliation's explicit `authorised: true` -- a recorded review and no review-missing flag.
+# `pending #N` and other non-numeric values remain authored values; only a value that names a
+# number is resolved.
 TRANCHE_ACCEPTED_STATES = frozenset({"authorised", "closed"})
 TRANCHE_NUMBER_RE = re.compile(r"^`?(\d+)`?(?=$|[\s(\[,;:—–-])")
 
@@ -481,10 +483,12 @@ def programme_gaps(
 
     When a numeric Tranche reaches `tranche_table` (the rendered programme snapshot's
     `tranches`, `tranche_reviews` and `tranche_reconciliation` arrays), it must resolve to an
-    authorised or closed tranche with an `authorised_at`, a recorded review and no review-missing
-    flag; the returned gaps name the tranche number and its missing or refused state (conveyor
-    #3328). A configured `tranche_source` with no readable table fails closed naming the source,
-    and never returns a gap-free Programme for a numeric tranche.
+    authorised or closed tranche with an authorisation record -- the row's `authorised_at`, or
+    the reconciliation's explicit `authorised: true` for a closed legacy tranche whose
+    `authorised_at` is null (tranches 0 and 14) -- a recorded review and no review-missing flag;
+    the returned gaps name the tranche number and its missing or refused state (conveyor #3328).
+    A configured `tranche_source` with no readable table fails closed naming the source, and never
+    returns a gap-free Programme for a numeric tranche.
     """
     content = section_lines(body, "Programme")
     if content is None:
