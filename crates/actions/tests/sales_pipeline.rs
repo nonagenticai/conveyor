@@ -1,0 +1,1256 @@
+//! Wave E WP-E1 — M3 sales pipeline acceptance (local build-out).
+//!
+//! @verify=WVE.2.1 a qualified lead from an accepted handover becomes a governed typed sales card
+//!                 (`crm_lead` + `opportunity`) carrying its typed fields, linked contact/company
+//!                 cards and owner; `sales.advance` moves it along the published procedure and
+//!                 fails closed naming the missing procedure when none is published.
+//! @verify=WVE.2.2 the proposal and contract steps produce versioned governed documents behind
+//!                 server-side approval gates; the requester cannot decide and the advance past
+//!                 each stage refuses until a distinct approver approves.
+//! @verify=WVE.2.3 a paid generation step is licence-gated before any spend and its usage is
+//!                 recorded once against the tenant in `usage_event` (`sales_paid_step`).
+//! @verify=WVE.2.4 the sales work is served on the existing project/board/card destinations and
+//!                 adds no new route or walk room.
+//! @verify=WVE.2.5 the typed contact<->company card relation refuses a wrong card type, a self
+//!                 link and a duplicate link, and reads back through `contact.links`.
+//! @verify=WVE.2.6 the M3 procedure set (demo, pricing, proposal, contract, onboarding) is
+//!                 declared with its document/approval/paid flags and stages advance in order.
+//! @verify=WVE.2.7 a deal opens at the contract step, cannot be won before the contract approval,
+//!                 and closes to won/lost with the opportunity stage updated.
+//! @verify=WVE.2.8 sales records are tenant-scoped: a cross-tenant read answers not-found.
+//!
+//! Runtime pending preflight; this file is source-complete and is not claimed compiled.
+
+use crate::support;
+
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const TOKEN: &str = "dev:alice";
+const REVIEWER_TOKEN: &str = "dev:reviewer";
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+fn text(value: &Value, field: &str) -> String {
+    value[field]
+        .as_str()
+        .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
+        .to_owned()
+}
+
+async fn call(running: &support::Running, action: &str, token: &str, input: Value) -> (u16, Value) {
+    running.invoke(action, token, input, None, None, None).await
+}
+
+async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the full catalogue export");
+    let running = support::Running::start(&pg).await;
+    (pg, running, seeded)
+}
+
+async fn two_tenants() -> (
+    support::Pg,
+    support::Running,
+    support::Seeded,
+    support::Seeded,
+) {
+    let pg = support::Pg::fresh().await;
+    let a = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let b = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    for slug in ["dev-a", "dev-b"] {
+        conveyor_store::seed::seed_catalogue(&pg.owner, Some(slug))
+            .await
+            .expect("the catalogue seed");
+    }
+    let running = support::Running::start(&pg).await;
+    (pg, running, a, b)
+}
+
+async fn crm_board(running: &support::Running, token: &str) -> (String, String, String) {
+    let (status, created) = call(
+        running,
+        "projects.create",
+        token,
+        json!({
+            "title": format!("Sales pipeline {}", Uuid::now_v7().simple()),
+            "project_type_code": "crm"
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = text(output(&created), "id");
+    let (status, view) = call(running, "projects.get", token, json!({"id": project_id})).await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = text(&output(&view)["boards"][0], "id");
+    let (status, board) = call(running, "boards.get", token, json!({"id": board_id})).await;
+    assert_eq!(status, 200, "{board}");
+    let lists = output(&board)["lists"].as_array().expect("lists");
+    let lane = |kind: &str| {
+        let row = lists
+            .iter()
+            .find(|row| row["list"]["kind"] == kind)
+            .unwrap_or_else(|| panic!("no {kind} lane in {board}"));
+        text(&row["list"], "id")
+    };
+    (board_id, lane("intake"), lane("active"))
+}
+
+async fn publish_sales_procedure(pg: &support::Pg, seeded: &support::Seeded) -> i32 {
+    conveyor_store::process_seed::apply_type(&pg.runtime, seeded.tenant, "crm_lead")
+        .await
+        .expect("the crm_lead processes publish");
+    sqlx::query_scalar(
+        "SELECT max(ps.position)
+           FROM process_step ps
+           JOIN process p ON p.tenant_id = ps.tenant_id AND p.id = ps.process_id
+          WHERE p.tenant_id = $1 AND p.key = 'crm_lead.READY' AND p.status = 'published'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the order step position")
+}
+
+async fn create_lead(
+    running: &support::Running,
+    seeded: &support::Seeded,
+    board_id: &str,
+    list_id: &str,
+    qualified: bool,
+) -> String {
+    let (status, body) = call(
+        running,
+        "lead.intake",
+        TOKEN,
+        json!({
+            "name": "Sales Pipeline Lead",
+            "email": "lead@example.test",
+            "board_id": board_id,
+            "list_id": list_id,
+            "accountable_seat": seeded.user_id,
+            "consent_to_contact": true,
+            "source": "web",
+            "qualification": {"qualified": qualified}
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    text(output(&body), "card_id")
+}
+
+async fn qualify_and_handover(running: &support::Running, seeded: &support::Seeded, card_id: &str) {
+    let (status, qualified) = call(
+        running,
+        "lead.qualify",
+        TOKEN,
+        json!({
+            "card_id": card_id,
+            "criteria": [
+                {"key": "budget", "weight": 50, "passed": true, "evidence": "budget confirmed"},
+                {"key": "timeline", "weight": 50, "passed": true, "evidence": "Q1 window"}
+            ],
+            "threshold": 60
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{qualified}");
+    assert_eq!(output(&qualified)["band"], "qualified", "{qualified}");
+    let (status, handed) = call(
+        running,
+        "lead.handover",
+        TOKEN,
+        json!({
+            "card_id": card_id,
+            "owner_id": seeded.user_id,
+            "note": "accepted marketing handover"
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{handed}");
+}
+
+async fn create_company(
+    running: &support::Running,
+    seeded: &support::Seeded,
+    board_id: &str,
+    list_id: &str,
+) -> (String, String) {
+    let (status, body) = call(
+        running,
+        "company.create",
+        TOKEN,
+        json!({
+            "name": "Acme Corporation",
+            "owner_id": seeded.user_id,
+            "board_id": board_id,
+            "list_id": list_id,
+            "domain": "Acme.Example",
+            "website": "https://acme.example"
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["domain"], "acme.example", "{body}");
+    (text(output(&body), "id"), text(output(&body), "card_id"))
+}
+
+async fn create_contact(
+    running: &support::Running,
+    seeded: &support::Seeded,
+    board_id: &str,
+    list_id: &str,
+) -> (String, String) {
+    let (status, body) = call(
+        running,
+        "contact.create",
+        TOKEN,
+        json!({
+            "name": "Dana Buyer",
+            "owner_id": seeded.user_id,
+            "board_id": board_id,
+            "list_id": list_id,
+            "email": "Dana@Example.Test",
+            "title": "CTO"
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["email"], "dana@example.test", "{body}");
+    (text(output(&body), "id"), text(output(&body), "card_id"))
+}
+
+async fn link_contact_company(
+    running: &support::Running,
+    contact_card_id: &str,
+    company_card_id: &str,
+) -> (u16, Value) {
+    call(
+        running,
+        "contact.link_company",
+        TOKEN,
+        json!({
+            "contact_card_id": contact_card_id,
+            "company_card_id": company_card_id,
+            "role_title": "CTO",
+            "is_primary": true
+        }),
+    )
+    .await
+}
+
+async fn create_opportunity(
+    running: &support::Running,
+    card_id: &str,
+    pipeline_id: Option<&str>,
+    company_id: Option<&str>,
+    contact_id: Option<&str>,
+) -> Value {
+    let mut input = json!({
+        "card_id": card_id,
+        "amount_cents": 250000,
+        "currency": "usd",
+        "probability": 40,
+        "next_action": "book demo",
+        "expected_close_date": "2027-03-31",
+        "attributes": {"segment": "enterprise"}
+    });
+    if let Some(pipeline_id) = pipeline_id {
+        input["pipeline_id"] = json!(pipeline_id);
+    }
+    if let Some(company_id) = company_id {
+        input["company_id"] = json!(company_id);
+    }
+    if let Some(contact_id) = contact_id {
+        input["contact_id"] = json!(contact_id);
+    }
+    let (status, body) = call(running, "opportunity.create", TOKEN, input).await;
+    assert_eq!(status, 201, "{body}");
+    output(&body).clone()
+}
+
+async fn advance(
+    running: &support::Running,
+    token: &str,
+    opportunity_id: &str,
+    stage: Option<&str>,
+) -> (u16, Value) {
+    let mut input = json!({
+        "opportunity_id": opportunity_id,
+        "evidence": {"note": "stage advance"}
+    });
+    if let Some(stage) = stage {
+        input["stage"] = json!(stage);
+    }
+    call(running, "opportunity.advance", token, input).await
+}
+
+async fn approve(running: &support::Running, approval_id: &str) -> (u16, Value) {
+    call(
+        running,
+        "approvals.decide",
+        REVIEWER_TOKEN,
+        json!({
+            "approval_id": approval_id,
+            "decision": "approve",
+            "note": "approved by distinct reviewer"
+        }),
+    )
+    .await
+}
+
+/// A qualified lead handed over from marketing becomes a typed opportunity carrying its typed
+/// fields, the typed contact<->company card link and its owner; `sales.advance` moves the card
+/// along the published procedure.
+///
+/// @verify=WVE.2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_1_qualified_lead_becomes_governed_typed_sales_card() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let order_step = publish_sales_procedure(&pg, &seeded).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+
+    let (status, pipeline) = call(
+        &running,
+        "pipeline.create",
+        TOKEN,
+        json!({
+            "name": "Q1 Sales Pipeline",
+            "board_id": board_id
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{pipeline}");
+    let pipeline_id = text(output(&pipeline), "id");
+    assert_eq!(output(&pipeline)["procedure_key"], "sales.m3", "{pipeline}");
+
+    let (company_id, company_card_id) =
+        create_company(&running, &seeded, &board_id, &intake_id).await;
+    let (contact_id, contact_card_id) =
+        create_contact(&running, &seeded, &board_id, &intake_id).await;
+    let (status, link) = link_contact_company(&running, &contact_card_id, &company_card_id).await;
+    assert_eq!(status, 201, "{link}");
+    assert_eq!(output(&link)["relation"], "works_at", "{link}");
+
+    let opportunity = create_opportunity(
+        &running,
+        &card_id,
+        Some(pipeline_id.as_str()),
+        Some(company_id.as_str()),
+        Some(contact_id.as_str()),
+    )
+    .await;
+    let opportunity_id = text(&opportunity, "id");
+    assert_eq!(opportunity["card_id"], card_id.as_str(), "{opportunity}");
+    assert_eq!(opportunity["stage"], "qualified", "{opportunity}");
+    assert_eq!(
+        opportunity["amount_cents"].as_i64(),
+        Some(250000),
+        "{opportunity}"
+    );
+    assert_eq!(opportunity["currency"], "USD", "{opportunity}");
+    let owner_text = seeded.user_id.to_string();
+    assert_eq!(
+        opportunity["owner_id"],
+        owner_text.as_str(),
+        "{opportunity}"
+    );
+    assert_eq!(
+        opportunity["company_id"],
+        company_id.as_str(),
+        "{opportunity}"
+    );
+    assert_eq!(
+        opportunity["contact_id"],
+        contact_id.as_str(),
+        "{opportunity}"
+    );
+    assert_eq!(opportunity["next_action"], "book demo", "{opportunity}");
+    assert_eq!(
+        opportunity["expected_close_date"], "2027-03-31",
+        "{opportunity}"
+    );
+
+    // The opportunity row and the typed card link exist in the tenant.
+    let card_uuid = Uuid::parse_str(&card_id).expect("lead card uuid");
+    let opportunity_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM opportunity WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(card_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count opportunity");
+    assert_eq!(
+        opportunity_rows, 1,
+        "one opportunity row per qualified card"
+    );
+    let link_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM contact_company_link
+          WHERE tenant_id = $1 AND contact_card_id = $2 AND company_card_id = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&contact_card_id).expect("contact card uuid"))
+    .bind(Uuid::parse_str(&company_card_id).expect("company card uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count typed link");
+    assert_eq!(link_rows, 1, "the typed contact<->company link is stored");
+    let meta: Value = sqlx::query_scalar("SELECT meta FROM card WHERE id = $1")
+        .bind(card_uuid)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read card meta");
+    assert_eq!(
+        meta["sales_opportunity_id"],
+        opportunity_id.as_str(),
+        "the lead card carries its opportunity id: {meta}"
+    );
+
+    // The existing sales surface advances the card along the published sales procedure.
+    let (status, advanced) = call(
+        &running,
+        "sales.advance",
+        TOKEN,
+        json!({
+            "card_id": card_id,
+            "step_position": order_step,
+            "evidence": {"note": "signed order", "document": "sales-order-1"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["state"], "active", "{advanced}");
+    let meta: Value = sqlx::query_scalar("SELECT meta FROM card WHERE id = $1")
+        .bind(card_uuid)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read card meta after advance");
+    assert_eq!(meta["sales_state"], "active", "{meta}");
+
+    // The opportunity reads back with its typed fields and no procedure step yet.
+    let (status, fetched) = call(
+        &running,
+        "opportunity.get",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{fetched}");
+    assert_eq!(output(&fetched)["stage"], "qualified", "{fetched}");
+    assert_eq!(
+        output(&fetched)["steps"].as_array().map(Vec::len),
+        Some(0),
+        "{fetched}"
+    );
+}
+
+/// @verify=WVE.2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_1_missing_sales_procedure_fails_closed() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+
+    let (status, refused) = call(
+        &running,
+        "sales.advance",
+        TOKEN,
+        json!({
+            "card_id": card_id,
+            "evidence": {"note": "no procedure published"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_procedure_missing",
+        "{refused}"
+    );
+    assert!(
+        refused.to_string().contains("sales procedure"),
+        "the refusal names the missing sales procedure: {refused}"
+    );
+    let transitions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM sales_transition WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&card_id).expect("card uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count transitions");
+    assert_eq!(
+        transitions, 0,
+        "no transition is recorded without a procedure"
+    );
+}
+
+/// @verify=WVE.2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_2_proposal_and_contract_documents_behind_approvals() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+    let (status, refused) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_step_document_missing",
+        "{refused}"
+    );
+
+    // The proposal document is stored and versioned; the gate is an approval row.
+    let (status, proposal) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal — Acme",
+            "body": "# Proposal\n\nScope and pricing for Acme.",
+            "evidence": {"version": "v1"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{proposal}");
+    assert_eq!(output(&proposal)["gate"], "sales.proposal", "{proposal}");
+    assert_eq!(
+        output(&proposal)["approval_status"],
+        "pending",
+        "{proposal}"
+    );
+    let target = format!("opportunity/{opportunity_id}/proposal");
+    assert_eq!(output(&proposal)["target"], target.as_str(), "{proposal}");
+    let proposal_document_id = text(output(&proposal), "document_id");
+    let proposal_approval_id = text(output(&proposal), "approval_id");
+    assert_eq!(
+        text(output(&proposal), "content_hash").len(),
+        64,
+        "{proposal}"
+    );
+    let document_uuid = Uuid::parse_str(&proposal_document_id).expect("document uuid");
+    let row: (String, String, Value) =
+        sqlx::query_as("SELECT status, body, meta FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(document_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read proposal document");
+    assert_eq!(row.0, "active", "the proposal document is active");
+    assert!(
+        row.1.contains("# Proposal"),
+        "the body is stored: {}",
+        row.1
+    );
+    assert_eq!(row.2["kind"], "sales_proposal", "{}", row.2);
+    let revisions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM revision
+          WHERE tenant_id = $1 AND entity_type = 'document' AND entity_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(document_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count proposal revisions");
+    assert_eq!(revisions, 1, "the proposal document is versioned");
+    let approval_uuid = Uuid::parse_str(&proposal_approval_id).expect("approval uuid");
+    let approval: (String, String) =
+        sqlx::query_as("SELECT status, gate FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(approval_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read proposal approval");
+    assert_eq!(approval.0, "pending", "the approval gate starts pending");
+    assert_eq!(approval.1, "sales.proposal");
+
+    // The step cannot advance until the approval is approved.
+    let (status, refused) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_step_not_approved",
+        "{refused}"
+    );
+    // The requester cannot decide their own gate.
+    let (status, self_decision) = call(
+        &running,
+        "approvals.decide",
+        TOKEN,
+        json!({
+            "approval_id": proposal_approval_id,
+            "decision": "approve",
+            "note": "self approval attempt"
+        }),
+    )
+    .await;
+    assert_eq!(status, 409, "{self_decision}");
+    let still_pending: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(approval_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read proposal approval status");
+    assert_eq!(
+        still_pending, "pending",
+        "a refused self-decision leaves the gate pending"
+    );
+
+    let (status, approved) = approve(&running, &proposal_approval_id).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
+
+    // The contract step repeats the document + approval gate path.
+    let (status, contract) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "contract",
+            "title": "Contract — Acme",
+            "body": "# Contract\n\nTerms and signatures.",
+            "evidence": {"version": "v1"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{contract}");
+    assert_eq!(output(&contract)["gate"], "sales.contract", "{contract}");
+    let contract_approval_id = text(output(&contract), "approval_id");
+    let (status, refused) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_step_not_approved",
+        "{refused}"
+    );
+    let (status, approved) = approve(&running, &contract_approval_id).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "onboarding", "{advanced}");
+}
+
+/// @verify=WVE.2.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_3_paid_step_is_licence_gated_and_metered() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "demo", "{advanced}");
+
+    let (status, paid) = call(
+        &running,
+        "opportunity.paid_step",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "demo",
+            "evidence": {"asset": "demo-video"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{paid}");
+    assert_eq!(output(&paid)["licence_status"], "active", "{paid}");
+    assert_eq!(output(&paid)["metered"].as_bool(), Some(true), "{paid}");
+    assert_eq!(output(&paid)["usage_kind"], "sales_paid_step", "{paid}");
+    assert_eq!(output(&paid)["quantity"].as_i64(), Some(1), "{paid}");
+    let step_id = text(output(&paid), "step_id");
+    let step_uuid = Uuid::parse_str(&step_id).expect("step uuid");
+    let usage_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM usage_event
+          WHERE tenant_id = $1 AND kind = 'sales_paid_step' AND subject = $2
+            AND quantity = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&step_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count usage rows");
+    assert_eq!(
+        usage_rows, 1,
+        "the usage unit is recorded against the tenant"
+    );
+    let step_paid: (bool, Option<String>) = sqlx::query_as(
+        "SELECT paid, usage_subject FROM sales_step WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(step_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read step");
+    assert!(step_paid.0, "the step is marked paid");
+    assert_eq!(step_paid.1.as_deref(), Some(step_id.as_str()));
+
+    // A replay meters nothing new (the usage unit key is the guard).
+    let (status, replay) = call(
+        &running,
+        "opportunity.paid_step",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "demo",
+            "evidence": {"asset": "demo-video"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{replay}");
+    assert_eq!(
+        output(&replay)["metered"].as_bool(),
+        Some(false),
+        "{replay}"
+    );
+    let usage_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM usage_event
+          WHERE tenant_id = $1 AND kind = 'sales_paid_step'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count usage rows after replay");
+    assert_eq!(usage_rows, 1, "a replay cannot double-count the paid step");
+
+    // An inactive/expired licence refuses before any write or usage row.
+    let second_card = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &second_card).await;
+    let second = create_opportunity(&running, &second_card, None, None, None).await;
+    let second_id = text(&second, "id");
+    let (status, advanced) = advance(&running, TOKEN, &second_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    sqlx::query(
+        "UPDATE app_licence SET status = 'expired', checked_at = now()
+          WHERE tenant_id = $1 AND app_key = 'conveyor'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("expire the tenant licence");
+    let (status, refused) = call(
+        &running,
+        "opportunity.paid_step",
+        TOKEN,
+        json!({
+            "opportunity_id": second_id,
+            "stage": "demo",
+            "evidence": {"asset": "demo-video"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 403, "{refused}");
+    assert!(
+        refused.to_string().contains("sales_licence_refused"),
+        "the refusal names the licence gate: {refused}"
+    );
+    let usage_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM usage_event WHERE tenant_id = $1 AND kind = 'sales_paid_step'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count usage rows after licence refusal");
+    assert_eq!(usage_rows, 1, "a licence refusal writes no usage row");
+    let unpaid: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'demo' AND NOT paid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&second_id).expect("opportunity uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count unpaid steps");
+    assert_eq!(unpaid, 1, "the refused step stays unpaid");
+}
+
+/// @verify=WVE.2.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_4_sales_work_rides_existing_destinations() {
+    let (_pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let (company_id, company_card_id) =
+        create_company(&running, &seeded, &board_id, &intake_id).await;
+    let (_contact_id, contact_card_id) =
+        create_contact(&running, &seeded, &board_id, &intake_id).await;
+    let (status, link) = link_contact_company(&running, &contact_card_id, &company_card_id).await;
+    assert_eq!(status, 201, "{link}");
+    let opportunity =
+        create_opportunity(&running, &card_id, None, Some(company_id.as_str()), None).await;
+    assert_eq!(opportunity["stage"], "qualified", "{opportunity}");
+
+    // The records are served by the existing board/card destinations (no new route or room).
+    let (status, board) = call(&running, "boards.get", TOKEN, json!({"id": board_id})).await;
+    assert_eq!(status, 200, "{board}");
+    let lists = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .map(|row| text(&row["list"], "id"))
+        .collect::<Vec<_>>();
+    assert!(
+        lists.contains(&intake_id),
+        "the existing board carries the sales lanes: {board}"
+    );
+    let (status, cards) = call(&running, "cards.list", TOKEN, json!({"board_id": board_id})).await;
+    assert_eq!(status, 200, "{cards}");
+    let items = output(&cards)["items"].as_array().expect("items");
+    for needed in [&card_id, &company_card_id, &contact_card_id] {
+        assert!(
+            items.iter().any(|card| card["id"] == needed.as_str()),
+            "the existing card list renders {needed}: {cards}"
+        );
+    }
+    let source = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/sales_pipeline.rs"
+    ))
+    .expect("read sales_pipeline action source");
+    assert!(
+        !source.contains("Router::new") && !source.contains(".route("),
+        "the sales pipeline adds no HTTP route of its own"
+    );
+}
+
+/// @verify=WVE.2.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_5_typed_contact_company_card_link() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let lead_card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    let (_company_id, company_card_id) =
+        create_company(&running, &seeded, &board_id, &intake_id).await;
+    let (_contact_id, contact_card_id) =
+        create_contact(&running, &seeded, &board_id, &intake_id).await;
+
+    let (status, link) = link_contact_company(&running, &contact_card_id, &company_card_id).await;
+    assert_eq!(status, 201, "{link}");
+    assert_eq!(output(&link)["relation"], "works_at", "{link}");
+    assert_eq!(output(&link)["is_primary"].as_bool(), Some(true), "{link}");
+    assert_eq!(output(&link)["role_title"], "CTO", "{link}");
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM contact_company_link
+          WHERE tenant_id = $1 AND contact_card_id = $2 AND company_card_id = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&contact_card_id).expect("contact card uuid"))
+    .bind(Uuid::parse_str(&company_card_id).expect("company card uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count typed link");
+    assert_eq!(rows, 1, "the typed contact<->company card link is stored");
+
+    // Duplicate link refused 409.
+    let (status, duplicate) =
+        link_contact_company(&running, &contact_card_id, &company_card_id).await;
+    assert_eq!(status, 409, "{duplicate}");
+    // A crm_lead card cannot stand in for the company card (422, no new row).
+    let (status, wrong_type) = call(
+        &running,
+        "contact.link_company",
+        TOKEN,
+        json!({
+            "contact_card_id": contact_card_id,
+            "company_card_id": lead_card_id
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{wrong_type}");
+    assert_eq!(
+        output(&wrong_type)["errors"][0]["code"],
+        "card_type_mismatch",
+        "{wrong_type}"
+    );
+    // A card cannot be linked to itself.
+    let (status, self_link) = call(
+        &running,
+        "contact.link_company",
+        TOKEN,
+        json!({
+            "contact_card_id": contact_card_id,
+            "company_card_id": contact_card_id
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{self_link}");
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM contact_company_link WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count all links");
+    assert_eq!(rows, 1, "refused links write no row");
+
+    // The typed links read back through contact.links.
+    let (status, links) = call(
+        &running,
+        "contact.links",
+        TOKEN,
+        json!({"contact_card_id": contact_card_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{links}");
+    let items = output(&links)["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "{links}");
+    assert_eq!(items[0]["company_card_id"], company_card_id.as_str());
+    let (status, by_company) = call(
+        &running,
+        "contact.links",
+        TOKEN,
+        json!({"company_card_id": company_card_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{by_company}");
+    assert_eq!(
+        output(&by_company)["items"].as_array().map(Vec::len),
+        Some(1),
+        "{by_company}"
+    );
+}
+
+/// @verify=WVE.2.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_6_m3_procedure_set_and_stage_order() {
+    let (_pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let (status, pipeline) = call(
+        &running,
+        "pipeline.create",
+        TOKEN,
+        json!({"name": "M3 Pipeline", "board_id": board_id}),
+    )
+    .await;
+    assert_eq!(status, 201, "{pipeline}");
+    let pipeline_id = text(output(&pipeline), "id");
+    let procedure = output(&pipeline)["procedure"]
+        .as_array()
+        .expect("procedure steps");
+    let stages: Vec<&str> = procedure
+        .iter()
+        .map(|step| step["stage"].as_str().expect("stage"))
+        .collect();
+    assert_eq!(
+        stages,
+        vec!["demo", "pricing", "proposal", "contract", "onboarding"],
+        "{pipeline}"
+    );
+    let proposal = &procedure[2];
+    assert_eq!(
+        proposal["requires_document"].as_bool(),
+        Some(true),
+        "{pipeline}"
+    );
+    assert_eq!(
+        proposal["requires_approval"].as_bool(),
+        Some(true),
+        "{pipeline}"
+    );
+    let contract = &procedure[3];
+    assert_eq!(
+        contract["requires_document"].as_bool(),
+        Some(true),
+        "{pipeline}"
+    );
+    assert_eq!(
+        contract["requires_approval"].as_bool(),
+        Some(true),
+        "{pipeline}"
+    );
+    let demo = &procedure[0];
+    assert_eq!(demo["paid"].as_bool(), Some(true), "{pipeline}");
+
+    let (status, fetched) = call(
+        &running,
+        "pipeline.get",
+        TOKEN,
+        json!({"pipeline_id": pipeline_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{fetched}");
+    assert_eq!(
+        output(&fetched)["procedure"].as_array().map(Vec::len),
+        Some(5),
+        "{fetched}"
+    );
+
+    // A stage cannot be skipped.
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity =
+        create_opportunity(&running, &card_id, Some(pipeline_id.as_str()), None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    let (status, refused) = advance(&running, TOKEN, &opportunity_id, Some("contract")).await;
+    assert_eq!(status, 422, "{refused}");
+    let (status, refused) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "demo",
+            "title": "Not a document step",
+            "body": "no"
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    let (status, unknown) = call(
+        &running,
+        "pipeline.create",
+        TOKEN,
+        json!({"name": "Bad board", "board_id": Uuid::now_v7()}),
+    )
+    .await;
+    assert_eq!(status, 404, "{unknown}");
+}
+
+/// @verify=WVE.2.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_7_opportunity_handover_and_deal_close() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+
+    // A qualified lead without an accepted handover cannot become an opportunity.
+    let unhanded = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    let (status, refused) = call(
+        &running,
+        "opportunity.create",
+        TOKEN,
+        json!({"card_id": unhanded}),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_lead_not_handed_over",
+        "{refused}"
+    );
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM opportunity WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count opportunities");
+    assert_eq!(count, 0, "a refused opportunity writes no row");
+
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let (company_id, company_card_id) =
+        create_company(&running, &seeded, &board_id, &intake_id).await;
+    let (contact_id, _contact_card_id) =
+        create_contact(&running, &seeded, &board_id, &intake_id).await;
+
+    // Linking both without the typed contact<->company relation is refused.
+    let (status, missing_link) = call(
+        &running,
+        "opportunity.create",
+        TOKEN,
+        json!({
+            "card_id": card_id,
+            "company_id": company_id,
+            "contact_id": contact_id
+        }),
+    )
+    .await;
+    assert_eq!(status, 409, "{missing_link}");
+    assert_eq!(
+        output(&missing_link)["type"],
+        "contact_company_link_missing",
+        "{missing_link}"
+    );
+    let _ = company_card_id;
+
+    // With the typed link the opportunity exists and walks to the contract step.
+    let opportunity =
+        create_opportunity(&running, &card_id, None, Some(company_id.as_str()), None).await;
+    let opportunity_id = text(&opportunity, "id");
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+    let (status, proposal) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal — Acme",
+            "body": "# Proposal\n\nScope."
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{proposal}");
+    let (status, approved) = approve(&running, &text(output(&proposal), "approval_id")).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
+
+    // A deal opens at the contract step.
+    let (status, deal) = call(
+        &running,
+        "deal.open",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id, "note": "signed scope"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{deal}");
+    assert_eq!(output(&deal)["status"], "open", "{deal}");
+    assert_eq!(
+        output(&deal)["amount_cents"].as_i64(),
+        Some(250000),
+        "{deal}"
+    );
+    let deal_id = text(output(&deal), "id");
+
+    // The contract step has no approval yet, so the deal cannot be won.
+    let (status, refused) = call(
+        &running,
+        "deal.close",
+        TOKEN,
+        json!({"deal_id": deal_id, "outcome": "won", "note": "premature win"}),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_step_document_missing",
+        "{refused}"
+    );
+
+    let (status, contract) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "contract",
+            "title": "Contract — Acme",
+            "body": "# Contract\n\nTerms."
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{contract}");
+    let contract_approval_id = text(output(&contract), "approval_id");
+    let (status, refused) = call(
+        &running,
+        "deal.close",
+        TOKEN,
+        json!({"deal_id": deal_id, "outcome": "won", "note": "pending approval"}),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_step_not_approved",
+        "{refused}"
+    );
+    let (status, approved) = approve(&running, &contract_approval_id).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, closed) = call(
+        &running,
+        "deal.close",
+        TOKEN,
+        json!({"deal_id": deal_id, "outcome": "won", "note": "contract approved"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{closed}");
+    assert_eq!(output(&closed)["status"], "won", "{closed}");
+    assert!(output(&closed)["closed_at"].is_string(), "{closed}");
+    let (status, fetched) = call(
+        &running,
+        "opportunity.get",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{fetched}");
+    assert_eq!(output(&fetched)["stage"], "won", "{fetched}");
+    let (status, deal_get) = call(&running, "deal.get", TOKEN, json!({"deal_id": deal_id})).await;
+    assert_eq!(status, 200, "{deal_get}");
+    assert_eq!(output(&deal_get)["status"], "won", "{deal_get}");
+}
+
+/// @verify=WVE.2.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_8_tenant_isolation() {
+    let (_pg, running, seeded_a, seeded_b) = two_tenants().await;
+    let (board_a, intake_a, _active_a) = crm_board(&running, TOKEN).await;
+    let (status, company) = call(
+        &running,
+        "company.create",
+        TOKEN,
+        json!({
+            "name": "Tenant A Company",
+            "owner_id": seeded_a.user_id,
+            "board_id": board_a,
+            "list_id": intake_a
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{company}");
+    let company_id = text(output(&company), "id");
+    let (status, contact) = call(
+        &running,
+        "contact.create",
+        TOKEN,
+        json!({
+            "name": "Tenant A Contact",
+            "owner_id": seeded_a.user_id,
+            "board_id": board_a,
+            "list_id": intake_a
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{contact}");
+    let contact_id = text(output(&contact), "id");
+    let _ = seeded_b;
+
+    // Tenant B cannot read or link tenant A's records.
+    let (status, refused) = call(
+        &running,
+        "company.get",
+        "dev:bob",
+        json!({"company_id": company_id}),
+    )
+    .await;
+    assert_eq!(status, 404, "{refused}");
+    let (status, refused) = call(
+        &running,
+        "contact.get",
+        "dev:bob",
+        json!({"contact_id": contact_id}),
+    )
+    .await;
+    assert_eq!(status, 404, "{refused}");
+}
