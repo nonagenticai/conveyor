@@ -1066,7 +1066,7 @@ if [ "$only" = "KBR.CI.1993" ] || [ "$only" = "suite-stays-green" ]; then
   # for this head (CONVEYOR_WEB_JUNIT, colon-separated), or the same under $WORK / $RUNNER_TEMP.
   # Never a synthetic report.
   if [ -z "$report" ] && [ -n "${CONVEYOR_WEB_JUNIT:-}" ]; then
-    found=$(printf '%s' "$CONVEYOR_WEB_JUNIT" | tr ':' '\n' | while IFS= read -r candidate; do
+    found=$(printf '%s\n' "$CONVEYOR_WEB_JUNIT" | tr ':' '\n' | while IFS= read -r candidate; do
       [ -f "$candidate" ] && { printf '%s\n' "$candidate"; break; }
     done)
     [ -n "$found" ] && report="$found"
