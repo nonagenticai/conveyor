@@ -14,7 +14,7 @@ review_date: 2027-01-15
 (tenant `nonagentic`); P2 and P3 are prepared live-act plans only.
 
 - **P1 is a read-only measurement.** Only `SELECT`s ran (on the PostgreSQL 19 primary database
-  `conveyor` via the strato control plane); no INSERT, UPDATE, DELETE, DDL or migration ran.
+  `conveyor` via the cluster control plane); no INSERT, UPDATE, DELETE, DDL or migration ran.
   The measured counts below are current at 2026-12-22T10:27Z and replace the 2026-12-16 study
   as the working scope.
 - **No live write is claimed.** No architecture contract, compliance review, waiver, project
@@ -27,6 +27,9 @@ review_date: 2027-01-15
   151 live contracts; 100 live contracts without a review; 20 of 73 projects without a live
   contract) is quoted below only as the historical comparison.
 - **No contract, status, review level, waiver, owner or reason is invented.**
+- **Privacy redaction (2026-12-22).** Host addresses, the operator SSH key path and node
+  names in `evidence.json` are replaced with role aliases (the control-plane node); counts,
+  queries, results and named rows are unchanged.
 
 Machine-readable evidence: [`evidence.json`](evidence.json) (all counts, the exact queries and
 results, and all 100 named uncovered contracts and 73 named projects without a live contract).
@@ -34,7 +37,7 @@ Prepared live-act tables: [`prepared-live-acts.md`](prepared-live-acts.md).
 
 ## 1. P1 — live measurement (2026-12-22, read-only)
 
-**Method.** Read-only `SELECT`s executed on the strato control plane against the PostgreSQL 19
+**Method.** Read-only `SELECT`s executed on the cluster control plane against the PostgreSQL 19
 primary database `conveyor` (`sudo -u postgres psql -d conveyor -At -F '|' -c "<sql>"`), tenant
 `nonagentic` (`01a1cf6d-23af-7e0e-8b07-89c8f06bafb4`), read at 2026-12-22T10:27:11Z. The
 deployed conveyor image was

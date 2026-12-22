@@ -148,6 +148,7 @@ def check_evidence_obj(ev):
             errs.append("live_record.status must be live-pending")
     owner = ev.get("owner_disposition")
     owner_recorded = False
+    owner_accepted = False
     if not isinstance(owner, dict):
         errs.append("evidence.json has no owner_disposition block")
     else:
@@ -165,9 +166,33 @@ def check_evidence_obj(ev):
                         f"owner_disposition.{field} is required when status is recorded "
                         "(owner act; a session cannot sign the disposition)"
                     )
+        elif ostatus == "owner-accepted":
+            owner_accepted = True
+            if owner.get("written") is not False:
+                errs.append(
+                    "owner_disposition.written must be false for owner-accepted "
+                    "(no DB approval row is written)"
+                )
+            if owner.get("approval_row_written") is not False:
+                errs.append(
+                    "owner_disposition.approval_row_written must be false "
+                    "(no DB approval row or approval record)"
+                )
+            if owner.get("answered_at") != "2026-12-22":
+                errs.append(
+                    "owner_disposition.answered_at must be 2026-12-22 "
+                    "(the owner's session-question answer date)"
+                )
+            source_text = " ".join(str(owner.get(k, "")) for k in ("answer_source", "note")).lower()
+            if "session question" not in source_text:
+                errs.append(
+                    "owner_disposition.answer_source/note must state the answer came via session question"
+                )
         else:
-            errs.append("owner_disposition.status must be pending or recorded")
-    expected_disposition = "recorded" if owner_recorded else "pending"
+            errs.append("owner_disposition.status must be pending, recorded or owner-accepted")
+    expected_disposition = (
+        "recorded" if owner_recorded else ("owner-accepted" if owner_accepted else "pending")
+    )
 
     baselines = ev.get("baselines")
     if not isinstance(baselines, list):
@@ -265,10 +290,58 @@ def check_evidence_obj(ev):
         else:
             errs.append(
                 f"{label}: silently unmeasured or invalid status {status!r} "
-                "(must be 'measured' or 'unavailable' with reason + owner pending)"
+                "(must be 'measured' or 'unavailable' with reason + owner disposition)"
             )
 
+        target = b.get("target")
+        if not isinstance(target, dict):
+            errs.append(f"{label}: missing owner-accepted target block")
+        else:
+            if target.get("accepted_at") != "2026-12-22":
+                errs.append(f"{label}: target.accepted_at must be 2026-12-22")
+            if "session question" not in str(target.get("accepted_via", "")).lower():
+                errs.append(f"{label}: target.accepted_via must name the session question")
+            if "accepted" not in str(target.get("status", "")).lower():
+                errs.append(f"{label}: target.status must record owner acceptance")
+            if status == "unavailable":
+                if target.get("value") != "unset":
+                    errs.append(
+                        f"{label}: unavailable baseline target value must be 'unset' "
+                        "(no target is invented)"
+                    )
+            elif status == "measured":
+                tv = target.get("value")
+                if isinstance(tv, bool) or not isinstance(tv, (int, float)) or tv <= 0:
+                    errs.append(f"{label}: measured baseline target must be a positive numeric value")
+                elif isinstance(value, (int, float)) and not isinstance(value, bool) and tv > value:
+                    errs.append(
+                        f"{label}: target {tv} is above the measured baseline {value} "
+                        "(target must be an improvement)"
+                    )
+                if target.get("comparator") not in ("<=", "<"):
+                    errs.append(f"{label}: target.comparator must be '<=' (or '<')")
+
     missing = [bid for bid in REQUIRED if bid not in seen]
+    for bid in missing:
+        errs.append(f"missing baseline {bid} (all five BL-01…BL-05 must be accounted for)")
+
+    forbidden = {
+        "approved_by", "approver", "owner_signature", "signed_by", "sro",
+        "approval_id", "approval_rows", "approvals",
+    }
+
+    def walk_forbidden(node, prefix=""):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if str(key).lower() in forbidden and value not in (None, False, "", [], {}):
+                    errs.append(f"forged owner/approval field {prefix}{key}={value!r}")
+                walk_forbidden(value, f"{prefix}{key}.")
+        elif isinstance(node, list):
+            for idx, item in enumerate(node):
+                walk_forbidden(item, f"{prefix}{idx}.")
+
+    walk_forbidden(ev)
+    return errs
     for bid in missing:
         errs.append(f"missing baseline {bid} (all five BL-01…BL-05 must be accounted for)")
     return errs
@@ -284,6 +357,9 @@ def check_readme_text(text, labels=False):
     for token in ("unavailable", "owner", "pending", "live-pending"):
         if token not in text:
             errs.append(f"README missing required statement {token!r}")
+    for token in ("1.8", "0.0016", "2.75", "session question", "owner-accepted"):
+        if token not in text:
+            errs.append(f"README missing owner disposition/target statement {token!r}")
     if labels:
         for action in REQUIRED_ACTIONS + REQUIRED_READBACK:
             if action not in text:
@@ -387,6 +463,26 @@ def run_pt1base1():
             ),
             "owner_disposition",
         ),
+        (
+            "forged owner/approval field",
+            lambda d: d["owner_disposition"].__setitem__("approved_by", "claude-session-22"),
+            "forged owner/approval",
+        ),
+        (
+            "target above baseline",
+            lambda d: d["baselines"][0]["target"].__setitem__("value", 10.0),
+            "above the measured baseline",
+        ),
+        (
+            "missing target",
+            lambda d: d["baselines"][2].pop("target", None),
+            "missing owner-accepted target",
+        ),
+        (
+            "unavailable with invented target",
+            lambda d: d["baselines"][1]["target"].__setitem__("value", 0.5),
+            "no target is invented",
+        ),
     ]
     for name, mutate, needle in fixtures:
         problem = fixture_fails(ev, mutate, needle, check_evidence_obj)
@@ -395,7 +491,8 @@ def run_pt1base1():
             return
     ok(
         "PT1BASE.1 all five baselines BL-01…BL-05 are accounted for with evidence or "
-        "explicit unavailable + reason + owner-pending; negative fixtures fail"
+        "explicit unavailable + reason, the owner's 2026-12-22 session-question disposition and "
+        "targets are recorded with no approval row; negative fixtures fail"
     )
 
 

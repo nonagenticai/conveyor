@@ -31,10 +31,10 @@ docker ps --format '{{.Names}}\t{{.Image}}' | grep -Ei 'sales|marketing|w2v|twen
 Result: `(no matching container)`. The only running local Postgres containers are the conveyor
 and agent development databases; no old-practice application container is running.
 
-Read-only cluster probe (control plane `100.81.177.99`, no write action):
+Read-only cluster probe (control-plane host address redacted, no write action):
 
 ```bash
-ssh -i ~/.ssh/strato-vps admin@100.81.177.99 \
+ssh -i <documented-operator-key> admin@<control-plane-host> \
   "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl get pods -A --no-headers | grep -Ei 'sales|marketing|w2v|twenty|growth'"
 ```
 
@@ -99,15 +99,20 @@ Queries and results:
   are left untouched operationally (no freeze, no archive, no traffic change), so no operational
   freeze date can be derived from that decision either.
 
-## 7. Re-probe 2026-12-22 — old-practice stores on strato master, backups and retained databases
+## 7. Re-probe 2026-12-22 — old-practice stores on the master Postgres primary, backups and retained databases
+
+**Privacy redaction (2026-12-22).** Host addresses, the operator SSH key path, node names and
+backup host paths are replaced with role aliases (`the master Postgres primary`,
+`the control-plane node`, `the backup host`, `<backup-path>`); commands, database names,
+counts, rows and sha256s are unchanged.
 
 The earlier probes (§1–§6) searched local checkouts, local containers, cluster pods and the local
-snapshot. This re-probe checked the live master Postgres on strato, the pre-19 upgrade dump, the
+snapshot. This re-probe checked the live master Postgres primary, the pre-19 upgrade dump, the
 retained Twenty CRM backup and the readable old-practice side stores. All commands were read-only
 (`sudo -u postgres psql ... SELECT`, `sha256sum`, `tar tzf`, `tar xzf` on a copy); the Twenty
 backup was restored in a throw-away local `postgres:15` container for read-only queries.
 
-1. **Master Postgres database list** (strato, `postgres.internal:5432`, PostgreSQL 19):
+1. **Master Postgres database list** (the master Postgres primary, service host redacted, PostgreSQL 19):
    `SELECT datname FROM pg_database WHERE datistemplate=false` → 33 databases: agent, agent_demo,
    artifact_registry, bdd_playwright, bdd_playwright_service, billing, books_fulfillment, carebus,
    carebus_demo, chat_bridge, chat_bridge_merqi, coding_core, commonpractice, conveyor, cp_coaching,
@@ -117,11 +122,11 @@ backup was restored in a throw-away local `postgres:15` container for read-only 
    **Absent:** `sales`, `rmt_sales`, `rmt_marketing`, `twenty`, `w2v_orchestrator`. The gitops
    archive `docs/archive/retired-services-2026-11-04/README.md` records the marketing/sales DBs as
    left on master in Nov 2026; they are no longer present.
-2. **Pre-19 upgrade dump** (mf1 `/srv/backups/pg/pre19-20261201T135028Z.sql.gz`):
+2. **Pre-19 upgrade dump** (the backup host, `<backup-path>/pre19-20261201T135028Z.sql.gz`):
    `zcat ... | grep '^CREATE DATABASE'` → the same 33 database names; none of the five absent
    stores is in it either.
-3. **Twenty CRM PVC backup** (master `/srv/backups/pg/twenty-pvc-2026-11-18.tgz`, 498 MB, sha256
-   `7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c`; also on mf1): extracted
+3. **Twenty CRM PVC backup** (the master host, `<backup-path>/twenty-pvc-2026-11-18.tgz`, 498 MB, sha256
+   `7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c`; also on the backup host): extracted
    `twenty-db/pgroot/data` (`PG_VERSION` 15), started read-only in local `postgres:15`
    (`-c shared_preload_libraries= -c ssl=off -c hba_file=/var/lib/postgresql/data/pg_hba.conf`).
    Database `default` (108 MB): 463 `core` tables, 6 workspaces:
@@ -161,7 +166,7 @@ backup was restored in a throw-away local `postgres:15` container for read-only 
 
 Old-practice runtime data is not in the local checkouts or cluster pods, but it is **not** wholly
 gone: the Twenty CRM backup and the `chat_bridge_merqi` / `listmonk` databases are readable on the
-strato estate, and the committed conveyor snapshot carries the cross-check surfaces. Measured on
+estate, and the committed conveyor snapshot carries the cross-check surfaces. Measured on
 2026-12-22: BL-01 3.529 s median lead response (chat_bridge_merqi, n=4 in the 30-day window;
 3.788 s all 13 sessions), BL-03 8 manual touches per closed deal (Proefzorg, n=1 non-demo deal),
 BL-04 0.003223 USD per published output and BL-05 5.5 failed runs/week (rate 0.5366, 41 runs over

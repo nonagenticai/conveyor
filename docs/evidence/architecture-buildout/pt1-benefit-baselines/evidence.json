@@ -15,9 +15,12 @@
  },
  "owner_disposition": {
   "required": true,
-  "status": "pending",
+  "status": "owner-accepted",
   "written": false,
-  "note": "No owner disposition, approval or signature is written by this pack. The programme owner / BCM must confirm each unavailable source or point to an accessible export."
+  "approval_row_written": false,
+  "answered_at": "2026-12-22",
+  "answer_source": "owner answer via session question (2026-12-22)",
+  "note": "The programme owner answered on 2026-12-22 via a session question: the four measured baselines (BL-01, BL-03, BL-04, BL-05) are accepted and the ambitious targets recorded on each baseline are adopted; BL-02 remains unavailable and its unavailable disposition is accepted with no target set. This pack records the owner's answer only \u2014 it writes no DB approval row, no owner signature, no approval record and no live benefit row."
  },
  "live_record": {
   "written": false,
@@ -31,7 +34,7 @@
    "name": "Lead response time",
    "definition": "time from inbound lead to first recorded outreach",
    "method": "time from inbound lead to first recorded outreach",
-   "named_source": "chat_bridge_merqi old chat backend (strato master postgres) + Twenty CRM backup cross-check",
+   "named_source": "chat_bridge_merqi old chat backend (master Postgres primary postgres) + Twenty CRM backup cross-check",
    "source_reference": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json#BL-01",
    "window": "30 consecutive days ending 2026-11-04 (old merqi services archived); all available old-practice sessions 2026-07-08..2026-11-01 as secondary",
    "value": 3.529,
@@ -55,14 +58,23 @@
     {
      "kind": "availability-probe",
      "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-     "query": "SELECT datname FROM pg_database WHERE datistemplate=false on strato master",
+     "query": "SELECT datname FROM pg_database WHERE datistemplate=false on master Postgres primary",
      "result": "33 databases, no sales/rmt_sales; old chat backend chat_bridge_merqi present (24 sessions, 65 messages)"
     }
    ],
    "owner_disposition_required": true,
-   "owner_disposition_status": "pending",
+   "owner_disposition_status": "owner-accepted",
    "live_pending": true,
-   "live_record_status": "not-written"
+   "live_record_status": "not-written",
+   "owner_disposition_note": "accepted 2026-12-22 via session question; target <= 1.8 s median (ambitious vs measured 3.529 s median)",
+   "target": {
+    "value": 1.8,
+    "unit": "seconds (median lead response time)",
+    "comparator": "<=",
+    "status": "owner-accepted",
+    "accepted_at": "2026-12-22",
+    "accepted_via": "session question"
+   }
   },
   {
    "id": "BL-02",
@@ -76,7 +88,7 @@
    "status": "unavailable",
    "unit": null,
    "measured_at": null,
-   "unavailable_reason": "The old marketing database rmt_marketing is not present on the strato master (33 databases listed 2026-12-22) nor in the pre-19 upgrade dump of 2026-12-01; the marketing checkout carries no data files. The readable old-practice listmonk ESP holds 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 campaign views, 0 link clicks, 0 bounces and no spend/budget column or qualified-lead linkage, so qualified leads per campaign divided by spend cannot be computed.",
+   "unavailable_reason": "The old marketing database rmt_marketing is not present on the master Postgres primary (33 databases listed 2026-12-22) nor in the pre-19 upgrade dump of 2026-12-01; the marketing checkout carries no data files. The readable old-practice listmonk ESP holds 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 campaign views, 0 link clicks, 0 bounces and no spend/budget column or qualified-lead linkage, so qualified leads per campaign divided by spend cannot be computed.",
    "evidence": [
     {
      "kind": "protocol-row",
@@ -98,9 +110,19 @@
     }
    ],
    "owner_disposition_required": true,
-   "owner_disposition_status": "pending",
+   "owner_disposition_status": "owner-accepted",
    "live_pending": true,
-   "live_record_status": "not-written"
+   "live_record_status": "not-written",
+   "owner_disposition_note": "unavailable disposition accepted 2026-12-22 via session question; target unset",
+   "target": {
+    "value": "unset",
+    "unit": null,
+    "comparator": null,
+    "status": "owner-accepted-unavailable",
+    "accepted_at": "2026-12-22",
+    "accepted_via": "session question",
+    "note": "Owner disposition 2026-12-22 via session question: unavailable accepted; no target is set."
+   }
   },
   {
    "id": "BL-03",
@@ -131,14 +153,23 @@
     {
      "kind": "availability-probe",
      "path": "docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md",
-     "query": "sudo tar tzf /srv/backups/pg/twenty-pvc-2026-11-18.tgz; sha256sum",
+     "query": "sudo tar tzf <backup-path>/twenty-pvc-2026-11-18.tgz; sha256sum",
      "result": "twenty-pvc-2026-11-18.tgz 498M, PG_VERSION=15, 6 workspaces, 463 core tables; restored in local postgres:15 container"
     }
    ],
    "owner_disposition_required": true,
-   "owner_disposition_status": "pending",
+   "owner_disposition_status": "owner-accepted",
    "live_pending": true,
-   "live_record_status": "not-written"
+   "live_record_status": "not-written",
+   "owner_disposition_note": "accepted 2026-12-22 via session question; target <= 4 manual touches per closed deal (ambitious vs measured 8)",
+   "target": {
+    "value": 4,
+    "unit": "manual touches per closed deal",
+    "comparator": "<=",
+    "status": "owner-accepted",
+    "accepted_at": "2026-12-22",
+    "accepted_via": "session question"
+   }
   },
   {
    "id": "BL-04",
@@ -174,9 +205,18 @@
     }
    ],
    "owner_disposition_required": true,
-   "owner_disposition_status": "pending",
+   "owner_disposition_status": "owner-accepted",
    "live_pending": true,
-   "live_record_status": "not-written"
+   "live_record_status": "not-written",
+   "owner_disposition_note": "accepted 2026-12-22 via session question; target <= USD 0.0016 per produced asset (ambitious vs measured 0.003223)",
+   "target": {
+    "value": 0.0016,
+    "unit": "USD per produced asset",
+    "comparator": "<=",
+    "status": "owner-accepted",
+    "accepted_at": "2026-12-22",
+    "accepted_via": "session question"
+   }
   },
   {
    "id": "BL-05",
@@ -212,9 +252,18 @@
     }
    ],
    "owner_disposition_required": true,
-   "owner_disposition_status": "pending",
+   "owner_disposition_status": "owner-accepted",
    "live_pending": true,
-   "live_record_status": "not-written"
+   "live_record_status": "not-written",
+   "owner_disposition_note": "accepted 2026-12-22 via session question; target <= 2.75 failed runs/week (ambitious vs measured 5.5)",
+   "target": {
+    "value": 2.75,
+    "unit": "failed runs per week",
+    "comparator": "<=",
+    "status": "owner-accepted",
+    "accepted_at": "2026-12-22",
+    "accepted_via": "session question"
+   }
   }
  ],
  "recording_plan": {
@@ -304,5 +353,6 @@
   ]
  },
  "measured_at": "2026-12-22",
- "measurement_evidence": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json"
+ "measurement_evidence": "docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json",
+ "redaction_note_2026_12_22": "Privacy redaction 2026-12-22: host aliases, operator key paths and backup host paths are replaced with role aliases (<backup-path>, master Postgres primary); measured values, queries and results are unchanged."
 }

@@ -36,7 +36,7 @@
     "deployment": {
       "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:62c8eba5b80fd031fc17fe65f6d3aff53839da14bb5f3aa088f59287770454b5",
       "replicas": "2/2",
-      "source": "read-only pod observation on the strato control plane at 2026-12-22T10:27Z (image digest and replica count; not a count query)",
+      "source": "read-only pod observation on the cluster control-plane node at 2026-12-22T10:27Z (image digest and replica count; not a count query)",
       "contracts_list_probe": "architecture.contracts_list (effect read) invoked read-only to confirm the deployed pod serves reads; probe output not preserved in this pack — not used to back any count (counts are backed by Q1-Q15c SELECT results)"
     }
   },
@@ -59,13 +59,13 @@
     "tenant": "nonagentic",
     "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
     "environment": {
-      "control_plane": "strato-server (100.81.177.99)",
+      "control_plane": "cluster control-plane node (host address redacted)",
       "database": "PostgreSQL 19 primary, database conveyor",
       "deployed_image": "ghcr.io/nonagenticai/conveyor:latest@sha256:62c8eba5b80fd031fc17fe65f6d3aff53839da14bb5f3aa088f59287770454b5",
       "replicas_ready": "2/2",
       "read_only": true
     },
-    "method": "Read-only SELECTs via `ssh -i ~/.ssh/strato-vps admin@100.81.177.99 'sudo -u postgres psql -d conveyor -At -F \"|\" -c \"<sql>\"'`. No INSERT, UPDATE, DELETE, DDL or migration ran. One read-only action invocation (`architecture.contracts_list`, effect=\"read\") confirmed the deployed pod serves reads; the counts below come from the SELECT queries recorded verbatim in queries[].",
+    "method": "Read-only SELECTs via an SSH session to the control-plane node using the documented operator key (key path and host address redacted), running `sudo -u postgres psql -d conveyor -At -F \"|\" -c \"<sql>\"`. No INSERT, UPDATE, DELETE, DDL or migration ran. One read-only action invocation (`architecture.contracts_list`, effect=\"read\") confirmed the deployed pod serves reads; the counts below come from the SELECT queries recorded verbatim in queries[].",
     "counts": {
       "contracts_total": 323,
       "contracts_draft": 1,
@@ -5260,5 +5260,6 @@
         "summary": "17 active projects without a live contract have meta.adm_phase null (50 projects overall have no adm_phase). The phase-to-contract-kind mapping cannot be applied; the owner must record the ADM phase or an explicit architecture_contract_disposition reason. No 'no contract required' conclusion is drawn from an absent phase."
       }
     ]
-  }
+  },
+  "redaction_note": "Privacy redaction 2026-12-22: host address, operator SSH key path and node name in protocol.deployment.source and p1_measurement.environment/method are replaced with role aliases; counts, queries, results and named rows are unchanged."
 }

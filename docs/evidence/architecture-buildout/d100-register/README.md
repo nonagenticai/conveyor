@@ -30,15 +30,15 @@ Machine-readable evidence: [`evidence.json`](evidence.json). Exact prepared comm
 
 | Fact | Measured value |
 |---|---|
-| Seed check `python3 -I scripts/seed-adr-register.py --check` | exit 0 — `ADR sources: 40`, `SPEC_V2 decisions: 88 (19 recorded by an ADR, 69 unrecorded)`, `rows: 109 (40 adr + 69 spec)`, `check: OK` |
+| Seed check `python3 -I scripts/seed-adr-register.py --check` | exit 0 — `ADR sources: 41` (ADR 0041 landed 2026-12-22), `SPEC_V2 decisions: 88 (19 recorded by an ADR, 69 unrecorded)`, `rows: 110 (41 adr + 69 spec)`, `dispositions: approved=105, draft=4, in_review=0, superseded=1, archived=0`, `check: OK` |
 | Seed contains `spec-d100` | yes (SPEC §15.1 D100, line 2871) |
 | Prepared row key / title | `spec-d100` / `D100 — PF-1 v5 principles catalogue — AP-01…AP-33` |
 | Prepared row status | `approved` (`status_line: approved`, date `2026-12-20`) |
 | Prepared `meta.content_sha256` | `880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8` |
 | Published pack `docs/design/data/artefacts.json` | `generated_at` `2026-12-21T08:18:20Z`, 311 governed assets, 118 `adr` rows, last spec key `spec-d99`, **`spec-d100` absent** |
 | `python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr` | exit 0 — 0 findings, `adr_rows` 118. **Not a clean pass for D100**: `check_adrs` compares file-backed `docs/decisions/*.md` rows only; for SPEC `spec-dNN` rows it iterates keys/status only and never checks presence or content against SPEC |
-| `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 0 (17 self-test checks, pack adr rows 118 >= 111, no missing/mismatch). Does not check SPEC rows in the pack; its summary text is stale (`103 seed rows`) |
-| Live register (issue #3183 baseline, `decisions.list` 2026-12-20) | 118 rows, `spec-d99` last SPEC decision row, no `spec-d100`; not re-read here — `live-pending` |
+| `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 1 — the 17 self-test checks and `pack adr rows 118 >= 111` checks pass, then `check-registers` reports 1 P1 finding `adr_missing_row adr-0041` on the 118-row published pack (live-pending until the pack refresh; the seed test's pin checks are the 110-row / 41-adr register). Does not check SPEC rows in the pack |
+| Live register (issue #3183 baseline, `decisions.list` 2026-12-20) | 118 rows, `spec-d99` last SPEC decision row, no `spec-d100` and no `adr-0041`; not re-read here — `live-pending` |
 
 ## 2. The prepared `spec-d100` row (derived from SPEC §15.1 D100)
 
@@ -62,27 +62,33 @@ status, superseded_by, amended_by)` digest over the SPEC source, not a file dige
 
 1. **Seed the live row** — `scripts/seed-adr-register.py --apply` through `decisions.list`,
    `decisions.create`, `decisions.transition` (advance to `approved`; `decisions.update` is the
-   idempotent-update path for a changed row). Expected first apply on the 118-row register:
-   `created=1 updated=0 unchanged=108 transitions=2`. A second apply writes nothing:
-   `created=0 updated=0 unchanged=109 transitions=0`. Exact commands:
-   [`prepared-live-act.md`](prepared-live-act.md).
-2. **Refresh and read back the published pack** — after the live row exists, regenerate the
+   idempotent-update path for a changed row). With the 110-row seed (41 adr + 69 spec, ADR 0041
+   included) the expected first apply on the 118-row register is `created=2 updated=0
+   unchanged=108 transitions=4` (spec-d100 and adr-0041, each advanced draft → in_review →
+   approved); for spec-d100 alone with adr-0041 already applied it is `created=1 updated=0
+   unchanged=109 transitions=2`. A second apply writes nothing: `created=0 updated=0
+   unchanged=110 transitions=0`. Exact commands: [`prepared-live-act.md`](prepared-live-act.md).
+2. **Refresh and read back the published pack** — after the live rows exist, regenerate the
    data-only bundle from the live record into the leased design-pack publisher, then read back
-   `spec-d100` in `governed_assets` and a clean `check-registers --only adr`. Expected `adr`
-   rows 118 -> 119. `live-pending`.
+   `spec-d100` (and `adr-0041`) in `governed_assets` and a clean `check-registers --only adr`.
+   Expected `adr` rows 118 -> 120 once both are seeded (118 -> 119 for spec-d100 alone). Until
+   then the published 118-row pack reports `adr_missing_row adr-0041` (live-pending).
 
 ## 4. Harness
 
 `bash scripts/ci/tests/d100_live_register.sh D100REG.1` and `D100REG.2` — offline/static,
 exit 0 for this prepared state. They verify the SPEC source row and prepared row hash, the
-109-row seed expectation, the honest missing-`spec-d100` pack state, the prepared live act
-(`--apply`, `decisions.create`/`decisions.update`, idempotent re-run), and refuse four
-negative fixtures: an invented live row claimed present, a missing `spec-d100` pack claimed
-clean, a hash mismatch, and a session-signed owner/approval.
+110-row seed expectation (41 adr + 69 spec, approved 105), the honest pack state (`spec-d100`
+absent; the 118-row pack reports one P1 `adr_missing_row adr-0041` finding until refresh), the
+prepared live act (`--apply`, `decisions.create`/`decisions.update`, idempotent re-run), and
+refuse four negative fixtures: an invented live row claimed present, a missing `spec-d100`
+pack claimed clean, a hash mismatch, and a session-signed owner/approval.
 
 ## 5. What is not claimed
 
 - No live `spec-d100` row exists yet (not measured here; status `live-pending`).
-- The published pack does not carry `spec-d100`; a 0-finding `check-registers` run is not
-  evidence that it does.
+- The published pack does not carry `spec-d100` or `adr-0041`; the 1-finding `check-registers`
+  run (`adr_missing_row adr-0041`) is recorded honestly as live-pending, not as a clean pass.
+- The prepared 110-row seed includes ADR 0041; the pack refresh and fresh live read-back remain
+  live-pending.
 - No owner disposition, `approved_by`, SRO or approval row is written by this pack.

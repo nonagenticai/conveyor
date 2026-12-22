@@ -25,15 +25,15 @@
     {
       "check": null,
       "command": "python3 -c '\nimport json, pathlib\nacts = set(json.loads(pathlib.Path(\"docs/design/data/actions.json\").read_text(encoding=\"utf-8\"))[\"actions\"])\nmigrations = \"\\n\".join(p.read_text(encoding=\"utf-8\", errors=\"ignore\") for p in sorted(pathlib.Path(\"migrations\").glob(\"*.sql\")))\nmissing = []\nif not any(a.startswith(\"improvements.\") for a in acts):\n    missing.append(\"no improvements.* baseline action in the registry\")\nif \"improvement_baseline\" not in migrations:\n    missing.append(\"no improvement_baseline row in the migrations\")\nassert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\nprint(\"C1-baseline-model: a standing process-performance baseline exists\")\n'",
-      "description": "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1",
-      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations",
-      "exit": 1,
+      "description": "a standing process-performance baseline exists for the configuration subjects: the improvements.baseline_* actions and the improvement_baseline row named by C1-D1 (decision 0041, Option A \u2014 docs/decisions/0041-c1-d1-improvement-baseline.md)",
+      "detail": "exit 0",
+      "exit": 0,
       "id": "C1-baseline-model",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "C1-baseline-model: a standing process-performance baseline exists\n"
     },
     {
       "check": "project_baseline",
@@ -128,7 +128,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-pi-cadence' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass",
+      "detail": "the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-pi-cadence' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -136,7 +136,6 @@
     }
   ],
   "failures": [
-    "C1-baseline-model (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations",
     "C1-baseline (P0): no project baseline",
     "C1-contract (P0): no live board-approved delivery contract",
     "C1-review (P0): no Phase-G compliance review for the project's live contract",
@@ -145,18 +144,18 @@
     "C1-demo-credits (P0): no accepted deliverable to demo",
     "C1-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:C1, mandatory_artefacts:C1, project_class_outputs:C1, project_decision_record:C1",
     "C1-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:C1 (P1), mandatory_artefacts:C1 (P1)",
-    "gate (P0): the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-pi-cadence' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
+    "gate (P0): the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-pi-cadence' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
   ],
   "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
-  "generated_at": "2026-12-20T17:33:36.188453+00:00",
+  "generated_at": "2026-12-22T14:16:22.212624+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C1.toml",
   "name": "Measurement and improvement (the CMMI-5 loop)",
   "project": "C1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-20T12:31:54.326933+00:00",
-    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "generated_at": "2026-12-21T08:18:20Z",
+    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "path": "docs/design/data"
   },
   "verdict": "red",

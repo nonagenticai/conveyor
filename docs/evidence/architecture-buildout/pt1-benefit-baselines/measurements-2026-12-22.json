@@ -4,8 +4,8 @@
  "measured_at": "2026-12-22",
  "sources": {
   "chat_bridge_merqi": {
-   "store": "postgres database chat_bridge_merqi on strato master (postgres.internal:5432, PostgreSQL 19)",
-   "read": "read-only SELECT via ssh admin@100.81.177.99 sudo -u postgres psql",
+   "store": "postgres database chat_bridge_merqi on the master Postgres primary (service host redacted, PostgreSQL 19)",
+   "read": "read-only SELECT via an SSH session to the control-plane node using the documented operator key (key path and host address redacted), run as the postgres user",
    "tables": [
     "sessions",
     "messages"
@@ -107,7 +107,7 @@
    ]
   },
   "twenty_crm": {
-   "backup_path_on_master": "/srv/backups/pg/twenty-pvc-2026-11-18.tgz",
+   "backup_path_on_master": "<backup-path>/twenty-pvc-2026-11-18.tgz",
    "backup_sha256": "7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c",
    "backup_pg_version": 15,
    "restored_locally": "read-only copy restored in local postgres:15 container on 2026-12-22 (not committed); Spilo pg_log shows last shutdown 2026-10-20",
@@ -509,7 +509,7 @@
    ]
   },
   "listmonk": {
-   "store": "postgres database listmonk on strato master",
+   "store": "postgres database listmonk on the master Postgres primary",
    "campaigns": [
     [
      "1",
@@ -558,8 +558,8 @@
     "twenty",
     "w2v_orchestrator"
    ],
-   "pre19_dump": "/srv/backups/pg/pre19-20261201T135028Z.sql.gz on mf1 lists 33 CREATE DATABASE lines; none of sales/rmt_sales/rmt_marketing/twenty/w2v_orchestrator",
-   "gitops_record": "gitops-production docs/archive/retired-services-2026-11-04/README.md says the DBs were left on master on 2026-11-04; they are no longer present on master (2026-12-22) and the pre-19 upgrade dump (2026-12-01) does not contain them"
+   "pre19_dump": "<backup-path>/pre19-20261201T135028Z.sql.gz on the backup host lists 33 CREATE DATABASE lines; none of sales/rmt_sales/rmt_marketing/twenty/w2v_orchestrator",
+   "gitops_record": "the gitops repository archive docs/archive/retired-services-2026-11-04/README.md says the DBs were left on the master primary on 2026-11-04; they are no longer present on the master primary (2026-12-22) and the pre-19 upgrade dump (2026-12-01) does not contain them"
   },
   "conveyor_snapshot": {
    "generated_at": "2026-12-21T08:18:20Z",
@@ -646,7 +646,7 @@
   },
   "BL-02": {
    "status": "unavailable",
-   "reason": "No old-practice marketing store remains readable: database rmt_marketing is absent from the strato master (33 databases, 2026-12-22) and from the pre-19 dump (2026-12-01); the marketing checkout has no data files. The readable old-practice listmonk ESP holds 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 campaign views, 0 link clicks, 0 bounces, and no spend/budget or qualified-lead linkage, so qualified leads per campaign divided by spend cannot be computed.",
+   "reason": "No old-practice marketing store remains readable: database rmt_marketing is absent from the master Postgres primary (33 databases, 2026-12-22) and from the pre-19 dump (2026-12-01); the marketing checkout has no data files. The readable old-practice listmonk ESP holds 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 campaign views, 0 link clicks, 0 bounces, and no spend/budget or qualified-lead linkage, so qualified leads per campaign divided by spend cannot be computed.",
    "supporting": {
     "campaigns": 4,
     "subscribers": 5,
@@ -735,7 +735,7 @@
     "cost_per_published_output_incl_tool_usd": 0.003278,
     "snapshot_generated_at": "2026-12-21T08:18:20Z"
    },
-   "note": "The w2v run_usage source is absent (w2v_orchestrator database not on strato master nor in the pre-19 dump). The measured value is the conveyor cross-check surface named by the protocol: inference_usage totals cost_usd 7.115312 over 2208 documents with publishable=true and published_at set -> 0.003223 USD/output (incl tool_cost_usd 0.123516 -> 0.003278)."
+   "note": "The w2v run_usage source is absent (w2v_orchestrator database not on master Postgres primary nor in the pre-19 dump). The measured value is the conveyor cross-check surface named by the protocol: inference_usage totals cost_usd 7.115312 over 2208 documents with publishable=true and published_at set -> 0.003223 USD/output (incl tool_cost_usd 0.123516 -> 0.003278)."
   },
   "BL-05": {
    "status": "measured",
@@ -819,5 +819,6 @@
    },
    "note": "The w2v runs source is absent. Measured on the conveyor runtime surface named by the protocol (runs.*, ops.*): 22 failed of 41 runs over the 4 weeks (failed rate 0.5366), weekly failed runs [2,1,15,4]; error_class totals over all 540 snapshot runs: process_step_failed 429, workflow_failed 16, crashed 4 (449 failed); 7 ops incident cards total, 4 with detected_at (1 conveyor rollout incident 2026-12-04, 3 injected ops-proof test incidents), 0 marketing/sales-flow-specific incidents recorded."
   }
- }
+ },
+ "redaction_note": "Privacy redaction 2026-12-22: host addresses, operator SSH key paths, node names and backup host paths in sources.* are replaced with role aliases (<backup-path>, master Postgres primary, control-plane node); measured values, queries, rows and sha256s are unchanged."
 }

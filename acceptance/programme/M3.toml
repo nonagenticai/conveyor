@@ -144,3 +144,87 @@ id = "M3-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "WVE.2.1"
+kind = "command"
+severity = "P0"
+description = "the qualified lead -> typed opportunity path is locally built (migration 0247): bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.1'''
+
+[[check]]
+id = "WVE.2.2"
+kind = "command"
+severity = "P0"
+description = "opportunity.step_document stores a governed versioned document and opens an approval: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.2'''
+
+[[check]]
+id = "WVE.2.3"
+kind = "command"
+severity = "P0"
+description = "opportunity.paid_step checks the tenant licence before writing: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.3'''
+
+[[check]]
+id = "WVE.2.4"
+kind = "command"
+severity = "P0"
+description = "sales work rides the existing destinations: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.4'''
+
+[[check]]
+id = "WVE.2.5"
+kind = "command"
+severity = "P0"
+description = "the G5 typed contact<->company card link: contact_company_link: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.5'''
+
+[[check]]
+id = "WVE.2.6"
+kind = "command"
+severity = "P0"
+description = "the M3 procedure set (demo, pricing, proposal, contract, onboarding) is declared: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.6'''
+
+[[check]]
+id = "WVE.2.7"
+kind = "command"
+severity = "P0"
+description = "deal.open/deal.close/deal.get over the deal table, with the won close gated: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.7'''
+
+[[check]]
+id = "WVE.2.8"
+kind = "command"
+severity = "P0"
+description = "tenant scoping: every table has ENABLE + FORCE RLS with tenant_isolation: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.8'''
+
+[[check]]
+id = "WVE.2.9"
+kind = "command"
+severity = "P0"
+description = "the local implementation record and BDD delivery item with negative fixtures: bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9"
+command = '''bash scripts/ci/tests/merqi_wave_e_sales_pipeline.sh WVE.2.9'''
+
+[[check]]
+id = "WVE.3.1"
+kind = "command"
+severity = "P0"
+description = "a sales proposal cites only person-approved strategy claims: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.1"
+command = '''bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.1'''
+
+[[check]]
+id = "WVE.3.2"
+kind = "command"
+severity = "P0"
+description = "pricing is recorded from an approved pricing-basis governed document: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.2"
+command = '''bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.2'''
+
+[[check]]
+id = "WVE.3.3"
+kind = "command"
+severity = "P0"
+description = "a contract step is a governed document behind a person approval: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3"
+command = '''bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3'''

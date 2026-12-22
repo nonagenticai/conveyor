@@ -1,0 +1,77 @@
+---
+document: architecture-buildout/adr-0041-seed
+version: 1
+status: prepared-live-pending
+category: evidence-pack
+owner: programme-architect
+reviewer: programme owner / Architecture Board
+review_date: 2027-01-15
+---
+
+# ADR 0041 offline seed prep — C1-D1 improvement baseline decision record (conveyor#3342)
+
+**Status: prepared, live-pending.** This pack prepares the `governed_asset(kind='adr')` row for
+`docs/decisions/0041-c1-d1-improvement-baseline.md` in the decision register, matching
+`scripts/seed-adr-register.py` (key `adr-0041`, status `approved`, expected version 3). **No live
+apply ran**: no `decisions.create`, `decisions.update`, `decisions.transition` or
+`scripts/seed-adr-register.py --apply` call was made, no live row id is invented, and no owner or
+approval row is written.
+
+Machine-readable prepared row: [`adr-0041-seed-row.json`](adr-0041-seed-row.json). Prepared live
+act: [`prepared-live-act.md`](prepared-live-act.md).
+
+## 1. Seed register state (offline, 2026-12-22)
+
+`python3 -I scripts/seed-adr-register.py --check` exits 0:
+
+- `ADR sources: 41` — includes `docs/decisions/0041-c1-d1-improvement-baseline.md` (Accepted
+  2026-12-22, issue #3342, owner decision Option A).
+- `SPEC_V2 decisions: 88 (19 recorded by an ADR, 69 unrecorded)`.
+- `rows: 110 (41 adr + 69 spec)`.
+- `dispositions: approved=105, draft=4, in_review=0, superseded=1, archived=0`.
+- `check: OK`.
+
+The ADR row is derived from the source file exactly as `parse_adr` builds it: key `adr-0041`,
+title `C1-D1: improvement baseline decision record`, status `approved`, `meta.adr_number` 41,
+`meta.date` / `meta.decided_at` `2026-12-22`, `meta.content_sha256`
+`611b7fe6002571ee8042ccf9b0f49b459890ad438453a99b40a7855a41475377` = sha256 of the file bytes,
+`meta.deciders` `["the programme owner"]`. The prepared `governed_asset` shape carries
+`kind='adr'`, `status='approved'`, `id: null` (assigned by `decisions.create` live) and expected
+`version: 3` (create as draft version 1, then `decisions.transition` draft → in_review →
+approved). The prepared row was validated offline against `build_register` and the file digest
+(see the validation note in this session's handoff); no fabricated id or version row is written
+to the live record.
+
+## 2. Prepared live act — live-pending
+
+See [`prepared-live-act.md`](prepared-live-act.md). On the 118-row live-register baseline
+(read-only `decisions.list`, 2026-12-20), a first `scripts/seed-adr-register.py --apply` with the
+now 110-row seed expects `created=2 updated=0 unchanged=108 transitions=4` (adr-0041 and
+spec-d100, each advanced draft → in_review → approved); a second apply writes nothing:
+`created=0 updated=0 unchanged=110 transitions=0`. Actual live read-back remains `live-pending`.
+
+## 3. Live-pending reds recorded (not hidden, not fabricated)
+
+The published design-pack snapshot `docs/design/data/artefacts.json` was generated
+2026-12-21T08:18:20Z, before ADR 0041 existed; it carries 118 `adr` rows and no `adr-0041` row.
+Until the live row is seeded and the published pack is refreshed from the live record:
+
+| Harness | Measured today | Status | Cause |
+|---|---|---|---|
+| `bash scripts/ci/tests/register_review.sh` | exit 1 | live-pending | REGREV.3 runs `check-registers --check` over the published pack; 1 P1 finding `adr_missing_row adr-0041` |
+| `bash scripts/ci/tests/seed_adr_register.sh docs/design/data` | exit 1 | live-pending | the 41-source / 110-row seed is checked against the 118-row published pack; `adr_missing_row adr-0041` |
+| `python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr` | exit 0 with 1 P1 finding `adr_missing_row adr-0041` (118 adr rows) | live-pending | the pack lacks the adr-0041 row until the live seed + pack refresh |
+| `design-pack --data` adr-0041 red | red (as above) | live-pending | carried by the two harnesses above until the live acts run |
+
+These are the honest live-pending reds; no harness assertion is weakened, no published pack file
+is spec-edited, and no receipt is claimed green. After the live apply and pack refresh the
+expected read-back is `adr-0041` present (`kind='adr'`, `status='approved'`, version 3, meta
+content hash `611b7fe6…`), `adr` rows 118 → 120 (adr-0041 plus spec-d100 once both are seeded), and
+`check-registers --only adr` with no `adr_missing_row` or `adr_content_mismatch`.
+
+## 4. What is not claimed
+
+- No live `adr-0041` row exists yet and no live row id is invented.
+- No live seed apply, pack refresh, publish or GitHub write ran.
+- No owner disposition, `approved_by`, SRO or approval row is written by this pack; ADR 0041 is
+  the owner's own accepted decision record and the `decisions.*` actions have no approval gate.

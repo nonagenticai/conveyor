@@ -1,6 +1,6 @@
 ---
 document: architecture-buildout/pt1-benefit-baselines
-version: 1
+version: 2
 status: measured-live-pending
 category: evidence-pack
 owner: benefits-manager
@@ -13,22 +13,28 @@ review_date: 2027-01-15
 **Status: measured (local) / recording live-pending.** This pack records the work done on
 `PT-1` / `G-06`: the five benefit baselines `BL-01…BL-05` from
 `docs/plans/merqi/M1/benefit-baselines.md` §1 and §3. On 2026-12-22 the old-practice stores that
-remain readable were re-probed beyond the local checkouts: the strato master Postgres, the
-2026-12-01 pre-19 upgrade dump, the retained Twenty CRM PVC backup
-(`/srv/backups/pg/twenty-pvc-2026-11-18.tgz`), `chat_bridge_merqi`, `listmonk`, and the committed
+remain readable were re-probed beyond the local checkouts: the master Postgres primary, the
+2026-12-01 pre-19 upgrade dump, the retained Twenty CRM PVC backup (`twenty-pvc-2026-11-18.tgz` on the backup host, path redacted), `chat_bridge_merqi`, `listmonk`, and the committed
 conveyor snapshot. Four baselines now carry a measured value; BL-02 stays `unavailable`.
 
-- **No owner disposition or approval row is written.** Every baseline (measured and unavailable)
-  is marked `owner_disposition_required: true`, `owner_disposition_status: pending`; the programme
-  owner / BCM accepts the measured values and records the disposition of BL-02.
+- **Owner disposition recorded from the owner's 2026-12-22 answer via session question — no DB
+  approval row is written.** The owner accepted the four measured baselines (BL-01, BL-03, BL-04,
+  BL-05) and adopted the ambitious targets recorded below; the `unavailable` disposition of BL-02
+  is accepted with no target set. Every baseline carries `owner_disposition_required: true` and
+  `owner_disposition_status: owner-accepted`; this pack writes no DB approval row, no approval
+  record, no owner signature and no live benefit row.
 - **No live benefit row is written.** No `benefits.*` write ran; all live recording and read-back
   is `live-pending`.
 - **No value is invented or zero.** Measured values come from identified rows or the committed
-  snapshot; BL-02 is `unavailable` with a reason, never zero; no target or benefit-realisation
-  claim is made.
+  snapshot; BL-02 is `unavailable` with a reason, never zero; no benefit-realisation claim is
+  made — the targets are the owner's accepted 2026-12-22 target set, not a measured outcome.
 - **Old-practice reads were read-only.** The Twenty CRM backup was copied and restored in a local
   throw-away `postgres:15` container; the master Postgres databases were queried read-only; no
   live row, application or database was modified.
+- **Privacy redaction (2026-12-22).** Host addresses, the operator SSH key path, node names and
+  backup host paths across this pack are replaced with role aliases (`the control-plane node`,
+  `the master Postgres primary`, `the backup host`, `<backup-path>`); measured values, queries,
+  rows and sha256s are unchanged.
 
 Machine-readable evidence: [`evidence.json`](evidence.json). Exact measurements, queries, rows
 and provenance: [`measurements-2026-12-22.json`](measurements-2026-12-22.json). Probe commands and
@@ -36,18 +42,33 @@ results: [`availability-probes.md`](availability-probes.md).
 
 ## 1. Baseline result
 
-| ID | Candidate | Named source / measured source | Window | Result | Owner disposition |
+| ID | Candidate | Named source / measured source | Window | Result | Owner disposition (2026-12-22 session question) |
 |---|---|---|---|---|---|
-| BL-01 | Lead response time | old merqi.nl chat backend `chat_bridge_merqi` (read-only DB on strato master) + Twenty CRM backup cross-check | 30 consecutive days ending 2026-11-04 (old merqi services archived) | **measured 3.53 s median** (n=4 in the 30-day window; all 13 available old-practice sessions median 3.79 s) | pending — owner sign-off required |
-| BL-02 | Campaign-to-lead conversion | `rmt_marketing` absent from strato master (33 databases) and the 2026-12-01 pre-19 dump; `listmonk` readable | one campaign cycle (programme-brief §2) | `unavailable` — listmonk has 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 views, 0 clicks, 0 bounces, no spend/budget or qualified-lead linkage | pending — owner sign-off required |
-| BL-03 | Manual touches per closed deal | Twenty CRM backup `twenty-pvc-2026-11-18.tgz` (sha256 `7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c`), restored read-only locally | 30 days of the old practice, October 2026 (deal 2026-10-06..2026-10-07) | **measured 8 manual touches** (5 linked notes + 3 linked tasks) for the one non-demo closed deal (Proefzorg Verzekeringen NV); Merqi demo deal 7 touches flagged separately; seeded zero-touch demo rows excluded | pending — owner sign-off required |
-| BL-04 | Cost per produced asset | `w2v_orchestrator` `run_usage` DB absent; conveyor snapshot `measure.json` + `artefacts.json` (named cross-check surface) | committed snapshot generated 2026-12-21T08:18:20Z | **measured 0.003223 USD per published output** (7.115312 USD inference cost / 2208 published output documents; 0.003278 USD incl. tool cost 0.123516) | pending — owner sign-off required |
-| BL-05 | Incident rate on marketing/sales flows | `w2v_orchestrator` `runs` DB absent; conveyor snapshot `work.json` + `ops.json` (named cross-check surface) | 4 consecutive complete weeks 2026-11-16..2026-12-14 | **measured 5.5 failed runs/week** (mean; 22/41 runs failed = 0.5366; weekly failed [2,1,15,4]); ops incidents 7 total, 4 dated (1 conveyor rollout 2026-12-04, 3 injected ops-proof), 0 marketing/sales-flow-specific | pending — owner sign-off required |
+| BL-01 | Lead response time | old merqi.nl chat backend `chat_bridge_merqi` (read-only DB on the master Postgres primary) + Twenty CRM backup cross-check | 30 consecutive days ending 2026-11-04 (old merqi services archived) | **measured 3.53 s median** (n=4 in the 30-day window; all 13 available old-practice sessions median 3.79 s) | accepted — target ≤ 1.8 s median |
+| BL-02 | Campaign-to-lead conversion | `rmt_marketing` absent from the master Postgres primary (33 databases) and the 2026-12-01 pre-19 dump; `listmonk` readable | one campaign cycle (programme-brief §2) | `unavailable` — listmonk has 4 campaigns (3 finished 2026-06-30), 5 subscribers, 0 views, 0 clicks, 0 bounces, no spend/budget or qualified-lead linkage | accepted unavailable — target unset |
+| BL-03 | Manual touches per closed deal | Twenty CRM backup `twenty-pvc-2026-11-18.tgz` (sha256 `7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c`), restored read-only locally | 30 days of the old practice, October 2026 (deal 2026-10-06..2026-10-07) | **measured 8 manual touches** (5 linked notes + 3 linked tasks) for the one non-demo closed deal (Proefzorg Verzekeringen NV); Merqi demo deal 7 touches flagged separately; seeded zero-touch demo rows excluded | accepted — target ≤ 4 manual touches per closed deal |
+| BL-04 | Cost per produced asset | `w2v_orchestrator` `run_usage` DB absent; conveyor snapshot `measure.json` + `artefacts.json` (named cross-check surface) | committed snapshot generated 2026-12-21T08:18:20Z | **measured 0.003223 USD per published output** (7.115312 USD inference cost / 2208 published output documents; 0.003278 USD incl. tool cost 0.123516) | accepted — target ≤ USD 0.0016 per produced asset |
+| BL-05 | Incident rate on marketing/sales flows | `w2v_orchestrator` `runs` DB absent; conveyor snapshot `work.json` + `ops.json` (named cross-check surface) | 4 consecutive complete weeks 2026-11-16..2026-12-14 | **measured 5.5 failed runs/week** (mean; 22/41 runs failed = 0.5366; weekly failed [2,1,15,4]); ops incidents 7 total, 4 dated (1 conveyor rollout 2026-12-04, 3 injected ops-proof), 0 marketing/sales-flow-specific | accepted — target ≤ 2.75 failed runs/week |
 
-BL-02 remains `unavailable`: the old marketing database does not exist on the strato master or in
+BL-02 remains `unavailable`: the old marketing database does not exist on the master Postgres primary or in
 the pre-19 upgrade dump, and the readable listmonk store has no spend or qualified-lead linkage.
 No baseline was silently left unmeasured: each has a measured value with queries/rows or an
-unavailable reason, and an explicit owner-disposition requirement.
+unavailable reason, and the owner's 2026-12-22 disposition recorded below.
+
+### Owner disposition and targets (owner answer, 2026-12-22, via session question)
+
+| Baseline | Measured baseline | Owner-accepted target | Disposition |
+|---|---|---|---|
+| BL-01 | 3.53 s median (measured 3.529 s) | ≤ 1.8 s median | accepted 2026-12-22 (session question) |
+| BL-02 | `unavailable` | unset (no target) | unavailable accepted 2026-12-22 (session question) |
+| BL-03 | 8 manual touches per closed deal | ≤ 4 manual touches per closed deal | accepted 2026-12-22 (session question) |
+| BL-04 | 0.003223 USD per published output | ≤ USD 0.0016 per produced asset | accepted 2026-12-22 (session question) |
+| BL-05 | 5.5 failed runs/week | ≤ 2.75 failed runs/week | accepted 2026-12-22 (session question) |
+
+The owner answered on 2026-12-22 via a session question: the four measured baselines are
+accepted and the ambitious targets above are adopted; BL-02 remains unavailable and its
+`unavailable` disposition is accepted with no target set. The answer is recorded in this pack
+only — it is **not** a DB approval row or approval record, and no live benefit row is written.
 
 ## 2. Per-baseline evidence and method
 
@@ -66,13 +87,14 @@ unavailable reason, and an explicit owner-disposition requirement.
 - **Evidence:** `measurements-2026-12-22.json` (`sources.chat_bridge_merqi`,
   `baselines.BL-01`); `availability-probes.md` §7; `evidence.json` `baselines[0]`.
 - **Caveat / owner disposition:** small sample (n=4 in window); the window ends at the archival
-  date because the M2 design-freeze date is not recorded. Pending owner acceptance.
+  date because the M2 design-freeze date is not recorded. Owner accepted 2026-12-22 via session
+  question; target ≤ 1.8 s median.
 
 ### BL-02 — Campaign-to-lead conversion
 
 - **Definition / method:** qualified leads per campaign divided by spend
   (`docs/plans/merqi/M1/benefit-baselines.md` §1, §3).
-- **Checked sources:** master Postgres (33 databases, 2026-12-22) — no `rmt_marketing`, `sales`,
+- **Checked sources:** master Postgres primary (33 databases, 2026-12-22) — no `rmt_marketing`, `sales`,
   `rmt_sales`, `twenty`, `w2v_orchestrator`; pre-19 dump (`pre19-20261201T135028Z.sql.gz`,
   33 `CREATE DATABASE` lines) — none of them; marketing checkout — no data files; `listmonk` —
   4 campaigns (1 draft, 3 finished 2026-06-30), 5 subscribers, 0 `campaign_views`, 0
@@ -81,8 +103,8 @@ unavailable reason, and an explicit owner-disposition requirement.
 - **Evidence:** `measurements-2026-12-22.json` (`sources.listmonk`,
   `sources.master_postgres_databases_missing`, `baselines.BL-02`); `availability-probes.md` §7;
   `evidence.json` `baselines[1]`.
-- **Owner disposition required:** yes — pending. Owner confirms the marketing store is unavailable
-  or supplies an accessible export with the campaign-cycle boundary.
+- **Owner disposition:** unavailable accepted by the owner on 2026-12-22 via session question; no
+  target is set. No accessible export was designated.
 
 ### BL-03 — Manual touches per closed deal
 
@@ -103,7 +125,8 @@ unavailable reason, and an explicit owner-disposition requirement.
 - **Evidence:** `measurements-2026-12-22.json` (`sources.twenty_crm`, `baselines.BL-03`);
   `availability-probes.md` §7; `evidence.json` `baselines[2]`.
 - **Caveat / owner disposition:** n=1 non-demo closed deal; the old sales database itself is
-  absent. Pending owner acceptance.
+  absent. Owner accepted 2026-12-22 via session question; target ≤ 4 manual touches per closed
+  deal.
 
 ### BL-04 — Cost per produced asset
 
@@ -123,7 +146,8 @@ unavailable reason, and an explicit owner-disposition requirement.
   `baselines[3]`.
 - **Caveat / owner disposition:** measured on the conveyor cross-check surface because the w2v
   `run_usage` store is gone; tenant-wide inference totals attributed to published outputs at
-  portfolio level, not a per-run causal cost. Pending owner acceptance.
+  portfolio level, not a per-run causal cost. Owner accepted 2026-12-22 via session question;
+  target ≤ USD 0.0016 per produced asset.
 
 ### BL-05 — Incident rate on marketing/sales flows
 
@@ -142,22 +166,22 @@ unavailable reason, and an explicit owner-disposition requirement.
   `docs/design/data/work.json`; `docs/design/data/ops.json`; `evidence.json` `baselines[4]`.
 - **Caveat / owner disposition:** measured on the conveyor cross-check surface because the w2v
   `runs` store is gone; no marketing/sales-flow-specific runs filter exists in the snapshot.
-  Pending owner acceptance.
+  Owner accepted 2026-12-22 via session question; target ≤ 2.75 failed runs/week.
 
-## 3. What needs owner sign-off
+## 3. Owner disposition recorded; what remains live-pending
 
-1. **Disposition for BL-01…BL-05.** Four baselines are now measured from readable old-practice
-   data (BL-01, BL-03) and the conveyor cross-check surface (BL-04, BL-05); BL-02 is unavailable
-   because the marketing store is gone. The owner/BCM accepts the measured values and records the
-   unavailable disposition for BL-02 (or designates an accessible export for it). This pack writes
-   **no** owner disposition, approval or signature row.
+1. **Disposition for BL-01…BL-05 — recorded from the owner's 2026-12-22 session-question
+   answer.** The owner accepted the measured values of BL-01, BL-03, BL-04 and BL-05 with the
+   ambitious targets in §1 and accepted BL-02 as `unavailable` with no target set. This record is
+   the owner's answer in the pack; this pack writes **no** DB approval row, approval record or
+   owner signature and no live benefit row.
 2. **Recording through live `benefits.*` actions** (below) is `live-pending`; no live row is
    written by this pack.
 3. **B8/B10 profile state:** the live `B8` profile is the Gemba Walk benefit
    (`01a21af9-cfcd-73ab-8eff-39cab33f7525`, `docs/plans/benefits/README.md` §The B8 collision); the
    M3/M4 marketing B8 has no live profile. B10 exists as a draft profile
    (`01a27f47-4899-7328-aeee-80f416ff1699`) with a placeholder baseline note. Any measured baseline
-   recording must respect both facts and invent no target.
+   recording must respect both facts and use only the owner-accepted targets above.
 
 ## 4. Prepared recording plan — live-pending
 
@@ -198,18 +222,24 @@ Refusal rule (must hold for every baseline):
   `benefits.report` never reports an unmeasured benefit as realized (`:5264-5266`).
 - No zero, placeholder or invented value is recorded; an unavailable baseline stays `unavailable`.
 
-For an unavailable baseline, the owner/BCM records the disposition through the governed decision
-path (not through a fake measurement), and the session signs nothing.
+For an unavailable baseline, the owner's disposition is recorded from the 2026-12-22 session
+question (not through a fake measurement), no approval row is written, and the session signs
+nothing.
 
 ## 5. Harness and what it proves
 
 - `bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.1` — verifies the pack accounts for all
   five baselines with evidence (measured rows cite a `measurement` row and a numeric value;
-  unavailable rows cite a reason >= 20 chars, never zero) and runs negative fixtures for a
-  tampered/missing baseline, an invented zero, a silent unmeasured row and a measured row with no
-  evidence. It accepts two `owner_disposition.status` states: `pending` (written false — the state
-  of this pack) or `recorded` (written true with non-empty `recorded_by`, `recorded_at` and
-  `reference`, which the owner supplies through the governed decision path).
+  unavailable rows cite a reason >= 20 chars, never zero), that the owner disposition and targets
+  are recorded as the owner's 2026-12-22 session-question answer with no approval row (no
+  `approved_by`/approval field; `written` false) and that each measured target is numeric and
+  not above its baseline (BL-02 target unset), and runs negative fixtures for a tampered/missing
+  baseline, an invented zero, a silent unmeasured row, a measured row with no evidence, a target
+  above its baseline and a session-signed/forged approval. It accepts `owner_disposition.status`
+  `pending` (written false), `recorded` (written true with non-empty `recorded_by`, `recorded_at`
+  and `reference`, the owner-act governed path) or `owner-accepted` (written false with
+  `answered_at`, `answer_source` naming the session question and no approval field — the state
+  of this pack).
 - `bash scripts/ci/tests/benefit_baselines_pt1.sh PT1BASE.2` — verifies the recording plan names
   the existing `benefits.*` actions and live read-back steps, marks live rows `live-pending`,
   refuses an unmeasured baseline claimed as realized, and runs negative fixtures.
@@ -218,7 +248,8 @@ The harness is offline and static against committed files only. The measurement 
 records the exact queries and rows from the restored Twenty backup, the master Postgres
 `chat_bridge_merqi` read, `listmonk`, and the committed conveyor snapshot. The harness **does not**
 prove any live recording happened; the live recording and read-back clauses remain live-pending
-until the owner records the disposition and the live acts run.
+until the live acts run (the owner disposition is recorded from the 2026-12-22 session question,
+with no DB approval row).
 
 ## 6. Files
 

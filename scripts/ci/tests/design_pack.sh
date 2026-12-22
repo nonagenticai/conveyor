@@ -49,9 +49,12 @@ chk "design-pack --self-test passes" "$?" "0"
 # PT1BASE.1–2 and the Wave E definitions (WVE.1–8 in the no-arg form) → 258 commands, 86/86/86;
 # session 20 adds the architecture buildout harness scenarios (ADMC.1–5, ARCHTECH.1–4,
 # ARCHPROF.1–4, ARCHMTX.1–2, MATR.1 — 16 commands) → 274 commands, 91/91/92
+# session 21 adds the Wave E build-out scenarios (WVE.1.1–1.7 + fixtures, WVE.2.1–2.9,
+# WVE.3.1–3.3, WVE.4.1–4.4, WVE.5.1–5.4, WVE.7.1–7.8 — 37 commands) and data_maturity.sh →
+# 311 commands, 103/104/104
 # (the design-pack.sh --self-test enforces its own balance rule).
-chk "the three data parts are balanced 91/91/92 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "91/91/92" ] && echo yes || echo "$part_sizes")" "yes"
+chk "the three data parts are balanced 103/104/104 and partition DATA" \
+  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "103/104/104" ] && echo yes || echo "$part_sizes")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 # #3161/#3162: every @verify scenario of the two new lane harnesses runs in the one data list.
