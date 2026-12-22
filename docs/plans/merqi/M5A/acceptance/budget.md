@@ -11,8 +11,9 @@ review_date: 2027-01-15
 
 # M5A acceptance — paid generation respects the programme budget (M5A.5)
 
-Status: acceptance verify record authored from existing repository evidence. No live spend,
-refusal or approval is claimed; every live clause is marked live-pending.
+Status: acceptance verify record authored from repository evidence, including the local WP-CB
+build-out (locally built source, preflight pending, live-pending). No live spend, refusal or
+approval is claimed; every live clause is marked live-pending.
 
 ## Scenario (M5A.5)
 
@@ -47,10 +48,29 @@ From `docs/plans/merqi/M0/briefs/M5A-content-creation.md`:
   spend-class refusal beside the per-minute rate gate; `crates/actions/tests/project_start_budget.rs`
   proves the project-start run declares and passes the spend budget gate;
   `crates/actions/tests/image_budgets.rs` pins the shared-host action budgets.
-- **The gap is stated honestly.** The repository evidence above covers the existing per-run
-  `cost_budget_usd` gate and usage ledger. It does not evidence a campaign-programme-level budget
-  field, a programme usage roll-up or the "requires a person's approval" path; those parts of
-  the acceptance clause are recorded as live-pending and are not claimed.
+- **The campaign-programme budget, roll-up and approval path are locally built source (WP-CB).**
+  Migration `migrations/0258_campaign_budget.sql` adds one USD budget per campaign programme
+  (`campaign_budget`, tenant-scoped with ENABLE + FORCE RLS and a tenant-composite FK to
+  `campaign`) and the append-only crossing link `campaign_budget_approval` to an existing
+  `approval` gate row (`gate = 'campaign.budget'`). `crates/store/src/campaign_budget.rs`
+  implements budget create/get/list, the read-time usage roll-up over the existing
+  `inference_call`, `tool_call` and `usage_event` ledgers (no second meter), the budget
+  assessment and the crossing/approval helpers. `crates/actions/src/campaign_budget.rs` adds
+  `campaign.budget_set`, `campaign.budget_get`, `campaign.budget_list`, `campaign.usage_get`
+  (closed input: `campaign_id` only, no caller-supplied metric) and
+  `campaign.budget_approval_request` (opens the existing `approvals.*` gate; a person decides
+  through `approvals.decide` and the requester cannot decide; raising the ceiling requires an
+  approved exact-target gate). `crates/actions/src/invoke.rs` (`enforce_run_budget`) and
+  `crates/actions/src/broker.rs` (`check_spend_budget`) enforce the campaign budget before
+  dispatch, beside the existing per-run ceiling, and leave the behaviour unchanged when no
+  campaign budget exists. Tests `crates/actions/tests/campaign_budget.rs` and offline harness
+  `scripts/ci/tests/merqi_campaign_budget.sh` (scenarios CBUDGET.1–3) pin the shape, gate,
+  refusal-before-dispatch, approval and tenant-scoping claims; the design note is
+  `docs/plans/merqi/wave-e/campaign-budget.md`.
+- **What remains pending.** This is locally built source, preflight pending, live-pending: the
+  Rust tests are source-complete and their compile/runtime verdict belongs to preflight/CI; no
+  live budget row, live spend, refusal or approval was produced and every live clause below
+  stays live-pending. No approval or owner row is written here.
 
 ## Sources
 
@@ -66,11 +86,19 @@ From `docs/plans/merqi/M0/briefs/M5A-content-creation.md`:
 - `crates/actions/tests/tool_spend_budget.rs`
 - `crates/actions/tests/project_start_budget.rs`
 - `crates/actions/tests/image_budgets.rs`
+- `migrations/0258_campaign_budget.sql`
+- `crates/store/src/campaign_budget.rs`
+- `crates/actions/src/campaign_budget.rs`
+- `crates/actions/tests/campaign_budget.rs`
+- `scripts/ci/tests/merqi_campaign_budget.sh`
+- `docs/plans/merqi/wave-e/campaign-budget.md`
 
 ## Evidence status
 
-The enforcement code, decision and tests exist in the repository. Their runtime verdict belongs
-to preflight/CI and is not claimed here. No live spend, refusal or approval was performed.
+The enforcement code, decision, local WP-CB budget/roll-up/approval source and tests exist in the
+repository (locally built source, preflight pending, live-pending). The offline harness
+`merqi_campaign_budget.sh` passes locally; the Rust tests' compile/runtime verdict belongs to
+preflight/CI and is not claimed here. No live spend, refusal or approval was performed.
 
 ## Live clauses
 

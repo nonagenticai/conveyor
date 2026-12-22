@@ -67,10 +67,22 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   built is corrected: the step is locally built source, wired into
   `docs/design/data/actions.json` (1273 actions / 219 families) and the compiled registry by the
   integration pass, runtime/preflight pending and not live.
-  The repository still does not evidence a per-programme spend-budget field, programme usage
-  roll-up or a "crossing needs a person's approval" path — the M3 brief marks paid asset
-  generation `acceptance-blocked-by M5A` for that reason. The M3 paid step remains **designed to
-  call an existing capturing action, not a live shipped sales capability**.
+  WP-CB closes that stated gap in local source: migration `migrations/0258_campaign_budget.sql`
+  adds the campaign-programme USD budget (`campaign_budget`) and the append-only crossing link
+  (`campaign_budget_approval`) to the existing `approval` gate row; `crates/store/src/campaign_budget.rs`
+  and `crates/actions/src/campaign_budget.rs` add `campaign.budget_set`, `campaign.budget_get`,
+  `campaign.budget_list`, `campaign.usage_get` (closed input, read-time roll-up from the existing
+  `inference_call`, `tool_call` and `usage_event` ledgers — no second meter) and
+  `campaign.budget_approval_request` (opens the existing `approvals.*` gate; a person decides
+  through `approvals.decide`, the requester cannot decide); the invoke/broker run budget gate
+  (`enforce_run_budget` and `check_spend_budget`) enforces the campaign budget before dispatch,
+  and a campaign with no budget keeps the existing behaviour. Tests
+  `crates/actions/tests/campaign_budget.rs` and offline harness
+  `scripts/ci/tests/merqi_campaign_budget.sh` (CBUDGET.1–3) pin the claims; the design note is
+  `docs/plans/merqi/wave-e/campaign-budget.md`. This is **locally built source, preflight
+  pending, live-pending**: no live budget, spend, refusal or approval is claimed. The M3 paid
+  step remains **designed to call an existing capturing action, not a live shipped sales
+  capability**.
 - **Deck collateral is gated by the local D3 approval policy.** `produce.deck` and
   `decks.render` (`crates/actions/src/deck.rs`) declare `approval_target`
   (`target_produce_deck` / `target_decks_render`); `approval_policies.get` returns the tenant
@@ -118,6 +130,12 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 - `crates/actions/src/deck.rs`
 - `crates/actions/tests/sales_pipeline.rs`
 - `docs/plans/merqi/wave-e/sales-pipeline.md`
+- `migrations/0258_campaign_budget.sql`
+- `crates/store/src/campaign_budget.rs`
+- `crates/actions/src/campaign_budget.rs`
+- `crates/actions/tests/campaign_budget.rs`
+- `scripts/ci/tests/merqi_campaign_budget.sh`
+- `docs/plans/merqi/wave-e/campaign-budget.md`
 
 ## Evidence status
 
@@ -125,9 +143,12 @@ The invoke-boundary licence/spend gates, the capturing action declarations, the 
 surfaces and the budget tests exist in the repository. The sales paid step (`opportunity.paid_step`,
 migration 0247) is locally built source (WP-E1), registered in `docs/design/data/actions.json`:
 it checks the tenant licence before writing and
-meters the unit as `sales_paid_step`. Its runtime verdict belongs to preflight/CI and is not
-claimed here. No live spend, refusal or usage ledger row was produced for this record, and the
-paid step is not claimed shipped or live.
+meters the unit as `sales_paid_step`. WP-CB adds the local campaign-programme budget, read-time
+usage roll-up and crossing approval path (migration 0258, `campaign.budget_*`/`campaign.usage_get`,
+invoke/broker gate, tests and offline harness), which is locally built source, preflight pending,
+live-pending. All runtime verdicts belong to preflight/CI and are not claimed here. No live
+spend, refusal, budget or usage ledger row was produced for this record, and neither the paid
+step nor the budget path is claimed shipped or live.
 
 ## Live clauses
 
