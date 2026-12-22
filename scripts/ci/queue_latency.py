@@ -606,24 +606,28 @@ def _fetch_pr_runs(repo: str, pr: int) -> list[dict[str, Any]]:
 
 # ── arming guard ────────────────────────────────────────────────────────────────────────────
 
-def parse_merge_command(command: str) -> tuple[str | None, int | None]:
-    """(repo, pr) for a `gh pr merge ...` command, or (None, None) when not one."""
+def parse_merge_command(command: str) -> tuple[str | None, int | None, bool]:
+    """(repo, pr, is_merge) for a `gh pr merge ...` command, or (None, None, False) when not one.
+
+    A merge command with no PR number (`gh pr merge --auto` on the current branch) returns
+    `(repo, None, True)`: the caller resolves the number or refuses, never treats it as a no-op.
+    """
     try:
         tokens = shlex.split(command)
     except ValueError:
-        return None, None
+        return None, None, False
     gh_index = next(
         (i for i, token in enumerate(tokens) if token == "gh" or token.endswith("/gh")),
         None,
     )
     if gh_index is None:
-        return None, None
+        return None, None, False
     try:
         pr_index = tokens.index("pr", gh_index + 1)
     except ValueError:
-        return None, None
+        return None, None, False
     if pr_index + 1 >= len(tokens) or tokens[pr_index + 1] not in ("merge",):
-        return None, None
+        return None, None, False
     args = tokens[pr_index + 2 :]
     repo: str | None = None
     pr: int | None = None
@@ -649,7 +653,7 @@ def parse_merge_command(command: str) -> tuple[str | None, int | None]:
             if candidate.isdigit():
                 pr = int(candidate)
         i += 1
-    return repo, pr
+    return repo, pr, True
 
 
 def preflight_red_run(repo: str, pr: int, head_sha: str | None = None) -> tuple[dict[str, Any] | None, str, str | None]:
@@ -737,7 +741,10 @@ def arm_refusal(repo: str, pr: int, head_sha: str | None = None) -> tuple[bool, 
             "Fix the preflight failure and push a new head before `gh pr merge --auto`."
         )
     if error:
-        return True, f"arming guard allowed PR #{pr} (preflight lookup unavailable: {error})"
+        return False, (
+            f"REFUSED: queue arming refused for PR #{pr}: the head preflight run could not be "
+            f"determined ({error}). Resolve the lookup and retry before `gh pr merge --auto`."
+        )
     return True, f"arming guard allowed PR #{pr} at head {sha or 'unknown'}: no red preflight run"
 
 
@@ -780,10 +787,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.guard_merge_command is not None:
-        repo, pr = parse_merge_command(args.guard_merge_command)
-        if pr is None:
+        repo, pr, is_merge = parse_merge_command(args.guard_merge_command)
+        if not is_merge:
             print(f"ok: not a gh pr merge command, allowed: {args.guard_merge_command}")
             return 0
+        if pr is None:
+            # `gh pr merge --auto` with no number infers the current branch's PR; resolve that
+            # number and refuse when it cannot be read (fail closed).
+            try:
+                view = gh_json(["pr", "view", "--json", "number"])
+                pr = int((view or {}).get("number"))
+            except (RuntimeError, TypeError, ValueError) as exc:
+                print(
+                    "REFUSED: queue arming refused: the command names no PR number and the "
+                    f"current branch's PR could not be resolved ({exc})."
+                )
+                return 1
         allowed, message = arm_refusal(repo or args.repo, pr, head_sha=args.head_sha)
         print(message)
         return 0 if allowed else 1

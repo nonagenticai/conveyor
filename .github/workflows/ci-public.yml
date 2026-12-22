@@ -2401,7 +2401,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-early, checks-fast, checks-build, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-early, checks-fast, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -2438,6 +2438,7 @@ jobs:
           EARLY_RESULT: ${{ needs.checks-early.result }}
           FAST_RESULT: ${{ needs.checks-fast.result }}
           BUILD_RESULT: ${{ needs.checks-build.result }}
+          BUILD_CACHE_RESULT: ${{ needs.checks-build-cache.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           DOC_RESULT: ${{ needs.checks-doc.result }}
           SHARD_PLAN_RESULT: ${{ needs.shard-plan.result }}
@@ -2515,6 +2516,13 @@ jobs:
           # legitimate; a failure reds `checks` and names itself rather than a bare skipped shard.
           if [ "${DESIGN_PRECHECK_RESULT}" != "success" ] && [ "${DESIGN_PRECHECK_RESULT}" != "skipped" ] && [ "${DESIGN_PRECHECK_RESULT}" != "cancelled" ]; then
             echo "::error::design-precheck finished '${DESIGN_PRECHECK_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The push-main cache-seeding job runs on non-docs, non-generated pushes to main only, so
+          # `skipped` is the expected value on PRs, the queue and docs-only pushes; a failure reds
+          # `checks` instead of silently leaving the merge queue cold (#3374).
+          if [ "${BUILD_CACHE_RESULT}" != "success" ] && [ "${BUILD_CACHE_RESULT}" != "skipped" ] && [ "${BUILD_CACHE_RESULT}" != "cancelled" ]; then
+            echo "::error::checks-build-cache finished '${BUILD_CACHE_RESULT}', not 'success'"
             exit 1
           fi
           # The game touch JUnit job is path-gated on game changes and skipped elsewhere, but a
