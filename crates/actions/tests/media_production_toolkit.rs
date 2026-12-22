@@ -3,7 +3,7 @@
 //! recorded when `CONVEYOR_T14_RECEIPT_DIR` is named (the same pattern `ops_toolkit.rs` uses for
 //! the internal `ops` toolkit, #2312) and is accepted for the published manifest.
 
-mod support;
+use crate::support;
 
 use std::path::{Path, PathBuf};
 
