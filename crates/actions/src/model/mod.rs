@@ -80,21 +80,32 @@ pub fn profile_or_refuse(language: &str, version: &str) -> Result<&'static Profi
     })
 }
 
+/// The three scope-anchor fields a model may carry, in schema order.
+pub const ANCHOR_FIELDS: [&str; 3] = ["project_id", "programme_id", "portfolio_id"];
+
 /// A `422` when more than one of `project_id`, `programme_id` and `portfolio_id` is set on a
 /// model — the same invariant as 0242's `model_scope_anchor_check`.
-pub fn anchor_conflict() -> ActionError {
+///
+/// `conflicting` names the anchors that are actually set, so `errors[]` points at the real
+/// conflicting fields rather than a fixed column.
+pub fn anchor_conflict(conflicting: &[&str]) -> ActionError {
     ActionError::new(
         422,
         "model-anchor-conflict",
         "at most one of project_id, programme_id and portfolio_id may be set on a model",
     )
-    .with_errors(vec![FieldError {
-        field: "programme_id".to_owned(),
-        code: "at_most_one_anchor".to_owned(),
-        detail: "set at most one of project_id, programme_id and portfolio_id; clear the current \
-                 anchor with null to move it"
-            .to_owned(),
-    }])
+    .with_errors(
+        conflicting
+            .iter()
+            .map(|field| FieldError {
+                field: (*field).to_owned(),
+                code: "at_most_one_anchor".to_owned(),
+                detail: "set at most one of project_id, programme_id and portfolio_id; clear \
+                         the current anchor with null to move it"
+                    .to_owned(),
+            })
+            .collect(),
+    )
 }
 
 /// Refuse a set of effective anchors that names more than one scope.
@@ -103,11 +114,17 @@ pub fn anchors_or_refuse(
     programme_id: Option<Uuid>,
     portfolio_id: Option<Uuid>,
 ) -> Result<(), ActionError> {
-    let count = usize::from(project_id.is_some())
-        + usize::from(programme_id.is_some())
-        + usize::from(portfolio_id.is_some());
-    if count > 1 {
-        Err(anchor_conflict())
+    let set: Vec<&str> = ANCHOR_FIELDS
+        .into_iter()
+        .zip([
+            project_id.is_some(),
+            programme_id.is_some(),
+            portfolio_id.is_some(),
+        ])
+        .filter_map(|(field, present)| present.then_some(field))
+        .collect();
+    if set.len() > 1 {
+        Err(anchor_conflict(&set))
     } else {
         Ok(())
     }
@@ -188,7 +205,7 @@ pub fn model_error(error: ModelStoreError, action: &str) -> ActionError {
             "invalid_value",
             format!("{value:?} is not a value this column accepts"),
         ),
-        ModelStoreError::MultipleAnchors => anchor_conflict(),
+        ModelStoreError::MultipleAnchors => anchor_conflict(&ANCHOR_FIELDS),
         ModelStoreError::HasChildren { count } => ActionError::new(
             409,
             "model-has-children",

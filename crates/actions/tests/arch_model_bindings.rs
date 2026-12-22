@@ -46,6 +46,50 @@ fn text(value: &Value, field: &str) -> String {
         .to_owned()
 }
 
+/// An unset anchor is omitted from `ModelOut` (`skip_serializing_if`), not serialized as
+/// `null`; assert the member is absent rather than relying on `Value::is_null` (which also
+/// passes for a missing key).
+fn assert_absent(value: &Value, field: &str) {
+    assert!(
+        value.get(field).is_none(),
+        "{field} must be omitted when unset: {value}"
+    );
+}
+
+/// A named `model-anchor-conflict` refusal whose `errors[]` names exactly the conflicting
+/// anchors.
+fn assert_anchor_conflict(body: &Value, expected: &[&str]) {
+    assert_eq!(
+        body["type"].as_str(),
+        Some("model-anchor-conflict"),
+        "not the named anchor conflict: {body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("at most one of project_id")),
+        "the conflict detail is not named: {body}"
+    );
+    let errors = body["errors"]
+        .as_array()
+        .unwrap_or_else(|| panic!("anchor conflict must carry errors[]: {body}"));
+    let fields: Vec<&str> = errors
+        .iter()
+        .map(|error| {
+            error["field"]
+                .as_str()
+                .unwrap_or_else(|| panic!("field error without a field: {body}"))
+        })
+        .collect();
+    assert_eq!(fields, expected, "conflicting anchor fields: {body}");
+    assert!(
+        errors
+            .iter()
+            .all(|error| error["code"] == "at_most_one_anchor"),
+        "every conflicting field must carry at_most_one_anchor: {body}"
+    );
+}
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -1568,8 +1612,8 @@ async fn cu6_models_surface_create_and_output_carry_anchors() {
         json!(programme_id.to_string()),
         "{created}"
     );
-    assert!(output(&created)["portfolio_id"].is_null(), "{created}");
-    assert!(output(&created)["project_id"].is_null(), "{created}");
+    assert_absent(output(&created), "portfolio_id");
+    assert_absent(output(&created), "project_id");
 
     let (status, read) = running
         .invoke(
@@ -1587,7 +1631,8 @@ async fn cu6_models_surface_create_and_output_carry_anchors() {
         json!(programme_id.to_string()),
         "{read}"
     );
-    assert!(output(&read)["portfolio_id"].is_null(), "{read}");
+    assert_absent(output(&read), "portfolio_id");
+    assert_absent(output(&read), "project_id");
 
     // Create anchored to a portfolio; the output carries it and no programme anchor.
     let (status, created) = running
@@ -1612,8 +1657,8 @@ async fn cu6_models_surface_create_and_output_carry_anchors() {
         json!(portfolio_id.to_string()),
         "{created}"
     );
-    assert!(output(&created)["programme_id"].is_null(), "{created}");
-    assert!(output(&created)["project_id"].is_null(), "{created}");
+    assert_absent(output(&created), "programme_id");
+    assert_absent(output(&created), "project_id");
 
     let (status, read) = running
         .invoke(
@@ -1631,7 +1676,8 @@ async fn cu6_models_surface_create_and_output_carry_anchors() {
         json!(portfolio_id.to_string()),
         "{read}"
     );
-    assert!(output(&read)["programme_id"].is_null(), "{read}");
+    assert_absent(output(&read), "programme_id");
+    assert_absent(output(&read), "project_id");
 
     // models.list returns ModelOut items carrying the anchors too.
     let (status, listed) = running
@@ -1650,6 +1696,8 @@ async fn cu6_models_surface_create_and_output_carry_anchors() {
         json!(programme_id.to_string()),
         "{program_item}"
     );
+    assert_absent(program_item, "portfolio_id");
+    assert_absent(program_item, "project_id");
     let portfolio_item = items
         .iter()
         .find(|item| item["id"] == json!(portfolio_model_id))
@@ -1659,6 +1707,8 @@ async fn cu6_models_surface_create_and_output_carry_anchors() {
         json!(portfolio_id.to_string()),
         "{portfolio_item}"
     );
+    assert_absent(portfolio_item, "programme_id");
+    assert_absent(portfolio_item, "project_id");
 }
 
 /// @verify=CU6.12
@@ -1669,33 +1719,35 @@ async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
     let portfolio_id = anchor_portfolio(&pg, &seeded).await;
     let project_id = anchor_project(&pg, &seeded).await;
 
-    // Two anchors on create are refused named and write no row.
+    // Two anchors on create are refused named, name the conflicting fields, and write no row.
     let before = model_count(&pg, seeded.tenant_id).await;
-    for input in [
-        json!({
-            "title": format!("Double project/programme {}", Uuid::now_v7().simple()),
-            "language": "archimate",
-            "language_version": "3.2",
-            "project_id": project_id,
-            "programme_id": programme_id
-        }),
-        json!({
-            "title": format!("Double programme/portfolio {}", Uuid::now_v7().simple()),
-            "language": "archimate",
-            "language_version": "3.2",
-            "programme_id": programme_id,
-            "portfolio_id": portfolio_id
-        }),
+    for (input, conflicting) in [
+        (
+            json!({
+                "title": format!("Double project/programme {}", Uuid::now_v7().simple()),
+                "language": "archimate",
+                "language_version": "3.2",
+                "project_id": project_id,
+                "programme_id": programme_id
+            }),
+            ["project_id", "programme_id"],
+        ),
+        (
+            json!({
+                "title": format!("Double programme/portfolio {}", Uuid::now_v7().simple()),
+                "language": "archimate",
+                "language_version": "3.2",
+                "programme_id": programme_id,
+                "portfolio_id": portfolio_id
+            }),
+            ["programme_id", "portfolio_id"],
+        ),
     ] {
         let (status, refused) = running
             .invoke("models.create", TOKEN, input, None, None, None)
             .await;
         assert_eq!(status, 422, "two anchors must be refused 422: {refused}");
-        let body = refused.to_string();
-        assert!(
-            body.contains("model-anchor-conflict") && body.contains("at most one of project_id"),
-            "the refusal is not named: {refused}"
-        );
+        assert_anchor_conflict(&refused, &conflicting);
     }
     assert_eq!(
         model_count(&pg, seeded.tenant_id).await,
@@ -1749,6 +1801,48 @@ async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
         .as_i64()
         .unwrap_or_else(|| panic!("model version in {created}"));
 
+    // A foreign tenant's anchor is refused on update too and changes nothing.
+    for (field, foreign_id) in [
+        ("programme_id", other_programme),
+        ("portfolio_id", other_portfolio),
+    ] {
+        let mut input = json!({"id": model_id});
+        input[field] = json!(foreign_id);
+        let (status, refused) = running
+            .invoke(
+                "models.update",
+                TOKEN,
+                input,
+                Some(&format!("\"{version}\"")),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(
+            status, 404,
+            "foreign {field} update must refuse 404: {refused}"
+        );
+    }
+    let (status, read) = running
+        .invoke(
+            "models.get",
+            TOKEN,
+            json!({"id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.get after foreign updates: {read}");
+    assert_eq!(
+        output(&read)["version"],
+        json!(version),
+        "refused foreign updates must not change the model: {read}"
+    );
+    assert_absent(output(&read), "project_id");
+    assert_absent(output(&read), "programme_id");
+    assert_absent(output(&read), "portfolio_id");
+
     let (status, set) = running
         .invoke(
             "models.update",
@@ -1781,10 +1875,9 @@ async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
         )
         .await;
     assert_eq!(status, 200, "models.update clear programme: {cleared}");
-    assert!(
-        output(&cleared)["programme_id"].is_null(),
-        "programme_id must clear on null: {cleared}"
-    );
+    assert_absent(output(&cleared), "programme_id");
+    assert_absent(output(&cleared), "project_id");
+    assert_absent(output(&cleared), "portfolio_id");
     let version = output(&cleared)["version"]
         .as_i64()
         .unwrap_or_else(|| panic!("version after clear: {cleared}"));
@@ -1821,11 +1914,7 @@ async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
         )
         .await;
     assert_eq!(status, 422, "update to two anchors: {refused}");
-    let body = refused.to_string();
-    assert!(
-        body.contains("model-anchor-conflict") && body.contains("at most one of project_id"),
-        "the update refusal is not named: {refused}"
-    );
+    assert_anchor_conflict(&refused, &["programme_id", "portfolio_id"]);
     let (status, read) = running
         .invoke(
             "models.get",
@@ -1842,7 +1931,8 @@ async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
         json!(portfolio_id.to_string()),
         "refused update must not change the anchor: {read}"
     );
-    assert!(output(&read)["programme_id"].is_null(), "{read}");
+    assert_absent(output(&read), "programme_id");
+    assert_absent(output(&read), "project_id");
     assert_eq!(output(&read)["version"], json!(version), "{read}");
 
     // A single patch can clear portfolio and set project.
@@ -1866,7 +1956,8 @@ async fn cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear() {
         json!(project_id.to_string()),
         "{switched}"
     );
-    assert!(output(&switched)["portfolio_id"].is_null(), "{switched}");
+    assert_absent(output(&switched), "programme_id");
+    assert_absent(output(&switched), "portfolio_id");
 
     // 0242's CHECK is still the backstop for a direct write.
     let error = sqlx::query(

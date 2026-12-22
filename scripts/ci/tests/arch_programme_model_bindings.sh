@@ -69,9 +69,10 @@
 #                 `MODEL_COLUMNS`, `ModelRecord`, `NewModel`, `ModelPatch`, `create_model_tx` and
 #                 `update_model_tx` (set/clear semantics), resolves them as tenant-scoped parents
 #                 (`Parent::Programme`/`Parent::Portfolio`), validates at most one anchor
-#                 (`validate_model_anchors`) and maps 0242's `model_scope_anchor_check` refusal
-#                 to `ModelStoreError::MultipleAnchors`; the columns and CHECK already exist in
-#                 0242 (no new migration);
+#                 (`validate_model_anchors`) and defensively maps 0242's
+#                 `model_scope_anchor_check` refusal to `ModelStoreError::MultipleAnchors`
+#                 (validation runs first, so the store test asserts the CHECK directly as
+#                 SQLSTATE 23514); the columns and CHECK already exist in 0242 (no new migration);
 #                 `arch_model_bindings.rs::cu6_store_carries_model_anchors_and_enforces_at_most_one`
 #                 covers CU6.10.
 # @verify=CU6.11 `models.create`/`models.update`/`models.get`/`models.list` accept and return
@@ -81,9 +82,10 @@
 #                 covers CU6.11.
 # @verify=CU6.12 `models.create` and `models.update` refuse more than one anchor with the named
 #                 422 `model-anchor-conflict` (`at most one of project_id, programme_id and
-#                 portfolio_id`), foreign anchors are refused, an update that clears and sets an
-#                 anchor switches it atomically, and the DB `model_scope_anchor_check` refuses a
-#                 direct double-anchor insert with SQLSTATE `23514`;
+#                 portfolio_id`) naming the conflicting fields, foreign anchors are refused on
+#                 create and update, an update that clears and sets an anchor switches it
+#                 atomically, and the DB `model_scope_anchor_check` refuses a direct
+#                 double-anchor insert with SQLSTATE `23514`;
 #                 `arch_model_bindings.rs::cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear`
 #                 covers CU6.12.
 set -euo pipefail
@@ -172,6 +174,54 @@ def require_test(scenario_id, function_name):
         error(f"{TEST} lacks the @verify={scenario_id} tag")
     if f"async fn {function_name}" not in test_source:
         error(f"{TEST} lacks the test function {function_name}")
+
+
+def test_function_body(source, function_name):
+    """Slice one test function out of the test source (to the next test/verify marker)."""
+    marker = f"async fn {function_name}"
+    start = source.find(marker)
+    if start < 0:
+        return None
+    line_start = source.rfind("\n", 0, start) + 1
+    ends = [
+        pos
+        for pos in (
+            source.find("\n/// @verify=", start),
+            source.find("\n#[tokio::test", start),
+        )
+        if pos >= 0
+    ]
+    end = min(ends) if ends else len(source)
+    return source[line_start:end]
+
+
+def require_test_body(scenario_id, function_name, needles, forbidden=()):
+    """Require scenario assertions inside the named test function's own body.
+
+    A file-wide substring check passes on a name in a comment or another test; this requires
+    the assertion inside the function. A negative fixture with the needles stripped from the
+    body must be refused, proving the check is not vacuous.
+    """
+    body = test_function_body(test_source, function_name)
+    if body is None:
+        return
+    for needle in needles:
+        if needle not in body:
+            error(f"{TEST} {function_name} lacks {needle!r} in its body")
+    for needle in forbidden:
+        if needle in body:
+            error(f"{TEST} {function_name} still uses forbidden {needle!r}")
+    stripped = body
+    for needle in needles:
+        stripped = stripped.replace(needle, "")
+    mutated = test_source.replace(body, stripped, 1)
+    mutated_body = test_function_body(mutated, function_name)
+    if mutated_body is None or mutated_body == body:
+        error(f"negative fixture for {scenario_id} did not strip the {function_name} body")
+    elif all(needle in mutated_body for needle in needles):
+        error(
+            f"negative fixture for {scenario_id} was accepted: the body check has no teeth"
+        )
 
 
 def mirror_manifest():
@@ -422,13 +472,18 @@ elif tag == "CU6.10":
     ):
         if needle not in migration:
             error(f"{MIGRATION_0242} lacks {needle!r}")
-    for needle in (
+    require_test_body(
+        "CU6.10",
         "cu6_store_carries_model_anchors_and_enforces_at_most_one",
-        "ModelStoreError::MultipleAnchors",
-        "model_scope_anchor_check",
-    ):
-        if needle not in test_source:
-            error(f"{TEST} CU6.10 lacks {needle!r}")
+        (
+            "ModelStoreError::MultipleAnchors",
+            "create_model_tx(",
+            "update_model_tx(",
+            "model_scope_anchor_check",
+            '"23514"',
+            "sqlstate",
+        ),
+    )
 
 elif tag == "CU6.11":
     require_test("CU6.11", "cu6_models_surface_create_and_output_carry_anchors")
@@ -461,15 +516,25 @@ elif tag == "CU6.11":
     ):
         if needle not in models_source:
             error(f"{MODELS} lacks {needle!r}")
-    for needle in (
+    if "fn assert_absent(" not in test_source:
+        error(f"{TEST} lacks the assert_absent helper for omitted anchors")
+    require_test_body(
+        "CU6.11",
         "cu6_models_surface_create_and_output_carry_anchors",
-        '"programme_id": programme_id',
-        '"portfolio_id": portfolio_id',
-        '"models.get"',
-        '"models.list"',
-    ):
-        if needle not in test_source:
-            error(f"{TEST} CU6.11 lacks {needle!r}")
+        (
+            '"programme_id": programme_id',
+            '"portfolio_id": portfolio_id',
+            '"models.get"',
+            '"models.list"',
+            'assert_absent(output(&created), "portfolio_id")',
+            'assert_absent(output(&created), "programme_id")',
+            'assert_absent(output(&read), "portfolio_id")',
+            'assert_absent(output(&read), "programme_id")',
+            'assert_absent(program_item, "portfolio_id")',
+            'assert_absent(portfolio_item, "programme_id")',
+        ),
+        forbidden=(".is_null()",),
+    )
 
 elif tag == "CU6.12":
     require_test("CU6.12", "cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear")
@@ -482,24 +547,43 @@ elif tag == "CU6.12":
         '"model-anchor-conflict"',
         '"at_most_one_anchor"',
         "at most one of project_id, programme_id and portfolio_id",
-        "ModelStoreError::MultipleAnchors => anchor_conflict()",
+        "ModelStoreError::MultipleAnchors => anchor_conflict(&ANCHOR_FIELDS)",
+        "pub const ANCHOR_FIELDS",
+        "pub fn anchor_conflict(conflicting: &[&str])",
+        "anchor_conflict(&set)",
     ):
         if needle not in model_mod:
             error(f"{MODEL_MOD} lacks {needle!r}")
+    if 'field: "programme_id"' in model_mod:
+        error(f"{MODEL_MOD} hardcodes programme_id as the conflicting anchor field")
     if models_source.count("anchors_or_refuse(") < 2:
         error(f"{MODELS} does not call anchors_or_refuse on create and update")
     if "validate_model_anchors" not in store_model or "anchor_database_error" not in store_model:
         error(f"{STORE_MODEL} does not validate anchors and map the constraint error")
     for needle in (
-        "cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear",
+        "assert_anchor_conflict",
         '"model-anchor-conflict"',
         '"at most one of project_id"',
-        '"models.update"',
-        "Value::Null",
-        "23514",
+        '"at_most_one_anchor"',
     ):
         if needle not in test_source:
             error(f"{TEST} CU6.12 lacks {needle!r}")
+    require_test_body(
+        "CU6.12",
+        "cu6_models_surface_refuses_double_anchor_and_updates_set_and_clear",
+        (
+            "assert_anchor_conflict(&refused, &conflicting)",
+            '["project_id", "programme_id"]',
+            'assert_anchor_conflict(&refused, &["programme_id", "portfolio_id"])',
+            '"models.update"',
+            "Value::Null",
+            "23514",
+            '"foreign {field} must refuse 404',
+            '"foreign {field} update must refuse 404',
+            'assert_absent(output(&read), "programme_id")',
+        ),
+        forbidden=(".is_null()",),
+    )
 
 else:
     print(f"FAIL: {tag} unknown scenario")
