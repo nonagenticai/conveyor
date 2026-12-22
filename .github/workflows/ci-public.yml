@@ -2003,7 +2003,9 @@ jobs:
     # and push/merge_group skip it, and `checks` already accepts those skips on those paths.
     if: ${{ always() && !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.checks-shard.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Covers the wait for web.yml's concurrent run: its job timeout is 50 minutes, plus the
+    # short run-discovery / upload-lag retries and the attestation itself.
+    timeout-minutes: 60
     permissions:
       contents: read
       issues: read
@@ -2033,8 +2035,14 @@ jobs:
           pattern: junit-*
           path: ${{ runner.temp }}/junit
       # conveyor#2539 P2: the web suite's Playwright JUnit is the `test:web` proof route. It is
-      # written by web.yml as an artifact named with the head sha; a bounded wait (<=120 s) then
-      # an absent artifact leaves the web rows deferred (naming the missing web run), never passed.
+      # written by web.yml as an artifact named with the head sha. web.yml runs concurrently with
+      # this workflow (a separate pull_request workflow, job timeout 50 minutes) and uploads its
+      # artifact at the end of its job, even on failure — so a fixed 120 s artifact poll lost a
+      # real run (50924515939: the artifact appeared ~46 s after the poll gave up). Resolve the
+      # web run for this head, wait (bounded) for it to complete, then download the artifact with
+      # a short bounded retry for upload lag. A failed/cancelled web run never fails this step:
+      # its JUnit is still evidence and `web-gate` owns the suite's verdict. No web run or no
+      # artifact leaves the web rows deferred (naming the missing web run), never passed.
       - name: fetch the web run's JUnit for the head
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -2044,16 +2052,68 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$WORK/web-junit"
-          for _ in $(seq 1 12); do
-            id=$(gh api "repos/$REPO/actions/artifacts?name=web-junit-$HEAD_SHA&per_page=10" \
-              --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
-            if [ -n "$id" ]; then
-              gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/web-junit.zip"
-              unzip -q -o "$WORK/web-junit.zip" -d "$WORK/web-junit"
-              break
-            fi
+          # Resolve the latest `web.yml` pull_request run for this head; a run may not exist the
+          # instant this job starts, so retry briefly. web.yml's concurrency cancels a superseded
+          # PR run, so the newest created run for this head is the live one.
+          run_id=""
+          discover_deadline=$(( $(date +%s) + 120 ))
+          while :; do
+            run_id=$(gh run list --repo "$REPO" --workflow web.yml \
+              --event pull_request --commit "$HEAD_SHA" --limit 20 \
+              --json databaseId,createdAt \
+              --jq 'sort_by(.createdAt) | last | .databaseId // empty' 2>/dev/null || true)
+            if [ -n "$run_id" ]; then break; fi
+            if [ "$(date +%s)" -ge "$discover_deadline" ]; then break; fi
             sleep 10
           done
+          if [ -z "$run_id" ]; then
+            echo "no web.yml pull_request run found for $HEAD_SHA; web rows stay deferred"
+          else
+            # Wait for the run to reach completed, bounded by the web job's 50-minute timeout
+            # plus margin. Capture status/conclusion for the log; never fail on a red run.
+            wait_deadline=$(( $(date +%s) + 55 * 60 ))
+            poll_errors=0
+            while :; do
+              state=$(gh run view "$run_id" --repo "$REPO" \
+                --json status,conclusion \
+                --jq '[.status, (.conclusion // "")] | join(" ")' 2>/dev/null || true)
+              status="${state%% *}"
+              conclusion="${state#* }"
+              if [ -z "$status" ]; then
+                poll_errors=$((poll_errors + 1))
+                if [ "$poll_errors" -ge 3 ]; then
+                  echo "web run $run_id: status API failed $poll_errors times; continuing without waiting"
+                  break
+                fi
+              else
+                poll_errors=0
+              fi
+              if [ "$status" = "completed" ]; then
+                echo "web run $run_id completed (conclusion: ${conclusion:-unknown})"
+                break
+              fi
+              if [ "$(date +%s)" -ge "$wait_deadline" ]; then
+                echo "web run $run_id did not complete within the wait (status: ${status:-unknown})"
+                break
+              fi
+              sleep 15
+            done
+            # The upload is the last step of the web job; allow only a short bounded lag after
+            # the run completes before treating the artifact as absent (a non-UI PR uploads
+            # nothing, so this must not stall the job).
+            id=""
+            for _ in $(seq 1 3); do
+              id=$(gh api "repos/$REPO/actions/artifacts?name=web-junit-$HEAD_SHA&per_page=10" \
+                --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
+              if [ -n "$id" ]; then
+                gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/web-junit.zip"
+                unzip -q -o "$WORK/web-junit.zip" -d "$WORK/web-junit"
+                break
+              fi
+              if [ "$_" = "3" ]; then break; fi
+              sleep 5
+            done
+          fi
           find "$WORK/web-junit" -name '*.xml' -print || true
       - name: prove every DoD row against the executed tests
         env:

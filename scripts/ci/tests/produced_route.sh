@@ -385,6 +385,19 @@ PY
   else
     bad "PROD.3a2 the workflow does not exercise the --web-head-sha default path"
   fi
+  scenario_job=$(awk '
+    /^  scenario-attest:$/ { inside = 1; next }
+    inside && /^  [a-zA-Z0-9_-]+:$/ { exit }
+    inside { print }
+  ' .github/workflows/ci-public.yml)
+  if printf '%s\n' "$scenario_job" | grep -q 'gh run list --repo "$REPO" --workflow web.yml' &&
+    printf '%s\n' "$scenario_job" | grep -q -- '--event pull_request --commit "$HEAD_SHA"' &&
+    printf '%s\n' "$scenario_job" | grep -q 'gh run view "$run_id" --repo "$REPO"' &&
+    ! printf '%s\n' "$scenario_job" | grep -q 'seq 1 12'; then
+    ok "PROD.3a3 the scenario-attest workflow resolves the web run for the head and waits for completion, not a fixed artifact poll"
+  else
+    bad "PROD.3a3 the scenario-attest workflow does not wait on the web run for the head"
+  fi
   rc=0
   out=$(python3 scripts/ci/scenario_attest.py --issue-body "$tmp/web-issue-gated.md" \
     --head-sha abc1234 --json 2>&1) || rc=$?
