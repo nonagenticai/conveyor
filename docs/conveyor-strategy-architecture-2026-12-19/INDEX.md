@@ -90,7 +90,7 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
 | `05-model/README.md` | 39299 | `285a1e1ea2231736…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
-| `05-model/VIEWPOINTS.md` | 38526 | `12bdee8445ecab25…` |
+| `05-model/VIEWPOINTS.md` | 38512 | `6454560247f5b680…` |
 | `05-model/ADM-PHASE-ARTEFACTS.json` | 398667 | `0a24a7b07ae8760d…` |
 | `05-model/conveyor-target.archimate.json` | 217235 | `20302ca38fbcebde…` |
 <!-- END GENERATED MANIFEST -->
