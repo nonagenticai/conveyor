@@ -5,8 +5,13 @@
 //! idempotency claim and the audit row. A direct `reqwest::` call anywhere else is therefore a defect, and
 //! `externals_declared` asserts there is none outside the engine.
 //!
-//! The base URL is per service: `CONVEYOR_EXTERNAL_<SERVICE>_URL`. An unset service is `ActionError::unconfigured`
-//! — a visible refusal, never a call to a guessable default.
+//! The base URL of a deployment-only service (outside the tenant-services catalogue) is
+//! `CONVEYOR_EXTERNAL_<SERVICE>_URL`; an unset service is `ActionError::unconfigured` — a visible
+//! refusal, never a call to a guessable default. A catalogued tenant service (`llm_small`,
+//! `llm_medium`, `llm_large`, `decision_model`, ...) resolves only from the tenant's
+//! `tenant_service_endpoint` row: there is no environment or platform-default fallback, and an
+//! absent or unusable row is the typed `503 unconfigured` (the two strata services keep their
+//! deployment standard dependency).
 //!
 //! Every destination left here is a Rust service: the coding fleet, the billing shim, a mac-mini
 //! model server (speech, transcription, images, model calls), the strata retriever, the third-party

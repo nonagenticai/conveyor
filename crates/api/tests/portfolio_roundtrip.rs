@@ -348,5 +348,5 @@ fn s08_owns_no_principles_or_decisions_action() {
     // (`ops:read` — the incident queue and the runbook set); #1749 (M5V W1) added three
     // (`studio:read|write|propose` — the video-editing studio); S1 1.4 added one
     // (`conversations:read` — the conversation surface's live stream).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 84);
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 85);
 }

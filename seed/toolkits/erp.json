@@ -1,0 +1,217 @@
+{
+  "key": "erp",
+  "service": "erp",
+  "destination": "internal",
+  "title": "Governance ERP register",
+  "owner": "programme",
+  "auth_adapter": "none",
+  "licence_app": null,
+  "status": "draft",
+  "health_path": "/health",
+  "tools": [
+    {
+      "key": "commitment_cancel",
+      "action": "erp.commitment_cancel",
+      "idempotency": "required",
+      "verification": "commitment_get"
+    },
+    {
+      "key": "commitment_create",
+      "action": "erp.commitment_create",
+      "idempotency": "required",
+      "verification": "commitment_get"
+    },
+    {
+      "key": "commitment_get",
+      "action": "erp.commitment_get"
+    },
+    {
+      "key": "commitment_list",
+      "action": "erp.commitment_list"
+    },
+    {
+      "key": "commitment_settle",
+      "action": "erp.commitment_settle",
+      "idempotency": "required",
+      "verification": "commitment_get"
+    },
+    {
+      "key": "commitment_update",
+      "action": "erp.commitment_update",
+      "idempotency": "required",
+      "verification": "commitment_get"
+    },
+    {
+      "key": "contract_activate",
+      "action": "erp.contract_activate",
+      "idempotency": "required",
+      "verification": "contract_get"
+    },
+    {
+      "key": "contract_cancel",
+      "action": "erp.contract_cancel",
+      "idempotency": "required",
+      "verification": "contract_get"
+    },
+    {
+      "key": "contract_close",
+      "action": "erp.contract_close",
+      "idempotency": "required",
+      "verification": "contract_get"
+    },
+    {
+      "key": "contract_create",
+      "action": "erp.contract_create",
+      "idempotency": "required",
+      "verification": "contract_get"
+    },
+    {
+      "key": "contract_get",
+      "action": "erp.contract_get"
+    },
+    {
+      "key": "contract_list",
+      "action": "erp.contract_list"
+    },
+    {
+      "key": "contract_update",
+      "action": "erp.contract_update",
+      "idempotency": "required",
+      "verification": "contract_get"
+    },
+    {
+      "key": "delivery_accept",
+      "action": "erp.delivery_accept",
+      "idempotency": "required",
+      "verification": "delivery_get"
+    },
+    {
+      "key": "delivery_create",
+      "action": "erp.delivery_create",
+      "idempotency": "required",
+      "verification": "delivery_get"
+    },
+    {
+      "key": "delivery_get",
+      "action": "erp.delivery_get"
+    },
+    {
+      "key": "delivery_list",
+      "action": "erp.delivery_list"
+    },
+    {
+      "key": "delivery_problem",
+      "action": "erp.delivery_problem",
+      "idempotency": "required",
+      "verification": "delivery_get"
+    },
+    {
+      "key": "delivery_reject",
+      "action": "erp.delivery_reject",
+      "idempotency": "required",
+      "verification": "delivery_get"
+    },
+    {
+      "key": "delivery_update",
+      "action": "erp.delivery_update",
+      "idempotency": "required",
+      "verification": "delivery_get"
+    },
+    {
+      "key": "invoice_create",
+      "action": "erp.invoice_create",
+      "idempotency": "required",
+      "verification": "invoice_get"
+    },
+    {
+      "key": "invoice_get",
+      "action": "erp.invoice_get"
+    },
+    {
+      "key": "invoice_issue",
+      "action": "erp.invoice_issue",
+      "idempotency": "required",
+      "verification": "invoice_get"
+    },
+    {
+      "key": "invoice_list",
+      "action": "erp.invoice_list"
+    },
+    {
+      "key": "invoice_pay",
+      "action": "erp.invoice_pay",
+      "idempotency": "required",
+      "verification": "invoice_get"
+    },
+    {
+      "key": "invoice_update",
+      "action": "erp.invoice_update",
+      "idempotency": "required",
+      "verification": "invoice_get"
+    },
+    {
+      "key": "invoice_void",
+      "action": "erp.invoice_void",
+      "idempotency": "required",
+      "verification": "invoice_get"
+    },
+    {
+      "key": "party_create",
+      "action": "erp.party_create",
+      "idempotency": "required",
+      "verification": "party_get"
+    },
+    {
+      "key": "party_get",
+      "action": "erp.party_get"
+    },
+    {
+      "key": "party_list",
+      "action": "erp.party_list"
+    },
+    {
+      "key": "party_update",
+      "action": "erp.party_update",
+      "idempotency": "required",
+      "verification": "party_get"
+    },
+    {
+      "key": "payment_cancel",
+      "action": "erp.payment_cancel",
+      "idempotency": "required",
+      "verification": "payment_get"
+    },
+    {
+      "key": "payment_capture",
+      "action": "erp.payment_capture",
+      "idempotency": "required",
+      "verification": "payment_get"
+    },
+    {
+      "key": "payment_create",
+      "action": "erp.payment_create",
+      "idempotency": "required",
+      "verification": "payment_get"
+    },
+    {
+      "key": "payment_get",
+      "action": "erp.payment_get"
+    },
+    {
+      "key": "payment_list",
+      "action": "erp.payment_list"
+    },
+    {
+      "key": "payment_refund",
+      "action": "erp.payment_refund",
+      "idempotency": "required",
+      "verification": "payment_get"
+    },
+    {
+      "key": "payment_update",
+      "action": "erp.payment_update",
+      "idempotency": "required",
+      "verification": "payment_get"
+    }
+  ]
+}
