@@ -6,7 +6,7 @@
 //! instrument, the held-out split digest, the noise band, the pinned configuration refs, the
 //! pinned `metric_threshold` (level, version) and the reasoning/source evidence. The upsert
 //! appends the next version for the subject under an advisory lock; an earlier version is never
-//! updated or deleted (the migration's grants withhold UPDATE/DELETE).
+//! updated or deleted (scripts/grants-runtime.sql revokes UPDATE/DELETE for the runtime role).
 //!
 //! Every function is `_tx` and binds `tenant_id` explicitly: the caller already opened the
 //! tenant-scoped transaction (CONTRACT §7) and the table also carries FORCE ROW LEVEL SECURITY.
@@ -43,7 +43,7 @@ pub struct BaselineRecord {
     pub instrument_version_id: Option<Uuid>,
     /// The benchmark suite or contract tool id, when `instrument_kind != eval`.
     pub instrument_id: Option<Uuid>,
-    /// The instrument version string (a benchmark suite's dataset revision, …).
+    /// The instrument version string; required for benchmark and contract baselines.
     pub instrument_version: Option<String>,
     /// The baseline measurement.
     pub baseline_measurement: f64,

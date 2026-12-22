@@ -30,8 +30,11 @@ CREATE TABLE improvement_baseline (
     version               bigint NOT NULL CHECK (version >= 1),
     instrument_kind       text NOT NULL
                           CHECK (instrument_kind IN ('eval', 'benchmark', 'contract')),
-    -- eval: the eval_version id. benchmark/contract: the suite/tool id in instrument_id and the
-    -- version string in instrument_version (the same union shape as kata, 0094/0116).
+    -- eval: instrument_version_id names the eval_version and instrument_version stays NULL.
+    -- benchmark/contract: instrument_id names the suite/tool and instrument_version carries the
+    -- required non-blank version string (the same union shape as kata, 0094/0116). The
+    -- instrument_version_id FK carries no tenant component, matching the kata precedent (0066);
+    -- every lookup pins tenant_id explicitly.
     instrument_version_id uuid,
     instrument_id         uuid,
     instrument_version    text,
@@ -66,9 +69,11 @@ CREATE TABLE improvement_baseline (
             AND instrument_version_id IS NULL
             AND instrument_id IS NOT NULL)
     ),
-    CONSTRAINT improvement_baseline_benchmark_version CHECK (
-        instrument_kind <> 'benchmark'
-        OR (instrument_version IS NOT NULL AND btrim(instrument_version) <> '')
+    CONSTRAINT improvement_baseline_instrument_version CHECK (
+        (instrument_kind = 'eval' AND instrument_version IS NULL)
+        OR (instrument_kind IN ('benchmark', 'contract')
+            AND instrument_version IS NOT NULL
+            AND btrim(instrument_version) <> '')
     ),
     CONSTRAINT improvement_baseline_threshold_fk
         FOREIGN KEY (tenant_id, threshold_level, threshold_version)

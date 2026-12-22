@@ -115,6 +115,13 @@ def migration_errors(sql):
         ("instrument_kind IN ('eval', 'benchmark', 'contract')", "instrument_kind vocabulary"),
         ("instrument_version_id uuid", "instrument_version_id column"),
         ("instrument_id uuid", "instrument_id column"),
+        ("instrument_version text", "instrument_version column"),
+        (
+            "(instrument_kind = 'eval' AND instrument_version IS NULL) OR "
+            "(instrument_kind IN ('benchmark', 'contract') AND instrument_version IS NOT NULL "
+            "AND btrim(instrument_version) <> '')",
+            "instrument_version required for benchmark/contract and NULL for eval",
+        ),
         ("baseline_measurement double precision NOT NULL", "baseline_measurement column"),
         ("noise_band double precision NOT NULL", "noise_band column"),
         ("split_digest text NOT NULL", "split_digest column"),
@@ -396,6 +403,14 @@ def run_c1bl1():
             (
                 "data statement",
                 mig + "\nUPDATE improvement_baseline SET noise_band = 1;\n",
+            ),
+            (
+                "contract version not required",
+                mig.replace(
+                    "instrument_kind IN ('benchmark', 'contract')\n            AND instrument_version IS NOT NULL",
+                    "instrument_kind = 'benchmark'\n            AND instrument_version IS NOT NULL",
+                    1,
+                ),
             ),
         ):
             if not migration_errors(tampered):

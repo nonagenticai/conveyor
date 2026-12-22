@@ -70,6 +70,66 @@ fn eval_baseline_input(
     })
 }
 
+fn contract_baseline_input(tool_id: Uuid, version: Option<&str>, threshold_version: i64) -> Value {
+    let mut input = json!({
+        "subject_kind": "tool",
+        "subject_ref": "tool:coding.jobs.create",
+        "instrument_kind": "contract",
+        "instrument_id": tool_id,
+        "baseline_measurement": 1.0,
+        "noise_band": 0.0,
+        "split_digest": "d".repeat(64),
+        "pinned_refs": {"tool": {"key": "coding.jobs.create", "version": 1}},
+        "threshold_level": "C0",
+        "threshold_version": threshold_version,
+        "reasoning": "standing contract-test baseline for the jobs tool",
+        "source_evidence": {"tool_id": tool_id.to_string()},
+    });
+    if let Some(version) = version {
+        input["instrument_version"] = json!(version);
+    }
+    input
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn seed_contract_tool(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    toolkit_key: &str,
+    toolkit_status: &str,
+    tool_key: &str,
+    tool_status: &str,
+    output_schema: Option<&Value>,
+) -> Uuid {
+    let toolkit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
+                              owner, status)
+         VALUES ($1, $2, 1, 'contract toolkit', 'coding', 'none', 'platform', $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(toolkit_key)
+    .bind(toolkit_status)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert contract toolkit");
+    sqlx::query_scalar(
+        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, output_schema, effect,
+                           timeout_secs, handler_action, status)
+         VALUES ($1, $2, $3, '{\"type\":\"object\"}'::jsonb, $4, 'read', 30,
+                 'tools.dispatch', $5)
+         RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(toolkit_id)
+    .bind(tool_key)
+    .bind(output_schema)
+    .bind(tool_status)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert contract tool")
+}
+
 fn error_field(body: &Value) -> &str {
     body["errors"][0]["field"]
         .as_str()
@@ -631,6 +691,178 @@ async fn improvement_baseline_refuses_invalid_and_unbacked_inputs() {
         baseline_count(&pg, seeded.tenant_id).await,
         0,
         "every refusal leaves zero baseline rows"
+    );
+
+    running.shutdown().await;
+}
+
+/// @verify=C1B.3
+#[tokio::test]
+async fn improvement_baseline_contract_instrument_requires_published_tool_and_version() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let threshold_version = configure_threshold(&running, TOKEN, "C0").await;
+    let schema = json!({"type": "object", "required": ["jobs"]});
+
+    let published_tool = seed_contract_tool(
+        &pg,
+        &seeded,
+        "coding_create",
+        "published",
+        "jobs.create",
+        "published",
+        Some(&schema),
+    )
+    .await;
+    let contractless_tool = seed_contract_tool(
+        &pg,
+        &seeded,
+        "coding_read",
+        "published",
+        "jobs.read",
+        "published",
+        None,
+    )
+    .await;
+    let draft_tool = seed_contract_tool(
+        &pg,
+        &seeded,
+        "coding_update",
+        "published",
+        "jobs.update",
+        "draft",
+        Some(&schema),
+    )
+    .await;
+    let draft_toolkit_tool = seed_contract_tool(
+        &pg,
+        &seeded,
+        "drafting",
+        "draft",
+        "jobs.create",
+        "published",
+        Some(&schema),
+    )
+    .await;
+
+    // A published tool with a recorded output contract is accepted with its contract version.
+    let (status, created) = running
+        .invoke(
+            "improvements.baseline_upsert",
+            TOKEN,
+            contract_baseline_input(published_tool, Some("2026.12.1"), threshold_version),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "contract baseline: {created}");
+    let out = output(&created);
+    assert_eq!(out["instrument_kind"], "contract", "{created}");
+    assert_eq!(
+        out["instrument_id"],
+        published_tool.to_string(),
+        "{created}"
+    );
+    assert_eq!(out["instrument_version"], "2026.12.1", "{created}");
+    assert!(out["instrument_version_id"].is_null(), "{created}");
+
+    // Omitting the contract version is refused for a contract instrument.
+    let (status, body) = running
+        .invoke(
+            "improvements.baseline_upsert",
+            TOKEN,
+            contract_baseline_input(published_tool, None, threshold_version),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "contract without instrument_version: {body}");
+    assert_eq!(error_field(&body), "instrument_version");
+    assert_eq!(error_code(&body), "required");
+
+    // A blank contract version is refused too.
+    let (status, body) = running
+        .invoke(
+            "improvements.baseline_upsert",
+            TOKEN,
+            contract_baseline_input(published_tool, Some("   "), threshold_version),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "contract with blank instrument_version: {body}"
+    );
+    assert_eq!(error_field(&body), "instrument_version");
+
+    // An unknown tool id is refused.
+    let (status, body) = running
+        .invoke(
+            "improvements.baseline_upsert",
+            TOKEN,
+            contract_baseline_input(Uuid::now_v7(), Some("2026.12.1"), threshold_version),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "unknown contract tool: {body}");
+    assert_eq!(error_field(&body), "instrument_id");
+    assert_eq!(error_code(&body), "not_found");
+
+    // A draft tool is not a published contract instrument.
+    let (status, body) = running
+        .invoke(
+            "improvements.baseline_upsert",
+            TOKEN,
+            contract_baseline_input(draft_tool, Some("2026.12.1"), threshold_version),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "draft contract tool: {body}");
+    assert_eq!(error_field(&body), "instrument_id");
+    assert_eq!(error_code(&body), "not_found");
+
+    // A published tool whose toolkit is still draft is not published either.
+    let (status, body) = running
+        .invoke(
+            "improvements.baseline_upsert",
+            TOKEN,
+            contract_baseline_input(draft_toolkit_tool, Some("2026.12.1"), threshold_version),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "draft toolkit contract tool: {body}");
+    assert_eq!(error_field(&body), "instrument_id");
+    assert_eq!(error_code(&body), "not_found");
+
+    // A published tool with no output contract has nothing to measure: 409 contract_missing.
+    let (status, body) = running
+        .invoke(
+            "improvements.baseline_upsert",
+            TOKEN,
+            contract_baseline_input(contractless_tool, Some("2026.12.1"), threshold_version),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "contract tool without output_schema: {body}");
+    assert_eq!(body["type"], "contract_missing", "{body}");
+
+    assert_eq!(
+        baseline_count(&pg, seeded.tenant_id).await,
+        1,
+        "only the accepted contract baseline wrote a row"
     );
 
     running.shutdown().await;

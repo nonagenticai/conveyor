@@ -40,7 +40,7 @@ pub struct BaselineUpsertIn {
     /// The benchmark suite or contract tool id, when `instrument_kind` is not `eval`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument_id: Option<Uuid>,
-    /// The instrument version string (a benchmark suite's dataset revision, …).
+    /// The instrument version string; required for benchmark and contract baselines.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument_version: Option<String>,
     /// The measured baseline value on the held-out split.
@@ -392,16 +392,19 @@ async fn improvements_baseline_upsert(
                     "a contract baseline names instrument_id, not instrument_version_id",
                 ));
             }
-            let version = match input.instrument_version.as_deref().map(str::trim) {
-                Some("") => {
-                    return Err(invalid(
+            let version = input
+                .instrument_version
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| {
+                    invalid(
                         "instrument_version",
-                        "invalid_value",
-                        "must not be blank when present",
-                    ));
-                }
-                other => other.map(str::to_owned),
-            };
+                        "required",
+                        "a contract baseline records the contract's version",
+                    )
+                })?
+                .to_owned();
             match store::improvements::published_tool_contract_tx(&mut *tx, ctx.tenant, tool_id)
                 .await
                 .map_err(|error| store_error(error, action))?
@@ -423,7 +426,7 @@ async fn improvements_baseline_upsert(
                 }
                 Some(true) => {}
             }
-            (None, Some(tool_id), version)
+            (None, Some(tool_id), Some(version))
         }
         _ => return Err(ActionError::internal()),
     };
