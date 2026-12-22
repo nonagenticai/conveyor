@@ -2307,6 +2307,12 @@ pub struct BeatSlicesOut {
     /// The captured evidence documents the dossier names, in source order.
     #[serde(default)]
     pub captures: Vec<CaptureOut>,
+    /// The latest evidence observation date (`YYYY-MM-DD`) across the merged dossier's artefact
+    /// dates and the captures' `fetched_at` date prefixes; null when the dossier records none.
+    ///
+    /// `blog.contract_build` consumes this so a stale planned `published` date copied from an
+    /// earlier run cannot precede evidence this run actually recorded.
+    pub latest_evidence_date: Option<String>,
     /// The approved outline, passed through untouched.
     pub outline: String,
     /// The manifest keys the outline planner proposed, when it returned them.
@@ -2446,6 +2452,18 @@ async fn blog_beat_slices(
     let dossier_claim_ids = conveyor_blog::slice::claim_ids(&dossier);
     normalize_beat_claims(&mut outline, &dossier_claim_ids)?;
     let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
+    let mut latest_evidence: Option<NaiveDate> = None;
+    for artefact in &dossier.artefact {
+        if let Ok(date) = NaiveDate::parse_from_str(artefact.date.trim(), "%Y-%m-%d") {
+            latest_evidence = Some(latest_evidence.map_or(date, |current| current.max(date)));
+        }
+    }
+    for capture in &captures {
+        if let Some(date) = iso_date_prefix(&capture.fetched_at) {
+            latest_evidence = Some(latest_evidence.map_or(date, |current| current.max(date)));
+        }
+    }
+    let latest_evidence_date = latest_evidence.map(|date| date.format("%Y-%m-%d").to_string());
 
     let mut beat_slices = BTreeMap::new();
     let mut claim_ids = BTreeMap::new();
@@ -2475,9 +2493,17 @@ async fn blog_beat_slices(
             toml: merged_toml,
         },
         captures,
+        latest_evidence_date,
         outline: outline.outline,
         manifest: outline.manifest,
     }))
+}
+
+/// The leading `YYYY-MM-DD` date of a timestamp string, when it parses.
+fn iso_date_prefix(value: &str) -> Option<NaiveDate> {
+    let trimmed = value.trim();
+    let candidate = trimmed.get(..10).unwrap_or(trimmed);
+    NaiveDate::parse_from_str(candidate, "%Y-%m-%d").ok()
 }
 
 /// The capture metadata for every source in `dossier` that names a stored capture document.
@@ -5174,11 +5200,14 @@ async fn blog_vocabulary_fetch(
 }
 
 /// `blog.contract_build` input: the pinned vocabulary, the outline planner's manifest keys, the
-/// brief fields, and the explicit publication dates.
+/// brief fields, the explicit publication dates and the research hand-off's latest evidence date.
 ///
 /// The action is pure and deterministic — no clock, no network, no row. `published` and `updated`
-/// are explicit inputs frozen into the run by `blog.start`, so a replay renders the same contract
-/// bytes.
+/// are explicit inputs frozen into the run by `blog.start`; when the research hand-off's
+/// `latest_evidence_date` is later than `published`, the contract advances `published` (and
+/// `updated` when earlier) to that evidence date, so a stale planned date copied from an earlier
+/// run never precedes evidence this run recorded. The same explicit inputs replay to the same
+/// contract bytes.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContractBuildIn {
@@ -5205,6 +5234,11 @@ pub struct ContractBuildIn {
     pub published: String,
     /// The article's last-updated date, `YYYY-MM-DD` (not earlier than `published`).
     pub updated: String,
+    /// The latest evidence observation date (`YYYY-MM-DD`) from the research hand-off: the max
+    /// of the merged dossier's artefact dates and the captures' `fetched_at` date prefixes.
+    /// When later than `published`, the contract advances `published` and `updated` to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_evidence_date: Option<String>,
 }
 
 fn contract_error(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
@@ -5552,7 +5586,7 @@ async fn blog_contract_build(
         sources.join(", ")
     };
 
-    let published =
+    let mut published =
         NaiveDate::parse_from_str(input.published.trim(), "%Y-%m-%d").map_err(|_| {
             contract_error(
                 "published",
@@ -5560,19 +5594,43 @@ async fn blog_contract_build(
                 format!("published {:?} is not YYYY-MM-DD", input.published),
             )
         })?;
-    let updated = NaiveDate::parse_from_str(input.updated.trim(), "%Y-%m-%d").map_err(|_| {
-        contract_error(
-            "updated",
-            "date_format",
-            format!("updated {:?} is not YYYY-MM-DD", input.updated),
-        )
-    })?;
+    let mut updated =
+        NaiveDate::parse_from_str(input.updated.trim(), "%Y-%m-%d").map_err(|_| {
+            contract_error(
+                "updated",
+                "date_format",
+                format!("updated {:?} is not YYYY-MM-DD", input.updated),
+            )
+        })?;
     if updated < published {
         return Err(contract_error(
             "updated",
             "date_order",
             "updated is earlier than published",
         ));
+    }
+    // A stale planned date copied from an earlier run must not precede the evidence this run
+    // recorded: advance the publication/updated dates to the research hand-off's latest
+    // evidence date. The action stays deterministic; the evidence date is an explicit input.
+    if let Some(raw) = input
+        .latest_evidence_date
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        let evidence = NaiveDate::parse_from_str(raw, "%Y-%m-%d").map_err(|_| {
+            contract_error(
+                "latest_evidence_date",
+                "date_format",
+                format!("latest_evidence_date {raw:?} is not YYYY-MM-DD"),
+            )
+        })?;
+        if evidence > published {
+            published = evidence;
+        }
+        if updated < published {
+            updated = published;
+        }
     }
 
     let join_pairs = |pairs: &[(String, String)]| -> String {

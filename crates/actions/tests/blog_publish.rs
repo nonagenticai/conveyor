@@ -2337,3 +2337,123 @@ async fn publish_refuses_repo_document_capture_and_post_published_dates() {
         github_bad_fetch.calls()
     );
 }
+
+/// `@verify=BLOGDATE.5` — a manifest whose publication date is the latest evidence date
+/// (2026-12-22) publishes with a capture fetched 2026-12-22 and a dossier artefact dated
+/// 2026-12-19; this is the manifest `blog.contract_build` produces for the live B-023 rerun.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_accepts_manifest_date_matching_latest_evidence() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let article =
+        format!("<!--build\npublished: 2026-12-22\nupdated: 2026-12-22\n-->\n{ARTICLE_BODY}");
+    let dossier = DOSSIER_TOML.replace("2026-12-01", "2026-12-19");
+    let url = "https://example.org/live-capture";
+    let capture = capture_document(
+        &pg,
+        &seeded,
+        "Live capture",
+        url,
+        "2026-12-22T08:00:00Z",
+        "Captured on the run day for the article.\n",
+    )
+    .await;
+    let (input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        &article,
+        &dossier,
+        json!([{
+            "document_id": capture,
+            "url": url,
+            "fetched_at": "2026-12-22T08:00:00Z",
+            "title": "Live capture",
+        }]),
+    )
+    .await;
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    assert_eq!(outcome.body["output"]["adopted"], json!(false));
+    let tree_paths = github.created_tree_paths();
+    assert!(
+        tree_paths.contains(&"docs/blog/research/lineage-article/web/index.json".to_owned()),
+        "the capture index reaches the created tree: {tree_paths:?}"
+    );
+    let published = github
+        .created_file_bytes("blog/lineage-article.html")
+        .expect("the article reaches the created tree");
+    let published = String::from_utf8(published).expect("the published article is UTF-8");
+    assert!(
+        published.contains("published: 2026-12-22"),
+        "the manifest carries the run-day publication date: {published}"
+    );
+}
+
+/// `@verify=BLOGDATE.6` — a stale manifest dated 2026-12-18 still refuses a capture fetched
+/// 2026-12-22 with `date_after_published` before any write transport call; the #3287 ordering
+/// intent survives the stale-date fix.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_refuses_capture_after_stale_manifest_date() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let article =
+        format!("<!--build\npublished: 2026-12-18\nupdated: 2026-12-18\n-->\n{ARTICLE_BODY}");
+    let url = "https://example.org/late-live-capture";
+    let capture = capture_document(
+        &pg,
+        &seeded,
+        "Late live capture",
+        url,
+        "2026-12-22T08:00:00Z",
+        "Captured after the stale manifest date.\n",
+    )
+    .await;
+    let (input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        &article,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": capture,
+            "url": url,
+            "fetched_at": "2026-12-22T08:00:00Z",
+            "title": "Late live capture",
+        }]),
+    )
+    .await;
+
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a capture fetched after the stale manifest date refuses");
+    assert_eq!(refused.code, "date_after_published", "{refused:?}");
+    assert!(
+        github.calls().is_empty(),
+        "the date refusal happens before any transport call: {:?}",
+        github.calls()
+    );
+}
