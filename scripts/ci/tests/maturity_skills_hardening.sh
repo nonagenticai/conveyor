@@ -225,12 +225,14 @@ if tag == "MSH.1":
                 errors.append(f"the prepared target plan lacks the pending/no-live phrase {phrase!r}")
         if not re.search(r"no target score is\s+adopted", low):
             errors.append("the prepared target plan does not state no target score is adopted")
-        if "<project-id>" not in READY:
-            errors.append("the prepared target plan does not use the explicit template placeholder <project-id>")
+        if "01a29281-ea0a-765f-8ef6-2b5f0d015b7e" not in READY or "ARCH-PRELIM" not in READY:
+            errors.append("the prepared target plan does not resolve the project id to ARCH-PRELIM")
+        if "<project-id>" in READY:
+            errors.append("the prepared target plan still carries the unresolved <project-id> placeholder")
         if "PROJECT_ID_TO_RESOLVE_AT_LIVE_CALL" in READY:
             errors.append("the prepared target plan still carries the old project_id placeholder")
-        if "real project and assessment ids" not in low:
-            errors.append("the prepared target plan does not state the input is a template pending real project/assessment ids")
+        if "prepared input" not in low:
+            errors.append("the prepared target plan does not state the input is prepared, not live")
         if "01a1f2c2-3e8c-730f-906d-cd2baf65722a" not in READY:
             errors.append("the prepared target plan does not name the retained baseline assessment id")
         if "architecture_process 2 → 3" in READY:

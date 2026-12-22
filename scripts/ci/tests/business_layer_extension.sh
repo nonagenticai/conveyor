@@ -1189,13 +1189,24 @@ def ba13_errors(root):
         errs.append(f"T9 acceptance record is not JSON: {exc}")
         record = {}
     rows = record.get("rows") or []
-    if len(rows) != 41:
-        errs.append(f"T9 acceptance record has {len(rows)} rows, expected 41")
+    if len(rows) != 47:
+        errs.append(f"T9 acceptance record has {len(rows)} rows, expected 47")
     by_key = {(r.get("key"), r.get("phase_code")): r for r in rows if isinstance(r, dict)}
     for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
         row = by_key.get((key, "b"))
         if not row or row.get("artifact_kind") != "diagram" or row.get("plateau") != "hld" or row.get("mandatory") is not False:
             errs.append(f"T9 acceptance record lacks the b/hld diagram non-mandatory row for {key}")
+    for key, kind in (
+        ("technology_portfolio", "catalog"),
+        ("application_technology_matrix", "matrix"),
+        ("system_technology_matrix", "matrix"),
+        ("platform_decomposition", "diagram"),
+        ("processing", "diagram"),
+        ("environments_locations", "diagram"),
+    ):
+        row = by_key.get((key, "d"))
+        if not row or row.get("artifact_kind") != kind or row.get("plateau") != "hld" or row.get("mandatory") is not False:
+            errs.append(f"T9 acceptance record lacks the d/hld {kind} non-mandatory row for {key}")
     doc = read(root, DOC_REL)
     if "landed locally in WP-14 (#3164)" not in doc:
         errs.append("BUSINESS-ARCHITECTURE.md does not record BA1.3 landing locally in WP-14 (#3164)")
@@ -1278,7 +1289,7 @@ elif tag == "BA1.2":
 else:
     print(
         "ok: BA1.3 migration 0243 creates business_footprint, functional_decomposition and "
-        "value_stream_stages (47-row standard; T9 acceptance record regenerated at its 41 rows), the manifest "
+        "value_stream_stages (47-row standard; T9 acceptance record carries all 47 rows incl. the six Phase D types of migration 0246), the manifest "
         "binds 5 views (4 new bindings), model-artefacts --check --project CONVEYOR-STRATEGY "
         "passes, BUSINESS-ARCHITECTURE records the landing locally; negative fixtures refused"
     )

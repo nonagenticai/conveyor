@@ -290,6 +290,48 @@
       "phase_code": "b",
       "plateau": "hld",
       "mandatory": false
+    },
+    {
+      "key": "technology_portfolio",
+      "artifact_kind": "catalog",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_technology_matrix",
+      "artifact_kind": "matrix",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "system_technology_matrix",
+      "artifact_kind": "matrix",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "platform_decomposition",
+      "artifact_kind": "diagram",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "processing",
+      "artifact_kind": "diagram",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "environments_locations",
+      "artifact_kind": "diagram",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": false
     }
   ]
 }

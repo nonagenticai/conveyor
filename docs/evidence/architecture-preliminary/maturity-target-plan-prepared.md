@@ -7,30 +7,32 @@ reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_project: T9
-rationale: prepared template input for the dated architecture maturity target plan through architecture.maturity_plan (conveyor#3154 P1, MSH.1); status pending — template pending real project/assessment ids, the Board has not decided the plan, and the live-pending recording requires the Board-gated maturity.plan call; no live invocation is recorded here.
+rationale: prepared input for the dated architecture maturity target plan through architecture.maturity_plan (conveyor#3154 P1, MSH.1); status pending — the project id is the ARCH-PRELIM project (01a29281-ea0a-765f-8ef6-2b5f0d015b7e, P1.M1.2 maturity/skills hardening) and the assessment id is the retained baseline receipt; the Board has not decided the plan, and the live-pending recording requires the Board-gated maturity.plan call; no live invocation is recorded here.
 ---
 
-# Maturity target plan — prepared template input (pending, live-pending)
+# Maturity target plan — prepared input for ARCH-PRELIM (pending, live-pending)
 
 **Status: pending (live-pending) — not recorded live; the Board decision is pending.** This file is
-the prepared template for the dated target plan for the adopted nine-dimension maturity model
+the prepared input for the dated target plan for the adopted nine-dimension maturity model
 ([`../../plans/architecture/preliminary/architecture-maturity-model.md`](../../plans/architecture/preliminary/architecture-maturity-model.md)
 §3, §4, §6) and the recorded baseline receipt
 (`docs/evidence/t9-live/architecture-reads-20261210T194140Z.json`, `maturity_list`). It records the
 `architecture.maturity_plan` input template and the dated milestones; it records no live
-`wbs_node` row, no Board approval and no adopted target score. The input is a **template pending
-the real project and assessment ids** resolved in the tenant at the live call: the project id is
-the explicit placeholder `<project-id>` (not a real or fake UUID), and `assessment_id` names the
-retained baseline receipt group resolved against `maturity_list` at the live call. The issue's
-live Then ("a dated target plan is recorded") is **live-pending**, not satisfied: recording it in
-the tenant requires the Board-gated `architecture.maturity_plan` call. No target score is
+`wbs_node` row, no Board approval and no adopted target score. The prepared input
+resolves the project id to the **ARCH-PRELIM** project (`01a29281-ea0a-765f-8ef6-2b5f0d015b7e`,
+the Preliminary foundations project whose work package P1.M1.2 hardens the maturity and skills
+assessment surface; measured read-only from `docs/plans/architecture-buildout/PROGRAMME.md` §2
+on 2026-12-21), and `assessment_id` names the retained baseline receipt group
+(`01a1f2c2-3e8c-730f-906d-cd2baf65722a`) resolved against `maturity_list` at the live call. The
+issue's live Then ("a dated target plan is recorded") is **live-pending**, not satisfied:
+recording it in the tenant requires the Board-gated `architecture.maturity_plan` call. No target score is
 adopted here: the baseline scores are the recorded receipt's and the milestone definitions are
 the owner deck's adopted descriptions in §4 read row-by-row against the measured baseline.
 
 | Field | Value |
 |---|---|
 | Action | `architecture.maturity_plan` (`POST /api/actions/architecture.maturity_plan/invocations`) |
-| Input shape | template pending the real project and assessment ids; project placeholder `<project-id>`; `assessment_id` resolves from the tenant `maturity_list` baseline group |
+| Input shape | project id resolved to ARCH-PRELIM `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`; `assessment_id` `01a1f2c2-3e8c-730f-906d-cd2baf65722a` (the retained baseline receipt group); Board decision pending |
 | Recorded baseline | `assessment_id` `01a1f2c2-3e8c-730f-906d-cd2baf65722a`, stage `under development (baseline 2026-11-19)`, assessed 2026-11-19 (the twin retained by the ART.16 duplicate-group removal; live removal pending deployment) |
 | Duplicate twin | `01a1f2ca-fdf6-7698-b685-e1e94dd454be` — measured identical in `docs/evidence/t9-live/duplicate-group-20261210T194219Z.json`; removed through `architecture.assessments_remove` (live-pending) |
 | Baseline scores (recorded, not re-typed) | `architecture_process` 3, `it_security` 3, `senior_management` 3, `architecture_development` 2, `business_linkage` 2, `architecture_communication` 2, `architecture_governance` 2, `investment_strategy` 2, `operating_unit_participation` 1 |
@@ -41,12 +43,13 @@ the owner deck's adopted descriptions in §4 read row-by-row against the measure
 | Local proof | `bash scripts/ci/tests/maturity_skills_hardening.sh MSH.1` (static: committed files only; prints the live-pending line) |
 | Trigger | conveyor#3154 Part P1 (MSH.1); `docs/evidence/t9-live/README.md` ART.16 |
 
-## 1. `architecture.maturity_plan` input template (prepared, not executed)
+## 1. `architecture.maturity_plan` input (prepared, not executed)
 
-This is a **template pending the real project and assessment ids** resolved in the tenant at the
-live call. The project id is the explicit placeholder `<project-id>` — replace it with the
-capability project id the Board opens for the maturity plan; it is not a real or fake UUID. The
-`assessment_id` is the retained baseline receipt id resolved against `maturity_list` at the live
+This is the **prepared input** for the live call; it is not executed and no live row is claimed.
+The project id is the ARCH-PRELIM project (`01a29281-ea0a-765f-8ef6-2b5f0d015b7e`, read-only from
+`docs/plans/architecture-buildout/PROGRAMME.md` §2, the project whose P1.M1.2 work package owns
+the maturity and skills assessment surface). The `assessment_id` is the retained baseline
+receipt id (`01a1f2c2-3e8c-730f-906d-cd2baf65722a`) resolved against `maturity_list` at the live
 call. The milestone dates are the adopted/review dates and every Stage 1 / Stage 2 target is
 above the measured baseline (the recorded baseline is `architecture_process` 3, `it_security` 3,
 `senior_management` 3; `architecture_development`, `business_linkage`, `architecture_communication`,
@@ -54,7 +57,7 @@ above the measured baseline (the recorded baseline is `architecture_process` 3, 
 
 ```json
 {
-  "project_id": "<project-id>",
+  "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
   "assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
   "milestones": [
     "2026-11-19 — Baseline recorded: nine dimensions scored in the receipt architecture-reads-20261210T194140Z.json (stage under development (baseline 2026-11-19)): architecture_process 3, it_security 3, senior_management 3, architecture_development 2, business_linkage 2, architecture_communication 2, architecture_governance 2, investment_strategy 2, operating_unit_participation 1",
@@ -82,8 +85,8 @@ strings above express the prepared targets relative to the measured baseline and
 ## 3. Status and what is not claimed
 
 - **Pending (live-pending).** No live `architecture.maturity_plan` invocation ran for this file;
-  no `wbs_node` row and no Board approval exist; the capability project id is unresolved and the
-  input is a template pending the real project and assessment ids. Recording the dated target
+  no `wbs_node` row and no Board approval exist; the Board decision is pending and the
+  prepared input names the ARCH-PRELIM project id and the retained baseline assessment id. Recording the dated target
   plan in the tenant is live-pending and requires the Board-gated `architecture.maturity_plan`
   call; the issue's live Then is not satisfied.
 - **Not a target decision.** No dimension's target score is adopted here; the dates above are
@@ -97,7 +100,7 @@ strings above express the prepared targets relative to the measured baseline and
 
   | Step | Project / assessment id | Read-back | Response | Status |
   |---|---|---|---|---|
-  | Input template resolved | `<project-id>` / `01a1f2c2-3e8c-730f-906d-cd2baf65722a` | `maturity_list` baseline group + capability project id | — | pending |
+  | Prepared input resolved | `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` (ARCH-PRELIM) / `01a1f2c2-3e8c-730f-906d-cd2baf65722a` | `maturity_list` baseline group + ARCH-PRELIM project id | — | pending |
   | Duplicate group removed | — | `maturity_list` returns one baseline group | — | pending |
   | Target plan recorded | — | `wbs_node` milestone rows with `meta.assessment_id` | — | pending |
   | Board decision recorded | — | decision / approval id | — | pending |

@@ -220,6 +220,9 @@ elif tag == "ARCHPROF.4":
         "docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md",
         "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md",
         "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/04-consistency-audit.md",
+        "docs/architecture/conveyor-strategy/README.md",
+        "docs/plans/architecture/capability-model.md",
+        "docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json",
     ]
     stale = [
         "32 element kinds / 11 relationship kinds",
@@ -236,6 +239,8 @@ elif tag == "ARCHPROF.4":
         "SameLayer",
         "same-layer relation",
         "no `constraint` kind exists",
+        "30 element kinds / 11 relationship kinds",
+        "31 out",
     ]
     for rel in docs:
         text = read(rel)
