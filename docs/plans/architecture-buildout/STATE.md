@@ -473,3 +473,41 @@ Note: `crates/actions/src/benefit_trace.rs`, `crates/actions/tests/benefits_trac
 `crates/store/src/benefit_trace.rs` and `scripts/ci/tests/arch_benefits_trace.sh` held the other
 active session's uncommitted follow-up WIP at this ledger commit; they were not touched or staged
 here.
+
+### Session 10 (2026-12-22) — WP-10 #3160 C-U5 committed, audited, pushed; 19 issues repaired; reds
+
+Owner direction 2026-12-22: continue locally on the lane and build the architecture capability
+further, fix issues and problems; the lane PR opens after WP-10; #3160 Q1 answered "every linked
+path"; all 19 `status:not-ready` architecture issues repaired to the unit contract this session.
+
+| Commit | Summary |
+|---|---|
+| `86d71e4ee2` | WP-10 #3160 C-U5: `benefits.trace` action in `crates/actions/src/benefit_trace.rs`; store SELECT-only read module `crates/store/src/benefit_trace.rs`; benefit_link refs resolved at read (capability.code; model element meta key/id/name) or `unlinked[]`; derived campaign lead counts via the campaign.get join; every linked outcome path in deterministic order; registry mirrors 1201; tests `benefits_trace.rs` CU5.1–CU5.5; harness `arch_benefits_trace.sh` CU5.1–CU5.5 |
+| `ef1760f7a8` | preflight clippy fixes (let-chains, BTreeMap entry) + validator-deep round-1 FAIL findings closed (determinism compares output; drop unread `PathModel.model_id`; tenant-wide unique fallback for element refs; store doc wording; harness silent negative fixtures + real SQL write probe + code-level needles) |
+
+- Preflight: `50981686367` for `6e66ade798` **success** (WP-9 compiles); `50983663674` for
+  `86d71e4ee2` **failure** (clippy 6 findings in `benefit_trace.rs`); `50985463575` for
+  `da94beca2e` **failure** (da94beca2e is an empty commit — same tree as `86d71e4ee2`);
+  `50987384444` for `ef1760f7a8` queued at hand-off (verdict pending).
+- validator-deep on `6e66ade798..86d71e4ee2`: **FAIL** (5 findings) → closed by `ef1760f7a8`;
+  round 2 not yet run.
+- Local static at `ef1760f7a8`: `arch_benefits_trace.sh` CU5.1–CU5.5 = 0 each; `early-gate.sh` 0;
+  `check-registry-invariants.py --check` 0; `cargo fmt --all -- --check` 0; `git diff --check` 0.
+- 19 held issues repaired to the four-heading unit contract and validated live:
+  `python3 scripts/ci/board.py --contract N` exit 0 for #3298–#3316. Labels: #3298
+  `status:ready`; #3299–#3316 `status:blocked` (blocked-by #3146 open); comments on #3120/#3117.
+  The committed prepared-issue files are unchanged (REF.2 still reads them).
+- PR #3317 (#3184): failed jobs rerun `gh run rerun 50897678995 --failed`; one bounded
+  `pr_state.py 3317 --wait 600` = blocked (required context `checks` absent while
+  `checks-shard (4)` rerun was in progress). No commit pushed to that branch.
+- main red: new issue #3325 (claimed) + branch `issue/3325-lean-model-workflow-scope`
+  (worktree `.worktrees/issue-3325-lean-model-scope`, commit `1404117627`): the
+  `lean_model_workflow.sh` ordering assertion is scoped to the `checks` job block, self-test
+  extended; `lean_model_workflow.sh --self-test` 0 and `early-gate.sh` 0. `gate-affected.sh`
+  run at HEAD; PR pending at hand-off.
+- Concurrency note: session 9 and 10 ran in the same worktree; session 9 committed
+  `61bd59295e` + `771078a546` on top of `da94beca2e`; session 10 committed `ef1760f7a8`.
+
+- **NEXT (this lane)**: wait for preflight `50987384444`; if green run validator-deep round 2
+  on `86d71e4ee2..ef1760f7a8`, then the ONE lane PR (owner Q2) from `issue/3151-*`, then WP-11
+  (#3161 P-U3).
