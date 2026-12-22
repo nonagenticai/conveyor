@@ -1,9 +1,9 @@
-//! conveyor#3334 — the post-rollout BYO tenant-service contract drop (migration 0239).
+//! conveyor#3334 — the post-rollout BYO tenant-service contract drop (migration 0267).
 //!
 //! 0232_tenant_service_endpoint_v2.sql copied the legacy `inference` / `llm` rows to the
 //! canonical `llm_medium` key and `laya` to `decision_model`, together with their sealed
 //! credentials, and kept the legacy alias rows and secret names for rollback safety during the
-//! rolling deploy. Once the switched code is live on every pod, 0239 removes the legacy alias
+//! rolling deploy. Once the switched code is live on every pod, 0267 removes the legacy alias
 //! rows (`inference`, `llm`, `laya`) and the legacy secret names (`inference.token`,
 //! `llm.token`, `laya.token`), preserving the canonical rows and their canonical secrets.
 
@@ -44,7 +44,7 @@ async fn insert_secret(db: &support::TestDb, tenant: Uuid, name: &str) {
     .expect("seed a tenant secret row");
 }
 
-/// @verify=TSVCCD.3 — 0239 drops the legacy alias rows and secret names while the canonical
+/// @verify=TSVCCD.3 — 0267 drops the legacy alias rows and secret names while the canonical
 /// `llm_medium` / `decision_model` rows and their canonical secrets remain.
 #[tokio::test]
 async fn legacy_alias_rows_and_secrets_are_dropped() {
@@ -74,7 +74,7 @@ async fn legacy_alias_rows_and_secrets_are_dropped() {
 
     conveyor_store::migrate(&db.owner)
         .await
-        .expect("apply 0239 over the legacy alias rows and secrets");
+        .expect("apply 0267 over the legacy alias rows and secrets");
 
     let services: Vec<String> = sqlx::query_scalar(
         "SELECT service FROM tenant_service_endpoint WHERE tenant_id = $1 ORDER BY service",
@@ -101,7 +101,7 @@ async fn legacy_alias_rows_and_secrets_are_dropped() {
         "the legacy secret names are gone and the canonical and unrelated secrets remain"
     );
 
-    // 0239 lifts NO FORCE only for the cleanup transaction and restores FORCE RLS on both
+    // 0267 lifts NO FORCE only for the cleanup transaction and restores FORCE RLS on both
     // tables before it ends.
     let force_rls: Vec<(String, bool)> = sqlx::query_as(
         "SELECT relname, relforcerowsecurity FROM pg_class
@@ -116,7 +116,7 @@ async fn legacy_alias_rows_and_secrets_are_dropped() {
             ("secret".to_owned(), true),
             ("tenant_service_endpoint".to_owned(), true),
         ],
-        "0239 restores FORCE ROW LEVEL SECURITY on tenant_service_endpoint and secret"
+        "0267 restores FORCE ROW LEVEL SECURITY on tenant_service_endpoint and secret"
     );
 
     // The canonical rows are readable under the runtime role's tenant scope.
@@ -169,7 +169,7 @@ async fn canonical_service_rows_are_preserved() {
 
     conveyor_store::migrate(&db.owner)
         .await
-        .expect("apply 0239");
+        .expect("apply 0267");
 
     for (seed, expected) in [
         (&first, "https://first.example/v1"),

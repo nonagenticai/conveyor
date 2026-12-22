@@ -51,9 +51,9 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   - "19 slice plans" snapshot marked historical (`2026-11-07`).
   - Contract-delta register totals labelled **Inventory snapshot 2026-11-09** (inventory, not
     current status or backlog).
-  - Migration-sequence section notes **236 tracked `.sql` files** through `0240_dev_gate_set.sql`
-    at this delivery head (234 at `origin/main` `a3c41e2c1c`; `0239_tenant_service_endpoint_contract_drop.sql` and
-    `0240_dev_gate_set.sql` added on this lane); applied migrations are
+  - Migration-sequence section notes **236 tracked `.sql` files** through `0268_dev_gate_set.sql`
+    at this delivery head (234 at `origin/main` `a3c41e2c1c`; `0267_tenant_service_endpoint_contract_drop.sql` and
+    `0268_dev_gate_set.sql` added on this lane); applied migrations are
     never deleted or rewritten (CONTRACT §2).
   - Early remaining/progress notes for S12, S14, S17 and S20 superseded with the later build
     records and evidence (`docs/evidence/S17-CORE.md` §P4 and §Final live receipts for S17).
@@ -61,8 +61,8 @@ preserved, not rewritten; the reconciled contract is `docs/SPEC.md` D25 and `doc
   files tracked at `origin/main` and all 236 tracked at the delivery head remain present.
 
 Result: **CF-18.2 migration preservation: PASS** (0 deleted, 0 renamed; 234/234 base `.sql` files
-present at `origin/main` `a3c41e2c1c`, 236/236 at the delivery head — `0239_tenant_service_endpoint_contract_drop.sql` and
-`0240_dev_gate_set.sql` added on this lane). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
+present at `origin/main` `a3c41e2c1c`, 236/236 at the delivery head — `0267_tenant_service_endpoint_contract_drop.sql` and
+`0268_dev_gate_set.sql` added on this lane). **CF-18.2 slice rows and stale counts: PASS** (26/26 slice rows name
 an issue or a closed-with-evidence state; stale-claim guards clean).
 
 ## P3 — relative links resolve and `git diff --check` clean (CF-18.3, #18 DoD line 91)

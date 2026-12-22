@@ -275,7 +275,7 @@ async fn providers_list(
     ctx: HandlerCtx,
     _input: InventoryIn,
 ) -> Result<ProvidersOut, ActionError> {
-    // #3334: the legacy `inference` alias row is dropped by migration 0239; read the canonical
+    // #3334: the legacy `inference` alias row is dropped by migration 0267; read the canonical
     // `llm_medium` row the engine resolves the service to.
     let service =
         crate::service_endpoint::service::normalise(crate::integrations::inference::SERVICE);

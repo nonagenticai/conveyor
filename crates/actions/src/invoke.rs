@@ -4078,7 +4078,7 @@ async fn invoke_external(
 
     // Credential precedence (M5T spec §2): the run's `credential_alias` (the broker's grant),
     // then the tenant's sealed `<canonical>.token`, then the action's declared `auth` secret
-    // mapped to its canonical name (a legacy alias name is never read — migration 0239 drops
+    // mapped to its canonical name (a legacy alias name is never read — migration 0267 drops
     // the `inference.token` / `llm.token` / `laya.token` rows). All are opened under the
     // caller's tenant, never compiled in and never read from the environment; the first one that
     // exists and carries a bearer wins. A licence JSON envelope is unwrapped by
