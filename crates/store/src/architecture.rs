@@ -723,7 +723,7 @@ pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool); 38] = [
+    let rows: [(&str, &str, &str, &str, &str, bool); 41] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -1039,6 +1039,33 @@ pub async fn seed_standard_tx(
             "Sequence Diagram",
             "diagram",
             "c",
+            "hld",
+            false,
+        ),
+        // conveyor#3111 (WP-14, BA1.3): the three missing Phase B Business-layer artefact types
+        // (migration 0243). Seeded non-mandatory so no live phase gate grows; a Board-adopted
+        // profile may name them (P-BA-08, owner-decided 2026-12-19).
+        (
+            "business_footprint",
+            "Business Footprint Diagram",
+            "diagram",
+            "b",
+            "hld",
+            false,
+        ),
+        (
+            "functional_decomposition",
+            "Functional Decomposition Diagram",
+            "diagram",
+            "b",
+            "hld",
+            false,
+        ),
+        (
+            "value_stream_stages",
+            "Value Stream Stages Diagram",
+            "diagram",
+            "b",
             "hld",
             false,
         ),

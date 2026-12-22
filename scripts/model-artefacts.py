@@ -329,15 +329,19 @@ def check_project(key: str, profiles: Profiles) -> list[str]:
             problems.append(f"{model['_path'].name}: no artefact binds this model")
         for binding in bound:
             problems += check_binding(binding, project, profiles)
-    # A model-backed artefact is one per type: the register counts an approved diagram key once.
-    # A procedure is an instance, not a key: a project may publish several process flows, each
-    # with its own process_key and a unique authoring_key (the live row's identity).
-    seen_types: set[str] = set()
+    # A model-backed artefact binds one view: the same (model, view) pair cannot be bound twice.
+    # One artifact_type_key may back several distinct views when each binding has its own
+    # authoring_key (for example the Phase B `business_footprint` type owns both the business
+    # footprint and the actor/role/process view, BA1.3 conveyor#3111). A procedure is an
+    # instance, not a key: a project may publish several process flows, each with its own
+    # process_key and a unique authoring_key (the live row's identity).
+    seen_views: set[tuple[str, str]] = set()
     for binding in project.bindings:
-        type_key = binding.get("artifact_type_key")
-        if type_key in seen_types:
-            problems.append(f"{binding['_path'].name}: a second binding for type {type_key!r}")
-        seen_types.add(type_key)
+        view_key = (str(binding.get("model") or ""), str(binding.get("view") or ""))
+        if view_key in seen_views:
+            problems.append(
+                f"{binding['_path'].name}: a second binding for view {binding.get('view')!r}")
+        seen_views.add(view_key)
     seen_authoring: set[str] = set()
     for binding in project.bindings + project.processes:
         authoring_key = binding.get("authoring_key")

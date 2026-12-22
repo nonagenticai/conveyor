@@ -269,6 +269,27 @@
       "phase_code": "c",
       "plateau": "hld",
       "mandatory": false
+    },
+    {
+      "key": "business_footprint",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "functional_decomposition",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "value_stream_stages",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
     }
   ]
 }

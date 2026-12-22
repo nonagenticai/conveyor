@@ -991,6 +991,10 @@ mod tests {
                 // renumbered from the planned 0226 at pickup, then 0239 to 0242 at the
                 // 2026-12-22 merge).
                 (242, "strategy architecture join".to_owned()),
+                // conveyor#3111 (WP-14, BA1.3): the three Phase B Business-layer artifact_type
+                // rows — business_footprint, functional_decomposition, value_stream_stages
+                // (0243_phase_b_business_artifact_types.sql).
+                (243, "phase b business artifact types".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
