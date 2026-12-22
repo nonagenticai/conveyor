@@ -99,6 +99,12 @@ pub mod fixtures;
 pub mod governance;
 pub mod handlers;
 pub mod sheets;
+// Wave E (owner-lifted ruling 26, 2026-12-22, local build-out): GTM engine, sales pipeline,
+// conversational SDR and C1-D1 improvement baseline action families.
+pub mod gtm;
+pub mod improvements;
+pub mod sales_pipeline;
+pub mod sdr;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
 // publish seam into the external shared website harness under `site.page_spec`.

@@ -302,7 +302,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-307 tables in 13 bounded contexts; 3799 columns; 28 core entities.
+324 tables in 13 bounded contexts; 4031 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -501,6 +501,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `data_quality_rule` | operations | force | mutable | 13 | `0211_data_quality.sql` |
 | `data_quality_threshold` | operations | force | append-only | 9 | `0211_data_quality.sql` |
 | `feedback` | operations | force | mutable | 14 | `0080_feedback.sql` |
+| `improvement_baseline` | operations | force | append-only | 19 | `0250_improvement_baseline.sql` |
 | `metric_reconciliation` | operations | force | append-only | 12 | `0059_metrics.sql` |
 | `metric_threshold` | operations | force | append-only | 8 | `0059_metrics.sql` |
 | `collaboration_request` | organisation | force | mutable | 13 | `0122_collaboration.sql` |
@@ -588,16 +589,26 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
 | `card_type` | work | force | mutable | 10 | `0002_domain.sql` |
 | `comment` | work | force | mutable | 9 | `0004_board.sql` |
+| `company` | work | force | mutable | 11 | `0247_sales_pipeline.sql` |
+| `contact` | work | force | mutable | 11 | `0247_sales_pipeline.sql` |
+| `contact_company_link` | work | force | append-only | 9 | `0247_sales_pipeline.sql` |
 | `conversation` | work | force | mutable | 15 | `0018_copilot.sql` |
 | `conversation_turn` | work | force | mutable | 13 | `0018_copilot.sql` |
 | `custom_field` | work | force | mutable | 12 | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |
+| `deal` | work | force | mutable | 14 | `0247_sales_pipeline.sql` |
+| `gtm_cadence` | work | force | mutable | 13 | `0249_gtm_engine.sql` |
+| `gtm_measurement` | work | force | append-only | 13 | `0249_gtm_engine.sql` |
+| `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
+| `gtm_run` | work | force | mutable | 21 | `0249_gtm_engine.sql` |
+| `gtm_run_step` | work | force | append-only | 12 | `0249_gtm_engine.sql` |
 | `label` | work | force | mutable | 9 | `0004_board.sql` |
 | `lead` | work | force | mutable | 14 | `0208_campaign_lead_sales.sql` |
 | `lead_capture` | work | force | append-only | 6 | `0192_lead_capture.sql` |
 | `lead_handover` | work | force | append-only | 15 | `0212_lead_qualification_handover.sql` |
 | `lead_qualification` | work | force | append-only | 13 | `0212_lead_qualification_handover.sql` |
 | `list` | work | force | mutable | 11 | `0002_domain.sql` |
+| `opportunity` | work | force | mutable | 20 | `0247_sales_pipeline.sql` |
 | `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable | 24 | `0015_s11_procedure.sql` |
@@ -609,7 +620,13 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_nudge` | work | force | append-only | 8 | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable | 27 | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |
+| `sales_pipeline` | work | force | mutable | 12 | `0247_sales_pipeline.sql` |
+| `sales_step` | work | force | mutable | 15 | `0247_sales_pipeline.sql` |
 | `sales_transition` | work | force | append-only | 17 | `0208_campaign_lead_sales.sql` |
+| `sdr_conversation_export` | work | force | append-only | 9 | `0248_sdr_conversation.sql` |
+| `sdr_handover` | work | force | append-only | 13 | `0248_sdr_conversation.sql` |
+| `sdr_policy` | work | force | mutable | 11 | `0248_sdr_conversation.sql` |
+| `sdr_qualification` | work | force | append-only | 15 | `0248_sdr_conversation.sql` |
 | `task` | work | force | mutable | 12 | `0004_board.sql` |
 | `task_list` | work | force | mutable | 10 | `0004_board.sql` |
 | `workflow` | work | force | mutable | 10 | `0019_s13_workflow.sql` |

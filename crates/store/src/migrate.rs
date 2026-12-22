@@ -1008,6 +1008,19 @@ mod tests {
                 // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
                 // 0246_phase_d_technology_artifact_types.sql, session 18 2026-12-22).
                 (246, "phase d technology artifact types".to_owned()),
+                // Wave E (owner-lifted ruling 26, 2026-12-22 local build-out):
+                // 0247_sales_pipeline.sql — sales pipeline, company/contact, G5 link,
+                // opportunity, deal, sales_step tables.
+                (247, "sales pipeline".to_owned()),
+                // 0248_sdr_conversation.sql — conversational SDR policy, conversation export,
+                // qualification and handover link tables.
+                (248, "sdr conversation".to_owned()),
+                // 0249_gtm_engine.sql — GTM engine plan, cadence, loop run, step and measurement
+                // tables.
+                (249, "gtm engine".to_owned()),
+                // 0250_improvement_baseline.sql — C1-D1 #3342 improvement_baseline table
+                // (owner chose Option A 2026-12-22).
+                (250, "improvement baseline".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

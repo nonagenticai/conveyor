@@ -254,8 +254,13 @@ pub mod run;
 pub mod run_step_gate;
 pub mod runner;
 pub mod sales;
+// Wave E (2026-12-22 local build-out): sales pipeline, conversational SDR, GTM engine; C1-D1.
+pub mod gtm;
+pub mod improvements;
+pub mod sales_pipeline;
 pub mod schedule;
 pub mod scope;
+pub mod sdr;
 pub mod search;
 pub mod secret;
 pub mod seed;

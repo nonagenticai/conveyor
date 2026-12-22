@@ -144,6 +144,11 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # authored content, the same bounded context as the governed documents they write
     # (conveyor#2779 P3).
     (r"^strategy_", "knowledge"),
+    # Wave E (owner-lifted ruling 26, 2026-12-22 local build-out): the sales pipeline
+    # (pipeline/company/contact/opportunity/deal/step), conversational SDR and GTM engine rows
+    # are work records beside campaign/lead/sales_transition; no prefix rule named them.
+    (r"^sales_pipeline$|^sales_step$|^opportunity$|^deal$|^company$|^contact$|^contact_company_link$|"
+     r"^sdr_|^gtm_", "work"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$|^source$|^source_", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
@@ -216,6 +221,9 @@ CONTEXT_OVERRIDES = {
     "data_retention_policy": "architecture",
     # conveyor#3209 P2: the provider-slot sync outbox and last-pushed state are inference-plane
     # records keyed by tenant; no prefix rule names the `slot_sync_` family.
+    # C1-D1 #3342 (0250): the process-performance baseline sits beside metric_threshold in the
+    # operations context; no prefix rule names `improvement_baseline`.
+    "improvement_baseline": "operations",
     "slot_sync_outbox": "inference",
     "slot_sync_state": "inference",
 }

@@ -967,6 +967,15 @@ mod youtube_publish;
 #[path = "youtube_transport.rs"]
 mod youtube_transport;
 
+#[path = "gtm.rs"]
+mod gtm;
+#[path = "improvements.rs"]
+mod improvements;
+#[path = "sales_pipeline.rs"]
+mod sales_pipeline;
+#[path = "sdr.rs"]
+mod sdr;
+
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;
 #[path = "support/blog_claim.rs"]

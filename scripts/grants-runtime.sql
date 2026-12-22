@@ -141,7 +141,10 @@ BEGIN
         'memory_record_exclusion',
         -- T6 (conveyor#3177): the GitHub channel's fact history is the record of every previous
         -- fact; it is append-only, so an application bug cannot rewrite or erase history.
-        'github_fact_history'
+        'github_fact_history',
+        -- C1-D1 #3342 (0250) and Wave E 2026-12-22 local build-out (0248): append-only
+        -- mechanism records keep history immutable for the runtime role.
+        'improvement_baseline', 'sdr_conversation_export', 'sdr_qualification', 'sdr_handover'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
