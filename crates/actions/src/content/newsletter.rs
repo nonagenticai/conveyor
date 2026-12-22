@@ -9,7 +9,8 @@
 //!   version.
 //! * `content.newsletter_send` composes the existing approval primitive and the existing
 //!   single-recipient `email.send`: it requires a current distinct-reviewer approval for the issue
-//!   version, an approved recipient set, the tenant consent policy and the server-side
+//!   version, an approved recipient set, a stored server-side consent record per recipient (the
+//!   caller-supplied `consent_granted` boolean is ignored) and the server-side
 //!   `email_suppression` check (zero network calls when suppressed), then calls `email.send` once
 //!   per recipient. There is no new transport and no bulk or automatic send path.
 
@@ -351,20 +352,609 @@ fn preview_html(issue: &NewsletterIssue) -> String {
     )
 }
 
+/// Whether a newsletter HTML body contains any active or unsafe construct. The validator is a
+/// strict, fail-closed HTML-subset scanner; it is not a blacklist of literal strings.
 fn html_has_unsafe_construct(html: &str) -> bool {
-    let lower = html.to_ascii_lowercase();
-    [
-        "<script",
-        "<iframe",
-        "<object",
-        "<embed",
+    validate_newsletter_html(html).is_err()
+}
+
+fn html_local_name(name: &str) -> &str {
+    name.rsplit(':').next().unwrap_or(name)
+}
+
+fn is_banned_html_tag(local: &str) -> bool {
+    matches!(
+        local,
+        "script"
+            | "iframe"
+            | "frame"
+            | "frameset"
+            | "object"
+            | "embed"
+            | "applet"
+            | "base"
+            | "basefont"
+            | "bgsound"
+            | "isindex"
+            | "keygen"
+            | "link"
+            | "meta"
+            | "form"
+            | "input"
+            | "button"
+            | "select"
+            | "option"
+            | "optgroup"
+            | "textarea"
+            | "svg"
+            | "math"
+            | "template"
+            | "portal"
+            | "noscript"
+    )
+}
+
+fn is_void_html_tag(local: &str) -> bool {
+    matches!(
+        local,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
+    )
+}
+
+fn is_html_name_char(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b':' | b'-' | b'_' | b'.')
+}
+
+fn html_named_entity(name: &str) -> Option<char> {
+    Some(match name {
+        "amp" => '&',
+        "lt" => '<',
+        "gt" => '>',
+        "quot" => '"',
+        "apos" => '\'',
+        "nbsp" => '\u{00a0}',
+        "colon" => ':',
+        "tab" | "Tab" => '\t',
+        "newline" | "NewLine" => '\n',
+        "sol" => '/',
+        "semi" => ';',
+        "lpar" => '(',
+        "rpar" => ')',
+        "comma" => ',',
+        "period" => '.',
+        "excl" => '!',
+        "num" => '#',
+        "dollar" => '$',
+        "percnt" => '%',
+        "ast" => '*',
+        "plus" => '+',
+        "equals" => '=',
+        "quest" => '?',
+        "commat" => '@',
+        "lsqb" => '[',
+        "bsol" => '\\',
+        "rsqb" => ']',
+        "Hat" => '^',
+        "lowbar" => '_',
+        "grave" => '`',
+        "lcub" => '{',
+        "verbar" => '|',
+        "rcub" => '}',
+        "copy" => '\u{00a9}',
+        "reg" => '\u{00ae}',
+        "trade" => '\u{2122}',
+        "mdash" => '\u{2014}',
+        "ndash" => '\u{2013}',
+        "hellip" => '\u{2026}',
+        "laquo" => '\u{00ab}',
+        "raquo" => '\u{00bb}',
+        "lsquo" => '\u{2018}',
+        "rsquo" => '\u{2019}',
+        "ldquo" => '\u{201c}',
+        "rdquo" => '\u{201d}',
+        "bull" => '\u{2022}',
+        "middot" => '\u{00b7}',
+        "euro" => '\u{20ac}',
+        "pound" => '\u{00a3}',
+        "yen" => '\u{00a5}',
+        "cent" => '\u{00a2}',
+        "deg" => '\u{00b0}',
+        "plusmn" => '\u{00b1}',
+        "times" => '\u{00d7}',
+        "divide" => '\u{00f7}',
+        "frac12" => '\u{00bd}',
+        "frac14" => '\u{00bc}',
+        "frac34" => '\u{00be}',
+        "sup1" => '\u{00b9}',
+        "sup2" => '\u{00b2}',
+        "sup3" => '\u{00b3}',
+        "sect" => '\u{00a7}',
+        "para" => '\u{00b6}',
+        _ => return None,
+    })
+}
+
+fn decode_html_entities(raw: &str) -> Result<String, String> {
+    let mut decoded = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while let Some(position) = rest.find('&') {
+        decoded.push_str(&rest[..position]);
+        let after = &rest[position + 1..];
+        if let Some(semicolon) = after.find(';')
+            && semicolon > 0
+            && semicolon <= 32
+        {
+            let entity = &after[..semicolon];
+            if let Some(number) = entity.strip_prefix('#') {
+                let parsed = if let Some(hex) = number
+                    .strip_prefix('x')
+                    .or_else(|| number.strip_prefix('X'))
+                {
+                    u32::from_str_radix(hex, 16)
+                } else {
+                    number.parse::<u32>()
+                };
+                let Some(ch) = parsed.ok().and_then(char::from_u32) else {
+                    return Err(format!("invalid numeric entity '&{entity};'"));
+                };
+                decoded.push(ch);
+                rest = &after[semicolon + 1..];
+                continue;
+            }
+            if entity.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+                let Some(ch) = html_named_entity(entity) else {
+                    return Err(format!("unknown or external entity '&{entity};'"));
+                };
+                decoded.push(ch);
+                rest = &after[semicolon + 1..];
+                continue;
+            }
+        }
+        decoded.push('&');
+        rest = after;
+    }
+    decoded.push_str(rest);
+    Ok(decoded)
+}
+
+/// Lower-case, strip CSS comments, decode CSS backslash escapes and remove all
+/// whitespace/control characters so obfuscated active content cannot hide.
+fn normalize_html_css_for_scan(value: &str) -> String {
+    let chars: Vec<char> = value.chars().collect();
+    let mut unescaped = String::with_capacity(value.len());
+    let mut index = 0_usize;
+    while index < chars.len() {
+        let ch = chars[index];
+        if ch == '/' && index + 1 < chars.len() && chars[index + 1] == '*' {
+            let mut skip = index + 2;
+            let mut closed = false;
+            while skip + 1 < chars.len() {
+                if chars[skip] == '*' && chars[skip + 1] == '/' {
+                    skip += 2;
+                    closed = true;
+                    break;
+                }
+                skip += 1;
+            }
+            if closed {
+                index = skip;
+                continue;
+            }
+        }
+        if ch == '\\' && index + 1 < chars.len() {
+            let mut next = index + 1;
+            let mut hex = String::new();
+            while next < chars.len() && hex.len() < 6 && chars[next].is_ascii_hexdigit() {
+                hex.push(chars[next]);
+                next += 1;
+            }
+            if !hex.is_empty() {
+                if next < chars.len() && chars[next].is_whitespace() {
+                    next += 1;
+                }
+                if let Ok(code) = u32::from_str_radix(&hex, 16)
+                    && let Some(decoded) = char::from_u32(code)
+                {
+                    unescaped.push(decoded);
+                }
+                index = next;
+                continue;
+            }
+            unescaped.push(chars[index + 1]);
+            index += 2;
+            continue;
+        }
+        unescaped.push(ch);
+        index += 1;
+    }
+    unescaped
+        .chars()
+        .filter(|ch| !ch.is_whitespace() && !ch.is_control())
+        .flat_map(|ch| ch.to_lowercase())
+        .collect()
+}
+
+fn compact_url_lower(value: &str) -> String {
+    value
+        .chars()
+        .filter(|ch| !ch.is_whitespace() && !ch.is_control())
+        .flat_map(|ch| ch.to_lowercase())
+        .collect()
+}
+
+fn check_css_safety(css: &str) -> Result<(), String> {
+    let compact = normalize_html_css_for_scan(css);
+    for (needle, label) in [
+        ("javascript:", "a javascript: URI"),
+        ("vbscript:", "a vbscript: URI"),
+        ("data:", "a data: URI"),
+        ("expression(", "a CSS expression()"),
+        ("@import", "a CSS @import"),
+        ("url(", "a CSS url(...)"),
+        ("-moz-binding", "a CSS -moz-binding"),
+        ("behavior:", "a CSS behavior"),
+    ] {
+        if compact.contains(needle) {
+            return Err(format!("the HTML carries {label}"));
+        }
+    }
+    Ok(())
+}
+
+fn check_href_scheme(value: &str) -> Result<(), String> {
+    let compact = compact_url_lower(value);
+    if compact.is_empty() || compact.starts_with('#') {
+        return Ok(());
+    }
+    if compact.contains('\\') {
+        return Err("the HTML href carries a backslash".to_owned());
+    }
+    if compact.starts_with("//") {
+        return Err("the HTML href carries a protocol-relative external reference".to_owned());
+    }
+    for scheme in [
         "javascript:",
-        "onerror=",
-        "onload=",
-        "onclick=",
-    ]
-    .iter()
-    .any(|needle| lower.contains(needle))
+        "vbscript:",
+        "data:",
+        "file:",
+        "blob:",
+        "jar:",
+    ] {
+        if compact.starts_with(scheme) {
+            return Err(format!("the HTML href uses a forbidden {scheme} URI"));
+        }
+    }
+    if let Some(colon) = compact.find(':') {
+        let separator = compact
+            .find(|ch: char| matches!(ch, '/' | '?' | '#'))
+            .unwrap_or(usize::MAX);
+        if colon < separator {
+            let scheme = &compact[..colon];
+            if !matches!(scheme, "http" | "https" | "mailto" | "tel") {
+                return Err(format!("the HTML href uses forbidden scheme {scheme:?}"));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_local_reference(value: &str) -> Result<(), String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() || trimmed.starts_with('#') {
+        Ok(())
+    } else {
+        Err(format!(
+            "the HTML attribute references {trimmed:?}; only local #fragment references are allowed"
+        ))
+    }
+}
+
+fn validate_html_attribute(tag: &str, attribute: &str, value: &str) -> Result<(), String> {
+    let local = html_local_name(attribute);
+    if (attribute.starts_with("on") && attribute.len() > 2)
+        || (local.starts_with("on") && local.len() > 2)
+    {
+        return Err(format!(
+            "the HTML carries the event handler attribute {attribute:?}"
+        ));
+    }
+    if matches!(attribute, "srcdoc" | "http-equiv") {
+        return Err(format!(
+            "the HTML carries the forbidden attribute {attribute:?}"
+        ));
+    }
+    if attribute == "xmlns" || attribute.starts_with("xmlns:") {
+        return Ok(());
+    }
+    let compact = normalize_html_css_for_scan(value);
+    if compact.contains("javascript:")
+        || compact.contains("vbscript:")
+        || compact.contains("data:text/html")
+        || compact.contains("data:image/svg+xml")
+    {
+        return Err(format!(
+            "the HTML attribute {attribute:?} carries a script or active data URI"
+        ));
+    }
+    if attribute == "style" || local == "style" {
+        return check_css_safety(value);
+    }
+    if attribute == "href" || local == "href" || attribute == "xlink:href" {
+        if matches!(tag, "a" | "area") {
+            return check_href_scheme(value);
+        }
+        return check_local_reference(value);
+    }
+    if local == "srcset" || attribute == "srcset" {
+        if value.trim().is_empty() {
+            return Ok(());
+        }
+        return Err("the HTML carries an external srcset reference".to_owned());
+    }
+    if matches!(
+        local,
+        "src"
+            | "action"
+            | "formaction"
+            | "poster"
+            | "background"
+            | "data"
+            | "cite"
+            | "longdesc"
+            | "usemap"
+            | "ping"
+            | "dynsrc"
+            | "lowsrc"
+            | "codebase"
+            | "manifest"
+            | "profile"
+    ) || matches!(
+        attribute,
+        "src"
+            | "action"
+            | "formaction"
+            | "poster"
+            | "background"
+            | "data"
+            | "cite"
+            | "longdesc"
+            | "usemap"
+            | "ping"
+            | "dynsrc"
+            | "lowsrc"
+            | "codebase"
+            | "manifest"
+            | "profile"
+    ) {
+        return check_local_reference(value);
+    }
+    Ok(())
+}
+
+fn scan_html_text(text: &str, in_style: bool) -> Result<(), String> {
+    if text.is_empty() {
+        return Ok(());
+    }
+    let decoded = decode_html_entities(text)?;
+    let compact = normalize_html_css_for_scan(&decoded);
+    for needle in [
+        "javascript:",
+        "vbscript:",
+        "data:text/html",
+        "data:image/svg+xml",
+        "expression(",
+    ] {
+        if compact.contains(needle) {
+            return Err(format!("the HTML text carries {needle:?}"));
+        }
+    }
+    if in_style {
+        check_css_safety(&decoded)?;
+    }
+    Ok(())
+}
+
+fn validate_newsletter_html(html: &str) -> Result<(), String> {
+    let bytes = html.as_bytes();
+    let mut index = 0_usize;
+    let mut stack: Vec<String> = Vec::new();
+
+    while index < bytes.len() {
+        let Some(relative) = html[index..].find('<') else {
+            let in_style = stack.iter().any(|name| name.as_str() == "style");
+            scan_html_text(&html[index..], in_style)?;
+            break;
+        };
+        let start = index + relative;
+        if start > index {
+            let in_style = stack.iter().any(|name| name.as_str() == "style");
+            scan_html_text(&html[index..start], in_style)?;
+        }
+        let rest = &html[start..];
+        if rest.starts_with("<!--") {
+            let Some(end) = rest[4..].find("-->") else {
+                return Err("the HTML contains an unterminated comment".to_owned());
+            };
+            let body = &rest[4..4 + end];
+            let compact = normalize_html_css_for_scan(&decode_html_entities(body)?);
+            if body.contains('<')
+                || body.contains('>')
+                || compact.contains("javascript:")
+                || compact.contains("vbscript:")
+                || compact.contains("@import")
+                || compact.contains("url(")
+                || compact.contains("expression(")
+            {
+                return Err("the HTML comment carries markup or active content".to_owned());
+            }
+            index = start + 4 + end + 3;
+            continue;
+        }
+        if rest.starts_with("<!") {
+            let Some(gt) = rest.find('>') else {
+                return Err("the HTML contains an unterminated declaration".to_owned());
+            };
+            let declaration = rest[2..gt].trim().to_ascii_lowercase();
+            if declaration != "doctype html" {
+                return Err(format!(
+                    "the HTML carries the forbidden declaration <!{}>",
+                    declaration
+                ));
+            }
+            index = start + gt + 1;
+            continue;
+        }
+        if rest.starts_with("<?") {
+            return Err("the HTML carries a processing instruction".to_owned());
+        }
+        if rest.starts_with("</") {
+            let mut cursor = start + 2;
+            let name_start = cursor;
+            while cursor < bytes.len() && is_html_name_char(bytes[cursor]) {
+                cursor += 1;
+            }
+            if cursor == name_start {
+                return Err("the HTML contains a malformed closing tag".to_owned());
+            }
+            let name = html[name_start..cursor].to_ascii_lowercase();
+            let local = html_local_name(&name);
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            if cursor >= bytes.len() || bytes[cursor] != b'>' {
+                return Err(format!("the HTML closing tag </{name}> is malformed"));
+            }
+            let Some(open) = stack.pop() else {
+                return Err(format!(
+                    "the HTML closes </{local}> with no matching open element"
+                ));
+            };
+            if open != local {
+                return Err(format!(
+                    "the HTML closes </{local}> inside <{open}>; markup is unbalanced"
+                ));
+            }
+            index = cursor + 1;
+            continue;
+        }
+        // Opening tag.
+        let mut cursor = start + 1;
+        if cursor >= bytes.len() || !is_html_name_char(bytes[cursor]) {
+            return Err("the HTML contains a malformed '<'".to_owned());
+        }
+        let name_start = cursor;
+        while cursor < bytes.len() && is_html_name_char(bytes[cursor]) {
+            cursor += 1;
+        }
+        let name = html[name_start..cursor].to_ascii_lowercase();
+        let local = html_local_name(&name);
+        if is_banned_html_tag(local) {
+            return Err(format!("the HTML contains a forbidden <{name}> element"));
+        }
+        if cursor < bytes.len()
+            && !(bytes[cursor].is_ascii_whitespace()
+                || bytes[cursor] == b'/'
+                || bytes[cursor] == b'>')
+        {
+            return Err(format!("the HTML tag <{name}> has a malformed name"));
+        }
+        let mut self_closing = false;
+        loop {
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            if cursor >= bytes.len() {
+                return Err(format!("the HTML tag <{name}> is unterminated"));
+            }
+            if bytes[cursor] == b'>' {
+                cursor += 1;
+                break;
+            }
+            if bytes[cursor] == b'/' {
+                if cursor + 1 < bytes.len() && bytes[cursor + 1] == b'>' {
+                    self_closing = true;
+                    cursor += 2;
+                    break;
+                }
+                cursor += 1;
+                continue;
+            }
+            let attr_start = cursor;
+            while cursor < bytes.len() && is_html_name_char(bytes[cursor]) {
+                cursor += 1;
+            }
+            if cursor == attr_start {
+                return Err(format!(
+                    "the HTML tag <{name}> carries a malformed attribute"
+                ));
+            }
+            let attribute = html[attr_start..cursor].to_ascii_lowercase();
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            let mut value = String::new();
+            if cursor < bytes.len() && bytes[cursor] == b'=' {
+                cursor += 1;
+                while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                    cursor += 1;
+                }
+                if cursor >= bytes.len() {
+                    return Err(format!(
+                        "the HTML attribute {attribute:?} on <{name}> is unterminated"
+                    ));
+                }
+                if bytes[cursor] == b'"' || bytes[cursor] == b'\'' {
+                    let quote = bytes[cursor];
+                    cursor += 1;
+                    let value_start = cursor;
+                    while cursor < bytes.len() && bytes[cursor] != quote {
+                        cursor += 1;
+                    }
+                    if cursor >= bytes.len() {
+                        return Err(format!(
+                            "the HTML attribute {attribute:?} on <{name}> is unterminated"
+                        ));
+                    }
+                    value = decode_html_entities(&html[value_start..cursor])?;
+                    cursor += 1;
+                } else {
+                    let value_start = cursor;
+                    while cursor < bytes.len()
+                        && !bytes[cursor].is_ascii_whitespace()
+                        && bytes[cursor] != b'>'
+                    {
+                        cursor += 1;
+                    }
+                    value = decode_html_entities(&html[value_start..cursor])?;
+                }
+            }
+            validate_html_attribute(local, &attribute, &value)?;
+        }
+        if !self_closing && !is_void_html_tag(local) {
+            stack.push(local.to_owned());
+        }
+        index = cursor;
+    }
+    if !stack.is_empty() {
+        return Err(format!(
+            "the HTML ends with unclosed element(s): {}",
+            stack.join(", ")
+        ));
+    }
+    Ok(())
 }
 
 /// Validate and canonicalise `meta.newsletter_issue` for a newsletter document. The schema and
@@ -737,7 +1327,9 @@ pub struct NewsletterSendIn {
     /// for the issue version, and a missing gate refuses the send.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_id: Option<Uuid>,
-    /// The tenant consent state; must be `Some(true)` — absent or false refuses the send.
+    /// Deprecated caller-asserted flag; ignored. Consent is enforced server-side per recipient
+    /// from stored consent records (`lead` / `lead_qualification`); a caller boolean never grants
+    /// consent on its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consent_granted: Option<bool>,
     /// Optional sender config id passed to `email.send`.
@@ -773,6 +1365,53 @@ pub struct NewsletterSendOut {
     pub sent_count: usize,
     /// The transport used (always the existing `email.send`).
     pub transport: String,
+}
+
+/// Whether a recipient has a positive server-side consent record in the tenant's stored data.
+///
+/// The consent store is the existing `lead` table (`consent_to_contact` true with a recorded
+/// `consent_recorded_at`) or the append-only `lead_qualification` snapshots (`consent_to_contact`
+/// true on the latest snapshot for its lead card, so a later non-consented snapshot withdraws
+/// consent). There is no dedicated newsletter-subscriber table; a recipient with no such record
+/// fails closed.
+async fn recipient_has_stored_consent_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    address: &str,
+) -> Result<bool, ActionError> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1
+              FROM lead
+             WHERE tenant_id = $1
+               AND email IS NOT NULL
+               AND lower(btrim(email)) = $2
+               AND consent_to_contact
+               AND consent_recorded_at IS NOT NULL
+         ) OR EXISTS (
+            SELECT 1
+              FROM lead_qualification q
+             WHERE q.tenant_id = $1
+               AND q.address = $2
+               AND q.consent_to_contact
+               AND NOT EXISTS (
+                   SELECT 1
+                     FROM lead_qualification newer
+                    WHERE newer.tenant_id = q.tenant_id
+                      AND newer.card_id = q.card_id
+                      AND NOT newer.consent_to_contact
+                      AND (newer.created_at, newer.id) > (q.created_at, q.id)
+               )
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(address)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "content.newsletter_send: check stored consent");
+        ActionError::internal()
+    })
 }
 
 async fn require_newsletter_approval_tx(
@@ -955,19 +1594,13 @@ async fn content_newsletter_send(
         ));
     }
 
-    // Consent policy and tenant consent state: consent must be explicitly granted.
+    // Consent policy: the issue must name one. The caller-supplied `consent_granted` boolean is
+    // deprecated and ignored; server-side per-recipient consent is enforced below.
     if issue.consent_policy.trim().is_empty() {
         return Err(invalid(
             "consent_policy",
             "required",
             "the newsletter issue names no consent policy",
-        ));
-    }
-    if input.consent_granted != Some(true) {
-        return Err(ActionError::new(
-            422,
-            "consent_required",
-            "the tenant consent state must be explicitly granted (consent_granted: true) and does not permit this newsletter send",
         ));
     }
 
@@ -1032,6 +1665,26 @@ async fn content_newsletter_send(
             422,
             "recipient_set_mismatch",
             "the issue declares neither recipients nor an audience rule",
+        ));
+    }
+
+    // Server-side per-recipient consent: every recipient needs a positive stored consent record.
+    // A caller-supplied `consent_granted: true` never satisfies this check; missing consent fails
+    // closed before the approval lookup, suppression check or any send.
+    let mut unconsented: Vec<&str> = Vec::new();
+    for recipient in &recipients {
+        if !recipient_has_stored_consent_tx(&mut *tx, ctx.tenant, recipient).await? {
+            unconsented.push(recipient.as_str());
+        }
+    }
+    if !unconsented.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "consent_required",
+            format!(
+                "no stored server-side consent record grants contact for recipient(s): {}; a caller-supplied consent_granted flag does not permit this newsletter send",
+                unconsented.join(", ")
+            ),
         ));
     }
 
@@ -1202,4 +1855,71 @@ async fn content_newsletter_send(
         sends,
         transport: EMAIL_SEND_ACTION.to_owned(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn benign_newsletter_html_passes() {
+        for html in [
+            "<p>Hello <strong>world</strong>.</p>",
+            "<a href=\"https://example.com/path?q=1&amp;r=2\">link</a>",
+            "<a href=\"mailto:team@example.com\">mail</a>",
+            "<ul><li>One</li><li>Two</li></ul>",
+            "<br><hr>",
+            "<p style=\"color: red; font-weight: bold;\">Hi</p>",
+            "<style>p { color: #333; }</style>",
+            "<p>Tom &amp; Jerry &mdash; Dec 2026</p>",
+            "<!DOCTYPE html><html><body><p>x</p></body></html>",
+            "<p>Hello &lt;script&gt; is just text here</p>",
+            "Plain text without tags",
+        ] {
+            assert!(
+                !html_has_unsafe_construct(html),
+                "benign HTML must pass: {html}"
+            );
+        }
+    }
+
+    #[test]
+    fn html_bypasses_are_refused() {
+        for html in [
+            "<p onclick = \"alert(1)\">hi</p>",
+            "<img onerror = \"alert(1)\">",
+            "<img src=x onerror = alert(1)>",
+            "<svg/onmouseover=alert(1)>",
+            "<s:script>alert(1)</s:script>",
+            "<script>alert(1)</script>",
+            "<iframe src=\"https://evil.example\"></iframe>",
+            "<object data=\"https://evil.example\"></object>",
+            "<embed src=\"https://evil.example\">",
+            "<meta http-equiv=\"refresh\" content=\"0;url=https://evil.example\">",
+            "<link rel=\"stylesheet\" href=\"https://evil.example/x.css\">",
+            "<form action=\"https://evil.example\"><input></form>",
+            "<math><mi>x</mi></math>",
+            "<style>@import url(https://evil.example/x.css);</style>",
+            "<style>@im\\70 ort url(https://evil.example/x.css);</style>",
+            "<p style=\"background: url(https://evil.example/x.png)\">hi</p>",
+            "<p style=\"width: expr/**/ession(alert(1))\">hi</p>",
+            "<a href=\"&#106;avascript:alert(1)\">x</a>",
+            "<a href=\"java&#x73;cript:alert(1)\">x</a>",
+            "<a href=\"javascript&colon;alert(1)\">x</a>",
+            "<a href=\"data:text/html;base64,PHNjcmlwdD4=\">x</a>",
+            "<a href=\"vbscript:msgbox(1)\">x</a>",
+            "<img src=\"https://evil.example/x.png\">",
+            "<p>java&Tab;script:alert(1)</p>",
+            "<p>&#x6a;avascript:alert(1)</p>",
+            "<!--[if mso]><script>alert(1)</script><![endif]--><p>hi</p>",
+            "<p><strong>unbalanced</p>",
+            "<p>unterminated",
+            "<p title=\"unterminated>hi</p>",
+        ] {
+            assert!(
+                html_has_unsafe_construct(html),
+                "unsafe HTML must be refused: {html}"
+            );
+        }
+    }
 }

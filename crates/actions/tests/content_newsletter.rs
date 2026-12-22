@@ -108,6 +108,49 @@ async fn seed_sender(pg: &support::Pg, seeded: &support::Seeded, api_base: &str)
     tx.commit().await.expect("commit the sender config");
 }
 
+/// Record a positive server-side consent record for `address` using the existing lead flow.
+async fn seed_server_consent(running: &support::Running, address: &str) {
+    let (status, captured) = running
+        .invoke(
+            "lead.capture",
+            TOKEN,
+            json!({
+                "address": address,
+                "source": "newsletter-test",
+                "consent_to_contact": true
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.capture {address}: {captured}");
+    let card_id = output(&captured)["card_id"]
+        .as_str()
+        .expect("lead card id")
+        .to_owned();
+    let (status, qualified) = running
+        .invoke(
+            "lead.qualify",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "criteria": [{
+                    "key": "consent",
+                    "weight": 100,
+                    "passed": true,
+                    "evidence": "recorded opt-in"
+                }],
+                "threshold": 50
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.qualify {address}: {qualified}");
+}
+
 async fn compose(running: &support::Running, title: &str, body: &str, meta: Value) -> String {
     let (status, response) = running
         .invoke(
@@ -344,6 +387,29 @@ async fn issue_preview_and_qa() {
             "missing {missing} must name {field}: {refused}"
         );
     }
+    // An unsafe HTML body (whitespace-packed event handler) fails the preview QA check.
+    let mut unsafe_issue = issue_draft();
+    unsafe_issue["html_body"] = json!("<img src=x onerror = \"alert(1)\">");
+    let unsafe_id = compose(
+        &running,
+        "Unsafe HTML newsletter issue",
+        "# Unsafe\n",
+        issue_meta(&brief_id, unsafe_issue),
+    )
+    .await;
+    let (status, refused) = running
+        .invoke(
+            "content.newsletter_preview",
+            TOKEN,
+            json!({"document_id": unsafe_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "unsafe HTML preview refused: {refused}");
+    assert_eq!(refused["type"], json!("newsletter_preview_failed"));
+
     assert!(
         conveyor_actions::registry::registry()
             .get("content.newsletter_preview")
@@ -387,7 +453,6 @@ async fn approval_gated_send_no_transport() {
         "issue_document_id": issue_id,
         "qa_report_document_id": qa_id,
         "recipient_set": recipient_set,
-        "consent_granted": true
     });
     let target = conveyor_actions::content::newsletter::newsletter_send_target(
         Uuid::parse_str(&issue_id).expect("issue uuid"),
@@ -395,6 +460,53 @@ async fn approval_gated_send_no_transport() {
         &["alice@example.com".to_owned(), "bob@example.com".to_owned()],
         None,
     );
+
+    // A caller-supplied consent_granted boolean is never consent: with no stored server-side
+    // consent records the send fails closed before any network call or row.
+    let mut claimed_consent = send_input.clone();
+    claimed_consent["consent_granted"] = json!(true);
+    let (status, refused) = running
+        .invoke(
+            "content.newsletter_send",
+            TOKEN,
+            claimed_consent,
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "caller consent alone refused: {refused}");
+    assert_eq!(refused["type"], json!("consent_required"));
+    assert!(seen.lock().expect("seen").is_empty());
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*)::bigint FROM email_send WHERE tenant_id = $1"
+        )
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count sends"),
+        0
+    );
+
+    // Consent is enforced per recipient: with only alice's stored consent, bob is refused.
+    seed_server_consent(&running, "alice@example.com").await;
+    let (status, refused) = running
+        .invoke(
+            "content.newsletter_send",
+            TOKEN,
+            send_input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "unconsented bob refused: {refused}");
+    assert_eq!(refused["type"], json!("consent_required"));
+    assert!(seen.lock().expect("seen").is_empty());
+
+    // With positive stored consent for both recipients, the unapproved refusal is the gate.
+    seed_server_consent(&running, "bob@example.com").await;
 
     // No approval: refused with zero sends and zero network calls.
     let (status, refused) = running
@@ -497,43 +609,6 @@ async fn approval_gated_send_no_transport() {
     let approval_id = request_and_approve(&running, "content.newsletter_send", &target).await;
     let mut input = send_input.clone();
     input["approval_id"] = json!(approval_id);
-
-    // Tenant consent state can refuse before any send.
-    let mut no_consent = input.clone();
-    no_consent["consent_granted"] = json!(false);
-    let (status, refused) = running
-        .invoke(
-            "content.newsletter_send",
-            TOKEN,
-            no_consent,
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 422, "consent refusal: {refused}");
-    assert_eq!(refused["type"], json!("consent_required"));
-    assert!(seen.lock().expect("seen").is_empty());
-
-    // Absent consent fails closed too.
-    let mut no_consent = input.clone();
-    no_consent
-        .as_object_mut()
-        .expect("send input object")
-        .remove("consent_granted");
-    let (status, refused) = running
-        .invoke(
-            "content.newsletter_send",
-            TOKEN,
-            no_consent,
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 422, "missing consent refusal: {refused}");
-    assert_eq!(refused["type"], json!("consent_required"));
-    assert!(seen.lock().expect("seen").is_empty());
 
     // A suppressed recipient is refused server-side by email_suppression with zero network calls.
     sqlx::query(
