@@ -316,8 +316,11 @@ async fn phase_advance_requires_approval_and_records_the_accepted_node() {
         "the accepted node carries its approved artefacts: {evidence}"
     );
     assert!(
-        evidence.get("contract").is_some() && evidence.get("compliance_review").is_some(),
-        "the accepted node carries its contract and review fields: {evidence}"
+        evidence.get("contract").is_some_and(Value::is_null)
+            && evidence
+                .get("compliance_review")
+                .is_some_and(Value::is_null),
+        "the Preliminary node carries null contract and compliance_review fields: {evidence}"
     );
     let (next_status, next_phase): (String, Option<String>) = sqlx::query_as(
         "SELECT status, meta->>'phase_code' FROM wbs_node

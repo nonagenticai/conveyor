@@ -164,7 +164,7 @@ pub enum ArchitectureRule {
     /// A phase advance needs an approved `architecture.phases_advance` gate for this project
     /// and phase.
     #[error(
-        "a phase advance needs an approved approval at gate architecture.phases_advance for this project and phase, named in approval_id"
+        "a phase advance needs an approved approval at gate architecture.phases_advance for this project and phase"
     )]
     PhaseAdvanceApprovalRequired,
     /// Phase G's live delivery contract has no compliance review.
@@ -1838,6 +1838,7 @@ pub async fn update_artifact_tx(
 fn stakeholders_blank(stakeholders: &Value) -> bool {
     match stakeholders {
         Value::Null => true,
+        Value::Bool(flag) => !*flag,
         Value::String(text) => text.trim().is_empty(),
         Value::Array(items) => items.iter().all(stakeholders_blank),
         Value::Object(map) => map.values().all(stakeholders_blank),
@@ -1961,10 +1962,24 @@ pub async fn approve_artifact_tx(
             ArchitectureRule::ArtifactTypeRequired,
         ));
     }
-    // A principles catalogue is approved only when an approved, subject-bound architecture
-    // board decision names it; a cited decision must be that exact decision, never a decision
-    // about another artefact. Other kinds validate a decision only when the caller cites one.
-    if current.artifact_kind == "principles_catalog" || board_decision_id.is_some() {
+    // The standard type is what the phase gate resolves, so a principles-catalogue type is a
+    // principles catalogue whatever `artifact_kind` the row carries. Such an artefact needs an
+    // approved, subject-bound architecture-board decision; a cited decision must be that exact
+    // decision, never a decision about another artefact. Other kinds validate a decision only
+    // when the caller cites one.
+    let type_key: Option<String> = match current.artifact_type_id {
+        Some(type_id) => {
+            sqlx::query_scalar("SELECT key FROM artifact_type WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(type_id)
+                .fetch_optional(&mut *conn)
+                .await?
+        }
+        None => None,
+    };
+    let is_principles_catalog = current.artifact_kind == "principles_catalog"
+        || type_key.as_deref() == Some("principles_catalog");
+    if is_principles_catalog || board_decision_id.is_some() {
         let valid = approved_subject_board_decision_tx(
             &mut *conn,
             tenant,
@@ -2629,8 +2644,10 @@ pub async fn principles_catalogs_missing_board_decision_tx(
     let rows: Vec<Uuid> = sqlx::query_scalar(
         "SELECT a.id
            FROM architecture_artifact a
+           LEFT JOIN artifact_type t
+             ON t.tenant_id = a.tenant_id AND t.id = a.artifact_type_id
           WHERE a.tenant_id = $1
-            AND a.artifact_kind = 'principles_catalog'
+            AND (a.artifact_kind = 'principles_catalog' OR t.key = 'principles_catalog')
             AND a.status = 'approved'
             AND NOT EXISTS (
                 SELECT 1
@@ -3709,7 +3726,7 @@ pub async fn materialise_phases_tx(
     project_id: Uuid,
     phases: &[String],
 ) -> Result<Vec<Uuid>, ArchitectureStoreError> {
-    let existing: Vec<(Uuid, Value, String)> = sqlx::query_as(
+    let mut existing: Vec<(Uuid, Value, String)> = sqlx::query_as(
         "SELECT id, meta, title FROM wbs_node
           WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
           ORDER BY position, created_at, id",
@@ -3725,21 +3742,30 @@ pub async fn materialise_phases_tx(
             continue;
         }
         let title = format!("Phase {phase}");
-        let found = existing.iter().find(|(_, meta, existing_title)| {
-            meta.get("phase_code")
+        let found = existing.iter().position(|(_, meta, existing_title)| {
+            // A valid `meta.phase_code` is authoritative; the legacy title is the fallback only
+            // when the meta carries no valid phase code, the same rule phase_progress reads.
+            let meta_phase = meta.get("phase_code");
+            match meta_phase
                 .and_then(Value::as_str)
-                .map(|code| code.trim().eq_ignore_ascii_case(&phase))
-                .unwrap_or(false)
-                || existing_title.trim().eq_ignore_ascii_case(&title)
+                .map(|code| code.trim().to_ascii_lowercase())
+                .filter(|code| vocab::is_phase(code))
+            {
+                Some(code) => code == phase,
+                None => existing_title.trim().eq_ignore_ascii_case(&title),
+            }
         });
-        if let Some((id, meta, _)) = found {
+        if let Some(index) = found {
+            let (id, meta, _) = &existing[index];
+            let id = *id;
+            let meta = meta.clone();
             let current = meta
                 .get("phase_code")
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .unwrap_or("");
             if current != phase {
-                let updated = match meta {
+                let updated = match &meta {
                     Value::Object(map) => {
                         let mut map = map.clone();
                         map.insert("phase_code".to_owned(), Value::String(phase.clone()));
@@ -3753,10 +3779,14 @@ pub async fn materialise_phases_tx(
                       WHERE tenant_id = $1 AND id = $2",
                 )
                 .bind(tenant.as_uuid())
-                .bind(*id)
+                .bind(id)
                 .bind(updated)
                 .execute(&mut *conn)
                 .await?;
+                let (_, row_meta, row_title) = &mut existing[index];
+                *row_meta = json!({ "phase_code": phase });
+                row_title.clone_from(&title);
+                ids.push(id);
             }
             continue;
         }
@@ -3770,10 +3800,11 @@ pub async fn materialise_phases_tx(
         .bind(project_id)
         .bind(position as i64)
         .bind(&title)
-        .bind(json!({ "phase_code": phase }))
+        .bind(json!({ "phase_code": phase.clone() }))
         .fetch_one(&mut *conn)
         .await?;
         ids.push(id);
+        existing.push((id, json!({ "phase_code": phase }), title));
     }
     Ok(ids)
 }
@@ -4149,6 +4180,16 @@ pub(crate) fn gate_mandatory_sets(
     if profile.is_none() && standard.is_empty() {
         return Err(GateRefusal::ProfileMissing);
     }
+    if let Some(profile) = profile
+        && !matches!(
+            profile.artifact_requirements,
+            Value::Null | Value::Object(_)
+        )
+    {
+        return Err(GateRefusal::ProfileInvalid(
+            "artifact_requirements must be an object keyed by phase".to_owned(),
+        ));
+    }
     let requirement = profile
         .and_then(|profile| profile.artifact_requirements.get(phase))
         .filter(|value| !value.is_null());
@@ -4359,12 +4400,17 @@ pub(crate) fn evaluate_phase_gate(
         let mut ids = Vec::with_capacity(set.len());
         let mut missing = None;
         for key in set {
-            let found = artifacts.iter().find(|artifact| {
-                artifact.project_id.as_deref() == Some(project_id)
-                    && artifact.phase_code == phase
-                    && artifact.status == "approved"
-                    && artifact.type_key.as_deref() == Some(key.as_str())
-            });
+            let found = artifacts
+                .iter()
+                .filter(|artifact| {
+                    artifact.project_id.as_deref() == Some(project_id)
+                        && artifact.phase_code == phase
+                        && artifact.status == "approved"
+                        && artifact.type_key.as_deref() == Some(key.as_str())
+                })
+                // The same rows reach the gate in different order from the advance and from the
+                // snapshot; resolving by id makes both name the same artefact.
+                .min_by(|left, right| left.id.cmp(&right.id));
             match found {
                 Some(artifact) => ids.push(artifact.id.clone()),
                 None => {
@@ -4638,12 +4684,15 @@ fn phase_advance_approval_matches(
         .and_then(Value::as_str)
         .map(|code| code.trim().eq_ignore_ascii_case(phase))
         .unwrap_or(false);
-    let proposed_project_matches = proposed
-        .get("project_id")
-        .and_then(Value::as_str)
-        .is_some_and(|id| id == project_text);
+    let proposed_project = proposed.get("project_id").and_then(Value::as_str);
     let approval_project_matches = approval_project == Some(project_text);
-    phase_matches && (proposed_project_matches || approval_project_matches)
+    let proposed_project_matches = proposed_project.is_some_and(|id| id == project_text);
+    // An approval must name this project wherever it names a project at all; a row scoped to
+    // the project may omit the proposed input's project_id, but it may not name another one.
+    let project_matches = approval_project_matches || proposed_project_matches;
+    let conflict =
+        approval_project_matches && proposed_project.is_some_and(|id| id != project_text);
+    phase_matches && project_matches && !conflict
 }
 
 /// Validate the approval a phase advance names: an approved approval at gate
@@ -4841,6 +4890,7 @@ pub(crate) fn preliminary_principles_check(
     });
     let superseded_ids: std::collections::HashSet<String> = artifacts
         .iter()
+        .filter(|artifact| artifact.project_id.as_deref() == Some(project_id))
         .filter_map(|artifact| artifact.supersedes_id.clone())
         .collect();
     let mut live: Vec<&GateArtifact> = candidates
@@ -5020,7 +5070,8 @@ pub async fn advance_phase_tx(
         )))
     })?;
     // Phase advance is itself a gated act: an approved approval at gate
-    // `architecture.phases_advance` for this project and phase, named on the call.
+    // `architecture.phases_advance` for this project and phase (named on the call, or resolved
+    // to the newest matching approved approval when the transport carries no call-level id).
     let approval_id =
         require_phase_advance_approval_tx(&mut *conn, tenant, project_id, requested, approval_id)
             .await?;
@@ -5055,11 +5106,11 @@ pub async fn advance_phase_tx(
         .filter_map(|(id, code, status, title)| {
             let phase = code
                 .map(|code| code.trim().to_ascii_lowercase())
-                .filter(|code| !code.is_empty())
+                .filter(|code| vocab::is_phase(code))
                 .or_else(|| {
                     let lower = title.trim().to_ascii_lowercase();
                     let code = lower.strip_prefix("phase ")?.trim().to_owned();
-                    (!code.is_empty()).then_some(code)
+                    vocab::is_phase(&code).then_some(code)
                 })?;
             Some((id, phase, status))
         })

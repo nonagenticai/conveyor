@@ -4849,7 +4849,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.artifacts_create" => {
             // #526: a create names its project and its standard type; both are prepared here.
             let project = seed_parity_project(pg, ctx).await;
-            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
             ctx.push("architecture.artifacts_create.project", project);
             ctx.push("architecture.artifacts_create.type", artifact_type);
         }
@@ -4860,8 +4860,9 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         | "architecture.artifacts_approve"
         | "architecture.artifacts_supersede" => {
             // conveyor#1575 P2: approve refuses an untyped artefact, and these samples share
-            // one fixture, so it names the standard type.
-            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            // one fixture, so it names the standard type. A non-principles catalogue type keeps
+            // this generic fixture out of the principles-board-decision rule.
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
             let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
             ctx.push(sample.name, artifact);
         }
@@ -4870,7 +4871,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             // and in the same project. Approval bumps each row to version 2, the sample's
             // precondition.
             let project = seed_parity_project(pg, ctx).await;
-            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact_type = seed_arch_type(pg, ctx, "data_entity_catalog").await;
             let target = seed_arch_approved_artifact(pg, ctx, Some(project), None).await;
             let replacement =
                 seed_arch_approved_artifact(pg, ctx, Some(project), Some(artifact_type)).await;
@@ -5233,7 +5234,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("benefits.realization_plan", json!({}), None),
         plain("benefits.report", json!({}), None),
         plain("benefits.strategy", json!({}), None),
-        plain("benefits.trace", json!({}), None),
+        expecting(
+            plain(
+                "benefits.trace",
+                json!({ "benefit_profile_id": uuid::Uuid::nil() }),
+                None,
+            ),
+            404,
+        ),
         plain("benefits.transition", json!({}), None),
         plain("blog.beat_slices", json!({}), None),
         plain("blog.check", json!({}), None),
@@ -5299,8 +5307,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cadences.refine", json!({}), None),
         plain("cadences.retro", json!({}), None),
         plain("campaign.create", json!({}), None),
-        plain("campaign.get", json!({}), None),
-        plain("campaign.list", json!({}), None),
+        expecting(
+            plain(
+                "campaign.get",
+                json!({ "campaign_id": uuid::Uuid::nil() }),
+                None,
+            ),
+            404,
+        ),
+        expecting(plain("campaign.list", json!({}), None), 200),
         plain("capabilities.create", json!({}), None),
         plain("capabilities.design", json!({}), None),
         plain("capabilities.publish", json!({}), None),

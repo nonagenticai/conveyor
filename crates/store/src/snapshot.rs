@@ -924,6 +924,7 @@ pub async fn snapshot_tx(
                     w.reason, w.cost_impact, w.risk_impact, w.reassessment_at,
                     CASE
                       WHEN w.status = 'closed' THEN 'closed'
+                      WHEN w.status = 'expired' THEN 'expired'
                       WHEN w.reassessment_at <= now() THEN 'expired'
                       WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring'
                       ELSE 'active'
