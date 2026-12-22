@@ -715,6 +715,11 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 fresh["reason"] = honest
                 if claim["kind"] == "project":
                     fresh["remediation_issue"] = PROJECT_REMEDIATION
+            # Every non-PROVEN published output is a gap owned by the unit that closes it
+            # (the same #2997 owner the existing output rows carry); a fresh output row
+            # without one fails --check's owner rule.
+            if claim["kind"] == "output" and fresh["verdict"] != "PROVEN":
+                fresh["remediation_issue"] = PROJECT_REMEDIATION
             rows.append(fresh)
             continue
         # Keep the observation; refresh the claim's own description so a moved page or a renamed
@@ -775,6 +780,8 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
         ):
             claim.pop("receipt", None)
             claim["execution"] = recorded_execution
+        if claim["kind"] == "output" and kept["verdict"] != "PROVEN" and not kept["remediation_issue"]:
+            kept["remediation_issue"] = PROJECT_REMEDIATION
         rows.append(
             {
                 **claim,
