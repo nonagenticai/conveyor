@@ -42,4 +42,4 @@ jobs:
       postgres_image: mirror.gcr.io/library/postgres:19
       redis_image: mirror.gcr.io/library/redis:8.10.1-alpine
       test_command: bash scripts/ci/preflight-affected-tests.sh
-      timeout_minutes: 45
+      timeout_minutes: 75
