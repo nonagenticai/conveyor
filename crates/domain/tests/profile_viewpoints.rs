@@ -1,10 +1,15 @@
-//! conveyor#3162 (C-U7) — every strategy-architect viewpoint diagram key resolves to profile kinds.
+//! conveyor#3162 (C-U7) — every strategy-architect key resolves to profile kinds, and its seed
+//! kind is annotated truthfully.
 //!
 //! The `archimate-modeller` skill's `### Viewpoints` tables are the authored viewpoint pack
 //! (C-U7 `arch-skill-3`). Each of the five strategy-architect keys must carry a viewpoint and an
 //! edge set, and every edge kind it names must be one of the profile's 11 relationship kinds in
-//! `crates/domain/src/profile/archimate.rs`. The test reads the skill at test time so a drifted
-//! table fails here instead of in a session that follows it.
+//! `crates/domain/src/profile/archimate.rs`. Three of the five are not seeded diagrams and the
+//! skill carries an explicit annotation line for each: `stakeholder_map` is a seeded matrix
+//! (a/psa, not a diagram), `driver_goal_objective` is a seeded catalog (a/psa, not a diagram),
+//! and `value_stream_map` is not seeded (no `artifact_type` row; `value_stream_stages` is the
+//! seeded value-stream diagram key). The test reads the skill at test time so a drifted table or
+//! a missing annotation fails here instead of in a session that follows it.
 //!
 //! The `### Viewpoints — standard catalogue` table must name all 25 ArchiMate 3.2 registry
 //! viewpoints (ids and names), list only profile element kinds as allowed concepts, and keep any
@@ -369,6 +374,29 @@ fn cu6_viewpoint_kinds() {
         !capability_edges.contains("course_of_action -[realization]-> capability"),
         "business_capability_map must not reverse the pinned realization direction"
     );
+    // Three of the five strategy-architect keys are not seeded diagrams; the skill must carry an
+    // explicit annotation line for each naming its seeded kind (or that it is not seeded).
+    let annotations = [
+        ("stakeholder_map", "matrix", ["not a diagram"]),
+        ("driver_goal_objective", "catalog", ["not a diagram"]),
+        ("value_stream_map", "not seeded", ["value_stream_stages"]),
+    ];
+    for (key, kind, must_also) in annotations {
+        let needle = format!("`{key}`");
+        let found = text.lines().any(|line| {
+            let trimmed = line.trim();
+            !trimmed.starts_with('|')
+                && line.contains(&needle)
+                && line.to_lowercase().contains(kind)
+                && must_also
+                    .iter()
+                    .all(|extra| line.to_lowercase().contains(&extra.to_lowercase()))
+        });
+        assert!(
+            found,
+            "{key}: the skill lacks an explicit annotation line naming `{kind}` and {must_also:?}"
+        );
+    }
     assert!(
         problems.is_empty(),
         "the strategy-architect viewpoint pack must resolve to profile kinds:\n{}",

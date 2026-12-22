@@ -73,8 +73,8 @@ fn is_stage(element: &SnapshotElement) -> bool {
 /// The C-U6 binding report for a model language it does not govern: a UML or BPMN graph has no
 /// ArchiMate programme-binding kinds, so every required key would read as "missing". The shape
 /// stays valid and empty — zero counts, zero expected keys, no unbound rows or duplicates — and
-/// `complete` is `false` because binding completeness is not claimed outside ArchiMate.
-/// `element_counts.complete` is vacuously true (zero counts equal the zero expected set).
+/// both `complete` flags are `false`: binding completeness is not claimed outside ArchiMate,
+/// and `element_counts.complete` must not claim it either.
 fn not_applicable_bindings() -> BindingCompletenessOut {
     BindingCompletenessOut {
         complete: false,
@@ -102,7 +102,7 @@ fn not_applicable_bindings() -> BindingCompletenessOut {
             course_of_action_expected: 0,
             principle_expected: 0,
             missing_keys: Vec::new(),
-            complete: true,
+            complete: false,
         },
         unbound: Vec::new(),
         duplicates: Vec::new(),

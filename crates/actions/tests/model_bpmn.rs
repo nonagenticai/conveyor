@@ -182,6 +182,11 @@ async fn models_traceability_reports_no_false_bindings_for_a_bpmn_model() {
     let bindings = &trace["bindings"];
     assert_eq!(bindings["complete"], json!(false), "{trace}");
     assert_eq!(
+        bindings["element_counts"]["complete"],
+        json!(false),
+        "the element-count completeness must not claim completeness outside ArchiMate: {trace}"
+    );
+    assert_eq!(
         bindings["unbound"].as_array().map(Vec::len),
         Some(0),
         "no ArchiMate key is reported missing on a BPMN model: {trace}"

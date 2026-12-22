@@ -79,6 +79,13 @@ const VIEWPOINT: &str = "viewpoint";
 const METAMODEL: &str = "metamodel";
 /// The `xmi:Extension` extender name the UML views travel under.
 const EXTENDER: &str = "conveyor";
+/// The comment prefix that carries a view's `meta.viewpoint`/`meta.metamodel`.
+///
+/// The ArchiMate exchange XSD has no `viewpoint` or `metamodel` attribute on `<view>`, so
+/// writing them as attributes would make the document invalid for an XSD validator (Archi
+/// 5.12.1 refuses the whole file). An XML comment is ignored by schema validation and by
+/// Archi, while the conveyor codec reads it back on import.
+const VIEW_META_COMMENT: &str = "conveyor-view:";
 
 // ── The two kind ↔ type tables ────────────────────────────────────────────────────────────
 //
@@ -444,6 +451,116 @@ fn end(writer: &mut Writer<Vec<u8>>, name: &str) -> Result<(), RenderError> {
         .map_err(io_error)
 }
 
+/// Encode a view-metadata value for the comment carrier.
+///
+/// Only ASCII alphanumerics and ` ._/:` stay literal. Everything else is percent-encoded, so
+/// the comment can never contain `--` (which XML 1.0 forbids inside a comment), never end on
+/// `-`, and never lets a quote, ampersand, newline or delimiter (`;`, `=`) escape its field.
+fn encode_comment_value(value: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b' ' | b'.' | b'_' | b'/' | b':') {
+            encoded.push(char::from(byte));
+        } else {
+            encoded.push('%');
+            encoded.push(char::from(HEX[usize::from(byte >> 4)]));
+            encoded.push(char::from(HEX[usize::from(byte & 0x0F)]));
+        }
+    }
+    encoded
+}
+
+/// One hexadecimal digit of a percent escape.
+fn hex_digit(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
+}
+
+/// Decode a value written by [`encode_comment_value`]. A malformed escape is `None`.
+fn decode_comment_value(raw: &str) -> Option<String> {
+    let bytes = raw.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let high = hex_digit(*bytes.get(index + 1)?)?;
+            let low = hex_digit(*bytes.get(index + 2)?)?;
+            decoded.push((high << 4) | low);
+            index += 3;
+        } else {
+            decoded.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(decoded).ok()
+}
+
+/// Write a view's `meta.viewpoint` / `meta.metamodel` as an XML comment inside `<view>`.
+///
+/// Emitted only when at least one value is non-empty, so a view without metadata produces the
+/// same document as before the carrier existed.
+fn write_view_meta_comment(
+    writer: &mut Writer<Vec<u8>>,
+    view: &SnapshotView,
+) -> Result<(), RenderError> {
+    let fields: Vec<String> = [VIEWPOINT, METAMODEL]
+        .into_iter()
+        .filter_map(|key| {
+            view.meta
+                .get(key)
+                .and_then(Value::as_str)
+                .filter(|value| !value.is_empty())
+                .map(|value| format!("{key}={}", encode_comment_value(value)))
+        })
+        .collect();
+    if fields.is_empty() {
+        return Ok(());
+    }
+    let content = format!(" {VIEW_META_COMMENT} {} ", fields.join("; "));
+    writer
+        .write_event(Event::Comment(BytesText::from_escaped(content)))
+        .map_err(io_error)
+}
+
+/// Read a view's `meta.viewpoint` / `meta.metamodel` from the carrier comment on its node.
+///
+/// A document without the comment yields `(None, None)`: legacy XMI keeps importing exactly as
+/// before, with no view metadata. The first comment carrying at least one valid field wins.
+fn read_view_meta(node: &Node) -> (Option<String>, Option<String>) {
+    for comment in &node.comments {
+        let Some(rest) = comment.trim().strip_prefix(VIEW_META_COMMENT) else {
+            continue;
+        };
+        let mut viewpoint = None;
+        let mut metamodel = None;
+        for field in rest.split(';') {
+            let Some((key, value)) = field.trim().split_once('=') else {
+                continue;
+            };
+            let Some(decoded) = decode_comment_value(value.trim()) else {
+                continue;
+            };
+            if decoded.is_empty() {
+                continue;
+            }
+            match key.trim() {
+                "viewpoint" => viewpoint = Some(decoded),
+                "metamodel" => metamodel = Some(decoded),
+                _ => {}
+            }
+        }
+        if viewpoint.is_some() || metamodel.is_some() {
+            return (viewpoint, metamodel);
+        }
+    }
+    (None, None)
+}
+
 /// A text-only element, escaped through [`ids::escape`] so a name from an import cannot break
 /// out of the document.
 fn text_element(
@@ -803,27 +920,15 @@ fn write_archimate_view(
     relationship_ids: &BTreeSet<Uuid>,
     unsupported: &mut Vec<Unsupported>,
 ) -> Result<(), RenderError> {
-    let mut attributes = vec![
-        ("identifier", ids::view(view.id)),
-        ("xsi:type", "Diagram".to_owned()),
-    ];
-    if let Some(viewpoint) = view
-        .meta
-        .get(VIEWPOINT)
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-    {
-        attributes.push(("viewpoint", viewpoint.to_owned()));
-    }
-    if let Some(metamodel) = view
-        .meta
-        .get(METAMODEL)
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-    {
-        attributes.push(("metamodel", metamodel.to_owned()));
-    }
-    start(writer, "view", &attributes)?;
+    start(
+        writer,
+        "view",
+        &[
+            ("identifier", ids::view(view.id)),
+            ("xsi:type", "Diagram".to_owned()),
+        ],
+    )?;
+    write_view_meta_comment(writer, view)?;
     if !view.name.is_empty() {
         text_element(
             writer,
@@ -1277,23 +1382,8 @@ fn write_uml_view(
     if let Some(diagram_kind) = view.meta.get(DIAGRAM_KIND).and_then(Value::as_str) {
         attributes.push(("diagramKind", diagram_kind.to_owned()));
     }
-    if let Some(viewpoint) = view
-        .meta
-        .get(VIEWPOINT)
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-    {
-        attributes.push(("viewpoint", viewpoint.to_owned()));
-    }
-    if let Some(metamodel) = view
-        .meta
-        .get(METAMODEL)
-        .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
-    {
-        attributes.push(("metamodel", metamodel.to_owned()));
-    }
     start(writer, "view", &attributes)?;
+    write_view_meta_comment(writer, view)?;
 
     let mut objects: Vec<&SnapshotObject> = view.objects.iter().collect();
     objects.sort_by(|left, right| by_position(left, right));
@@ -1368,6 +1458,8 @@ struct Node {
     attributes: Vec<(String, String)>,
     /// Child elements, in document order.
     children: Vec<Node>,
+    /// Comment text directly inside this element, in document order.
+    comments: Vec<String>,
     /// Character data directly inside this element.
     content: String,
 }
@@ -1463,6 +1555,7 @@ fn node_from(element: &BytesStart<'_>) -> Result<Node, RenderError> {
         name,
         attributes,
         children: Vec::new(),
+        comments: Vec::new(),
         content: String::new(),
     })
 }
@@ -1528,7 +1621,12 @@ fn parse_document(document: &str) -> Result<Node, RenderError> {
                     "a DOCTYPE declaration is not accepted in an XMI document".to_owned(),
                 ));
             }
-            Event::Decl(_) | Event::Comment(_) | Event::PI(_) => {}
+            Event::Comment(comment) => {
+                if let Some(node) = stack.last_mut() {
+                    node.comments.push(comment.xml10_content().into_owned());
+                }
+            }
+            Event::Decl(_) | Event::PI(_) => {}
             Event::Eof => break,
         }
     }
@@ -2001,18 +2099,14 @@ fn read_archimate_view(
     reader.nodes(&node.children, None)?;
     let connections = reader.connections(node, relationships)?;
     let objects = reader.objects;
-    let read_meta = |key: &str| -> Option<String> {
-        node.attribute(key)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-    };
+    let (viewpoint, metamodel) = read_view_meta(node);
     Ok(Some(ImportedView {
         id: map_id(&raw),
         kind: "archimate_view".to_owned(),
         name,
         diagram_kind: None,
-        viewpoint: read_meta(VIEWPOINT),
-        metamodel: read_meta(METAMODEL),
+        viewpoint,
+        metamodel,
         objects,
         connections,
     }))
@@ -2470,11 +2564,7 @@ fn read_uml_view(
         });
     }
 
-    let read_meta = |key: &str| -> Option<String> {
-        node.attribute(key)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-    };
+    let (viewpoint, metamodel) = read_view_meta(node);
     Ok(Some(ImportedView {
         id: map_id(&raw),
         kind: node.attribute("kind").unwrap_or("uml_diagram").to_owned(),
@@ -2483,8 +2573,8 @@ fn read_uml_view(
             .attribute("diagramKind")
             .map(str::to_owned)
             .filter(|kind| !kind.is_empty()),
-        viewpoint: read_meta(VIEWPOINT),
-        metamodel: read_meta(METAMODEL),
+        viewpoint,
+        metamodel,
         objects,
         connections,
     }))

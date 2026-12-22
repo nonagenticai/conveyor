@@ -453,13 +453,15 @@ fn an_archimate_view_viewpoint_and_metamodel_survive_the_round_trip() {
         exported.unsupported
     );
     assert!(
-        exported.xml.contains(r#"viewpoint="Capability Map""#),
-        "{}",
+        exported
+            .xml
+            .contains("<!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->"),
+        "the metadata travels in a schema-legal comment: {}",
         exported.xml
     );
     assert!(
-        exported.xml.contains(r#"metamodel="ArchiMate 3.2""#),
-        "{}",
+        !exported.xml.contains(r#"viewpoint=""#) && !exported.xml.contains(r#"metamodel=""#),
+        "the <view> element carries no non-schema attributes: {}",
         exported.xml
     );
 
@@ -480,15 +482,171 @@ fn an_archimate_view_viewpoint_and_metamodel_survive_the_round_trip() {
     let rebuilt = stored(&imported, model.model.id);
     let reexported = export_xmi(&rebuilt).expect("re-export the stored model");
     assert!(
-        reexported.xml.contains(r#"viewpoint="Capability Map""#),
+        reexported
+            .xml
+            .contains("<!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->"),
         "{}",
         reexported.xml
     );
     assert!(
-        reexported.xml.contains(r#"metamodel="ArchiMate 3.2""#),
-        "{}",
+        !reexported.xml.contains(r#"viewpoint=""#) && !reexported.xml.contains(r#"metamodel=""#),
+        "the re-exported <view> carries no non-schema attributes: {}",
         reexported.xml
     );
+}
+
+/// Old XMI without the metadata comment imports exactly as before: no viewpoint or metamodel
+/// is invented, while a UML `diagram_kind` still comes from its own attribute.
+#[test]
+fn an_xmi_view_without_the_metadata_comment_imports_with_no_view_meta() {
+    let archimate = r#"<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="id-legacy">
+  <name xml:lang="en">Legacy</name>
+  <views>
+    <diagrams>
+      <view identifier="id-view" xsi:type="Diagram"><name xml:lang="en">Legacy view</name></view>
+    </diagrams>
+  </views>
+</model>"#;
+    let imported = import_xmi(archimate).expect("legacy ArchiMate imports");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].viewpoint, None);
+    assert_eq!(imported.views[0].metamodel, None);
+
+    let uml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101">
+  <uml:Model xmi:id="id-legacy" name="Legacy"/>
+  <xmi:Extension extender="conveyor">
+    <view xmi:id="id-view" kind="uml_diagram" name="Classes" diagramKind="class">
+      <object xmi:id="id-object" kind="element" x="0" y="0" w="10" h="10" position="0"/>
+    </view>
+  </xmi:Extension>
+</xmi:XMI>"#;
+    let imported = import_xmi(uml).expect("legacy UML imports");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].kind, "uml_diagram");
+    assert_eq!(imported.views[0].diagram_kind.as_deref(), Some("class"));
+    assert_eq!(imported.views[0].viewpoint, None);
+    assert_eq!(imported.views[0].metamodel, None);
+    assert_eq!(imported.views[0].objects.len(), 1);
+}
+
+/// The comment carrier encodes quotes, ampersands, newlines and delimiters so the document
+/// stays well-formed and the exact values survive export → import → export for both dialects.
+#[test]
+fn view_metadata_comment_escaping_survives_the_round_trip_for_both_dialects() {
+    let viewpoint = "Capability \"Map\" & <view>\nsecond; line = x -- dash-";
+    let metamodel = "ArchiMate 3.2 & \"custom\"";
+
+    let archimate = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7200),
+            language: "archimate".to_owned(),
+            language_version: "3.2".to_owned(),
+            title: "Escaping".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: Vec::new(),
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x7201),
+            kind: "archimate_view".to_owned(),
+            name: "View".to_owned(),
+            meta: json!({"viewpoint": viewpoint, "metamodel": metamodel}),
+            objects: Vec::new(),
+            connections: Vec::new(),
+        }],
+    };
+    let exported = export_xmi(&archimate).expect("export archimate metadata");
+    let start = exported
+        .xml
+        .find("<!--")
+        .expect("the carrier comment opens");
+    let end = exported.xml[start + 4..]
+        .find("-->")
+        .expect("the carrier comment closes")
+        + start
+        + 4;
+    let comment = &exported.xml[start + 4..end];
+    assert!(comment.contains("conveyor-view:"));
+    assert!(
+        !comment.contains("--"),
+        "an XML comment may not contain `--`: {comment}"
+    );
+    assert!(!comment.contains('\n'), "newlines are encoded: {comment}");
+    assert!(
+        comment.contains("%22") && comment.contains("%26") && comment.contains("%0A"),
+        "quotes, ampersands and newlines are percent-encoded: {comment}"
+    );
+    let imported = import_xmi(&exported.xml).expect("import archimate metadata");
+    assert_eq!(imported.views[0].viewpoint.as_deref(), Some(viewpoint));
+    assert_eq!(imported.views[0].metamodel.as_deref(), Some(metamodel));
+    let rebuilt = stored(&imported, archimate.model.id);
+    let reexported = export_xmi(&rebuilt).expect("re-export archimate metadata");
+    assert!(
+        reexported.xml.contains(&format!("<!--{comment}-->")),
+        "the comment is re-exported unchanged: {}",
+        reexported.xml
+    );
+    let reimported = import_xmi(&reexported.xml).expect("re-import archimate metadata");
+    assert_eq!(reimported.views[0].viewpoint.as_deref(), Some(viewpoint));
+    assert_eq!(reimported.views[0].metamodel.as_deref(), Some(metamodel));
+
+    let class = Uuid::from_u128(0x7301);
+    let object = Uuid::from_u128(0x7303);
+    let uml = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7300),
+            language: "uml".to_owned(),
+            language_version: "2.5.1".to_owned(),
+            title: "Escaping".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![SnapshotElement {
+            id: class,
+            kind: "class".to_owned(),
+            name: "Thing".to_owned(),
+            documentation: String::new(),
+            parent_element_id: None,
+            meta: json!({}),
+        }],
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x7302),
+            kind: "uml_diagram".to_owned(),
+            name: "Classes".to_owned(),
+            meta: json!({
+                "diagram_kind": "class",
+                "viewpoint": viewpoint,
+                "metamodel": metamodel,
+            }),
+            objects: vec![SnapshotObject {
+                id: object,
+                element_id: Some(class),
+                parent_object_id: None,
+                kind: "element".to_owned(),
+                bounds: json!({"x": 0.0, "y": 0.0, "w": 100.0, "h": 50.0}),
+                style: json!({}),
+                label: None,
+                position: 0.0,
+            }],
+            connections: Vec::new(),
+        }],
+    };
+    let exported = export_xmi(&uml).expect("export uml metadata");
+    assert!(exported.xml.contains("<!-- conveyor-view:"));
+    assert!(
+        !exported.xml.contains(r#"viewpoint=""#) && !exported.xml.contains(r#"metamodel=""#),
+        "the UML <view> element carries no metadata attributes: {}",
+        exported.xml
+    );
+    let imported = import_xmi(&exported.xml).expect("import uml metadata");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].diagram_kind.as_deref(), Some("class"));
+    assert_eq!(imported.views[0].viewpoint.as_deref(), Some(viewpoint));
+    assert_eq!(imported.views[0].metamodel.as_deref(), Some(metamodel));
 }
 
 /// Guarantee 2 (UML) — the same multiset proof for the second language, whose relationship

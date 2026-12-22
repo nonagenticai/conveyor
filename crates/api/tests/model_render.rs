@@ -46,7 +46,8 @@ const ARCHIMATE_XMI_WITH_VIEW: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
   </elements>
   <views>
     <diagrams>
-      <view identifier="id-view" xsi:type="Diagram" viewpoint="Capability Map" metamodel="ArchiMate 3.2">
+      <view identifier="id-view" xsi:type="Diagram">
+        <!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->
         <name xml:lang="en">Capabilities</name>
         <node identifier="id-node" xsi:type="Element" elementRef="id-actor" x="10" y="10" w="100" h="60"/>
       </view>
@@ -263,12 +264,84 @@ async fn an_import_preserves_view_viewpoint_and_metamodel_and_export_carries_the
     assert_eq!(status, 200, "export: {body}");
     let xml = output(&body)["xml"].as_str().expect("xml");
     assert!(
-        xml.contains(r#"viewpoint="Capability Map""#),
-        "the view's viewpoint is carried back out: {xml}"
+        xml.contains("<!-- conveyor-view: viewpoint=Capability Map; metamodel=ArchiMate 3.2 -->"),
+        "the view's metadata is carried back out in the comment carrier: {xml}"
     );
     assert!(
-        xml.contains(r#"metamodel="ArchiMate 3.2""#),
-        "the view's metamodel is carried back out: {xml}"
+        !xml.contains(r#"viewpoint=""#) && !xml.contains(r#"metamodel=""#),
+        "no non-schema metadata attribute is written on <view>: {xml}"
+    );
+}
+
+/// The XMI byte route refuses a BPMN model with the same typed 422 field error the
+/// `models.export_xmi` action returns (`model_id`, `wrong_language`), not a bare 422.
+#[tokio::test]
+async fn the_xmi_route_refuses_a_bpmn_model_with_the_actions_typed_field_error() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "models.create",
+            "dev:alice",
+            json!({
+                "title": "A BPMN process",
+                "language": "bpmn",
+                "language_version": "2.0",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create: {body}");
+    let model_id = output(&body)["id"].as_str().expect("model id").to_owned();
+
+    let (status, action_body) = running
+        .invoke(
+            "models.export_xmi",
+            "dev:alice",
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "the action refuses XMI for BPMN: {action_body}"
+    );
+    assert_eq!(
+        action_body["errors"][0]["field"], "model_id",
+        "{action_body}"
+    );
+    assert_eq!(
+        action_body["errors"][0]["code"], "wrong_language",
+        "{action_body}"
+    );
+
+    let (status, route_body) = running
+        .http(
+            reqwest::Method::GET,
+            &format!("/api/models/{model_id}/xmi"),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "the route refuses XMI for BPMN: {route_body}");
+    assert_eq!(
+        route_body["errors"][0]["field"], action_body["errors"][0]["field"],
+        "the route carries the action's field error: {route_body}"
+    );
+    assert_eq!(
+        route_body["errors"][0]["code"], "wrong_language",
+        "the route carries the typed wrong_language code: {route_body}"
+    );
+    assert_eq!(
+        route_body["errors"][0]["detail"], action_body["errors"][0]["detail"],
+        "the route carries the action's detail: {route_body}"
     );
 }
 
