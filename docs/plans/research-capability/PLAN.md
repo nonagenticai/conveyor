@@ -35,6 +35,15 @@ GRANT inside a migration), and every new action needs a sample in
 
 ## R1 — Research organisation and profile
 
+**Status (2026-12-22): implemented on `lane/research-capability`, committed locally; static gates
+green; compile-time validation deferred (see `NEXT-SESSION.md`).** Re-scope taken at pickup:
+`research_profile_pin` (a small table + `research.profile_pin` action) was added so the R1.2
+pinned-project acceptance has a typed pin; the `research.*` scope is deferred (actions reuse
+`governance:read`/`governance:write`); RACI `A` and the governance-body/meeting-type seed are
+deferred to the research-governance slice. AHTAPol's five new jobs were placed in its existing
+departments (assessment: `research_lead`, `legal_analyst`; evidence: `data_extractor`, `appraiser`;
+guidelines: `legal_governance_owner`).
+
 **Objective.** The research capability exists as conveyor organisation rows and a versioned
 solution profile, not as code branches.
 

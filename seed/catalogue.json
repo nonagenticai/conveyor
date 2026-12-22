@@ -5864,6 +5864,116 @@
       },
       "sort": 26,
       "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "research",
+      "label": "Research",
+      "meta": {
+        "description": "Research project: protocol -> corpus -> screening -> extraction -> appraisal -> synthesis -> analysis -> publication -> close (R1 of the research capability, conveyor#3423). Gates: protocol_lock, screening_complete, extraction_accepted, appraisal_judged, publication.",
+        "phases": [
+          "protocol",
+          "corpus",
+          "screening",
+          "extraction",
+          "appraisal",
+          "synthesis",
+          "analysis",
+          "publication",
+          "close"
+        ],
+        "gates": [
+          "protocol_lock",
+          "screening_complete",
+          "extraction_accepted",
+          "appraisal_judged",
+          "publication"
+        ],
+        "card_types": [
+          {
+            "code": "project_start_request_analysis",
+            "phase": "protocol",
+            "is_entry": true
+          },
+          {
+            "code": "research_spike",
+            "phase": "analysis",
+            "is_entry": false
+          },
+          {
+            "code": "project_closure",
+            "phase": "close",
+            "is_entry": false
+          }
+        ],
+        "matrix": {
+          "project_start_request_analysis": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "research_spike": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "project_closure": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          }
+        }
+      },
+      "sort": 0,
+      "is_active": true
     }
   ]
 }

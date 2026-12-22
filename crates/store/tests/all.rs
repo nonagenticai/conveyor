@@ -132,6 +132,8 @@ mod record_snapshot;
 mod refinement;
 #[path = "register_links.rs"]
 mod register_links;
+#[path = "research_profile.rs"]
+mod research_profile;
 #[path = "retire_plan_seed.rs"]
 mod retire_plan_seed;
 #[path = "retro.rs"]
