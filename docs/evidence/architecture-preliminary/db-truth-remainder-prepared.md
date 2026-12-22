@@ -7,7 +7,7 @@ reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_issue: 3117
-rationale: DB-truth remainder record for conveyor#3117 (DBT.2 archive/retire and business_capability sequencing; DBT.4 R-04 adoption issue): the retired seed script is archived, the business_capability drop is NOT performed here and stays gated on DU4 (#3165) after one release with no reader, capability.code stays tenant-unique, and the R-04 adoption issue body is prepared and held for owner approval — no live DB or GitHub write.
+rationale: "DB-truth remainder record for conveyor#3117 (DBT.2 archive/retire and business_capability sequencing; DBT.4 R-04 adoption issue): the retired seed script is archived, the business_capability drop is NOT performed here and stays gated on DU4 (#3165) after one release with no reader, capability.code stays tenant-unique, and the R-04 adoption issue body is prepared and held for owner approval — no live DB or GitHub write."
 ---
 
 # DB-truth remainder — prepared record (DBT.2 / DBT.4)

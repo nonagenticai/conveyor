@@ -7,7 +7,7 @@ reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_project: T9, T17
-rationale: prepared evidence for the RCDA procedure publication — draft authored (local, checked) PR-ARCH-09 and PR-ARCH-10 are drafts in the procedures document; published-in-tenant (human review gate, live-pending) is not satisfied: no procedures.publish call occurred and no procedure row is published by this evidence.
+rationale: "prepared evidence for the RCDA procedure publication — draft authored (local, checked) PR-ARCH-09 and PR-ARCH-10 are drafts in the procedures document; published-in-tenant (human review gate, live-pending) is not satisfied: no procedures.publish call occurred and no procedure row is published by this evidence."
 ---
 
 # RCDA procedures publication — prepared evidence (pending, live-pending)

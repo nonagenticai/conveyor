@@ -87,6 +87,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "benefits.trace": {
+      "class": "unclassified",
+      "reason": "new read action delivered in #3160 (benefits.trace); not yet served on the deployed manifest; integration test crates/actions/tests/benefits_trace.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "blog.check_merge_plan": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [judgement:invalid_input]",
@@ -180,6 +186,18 @@
     "book.downloads_read": {
       "class": "unclassified",
       "reason": "unclassified status 410",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.get": {
+      "class": "unclassified",
+      "reason": "new read action delivered in #3159 (campaign.get); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_join.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.list": {
+      "class": "unclassified",
+      "reason": "new read action delivered in #3159 (campaign.list); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_join.rs on the lane",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
