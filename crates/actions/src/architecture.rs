@@ -182,6 +182,9 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ArtifactTypeRequired => {
                     ActionError::new(409, "architecture_artifact_type_required", detail)
                 }
+                ArchitectureRule::ChartExtentInvalid(detail) => {
+                    invalid("chart_extent", "invalid_value", detail)
+                }
                 ArchitectureRule::ArtifactModelUnpublished { .. } => {
                     ActionError::new(422, "artifact_model_unpublished", detail.clone()).with_errors(
                         vec![FieldError {
@@ -1185,6 +1188,9 @@ pub struct ArtifactTypeOut {
     pub mandatory: bool,
     /// Display order.
     pub position: i32,
+    /// TOGAF chart extent of a diagram: `core` or `extension`; null for non-diagrams and for
+    /// diagrams the committed TOGAF chart does not classify.
+    pub chart_extent: Option<String>,
 }
 
 fn type_out(record: &ArtifactTypeRecord) -> ArtifactTypeOut {
@@ -1196,6 +1202,7 @@ fn type_out(record: &ArtifactTypeRecord) -> ArtifactTypeOut {
         phase_code: record.phase_code.clone(),
         plateau: record.plateau.clone(),
         mandatory: record.mandatory,
+        chart_extent: record.chart_extent.clone(),
         position: record.position,
     }
 }
@@ -1222,6 +1229,9 @@ pub struct TypeCreateIn {
     /// Display order.
     #[serde(default)]
     pub position: Option<i32>,
+    /// TOGAF chart extent for a diagram: `core` or `extension`; only a diagram may carry it.
+    #[serde(default)]
+    pub chart_extent: Option<String>,
 }
 
 #[crate::action(
@@ -1265,6 +1275,12 @@ async fn architecture_types_create(
             "artifact_kind must be catalog, matrix, diagram or principles_catalog",
         ));
     }
+    let chart_extent = input.chart_extent.map(|extent| extent.trim().to_owned());
+    if let Err(error) =
+        store::artifact_type_extent::validate_chart_extent(&kind, chart_extent.as_deref())
+    {
+        return Err(invalid("chart_extent", "invalid_value", error.to_string()));
+    }
     let phase = input.phase_code.unwrap_or_else(|| "preliminary".to_owned());
     if !matches!(
         phase.as_str(),
@@ -1304,6 +1320,7 @@ async fn architecture_types_create(
         plateau,
         mandatory: input.mandatory.unwrap_or(false),
         position: input.position.unwrap_or(100),
+        chart_extent,
     };
     let record = store::architecture::create_type_tx(&mut *tx, ctx.tenant, &new)
         .await

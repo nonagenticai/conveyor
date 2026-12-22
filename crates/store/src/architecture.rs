@@ -18,6 +18,7 @@
 //! - a maturity assessment covers all nine dimensions, a skills assessment all seven
 //!   categories, each exactly once.
 
+use crate::artifact_type_extent::validate_chart_extent;
 use crate::trace_link::{NewTraceLink, TraceLinkStoreError, insert_trace_link_if_absent_tx};
 use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::TenantId;
@@ -173,6 +174,9 @@ pub enum ArchitectureRule {
     /// An artefact cannot be approved without its standard type.
     #[error("an artefact is approved only when it names its standard type")]
     ArtifactTypeRequired,
+    /// A diagram's chart extent is invalid or attached to a non-diagram artifact type.
+    #[error("{0}")]
+    ChartExtentInvalid(String),
     /// A model-backed artefact names a model with no published revision in this tenant.
     #[error("the artefact's model {model} has no published revision in this tenant")]
     ArtifactModelUnpublished {
@@ -406,6 +410,9 @@ pub struct ArtifactTypeRecord {
     pub mandatory: bool,
     /// Display order.
     pub position: i32,
+    /// TOGAF chart core/extension extent of a diagram; `None` for non-diagrams and for
+    /// diagrams the committed TOGAF chart does not classify.
+    pub chart_extent: Option<String>,
 }
 
 /// The tenant's tailored ADM.
@@ -625,7 +632,8 @@ const ARTIFACT_COLUMNS: &str = "id, project_id, artifact_type_id, phase_code, pl
     supersedes_id, superseded_by_id, meta, version, created_at, updated_at";
 const ENTRY_COLUMNS: &str = "id, artifact_id, axis_a, axis_b, value, position, version";
 const LINK_COLUMNS: &str = "id, from_artifact_id, to_artifact_id, kind, version";
-const TYPE_COLUMNS: &str = "id, key, name, artifact_kind, phase_code, plateau, mandatory, position";
+const TYPE_COLUMNS: &str =
+    "id, key, name, artifact_kind, phase_code, plateau, mandatory, position, chart_extent";
 const PROFILE_COLUMNS: &str = "id, key, name, phase_set, artifact_requirements, contract_kinds, \
     status, adopted_at, board_decision_id, version";
 const BODY_COLUMNS: &str = "id, kind, key, name, charter, commissioning_authority, \
@@ -723,7 +731,7 @@ pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool); 47] = [
+    let rows: [(&str, &str, &str, &str, &str, bool, Option<&str>); 47] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -731,6 +739,7 @@ pub async fn seed_standard_tx(
             "preliminary",
             "psa",
             true,
+            None,
         ),
         (
             "principle_derivation",
@@ -739,6 +748,7 @@ pub async fn seed_standard_tx(
             "preliminary",
             "psa",
             true,
+            None,
         ),
         (
             "principle_realization",
@@ -747,6 +757,7 @@ pub async fn seed_standard_tx(
             "preliminary",
             "psa",
             true,
+            None,
         ),
         (
             "stakeholder_map",
@@ -755,6 +766,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            None,
         ),
         (
             "driver_goal_objective",
@@ -763,6 +775,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            None,
         ),
         (
             "requirements_catalog",
@@ -771,6 +784,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            None,
         ),
         (
             "solution_concept",
@@ -779,6 +793,7 @@ pub async fn seed_standard_tx(
             "a",
             "psa",
             true,
+            Some("core"),
         ),
         (
             "business_capability_map",
@@ -787,6 +802,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             true,
+            Some("core"),
         ),
         (
             "data_entity_catalog",
@@ -795,6 +811,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             true,
+            None,
         ),
         (
             "technology_standards",
@@ -803,6 +820,7 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             true,
+            None,
         ),
         // E–H: the adopted profile names these phases and their contract kinds; the standard
         // must supply their types or a phase requirement can never resolve. Delivery projects
@@ -815,6 +833,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            None,
         ),
         (
             "candidate_solutions",
@@ -823,6 +842,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            None,
         ),
         (
             "project_context_diagram",
@@ -831,6 +851,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            Some("core"),
         ),
         (
             "benefits_diagram",
@@ -839,6 +860,7 @@ pub async fn seed_standard_tx(
             "e",
             "hld",
             true,
+            Some("core"),
         ),
         (
             "implementation_migration_plan",
@@ -847,6 +869,7 @@ pub async fn seed_standard_tx(
             "f",
             "hld",
             true,
+            None,
         ),
         (
             "compliance_review",
@@ -855,6 +878,7 @@ pub async fn seed_standard_tx(
             "g",
             "hld",
             true,
+            None,
         ),
         (
             "architecture_change_request",
@@ -863,6 +887,7 @@ pub async fn seed_standard_tx(
             "h",
             "hld",
             true,
+            None,
         ),
         (
             "architecture_requirement",
@@ -871,6 +896,7 @@ pub async fn seed_standard_tx(
             "h",
             "hld",
             true,
+            None,
         ),
         // SPEC_V2 §8.1's Phase C data/application set (#1090). Seeded non-mandatory first: the
         // prepared profile v4 names them, and the rows flip to mandatory only once the rework
@@ -882,6 +908,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_data",
@@ -890,6 +917,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "conceptual_data",
@@ -898,6 +926,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "logical_data",
@@ -906,6 +935,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "data_dissemination",
@@ -914,6 +944,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "application_portfolio",
@@ -922,6 +953,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "interface_catalog",
@@ -930,6 +962,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_organization",
@@ -938,6 +971,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "role_application",
@@ -946,6 +980,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_function",
@@ -954,6 +989,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_interaction",
@@ -962,6 +998,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "application_communication",
@@ -970,6 +1007,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "application_use_case",
@@ -978,6 +1016,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "process_application_realization",
@@ -986,6 +1025,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("extension"),
         ),
         (
             "application_migration",
@@ -994,6 +1034,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("extension"),
         ),
         (
             "software_distribution",
@@ -1002,6 +1043,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            Some("extension"),
         ),
         // SPEC_V2 §8.1's Phase B notation types (migration 0118): the UML business use case and
         // the BPMN process flow. Seeded non-mandatory so no live phase gate grows; the Board may
@@ -1013,6 +1055,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             false,
+            Some("extension"),
         ),
         (
             "process_flow",
@@ -1021,6 +1064,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             false,
+            Some("extension"),
         ),
         // SPEC_V2 §8.1's UML class and sequence diagram types (migration 0168, conveyor#2014):
         // the profile already permits both families, but no standard row carried them, so a
@@ -1033,6 +1077,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         (
             "sequence_diagram",
@@ -1041,6 +1086,7 @@ pub async fn seed_standard_tx(
             "c",
             "hld",
             false,
+            None,
         ),
         // conveyor#3111 (WP-14, BA1.3): the three missing Phase B Business-layer artefact types
         // (migration 0243). Seeded non-mandatory so no live phase gate grows; a Board-adopted
@@ -1052,6 +1098,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "functional_decomposition",
@@ -1060,6 +1107,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "value_stream_stages",
@@ -1068,6 +1116,7 @@ pub async fn seed_standard_tx(
             "b",
             "hld",
             false,
+            None,
         ),
         // ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0246, session 18 2026-12-22): the Phase D
         // Technology Architecture artefact types named by SPEC_V2 §8.1. Seeded non-mandatory at
@@ -1081,6 +1130,7 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             false,
+            None,
         ),
         (
             "application_technology_matrix",
@@ -1089,6 +1139,7 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             false,
+            None,
         ),
         (
             "system_technology_matrix",
@@ -1097,6 +1148,7 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             false,
+            None,
         ),
         (
             "platform_decomposition",
@@ -1105,6 +1157,7 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             false,
+            Some("core"),
         ),
         (
             "processing",
@@ -1113,6 +1166,7 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             false,
+            Some("extension"),
         ),
         (
             "environments_locations",
@@ -1121,14 +1175,18 @@ pub async fn seed_standard_tx(
             "d",
             "hld",
             false,
+            Some("core"),
         ),
     ];
     let mut inserted = 0_u64;
-    for (position, (key, name, kind, phase, plateau, mandatory)) in rows.iter().enumerate() {
+    for (position, (key, name, kind, phase, plateau, mandatory, chart_extent)) in
+        rows.iter().enumerate()
+    {
         let result = sqlx::query(
             "INSERT INTO artifact_type
-                (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position,
+                 chart_extent)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
              ON CONFLICT (tenant_id, key, phase_code, plateau) DO NOTHING",
         )
         .bind(tenant.as_uuid())
@@ -1139,6 +1197,7 @@ pub async fn seed_standard_tx(
         .bind(plateau)
         .bind(mandatory)
         .bind(position as i32)
+        .bind(*chart_extent)
         .execute(&mut *conn)
         .await?;
         inserted += result.rows_affected();
@@ -1163,6 +1222,8 @@ pub struct NewArtifactType {
     pub mandatory: bool,
     /// Display order.
     pub position: i32,
+    /// TOGAF chart core/extension extent; only a `diagram` may carry `core` or `extension`.
+    pub chart_extent: Option<String>,
 }
 
 /// Create one `artifact_type` row.
@@ -1174,6 +1235,8 @@ pub async fn create_type_tx(
     tenant: TenantId,
     new: &NewArtifactType,
 ) -> Result<ArtifactTypeRecord, ArchitectureStoreError> {
+    validate_chart_extent(&new.artifact_kind, new.chart_extent.as_deref())
+        .map_err(|error| ArchitectureRule::ChartExtentInvalid(error.to_string()))?;
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM artifact_type WHERE tenant_id = $1 AND key = $2)",
     )
@@ -1189,8 +1252,8 @@ pub async fn create_type_tx(
     }
     let sql = format!(
         "INSERT INTO artifact_type
-             (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position, chart_extent)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING {TYPE_COLUMNS}"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
@@ -1202,6 +1265,7 @@ pub async fn create_type_tx(
         .bind(&new.plateau)
         .bind(new.mandatory)
         .bind(new.position)
+        .bind(new.chart_extent.as_deref())
         .fetch_one(&mut *conn)
         .await?)
 }
