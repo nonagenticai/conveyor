@@ -538,8 +538,13 @@ fn finish_out(
                 right.detail.as_str(),
             ))
     });
+    // Only byte-identical findings collapse. Distinct details (for example two different broken
+    // links on the same page-level `links` block) are separate findings and must both be reported.
     findings.dedup_by(|left, right| {
-        left.block_id == right.block_id && left.rule == right.rule && left.code == right.code
+        left.block_id == right.block_id
+            && left.rule == right.rule
+            && left.code == right.code
+            && left.detail == right.detail
     });
     let (findings, exemptions) = apply_exemptions(findings, allowlist, adapter, audience);
     let ok = findings.iter().all(|finding| finding.severity != "error");

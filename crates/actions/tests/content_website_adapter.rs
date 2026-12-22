@@ -114,7 +114,7 @@ async fn website_fixture(running: &support::Running) -> String {
             "index_entry": "content/index.json"
         },
         "blocks": [
-            {"id": "hero", "kind": "hero", "title": "A clear promise", "subtitle": "Launch with confidence", "body": "Safe <script>alert(1)</script> copy"},
+            {"id": "hero", "kind": "hero", "title": "A clear promise", "subtitle": "Launch with confidence", "body": "Safe 2 < 3 & \"quoted\" copy"},
             {"id": "prose", "kind": "prose", "heading": "Prose", "body": "One channel-neutral contract."},
             {"id": "cards", "kind": "cards", "items": [{"id": "card-1", "title": "Typed blocks", "body": "Closed kinds only."}]},
             {"id": "table", "kind": "table", "columns": ["Metric", "Value"], "rows": [["Channels", "4"]]},
@@ -193,9 +193,10 @@ async fn manifest_body_assets_handoff() {
     assert!(main.contains("data-kind=\"figure\""), "{main}");
     assert!(main.contains("data-kind=\"faq\""), "{main}");
     assert!(
-        main.contains("&lt;script&gt;alert(1)&lt;/script&gt;"),
+        main.contains("Safe 2 &lt; 3 &amp; &quot;quoted&quot; copy"),
         "{main}"
     );
+    assert!(!main.contains("Safe 2 < 3"), "{main}");
     for forbidden in [
         "<script",
         "<iframe",
