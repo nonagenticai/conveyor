@@ -269,9 +269,7 @@ mod tests {
         )
     }
 
-    /// @verify=TSVC.ADMIN.3 — the portal-admin door requires an allowlisted service azp,
-    /// its realm role, a subject, and a forwarded portal admin JWT with the door closed on
-    /// malformed/no-credential requests.
+    /// The portal-admin door requires an allowlisted service azp, its realm role and a subject.
     #[test]
     fn service_claims_require_allowlisted_azp_role_and_subject() {
         let good = serde_json::json!({
