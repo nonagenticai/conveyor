@@ -579,6 +579,81 @@ async fn campaign_create(
     {
         return Err(ActionError::resource_not_found("such project"));
     }
+    // CADR (#3340): the anchors must agree — the project belongs to the programme, the strategy
+    // set's anchor matches the programme (or its portfolio) and the course-of-action model's
+    // anchor matches the same programme/portfolio. Refusals happen before any insert.
+    let programme_portfolio =
+        store::campaign::programme_portfolio_tx(&mut *tx, ctx.tenant, input.programme_id)
+            .await
+            .map_err(|error| store_error(error, ctx.action))?
+            .ok_or_else(|| ActionError::resource_not_found("such programme"))?;
+    let project_anchor = store::campaign::project_anchor_tx(&mut *tx, ctx.tenant, input.project_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such project"))?;
+    if project_anchor.programme_id != Some(input.programme_id) {
+        return Err(invalid(
+            "project_id",
+            "anchor_mismatch",
+            format!(
+                "project {} is not in programme {}",
+                input.project_id, input.programme_id
+            ),
+        ));
+    }
+    if let Some(set_programme) = strategy_anchor.programme_id
+        && set_programme != input.programme_id
+    {
+        return Err(invalid(
+            "strategy_set_id",
+            "anchor_mismatch",
+            format!(
+                "strategy set {} is anchored to programme {set_programme}, not {}",
+                input.strategy_set_id, input.programme_id
+            ),
+        ));
+    }
+    if let Some(set_portfolio) = strategy_anchor.portfolio_id
+        && set_portfolio != programme_portfolio
+    {
+        return Err(invalid(
+            "strategy_set_id",
+            "anchor_mismatch",
+            format!(
+                "strategy set {} is anchored to portfolio {set_portfolio}, not the programme's portfolio {programme_portfolio}",
+                input.strategy_set_id
+            ),
+        ));
+    }
+    if let Some(model_anchor) =
+        store::campaign::model_anchors_tx(&mut *tx, ctx.tenant, element_model_id)
+            .await
+            .map_err(|error| store_error(error, ctx.action))?
+    {
+        if let Some(model_programme) = model_anchor.programme_id
+            && model_programme != input.programme_id
+        {
+            return Err(invalid(
+                "course_of_action_element_id",
+                "anchor_mismatch",
+                format!(
+                    "the course-of-action model {element_model_id} is anchored to programme {model_programme}, not {}",
+                    input.programme_id
+                ),
+            ));
+        }
+        if let Some(model_portfolio) = model_anchor.portfolio_id
+            && model_portfolio != programme_portfolio
+        {
+            return Err(invalid(
+                "course_of_action_element_id",
+                "anchor_mismatch",
+                format!(
+                    "the course-of-action model {element_model_id} is anchored to portfolio {model_portfolio}, not the programme's portfolio {programme_portfolio}"
+                ),
+            ));
+        }
+    }
     if store::campaign::published_campaign_contract_tx(&mut *tx, ctx.tenant)
         .await
         .map_err(|error| store_error(error, ctx.action))?

@@ -1099,3 +1099,232 @@ async fn qualified_count_uses_latest_lead_qualification_row() {
         "the latest qualification row (created_at DESC, id DESC) wins"
     );
 }
+
+// ── CADR (#3340): campaign.create anchor-relation validation ──────────────────────────────
+
+async fn campaign_anchor_counts(pg: &support::Pg, tenant: Uuid) -> (i64, i64) {
+    (
+        count(pg, tenant, "campaign").await,
+        count(pg, tenant, "trace_link").await,
+    )
+}
+
+// @verify=CADR.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_create_refuses_a_project_not_in_the_named_programme() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let other_programme = tenant_programme(&pg, &seeded).await;
+    let other_project = tenant_project(&pg, &seeded, Some(other_programme)).await;
+    let unparented_project = tenant_project(&pg, &seeded, None).await;
+
+    let (campaigns_before, links_before) = campaign_anchor_counts(&pg, seeded.tenant_id).await;
+    for project in [other_project, unparented_project] {
+        let mut input = campaign_create_input(
+            &seeded,
+            &board_id,
+            &intake_id,
+            &anchors,
+            "Bad project anchor campaign",
+        );
+        input["project_id"] = json!(project);
+        let (status, refused) = running
+            .invoke("campaign.create", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 422, "project outside the programme: {refused}");
+        let body = refused.to_string();
+        assert!(
+            body.contains("anchor_mismatch") && body.contains("not in programme"),
+            "the refusal does not name the project anchor mismatch: {refused}"
+        );
+        assert_eq!(
+            campaign_anchor_counts(&pg, seeded.tenant_id).await,
+            (campaigns_before, links_before),
+            "a refused project anchor wrote a campaign or trace link"
+        );
+    }
+}
+
+// @verify=CADR.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_create_refuses_a_strategy_set_anchored_elsewhere() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let other_programme = tenant_programme(&pg, &seeded).await;
+    let suffix = Uuid::now_v7().simple().to_string();
+    let (status, set) = running
+        .invoke(
+            "strategy.set_create",
+            TOKEN,
+            json!({
+                "subject": "conveyor",
+                "title": format!("Other programme set {suffix}"),
+                "programme_id": other_programme
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.set_create other programme: {set}");
+    let other_set = Uuid::parse_str(&text(output(&set), "id")).expect("other set id");
+
+    // A second portfolio with a strategy set anchored to it.
+    let other_portfolio: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, $2, 'Other portfolio') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("other-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("other portfolio");
+    let (status, set) = running
+        .invoke(
+            "strategy.set_create",
+            TOKEN,
+            json!({
+                "subject": "conveyor",
+                "title": format!("Other portfolio set {suffix}"),
+                "portfolio_id": other_portfolio
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.set_create other portfolio: {set}");
+    let portfolio_set = Uuid::parse_str(&text(output(&set), "id")).expect("portfolio set id");
+
+    let (campaigns_before, links_before) = campaign_anchor_counts(&pg, seeded.tenant_id).await;
+    for strategy_set_id in [other_set, portfolio_set] {
+        let mut input = campaign_create_input(
+            &seeded,
+            &board_id,
+            &intake_id,
+            &anchors,
+            "Bad strategy set anchor campaign",
+        );
+        input["strategy_set_id"] = json!(strategy_set_id);
+        let (status, refused) = running
+            .invoke("campaign.create", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 422, "strategy set anchored elsewhere: {refused}");
+        let body = refused.to_string();
+        assert!(
+            body.contains("anchor_mismatch") && body.contains("anchored to"),
+            "the refusal does not name the strategy-set anchor mismatch: {refused}"
+        );
+        assert_eq!(
+            campaign_anchor_counts(&pg, seeded.tenant_id).await,
+            (campaigns_before, links_before),
+            "a refused strategy-set anchor wrote a campaign or trace link"
+        );
+    }
+}
+
+// @verify=CADR.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_create_refuses_a_model_anchored_elsewhere() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    let other_programme = tenant_programme(&pg, &seeded).await;
+    sqlx::query("UPDATE model SET programme_id = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(anchors.course_of_action_model_id)
+        .bind(other_programme)
+        .execute(&pg.super_pool)
+        .await
+        .expect("anchor the model to another programme");
+
+    let (campaigns_before, links_before) = campaign_anchor_counts(&pg, seeded.tenant_id).await;
+    let input = campaign_create_input(
+        &seeded,
+        &board_id,
+        &intake_id,
+        &anchors,
+        "Bad model anchor campaign",
+    );
+    let (status, refused) = running
+        .invoke("campaign.create", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 422, "model anchored elsewhere: {refused}");
+    let body = refused.to_string();
+    assert!(
+        body.contains("anchor_mismatch") && body.contains("course-of-action model"),
+        "the refusal does not name the model anchor mismatch: {refused}"
+    );
+    assert_eq!(
+        campaign_anchor_counts(&pg, seeded.tenant_id).await,
+        (campaigns_before, links_before),
+        "a refused model anchor wrote a campaign or trace link"
+    );
+}
+
+// @verify=CADR.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_create_accepts_matching_programme_portfolio_and_model_anchors() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+    sqlx::query("UPDATE model SET programme_id = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(anchors.course_of_action_model_id)
+        .bind(anchors.programme_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("anchor the model to the campaign programme");
+
+    let (status, created) = running
+        .invoke(
+            "campaign.create",
+            TOKEN,
+            campaign_create_input(
+                &seeded,
+                &board_id,
+                &intake_id,
+                &anchors,
+                "Matching anchor campaign",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "matching anchors: {created}");
+    let campaign_id = Uuid::parse_str(&text(output(&created), "campaign_id")).expect("campaign id");
+    let row: (Option<Uuid>, Option<Uuid>, Option<Uuid>) = sqlx::query_as(
+        "SELECT programme_id, project_id, strategy_set_id
+           FROM campaign WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(campaign_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("campaign row");
+    assert_eq!(row.0, Some(anchors.programme_id));
+    assert_eq!(row.1, Some(anchors.project_id));
+    assert_eq!(row.2, Some(anchors.strategy_set_id));
+    let links: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM trace_link
+          WHERE tenant_id = $1 AND from_type = 'campaign' AND from_id = $2
+            AND to_type = 'model_element' AND to_id = $3 AND kind = 'realises'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(campaign_id)
+    .bind(anchors.course_of_action_element_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("realises trace link count");
+    assert_eq!(
+        links, 1,
+        "the campaign → model_element realises link is written"
+    );
+}

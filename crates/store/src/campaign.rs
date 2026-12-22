@@ -274,6 +274,83 @@ pub async fn strategy_set_anchor_tx(
     }))
 }
 
+/// The programme and portfolio anchors of a project in the caller's tenant, or `None` when absent.
+#[derive(Clone, Debug)]
+pub struct ProjectAnchor {
+    /// The programme the project belongs to, when set.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio the project belongs to, when set.
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// Read a project's scope anchors in the caller's tenant, or `None` when it is absent.
+pub async fn project_anchor_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<ProjectAnchor>, sqlx::Error> {
+    let row: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT programme_id, portfolio_id
+           FROM project
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|(programme_id, portfolio_id)| ProjectAnchor {
+        programme_id,
+        portfolio_id,
+    }))
+}
+
+/// Read the portfolio anchor of a programme in the caller's tenant, or `None` when absent.
+pub async fn programme_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT portfolio_id
+           FROM programme
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The programme and portfolio anchors of a model in the caller's tenant.
+#[derive(Clone, Debug)]
+pub struct ModelAnchor {
+    /// The programme the model is anchored to, when set.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio the model is anchored to, when set.
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// Read a model's scope anchors in the caller's tenant, or `None` when absent.
+pub async fn model_anchors_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    model_id: Uuid,
+) -> Result<Option<ModelAnchor>, sqlx::Error> {
+    let row: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT programme_id, portfolio_id
+           FROM model
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|(programme_id, portfolio_id)| ModelAnchor {
+        programme_id,
+        portfolio_id,
+    }))
+}
+
 /// Read one model element's kind and model in the caller's tenant, or `None` when absent.
 pub async fn model_element_kind_tx(
     conn: &mut PgConnection,
