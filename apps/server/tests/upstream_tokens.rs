@@ -86,11 +86,21 @@ async fn a_byo_token_is_sealed_raw_and_rotated_in_place() {
     )
     .await
     .expect("seal the BYO token");
-    assert_eq!(first.secret, "inference.token");
+    assert_eq!(first.secret, "llm_medium.token");
     assert_eq!(first.source, "byo");
     assert_eq!(first.expires_at, None);
-    assert_eq!(open(&db, tenant, "inference.token").await, b"byo-token-one");
-    assert_eq!(versions(&db, tenant, "inference.token").await, 1);
+    assert_eq!(
+        open(&db, tenant, "llm_medium.token").await,
+        b"byo-token-one"
+    );
+    assert_eq!(versions(&db, tenant, "llm_medium.token").await, 1);
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM secret WHERE tenant_id = $1 ORDER BY name")
+            .bind(tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("list the tenant's secrets");
+    assert_eq!(names, vec!["llm_medium.token".to_owned()]);
 
     // A second fill is a rotation of the same row, not a second secret.
     let second = fill(
@@ -103,10 +113,13 @@ async fn a_byo_token_is_sealed_raw_and_rotated_in_place() {
     .await
     .expect("rotate the BYO token");
     assert_eq!(second.source, "byo");
-    assert_eq!(open(&db, tenant, "inference.token").await, b"byo-token-two");
-    assert_eq!(versions(&db, tenant, "inference.token").await, 2);
+    assert_eq!(
+        open(&db, tenant, "llm_medium.token").await,
+        b"byo-token-two"
+    );
+    assert_eq!(versions(&db, tenant, "llm_medium.token").await, 2);
     let rows: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = 'inference.token'",
+        "SELECT count(*) FROM secret WHERE tenant_id = $1 AND name = 'llm_medium.token'",
     )
     .bind(tenant)
     .fetch_one(&db.super_pool)
@@ -174,11 +187,18 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
     )
     .await
     .expect("mint the token");
-    assert_eq!(filled.secret, "laya.token");
+    assert_eq!(filled.secret, "decision_model.token");
     assert_eq!(filled.source, "licences");
     assert_eq!(filled.expires_at.as_deref(), Some("2026-11-10T12:00:00Z"));
 
-    let bytes = open(&db, tenant, "laya.token").await;
+    let bytes = open(&db, tenant, "decision_model.token").await;
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM secret WHERE tenant_id = $1 ORDER BY name")
+            .bind(tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("list the tenant's secrets");
+    assert_eq!(names, vec!["decision_model.token".to_owned()]);
     let envelope: Value = serde_json::from_slice(&bytes).expect("the envelope is JSON");
     assert_eq!(envelope["token"], "minted-token-abc");
     assert_eq!(envelope["expires_at"], "2026-11-10T12:00:00Z");
@@ -198,10 +218,11 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
     );
 }
 
-/// @verify=TOKEN-CANONICAL.P1.2 — an explicit fill writes the minted envelope to both
-/// llm_medium.token and inference.token in one transaction and reports both without the token.
+/// An explicit fill writes the minted envelope to the canonical llm_medium.token row only and
+/// reports it without the token. The legacy alias rows (inference.token / llm.token) are dropped
+/// by migration 0239 and are never created.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn fill_writes_every_managed_secret_row_for_inference() {
+async fn fill_writes_only_the_canonical_secret_row_for_inference() {
     init_env();
     let db = common::TestDb::fresh().await;
     let tenant = tenant(&db, "tok-fill-canonical").await;
@@ -217,26 +238,30 @@ async fn fill_writes_every_managed_secret_row_for_inference() {
     )
     .await
     .expect("mint inference");
-    assert_eq!(filled.secret, "inference.token");
-    assert_eq!(filled.secrets, vec!["llm_medium.token", "inference.token"]);
+    assert_eq!(filled.secret, "llm_medium.token");
+    assert_eq!(filled.secrets, vec!["llm_medium.token"]);
     assert_eq!(filled.source, "licences");
-    for name in ["llm_medium.token", "inference.token"] {
-        let bytes = open(&db, tenant, name).await;
-        let envelope: Value = serde_json::from_slice(&bytes).expect("the envelope is JSON");
-        assert_eq!(envelope["token"], "minted-token-abc", "{name}");
-        assert_eq!(envelope["source"], "licences", "{name}");
-        assert_eq!(versions(&db, tenant, name).await, 1, "{name}");
-    }
+    let bytes = open(&db, tenant, "llm_medium.token").await;
+    let envelope: Value = serde_json::from_slice(&bytes).expect("the envelope is JSON");
+    assert_eq!(envelope["token"], "minted-token-abc");
+    assert_eq!(envelope["source"], "licences");
+    assert_eq!(versions(&db, tenant, "llm_medium.token").await, 1);
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM secret WHERE tenant_id = $1 ORDER BY name")
+            .bind(tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("list the tenant's secrets");
     assert_eq!(
-        open(&db, tenant, "llm_medium.token").await,
-        open(&db, tenant, "inference.token").await,
-        "the canonical row carries the same fresh envelope"
+        names,
+        vec!["llm_medium.token".to_owned()],
+        "the fill never creates a legacy alias row"
     );
     let calls = seen.lock().expect("lock").clone();
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert!(
         calls[0].contains("/bundle-token") && calls[0].contains("app=inference-router"),
-        "one mint feeds both rows: {calls:?}"
+        "one mint fills the canonical row: {calls:?}"
     );
     let report = format!("{filled:?}");
     assert!(!report.contains("minted-token-abc"), "{report}");
@@ -425,7 +450,7 @@ async fn an_image_gen_mint_without_the_session_client_is_refused() {
 /// #744: the prover's credential is its own secret, under its own name, reported without a value.
 ///
 /// The prover is a separate service with a separate licence (`lean4-prover`), so sealing it must
-/// never touch `inference.token` or `laya.token` — one service, one secret.
+/// never touch `llm_medium.token` or `decision_model.token` — one service, one secret.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_lean4_token_seals_under_its_own_name() {
     init_env();
@@ -556,10 +581,10 @@ async fn an_unknown_tenant_is_refused_and_writes_nothing() {
     assert!(error.contains("no tenant"), "{error}");
 }
 
-/// @verify=TOKEN-CANONICAL.P1.1 — inference and laya manage the canonical v2 credential row
-/// alongside their declared legacy alias; every other service manages its single declared row.
+/// Inference and laya manage only their canonical v2 credential row; the legacy alias names are
+/// dropped by migration 0239 and every service manages one row.
 #[test]
-fn canonical_and_legacy_secret_names_are_managed() {
+fn canonical_secret_names_are_managed() {
     use conveyor_actions::service_endpoint::service;
 
     assert_eq!(
@@ -574,12 +599,20 @@ fn canonical_and_legacy_secret_names_are_managed() {
     );
     assert_eq!(
         UpstreamService::Inference.managed_secrets(),
-        &["llm_medium.token", "inference.token"][..]
+        &["llm_medium.token"][..]
     );
     assert_eq!(
         UpstreamService::Laya.managed_secrets(),
-        &["decision_model.token", "laya.token"][..]
+        &["decision_model.token"][..]
     );
+    for legacy in ["inference.token", "llm.token", "laya.token"] {
+        for service in UpstreamService::ALL {
+            assert!(
+                !service.managed_secrets().contains(&legacy),
+                "{service:?} must not manage the dropped legacy secret {legacy}"
+            );
+        }
+    }
     for service in [
         UpstreamService::Speech,
         UpstreamService::Strata,
@@ -613,10 +646,10 @@ fn canonical_and_legacy_secret_names_are_managed() {
 #[test]
 fn each_upstream_names_its_secret_and_app() {
     for (service, secret, app, active) in [
-        (UpstreamService::Laya, "laya.token", "laya", false),
+        (UpstreamService::Laya, "decision_model.token", "laya", false),
         (
             UpstreamService::Inference,
-            "inference.token",
+            "llm_medium.token",
             "inference-router",
             false,
         ),

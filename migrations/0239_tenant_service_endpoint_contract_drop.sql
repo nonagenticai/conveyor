@@ -1,4 +1,4 @@
--- 0240_tenant_service_endpoint_contract_drop.sql — conveyor#3334 P2: post-rollout contract drop.
+-- 0239_tenant_service_endpoint_contract_drop.sql — conveyor#3334 P2: post-rollout contract drop.
 --
 -- 0232_tenant_service_endpoint_v2.sql copied the legacy `inference` / `llm` rows to the
 -- canonical `llm_medium` key and `laya` to `decision_model`, together with their sealed

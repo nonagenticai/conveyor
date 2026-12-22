@@ -28720,7 +28720,7 @@
     {
       "table": "dev_gate_set",
       "context": "delivery",
-      "created_in": "0239_dev_gate_set.sql",
+      "created_in": "0240_dev_gate_set.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `dev_gate_set` table stores, one row per tenant repository, the protected paths, required checks and auto-merge flag that arm the repository's development review, merge and deploy gate set (conveyor#3326, SPEC_V2 §9.3).",

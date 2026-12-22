@@ -1,9 +1,9 @@
-//! conveyor#3334 — the post-rollout BYO tenant-service contract drop (migration 0240).
+//! conveyor#3334 — the post-rollout BYO tenant-service contract drop (migration 0239).
 //!
 //! 0232_tenant_service_endpoint_v2.sql copied the legacy `inference` / `llm` rows to the
 //! canonical `llm_medium` key and `laya` to `decision_model`, together with their sealed
 //! credentials, and kept the legacy alias rows and secret names for rollback safety during the
-//! rolling deploy. Once the switched code is live on every pod, 0240 removes the legacy alias
+//! rolling deploy. Once the switched code is live on every pod, 0239 removes the legacy alias
 //! rows (`inference`, `llm`, `laya`) and the legacy secret names (`inference.token`,
 //! `llm.token`, `laya.token`), preserving the canonical rows and their canonical secrets.
 
@@ -44,12 +44,12 @@ async fn insert_secret(db: &support::TestDb, tenant: Uuid, name: &str) {
     .expect("seed a tenant secret row");
 }
 
-/// @verify=TSVCCD.3 — 0240 drops the legacy alias rows and secret names while the canonical
+/// @verify=TSVCCD.3 — 0239 drops the legacy alias rows and secret names while the canonical
 /// `llm_medium` / `decision_model` rows and their canonical secrets remain.
 #[tokio::test]
 async fn legacy_alias_rows_and_secrets_are_dropped() {
-    // The schema the switched #3233 code is live against: through 0239, before the contract drop.
-    let db = support::TestDb::fresh_at(239).await;
+    // The schema the switched #3233 code is live against: through 0238, before the contract drop.
+    let db = support::TestDb::fresh_at(238).await;
     let seed = support::seed_tenant(&db.super_pool, "service-endpoint-contract-drop").await;
 
     for (service, url) in [
@@ -67,13 +67,14 @@ async fn legacy_alias_rows_and_secrets_are_dropped() {
         "inference.token",
         "llm.token",
         "laya.token",
+        "tts.token",
     ] {
         insert_secret(&db, seed.tenant, name).await;
     }
 
     conveyor_store::migrate(&db.owner)
         .await
-        .expect("apply 0240 over the legacy alias rows and secrets");
+        .expect("apply 0239 over the legacy alias rows and secrets");
 
     let services: Vec<String> = sqlx::query_scalar(
         "SELECT service FROM tenant_service_endpoint WHERE tenant_id = $1 ORDER BY service",
@@ -96,8 +97,26 @@ async fn legacy_alias_rows_and_secrets_are_dropped() {
             .expect("read the surviving secret rows");
     assert_eq!(
         secrets,
-        vec!["decision_model.token", "llm_medium.token"],
-        "the legacy secret names are gone and the canonical secrets remain"
+        vec!["decision_model.token", "llm_medium.token", "tts.token"],
+        "the legacy secret names are gone and the canonical and unrelated secrets remain"
+    );
+
+    // 0239 lifts NO FORCE only for the cleanup transaction and restores FORCE RLS on both
+    // tables before it ends.
+    let force_rls: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT relname, relforcerowsecurity FROM pg_class
+          WHERE relname IN ('tenant_service_endpoint', 'secret') ORDER BY relname",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the row-security flags");
+    assert_eq!(
+        force_rls,
+        vec![
+            ("secret".to_owned(), true),
+            ("tenant_service_endpoint".to_owned(), true),
+        ],
+        "0239 restores FORCE ROW LEVEL SECURITY on tenant_service_endpoint and secret"
     );
 
     // The canonical rows are readable under the runtime role's tenant scope.
@@ -126,7 +145,7 @@ async fn legacy_alias_rows_and_secrets_are_dropped() {
 /// the contract-drop cleanup.
 #[tokio::test]
 async fn canonical_service_rows_are_preserved() {
-    let db = support::TestDb::fresh_at(239).await;
+    let db = support::TestDb::fresh_at(238).await;
     let first = support::seed_tenant(&db.super_pool, "service-endpoint-drop-a").await;
     let second = support::seed_tenant(&db.super_pool, "service-endpoint-drop-b").await;
 
@@ -150,7 +169,7 @@ async fn canonical_service_rows_are_preserved() {
 
     conveyor_store::migrate(&db.owner)
         .await
-        .expect("apply 0240");
+        .expect("apply 0239");
 
     for (seed, expected) in [
         (&first, "https://first.example/v1"),

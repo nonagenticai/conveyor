@@ -100,7 +100,7 @@ async fn create_laya_config(running: &support::Running) -> String {
     id_of(output(&body), "id")
 }
 
-/// Seal the tenant's `laya.token`, so `laya.classify` reaches its service.
+/// Seal the tenant's `decision_model.token`, so `laya.classify` reaches its service.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -108,7 +108,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "laya.token",
+        "decision_model.token",
         b"test-laya-token",
         "tenant",
     )
@@ -1865,7 +1865,6 @@ async fn a_closed_laya_outage_records_a_refused_unavailable_decision() {
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
     let _stub = laya_stub(&pg, &seeded, json!({"error": "unavailable"})).await;
-
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
     let request = output(&prepared)["request"].clone();
@@ -1932,7 +1931,6 @@ async fn an_open_laya_outage_records_its_action_and_annotate_note() {
     let laya_config_id = create_laya_config(&running).await;
     seal_laya_token(&pg, &seeded).await;
     let _stub = laya_stub(&pg, &seeded, json!({"error": "unavailable"})).await;
-
     let (status, prepared) = prepare(&running, KIND, Some(&laya_config_id)).await;
     assert_eq!(status, 200, "{prepared}");
     let request = output(&prepared)["request"].clone();

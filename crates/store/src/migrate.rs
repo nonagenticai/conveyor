@@ -974,15 +974,15 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
-                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
-                // protected paths, required checks and the explicit auto-merge policy
-                // (0239_dev_gate_set.sql).
-                (239, "dev gate set".to_owned()),
                 // conveyor#3334 (post-rollout contract drop): delete the legacy BYO endpoint
                 // alias rows (`inference`/`llm`/`laya`) and their legacy secret names, keeping
                 // the canonical `llm_medium`/`decision_model` rows and secrets
-                // (0240_tenant_service_endpoint_contract_drop.sql).
-                (240, "tenant service endpoint contract drop".to_owned()),
+                // (0239_tenant_service_endpoint_contract_drop.sql).
+                (239, "tenant service endpoint contract drop".to_owned()),
+                // T6 (conveyor#3326): the tenant-scoped per-repository development gate set —
+                // protected paths, required checks and the explicit auto-merge policy
+                // (0240_dev_gate_set.sql).
+                (240, "dev gate set".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
