@@ -866,3 +866,10 @@ confirmed intended.
   compile/clippy/Playwright still wait for preflight/CI after the push.
 - **Push**: owner approved after the pre-existing fixes; push of `lane/architecture-buildout` to
   `origin` to be performed at the end of this session (preflight is the compile loop).
+- **Owner direction 2026-12-22 (after the push)**: the preflight run `51017214942` for
+  `f37d8c4592` was **cancelled** on the owner's instruction. Multiple sessions share this one
+  local worktree: **no session pushes any more**; every session finishes its remaining work as
+  signed local commits on `lane/architecture-buildout` in this worktree, and when ALL the work is
+  finished **one PR for the whole lane** is opened — only after the owner approves it. The lane
+  already on `origin` ends at `f37d8c4592` (pushed before this direction); local commits beyond it
+  stay local until the PR is approved. Peer `wp-14-architecture-buildout` informed (same rule).
