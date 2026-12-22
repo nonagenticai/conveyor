@@ -1,0 +1,366 @@
+#!/usr/bin/env bash
+# conveyor#3164 — WP-14 (#3164 C-U6): programme model bindings, committed mirror, binding
+# completeness, model-backed Phase A/B advance and benefits.trace over B1–B12.
+#
+# One scenario per `@verify` id. Run from anywhere in the repository:
+#   bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1
+#   bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2
+#   ... CU6.9
+#
+# Reads committed files only — the programme model, its mirror manifest, the model binding code
+# and store queries, the Rust integration test source and the benefits.trace sources: no
+# network, no clock, no database, no cargo compile. The live validate/publish/content_hash and
+# the runtime Rust suite results are live-pending/CI; the statically runnable mirror check
+# (`scripts/check-programme-model-mirror.py`) runs here.
+#
+# Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
+#
+# @verify=CU6.1 the committed mirror `docs/architecture/programme/manifest.json` has schema
+#                 `programme-model-mirror/v1` with the model sha256 and the source model is
+#                 <= 256 KiB; `models.validate` and live authoring (`models.create`,
+#                 `model_elements.create`, `model_relationships.create`, `model_views.create`,
+#                 `models.publish`) exist in `crates/actions/src/model/` and the Rust test
+#                 `crates/actions/tests/arch_model_bindings.rs::cu6_live_authoring_and_committed_mirror`
+#                 covers CU6.1; the mirror checker accepts a manifest whose content_hash equals the
+#                 published revision hash. Live publish/hash stays live-pending.
+# @verify=CU6.2 `scripts/check-programme-model-mirror.py --published-hash` fails named when the
+#                 mirror `content_hash` differs from the published revision `content_hash`; the
+#                 committed manifest does not claim a fabricated hash while publish is pending;
+#                 `arch_model_bindings.rs::cu6_mirror_hash_mismatch_fails_named` covers CU6.2.
+# @verify=CU6.3 `models.traceability` returns `bindings` (`BindingCompletenessOut`) computed by
+#                 `binding_report` in `crates/actions/src/model/tools.rs` over the read-only store
+#                 queries in `crates/store/src/model_binding.rs`; the report counts every binding
+#                 (capabilities, value streams, campaigns, benefits, strategy sets) and reports
+#                 zero unbound active catalogue rows; `check-registry-invariants.py --check`
+#                 passes; `arch_model_bindings.rs::cu6_every_binding_is_counted` covers CU6.3.
+# @verify=CU6.4 the 21 active capability keys (C-01..C-10, C-12..C-22; C-11 excluded) and the 3
+#                 value_stream keys (vs-01..vs-03) are checked for exactly one active `traces`
+#                 link per row↔element; element counts are 21 capability / 3 value_stream / 14
+#                 stage / 7 course_of_action / 33 principle; the model source carries those keys
+#                 uniquely; `arch_model_bindings.rs::cu6_capability_and_value_stream_rows_have_exactly_one_traces_link`
+#                 covers CU6.4.
+# @verify=CU6.5 a missing binding is listed in `unbound[]` with its kind/key and nothing is
+#                 invented: `model_binding.rs` contains SELECT queries only (no INSERT/UPDATE/
+#                 DELETE) and `binding_report` writes no row; the negative fixture (unbound gap)
+#                 fails named; `arch_model_bindings.rs::cu6_missing_binding_is_listed_unbound`
+#                 covers CU6.5.
+# @verify=CU6.6 element counts are enforced as 21 active capability (C-11 excluded), 3
+#                 value_stream, 14 stage, 7 course_of_action and 33 principle keys, and
+#                 `model_element.meta.key` is unique per model with a duplicate canonical key
+#                 named; `arch_model_bindings.rs::cu6_element_counts_and_unique_keys_are_enforced`
+#                 covers CU6.6.
+# @verify=CU6.7 a duplicate active `traces` link for one capability row↔element fails named in
+#                 `duplicates[]`; `arch_model_bindings.rs::cu6_duplicate_traces_link_fails_named`
+#                 covers CU6.7.
+# @verify=CU6.8 model-backed Phase A (driver_goal_objective, stakeholder_map,
+#                 requirements_catalog) and Phase B (business_capability_map) artefacts at the
+#                 published hash are approved and `architecture.phases_advance` advances Phase A
+#                 and B; `arch_model_bindings.rs::cu6_model_backed_phase_a_b_artefacts_advance`
+#                 covers CU6.8.
+# @verify=CU6.9 `benefits.trace` over the published model and B1–B12 returns every linked
+#                 profile's outcome→goal→driver path and lists every unlinked profile as
+#                 `unlinked`, with B1–B12 read from `seed/programme-definition.json`;
+#                 `arch_model_bindings.rs::cu6_benefits_trace_over_published_model_and_b1_b12`
+#                 covers CU6.9.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT"
+
+scenario="${1:-}"
+fail=0
+
+run_check() {
+  local tag="$1"
+  if ! python3 -I - "$tag" <<'PY'
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+tag = sys.argv[1]
+ROOT = Path.cwd()
+ERRORS = []
+
+MANIFEST = "docs/architecture/programme/manifest.json"
+MODEL = "docs/architecture/programme/models/programme_strategy.archimate.json"
+MIRROR = "scripts/check-programme-model-mirror.py"
+TOOLS = "crates/actions/src/model/tools.rs"
+DOCUMENTS = "crates/actions/src/model/documents.rs"
+STORE = "crates/store/src/model_binding.rs"
+TEST = "crates/actions/tests/arch_model_bindings.rs"
+BENEFIT_TRACE = "crates/actions/src/benefit_trace.rs"
+SEED = "seed/programme-definition.json"
+
+
+def error(message):
+    ERRORS.append(f"{tag} {message}")
+
+
+def read(rel):
+    try:
+        return (Path(ROOT) / rel).read_text(encoding="utf-8")
+    except OSError as exc:
+        error(f"{rel} is unreadable: {exc}")
+        return ""
+
+
+def run(args):
+    proc = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def model_source():
+    try:
+        return json.loads((Path(ROOT) / MODEL).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        error(f"{MODEL} is unreadable: {exc}")
+        return {}
+
+
+def model_keys():
+    model = model_source()
+    keys = {}
+    for element in model.get("elements") or []:
+        key = ((element.get("meta") or {}).get("key") or "").strip().lower()
+        if key:
+            keys[key] = element
+    return keys
+
+
+# ── shared static checks ──────────────────────────────────────────────────────────────────
+test_source = read(TEST)
+tools_source = read(TOOLS)
+store_source = read(STORE)
+documents_source = read(DOCUMENTS)
+
+
+def require_test(scenario_id, function_name):
+    if f"@verify={scenario_id}" not in test_source:
+        error(f"{TEST} lacks the @verify={scenario_id} tag")
+    if f"async fn {function_name}" not in test_source:
+        error(f"{TEST} lacks the test function {function_name}")
+
+
+def mirror_manifest():
+    try:
+        return json.loads((Path(ROOT) / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        error(f"{MANIFEST} is unreadable: {exc}")
+        return {}
+
+
+# ── scenarios ─────────────────────────────────────────────────────────────────────────────
+if tag == "CU6.1":
+    require_test("CU6.1", "cu6_live_authoring_and_committed_mirror")
+    manifest = mirror_manifest()
+    if manifest.get("schema") != "programme-model-mirror/v1":
+        error("manifest schema is not programme-model-mirror/v1")
+    model_path = Path(ROOT) / MODEL
+    if not model_path.is_file():
+        error(f"{MODEL} is missing")
+    else:
+        raw = model_path.read_bytes()
+        if len(raw) > 256 * 1024:
+            error(f"{MODEL} is {len(raw)} bytes, over the 256 KiB revision.content cap")
+        if manifest.get("model_sha256") != hashlib.sha256(raw).hexdigest():
+            error("manifest model_sha256 does not equal the committed model's sha256")
+    for needle in ("models.validate", "models.create", "model_elements.create",
+                   "model_relationships.create", "model_views.create", "models.publish"):
+        source = (
+            read("crates/actions/src/model/models.rs") + read("crates/actions/src/model/elements.rs")
+            + read("crates/actions/src/model/relationships.rs")
+            + read("crates/actions/src/model/model_views.rs")
+        )
+        if f'name = "{needle}"' not in source:
+            error(f"action {needle} is not declared in crates/actions/src/model/")
+    code, out = run(["python3", "-I", MIRROR])
+    if code != 0:
+        error(f"{MIRROR} failed on the committed manifest: {out.strip()[:300]}")
+    # The checker accepts a manifest whose content_hash equals the published hash.
+    with tempfile.TemporaryDirectory() as raw:
+        tmp = Path(raw)
+        (tmp / "models").mkdir()
+        (tmp / "models/programme_strategy.archimate.json").write_bytes(model_path.read_bytes())
+        fixture = dict(manifest)
+        fixture["content_hash"] = "a" * 64
+        (tmp / "manifest.json").write_text(json.dumps(fixture), encoding="utf-8")
+        code, out = run(["python3", "-I", MIRROR, "--manifest", str(tmp / "manifest.json"),
+                         "--published-hash", "a" * 64])
+        if code != 0:
+            error(f"mirror checker rejected a matching published hash: {out.strip()[:300]}")
+    if "live-pending" not in json.dumps(manifest.get("live") or {}):
+        error("manifest does not mark the live publish/hash live-pending")
+
+elif tag == "CU6.2":
+    require_test("CU6.2", "cu6_mirror_hash_mismatch_fails_named")
+    manifest = mirror_manifest()
+    if manifest.get("content_hash") is not None:
+        error("committed manifest claims a content_hash before a live publish")
+    model_path = Path(ROOT) / MODEL
+    with tempfile.TemporaryDirectory() as raw:
+        tmp = Path(raw)
+        (tmp / "models").mkdir()
+        (tmp / "models/programme_strategy.archimate.json").write_bytes(model_path.read_bytes())
+        mismatch = dict(manifest)
+        mismatch["content_hash"] = "0" * 64
+        (tmp / "manifest.json").write_text(json.dumps(mismatch), encoding="utf-8")
+        code, out = run(["python3", "-I", MIRROR, "--manifest", str(tmp / "manifest.json"),
+                         "--published-hash", "f" * 64])
+        if code == 0:
+            error("mirror checker accepted a content_hash mismatch")
+        if "does not equal the published revision content_hash" not in out:
+            error(f"mismatch refusal does not name the mismatch: {out.strip()[:300]}")
+
+elif tag == "CU6.3":
+    require_test("CU6.3", "cu6_every_binding_is_counted")
+    for needle in ("pub bindings: BindingCompletenessOut", "pub struct BindingCompletenessOut",
+                   "pub struct BindingCountsOut", "pub struct BindingGapOut",
+                   "pub struct BindingDuplicateOut"):
+        if needle not in documents_source:
+            error(f"{DOCUMENTS} lacks {needle!r}")
+    for needle in ("async fn binding_report", "let bindings = binding_report",
+                   "bindings,", "STORE" if False else "model_binding::active_capabilities_tx",
+                   "model_binding::links_for_model_elements_tx",
+                   "model_binding::programme_campaigns_tx",
+                   "model_binding::programme_benefits_tx",
+                   "model_binding::programme_strategy_sets_tx",
+                   "model_binding::model_programme_tx",
+                   "model_binding::programme_exists_tx",
+                   "model_binding::programme_portfolio_tx"):
+        if needle not in tools_source:
+            error(f"{TOOLS} lacks {needle!r}")
+    for needle in ("active_capabilities_tx", "active_value_streams_tx",
+                   "programme_campaigns_tx", "programme_benefits_tx",
+                   "programme_strategy_sets_tx", "links_for_model_elements_tx",
+                   "model_programme_tx", "programme_exists_tx", "programme_portfolio_tx"):
+        if f"pub async fn {needle}" not in store_source:
+            error(f"{STORE} lacks {needle}")
+    code, out = run(["python3", "-I", "scripts/check-registry-invariants.py", "--root", ".", "--check"])
+    if code != 0:
+        error(f"check-registry-invariants.py --check failed: {out.strip()[:300]}")
+
+elif tag == "CU6.4":
+    require_test("CU6.4", "cu6_capability_and_value_stream_rows_have_exactly_one_traces_link")
+    keys = model_keys()
+    active = [f"c-{n:02d}" for n in list(range(1, 11)) + list(range(12, 23))]
+    for key in active:
+        if key not in keys or keys[key].get("kind") != "capability":
+            error(f"{MODEL} lacks active capability element {key}")
+    if "c-11" in keys:
+        error(f"{MODEL} carries deferred c-11")
+    for key in ("vs-01", "vs-02", "vs-03"):
+        if key not in keys or keys[key].get("kind") != "value_stream":
+            error(f"{MODEL} lacks value_stream element {key}")
+    for needle in ("match matched {", "1 => counts.capabilities_bound += 1",
+                   "1 => counts.value_streams_bound += 1"):
+        if needle not in tools_source:
+            error(f"{TOOLS} does not enforce exactly one active traces link (missing {needle!r})")
+    if "(\"capability\", \"value_stream\")" not in test_source and "capability_rows" not in test_source:
+        error("CU6.4 test does not exercise capability/value stream traces uniqueness")
+
+elif tag == "CU6.5":
+    require_test("CU6.5", "cu6_missing_binding_is_listed_unbound")
+    if not store_source:
+        error(f"{STORE} is missing")
+    for forbidden in ("INSERT INTO", "UPDATE ", "DELETE FROM"):
+        if forbidden in store_source:
+            error(f"{STORE} writes ({forbidden!r}); the binding check must be read-only")
+    if "unbound.push(BindingGapOut" not in tools_source or "kind: \"capability\".to_owned()" not in tools_source:
+        error(f"{TOOLS} does not build the unbound gaps for missing capability bindings")
+    if "invents no binding" in test_source or "Nothing is invented" not in test_source:
+        error("CU6.5 test does not assert that nothing is invented")
+
+elif tag == "CU6.6":
+    require_test("CU6.6", "cu6_element_counts_and_unique_keys_are_enforced")
+    keys = model_keys()
+    counts = {
+        "capability": sum(1 for e in (model_source().get("elements") or []) if e.get("kind") == "capability"),
+        "value_stream": sum(1 for e in (model_source().get("elements") or [])
+                            if e.get("kind") == "value_stream"
+                            and (e.get("meta") or {}).get("type") != "stage"),
+        "stage": sum(1 for e in (model_source().get("elements") or [])
+                     if e.get("kind") == "value_stream"
+                     and (e.get("meta") or {}).get("type") == "stage"),
+        "course_of_action": sum(1 for e in (model_source().get("elements") or [])
+                                if e.get("kind") == "course_of_action"),
+        "principle": sum(1 for e in (model_source().get("elements") or [])
+                         if e.get("kind") == "principle"),
+    }
+    expected = {"capability": 21, "value_stream": 3, "stage": 14, "course_of_action": 7, "principle": 33}
+    for kind, want in expected.items():
+        if counts[kind] != want:
+            error(f"{MODEL} has {counts[kind]} {kind} elements, expected {want}")
+    raw_keys = [((e.get("meta") or {}).get("key") or "").strip().lower()
+                for e in (model_source().get("elements") or [])]
+    raw_keys = [k for k in raw_keys if k]
+    if len(raw_keys) != len(set(raw_keys)):
+        error(f"{MODEL} has duplicate meta.key values")
+    for needle in ("ACTIVE_CAPABILITY_KEYS: [&str; 21]", "VALUE_STREAM_KEYS: [&str; 3]",
+                   "STAGE_KEYS: [&str; 14]", "COURSE_OF_ACTION_KEYS: [&str; 7]",
+                   "PRINCIPLE_KEYS: [&str; 33]", "duplicate canonical key"):
+        if needle not in tools_source:
+            error(f"{TOOLS} lacks {needle!r}")
+
+elif tag == "CU6.7":
+    require_test("CU6.7", "cu6_duplicate_traces_link_fails_named")
+    for needle in ("trace_link.traces", "active traces links for capability", "duplicates.push(BindingDuplicateOut"):
+        if needle not in tools_source:
+            error(f"{TOOLS} lacks {needle!r}")
+
+elif tag == "CU6.8":
+    require_test("CU6.8", "cu6_model_backed_phase_a_b_artefacts_advance")
+    for needle in ("driver_goal_objective", "stakeholder_map", "requirements_catalog",
+                   "business_capability_map", "architecture\"", "advance"):
+        if needle not in test_source:
+            error(f"{TEST} CU6.8 does not exercise {needle!r}")
+    architecture = read("crates/actions/src/architecture.rs")
+    if '"architecture.phases_advance"' not in architecture:
+        error("architecture.phases_advance action is missing")
+    if "fn phases_advance" not in architecture and "async fn architecture_phases_advance" not in architecture:
+        error("architecture phases advance implementation is missing")
+
+elif tag == "CU6.9":
+    require_test("CU6.9", "cu6_benefits_trace_over_published_model_and_b1_b12")
+    if SEED not in test_source:
+        error(f"{TEST} CU6.9 does not read {SEED}")
+    if "benefits.trace" not in read(BENEFIT_TRACE):
+        error(f"{BENEFIT_TRACE} does not declare benefits.trace")
+    if "unlinked" not in read(BENEFIT_TRACE):
+        error(f"{BENEFIT_TRACE} does not report unlinked benefits")
+    seeds = json.loads((Path(ROOT) / SEED).read_text(encoding="utf-8"))
+    refs = {b.get("reference") for b in seeds.get("benefits") or []}
+    for n in range(1, 13):
+        if f"B{n}" not in refs:
+            error(f"{SEED} lacks B{n}")
+
+else:
+    print(f"FAIL: {tag} unknown scenario")
+    sys.exit(2)
+
+if ERRORS:
+    for message in ERRORS:
+        print(f"FAIL: {message}")
+    sys.exit(1)
+print(f"ok: {tag} programme model bindings scenario passed")
+PY
+  then
+    fail=1
+  fi
+}
+
+case "$scenario" in
+  CU6.1 | CU6.2 | CU6.3 | CU6.4 | CU6.5 | CU6.6 | CU6.7 | CU6.8 | CU6.9) run_check "$scenario" ;;
+  *)
+    echo "usage: bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1|CU6.2|CU6.3|CU6.4|CU6.5|CU6.6|CU6.7|CU6.8|CU6.9" >&2
+    exit 2
+    ;;
+esac
+
+if [ "$fail" -ne 0 ]; then
+  echo "arch_programme_model_bindings: FAIL" >&2
+  exit 1
+fi

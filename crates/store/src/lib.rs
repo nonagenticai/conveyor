@@ -186,6 +186,8 @@ pub mod memory_records;
 pub mod metrics;
 pub mod migrate;
 pub mod model;
+// conveyor#3164 (C-U6): read-only binding-completeness queries for the programme model.
+pub mod model_binding;
 /// conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod outbox;

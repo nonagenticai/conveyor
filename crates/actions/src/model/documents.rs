@@ -596,6 +596,99 @@ pub struct ElementTraceOut {
     pub incoming: i64,
 }
 
+/// Binding counts per binding category (C-U6, conveyor#3164).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingCountsOut {
+    /// Active capability rows in the tenant.
+    pub capabilities_active: i64,
+    /// Active capability rows with exactly one active `traces` link to their element.
+    pub capabilities_bound: i64,
+    /// Active SAFe value-stream rows in the tenant.
+    pub value_streams_active: i64,
+    /// Active value-stream rows with exactly one active `traces` link to their element.
+    pub value_streams_bound: i64,
+    /// Campaigns anchored to the model's programme.
+    pub campaigns_total: i64,
+    /// Campaigns with exactly one `realises` link to a `course_of_action` element.
+    pub campaigns_bound: i64,
+    /// Benefit profiles in the model's programme.
+    pub benefits_total: i64,
+    /// Benefit profiles with exactly one `realises` link from an `outcome` element.
+    pub benefits_bound: i64,
+    /// Strategy sets anchored to the model's programme.
+    pub strategy_sets_total: i64,
+    /// Strategy sets with exactly one `derives` link to a `goal` element.
+    pub strategy_sets_bound: i64,
+}
+
+/// The model element counts C-U6 enforces, with the expected counts.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingElementCountsOut {
+    /// Capability elements present.
+    pub capability: i64,
+    /// Value-stream elements present (stages excluded).
+    pub value_stream: i64,
+    /// Stage elements present (`value_stream` elements with `meta.type="stage"`).
+    pub stage: i64,
+    /// Course-of-action elements present.
+    pub course_of_action: i64,
+    /// Principle elements present.
+    pub principle: i64,
+    /// Expected active capability elements (21, C-11 excluded).
+    pub capability_expected: i64,
+    /// Expected value-stream elements (3).
+    pub value_stream_expected: i64,
+    /// Expected stage elements (14).
+    pub stage_expected: i64,
+    /// Expected course-of-action elements (7).
+    pub course_of_action_expected: i64,
+    /// Expected principle elements (33).
+    pub principle_expected: i64,
+    /// Expected keys absent or of the wrong kind.
+    pub missing_keys: Vec<String>,
+    /// Whether every count equals its expected count and no expected key is missing.
+    pub complete: bool,
+}
+
+/// One row or element with no active binding (or a missing required element).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingGapOut {
+    /// What kind of binding is missing (`capability`, `value_stream`, `campaign`, …).
+    pub kind: String,
+    /// The row key or code (`C-01`, `vs-01`, `B1`, …).
+    pub key: String,
+    /// The row label, when one exists.
+    pub label: String,
+    /// Why it is reported unbound.
+    pub detail: String,
+}
+
+/// One duplicate binding or duplicate canonical key.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingDuplicateOut {
+    /// What is duplicated (`model_element.meta.key`, `trace_link.traces`, …).
+    pub kind: String,
+    /// The duplicated key or id.
+    pub key: String,
+    /// The named refusal detail.
+    pub detail: String,
+}
+
+/// The C-U6 binding-completeness report over the model and its programme.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindingCompletenessOut {
+    /// True only when every binding, element count and uniqueness rule holds.
+    pub complete: bool,
+    /// Counts per binding category.
+    pub counts: BindingCountsOut,
+    /// Element counts and expected keys.
+    pub element_counts: BindingElementCountsOut,
+    /// Unbound rows/elements; never invented.
+    pub unbound: Vec<BindingGapOut>,
+    /// Duplicate bindings or canonical keys, each named.
+    pub duplicates: Vec<BindingDuplicateOut>,
+}
+
 /// A model's traceability report.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TraceabilityOut {
@@ -605,6 +698,9 @@ pub struct TraceabilityOut {
     pub elements: Vec<ElementTraceOut>,
     /// Elements with no trace link in either direction.
     pub untraced: i64,
+    /// C-U6 binding completeness over the programme catalogue, campaigns, benefits and
+    /// strategy sets (models.traceability is the binding check; conveyor#3164).
+    pub bindings: BindingCompletenessOut,
 }
 
 /// Ask for a model's gaps.

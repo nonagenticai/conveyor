@@ -1,0 +1,60 @@
+{
+  "schema": "programme-model-mirror/v1",
+  "project_key": "PROGRAMME",
+  "model": "models/programme_strategy.archimate.json",
+  "model_sha256": "fdc5064a07198806aea8fce4ce437f619712a48066efe2a0434b6805f46a650e",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "programme_name": "conveyor buildout",
+  "tenant_slug": "nonagentic",
+  "tranche_number": 17,
+  "status": "live-pending",
+  "content_hash": null,
+  "published_revision_id": null,
+  "content_hash_note": "C-U6 (conveyor#3164): the committed mirror content_hash must equal the published model revision content_hash returned by models.publish. No model.publish has run (owner hold: no live work), so the hash is null until the publish act writes it; scripts/check-programme-model-mirror.py --published-hash <hash> fails named on a mismatch.",
+  "counts": {
+    "capability_active": 21,
+    "capability_deferred": ["c-11"],
+    "value_stream": 3,
+    "stage": 14,
+    "course_of_action": 7,
+    "principle": 33
+  },
+  "bound_views": [
+    {
+      "artifact_type_key": "business_capability_map",
+      "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+      "view": "view-business-capability-map",
+      "binding": "docs/architecture/conveyor-strategy/artefacts/business_capability_map.json"
+    },
+    {
+      "artifact_type_key": "business_footprint",
+      "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+      "view": "view-business-footprint",
+      "binding": "docs/architecture/conveyor-strategy/artefacts/business_footprint.json"
+    },
+    {
+      "artifact_type_key": "functional_decomposition",
+      "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+      "view": "view-functional-decomposition",
+      "binding": "docs/architecture/conveyor-strategy/artefacts/functional_decomposition.json"
+    },
+    {
+      "artifact_type_key": "business_footprint",
+      "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+      "view": "view-actor-role-process",
+      "binding": "docs/architecture/conveyor-strategy/artefacts/actor_role_process.json"
+    },
+    {
+      "artifact_type_key": "value_stream_stages",
+      "model": "docs/architecture/conveyor-strategy/models/business_hld.archimate.json",
+      "view": "view-value-stream-process",
+      "binding": "docs/architecture/conveyor-strategy/artefacts/value_stream_stages.json"
+    }
+  ],
+  "source": "docs/architecture/programme/models/programme_strategy.archimate.json",
+  "live": {
+    "models_validate": "live-pending",
+    "models_publish": "live-pending",
+    "content_hash": "live-pending"
+  }
+}
