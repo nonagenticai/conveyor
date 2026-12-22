@@ -1019,3 +1019,75 @@ approves**. Our scope was disjoint from peer `wp-14-architecture-buildout` (WP-1
   `togaf-archimate-capability-gaps` is now on the lane (will merge origin/main; owns
   seed/**, .claude/skills/**, docs/plans/architecture/**, snapshot.rs, bindings harness).
   Our merqi files are off limits to them.
+
+### Session 17 (2026-12-22) — lane merge with origin/main, TOGAF/ArchiMate inventory, architecture role split (line-management vs change-management)
+
+Owner direction this session: check remaining TOGAF/ArchiMate features; if not a lot, split the
+architecture roles (strategic, enterprise with future domain/system, programme, solution) and
+build the line-management architecture capability (strategic + tactical) and the change-management
+architecture capability (programmes/projects, MSP/SAFe just-in-time architecture and the runway),
+each with its own processes/procedures/artifact standards. No live work; no push; lock files left
+for PR time; merge origin/main into the worktree.
+
+- **`e1ed6d6532` validator-deep lows** (peer's audit of 5d169dfc12..953d46cbfd): `snapshot.rs`
+  stale-model detail spacing fixed (format continuation, single space); CU6.1 harness asserts the
+  committed manifest is `live-pending` (status/content_hash/published_revision_id/live fields) and
+  prints `LIVE-PENDING` — CU6.1 is not accepted until the live publish runs. The non-bisectable
+  `89b9103207` and the stale `0244` comment stay recorded only (forward-only file / history).
+- **`1d904f54fc` merge origin/main `ebc76a481f` into the lane** (shared history, merge not
+  rebase), 6 conflicts resolved: `proof/programme.rs` (union comments + `SPEC_V2_SHA256` =
+  `92475aac21ea8b9d19dc68e55bc640e08f1379eaea3ea94c602d4577b31b70ea`), `architecture_support/mod.rs`
+  (PF-1 v5 const + main's `use super::support`), `current-state.md` (lane's 308 tables / 1204
+  actions), `probe-results.json` (merged witness_test sha `180384a9…`), `early-gate.sh` (both
+  fixtures), `issues.json` (main's 08:50Z registry); `scripts/ci/tests/install_hooks.sh` interp.1
+  now excludes `docs/design/data/issues.json` (the generated registry quotes #3318's scenario
+  string, which turned main's own fixture red after the registry refresh — docs/skills/scripts
+  still searched). `served-spec.lock.json` left for PR time (owner). Gitignored `coverage.json/js`
+  regenerated locally (`build-coverage.py --check` 0).
+- **`92aded26f0` TOGAF/ArchiMate gap inventory** `docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md`:
+  measured at HEAD — ArchiMate 32/61 kinds (29 deferred by the 2026-12-19 decision; relationship
+  matrix permissive by decision), TOGAF ADM + governance surface built (41 artifact_type rows, 45
+  `architecture.*` actions, 1204 actions / 308 tables / 240 migrations, 14 procedure drafts), 24
+  ADM GAP rows recorded; the only absent-buildable block is the architecture role/capability split.
+- **`e7dcfc43d1` architecture role split + line/change-management capabilities**:
+  - seed: active internal_agent roles `strategic_architect` (53 allowed actions, the
+    strategy-architect allowlist + surfaces.show) and `enterprise_architect` (70 allowed actions,
+    enterprise-governance set; no approve/decide); draft `domain_architect` beside
+    `system_architect`; `programme_architect` stays standby and `solution_architect` active;
+    role-dispositions 18 bound / 5 governance-only / 13 standby (36 roles); role texts + evidence
+    rows added (agent_id null, live-pending); `organisation.rs` seed counts 48/18; skills
+    `strategic-architect` and `enterprise-architect`; CLAUDE.md § Roles rows + harness-role-skills
+    rows; PREAG OWNERS adds enterprise_architect for its 13 Preliminary actions.
+  - docs: `docs/plans/architecture/architecture-roles-and-capabilities.md`;
+    `docs/plans/procedures/line-management-architecture-procedures.md` (PR-LMA-01..03 + re-seated
+    PR-ARCH-01/02/03/04/06/07/08/14, **LMA-AS-1**);
+    `docs/plans/procedures/change-management-architecture-procedures.md` (PR-CMA-01..03 JIT
+    architecture, runway enabler intake, programme contract set-up + re-seated
+    PR-ARCH-05/09/10/11/12/13, **CMA-AS-1**). Drafts only: no procedure published live, no
+    approval/owner/live row.
+  - harness: `scripts/ci/tests/architecture_roles_split.sh` ARCHROLE.1..4, LMA.1..3, CMA.1..3 all
+    exit 0 (negative fixtures included); verify_id_audit classifies the 10 ids exit-code-witness.
+- **Verified at HEAD (each exit 0)**: `early-gate.sh`; `verify_id_audit.py`; `check-skills.py
+  --check` (38 skills, 4 agents); `check-modelling-skills.py --all`; `check-agent-wiring.py` +
+  `--self-test`; `agent_wiring.sh`; `agent_wiring_check.sh`; `preliminary_agent_roles.sh`
+  PREAG.1/2; all 10 `architecture_roles_split.sh` scenarios; `toolkit_bindings.sh`
+  TOOLBINDP1.1/1.2/2.1/2.2; `check-principles.py`; `check-p0-notation.py`; `check-migration-ledger`
+  (240); `check-data-architecture` (308 tables/3811 cols); `check-registry-invariants` (1204);
+  `model-artefacts --check CONVEYOR-STRATEGY`; `build-coverage.py --check`;
+  `arch_maturity_skills.sh` MAT.1/SKL.1; `maturity_skills_hardening.sh` MSH.1/2;
+  `arch_capability_catalogue.sh` CU1.8; `arch_capability_reconcile.sh` CU0.1;
+  `arch_strategy_architect.sh` CU7.1; `arch_programme_model_bindings.sh` CU6.1/6.2;
+  `arch_phase_model_stale.sh` PGST.1/2; `programme_progress_docs.sh PROGDOC.7`; `build-docs.py
+  --check` (2354 sources, 0 failures) + `check-docs.cjs` (13 checks) after regenerating the
+  gitignored docs pack locally (tracked tree unchanged); `cargo fmt --all -- --check`;
+  `git diff --check`.
+- **validator-deep over `e6de564253..HEAD`**: PASS-WITH-FINDINGS — all gates exit 0; findings fixed in
+  the follow-up commit: `early-gate.sh --self-test` stub missing `gate_remediation_wiring` (main-side
+  red), inventory 18 mandatory/23 optional, 13/14 procedures name R-H04, 19 `trace_link` ends
+  (`END_TYPES`), LMA-AS-1 `phase-a`, PR-LMA-03 outputs, role-text escalation targets -> programme
+  manager, inventory post-split update; accepted low: ARCHROLE.4 negative fixtures exercise the
+  same helper predicates the positive branches call (not a forged full tree).
+- **OPEN / BLOCKED (owner/no-live rules)**: no push/preflight — Rust compile for `snapshot.rs`,
+  `organisation.rs` counts and the role seeds waits for the owner-approved PR; no live re-seed,
+  procedure publication, artefact approval or agent creation (role-text evidence agent_id null);
+  `served-spec.lock.json` stale, left for PR time; design-pack `--data` not run.

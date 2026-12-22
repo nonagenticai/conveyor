@@ -102,7 +102,7 @@ enabler intake and the programme architecture contract set-up.
 | seed rows | the 41 `artifact_type` rows (`crates/store/src/architecture.rs:722`); the four contract kinds; the `adr-register` and runway rows |
 | categories | `statement-of-architecture-work`, `request-for-architecture-work`, `delivery-contract`, `statement-of-intent`, `architecture-analysis`, `architecture-design`, `architecture-artifact`, `architecture-artifact-instance`, `requirements-catalog`, `candidate-solutions`, `gap-analysis`, `compliance-review`, `waiver`, `adr-register`, `inception-analysis`, `phase-a`, `phase-g`, `phase-h` |
 | required metadata | the common metadata of `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §3; contract bodies immutable once approved and changed only by `architecture.contracts_supersede`; a compliance review names exactly one level and the live delivery contract; a waiver names its accepting owner and reassessment date; a diagram carries `meta.viewpoint` and `document_id`; a catalog/matrix carries its entries |
-| traceability | `trace_link` (18 ends, `crates/store/src/trace_link.rs`) — delivery contract, architecture artefacts, campaign, benefit profile, strategy set; a runway enabler links `feature` → `nonfunctional_requirement` → `architecture_artifact` |
+| traceability | `trace_link` (19 ends, `crates/store/src/trace_link.rs`) — delivery contract, architecture artefacts, campaign, benefit profile, strategy set; a runway enabler links `feature` → `nonfunctional_requirement` → `architecture_artifact` |
 | gate | design gate `pm.route_gate` against the live approved delivery contract; the Phase-G gate; the SAFe PI gate where the delivery runs a PI cadence |
 
 ### Gherkin

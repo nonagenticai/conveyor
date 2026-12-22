@@ -10,7 +10,8 @@
 #   - ast.parse over scripts/ci/**/*.py (no __pycache__ written)
 #   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise)
 #   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh, board.sh, install_hooks.sh,
-#     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, principles (check-principles) and the
+#     hook_lib_link.sh, install_hooks_libs.sh, push_check.sh, principles (check-principles),
+#     gate_remediation_wiring.sh and the
 #     push-range hook suite (.claude/hooks/tests/test-unfinished-push-range.py)
 #
 # Prints ok: <check>, FAIL: <check> and SKIP: <check> (missing optional tool, exit 0).
@@ -62,7 +63,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check; do
+    for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail

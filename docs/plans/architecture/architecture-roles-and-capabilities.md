@@ -88,7 +88,7 @@ plus new drafts in §4; the full capability pack is
 | PR-ARCH-14 | Board lifecycle | Line-management | enterprise architect | draft cannot govern; own approved board decision convenes | governance_body row, sitting decisions |
 | **PR-LMA-01** | Strategic architecture review | Line-management | strategic architect | Board/owner review; artefact approval | strategic architecture artefact (BMC/OM/GTM/horizons/continuum), strategic roadmap |
 | **PR-LMA-02** | Enterprise architecture standard and principles governance | Line-management | enterprise architect | artefact approval by a distinct approver; principles citation lint | ADM profile, artefact standard, principles catalogue/governance log |
-| **PR-LMA-03** | Architecture governance calendar and maturity cycle | Line-management | enterprise architect | Board/owner acceptance of the calendar and maturity plan | review calendar, maturity/skills assessments, plateau/roadmap |
+| **PR-LMA-03** | Architecture governance calendar and maturity cycle | Line-management | enterprise architect | Board/owner acceptance of the calendar and maturity plan | review calendar, maturity (9 dimensions) and skills (7 categories) assessments, dated target plan |
 
 **Artefact standard — LMA-AS-1 (line-management architecture governance standard).**
 
@@ -98,8 +98,8 @@ plus new drafts in §4; the full capability pack is
   `architecture-principles`, `adm-profile`, `artifact-standard`, `architecture-governance-log`,
   `architecture-capability`, `architecture-analysis`, `architecture-design`,
   `architecture-artifact`, `architecture-artifact-instance`, `maturity-assessment`,
-  `skills-assessment`, `phase-preliminary`, `phase-b`, `phase-c`, `phase-d`, `phase-e`,
-  `phase-f`, `candidate-solutions`, `gap-analysis`, `benefits-diagram`,
+  `skills-assessment`, `phase-preliminary`, `phase-a`, `phase-b`, `phase-c`, `phase-d`,
+  `phase-e`, `phase-f`, `candidate-solutions`, `gap-analysis`, `benefits-diagram`,
   `project-context-diagram`.
 - **Required metadata**: the common metadata of
   `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §3 (owner, reviewer,
@@ -121,7 +121,7 @@ machine fed.
 **Role owners.** `programme_architect` (programme/tranche level), `solution_architect`
 (project/sprint/PI level).
 
-**Processes and procedures.** Existing procedure drafts re-seated, plus two new drafts (§4); the
+**Processes and procedures.** Existing procedure drafts re-seated, plus three new drafts (§4); the
 full capability pack is
 [`docs/plans/procedures/change-management-architecture-procedures.md`](../procedures/change-management-architecture-procedures.md):
 
@@ -151,7 +151,7 @@ full capability pack is
   entries/viewpoint rules); contract bodies are immutable once approved and change by
   `architecture.contracts_supersede`; a compliance review names exactly one level and the live
   delivery contract; a waiver names its accepting owner and reassessment date.
-- **Traceability**: `trace_link` ends per `crates/store/src/trace_link.rs` (18 ends) — the
+- **Traceability**: `trace_link` ends per `crates/store/src/trace_link.rs` (19 ends) — the
   delivery contract, architecture artefacts, campaign, benefit profile, strategy set; the
   runway enabler links `feature` → `nonfunctional_requirement` → `architecture_artifact`.
 - **Gate**: the design gate `pm.route_gate` against the live approved delivery contract; the

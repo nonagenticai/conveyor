@@ -31,13 +31,14 @@ classification is one of:
 | ADM phase content (A/D/E/H) | authored (#3157): phase D/E/H/A artefacts with 24 explicit GAP rows | `built` content / `live-pending` rows |
 | Architecture procedures | 14 procedure drafts `PR-ARCH-01…14` (96 steps, 55 scenarios) in `docs/plans/procedures/architecture-and-pm-procedures.md` | authored drafts / `live-pending` publication |
 | ArchiMate model content | 143-element programme target model; 156-element programme strategy model; 164-element business model; 5 bound views | `built` / model publish `live-pending` |
-| **Architecture role split & capabilities** | generic `architect` role only beside `solution_architect`/`programme_architect` (standby) and draft `system_architect`; no strategic or enterprise architect role; no line-management vs change-management capability split | **`absent-buildable`** |
+| **Architecture role split & capabilities** | generic `architect` role only beside `solution_architect`/`programme_architect` (standby) and draft `system_architect`; no strategic or enterprise architect role; no line-management vs change-management capability split | **`absent-buildable`** before this session; **landed in `e7dcfc43d1`** (§4 update) |
 
 **Conclusion.** The TOGAF / ArchiMate surface is largely built. The only sizeable items left
 are (a) the 29 deferred ArchiMate kinds and the relationship matrix — **recorded as deferred
 by owner decision, not gaps** — and (b) the **architecture role and capability split** the
-owner names: it is genuinely absent. This session therefore builds the role split and the two
-governance capabilities (§5) rather than reopening the deferred ArchiMate profile.
+owner names: it was genuinely absent. This session built the role split and the two
+governance capabilities (`e7dcfc43d1`, §4 update) rather than reopening the deferred ArchiMate
+profile.
 
 ## 2. ArchiMate 3.2 surface
 
@@ -91,11 +92,11 @@ Source: `crates/domain/src/profile/archimate.rs:165-213`; `crates/domain/src/pro
 
 - `architecture.*` actions: **45** declared in `crates/actions/src/architecture.rs` (artefacts,
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
-  skills, repository search, compliance).
+  skills, assessments_remove, repository search).
 - Registry census: **1204 served actions** (`check-registry-invariants.py --check`), **308
   tables / 3811 columns** (`check-data-architecture.py --check`, 240 migrations).
-- `artifact_type` rows: **41** seeded in `crates/store/src/architecture.rs:722-1160` (17
-  mandatory across Preliminary…H; 24 optional across phases B/C).
+- `artifact_type` rows: **41** seeded in `crates/store/src/architecture.rs:722-1160` (18
+  mandatory across Preliminary…H; 23 optional across phases B/C).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
   `statement_of_intent` (g), `request_for_architecture` (h)
   (`docs/plans/architecture/preliminary/governance-baseline.md` §5).
@@ -130,8 +131,9 @@ the item; none is invented.
 
 `docs/plans/procedures/architecture-and-pm-procedures.md`: 14 procedure drafts
 `PR-ARCH-01…14`, 96 steps, 55 scenarios. All are drafts; no procedure row is published by the
-lane (T17 authoring route publishes them with a distinct approver). All 14 name the single
-seat "programme architect (R-H04)" — a direct consequence of the absent role split.
+lane (T17 authoring route publishes them with a distinct approver). 13 of the 14 name
+"programme architect (R-H04)"; PR-ARCH-05 names programme manager (R-H03) only — a direct
+consequence of the absent role split.
 
 Evidence/drafts for publication: `docs/evidence/governance-baseline/procedures-publication-prepared.md`,
 `docs/evidence/architecture-preliminary/rcda-procedures-publication-prepared.md`.
@@ -149,6 +151,16 @@ Evidence/drafts for publication: `docs/evidence/governance-baseline/procedures-p
 
 ## 4. The remaining gap: architecture roles and capabilities
 
+**Update (same session, `e7dcfc43d1`).** This section records the pre-split state measured
+when the inventory was committed. The role split and the two capability packs landed after it:
+`strategic_architect` and `enterprise_architect` active roles + draft `domain_architect`,
+skills `strategic-architect` and `enterprise-architect`,
+`docs/plans/architecture/architecture-roles-and-capabilities.md`,
+`docs/plans/procedures/line-management-architecture-procedures.md` (LMA-AS-1) and
+`docs/plans/procedures/change-management-architecture-procedures.md` (CMA-AS-1), harness
+`scripts/ci/tests/architecture_roles_split.sh`. The table below is the measurement that
+justified that work.
+
 Measured in the seeds and skills:
 
 | Thing | State |
@@ -161,9 +173,9 @@ Measured in the seeds and skills:
 | Game reference floors | `.worktrees/gemba-cinematic-ui/crates/walk-game/data/building.json`: S2 Strategic 2 (C-level: BMC/OM/GTM), S1 Strategic 1 (Enterprise architecture, Architecture Board), T2 Tactical 2 (Central change office, Portfolio offices), T1 Tactical 1 (Programme offices), O2 (Domain architecture, Solution architecture) |
 | Owner direction recorded | `DECISION-REGISTER.md` R-15: line management (continuous) beside the architecture/portfolio/programme/project change machine (non-continuous) |
 
-This is the only `absent-buildable` block of size in the measured surface; the next session
-work is `docs/plans/architecture/architecture-roles-and-capabilities.md` and its seed, skill,
-procedure and standard landing (`scripts/ci/tests/architecture_roles_split.sh`).
+This was the only `absent-buildable` block of size in the measured surface; it was built in
+the same session (`e7dcfc43d1`) as `docs/plans/architecture/architecture-roles-and-capabilities.md`
+with its seed, skill, procedure and standard landing (`scripts/ci/tests/architecture_roles_split.sh`).
 
 ## 5. Backlog if the owner ever wants the deferred ArchiMate items
 
