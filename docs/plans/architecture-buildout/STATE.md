@@ -195,8 +195,9 @@ pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.r
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
 | WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **done locally** (session 6, `3d04145e01`, `8221cfb4fd`, `97c6977cbd`) | audit round 2 PASS-WITH-FINDINGS; live validate/publish/traceability/RACI live-pending; BA1.3 → WP-14 |
 | WP-9 | #3159 | **done locally + pushed** (`55e8c4f817`, `8654d233c7`, `9d006b6263`, `6e66ade798`) | audit round 2 PASS-WITH-FINDINGS; preflight `50981686367` green for `6e66ade798`; served-spec/walk census/live acts pending |
-| WP-10 | #3160 | **committed on lane, pushed** (`86d71e4ee2`, `da94beca2e` — another session) | `da94beca2e` closes the `86d71e4ee2` preflight clippy red + validator-deep findings; preflight `50985463575` queued for `da94beca2e`; live acts pending |
-| WP-11…WP-15 | #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md`; **next: WP-11 #3161** |
+| WP-10 | #3160 | **done** (`86d71e4ee2`, `ef1760f7a8`, `5210326c91`; preflight `50989074148` green for `5210326c91`) | validator-deep round 2: all round-1 findings closed; only blocking gate is the stale `served-spec.lock.json` (needs built binary/CI artifact; push/PR held) |
+| WP-11 | #3161 | **done locally** (15 files inside merge commit `8989f08cc2` swept by a concurrent session's `git add -A`; harness `2a5fa1aade`) | `arch_principles_derivation.sh` PU3.1–7 = 0 each; audit pending; Rust compile/runtime pending preflight (push held); live `meta.snapshot_sha256` question open |
+| WP-12…WP-15 | #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md`; **next: WP-12 #3162** |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
 | M-B | acceptance receipts M8/M4/W1/BLOG/M5A–C/M5V/C1; missing M4 verify docs | pending | evidence only; mark live-pending truthfully |
@@ -552,3 +553,64 @@ session.
   `ef1760f7a8`/`4044ef7201`), then the ONE lane PR (owner Q2) from `issue/3151-*`, then WP-11
   (#3161 P-U3), WP-12 (#3162), WP-13 (#3163), WP-14 (#3164), WP-15 (#3165), Phase 3 (#3182, #3183,
   #3185, #3067) and Phase 4 marketing (#3336, #3337, #3341, #3345, #3346; M-B receipts; Wave D).
+
+### Session 12 (2026-12-22) — WP-10 closed out; WP-11 #3161 P-U3 implemented; origin/main merged
+
+- **WP-10 close-out**: preflight `50989074148` for `5210326c91` = **success** (lane compiles, clippy
+  clean). `validator-deep` round 2 over `86d71e4ee2^..ef1760f7a8` + `5210326c91`: **FAIL** — the
+  only blocking finding is the stale `served-spec.lock.json` (1197 operations, missing
+  `benefits.trace` invocation, `campaign.get`, `campaign.list`, `architecture.assessments_remove`;
+  needs a built binary or the `checks-fast` `served-spec-lock` artifact → deferred while push/PR is
+  held). All five round-1 findings genuinely closed. Medium: Rust runtime tests CU5.1–CU5.5 are
+  unexecuted (preflight runs fmt/clippy only; PR CI is the runtime gate, held); issue #3160 DoD
+  rows / `Claim.HEAD` are GitHub writes, held. Nit: CU5.1 harness checks four mirrors but not the
+  lock file (why it is green with a stale lock).
+- **Concurrency incident**: at 07:30 local another session merged `origin/main` `ed29d98bfa` into
+  this worktree (conflict resolution renumbered the lane migrations: 0239 `skill_assessment_links`
+  (origin `github_channel` kept), 0240 `capability_domain_vocabulary`, 0241
+  `waiver_review_calendar`, 0242 `strategy_architecture_join`; **next free migration 0243**;
+  238 migrations), staged all files with `git add -A` — sweeping the 15 modified WP-11 files into
+  merge commit `8989f08cc2` — and ran compiles. The untracked WP-11 harness was committed
+  separately (`2a5fa1aade`). All 15 files at HEAD match the WP-11 pre-merge contents byte for
+  byte (backup `/tmp/wp11-backup-20261222/`, 16 files).
+- **WP-11 #3161 P-U3** (issue baseline stale at `main@540e486060`/20 entries; reconciled to the
+  lane's 33-entry PF-1 v5, 308 tables / 3811 columns / 128 core? no — 28 core / 13 contexts):
+  - P1 (PU3.1–PU3.2): `docs/architecture/p0/models/preliminary_psa.archimate.json` gains B2–B6 goal
+    elements and 40 catalogue-sourced `ap-## → B1–B6 goal` derivation edges (all 33 realized);
+    both re-authored successor records (`01a2024b-189b-…md` derivation 40 edges, `01a2024b-6fec-…md`
+    realization 33 rows) re-pointed to real generators, retired `build-programme-seed.py` removed.
+  - P2 (PU3.3): `crates/store/src/architecture.rs` embeds the v5 snapshot hash, adds
+    `PrinciplesCatalogMismatch` / `PrinciplesEvidenceMissing` and `validate_preliminary_principles_tx`
+    (exact 33 keys AP-01…AP-33, `meta.snapshot_sha256`, approved derivation + realization) called
+    in `advance_phase_tx` before `evaluate_phase_gate` for Preliminary; `crates/actions/src/architecture.rs`
+    maps both to 422 named defects; five tests in `crates/actions/tests/architecture_phase_review.rs`;
+    shared `artifact_extra` fixture in `crates/api/tests/architecture_support/mod.rs`; parity,
+    model-artefacts and togaf phase tests updated. No schema/migration/action-contract change.
+  - P3 (PU3.4–PU3.5): `docs/plans/architecture/data-architecture-review.md`, `docs/design/architecture/data-architecture.md`,
+    `docs/SPEC_V2.md` §0.2, `docs/plans/architecture/current-state.md`, `scripts/ci/tests/data_architecture_review.sh`
+    updated to 308 tables / 3811 columns / 28 core / 13 contexts / 238 migrations and coverage.json
+    as gitignored build product.
+  - P4 (PU3.6–PU3.7): static citation resolution over the committed WP-5 reports/prepared issues
+    and `reports.json` (one snapshot entry per `AP-##`, one level per review, #3299–#3316 opened
+    under #3120, no waiver); v5 receipt/page/successor assertions in PU3.7.
+  - Harness `scripts/ci/tests/arch_principles_derivation.sh` (1033 lines, exec) PU3.1–PU3.7 = 0
+    each (re-run by main thread at `2a5fa1aade`). Also 0: `early-gate.sh`, `check-p0-notation.py`,
+    `check-principles.py --root .`, `check-data-architecture.py --root . --check` (308/3811/28/13),
+    `check-migration-ledger.py --check` (238), `model-artefacts.py --check --project P0`,
+    `check-registry-invariants.py --root . --check` (1204), `cargo fmt --all -- --check`,
+    `git diff --check`; `arch_pf1_v5.sh` PU1.1–5, `out_catalogue_edges.sh` OUTG.1–3,
+    `data_architecture_review.sh` 10/10, package/model checks = 0.
+  - Deferred / live-pending: Rust compile + runtime for P2 (preflight pending — push held);
+    `validator-deep` WP-11 audit pending; open question whether the live v5 `principles_catalog`
+    row carries `meta.snapshot_sha256` (the committed receipt records entries but not `meta`) —
+    if absent, Preliminary advance refuses until the row's meta is set or the rule is owner-adjusted.
+
+- **NEXT (this lane)**: WP-12 — #3162 C-U7 `strategy-architect` skill, viewpoints, allowlist tests
+  (`arch_strategy_architect.sh` CU7.1–4). Then WP-13 #3163, WP-14 #3164(+#3111), WP-15 #3165,
+  Phase 3 (#3182, #3183, #3185, #3067), arch follow-ups (#3338, #3339, #3340, #3336, #3344) and
+  Phase 4 marketing (#3337, #3346, #3341, #3336, #3345).
+- **NOT THIS LANE**: blog fixes #3248/#3250/#3273/#3274/#3275; #2441/#2417; #3184 PR #3317;
+  #3325; any other worktree.
+- **OPEN / BLOCKED (owner approval)**: push, preflight, PR, `served-spec.lock.json` refresh,
+  walk-census freeze, GitHub claim/DoD/comment writes, all live acts (migration execution,
+  approvals, tenant-A authoring/publication, Wave D live runs).
