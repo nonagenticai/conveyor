@@ -1,7 +1,7 @@
 {
   "schema": "programme-coverage-snapshot/v1",
   "source": "docs/design/data/coverage.json",
-  "source_sha256": "61760f3b403001d5e34b6c713396b6fac2d20959a3c140dc0c2bebd54f997dc6",
+  "source_sha256": "1d53ab3c743a96b2ec101c75b0c6452ec52e36e7aa0d116c6d6f7e4d3096a55a",
   "snapshot_date": "2026-12-22",
   "note": "Committed snapshot of the built programme coverage record's projects array (the built docs/design/data/coverage.json is a gitignored build product). Regenerate with scripts/build-coverage.py and refresh this snapshot when the record changes; the served coverage.* read reports its SHA-256.",
   "projects": [
@@ -1437,7 +1437,7 @@
         "migrations/0157_tenant_service_endpoint.sql",
         "migrations/0177_tool_credential_health.sql"
       ],
-      "gap": "not proven live: the acceptance receipt is red: M5T-project (P0): the snapshot has no project 'M5T'",
+      "gap": "not proven live: the acceptance receipt is red: M5T.2 (P0): exit 1: M5T.2 crates/actions/tests/registry.rs and crates/produce/tests/manifest.rs: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5T",
       "key": "M5T",
       "measured": {
         "actions": [
@@ -1500,7 +1500,7 @@
         "docs/plans/merqi/M5V/video-editor-design.md",
         "crates/actions/src/studio"
       ],
-      "gap": "not proven live: the acceptance receipt is red: M5V-project (P0): the snapshot has no project 'M5V'",
+      "gap": "not proven live: the acceptance receipt is red: M5V.1 (P0): exit 1: M5V.1 crates/actions/tests/studio_media.rs: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V",
       "key": "M5V",
       "measured": {
         "actions": [
@@ -2029,7 +2029,7 @@
         "crates/store/src/jobs.rs",
         "migrations/0001_platform.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: The PR's CI shards have not yet run `jobs_lease_two_workers`, and the deployed image is not this branch; the merge and deploy gates are the delivery path. Issue #2 closes with the PR. No other item.",
       "key": "S02",
       "measured": {
         "actions": [
@@ -2082,7 +2082,7 @@
         "crates/store",
         "migrations/0002_domain.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: v1-s03-1 (P1, package owned by S03). Either add a race of 32 distinct `app_user`s against one live lease and assert exactly one grant, or remove the same-assignee arm from `claim_card_tx`; restate property (b) to match the renewal semantics. A P1 does not block closure under this programme's manifest.",
       "key": "S03",
       "measured": {
         "actions": [
@@ -2133,7 +2133,7 @@
         "crates/actions",
         "migrations/0003_action_registry.sql"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": "not proven live: the published closure review lists an open item: The nine work packages under the two deliverables remain `open` as planning rows; they are the deliverables' decomposition, not outstanding scope. The v1 verdict's 36 absent slices are the programme's product backlog, not S04's, and are carried on the rework board.",
       "key": "S04",
       "measured": {
         "actions": [
@@ -2185,7 +2185,7 @@
         "crates/actions/src/board",
         "migrations/0004_board.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "S05",
       "measured": {
         "actions": [
@@ -2216,10 +2216,10 @@
       ],
       "plan": "docs/plans/slices/S05-board.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 capability acceptance is not fully proved: the fresh-evidence receipt is red on S05-review because the live delivery contract's Phase-G review 01a23fc3-9e7d-7b72-bf0f-b06da6857c86 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). The new S05-board-gate capability check passes, but the gate is not discharged while S05-review is red; P2 output commit provenance also awaits the shared pack/provenance mechanism (#2918). The project is reopened because it is closed only when P1 and P2 pass.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v1",
       "tranche": 4,
       "units": {
@@ -2239,7 +2239,7 @@
         "crates/actions/src/channel",
         "migrations/0005_control_plane.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "S06",
       "measured": {
         "actions": [
@@ -2266,10 +2266,10 @@
       ],
       "plan": "docs/plans/slices/S06-control-plane.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 capability acceptance is not yet green and P2 output commit provenance is not yet recorded: S06-review fails because the live delivery contract's Phase-G review 01a23fc4-9a2f-7c64-b914-4ccc67a98247 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and architecture.reviews_record for that repair was refused 409 (one review per contract, no review-update action). P2 commit provenance is the shared pack publisher gap (#2918). The S06-control-gate capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v1",
       "tranche": 5,
       "units": {
@@ -2340,7 +2340,7 @@
         "crates/actions/src/mcp",
         "crates/auth"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: The deployed agent-app task and the agent's importer check are S14's gate. The licences service's availability risk and the token-hash cache's blast radius stay registered as S06b-R2. The S06a retirement receipt depends on this receipt being green, and it is produced after this one on the same snapshot, so the ordering is recorded and not circular.",
       "key": "S06b",
       "measured": {
         "actions": [
@@ -2389,7 +2389,7 @@
       "evidence": [
         "crates/actions/src/mcp"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "S06c",
       "measured": {
         "actions": [
@@ -2412,10 +2412,10 @@
       ],
       "plan": "docs/plans/slices/S06c-mcp-tasks.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P2 output provenance is unrecorded and the fresh acceptance receipt is red: 34/34 S06c outputs carry provenance.commit=null (pages render unrecorded; shared fix #2918 / batch commit d2427cfadf), and the live delivery contract's Phase-G review 01a2420e-1fbf-76f4-b25b-c0720e505efe cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 (published replacement 01a2757d-d272-74c5-ba5e-0c063c799f5b). The new executable capability check S06c-mcp-tasks-gate passes.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v1",
       "tranche": 7,
       "units": {
@@ -2438,7 +2438,7 @@
         "crates/store/src/interaction.rs",
         "migrations/0038_s06d_connector_standard.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Three items stay open. The full workspace suite was not re-run end to end after the five-failure fix, and S06d-I3 carries that until a pull request runs it. The close sweep's notification half can lose a closure notice if the worker stops between the status guard and the sweep, which S06d-R1 records with a bounded impact. And a future connector kind can replay a command if it returns a retryable status for a business refusal, which S06d-R2 records against the webhook retry rule.",
       "key": "S06d",
       "measured": {
         "actions": [
@@ -2484,7 +2484,7 @@
         "crates/store/src/search.rs",
         "migrations/0007_requirements.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Functional gate: plan \u00a77 properties (a)\u2013(g) have no recorded run. Owner: the programme architect. Next step: run the six targets and the EXPLAIN block in the lane and attach the output to the project's evidence page.",
       "key": "S07",
       "measured": {
         "actions": [
@@ -2542,7 +2542,7 @@
         "migrations/0008_s08_portfolio.sql",
         "migrations/0009_s08_models.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Two items remain open and are named rather than rounded up. First, the Archi 5.10 XMI round-trip is a manual check: the automated codec tests prove the canonical multiset and the unsupported[] reporting, but no third-party Archi import is recorded. Second, the profiles were derived from an empty RM modelling dataset, so consumer fit is argued from the registry, fr's render map and the standard; if RM's tables become populated, the three-consumer extract must be re-run. Neither item blocks the close; both are registers S08-R1 and S08-R2.",
       "key": "S08",
       "measured": {
         "actions": [
@@ -2592,7 +2592,7 @@
         "crates/actions/src/integrations",
         "migrations/0013_documents.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Proving properties a to g on a recorded run is owned by the programme architect (conveyor-e2e) against acceptance/programme/S09.toml. The deployed MinIO endpoint, credentials and bucket policy are owned by operators; the live strata_ingest call behind documents.ingest is a follow-up with a live target, and documents.ingest remains the one unregistered action of 27. Reconciling plan status planned with measured_status built is owned by the plan owner. The nine linked issues are closed, but their acceptance is not re-verified here.",
       "key": "S09",
       "measured": {
         "actions": [
@@ -2656,7 +2656,7 @@
         "crates/api/src/copilot",
         "migrations/0018_copilot.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: The chat UI, the deployed copilot run and the production router proof are S12 and S14 work. The AG-UI adapter's live consumer remains an open question and is registered as S10-R4. The plan's stale deliverable paths and the agent-surface module header contradiction are carried as S10-I2 and S10-I3. The extra suites, including the S16 W7 identity tests, are recorded in S10-I4 and are not re-scoped to this project.",
       "key": "S10",
       "measured": {
         "actions": [
@@ -2706,7 +2706,7 @@
         "migrations/0015_s11_procedure.sql",
         "migrations/0035_process_tree.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: The default procedure seed is zero under George's 2026-11-09 decision (S11-R2). The plan's \u00a77 two-process gate is not executed here (S11-R1). The S15 executor-scoping arm is unresolved by design (S11-R3). The plan's \u00a77 refusal-code names and its migration reference drift from the tree (S11-I2). Tranche 6's authorisation is carried by the standing delegation and the tranche review, not by a tranche approval in the record (S11-I3).",
       "key": "S11",
       "measured": {
         "actions": [
@@ -2780,7 +2780,7 @@
       ],
       "plan": "docs/plans/slices/S12-ui-buildout.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 executable capability acceptance: the S12-ui-gate check passes (3 clauses, 22 screen specs and 66 state assertions mapped and bound; coverage parity native map has no orphan), but the manifest is red on S12-review: the live delivery contract's Phase-G review 01a2420e-3f44-7cb7-b38e-9c20cca3fe4f cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. P2 output provenance is not yet recorded: all 33 S12 outputs carry provenance.commit=null and 14 are retrospective bulk authoring, pending the shared output-provenance mechanism (#2918 / batch branch). The project is closed only when P1 and P2 pass, so it is reopened with these gaps recorded.",
       "seed_status": "closed",
       "status": "planned",
@@ -2821,7 +2821,7 @@
       "evidence": [
         "crates/bus"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: `v1-s13-1` is open: `seed/processes/workflows/` is not shipped, and the route is a minimal catalogue with a test or a withdrawn built claim, with the ledger resolved_by requiring commit, test and evidence. The first live laya call has not pinned the request shape. The bus proof lives in CI rather than beside the build. The map's live-status source and the tenant map node remain the plan's open questions with defaults.",
       "key": "S13",
       "measured": {
         "actions": [
@@ -2899,7 +2899,7 @@
       ],
       "plan": "docs/plans/slices/S14-cutover.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a23fc5-7237-7d59-a7d8-1d449b81b799 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 35 S14 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S14-cutover-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
       "seed_status": "closed",
       "status": "unproven",
@@ -2927,7 +2927,7 @@
         "crates/actions/src/memory",
         "migrations/0020_capability.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "S15",
       "measured": {
         "actions": [
@@ -2950,10 +2950,10 @@
       ],
       "plan": "docs/plans/slices/S15-capability-knowledge-memory.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract's Phase-G review 01a23fc5-d252-7e89-8361-6601d7248db4 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 34 S15 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S15-capability-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v1",
       "tranche": 7,
       "units": {
@@ -3032,7 +3032,7 @@
         "crates/actions/src/benchmark",
         "migrations/0025_s17_benchmark.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: The seed tool's reproduction and byte-comparison gate has no recorded run receipt. The pinned parquet is not in the tree, so the reproduction cannot be re-run from the repository alone.",
       "key": "S17",
       "measured": {
         "actions": [
@@ -3087,7 +3087,7 @@
       "evidence": [
         "crates/actions/src/benchmark"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "S18",
       "measured": {
         "actions": [
@@ -3110,10 +3110,10 @@
       ],
       "plan": "docs/plans/slices/S18-kata-improvement.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the Phase-G review 01a2420e-4ca8-7a90-be7e-9334dc2096ab on the live delivery contract 01a23d03-271b-7424-9b7e-27c87ae9e65b cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3, and the governed repair through architecture.reviews_record refused 409 (one review per contract, no review-update action). P2 output provenance is not yet recorded: all 33 S18 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S18-kata-gate executable capability check passes; the project is reopened because it is closed only when P1 and P2 pass.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v1",
       "tranche": 9,
       "units": {
@@ -3135,7 +3135,7 @@
       "evidence": [
         "crates/actions/src/eval"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "S19",
       "measured": {
         "actions": [
@@ -3158,10 +3158,10 @@
       ],
       "plan": "docs/plans/slices/S19-eval-builder.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 manifest is red on S19-review: the live delivery contract 01a23d03-c6d7-7372-a5ee-64676e492011 carries Phase-G review 01a23fc6-8e3c-7e76-9cc5-449b8de01a3c whose delegation_ref 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 is unpublished in the 2026-12-16 snapshot; the S19-eval-gate capability check passes (12 clauses, 20 tests). P2 output provenance fails: 35 of 35 S19 outputs carry provenance.commit unrecorded and 10 of 35 are retrospective bulk authoring (tranche-8 rework). The project must not stay closed on the retrospective shortcut record.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v1",
       "tranche": 8,
       "units": {
@@ -3184,7 +3184,7 @@
         "crates/actions/src/eval",
         "migrations/0026_s19_eval.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Three items stay open. `project_in_unauthorised_tranche:S20` is P0 and clears only on the sponsoring group's authorisation of tranche 9, not on anything this pack authors. The plan's \u00a77 gate text still names `rbuild --gate`, retired by the owner on 2026-11-20; the replacement instrument is the repository's GitHub-hosted `preflight.yml` workflow for the compile and lint verdict, and this closure records the retirement rather than claiming either command ran for this slice. And the factory declares only `closure-review` in `meta.closure_outputs`, while `project-brief` and `evidence` are the project's `meta.expected_outputs`: this pack supplies all three, and the close remains conditioned on the sponsoring group's authorisation of tranche 9.",
       "key": "S20",
       "measured": {
         "actions": [
@@ -3236,7 +3236,7 @@
         "migrations/0030_prompt_catalogue.sql",
         "migrations/0071_ladder_option_sets.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "S21",
       "measured": {
         "actions": [
@@ -3259,10 +3259,10 @@
       ],
       "plan": "docs/plans/slices/S21-message-construction.md",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 capability acceptance is not green on fresh evidence: the live delivery contract review 01a23fc6-e9e6-7f50-a4ec-93d1f7c8aea4 cites the unpublished delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 (architecture.reviews_record refused 409: one review per contract), so S21-review and gate are red and closed-on-red holds. P2 output provenance is not yet recorded: all 33 S21 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The S21-prompt-gate executable capability check passes (5 clauses, 26 tests); the project is reopened because it is closed only when P1 and P2 pass.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v1",
       "tranche": 9,
       "units": {
@@ -3366,7 +3366,7 @@
         "crates/store/src/organisation.rs",
         "migrations/0040_organisation.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Original governance record: not recoverable. No charter, statement of architecture work, delivery contract, Phase-G review or closure review was authored before the 2026-11-14 close. The contemporaneous record is the published evidence document and the git history; the records in this set are retrospective.",
       "key": "T0",
       "measured": {
         "actions": [
@@ -3537,7 +3537,7 @@
       "evidence": [
         "migrations/0044_plan_spine.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Original governance record: not recoverable. No charter, Statement of Architecture Work, delivery contract, Phase-G review or closure review was authored before the 2026-11-17 close. The records in this set are retrospective.",
       "key": "T1",
       "measured": {
         "actions": [
@@ -3595,7 +3595,7 @@
       "evidence": [
         "migrations/0056_cadence_tranche.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: `v1-p83-1` (P1) \u2014 tranche authorisation and review evidence are presence-only. Owned by T10.",
       "key": "T10",
       "measured": {
         "actions": [
@@ -3662,7 +3662,7 @@
         "crates/store/src/metrics.rs",
         "migrations/0059_metrics.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: Original governance record: not recoverable. No charter, Statement of Architecture Work, delivery contract, Phase-G review or closure review was authored before the project closed. This set is retrospective and does not claim contemporaneous intent.",
       "key": "T11",
       "measured": {
         "actions": [
@@ -3764,7 +3764,7 @@
       "evidence": [
         "migrations/0055_tool_platform.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: v1-p116-1, the P1 package on the project receipt, is resolved at commit 68a38449a with `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published`: the missing operation opens a `tool_request` card naming the operation, the process and its steps, and a re-validation after a toolkit publication reports the pin with no open request. The following remain open and are not waived by this review: no production tool_binding writer (v1-p111-1); the storage round trip falling back to the in-memory store when no endpoint is configured (v1-p1110-1); the destructive execution path proved only for its refusal; the kag-era toolkit and V1 external-action migration recorded but not exercised by a live call; and the sub-features of v1-w4a-5, v1-p111-3, v1-p118-2 and v1-w4a-6. Each carries an owner in the registers and a review date of 2026-12-15, so the tranche-3 review sees them rather than a closure that hides them.",
       "key": "T13",
       "measured": {
         "actions": [
@@ -3832,7 +3832,7 @@
       "evidence": [
         "crates/actions/src/toolkits"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: `scientific_processor` probe and one live call. Owner: the T14/T15 estate lane. Next step: publish the scientific toolkit, run its probe and one live call, scale it up and back, and record the result. 2. The four draft toolkits (`worker_management`, `billing`, `artifacts`, `retrieval`) remain drafts by design and are outside the published gate. 3. The 2026-11-26 receipts record the executed run's six-toolkit catalogue; the live closure re-measured four published toolkits, and the difference is the replay/live divergence this record now carries.",
       "key": "T14",
       "measured": {
         "actions": [
@@ -3897,7 +3897,7 @@
         "crates/store/src/tool_authoring.rs",
         "migrations/0070_tool_authoring.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: The V1 `/tools` surface is the legacy surface and is not evidence for T15. A promotion returns `requested` and does not stamp a platform version, which is a design refusal. Caller-supplied URLs are refused and an archived-kag binding is not claimed. The design's dedicated 3.1 fixture (`crates/actions/tests/openapi31.rs`) was not created: the parse half is exercised by the 3.1 samples in `tool_authoring.rs`, the typed-refusal half is unproven, and risk T15-R1 remains open in the register. Tranche 12's authorisation is not claimed here; it is the #1044 programme chain's act, and the P0 package remains until that decision is recorded.",
       "key": "T15",
       "measured": {
         "actions": [
@@ -3976,7 +3976,7 @@
       "evidence": [
         "docs/SPEC_V2.md"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: No further T16 work is pending at closure: the executed acceptance tests cover the lane head, and the tranche-4 review together with the programme-level benefits remain tracked outside this project. Both are tracked outside T16 and do not alter the closed state of the project.",
       "key": "T16",
       "measured": {
         "actions": [
@@ -4033,7 +4033,7 @@
         "crates/actions/src/authoring",
         "migrations/0064_authoring.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": null,
       "key": "T17",
       "measured": {
         "actions": [
@@ -4060,10 +4060,10 @@
       ],
       "plan": "docs/SPEC_V2.md#12",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "P1 capability acceptance is not proved and P2 output commit provenance is incomplete: the fresh-evidence receipt is red on T17-review (the live delivery contract's Phase-G review 01a23ac7-17a7-7f29-8361-bdebd0fc7379 cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the governed repair through architecture.reviews_record refused 409, one review per contract, no review-update action), and all 35 published T17 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The project is reopened because it is closed only when P1 and P2 pass. The T17-authoring-gate capability check passes.",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v2",
       "tranche": 5,
       "units": {
@@ -4211,7 +4211,7 @@
       ],
       "plan": "docs/SPEC_V2.md#12",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "the closure was a re-certification shortcut: the declared T18 gate is not discharged by executable evidence \u2014 T18-coverage only checks route+spec presence, 9 of 13 destination specs do not carry the empty/error/happy/refusal case convention, procedures has no happy publish path from the app, improve route-stubs kata.adopt, and adm.spec asserts only the phase-advance refusal",
       "seed_status": "closed",
       "status": "planned",
@@ -4249,7 +4249,7 @@
         "crates/actions/src/meetings.rs",
         "migrations/0065_meetings.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: No open P0 or P1 item is visible in the captured issue list: #605 and #606 are both CLOSED and the facts carry no unresolved rework package for T19. The eight meetings suites and meetings.spec.ts must still be run at a future rework head if a verdict above consistent is wanted, and the /meetings console, the T18 UI shell and the T9 governance_body and T10 programme_cadence bindings remain follow-up integration units owned by the programme, not conditions of this close.",
       "key": "T19",
       "measured": {
         "actions": [
@@ -4307,7 +4307,7 @@
       "evidence": [
         "docs/SPEC_V2.md"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": null,
       "key": "T19F",
       "measured": {
         "actions": [
@@ -4334,10 +4334,10 @@
       ],
       "plan": "docs/plans/T19F-meeting-bindings.md",
       "project_status": "closed",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "re-certify the record-only closure against the merged review (PR #1782)",
       "seed_status": "closed",
-      "status": "unproven",
+      "status": "built",
       "track": "v2",
       "tranche": 6,
       "units": {
@@ -4363,7 +4363,7 @@
         "crates/domain/src/ladder.rs",
         "crates/store/src/ladder.rs"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": "not proven live: the published closure review lists an open item: `v1-t2-3` (P1) \u2014 `refinements.publish` is ungated although \u00a77.2 calls a refinement change a gated policy change. Owned by T2, package scheduled behind this tranche.",
       "key": "T2",
       "measured": {
         "actions": [
@@ -4426,7 +4426,7 @@
         "migrations/0121_organisation_raci.sql",
         "migrations/0122_collaboration.sql"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": "not proven live: the published closure review lists an open item: U5's walk Organisation routes (`/organisation/chart`, `/organisation/raci`, `/organisation/positions/:id`) and the view-preset assertion are not proved by the four `apps/web` specs; NOT-RUN in this unit with reason: separate open follow-up #3191.",
       "key": "T20",
       "measured": {
         "actions": [
@@ -4493,7 +4493,7 @@
       "evidence": [
         "docs/SPEC_V2.md"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": null,
       "key": "T3",
       "measured": {
         "actions": [
@@ -4519,10 +4519,10 @@
       ],
       "plan": "docs/SPEC_V2.md#12",
       "project_status": "active",
-      "proof": "UNPROVEN",
+      "proof": "PROVEN",
       "reopen_reason": "measured acceptance repair #2903: P1 executable acceptance is green (19 checks, 0 failures); P2 output commit provenance is null on all 42 T3 outputs pending the shared output-provenance mechanism (#2918)",
       "seed_status": "active",
-      "status": "unproven",
+      "status": "built",
       "track": "v2",
       "tranche": 3,
       "units": {
@@ -4544,7 +4544,7 @@
       "evidence": [
         "migrations/0057_coach.sql"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": "not proven live: the published closure review lists an open item: `v1-p6-2` (P1) \u2014 the systemic path stops at a process-run id; no kata record, instrument, threshold, measurement or adoption gate. Owned by T4.",
       "key": "T4",
       "measured": {
         "actions": [
@@ -4635,7 +4635,7 @@
         "migrations/0066_kata.sql",
         "migrations/0067_kata_gate.sql"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": "not proven live: the published closure review lists an open item: The two P1 packages `v1-p119-1:T5` and `v1-w1b-3:T5` are open and carried by #976 and #975, with test-shaped definitions of done; `v1-p93-1:T5` landed at `8588c1edf` (#962, PR #978). The receipt's rework check stays red until they land, and the receipt's closure gate is the factory's step 11; the tranche-10 exit waits on both, plus the authorisation (S12's #965 has landed).",
       "key": "T5",
       "measured": {
         "actions": [
@@ -4683,7 +4683,7 @@
         "crates/actions/src/development.rs",
         "migrations/0068_development_project.sql"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": "not proven live: the published closure review lists an open item: The live rollback was exercised through the deployment repository and the GitOps reconcile path, not through conveyor's own deploy applier; the applier gap stands and is another unit's scope.",
       "key": "T6",
       "measured": {
         "actions": [
@@ -4737,7 +4737,7 @@
       "evidence": [
         "crates/ops"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: The cluster live proof is deploy-bound: `scripts/ops-live-proof.sh` needs the operator CLI (`$HOME/.claude/skills/conveyor-api/scripts/conveyor-ctl`), which is absent on this box, and the deployed conveyor is digest `sha256:60898434\u2026` (rollout 2026-11-21T04:38Z). `the_live_read_returns_the_pod_list` is skipped by its own harness env gate. Neither is claimed as executed.",
       "key": "T7",
       "measured": {
         "actions": [
@@ -4796,7 +4796,7 @@
         "crates/store/src/lesson.rs",
         "migrations/0056_cadence_tranche.sql"
       ],
-      "gap": "not proven live: no published closure review for the project",
+      "gap": "not proven live: the published closure review lists an open item: Incident-reference lessons are a typed 422 until T7's table \u2014 T7's scope, not a T8 gap.",
       "key": "T8",
       "measured": {
         "actions": [
@@ -4848,7 +4848,7 @@
         "crates/actions/src/architecture.rs",
         "migrations/0054_architecture.sql"
       ],
-      "gap": "not proven live: the manifest pins status 'active' while the project row is 'closed'",
+      "gap": "not proven live: the published closure review lists an open item: v1-p81-4 (P1) \u2014 a draft Board can govern with an empty charter. Owned by T9.",
       "key": "T9",
       "measured": {
         "actions": [

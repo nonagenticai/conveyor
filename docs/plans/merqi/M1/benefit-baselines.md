@@ -19,22 +19,22 @@ until a baseline is measured.
 
 Measured 2026-12-22 against the old-practice data that remains readable (full queries, rows and
 methods in `docs/evidence/architecture-buildout/pt1-benefit-baselines/measurements-2026-12-22.json`);
-four baselines now carry a measured value and BL-02 stays `unavailable`. An unmeasured candidate is
+four baselines now carry a measured value and BL-02 stays `unmeasured`. An unmeasured candidate is
 never zero.
 
 | ID | Candidate | Value | Method | Window | Source |
 |---|---|---|---|---|---|
 | BL-01 | Lead response time | measured 3.53 s median (n=4; all available sessions median 3.79 s, n=13) | time from inbound lead to first recorded outreach | 30 consecutive days ending 2026-11-04 (old merqi services archived) | `chat_bridge_merqi` old chat backend (read-only DB on strato master); Twenty CRM backup cross-check |
-| BL-02 | Campaign-to-lead conversion | unavailable | qualified leads per campaign divided by spend | one campaign cycle (programme-brief §2) | `rmt_marketing` DB absent from strato master and the 2026-12-01 pre-19 dump; listmonk has 4 campaigns, 5 subscribers, 0 views/clicks, no spend |
+| BL-02 | Campaign-to-lead conversion | unmeasured | qualified leads per campaign divided by spend | one campaign cycle (programme-brief §2) | `rmt_marketing` DB absent from strato master and the 2026-12-01 pre-19 dump; listmonk has 4 campaigns, 5 subscribers, 0 views/clicks, no spend |
 | BL-03 | Manual touches per closed deal | measured 8 touches (n=1 non-demo closed deal) | recorded manual interventions per closed deal | 30 days of the old practice, October 2026 (deal 2026-10-06..2026-10-07) | Twenty CRM backup (`twenty-pvc-2026-11-18.tgz`): Proefzorg deal 5 notes + 3 tasks; Merqi demo deal 7 flagged separately |
 | BL-04 | Cost per produced asset | measured 0.003223 USD per published output (tool cost excluded; 0.003278 incl. tool cost) | sum of `run_usage.cost_usd` per produced deliverable; conveyor cross-check `inference_usage.report` + `billing.rollup` | committed snapshot 2026-12-21 (calendar-month cross-check) | conveyor snapshot (`measure.json` 7.115312 USD / `artefacts.json` 2208 published outputs); w2v `run_usage` DB absent |
 | BL-05 | Incident rate on marketing/sales flows | measured 5.5 failed runs/week (mean; 22/41 runs failed, rate 0.5366) | failed runs and silent-failure reports per week | 4 consecutive weeks 2026-11-16..2026-12-14 | conveyor snapshot (`work.json` 540 runs, `ops.json` 7 incidents); w2v `runs` DB absent |
 
-BL-02 remains `unavailable`: the old marketing database does not exist on the strato master (33
+BL-02 remains `unmeasured`: the old marketing database does not exist on the strato master (33
 databases, 2026-12-22) or in the pre-19 upgrade dump (2026-12-01), and the readable listmonk store
 has no spend or qualified-lead linkage. **Owner disposition (owner answer 2026-12-22 via session
 question):** the measured baselines BL-01, BL-03, BL-04 and BL-05 are accepted; BL-02 is accepted
-as `unavailable` (target unset). Targets recorded alongside the accepted baselines: BL-01 ≤ 1.8 s
+as `unmeasured` (target unset). Targets recorded alongside the accepted baselines: BL-01 ≤ 1.8 s
 median lead response; BL-03 ≤ 4 manual touches per closed deal; BL-04 ≤ USD 0.0016 per produced
 asset; BL-05 ≤ 2.75 failed runs per week. The disposition and targets are recorded in the evidence
 pack (`docs/evidence/architecture-buildout/pt1-benefit-baselines/`), with no approval row and no
@@ -47,12 +47,12 @@ must not be read as a baseline of performance.
 
 | Fact | Value | Source |
 |---|---|---|
-| actions in the compiled registry | 856 at the issue baseline; 1273 at 2026-12-22 (219 families) | `docs/design/data/actions.json` version 1 |
-| actions in the six content/production families | 50 (produce 9, media 19, analyse 9, decks 1, youtube 10, webscraper 2) | `docs/design/data/actions.json` |
+| actions in the compiled registry | 856 at the issue baseline; 1327 at 2026-12-22 (220 families) | `docs/design/data/actions.json` version 1 |
+| actions in the six content/production families | 90 (produce 22, media 29, analyse 18, decks 4, youtube 15, webscraper 2) | `docs/design/data/actions.json` |
 | blueprints committed | 16 | `crates/produce/src/manifest.rs:BLUEPRINT_JSON` |
-| blueprint phases | 70, binding 27 distinct actions | `crates/produce/blueprints/*.json` |
-| six-family actions applied by a blueprint phase | 26 | the sixteen blueprint documents |
-| six-family actions registered only | 24 | the sixteen blueprint documents |
+| blueprint phases | 143, binding 38 distinct actions | `crates/produce/blueprints/*.json` |
+| six-family actions applied by a blueprint phase | 36 | the sixteen blueprint documents |
+| six-family actions registered only | 54 | the sixteen blueprint documents |
 | unresolved blueprint phases | 0 (`unresolved.json` is `[]`) | `crates/produce/blueprints/unresolved.json`; `crates/produce/tests/manifest.rs:124` |
 | w2v orchestrator project types | 16 | `w2v-orchestrator:src/services/blueprints/registry.py` |
 | w2v stage directories / `.py` files in the 16 blueprint dirs | 18 / 141 | `w2v-orchestrator:src/services/stages/` |
@@ -74,7 +74,7 @@ must not be read as a baseline of performance.
   surfaces; four consecutive weeks.
 - **Lead response, conversion, manual touches** — measured 2026-12-22 from the readable
   old-practice stores: `chat_bridge_merqi` and the restored Twenty CRM backup (BL-01, BL-03), while
-  BL-02 stays unavailable; the original protocol named the later M1 units to measure these rows
+  BL-02 stays unmeasured; the original protocol named the later M1 units to measure these rows
   against the sales/marketing/CRM stores. The old sales/marketing databases are no longer present
   on master (see the evidence pack).
 - Every window above is a measurement window, not a claim about the programme's benefit; the

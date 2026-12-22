@@ -20,7 +20,7 @@ A `drop` means *not carried into conveyor*; D4 leaves the running old systems un
 drop names a row in `docs/plans/merqi/M1/drop-register.md` whose `signature` is `pending`. No
 session signs the register; the owner signs.
 
-## 1. Register (107 rows)
+## 1. Register (147 rows)
 
 | ID | Disposition | Basis |
 |---|---|---|
@@ -74,6 +74,46 @@ session signs the register; the owner signs.
 | CI-A48 | keep | registered action; no blueprint phase binds it |
 | CI-A49 | keep | registered action; no blueprint phase binds it |
 | CI-A50 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A51 | keep | registered action; no blueprint phase binds it |
+| CI-A52 | keep | registered action; no blueprint phase binds it |
+| CI-A53 | keep | registered action; no blueprint phase binds it |
+| CI-A54 | keep | registered action; no blueprint phase binds it |
+| CI-A55 | keep | registered action; no blueprint phase binds it |
+| CI-A56 | keep | registered action; no blueprint phase binds it |
+| CI-A57 | keep | registered action; no blueprint phase binds it |
+| CI-A58 | keep | registered action; no blueprint phase binds it |
+| CI-A59 | keep | registered action; no blueprint phase binds it |
+| CI-A60 | keep | registered action; applied by 3 blueprint phase(s) |
+| CI-A61 | keep | registered action; no blueprint phase binds it |
+| CI-A62 | keep | registered action; no blueprint phase binds it |
+| CI-A63 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A64 | keep | registered action; no blueprint phase binds it |
+| CI-A65 | keep | registered action; no blueprint phase binds it |
+| CI-A66 | keep | registered action; no blueprint phase binds it |
+| CI-A67 | keep | registered action; no blueprint phase binds it |
+| CI-A68 | keep | registered action; no blueprint phase binds it |
+| CI-A69 | keep | registered action; no blueprint phase binds it |
+| CI-A70 | keep | registered action; no blueprint phase binds it |
+| CI-A71 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A72 | keep | registered action; no blueprint phase binds it |
+| CI-A73 | keep | registered action; no blueprint phase binds it |
+| CI-A74 | keep | registered action; no blueprint phase binds it |
+| CI-A75 | keep | registered action; no blueprint phase binds it |
+| CI-A76 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A77 | keep | registered action; no blueprint phase binds it |
+| CI-A78 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A79 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A80 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A81 | keep | registered action; no blueprint phase binds it |
+| CI-A82 | keep | registered action; no blueprint phase binds it |
+| CI-A83 | keep | registered action; no blueprint phase binds it |
+| CI-A84 | keep | registered action; no blueprint phase binds it |
+| CI-A85 | keep | registered action; applied by 1 blueprint phase(s) |
+| CI-A86 | keep | registered action; no blueprint phase binds it |
+| CI-A87 | keep | registered action; no blueprint phase binds it |
+| CI-A88 | keep | registered action; no blueprint phase binds it |
+| CI-A89 | keep | registered action; no blueprint phase binds it |
+| CI-A90 | keep | registered action; no blueprint phase binds it |
 | CI-B01 | keep | committed blueprint; every phase names a registered action (unresolved ledger empty) |
 | CI-B02 | keep | committed blueprint; every phase names a registered action (unresolved ledger empty) |
 | CI-B03 | keep | committed blueprint; every phase names a registered action (unresolved ledger empty) |
@@ -113,11 +153,11 @@ session signs the register; the owner signs.
 | CI-D10 | reuse | conveyor `review.*` (6 actions) carry the queue |
 | CI-D11 | reuse | conveyor `music.*` (3 actions) carry the library and ducking seam |
 | CI-D12 | reuse | conveyor `media.captions` carries the pipeline |
-| CI-D13 | reuse | conveyor `youtube.*` (10 actions) carry publish, privacy and retract |
+| CI-D13 | reuse | conveyor `youtube.*` (15 actions) carry publish, privacy and retract |
 | CI-D14 | reuse | conveyor `documents.*` and `produce.deliver` carry the deliverable record |
 | CI-D15 | reuse | conveyor tenants.*, `licences.get` and `service_endpoint.*` carry tenancy and licensing |
-| CI-D16 | reuse | absorbed as `analyse.*` (9 actions registered); the service repository is not an input to this unit |
-| CI-D17 | reuse | absorbed as `media.*` (19 actions registered) and `apps/media` |
+| CI-D16 | reuse | absorbed as `analyse.*` (18 actions registered); the service repository is not an input to this unit |
+| CI-D17 | reuse | absorbed as `media.*` (29 actions registered) and `apps/media` |
 | CI-D18 | reuse | absorbed as `decks.render` and `media.generate_deck` |
 | CI-D19 | reuse | absorbed as `produce.script` and `crates/produce/src/script.rs` |
 | CI-D20 | drop | the Studio SPA is not a target (D2, 05 §2); no conveyor surface is proposed in its place |
@@ -136,14 +176,14 @@ session signs the register; the owner signs.
 
 | Disposition | Rows |
 |---|---|
-| keep | 77 |
+| keep | 117 |
 | refactor | 4 |
 | drop | 9 |
 | reuse | 17 |
 | unknown | 0 |
-| **total** | **107** |
+| **total** | **147** |
 
-The 77 `keep` rows are the 50 registered actions, the 16 committed blueprints plus their
+The 117 `keep` rows are the 90 registered actions, the 16 committed blueprints plus their
 unresolved ledger, and the 10 licensing/metering surfaces. The four `refactor` rows are w2v capabilities that convert to procedures or
 knowledge rows. The 9 `drop` rows are w2v services and libraries with no conveyor
 destination; their drop-register rows wait for the owner's signature.
