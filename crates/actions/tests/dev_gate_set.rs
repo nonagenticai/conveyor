@@ -757,7 +757,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
     assert_eq!(refused_binding.status, 403, "{}", refused_binding.detail);
     assert!(
         matches!(
-            refused_binding.code.as_str(),
+            refused_binding.code,
             "human_only_gate" | "implementer_cannot_decide"
         ),
         "a machine binding cannot decide a gate-set change: {}",

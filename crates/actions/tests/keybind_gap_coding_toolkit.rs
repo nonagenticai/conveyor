@@ -1654,10 +1654,12 @@ async fn m3_sales_refusal_rejects_an_ungated_transition_with_a_typed_code() {
 fn cr3_p2_2_every_repo_touching_agent_is_wired_to_the_full_coding_toolkit() {
     let root = repo_root();
     let script = || {
-        Command::new("python3")
+        let mut command = Command::new("python3");
+        command
             .arg("-I")
             .arg("scripts/check-agent-wiring.py")
-            .current_dir(&root)
+            .current_dir(&root);
+        command
     };
 
     let self_test = script()

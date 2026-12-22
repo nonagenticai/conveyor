@@ -1659,6 +1659,9 @@ impl Stub {
 
 // ── the GitHub stub (#1480) ───────────────────────────────────────────────────────────────
 
+type StubRuns = Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>;
+type StubPulls = Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>>;
+
 /// A GitHub API stub for the closure receipt (#1480, #3369).
 ///
 /// A registered run id answers its conclusion and head; an unregistered one answers `404`, as
@@ -1669,8 +1672,8 @@ impl Stub {
 pub struct GitHubStub {
     /// The API base to put in `CONVEYOR_GITHUB_API_BASE`.
     pub base: String,
-    runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>,
-    pulls: Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>>,
+    runs: StubRuns,
+    pulls: StubPulls,
     /// Every `/pulls/{number}` the stub was asked for, in call order (#3369): a test can pin
     /// that the lookup used the recorded PR number rather than any default.
     requested_pulls: Arc<std::sync::Mutex<Vec<u64>>>,
@@ -1681,10 +1684,8 @@ impl GitHubStub {
     /// Start a stub whose every compare answers `compare_status`
     /// (`ahead | behind | diverged | identical`).
     pub async fn start(compare_status: &str) -> GitHubStub {
-        let runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>> =
-            Arc::default();
-        let pulls: Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>> =
-            Arc::default();
+        let runs: StubRuns = Arc::default();
+        let pulls: StubPulls = Arc::default();
         let requested_pulls: Arc<std::sync::Mutex<Vec<u64>>> = Arc::default();
         let compare = compare_status.to_owned();
         let app = Router::new()

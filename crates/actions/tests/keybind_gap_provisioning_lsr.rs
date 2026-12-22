@@ -1861,12 +1861,12 @@ async fn lsr_1_2_schema_unique_per_fingerprint_and_tool_columns() {
 
     let tenant = Uuid::parse_str("018f3d5e-0000-7000-8000-000000000002").expect("tenant");
     let sha = "b".repeat(64);
-    direct_shadow_insert(&pg.owner, tenant, &sha, 2, "[\"lookup\", \"fetch\"]")
+    direct_shadow_insert(&pg, tenant, &sha, 2, "[\"lookup\", \"fetch\"]")
         .await
         .expect("a tool-bearing row inserts");
 
     // A second direct INSERT repeating the request fingerprint is refused by the unique key.
-    let duplicate = direct_shadow_insert(&pg.owner, tenant, &sha, 2, "[\"lookup\", \"fetch\"]")
+    let duplicate = direct_shadow_insert(&pg, tenant, &sha, 2, "[\"lookup\", \"fetch\"]")
         .await
         .expect_err("a duplicate fingerprint must be refused");
     let code = duplicate
@@ -1881,13 +1881,13 @@ async fn lsr_1_2_schema_unique_per_fingerprint_and_tool_columns() {
 
     // The unique key is tenant-scoped: a different tenant with the same fingerprint inserts.
     let other_tenant = Uuid::parse_str("018f3d5e-0000-7000-8000-000000000003").expect("tenant");
-    direct_shadow_insert(&pg.owner, other_tenant, &sha, 0, "[]")
+    direct_shadow_insert(&pg, other_tenant, &sha, 0, "[]")
         .await
         .expect("a different tenant + the same fingerprint inserts");
 
     // tool_count must be non-negative.
     let sha_c = "c".repeat(64);
-    let negative = direct_shadow_insert(&pg.owner, other_tenant, &sha_c, -1, "[]")
+    let negative = direct_shadow_insert(&pg, other_tenant, &sha_c, -1, "[]")
         .await
         .expect_err("a negative tool_count is refused");
     let negative_code = negative
@@ -1902,10 +1902,9 @@ async fn lsr_1_2_schema_unique_per_fingerprint_and_tool_columns() {
 
     // tool_names must be a JSON array (or NULL).
     let sha_d = "d".repeat(64);
-    let not_array =
-        direct_shadow_insert(&pg.owner, other_tenant, &sha_d, 1, "{\"name\": \"lookup\"}")
-            .await
-            .expect_err("a non-array tool_names is refused");
+    let not_array = direct_shadow_insert(&pg, other_tenant, &sha_d, 1, "{\"name\": \"lookup\"}")
+        .await
+        .expect_err("a non-array tool_names is refused");
     let not_array_code = not_array
         .as_database_error()
         .and_then(|db| db.code())
