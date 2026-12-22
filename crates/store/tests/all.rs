@@ -118,6 +118,8 @@ mod programme_stage_backfill;
 mod prompt_audit;
 #[path = "prompt_catalogue.rs"]
 mod prompt_catalogue;
+#[path = "prompt_prepare_policy.rs"]
+mod prompt_prepare_policy;
 #[path = "proof_list.rs"]
 mod proof_list;
 #[path = "proof_rls.rs"]

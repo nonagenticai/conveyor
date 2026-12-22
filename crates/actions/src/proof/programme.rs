@@ -91,9 +91,10 @@ use super::render;
 /// (migration 0237), the one compiler's callers and the closed manifest decision/budget
 /// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
 /// batch kind and its `coding.redundancy/1` structural-candidate document, and the
-/// `code_duplication_analysis` process's redundancy dispatch; the model is unchanged, so this
-/// is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "bd4c9b54acbff8f54dcffaf66dc777c4572789af37b06375b07d4a3413a67f87";
+/// `code_duplication_analysis` process's redundancy dispatch; and §7.7/§9.4 now carry the three
+/// prompt knowledge parts, the preparation stage (laya + agent compaction) and the closed prompt
+/// improvement loop (ADR 0041). The model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "3cb66c5c5dfc9c142d257855742cd7e7b1020695f23c3d0124e4cb6a42f26f33";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

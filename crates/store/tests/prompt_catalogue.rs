@@ -54,8 +54,8 @@ async fn the_builtin_catalogue_is_idempotent_and_a_pin_is_exact() {
         .await
         .expect("count prompts");
     assert_eq!(
-        count, 4,
-        "copilot_system@1, prompt_audit@1, agent@1 and the agent@2 draft"
+        count, 5,
+        "copilot_system@1, prompt_audit@1, prompt_compact@1, agent@1 and the agent@2 draft"
     );
 
     // Every seeded built-in recipe carries at least one section: the seed never writes an empty
@@ -1933,6 +1933,7 @@ async fn two_concurrent_creates_for_one_key_yield_one_draft_and_one_typed_confli
             selector: json!({}),
             budget_chars: None,
         }],
+        prepare: json!({}),
     };
 
     let first = async {
@@ -2011,6 +2012,7 @@ fn literal_recipe(key: &str) -> NewPrompt {
             selector: json!({}),
             budget_chars: None,
         }],
+        prepare: json!({}),
     }
 }
 
@@ -2153,6 +2155,7 @@ async fn duplicate_memory_or_knowledge_sections_and_bad_selectors_are_refused_at
                 budget_chars: None,
             },
         ],
+        prepare: json!({}),
     };
 
     for (source, kind) in [

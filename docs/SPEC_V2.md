@@ -1555,6 +1555,48 @@ The manifest `budget` document carries `prompt_budget_chars`, `sections` (`posit
 a stable tail of at least 1,024 chars follows and is at least one tenth of the prompt); `agent.run` also records
 `context_budget_chars` and `compiled_prompt_chars`.
 
+**Prompt parts and preparation.** The section kinds are grouped into the three knowledge parts
+`PromptPart`: **knowledge** (`knowledge`), **procedure** (`system`, `process`) and **context**
+(`capability`, `role`, `project_card`, `memory`; trust order unchanged). Every compile runs one
+preparation stage before rendering (ADR 0041): deterministic validation and pruning first, then —
+when the recipe's `prompt.prepare` policy (`mode` `deterministic|auto`, `compact`, `laya`,
+`max_compactions` 0–4, optional per-part `*_budget_chars`; default `{}` is `auto`) allows and the
+tenant authored a `prompt_prepare` decision policy — one laya decision through the real
+`ladder.prepare` → `laya.classify` → `ladder.evaluate` path, then agent compaction through the
+seeded `prompt_compact@1` recipe when a part is still over budget or the prepared prompt
+exceeds the recipe's whole-prompt ceiling. Deterministic pruning drops
+knowledge hits lowest-ranked first, non-current procedure steps farthest first, and oldest
+memory/prior steps first; it never edits instruction, capability, role, project or card text.
+Part caps are explicit or a share of the whole-prompt ceiling (procedure 25%, knowledge 35%,
+context the remainder). laya answers `sufficient | prune | compact | refuse`; no policy skips with
+`laya_no_policy`, an unavailable laya is recorded and degrades deterministically, and `refuse`
+refuses `409 capability_not_ready` code `prompt_prepare_refused`. Compaction items are keyed
+(`knowledge:<id>`, `memory:<uuid>`, `stepbody:<id>`, `process_description`,
+`request_action_text`); the JSON answer's ids must be a subset, texts non-empty, each item no
+longer than its input and the total strictly smaller; at most `max_compactions` calls per compile, each an `inference_call` with
+`prompt_ref='prompt_compact@1'` and `call_role='compaction'`. After pruning and compaction an
+explicit per-part ceiling or the whole-prompt ceiling keeps the measured
+`SectionOverBudget`/`PromptOverBudget` refusal (a derived part share is only a pruning target); nothing is silently truncated. The
+context manifest `budget` records `parts` (`part`, `source_kinds`, `before_chars`, `after_chars`,
+`budget_chars`, `pruned`, `over_budget`, `compacted`) and `preparation` (`policy`, `decisions`
+with `part`, `step ∈ validate|prune|laya|compact`, `decision ∈ validated|pruned|over_budget|
+skipped|refused|compacted`, `reason_code`, `before_chars`, `after_chars`, `pruned_count`,
+`kept_ids`, `dropped_ids`, and `over_budget`); no prompt or compacted text is stored.
+
+**Prompt improvement loop.** `prompt_recipes.update` creates the next draft from an existing
+version (optional title, budget, `prepare`, sections; `expected_version` guard). The prompt audit
+inventories every recipe section kind (non-system sections by a stable
+`source_kind/required/selector/budget_chars` descriptor) under the `recipe:<key>@<version>#<pos>`
+location grammar, and `prompt_findings.apply` applies an accepted finding to any section (System
+rewrite/add/remove as before; non-system remove, or rewrite from a JSON object replacement with
+`selector`, `budget_chars`, `required`), always into a draft. An eval prompt subject compiles a
+fact-bearing recipe when the eval case supplies `prompt_facts` (capability, role, project/card,
+process/step, knowledge hits, prior steps) through the same preparation stage; `prompt_climb` may
+target a draft candidate of the eval's own prompt key. `prompt_recipes.activate` accepts
+`eval_run_id` and optional `signoff_id` evidence pinned to that exact version; tenant setting
+`prompt_improvement.require_eval` enforces it (`422 eval_evidence_required` /
+`eval_evidence_invalid`), default off.
+
 ---
 
 ## 8. Executable rigour — TOGAF, SAFe, PMP, MSP
@@ -1900,6 +1942,13 @@ alert / failed run / eval delta / prompt finding / coach escalation
 
 This is one loop, not four. The kata-executor's inputs are the prompt findings and eval deltas V1 already produces;
 the coach's escalations are cards; the PM's closure record is evidence; the operations postmortem feeds it back.
+
+**Prompt improvement closes on the same loop (ADR 0041).** a prompt finding is accepted by a
+person and applied to a draft recipe version (`prompt_findings.apply`, any section), or a draft
+candidate is authored with `prompt_recipes.update`; the candidate is measured as a prompt eval
+subject (fact-bearing when the case supplies `prompt_facts`) and by a `prompt_climb` round whose
+target may be the draft version; activation names the verified `eval_run_id` (and optional
+`signoff_id`) evidence and, when `prompt_improvement.require_eval` is enabled, refuses without it.
 
 ---
 

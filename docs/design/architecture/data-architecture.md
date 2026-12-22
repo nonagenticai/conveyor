@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-307 tables in 13 bounded contexts; 3790 columns; 28 core entities.
+307 tables in 13 bounded contexts; 3791 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -396,7 +396,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `inference_call` | inference | force | append-only | 29 | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
 | `memory_record_exclusion` | inference | force | append-only | 7 | `0205_knowledge_read_models.sql` |
-| `prompt` | inference | force | mutable | 11 | `0030_prompt_catalogue.sql` |
+| `prompt` | inference | force | mutable | 12 | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
 | `prompt_audit_finding` | inference | force | mutable | 22 | `0024_s16_inference_audit.sql` |
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |

@@ -68,6 +68,7 @@ async fn a_recipe_finding_persists_the_sections_server_computed_identity() {
                 selector: json!({}),
                 budget_chars: None,
             }],
+            prepare: json!({}),
         },
     )
     .await

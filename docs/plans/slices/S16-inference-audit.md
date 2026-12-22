@@ -349,3 +349,18 @@ the scratch tenant beside an active v1); `prompt_findings.apply` and the now-des
 write-run CI — their prior hand-recorded citation was not in `scripts/claims/write-runs.json` and
 `prompt_recipes.discard` carried the stale `write` effect — which the recorder now re-proves with
 the declaration's effect and a provenance-checked run entry.
+
+
+## 25. Prompt parts, preparation and the closed improvement loop (2026-12-22, ADR 0041)
+
+The prompt audit now inventories every recipe section kind — System by its template and the
+rendered kinds (`process`, `capability`, `role`, `knowledge`, `memory`, `project_card`) by a stable
+descriptor of `source_kind`, `required`, `selector` and `budget_chars` under the same
+`recipe:<key>@<version>#<position>` location grammar — so deterministic and model findings cover
+knowledge, procedure and context. Preparation (deterministic prune, laya `prompt_prepare` decision,
+agent compaction through `prompt_compact@1`) is recorded in the context manifest's `budget.parts`
+and `budget.preparation` (SPEC_V2 §7.7). `prompt_findings.apply` applies to any section and
+`prompt_recipes.update` creates the next draft from an existing version; an eval prompt subject
+compiles fact-bearing recipes from the case's `prompt_facts`, `prompt_climb` may target a draft
+candidate, and `prompt_recipes.activate` records verified `eval_run_id`/`signoff_id` evidence with
+the optional `prompt_improvement.require_eval` tenant gate (§9.4).

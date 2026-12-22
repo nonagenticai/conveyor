@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# pre-commit — run the cheap static early gate before every commit.
+#
+# Install once per clone:  bash scripts/install-hooks.sh   (sets core.hooksPath=.githooks)
+# Direct run:              bash scripts/ci/early-gate.sh
+#
+# The gate is offline and non-compiling. It takes several seconds, and the wall time varies with
+# machine load. It checks shell and Python syntax under scripts/ci, lints workflows with
+# actionlint when present, and runs the fast offline fixtures (merge_proven, commit_msg_signoff,
+# board, install_hooks, hook_lib_link, install_hooks_libs, push_check and the push-range hook
+# suite). A failing check refuses the commit and names itself.
+#
+# When a shared machine hook is installed in the repository's own git hook directory
+# (<git-common-dir>/hooks/pre-commit), it is chained here so setting core.hooksPath=.githooks
+# does not disable the existing local secret scan and Rust format/lockfile gate.
+#
+# The chained hook resolves its secret-scan library through core.hooksPath (.githooks), which is
+# resolved per work tree, while the libraries are machine-installed and untracked: a fresh work
+# tree checks out the hooks but not the libraries, and the chained hook fails closed on them.
+# Before chaining, .githooks/link-shared-libs.sh links the libraries from <git-common-dir>/hooks/
+# into this work tree — the same symlinks scripts/install-hooks.sh makes — and refuses the commit
+# when a required library is missing from every directory the chained hook looks in. A scan that
+# did not run is not a clean scan. See the helper's header for the measured failure.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+shared=""
+if [ -n "$common_dir" ]; then
+  candidate="$common_dir/hooks/pre-commit"
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  candidate_dir="$(cd "$(dirname "$candidate")" 2>/dev/null && pwd || true)"
+  candidate_real="$candidate_dir/$(basename "$candidate")"
+  if [ -x "$candidate" ] && [ "$candidate_real" != "$self" ]; then
+    shared="$candidate"
+  fi
+fi
+
+if [ -f "$root/scripts/ci/early-gate.sh" ]; then
+  rc=0
+  bash "$root/scripts/ci/early-gate.sh" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    exit "$rc"
+  fi
+fi
+
+if [ -n "$shared" ]; then
+  hook_dir="$(dirname "$self")"
+  if [ -f "$hook_dir/link-shared-libs.sh" ]; then
+    # shellcheck source=link-shared-libs.sh
+    . "$hook_dir/link-shared-libs.sh"
+    if ! hg_link_shared_libs "$common_dir"; then
+      cat >&2 <<EOF
+pre-commit: refused — the shared secret-scan hook is installed, but a library it
+needs is missing from every directory it will look in:$HG_MISSING
+
+Why: this repo sets core.hooksPath=.githooks, so the chained hook resolves its
+secret-scan library through .githooks/ — a per-work-tree directory — while the
+libraries are machine-installed and untracked. A secret scan that did not run is
+not a clean scan, so the commit is refused.
+
+Repair, once per work tree:
+  bash scripts/install-hooks.sh
+which symlinks the libraries from the common git dir's hooks/ into .githooks/.
+If they are missing there too, the machine-wide installer must be re-run
+(gitops-production/scripts/hooks/install.sh); it honours core.hooksPath and
+installs into the effective hook dir — .githooks when core.hooksPath is set, as it
+is here — where it would clobber the tracked hooks. It is not a per-work-tree
+repair.
+EOF
+      exit 1
+    fi
+  fi
+
+  rc=0
+  "$shared" "$@" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    exit "$rc"
+  fi
+fi

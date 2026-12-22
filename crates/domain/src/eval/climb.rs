@@ -352,6 +352,10 @@ pub struct PromptTarget {
 /// pin shape the `eval` table's CHECK carries (`^[a-z][a-z0-9_]*@[1-9][0-9]*$`), with the version
 /// inside the stored `int` range. Every other lever leaves `target` as recorded prose and returns
 /// `Ok(None)`.
+///
+/// This pure function checks the pin's shape only. Whether the version belongs to the eval's own
+/// recipe key and whether its catalogue status is `active` or a `draft` candidate (never
+/// `retired`) is resolved by the handler against the tenant's catalogue before a run row exists.
 pub fn prompt_climb_target(
     lever: Option<&str>,
     target: Option<&str>,

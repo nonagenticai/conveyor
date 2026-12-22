@@ -978,6 +978,10 @@ mod tests {
                 // backfilled from pre-existing `project.tranche_id` assignments
                 // (0239_project_tranche_membership_backfill.sql).
                 (239, "project tranche membership backfill".to_owned()),
+                // Prompt preparation policy (0240_prompt_prepare_policy.sql).
+                (240, "prompt prepare policy".to_owned()),
+                // Prompt compaction inference-call role (0241_prompt_compaction_call_role.sql).
+                (241, "prompt compaction call role".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

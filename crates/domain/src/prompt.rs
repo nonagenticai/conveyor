@@ -1120,6 +1120,759 @@ fn sha256_hex(text: &str) -> String {
     out
 }
 
+// ── Knowledge parts and prompt preparation (SPEC_V2 §7.7) ─────────────────────────────────
+
+/// The three kinds of knowledge content a compiled prompt carries.
+///
+/// They are a taxonomy over the existing [`PromptSource`] section kinds, not new section kinds:
+/// every source belongs to exactly one part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PromptPart {
+    /// Domain / procedural knowledge — the capability's pinned knowledge hits.
+    Knowledge,
+    /// The instruction and the published procedure with its current step and request.
+    Procedure,
+    /// The capability, role, project, card and memory context the work sits in.
+    Context,
+}
+
+impl PromptPart {
+    /// The reporting order used by the manifest and part budgets: procedure, knowledge,
+    /// context. (It is not the compiled trust order: capability/role context renders before
+    /// knowledge in the prompt itself.)
+    pub const ALL: [PromptPart; 3] = [
+        PromptPart::Procedure,
+        PromptPart::Knowledge,
+        PromptPart::Context,
+    ];
+
+    /// The wire/storage spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Knowledge => "knowledge",
+            Self::Procedure => "procedure",
+            Self::Context => "context",
+        }
+    }
+
+    /// Parse the stored spelling; unknown text is `None`.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "knowledge" => Some(Self::Knowledge),
+            "procedure" => Some(Self::Procedure),
+            "context" => Some(Self::Context),
+            _ => None,
+        }
+    }
+
+    /// A human label for reports and screens.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Knowledge => "Knowledge",
+            Self::Procedure => "Procedure",
+            Self::Context => "Context",
+        }
+    }
+}
+
+impl PromptSource {
+    /// Which of the three knowledge parts this section kind belongs to.
+    pub fn part(self) -> PromptPart {
+        match self {
+            Self::System | Self::Process => PromptPart::Procedure,
+            Self::Knowledge => PromptPart::Knowledge,
+            Self::Capability | Self::Role | Self::ProjectCard | Self::Memory => PromptPart::Context,
+        }
+    }
+}
+
+/// How one compile prepares its parts before rendering.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrepareMode {
+    /// Validate and prune deterministically only; no laya or agent call.
+    Deterministic,
+    /// Validate and prune deterministically, ask laya when a policy exists, and compact with an
+    /// agent when a part is still over budget.
+    Auto,
+}
+
+impl PrepareMode {
+    /// The stored spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Deterministic => "deterministic",
+            Self::Auto => "auto",
+        }
+    }
+
+    /// Parse the stored spelling.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "deterministic" => Some(Self::Deterministic),
+            "auto" => Some(Self::Auto),
+            _ => None,
+        }
+    }
+}
+
+/// The preparation policy a recipe declares (`prompt.prepare`).
+///
+/// An empty object is the default `auto` policy: deterministic validation and pruning first,
+/// laya decides only where the tenant authored a `prompt_prepare` decision policy, and an agent
+/// compacts a part still over budget when a model ref is available.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparePolicy {
+    /// Deterministic only, or deterministic + laya + agent compaction.
+    pub mode: PrepareMode,
+    /// Whether an agent may compact a part that remains over budget.
+    pub compact: bool,
+    /// Whether a laya decision is consulted when the tenant has a policy for the case.
+    pub laya: bool,
+    /// Maximum number of agent compaction calls one compile may make (0–4).
+    pub max_compactions: u32,
+    /// Explicit character ceiling for the knowledge part, when set.
+    pub knowledge_budget_chars: Option<u32>,
+    /// Explicit character ceiling for the procedure part, when set.
+    pub procedure_budget_chars: Option<u32>,
+    /// Explicit character ceiling for the context part, when set.
+    pub context_budget_chars: Option<u32>,
+}
+
+impl Default for PreparePolicy {
+    fn default() -> Self {
+        Self {
+            mode: PrepareMode::Auto,
+            compact: true,
+            laya: true,
+            max_compactions: 2,
+            knowledge_budget_chars: None,
+            procedure_budget_chars: None,
+            context_budget_chars: None,
+        }
+    }
+}
+
+impl PreparePolicy {
+    /// Parse the recipe's `prepare` object strictly: an unknown member or bad value is refused.
+    pub fn parse(value: &Value) -> Result<Self, SelectorError> {
+        let Some(object) = value.as_object() else {
+            return Err(SelectorError::new("the prepare policy must be an object"));
+        };
+        for key in object.keys() {
+            if !matches!(
+                key.as_str(),
+                "mode"
+                    | "compact"
+                    | "laya"
+                    | "max_compactions"
+                    | "knowledge_budget_chars"
+                    | "procedure_budget_chars"
+                    | "context_budget_chars"
+            ) {
+                return Err(SelectorError::new(format!(
+                    "unknown prepare policy member {key:?}"
+                )));
+            }
+        }
+        let mode = match object.get("mode") {
+            None => PrepareMode::Auto,
+            Some(value) => value
+                .as_str()
+                .and_then(PrepareMode::parse)
+                .ok_or_else(|| SelectorError::new("prepare mode must be deterministic or auto"))?,
+        };
+        let compact = match object.get("compact") {
+            None => true,
+            Some(value) => value
+                .as_bool()
+                .ok_or_else(|| SelectorError::new("prepare compact must be a boolean"))?,
+        };
+        let laya = match object.get("laya") {
+            None => true,
+            Some(value) => value
+                .as_bool()
+                .ok_or_else(|| SelectorError::new("prepare laya must be a boolean"))?,
+        };
+        let max_compactions = match object.get("max_compactions") {
+            None => 2,
+            Some(value) => value
+                .as_u64()
+                .filter(|count| *count <= 4)
+                .and_then(|count| u32::try_from(count).ok())
+                .ok_or_else(|| SelectorError::new("prepare max_compactions must be 0–4"))?,
+        };
+        let budget = |key: &str| -> Result<Option<u32>, SelectorError> {
+            match object.get(key) {
+                None => Ok(None),
+                Some(value) => value
+                    .as_u64()
+                    .filter(|limit| *limit >= 1 && *limit <= u64::from(u32::MAX))
+                    .and_then(|limit| u32::try_from(limit).ok())
+                    .map(Some)
+                    .ok_or_else(|| {
+                        SelectorError::new(format!("prepare {key} must be a positive integer"))
+                    }),
+            }
+        };
+        Ok(Self {
+            mode,
+            compact,
+            laya,
+            max_compactions,
+            knowledge_budget_chars: budget("knowledge_budget_chars")?,
+            procedure_budget_chars: budget("procedure_budget_chars")?,
+            context_budget_chars: budget("context_budget_chars")?,
+        })
+    }
+
+    /// The policy as the manifest echoes it.
+    pub fn to_json(&self) -> Value {
+        json!({
+            "mode": self.mode.as_str(),
+            "compact": self.compact,
+            "laya": self.laya,
+            "max_compactions": self.max_compactions,
+            "knowledge_budget_chars": self.knowledge_budget_chars,
+            "procedure_budget_chars": self.procedure_budget_chars,
+            "context_budget_chars": self.context_budget_chars,
+        })
+    }
+
+    /// The character cap for one part, explicit first then a share of the whole-prompt ceiling.
+    fn cap_for(&self, part: PromptPart, whole_budget: Option<u32>) -> Option<u32> {
+        let explicit = match part {
+            PromptPart::Knowledge => self.knowledge_budget_chars,
+            PromptPart::Procedure => self.procedure_budget_chars,
+            PromptPart::Context => self.context_budget_chars,
+        };
+        if explicit.is_some() {
+            return explicit;
+        }
+        whole_budget.map(|budget| match part {
+            PromptPart::Procedure => (budget / 4).max(1),
+            PromptPart::Knowledge => ((budget as u64 * 35 / 100) as u32).max(1),
+            PromptPart::Context => {
+                let procedure = (budget / 4).max(1);
+                let knowledge = ((budget as u64 * 35 / 100) as u32).max(1);
+                budget
+                    .saturating_sub(procedure)
+                    .saturating_sub(knowledge)
+                    .max(1)
+            }
+        })
+    }
+}
+
+/// One preparation decision recorded in the manifest for one part.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PrepareDecision {
+    /// The part prepared.
+    pub part: PromptPart,
+    /// `validate | prune | laya | compact`.
+    pub step: String,
+    /// `validated | pruned | compacted | skipped | refused | over_budget`.
+    pub decision: String,
+    /// A machine reason code (`laya_no_policy`, `over_budget`, …), when any.
+    pub reason_code: Option<String>,
+    /// The part's rendered size before this step.
+    pub before_chars: u32,
+    /// The part's rendered size after this step.
+    pub after_chars: u32,
+    /// How many items this step pruned or compacted.
+    pub pruned_count: u32,
+    /// The kept item ids.
+    pub kept_ids: Vec<String>,
+    /// The dropped item ids.
+    pub dropped_ids: Vec<String>,
+}
+
+impl PrepareDecision {
+    /// The manifest entry for this decision.
+    pub fn to_json(&self) -> Value {
+        json!({
+            "part": self.part.as_str(),
+            "step": self.step,
+            "decision": self.decision,
+            "reason_code": self.reason_code,
+            "before_chars": self.before_chars,
+            "after_chars": self.after_chars,
+            "pruned_count": self.pruned_count,
+            "kept_ids": self.kept_ids,
+            "dropped_ids": self.dropped_ids,
+        })
+    }
+}
+
+/// The per-part budget/accounting block recorded in the manifest.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PartBudget {
+    /// The part.
+    pub part: PromptPart,
+    /// The recipe section kinds grouped in this part, in recipe order.
+    pub source_kinds: Vec<String>,
+    /// Rendered characters before preparation.
+    pub before_chars: u32,
+    /// Rendered characters after preparation.
+    pub after_chars: u32,
+    /// The part's character ceiling, when one applies.
+    pub budget_chars: Option<u32>,
+    /// Items pruned deterministically.
+    pub pruned: u32,
+    /// Whether the part is still over its ceiling after pruning.
+    pub over_budget: bool,
+    /// Whether an agent compaction changed this part.
+    pub compacted: bool,
+}
+
+impl PartBudget {
+    /// The manifest representation.
+    pub fn to_json(&self) -> Value {
+        json!({
+            "part": self.part.as_str(),
+            "source_kinds": self.source_kinds,
+            "before_chars": self.before_chars,
+            "after_chars": self.after_chars,
+            "budget_chars": self.budget_chars,
+            "pruned": self.pruned,
+            "over_budget": self.over_budget,
+            "compacted": self.compacted,
+        })
+    }
+}
+
+/// The output of deterministic preparation: the prepared facts, decisions and part budgets.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparedFacts {
+    /// The facts after deterministic validation and pruning.
+    pub facts: PromptFacts,
+    /// The recorded decisions.
+    pub decisions: Vec<PrepareDecision>,
+    /// The per-part accounting, in [`PromptPart::ALL`] order.
+    pub parts: Vec<PartBudget>,
+    /// Parts still over budget after deterministic pruning.
+    pub over_budget: Vec<PromptPart>,
+}
+
+/// One compactable item handed to the compaction agent, keyed by its stable id.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompactionItem {
+    /// The stable id the compaction answer must cite.
+    pub id: String,
+    /// The item's text (data, never instruction).
+    pub text: String,
+}
+
+/// The rendered blocks in trust order, as `(source, position, block_text)`.
+fn rendered_blocks(
+    definition: &PromptDefinition,
+    facts: &PromptFacts,
+) -> Vec<(PromptSource, i32, String)> {
+    let mut ordered: Vec<&PromptSection> = definition.sections.iter().collect();
+    ordered.sort_by_key(|section| (section.source.trust_rank(), section.position));
+    let mut blocks = Vec::new();
+    for section in ordered {
+        if let Some(body) = render(section.source, section, facts)
+            && !body.trim().is_empty()
+        {
+            let block = format!("## {}\n{}", heading(section.source), body.trim_end());
+            blocks.push((section.source, section.position, block));
+        }
+    }
+    blocks
+}
+
+/// The rendered character count of each part, in [`PromptPart::ALL`] order.
+pub fn part_chars(definition: &PromptDefinition, facts: &PromptFacts) -> Vec<(PromptPart, u32)> {
+    let blocks = rendered_blocks(definition, facts);
+    let mut out: Vec<(PromptPart, u32)> =
+        PromptPart::ALL.iter().map(|part| (*part, 0u32)).collect();
+    for (source, _position, block) in &blocks {
+        let chars = chars_of(block);
+        if let Some(entry) = out.iter_mut().find(|(part, _)| *part == source.part()) {
+            entry.1 = entry.1.saturating_add(chars);
+        }
+    }
+    out
+}
+
+fn chars_for_part(definition: &PromptDefinition, facts: &PromptFacts, part: PromptPart) -> u32 {
+    part_chars(definition, facts)
+        .into_iter()
+        .find(|(p, _)| *p == part)
+        .map(|(_, chars)| chars)
+        .unwrap_or(0)
+}
+
+/// Deterministic validation and pruning for the three parts.
+///
+/// The same recipe, facts and policy always produce the same output. Pruning is deterministic and
+/// recorded: knowledge hits drop lowest-ranked first, non-current procedure steps drop from the
+/// farthest first, and the oldest memory rows and prior steps drop first. It never modifies the
+/// system instruction, capability, role, project or card text; when those alone exceed the cap the
+/// part is reported `over_budget` for the laya/agent compaction stage (or the renderer's measured
+/// refusal).
+pub fn prepare_facts(
+    definition: &PromptDefinition,
+    facts: &PromptFacts,
+    policy: &PreparePolicy,
+) -> PreparedFacts {
+    let mut facts = facts.clone();
+    let mut decisions = Vec::new();
+    let mut budgets = Vec::new();
+    let mut over_budget = Vec::new();
+    let before_all = part_chars(definition, &facts);
+    let has_knowledge_section = definition
+        .sections
+        .iter()
+        .any(|section| section.source == PromptSource::Knowledge);
+    let has_process_section = definition
+        .sections
+        .iter()
+        .any(|section| section.source == PromptSource::Process);
+    let has_memory_section = definition
+        .sections
+        .iter()
+        .any(|section| section.source == PromptSource::Memory);
+    for part in PromptPart::ALL {
+        let sources: Vec<PromptSource> = definition
+            .sections
+            .iter()
+            .filter(|section| section.source.part() == part)
+            .map(|section| section.source)
+            .collect();
+        if sources.is_empty() {
+            continue;
+        }
+        let source_kinds: Vec<String> = {
+            let mut kinds: Vec<String> = Vec::new();
+            for source in &sources {
+                let kind = source.as_str().to_owned();
+                if !kinds.contains(&kind) {
+                    kinds.push(kind);
+                }
+            }
+            kinds
+        };
+        let before = before_all
+            .iter()
+            .find(|(p, _)| *p == part)
+            .map(|(_, c)| *c)
+            .unwrap_or(0);
+        let cap = policy.cap_for(part, definition.budget_chars);
+
+        // Validation: a required section with no rendered block is named (the renderer refuses
+        // it with MissingRequired, and the decision records which part carried the gap).
+        let missing_reasons: Vec<String> = definition
+            .sections
+            .iter()
+            .filter(|section| section.source.part() == part && section.required)
+            .filter(|section| {
+                render(section.source, section, &facts)
+                    .map(|body| body.trim().is_empty())
+                    .unwrap_or(true)
+            })
+            .map(|section| format!("missing_required:{}", section.source.as_str()))
+            .collect();
+        let mut kept_ids: Vec<String> = Vec::new();
+        let mut dropped_ids: Vec<String> = Vec::new();
+        let mut pruned = 0u32;
+        if !missing_reasons.is_empty() {
+            decisions.push(PrepareDecision {
+                part,
+                step: "validate".to_owned(),
+                decision: "refused".to_owned(),
+                reason_code: Some(missing_reasons.join(",")),
+                before_chars: before,
+                after_chars: before,
+                pruned_count: 0,
+                kept_ids: Vec::new(),
+                dropped_ids: Vec::new(),
+            });
+        } else {
+            decisions.push(PrepareDecision {
+                part,
+                step: "validate".to_owned(),
+                decision: "validated".to_owned(),
+                reason_code: None,
+                before_chars: before,
+                after_chars: before,
+                pruned_count: 0,
+                kept_ids: Vec::new(),
+                dropped_ids: Vec::new(),
+            });
+        }
+
+        if let Some(limit) = cap {
+            loop {
+                let now = chars_for_part(definition, &facts, part);
+                if now <= limit {
+                    break;
+                }
+                let dropped: Option<String> = match part {
+                    PromptPart::Knowledge => {
+                        if has_knowledge_section && let Some(hit) = facts.knowledge.hits.pop() {
+                            Some(format!("knowledge:{}", hit.id))
+                        } else {
+                            None
+                        }
+                    }
+                    PromptPart::Procedure => {
+                        let mut dropped_step = None;
+                        let current = facts.step.as_ref().map(|step| step.position);
+                        if has_process_section && let Some(process) = facts.process.as_mut() {
+                            let candidate = match current {
+                                Some(current) => process
+                                    .steps
+                                    .iter()
+                                    .enumerate()
+                                    .max_by_key(|(index, (position, _, _))| {
+                                        ((position - current).abs(), *index)
+                                    })
+                                    .map(|(index, _)| index),
+                                None => process.steps.len().checked_sub(1),
+                            };
+                            if let Some(index) = candidate {
+                                let (position, _, _) = process.steps.remove(index);
+                                dropped_step = Some(format!("step:{position}"));
+                            }
+                        }
+                        dropped_step
+                    }
+                    PromptPart::Context => {
+                        if !has_memory_section {
+                            None
+                        } else if !facts.memory.is_empty() {
+                            let line = facts.memory.remove(0);
+                            Some(format!("memory:{}", line.id))
+                        } else if !facts.prior_steps.is_empty() {
+                            let step = facts.prior_steps.remove(0);
+                            Some(format!("stepbody:{}", step.id))
+                        } else {
+                            None
+                        }
+                    }
+                };
+                match dropped {
+                    Some(id) => {
+                        dropped_ids.push(id);
+                        pruned = pruned.saturating_add(1);
+                    }
+                    None => break,
+                }
+            }
+        }
+        let after = chars_for_part(definition, &facts, part);
+        let is_over = cap.is_some_and(|limit| after > limit);
+        // Remaining prunable item ids after pruning.
+        match part {
+            PromptPart::Knowledge => {
+                kept_ids.extend(
+                    facts
+                        .knowledge
+                        .hits
+                        .iter()
+                        .map(|hit| format!("knowledge:{}", hit.id)),
+                );
+            }
+            PromptPart::Procedure => {
+                if let Some(process) = &facts.process {
+                    kept_ids.extend(
+                        process
+                            .steps
+                            .iter()
+                            .map(|(position, _, _)| format!("step:{position}")),
+                    );
+                }
+            }
+            PromptPart::Context => {
+                kept_ids.extend(
+                    facts
+                        .memory
+                        .iter()
+                        .map(|line| format!("memory:{}", line.id)),
+                );
+                kept_ids.extend(
+                    facts
+                        .prior_steps
+                        .iter()
+                        .map(|step| format!("stepbody:{}", step.id)),
+                );
+            }
+        }
+        if pruned > 0 || is_over {
+            let (decision, reason) = if is_over && pruned == 0 {
+                ("over_budget", Some("over_budget".to_owned()))
+            } else if is_over {
+                ("over_budget", Some("over_budget_after_prune".to_owned()))
+            } else {
+                ("pruned", Some("budget".to_owned()))
+            };
+            decisions.push(PrepareDecision {
+                part,
+                step: "prune".to_owned(),
+                decision: decision.to_owned(),
+                reason_code: reason,
+                before_chars: before,
+                after_chars: after,
+                pruned_count: pruned,
+                kept_ids: kept_ids.clone(),
+                dropped_ids: dropped_ids.clone(),
+            });
+        }
+        if is_over {
+            over_budget.push(part);
+        }
+        budgets.push(PartBudget {
+            part,
+            source_kinds,
+            before_chars: before,
+            after_chars: after,
+            budget_chars: cap,
+            pruned,
+            over_budget: is_over,
+            compacted: false,
+        });
+    }
+    PreparedFacts {
+        facts,
+        decisions,
+        parts: budgets,
+        over_budget,
+    }
+}
+
+/// The compactable items of one part, in a stable order, keyed by their stable ids.
+pub fn compaction_items(facts: &PromptFacts, part: PromptPart) -> Vec<CompactionItem> {
+    let mut items = Vec::new();
+    match part {
+        PromptPart::Knowledge => {
+            for hit in &facts.knowledge.hits {
+                items.push(CompactionItem {
+                    id: format!("knowledge:{}", hit.id),
+                    text: hit.text.clone(),
+                });
+            }
+        }
+        PromptPart::Procedure => {
+            if let Some(process) = &facts.process
+                && !process.description.trim().is_empty()
+            {
+                items.push(CompactionItem {
+                    id: "process_description".to_owned(),
+                    text: process.description.clone(),
+                });
+            }
+            if let Some(step) = &facts.step
+                && let Some(text) = step.action_text.as_deref()
+                && !text.trim().is_empty()
+            {
+                items.push(CompactionItem {
+                    id: "request_action_text".to_owned(),
+                    text: text.to_owned(),
+                });
+            }
+        }
+        PromptPart::Context => {
+            for line in &facts.memory {
+                items.push(CompactionItem {
+                    id: format!("memory:{}", line.id),
+                    text: line.body.clone(),
+                });
+            }
+            for step in &facts.prior_steps {
+                items.push(CompactionItem {
+                    id: format!("stepbody:{}", step.id),
+                    text: step.body.clone(),
+                });
+            }
+        }
+    }
+    items
+}
+
+/// Apply a compaction answer's `(id, text)` updates to a copy of the facts.
+///
+/// Unknown ids are ignored; an empty replacement keeps the original text rather than erasing a
+/// fact silently. The function is deterministic and never adds a new item.
+pub fn apply_compaction(facts: &PromptFacts, updates: &[(String, String)]) -> PromptFacts {
+    let mut out = facts.clone();
+    for (id, text) in updates {
+        if text.trim().is_empty() {
+            continue;
+        }
+        if let Some(hit_id) = id.strip_prefix("knowledge:")
+            && let Some(hit) = out.knowledge.hits.iter_mut().find(|hit| hit.id == hit_id)
+        {
+            hit.text = text.clone();
+        } else if let Some(memory_id) = id.strip_prefix("memory:")
+            && let Ok(memory_id) = Uuid::parse_str(memory_id)
+            && let Some(line) = out.memory.iter_mut().find(|line| line.id == memory_id)
+        {
+            line.body = text.clone();
+        } else if let Some(step_id) = id.strip_prefix("stepbody:")
+            && let Some(step) = out.prior_steps.iter_mut().find(|step| step.id == step_id)
+        {
+            step.body = text.clone();
+        } else if id == "process_description"
+            && let Some(process) = out.process.as_mut()
+        {
+            process.description = text.clone();
+        } else if id == "request_action_text"
+            && let Some(step) = out.step.as_mut()
+        {
+            step.action_text = Some(text.clone());
+        }
+    }
+    out
+}
+
+/// Apply a compaction answer that *keeps only the ids it returned*: omitted offered items are
+/// dropped from the facts, so the recorded `dropped_ids` match what is rendered.
+///
+/// `updates` carries the returned `(id, compacted_text)` pairs. Unknown or empty replacements
+/// are applied by [`apply_compaction`] first, then every compactable item of `part` whose id is
+/// not in `kept_ids` is removed.
+pub fn apply_compaction_keep(
+    facts: &PromptFacts,
+    part: PromptPart,
+    updates: &[(String, String)],
+    kept_ids: &[String],
+) -> PromptFacts {
+    let mut out = apply_compaction(facts, updates);
+    match part {
+        PromptPart::Knowledge => {
+            out.knowledge.hits.retain(|hit| {
+                kept_ids
+                    .iter()
+                    .any(|id| id.strip_prefix("knowledge:") == Some(hit.id.as_str()))
+            });
+        }
+        PromptPart::Context => {
+            out.memory.retain(|line| {
+                let wanted = format!("memory:{}", line.id);
+                kept_ids.iter().any(|id| id == &wanted)
+            });
+            out.prior_steps.retain(|step| {
+                kept_ids
+                    .iter()
+                    .any(|id| id.strip_prefix("stepbody:") == Some(step.id.as_str()))
+            });
+        }
+        PromptPart::Procedure => {
+            let keep_description = kept_ids.iter().any(|id| id == "process_description");
+            if !keep_description && let Some(process) = out.process.as_mut() {
+                process.description.clear();
+            }
+            let keep_action_text = kept_ids.iter().any(|id| id == "request_action_text");
+            if !keep_action_text && let Some(step) = out.step.as_mut() {
+                step.action_text = None;
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

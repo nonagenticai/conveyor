@@ -1222,8 +1222,8 @@ class WriteProofs(unittest.TestCase):
             # 28 spend, one send.
             # After merging #3200's media.jeveration_text_to_image (spend, 623 -> 624 spend
             # candidates) with the #3381 discard-effect downgrade (write -> destructive): 622
-            # writes, 46 destructive, 29 spend, one send.
-            {"write": 622, "destructive": 46, "spend": 29, "send": 1},
+            # writes (622 before prompt_recipes.update), 46 destructive, 29 spend, one send.
+            {"write": 623, "destructive": 46, "spend": 29, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1340,12 +1340,12 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
         # four YouTube write bindings, #3177's GitHub channel write binding and #3200's
         # media.jeveration_text_to_image (spend):
-        # 566 bindings and 130 residuals reproduce.
+        # 567 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("566 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("567 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

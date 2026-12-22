@@ -911,6 +911,7 @@
     "prompt_recipes.get",
     "prompt_recipes.list",
     "prompt_recipes.retire",
+    "prompt_recipes.update",
     "proofs.attest",
     "proofs.catalogue",
     "proofs.get",
