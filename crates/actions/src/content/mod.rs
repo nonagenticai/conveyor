@@ -3,6 +3,12 @@
 //! CONTENT WP1 (conveyor#2941) holds the evidence ledger, corrections and benchmark/leaderboard
 //! actions; the page-spec `/2` hook lives beside W1 in `crate::site::page_spec`.
 //!
+//! CONTENT WP2 (conveyor#2943) adds the figure renderers and deterministic checks:
+//!
+//! - `figures`: `content.render_chart`, the `content.figure_plan/1` document,
+//!   `content.figure_check` and the shared multimedia asset plan;
+//! - `checks`: `content.copy_check`, `content.evidence_check` and `content.seo_a11y_check`.
+//!
 //! CONTENT WP4 (conveyor#2944) adds the channel delivery adapters and governance:
 //!
 //! - `website_adapter`: the versioned repo-native `homepage_manifest_v1` adapter and
@@ -16,9 +22,11 @@
 //!   no render action or render output.
 
 pub mod benchmarks;
+pub mod checks;
 pub mod common;
 pub mod delivery;
 pub mod evidence;
+pub mod figures;
 pub mod newsletter;
 pub mod public_links;
 pub mod video_inputs;

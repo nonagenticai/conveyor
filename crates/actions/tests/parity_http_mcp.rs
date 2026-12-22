@@ -5131,8 +5131,11 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("compliance.obligations_list", json!({}), None),
         plain("compliance.obligations_update", json!({}), None),
         plain("content.benchmark_record", json!({}), None),
+        plain("content.copy_check", json!({}), None),
+        plain("content.evidence_check", json!({}), None),
         plain("content.evidence_ingest", json!({}), None),
         plain("content.evidence_revise", json!({}), None),
+        plain("content.figure_check", json!({}), None),
         plain("content.leaderboard_snapshot", json!({}), None),
         plain("content.newsletter_preview", json!({}), None),
         plain("content.newsletter_send", json!({}), None),
@@ -5143,6 +5146,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("content.page_render", json!({}), None),
         plain("content.page_status", json!({}), None),
         plain("content.public_link_check", json!({}), None),
+        plain("content.render_chart", json!({}), None),
+        plain("content.seo_a11y_check", json!({}), None),
         plain("content.video_input_pack", json!({}), None),
         plain("context.manifest_get", json!({}), None),
         plain("conversations.import_turns", json!({}), None),
@@ -5247,6 +5252,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media.inspect_app", json!({}), None),
         plain("media.mux_video", json!({}), None),
         plain("media.prepare_image", json!({}), None),
+        plain("media.render_mermaid", json!({}), None),
         plain("media.render_segment", json!({}), None),
         plain("media.render_static_insert", json!({}), None),
         plain("media.render_timeline", json!({}), None),
@@ -10255,8 +10261,8 @@ fn ladder_samples() -> Vec<Sample> {
         // transports. The success path needs a configured laya and its own suites.
         plain("laya.classify", json!({}), None),
         {
-            // No successful replay carries the key, so the L1 path answers
-            // `503 gate_unavailable` and writes nothing — the same body on both transports.
+            // No completed replay carries the key, so the L1 path answers
+            // `422 laya_call_unverified` and writes nothing — the same body on both transports.
             let mut sample = plain("ladder.evaluate", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -10268,7 +10274,7 @@ fn ladder_samples() -> Vec<Sample> {
                     "laya_key": "parity-laya-never-called"
                 })
             });
-            expecting(sample, 503)
+            expecting(sample, 422)
         },
         {
             let mut sample = plain("ladder.record", json!({}), None);

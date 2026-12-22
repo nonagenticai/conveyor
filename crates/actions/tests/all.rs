@@ -258,12 +258,18 @@ mod compliance_findings;
 mod compliance_register;
 #[path = "content_benchmarks.rs"]
 mod content_benchmarks;
+#[path = "content_checks.rs"]
+mod content_checks;
 #[path = "content_delivery.rs"]
 mod content_delivery;
 #[path = "content_evidence.rs"]
 mod content_evidence;
 #[path = "content_family_reachability.rs"]
 mod content_family_reachability;
+#[path = "content_figures.rs"]
+mod content_figures;
+#[path = "content_multimedia_assets.rs"]
+mod content_multimedia_assets;
 #[path = "content_newsletter.rs"]
 mod content_newsletter;
 #[path = "content_public_links.rs"]
@@ -534,6 +540,8 @@ mod mcp_tasks_contract;
 mod media_captions;
 #[path = "media_compile_family.rs"]
 mod media_compile_family;
+#[path = "media_content_render.rs"]
+mod media_content_render;
 #[path = "media_discovery_tools.rs"]
 mod media_discovery_tools;
 #[path = "media_inspect.rs"]

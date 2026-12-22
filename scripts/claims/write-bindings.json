@@ -549,6 +549,10 @@
       "class": "write",
       "target": "crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff"
     },
+    "content.render_chart": {
+      "class": "write",
+      "target": "crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan"
+    },
     "content.video_input_pack": {
       "class": "write",
       "target": "crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render"
@@ -1148,6 +1152,10 @@
     "media.render_html": {
       "class": "write",
       "target": "crates/actions/tests/media_runner_payload.rs::render_html_declares_its_closed_output_set"
+    },
+    "media.render_mermaid": {
+      "class": "write",
+      "target": "crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions"
     },
     "media.render_static_insert": {
       "class": "write",
