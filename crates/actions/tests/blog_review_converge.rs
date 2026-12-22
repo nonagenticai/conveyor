@@ -227,8 +227,8 @@ fn only_unresolved_sentences_carry_verdicts() {
     );
 }
 
-/// `@verify=B023REV.6` — a cleared unchanged sentence is carried without consuming a new verdict,
-/// a changed sentence is planned and verified, and a previous failure is not carried.
+/// B023REV.6 (actions side) — a cleared unchanged sentence is carried without consuming a new
+/// verdict, a changed sentence is planned and verified, and a previous failure is not carried.
 #[test]
 fn converge_reuses_cleared_sentences_and_reverifies_changed() {
     let a = unresolved(1);
