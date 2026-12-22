@@ -3,7 +3,7 @@
     "crates/actions/tests/plan_spine.rs": "ad02d0aa39c9a67e58b805880f55e3d7c1d534bb70a458e79be58a47062b110e",
     "crates/actions/tests/rework_path.rs": "726266baf96d5a99a4eb80f6bd24541b15ef477dfa5634b5ad803ef74e69ca3f",
     "scripts/ci/tests/checks_merge_profile.sh": "b185f161d72edcad28a843f15317992becda6b700185713b00b3c06b0582e7e7",
-    "scripts/ci/tests/ci_shard_contract.sh": "2c9109eac56b67cf1286672945e63c3c9ab9b0287dfe3468b0f205e3b03bb850",
+    "scripts/ci/tests/ci_shard_contract.sh": "93bf621fd691cc9d185b4fed73f5922c23f6ba3eb0337b0e6df1ead087c42f44",
     "scripts/ci/tests/gate_affected.sh": "6e677b6750035d755bab421c3e482b3b6bce7853e8d574c9172a1bc8f0a4a7d6",
     "scripts/ci/tests/gate_text.sh": "6770fd49f20f868284cad58b4505623a63ba6ed6dfd95ff2c16dfc6e8174f16b"
   },
