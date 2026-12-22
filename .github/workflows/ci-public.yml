@@ -646,9 +646,10 @@ jobs:
           bash scripts/ci/tests/keybind_gap_c2-signup.sh
           bash scripts/ci/tests/keybind_gap_spec-evidence.sh
           bash scripts/ci/tests/keybind_gap_coding-toolkit.sh
-          # KBR.PROVLSR.2440 stays red: PRV.P3.1-PRV.P3.3 are not implemented (#2441); only
-          # the delivered #2167 and #3047 parts run here until those keys land.
+          # #2440's PRV.P3.1-PRV.P3.3 removal/removal-retry/resolve lifecycle landed on this
+          # lane (platform_provisioning.rs + migration 0242), so all three parts run here.
           bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.2167
+          bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.2440
           bash scripts/ci/tests/keybind_gap_provisioning-lsr.sh KBR.PROVLSR.3047
           bash scripts/ci/tests/keybind_gap_superseded-fixes.sh
 

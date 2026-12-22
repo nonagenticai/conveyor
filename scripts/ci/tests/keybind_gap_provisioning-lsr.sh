@@ -5,8 +5,9 @@
 # #2167 projects: every closure rests on its plan's acceptance, executed with a receipt
 # #2440 provisioning: conveyor tenant provisioning and the Telegram approval flow
 # (the signup intake, Telegram decision and approve/reject/retry surfaces delivered under #2441
-#  P3 / #2987; the removal and stuck-request lifecycle PRV.P3.* is not implemented in this tree
-#  and deliberately carries no tag here)
+#  P3 / #2987, plus the removal / removal-retry / stuck-request-resolve lifecycle PRV.P3.*
+#  delivered in this lane: routes /api/signup-approvals/{id}/removal, /removal-retry, /resolve,
+#  migration 0242_tenant_removal.sql, and the three dedicated tests in platform_provisioning.rs)
 # #3047 fix: Laya shadow dedupe, deterministic saturation sampling, tool signal and labelled metrics
 #
 # Acceptance scenarios of this gap unit:
@@ -204,6 +205,72 @@ assert "async fn retry_does_not_duplicate_tenant_user_or_tokens(" in test
 PY
 }
 
+check_prv_p3_1() {
+  check_signup_rollup || return 1
+  python3 -I - <<'PY'
+from pathlib import Path
+
+route = Path("crates/api/src/routes/signup.rs").read_text(encoding="utf-8")
+platform = Path("crates/store/src/platform.rs").read_text(encoding="utf-8")
+secret = Path("crates/store/src/secret.rs").read_text(encoding="utf-8")
+migration = Path("migrations/0242_tenant_removal.sql").read_text(encoding="utf-8")
+lib = Path("crates/api/src/lib.rs").read_text(encoding="utf-8")
+test = Path("crates/api/tests/platform_provisioning.rs").read_text(encoding="utf-8")
+assert 'path = "/api/signup-approvals/{id}/removal"' in route
+assert "pub async fn removal(" in route and 'routes::signup::removal' in lib
+assert "require_super_admin(&identity)?" in route
+for fn in ("pub async fn delete_membership", "pub async fn delete_user", "pub async fn delete_tenant"):
+    assert fn in platform, fn
+assert "pub async fn delete_named_tx" in secret
+assert '"licence.token"' in route
+assert "platform_delete_user" in migration and "platform_delete_tenant" in migration
+assert "SECURITY DEFINER" in migration
+assert ("@verify" "=PRV.P3.1") in test
+assert "async fn removal_revokes_outstanding_tokens(" in test
+PY
+}
+
+check_prv_p3_2() {
+  check_signup_rollup || return 1
+  python3 -I - <<'PY'
+from pathlib import Path
+
+route = Path("crates/api/src/routes/signup.rs").read_text(encoding="utf-8")
+store = Path("crates/store/src/signup.rs").read_text(encoding="utf-8")
+lib = Path("crates/api/src/lib.rs").read_text(encoding="utf-8")
+test = Path("crates/api/tests/platform_provisioning.rs").read_text(encoding="utf-8")
+assert 'path = "/api/signup-approvals/{id}/removal-retry"' in route
+assert "pub async fn removal_retry(" in route and 'routes::signup::removal_retry' in lib
+assert "async fn retry_removal_core(" in route
+assert "pub async fn update_removal" in store and "pub async fn mark_removed" in store
+assert "SET status = 'removed', removal = $2" in store
+assert "WHERE id = $1 AND status = 'approved' AND removal IS NULL" in store
+assert "removal_not_recorded" in route
+assert ("@verify" "=PRV.P3.2") in test
+assert "async fn removal_retry_is_idempotent(" in test
+PY
+}
+
+check_prv_p3_3() {
+  check_signup_rollup || return 1
+  python3 -I - <<'PY'
+from pathlib import Path
+
+route = Path("crates/api/src/routes/signup.rs").read_text(encoding="utf-8")
+store = Path("crates/store/src/signup.rs").read_text(encoding="utf-8")
+lib = Path("crates/api/src/lib.rs").read_text(encoding="utf-8")
+test = Path("crates/api/tests/platform_provisioning.rs").read_text(encoding="utf-8")
+assert 'path = "/api/signup-approvals/{id}/resolve"' in route
+assert "pub async fn resolve(" in route and 'routes::signup::resolve' in lib
+assert "PROVISIONING_RETRY_BUDGET" in store
+assert "async fn resolve_stuck_core(" in route
+assert "RESOLVE_OUTCOMES" in route
+assert "retry_budget_not_exhausted" in route
+assert ("@verify" "=PRV.P3.3") in test
+assert "async fn stuck_request_resolves_with_outcome(" in test
+PY
+}
+
 
 # ── #3047 checks ─────────────────────────────────────────────────────────────────────────────
 
@@ -336,13 +403,28 @@ if [ -z "$only" ] || [ "$only" = "KBR.PROVLSR.2440" ]; then
     bad "PRV.P2.3" "retry idempotency check failed"
     part=1
   fi
-  # Honest gap: PRV.P3.1-PRV.P3.3 (tenant removal, removal retry, stuck-request resolution) are
-  # not implemented in this tree (#2440 was superseded by open #2441). The gap scenario requires
-  # EVERY listed key bound, so KBR.PROVLSR.2440 stays red until those three keys exist.
-  if [ "$part" -eq 0 ]; then
-    bad "KBR.PROVLSR.2440" "PRV.P3.1, PRV.P3.2 and PRV.P3.3 are absent from this tree; six of nine #2440 keys are bound"
+  if check_prv_p3_1; then
+    ok "PRV.P3.1" "an approved removal deprovisions the tenant, first user, membership and sealed licence tokens, retaining the request evidence"
   else
-    bad "KBR.PROVLSR.2440" "one or more #2440 keys failed (and PRV.P3.1-PRV.P3.3 remain unbound)"
+    bad "PRV.P3.1" "removal lifecycle check failed"
+    part=1
+  fi
+  if check_prv_p3_2; then
+    ok "PRV.P3.2" "removal-retry converges a failed removal without double deletion and a further retry is a no-op"
+  else
+    bad "PRV.P3.2" "removal retry idempotency check failed"
+    part=1
+  fi
+  if check_prv_p3_3; then
+    ok "PRV.P3.3" "a request stuck after its retry budget resolves with a recorded outcome and evidence and leaves the queue"
+  else
+    bad "PRV.P3.3" "stuck-request resolve check failed"
+    part=1
+  fi
+  if [ "$part" -eq 0 ]; then
+    ok "KBR.PROVLSR.2440" "all nine #2440 scenario keys are literally tagged on dedicated tests and checks"
+  else
+    bad "KBR.PROVLSR.2440" "one or more #2440 keys failed"
   fi
 fi
 

@@ -982,6 +982,9 @@ mod tests {
                 (240, "prompt prepare policy".to_owned()),
                 // Prompt compaction inference-call role (0241_prompt_compaction_call_role.sql).
                 (241, "prompt compaction call role".to_owned()),
+                // Signup removal lifecycle SECURITY DEFINER delete helpers
+                // (0242_tenant_removal.sql).
+                (242, "tenant removal".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
