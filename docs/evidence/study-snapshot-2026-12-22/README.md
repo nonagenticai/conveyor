@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-22 (design-pack-data bundle 00c976c026)
+# Study snapshot — 2026-12-22 (design-pack-data bundle bf709b61bf)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,15 +13,15 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-22** installed design-pack-data bundle
-**00c976c026** (`generated_at` **2026-12-21T20:41:58.858628+00:00**, `git_sha`
-**1275d1cc2fb6d979cd2287ddc4cbd677c305a28c**; bundle manifest `generated_at`
-2026-12-21T20:41:58.858628+00:00 / `git_sha` 1275d1cc2fb6d979cd2287ddc4cbd677c305a28c, migration
+**bf709b61bf** (`generated_at` **2026-12-21T20:41:58.858628+00:00**, `git_sha`
+**9f38514dae2516c9ba2775143f66f22aeb95dd2f**; bundle manifest `generated_at`
+2026-12-21T20:41:58.858628+00:00 / `git_sha` 9f38514dae2516c9ba2775143f66f22aeb95dd2f, migration
 **238** `context manifest anchors`, tenant `nonagentic`). No database URL, host name or secret is
 recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
 
 The record now carries:
 
-- **2,209 documents** (all published: 2,209 of 2,209); **311 governed assets**.
+- **2,209 documents** (all published: 2,209 of 2,209); **312 governed assets**.
 - **18 live tranches (numbers 0–17): 16 closed / 2 authorised**,
   **18 reviews (15 continue, 1 pause, 1 stop, 1 close)** — tranche 17 (Architecture buildout)
   is authorised by the tranche 16 `continue` review.
@@ -50,8 +50,9 @@ Compared with the prior measure (`docs/evidence/study-snapshot-2026-12-21/`, bun
 1 stop, 1 close; 61 active / 7 draft projects; realisation 5 baselined / 8 realised): documents
 2,208→2,209, projects active 61→66 and draft 7→2, tranches 15 closed / 1 authorised / 2 planned →
 16 closed / 2 authorised, reviews 17→18 (continue 14→15), and realisation 8 realised → 4 realised
-with 4 transitioned (5 baselined unchanged). Governed assets, contracts, benefits, registers,
-streams, iterations, dependencies and plan bindings are unchanged.
+with 4 transitioned (5 baselined unchanged) and governed assets 311→**312** (the live ADR 0041
+governed_asset row; contracts, benefits, registers, streams, iterations, dependencies and plan
+bindings unchanged).
 
 ## Derivation
 

@@ -172,10 +172,10 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-22
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **00c976c026** (`docs/design/data/snapshot.js`) of the
+from the installed design-pack-data bundle **bf709b61bf** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-22** (the snapshot generated stamp is 2026-12-21T20:41:58.858628+00:00 and its git
-sha is `1275d1cc2f`; the bundle manifest carries generated_at 2026-12-21T20:41:58.858628+00:00 /
-git_sha `1275d1cc2fb6d979cd2287ddc4cbd677c305a28c`, migration **238** `context manifest anchors`, tenant
+sha is `9f38514dae`; the bundle manifest carries generated_at 2026-12-21T20:41:58.858628+00:00 /
+git_sha `9f38514dae2516c9ba2775143f66f22aeb95dd2f`, migration **238** `context manifest anchors`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
 committed in `docs/evidence/study-snapshot-2026-12-22/figures.json`; no count below is typed from
 memory. The 2026-12-16 re-measure answered the daily freshness check (#1708) and the
@@ -224,8 +224,9 @@ iterations, dependencies and plan bindings unchanged. **On 2026-12-22 the bundle
 re-measured the live record: documents 2,208→**2,209** (all published); projects active
 61→**66** and draft 7→**2**; tranches 15 closed / 1 authorised / 2 planned → **16 closed /
 2 authorised**; reviews 17→**18** (continue 14→**15**); realization 8 `realised` →
-**4 `realised`**, 4 `transitioned` and 5 `baselined`. Governed assets, contracts, benefit
-profiles, registers, streams, iterations, dependencies and plan bindings are unchanged.
+**4 `realised`**, 4 `transitioned` and 5 `baselined`. **The same day's later bundle bf709b61bf**
+re-measured the live record: governed assets 311→**312** (the live ADR 0041 `governed_asset` row);
+all other cited figures unchanged.
 
 - **The programme carries 81 projects**: 10 closed, 66 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME`, `M7`) and 1 archived
@@ -235,7 +236,7 @@ profiles, registers, streams, iterations, dependencies and plan bindings are unc
   repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
   `closure-review` closure outputs. **2,209 of 2,209 documents are published**, and the record
-  carries **311 governed assets**.
+  carries **312 governed assets**.
 - **The 18 live tranches (numbers 0–17) are 16 closed / 2 authorised.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 17
   (Architecture buildout) was authorised at 2026-12-21T20:42:25Z by tranche 16's `continue`
@@ -422,7 +423,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-22/` — the measured figures behind §5 on the 2026-12-22
-  bundle 00c976c026 (2,209 documents, 311 governed assets, 16 closed / 2 authorised
+  bundle bf709b61bf (2,209 documents, 312 governed assets, 16 closed / 2 authorised
   tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 81 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-21/` — the prior measured figures behind §5 on the
