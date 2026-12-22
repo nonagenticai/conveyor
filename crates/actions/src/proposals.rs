@@ -64,11 +64,11 @@ pub const CONTRACT_TARGET_PREFIX: &str = "contract/";
 
 // ── shared helpers ────────────────────────────────────────────────────────────────────────
 
-fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
+pub(crate) fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
     (!actor_id.is_nil()).then_some(actor_id)
 }
 
-fn sha256_hex(text: &str) -> String {
+pub(crate) fn sha256_hex(text: &str) -> String {
     let digest = Sha256::digest(text.as_bytes());
     let mut out = String::with_capacity(digest.len() * 2);
     for byte in digest {
@@ -77,7 +77,7 @@ fn sha256_hex(text: &str) -> String {
     out
 }
 
-fn require_non_blank(field: &str, raw: &str) -> Result<String, ActionError> {
+pub(crate) fn require_non_blank(field: &str, raw: &str) -> Result<String, ActionError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err(invalid(field, "required", "must not be empty"));
@@ -85,7 +85,7 @@ fn require_non_blank(field: &str, raw: &str) -> Result<String, ActionError> {
     Ok(trimmed.to_owned())
 }
 
-fn optional_trimmed(raw: Option<String>) -> Option<String> {
+pub(crate) fn optional_trimmed(raw: Option<String>) -> Option<String> {
     raw.map(|value| value.trim().to_owned())
         .filter(|value| !value.is_empty())
 }
@@ -170,7 +170,9 @@ fn document_version_of(record: &store::document::DocumentRecord) -> i64 {
     i64::try_from(record.version.get()).unwrap_or(i64::MAX)
 }
 
-fn decode_cursor(raw: Option<&str>) -> Result<Option<(DateTime<Utc>, Uuid)>, ActionError> {
+pub(crate) fn decode_cursor(
+    raw: Option<&str>,
+) -> Result<Option<(DateTime<Utc>, Uuid)>, ActionError> {
     match raw {
         None => Ok(None),
         Some(raw) => store::actions::decode_time_cursor(raw)
@@ -185,7 +187,10 @@ fn decode_cursor(raw: Option<&str>) -> Result<Option<(DateTime<Utc>, Uuid)>, Act
     }
 }
 
-fn proposals_error(error: store::proposals::ProposalsStoreError, action: &str) -> ActionError {
+pub(crate) fn proposals_error(
+    error: store::proposals::ProposalsStoreError,
+    action: &str,
+) -> ActionError {
     use store::proposals::ProposalsStoreError as E;
     match error {
         E::Database(error) => store_error(error, action),
@@ -197,7 +202,7 @@ fn proposals_error(error: store::proposals::ProposalsStoreError, action: &str) -
     }
 }
 
-fn pricing_basis_unapproved(basis_id: Uuid) -> ActionError {
+pub(crate) fn pricing_basis_unapproved(basis_id: Uuid) -> ActionError {
     ActionError::new(
         409,
         "pricing_basis_unapproved",
@@ -208,7 +213,7 @@ fn pricing_basis_unapproved(basis_id: Uuid) -> ActionError {
     )
 }
 
-fn proposal_not_approved(proposal_id: Uuid) -> ActionError {
+pub(crate) fn proposal_not_approved(proposal_id: Uuid) -> ActionError {
     ActionError::new(
         409,
         "proposal_not_approved",
@@ -219,7 +224,7 @@ fn proposal_not_approved(proposal_id: Uuid) -> ActionError {
     )
 }
 
-fn contract_not_approved(contract_id: Uuid) -> ActionError {
+pub(crate) fn contract_not_approved(contract_id: Uuid) -> ActionError {
     ActionError::new(
         409,
         "contract_not_approved",
@@ -298,7 +303,7 @@ async fn approval_view_tx(
     })
 }
 
-async fn approved_document_for_gate_tx(
+pub(crate) async fn approved_document_for_gate_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     document_id: Uuid,
@@ -463,7 +468,7 @@ async fn require_approved_claim_tx(
 /// version, and carries the recorded person-approved `documents.publish` gate for
 /// `document/<id>`. The gate id is the one `documents.publish` merged into `document.meta.gate`
 /// when it moved the row into the public window.
-async fn require_approved_pricing_basis_tx(
+pub(crate) async fn require_approved_pricing_basis_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     basis: &store::proposals::PricingBasisRecord,
