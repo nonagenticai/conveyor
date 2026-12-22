@@ -360,7 +360,7 @@ async fn append_ask_turn_tx(
     .await
     .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     let event = store::copilot::conversation_turn_event(&turn, Some(link.card_id), Some(run_id));
-    store::outbox::append(&mut *conn, tenant, &event)
+    store::outbox::append_occurrence(&mut *conn, tenant, &event)
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     Ok(())

@@ -193,12 +193,21 @@ pub async fn append_raw_event(
         correlation_id: None,
         causation_id: None,
     };
-    let stored = store::outbox::append(&mut *conn, ctx.tenant, &row)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, event_type = event.event_type, "append board event");
-            ActionError::internal()
-        })?;
+    // The delivered event carries the pre/post aggregate documents; two legitimate writes of
+    // the same compact event payload on one card differ there, while an identical retry does
+    // not. Fold them into the idempotency key without changing the stored payload.
+    let discriminator = serde_json::json!({"data": event.data, "prev_data": event.prev_data});
+    let stored = store::outbox::append_with_discriminator(
+        &mut *conn,
+        ctx.tenant,
+        &row,
+        Some(&discriminator),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, event_type = event.event_type, "append board event");
+        ActionError::internal()
+    })?;
     enqueue_deliveries(conn, ctx, event, stored.id).await
 }
 

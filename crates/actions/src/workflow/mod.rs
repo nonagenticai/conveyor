@@ -63,7 +63,7 @@ pub async fn emit_workflow_event(
         correlation_id: None,
         causation_id: None,
     };
-    store::outbox::append(&mut *conn, ctx.tenant, &row)
+    store::outbox::append_occurrence(&mut *conn, ctx.tenant, &row)
         .await
         .map_err(|error| {
             tracing::error!(%error, event = event_type, action = ctx.action, "append workflow event");

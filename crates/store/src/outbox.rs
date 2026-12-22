@@ -195,6 +195,19 @@ pub fn canonical_json(value: &Value) -> Value {
 /// causation_id`; two writes with the same scope and the same payload value share a key, and
 /// any change to the payload (or to the scope) yields a different key.
 pub fn idempotency_key(tenant: TenantId, event: &NewEvent) -> Result<String, OutboxError> {
+    idempotency_key_with(tenant, event, None)
+}
+
+/// The idempotency key with an optional discriminator appended to the hashed payload.
+///
+/// Board events carry their post- and pre-mutation documents beside the compact event payload;
+/// the discriminator lets the key distinguish legitimate repeated writes of the same event
+/// document (for example two value changes on one card) while an identical retry still dedupes.
+fn idempotency_key_with(
+    tenant: TenantId,
+    event: &NewEvent,
+    discriminator: Option<&Value>,
+) -> Result<String, OutboxError> {
     let canonical = canonical_json(&event.payload);
     let payload = serde_json::to_vec(&canonical)
         .map_err(|e| OutboxError::Database(sqlx::Error::Encode(Box::new(e))))?;
@@ -221,6 +234,13 @@ pub fn idempotency_key(tenant: TenantId, event: &NewEvent) -> Result<String, Out
     };
     hasher.update(b"\0");
     hasher.update(&payload);
+    if let Some(extra) = discriminator {
+        let canonical = canonical_json(extra);
+        let bytes = serde_json::to_vec(&canonical)
+            .map_err(|e| OutboxError::Database(sqlx::Error::Encode(Box::new(e))))?;
+        hasher.update(b"\0");
+        hasher.update(&bytes);
+    }
     let digest = hasher.finalize();
     let mut out = String::with_capacity(digest.len() * 2);
     for byte in digest {
@@ -242,6 +262,37 @@ pub async fn append(
     tenant: TenantId,
     event: &NewEvent,
 ) -> Result<EventRow, OutboxError> {
+    append_with_discriminator(conn, tenant, event, None).await
+}
+
+/// Append an action-emitted event whose compact payload is not a complete occurrence key.
+///
+/// Every application event still carries a payload-hash idempotency key, but two legitimate
+/// occurrences of the same event shape on one aggregate (for example two separate updates of
+/// the same portfolio entity) differ only by when they happened. Each emission folds its own
+/// occurrence id into the key so the second write inserts its own row; callers that retry one
+/// logical write use [`append_with_discriminator`] with a stable discriminator instead.
+pub async fn append_occurrence(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    event: &NewEvent,
+) -> Result<EventRow, OutboxError> {
+    let occurrence = serde_json::json!({ "occurrence": Uuid::now_v7() });
+    append_with_discriminator(conn, tenant, event, Some(&occurrence)).await
+}
+
+/// [`append`] with an optional discriminator folded into the payload-hash idempotency key
+/// without changing the stored payload.
+///
+/// Board events pass their `data`/`prevData` documents here: the compact `event.payload` is
+/// the same for two value changes on one card, while the full delivered event differs, so the
+/// discriminator keeps legitimate repeats distinct and still dedupes an identical retry.
+pub async fn append_with_discriminator(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    event: &NewEvent,
+    discriminator: Option<&Value>,
+) -> Result<EventRow, OutboxError> {
     if !valid_event_type(&event.event_type) {
         return Err(OutboxError::InvalidEventType(event.event_type.clone()));
     }
@@ -256,7 +307,7 @@ pub async fn append(
             max: MAX_PAYLOAD_BYTES,
         });
     }
-    let key = idempotency_key(tenant, event)?;
+    let key = idempotency_key_with(tenant, event, discriminator)?;
 
     let inserted: Option<EventRow> = sqlx::query_as(
         "INSERT INTO event

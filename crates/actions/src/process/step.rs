@@ -3012,7 +3012,7 @@ async fn emit_run_event(
     event_type: &str,
     payload: Value,
 ) -> Result<(), StepFailure> {
-    store::outbox::append(
+    store::outbox::append_occurrence(
         conn,
         tenant,
         &store::outbox::NewEvent {
