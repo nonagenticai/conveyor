@@ -1146,6 +1146,7 @@ async fn dossier_merge_attaches_capture_status_and_date() {
 
     let text = "Presence reports working:true only for a running run with an unexpired lease.";
     let locator = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence";
+    let capture_claim = "It records nothing as built; the parts land on the unit's own branch.";
     let merged = call(
         &fixture,
         "blog.dossier_merge",
@@ -1157,14 +1158,22 @@ async fn dossier_merge_attaches_capture_status_and_date() {
                 "capture": {"document_id": document_id.to_string(), "url": "https://example.test/presence"},
                 "claims": [
                     {"text": text, "locator": locator},
-                    {"text": "It records nothing as built; the parts land on the unit's own branch.", "locator": "§ Presence"}
+                    {"text": capture_claim, "locator": "§ Presence"}
                 ],
-                "artefacts": [{
-                    "claim": text,
-                    "kind": "repo_path",
-                    "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
-                    "date": "2026-12-19"
-                }]
+                "artefacts": [
+                    {
+                        "claim": text,
+                        "kind": "repo_path",
+                        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                        "date": "2026-12-19"
+                    },
+                    {
+                        "claim": capture_claim,
+                        "kind": "repo_path",
+                        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                        "date": "2026-12-19"
+                    }
+                ]
             }]
         }),
     )
@@ -1175,9 +1184,11 @@ async fn dossier_merge_attaches_capture_status_and_date() {
         .as_str()
         .expect("merged dossier toml");
     let dossier = conveyor_blog::model::Dossier::parse_toml(toml).expect("merged dossier parses");
-    let note = dossier.artefact[0]
-        .note
-        .as_deref()
+    let note = dossier
+        .artefact
+        .iter()
+        .filter_map(|artefact| artefact.note.as_deref())
+        .find(|note| note.contains("capture_status=design"))
         .expect("the merged artefact carries the capture metadata note");
     assert!(note.contains("capture_status=design"), "{note}");
     assert!(note.contains("capture_date=2026-12-02"), "{note}");
