@@ -638,9 +638,7 @@ fn check_href_scheme(value: &str) -> Result<(), String> {
         }
     }
     if let Some(colon) = compact.find(':') {
-        let separator = compact
-            .find(|ch: char| matches!(ch, '/' | '?' | '#'))
-            .unwrap_or(usize::MAX);
+        let separator = compact.find(['/', '?', '#']).unwrap_or(usize::MAX);
         if colon < separator {
             let scheme = &compact[..colon];
             if !matches!(scheme, "http" | "https" | "mailto" | "tel") {
@@ -784,11 +782,11 @@ fn validate_newsletter_html(html: &str) -> Result<(), String> {
             scan_html_text(&html[index..start], in_style)?;
         }
         let rest = &html[start..];
-        if rest.starts_with("<!--") {
-            let Some(end) = rest[4..].find("-->") else {
+        if let Some(after_open) = rest.strip_prefix("<!--") {
+            let Some(end) = after_open.find("-->") else {
                 return Err("the HTML contains an unterminated comment".to_owned());
             };
-            let body = &rest[4..4 + end];
+            let body = &after_open[..end];
             let compact = normalize_html_css_for_scan(&decode_html_entities(body)?);
             if body.contains('<')
                 || body.contains('>')
@@ -803,18 +801,18 @@ fn validate_newsletter_html(html: &str) -> Result<(), String> {
             index = start + 4 + end + 3;
             continue;
         }
-        if rest.starts_with("<!") {
-            let Some(gt) = rest.find('>') else {
+        if let Some(after_open) = rest.strip_prefix("<!") {
+            let Some(gt) = after_open.find('>') else {
                 return Err("the HTML contains an unterminated declaration".to_owned());
             };
-            let declaration = rest[2..gt].trim().to_ascii_lowercase();
+            let declaration = after_open[..gt].trim().to_ascii_lowercase();
             if declaration != "doctype html" {
                 return Err(format!(
                     "the HTML carries the forbidden declaration <!{}>",
                     declaration
                 ));
             }
-            index = start + gt + 1;
+            index = start + 2 + gt + 1;
             continue;
         }
         if rest.starts_with("<?") {
