@@ -153,7 +153,10 @@ BEGIN
         'research_terminology_mapping',
         -- R8 of the research capability (0246): a search strategy, an extraction proposal and
         -- an appraisal draft are append-only proposal records; a change is a new row.
-        'research_search_strategy', 'research_extraction_proposal', 'research_appraisal_draft'
+        'research_search_strategy', 'research_extraction_proposal', 'research_appraisal_draft',
+        -- R9-A of the research capability (0247): a strategy claim's citation of an accepted
+        -- research claim or evidence row is a fact; a change is a new citation.
+        'strategy_claim_research'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

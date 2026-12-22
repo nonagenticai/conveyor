@@ -317,14 +317,16 @@ the manifest is a projection over them.
 ### 4.7 Consumers
 
 - **Business** — strategy/marketing/sales research uses the same primitives; `strategy_claim` (0200)
-  becomes a consumer of `research_claim` + evidence (claims cite accepted research claims/evidence,
-  not raw documents).
-- **Blog** — the blog evidence ledger (0167) is the first typed-evidence profile; the research
-  ledger generalises it (later contract migration to one ledger, or a profile view over `research_*`).
+  is a consumer of accepted `research_claim` + evidence through the append-only
+  `strategy_claim_research` link (0247; citing an unaccepted research claim is refused).
+- **Blog** — **not** part of the research capability (owner decision 2026-12-22): blogs, videos
+  and other artefacts are *outputs* of research; the blog evidence ledger (0167) stays the blog's
+  own ledger and no unification with the research ledger is done.
 - **AHTAPol** — profile `ahtapol-hta` over the kernel: PICOTS, PRISMA, RoB, GRADE, AGREE,
   economic-model requirements, Polish report templates, terminology bindings, bilingual review,
-  sign-off gates. The `apps/scientific` evidence-review contract maps onto the research primitives
-  (or the app becomes a tool backend until retired).
+  sign-off gates. The `apps/scientific` evidence-review contract is **kept and enhanced** (owner
+  decision 2026-12-22, never retired) and mapped onto the research primitives in
+  `SCIENTIFIC-COMPAT.md`; the gap list there is the follow-on extension work.
 - **Legal** — legal research profile with the interpretation ceiling and the legal-governance seat;
   guideline registry and terminology broker re-homed as gated primitives/packs.
 - **CS** — literature and experiment tracking (analysis runs, formal verification via lean4, repos

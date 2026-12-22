@@ -36,6 +36,8 @@ const ACTION_SET_CREATE: &str = "strategy.set_create";
 const ACTION_SET_GET: &str = "strategy.set_get";
 const ACTION_CLAIM_ADD: &str = "strategy.claim_add";
 const ACTION_CLAIM_USE: &str = "strategy.claim_use";
+const ACTION_CLAIM_RESEARCH: &str = "strategy.claim_research";
+const ACTION_CLAIM_CITE_RESEARCH: &str = "strategy.claim_cite_research";
 const ACTION_BRAND_IDENTITY_SET: &str = "strategy.brand_identity_set";
 
 /// The approval gate for one claim.
@@ -122,6 +124,58 @@ pub struct ClaimOut {
     pub created_at: DateTime<Utc>,
     /// Last write instant.
     pub updated_at: DateTime<Utc>,
+    /// The accepted research claims (and evidence rows) this claim cites.
+    pub research: Vec<ResearchCiteOut>,
+}
+
+/// One accepted research claim a strategy claim cites (`R9.3`).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ResearchCiteIn {
+    /// The accepted research claim id.
+    pub claim_id: Uuid,
+    /// An optional evidence row of that research claim to cite specifically.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`; omitted means `supports`.
+    #[serde(default)]
+    pub relation: Option<String>,
+}
+
+/// One cited research claim as reads return it, joined to its current state.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ResearchCiteOut {
+    /// The citing strategy claim.
+    pub strategy_claim_id: Uuid,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The cited research claim's kind.
+    pub kind: String,
+    /// The cited research claim's statement.
+    pub statement: String,
+    /// The cited research claim's current state (`accepted | superseded | ...`).
+    pub state: String,
+    /// The cited evidence row, when one was named.
+    pub evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `strategy.claim_research` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimResearchIn {
+    /// The strategy claim whose research citations to list.
+    pub claim_id: Uuid,
+}
+
+/// `strategy.claim_cite_research` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ClaimCiteResearchIn {
+    /// The draft strategy claim to cite research from.
+    pub claim_id: Uuid,
+    /// The accepted research claims (and optional evidence rows) to cite.
+    pub research_claims: Vec<ResearchCiteIn>,
 }
 
 /// Where a brand identity's facts came from.
@@ -233,6 +287,9 @@ pub struct ClaimAddIn {
     /// Optional source locator (page, section).
     #[serde(default)]
     pub source_ref: Option<String>,
+    /// Accepted research claims (and optional evidence rows) this claim cites (R9-A).
+    #[serde(default)]
+    pub research_claims: Vec<ResearchCiteIn>,
 }
 
 /// `strategy.claim_use` input.
@@ -645,6 +702,75 @@ async fn approved_source_tx(
     .map_err(|error| store_error(error, action))
 }
 
+/// Map a research-citation store error to the action's typed refusal (`R9.3`).
+fn research_cite_error(
+    error: store::strategy_research::StrategyResearchStoreError,
+    action: &str,
+) -> ActionError {
+    use store::strategy_research::StrategyResearchStoreError as CiteError;
+    match error {
+        CiteError::Database(error) => store_error(error, action),
+        CiteError::NotFound(what) => ActionError::resource_not_found(what),
+        CiteError::ClaimNotAccepted { claim_id, state } => ActionError::new(
+            409,
+            "research_claim_not_accepted",
+            format!(
+                "research claim {claim_id} is {state}; only an accepted research claim can be cited"
+            ),
+        ),
+        CiteError::EvidenceNotLinked {
+            claim_id,
+            evidence_id,
+        } => invalid(
+            "research_claims",
+            "evidence_not_linked",
+            format!("evidence {evidence_id} is not linked to research claim {claim_id}"),
+        ),
+        CiteError::Invalid(message) => invalid("research_claims", "invalid_value", message),
+    }
+}
+
+fn research_cite_out(row: store::strategy_research::StrategyResearchCiteRow) -> ResearchCiteOut {
+    ResearchCiteOut {
+        strategy_claim_id: row.strategy_claim_id,
+        research_claim_id: row.research_claim_id,
+        kind: row.research_claim_kind,
+        statement: row.research_claim_statement,
+        state: row.research_claim_state,
+        evidence_id: row.research_evidence_id,
+        relation: row.relation,
+        created_at: row.created_at,
+    }
+}
+
+/// The research citations one strategy claim holds, as reads return them.
+async fn research_cites_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_claim_id: Uuid,
+    action: &str,
+) -> Result<Vec<ResearchCiteOut>, ActionError> {
+    let rows =
+        store::strategy_research::list_by_strategy_claim_tx(&mut *conn, tenant, strategy_claim_id)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
+    Ok(rows.into_iter().map(research_cite_out).collect())
+}
+
+/// Convert the action input's research citations to the store's input shape.
+fn new_research_cites(
+    cites: &[ResearchCiteIn],
+) -> Vec<store::strategy_research::NewStrategyResearchCite> {
+    cites
+        .iter()
+        .map(|cite| store::strategy_research::NewStrategyResearchCite {
+            research_claim_id: cite.claim_id,
+            research_evidence_id: cite.evidence_id,
+            relation: cite.relation.clone(),
+        })
+        .collect()
+}
+
 async fn claim_out_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -669,6 +795,7 @@ async fn claim_out_tx(
         );
         return Err(ActionError::internal());
     };
+    let research = research_cites_tx(&mut *conn, tenant, row.id, action).await?;
     Ok(ClaimOut {
         id: row.id,
         strategy_set_id: row.strategy_set_id,
@@ -688,6 +815,7 @@ async fn claim_out_tx(
         version: row.version,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        research,
     })
 }
 
@@ -971,6 +1099,13 @@ async fn strategy_claim_add(
         let trimmed = value.trim();
         (!trimmed.is_empty()).then(|| trimmed.to_owned())
     });
+    // Validate every research citation BEFORE the claim row is written: an unaccepted
+    // research claim refuses the whole call (`R9.3`) and no strategy claim row is inserted.
+    let cites = new_research_cites(&input.research_claims);
+    let validated_cites =
+        store::strategy_research::validate_research_cites_tx(&mut *tx, ctx.tenant, &cites)
+            .await
+            .map_err(|error| research_cite_error(error, action))?;
     let row: ClaimRow = sqlx::query_as(
         "INSERT INTO strategy_claim
              (tenant_id, strategy_set_id, text, source_document_id, source_ref, created_by)
@@ -988,6 +1123,18 @@ async fn strategy_claim_add(
     .fetch_one(&mut *tx)
     .await
     .map_err(|error| store_error(error, action))?;
+    if !validated_cites.is_empty() {
+        store::strategy_research::insert_research_cites_tx(
+            &mut *tx,
+            ctx.tenant,
+            row.id,
+            recorded_actor(ctx.actor_id),
+            &validated_cites,
+        )
+        .await
+        .map_err(|error| research_cite_error(error, action))?;
+    }
+    let research = research_cites_tx(&mut *tx, ctx.tenant, row.id, action).await?;
     let out = ClaimOut {
         id: row.id,
         strategy_set_id: row.strategy_set_id,
@@ -1007,6 +1154,7 @@ async fn strategy_claim_add(
         version: row.version,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        research,
     };
     Ok(HandlerOutput::created(out))
 }
@@ -1041,8 +1189,94 @@ async fn strategy_claim_use(
             format!("claim {} is not approved for use", row.id),
         ));
     }
+    // A claim whose cited research basis was later superseded or rejected cannot be used.
+    store::strategy_research::ensure_accepted_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| research_cite_error(error, action))?;
     let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
     Ok(HandlerOutput::ok(out))
+}
+
+// ── strategy.claim_research / strategy.claim_cite_research (R9-A) ────────────────────────
+
+/// List the accepted research claims (and evidence rows) one strategy claim cites.
+#[crate::action(
+    name = "strategy.claim_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "research:read"],
+    idempotent = true,
+    timeout_ms = 15000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_claim_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimResearchIn,
+) -> Result<HandlerOutput<ClaimOut>, ActionError> {
+    let action = ACTION_CLAIM_RESEARCH;
+    let row = load_claim_tx(&mut *tx, ctx.tenant, input.claim_id, action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such strategy claim"))?;
+    let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
+    Ok(HandlerOutput::ok(out))
+}
+
+/// Cite accepted research claims (and optional evidence rows) from a draft strategy claim.
+///
+/// Only an accepted research claim may be cited; an unaccepted one is refused with
+/// `409 research_claim_not_accepted` (`R9.3`) and nothing is written.
+#[crate::action(
+    name = "strategy.claim_cite_research",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:write", "research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn strategy_claim_cite_research(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ClaimCiteResearchIn,
+) -> Result<HandlerOutput<ClaimOut>, ActionError> {
+    let action = ACTION_CLAIM_CITE_RESEARCH;
+    if input.research_claims.is_empty() {
+        return Err(invalid(
+            "research_claims",
+            "required",
+            "at least one research claim is required",
+        ));
+    }
+    let row = load_claim_tx(&mut *tx, ctx.tenant, input.claim_id, action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such strategy claim"))?;
+    if row.status != "draft" {
+        return Err(ActionError::new(
+            409,
+            "claim_not_draft",
+            format!(
+                "strategy claim {} is {}; research citations are added while it is a draft",
+                row.id, row.status
+            ),
+        ));
+    }
+    let cites = new_research_cites(&input.research_claims);
+    store::strategy_research::cite_research_tx(
+        &mut *tx,
+        ctx.tenant,
+        row.id,
+        recorded_actor(ctx.actor_id),
+        &cites,
+    )
+    .await
+    .map_err(|error| research_cite_error(error, action))?;
+    let out = claim_out_tx(&mut *tx, ctx.tenant, &row, action).await?;
+    Ok(HandlerOutput::created(out))
 }
 
 // ── strategy.brand_identity_set ──────────────────────────────────────────────────────────

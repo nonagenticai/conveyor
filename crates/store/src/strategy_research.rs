@@ -1,0 +1,306 @@
+//! R9-A of the research capability (`docs/plans/research-capability/README.md` §4.7;
+//! PLAN.md § R9; tracking issue #3423): the `strategy_claim` consumer link to accepted research
+//! claims and evidence.
+//!
+//! A strategy claim cites accepted research claims through the append-only
+//! `strategy_claim_research` table (migrations/0247_research_consumers.sql). Only a research
+//! claim in `state = 'accepted'` may be cited (`R9.3`), and a named evidence row must belong to
+//! that claim in `research_claim_evidence`. Both rules are validated here for a typed refusal
+//! and re-checked by the table's insert guard as the database backstop.
+//!
+//! The link table is a ledger of citations, never a copy of the research claim: reads join the
+//! claim's current `kind`, `statement` and `state`, so a later supersession is visible on every
+//! consumer (`ensure_accepted_tx` refuses `strategy.claim_use` once a cited claim is no longer
+//! accepted).
+
+use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+/// The closed citation vocabulary: how a strategy claim relates to the research claim it cites.
+pub const RESEARCH_CITE_RELATIONS: [&str; 3] = ["supports", "refutes", "context"];
+
+/// The default relation when the caller names none.
+pub const DEFAULT_RESEARCH_CITE_RELATION: &str = "supports";
+
+/// Why a research citation read or write failed.
+#[derive(Debug, thiserror::Error)]
+pub enum StrategyResearchStoreError {
+    /// The database refused the statement.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// No such row in this tenant.
+    #[error("the {0} does not exist in this tenant")]
+    NotFound(&'static str),
+    /// Only an accepted research claim may be cited (`R9.3`).
+    #[error("research_claim_not_accepted: research claim {claim_id} is {state}")]
+    ClaimNotAccepted {
+        /// The research claim that is not accepted.
+        claim_id: Uuid,
+        /// Its current state (`proposed | rejected | superseded`).
+        state: String,
+    },
+    /// A named evidence row is not linked to the named research claim.
+    #[error(
+        "evidence_not_linked: evidence {evidence_id} is not linked to research claim {claim_id}"
+    )]
+    EvidenceNotLinked {
+        /// The research claim named by the cite.
+        claim_id: Uuid,
+        /// The evidence row the caller named.
+        evidence_id: Uuid,
+    },
+    /// The caller named a value the citation model refuses.
+    #[error("citation_invalid: {0}")]
+    Invalid(&'static str),
+}
+
+/// One citation as the caller supplies it.
+#[derive(Clone, Debug)]
+pub struct NewStrategyResearchCite {
+    /// The accepted research claim to cite.
+    pub research_claim_id: Uuid,
+    /// An optional evidence row of that claim to cite specifically.
+    pub research_evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`; `None` means `supports`.
+    pub relation: Option<String>,
+}
+
+/// One citation after validation — what the insert writes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValidatedStrategyResearchCite {
+    /// The accepted research claim.
+    pub research_claim_id: Uuid,
+    /// The optional evidence row of that claim.
+    pub research_evidence_id: Option<Uuid>,
+    /// The normalised relation.
+    pub relation: String,
+}
+
+/// One citation as reads return it, joined to the research claim's current state.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct StrategyResearchCiteRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The strategy claim citing.
+    pub strategy_claim_id: Uuid,
+    /// The cited research claim.
+    pub research_claim_id: Uuid,
+    /// The cited evidence row, when one was named.
+    pub research_evidence_id: Option<Uuid>,
+    /// `supports | refutes | context`.
+    pub relation: String,
+    /// The research claim's current kind.
+    pub research_claim_kind: String,
+    /// The research claim's current statement.
+    pub research_claim_statement: String,
+    /// The research claim's current state (`accepted | superseded | ...`).
+    pub research_claim_state: String,
+    /// Who recorded the citation.
+    pub created_by: Option<Uuid>,
+    /// When the citation was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+const CITE_COLUMNS: &str = "r.id, r.strategy_claim_id, r.research_claim_id, \
+                            r.research_evidence_id, r.relation, c.kind AS research_claim_kind, \
+                            c.statement AS research_claim_statement, \
+                            c.state AS research_claim_state, r.created_by, r.created_at";
+
+/// Validate the citations a strategy claim adds, in the caller's tenant.
+///
+/// Refuses a relation outside the vocabulary, a research claim that does not exist or is not
+/// accepted, an evidence row not linked to the named claim, and the same
+/// `(research claim, evidence)` named twice in one call. Returns the normalised citations in
+/// input order.
+pub async fn validate_research_cites_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cites: &[NewStrategyResearchCite],
+) -> Result<Vec<ValidatedStrategyResearchCite>, StrategyResearchStoreError> {
+    let mut out: Vec<ValidatedStrategyResearchCite> = Vec::with_capacity(cites.len());
+    for cite in cites {
+        let relation = match cite.relation.as_deref() {
+            None => DEFAULT_RESEARCH_CITE_RELATION.to_owned(),
+            Some(raw) => {
+                let trimmed = raw.trim();
+                if !RESEARCH_CITE_RELATIONS.contains(&trimmed) {
+                    return Err(StrategyResearchStoreError::Invalid(
+                        "relation must be supports, refutes or context",
+                    ));
+                }
+                trimmed.to_owned()
+            }
+        };
+        let state: Option<String> =
+            sqlx::query_scalar("SELECT state FROM research_claim WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(cite.research_claim_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        let Some(state) = state else {
+            return Err(StrategyResearchStoreError::NotFound("research claim"));
+        };
+        if state != "accepted" {
+            return Err(StrategyResearchStoreError::ClaimNotAccepted {
+                claim_id: cite.research_claim_id,
+                state,
+            });
+        }
+        if let Some(evidence_id) = cite.research_evidence_id {
+            let linked: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                     SELECT 1 FROM research_claim_evidence
+                      WHERE tenant_id = $1 AND claim_id = $2 AND evidence_id = $3
+                 )",
+            )
+            .bind(tenant.as_uuid())
+            .bind(cite.research_claim_id)
+            .bind(evidence_id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if !linked {
+                return Err(StrategyResearchStoreError::EvidenceNotLinked {
+                    claim_id: cite.research_claim_id,
+                    evidence_id,
+                });
+            }
+        }
+        let validated = ValidatedStrategyResearchCite {
+            research_claim_id: cite.research_claim_id,
+            research_evidence_id: cite.research_evidence_id,
+            relation,
+        };
+        if out.iter().any(|existing| {
+            existing.research_claim_id == validated.research_claim_id
+                && existing.research_evidence_id == validated.research_evidence_id
+        }) {
+            return Err(StrategyResearchStoreError::Invalid(
+                "the same research claim and evidence are cited twice",
+            ));
+        }
+        out.push(validated);
+    }
+    Ok(out)
+}
+
+/// Insert validated citations for one strategy claim. A citation already recorded is a no-op
+/// (`ON CONFLICT DO NOTHING` on the two partial unique indexes).
+pub async fn insert_research_cites_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_claim_id: Uuid,
+    created_by: Option<Uuid>,
+    cites: &[ValidatedStrategyResearchCite],
+) -> Result<(), StrategyResearchStoreError> {
+    for cite in cites {
+        sqlx::query(
+            "INSERT INTO strategy_claim_research
+                 (tenant_id, strategy_claim_id, research_claim_id, research_evidence_id,
+                  relation, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(tenant.as_uuid())
+        .bind(strategy_claim_id)
+        .bind(cite.research_claim_id)
+        .bind(cite.research_evidence_id)
+        .bind(&cite.relation)
+        .bind(created_by)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Validate and insert citations for an existing strategy claim, in one place.
+pub async fn cite_research_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_claim_id: Uuid,
+    created_by: Option<Uuid>,
+    cites: &[NewStrategyResearchCite],
+) -> Result<(), StrategyResearchStoreError> {
+    let validated = validate_research_cites_tx(&mut *conn, tenant, cites).await?;
+    insert_research_cites_tx(
+        &mut *conn,
+        tenant,
+        strategy_claim_id,
+        created_by,
+        &validated,
+    )
+    .await
+}
+
+/// Every citation one strategy claim holds, joined to the research claim's current state.
+pub async fn list_by_strategy_claim_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_claim_id: Uuid,
+) -> Result<Vec<StrategyResearchCiteRow>, StrategyResearchStoreError> {
+    let sql = format!(
+        "SELECT {CITE_COLUMNS}
+           FROM strategy_claim_research r
+           JOIN research_claim c
+             ON c.tenant_id = r.tenant_id AND c.id = r.research_claim_id
+          WHERE r.tenant_id = $1 AND r.strategy_claim_id = $2
+          ORDER BY r.created_at, r.id"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(strategy_claim_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// Every strategy claim citing one research claim (reverse lookup).
+pub async fn list_by_research_claim_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    research_claim_id: Uuid,
+) -> Result<Vec<StrategyResearchCiteRow>, StrategyResearchStoreError> {
+    let sql = format!(
+        "SELECT {CITE_COLUMNS}
+           FROM strategy_claim_research r
+           JOIN research_claim c
+             ON c.tenant_id = r.tenant_id AND c.id = r.research_claim_id
+          WHERE r.tenant_id = $1 AND r.research_claim_id = $2
+          ORDER BY r.created_at DESC, r.id DESC"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(research_claim_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// Refuse when any research claim one strategy claim cites is no longer accepted (a superseded
+/// or rejected basis cannot be used).
+pub async fn ensure_accepted_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_claim_id: Uuid,
+) -> Result<(), StrategyResearchStoreError> {
+    let stale: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT r.research_claim_id, c.state
+           FROM strategy_claim_research r
+           JOIN research_claim c
+             ON c.tenant_id = r.tenant_id AND c.id = r.research_claim_id
+          WHERE r.tenant_id = $1 AND r.strategy_claim_id = $2 AND c.state <> 'accepted'
+          ORDER BY r.created_at, r.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(strategy_claim_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match stale {
+        Some((claim_id, state)) => {
+            Err(StrategyResearchStoreError::ClaimNotAccepted { claim_id, state })
+        }
+        None => Ok(()),
+    }
+}

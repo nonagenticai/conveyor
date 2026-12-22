@@ -134,6 +134,8 @@ mod refinement;
 mod register_links;
 #[path = "research_analysis.rs"]
 mod research_analysis;
+#[path = "research_consumers.rs"]
+mod research_consumers;
 #[path = "research_evidence.rs"]
 mod research_evidence;
 #[path = "research_legal.rs"]
@@ -142,6 +144,8 @@ mod research_legal;
 mod research_output;
 #[path = "research_profile.rs"]
 mod research_profile;
+#[path = "research_profiles.rs"]
+mod research_profiles;
 #[path = "research_protocol.rs"]
 mod research_protocol;
 #[path = "research_screening.rs"]

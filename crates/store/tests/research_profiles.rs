@@ -1,0 +1,622 @@
+//! R9-A of the research capability (conveyor#3423): the seeded field profiles over the one
+//! kernel and their compatibility with the `apps/scientific` evidence-review contract.
+//!
+//! `cargo test -p conveyor-store --test integration research_profiles`.
+//!
+//! The vantage points are the store's: fixtures run as the superuser (the positive control) and
+//! every behaviour under test — seeding, the pin, the shared protocol → evidence → claim →
+//! output-prepare path and the version lifecycle — runs as `conveyor_runtime` in a tenant-scoped
+//! transaction.
+//!
+//! @verify=R9.1 two substantively different profiles (`ahtapol-hta`, `business-research`) run on
+//! the same primitives without a code branch on profile name.
+//! @verify=R9.2 a project pinned to a profile version stays reproducible after a newer profile
+//! version is released and activated.
+
+use crate::support;
+
+use conveyor_domain::{Decision, TenantId};
+use conveyor_store::approval::record_decision_tx;
+use conveyor_store::begin_scoped;
+use conveyor_store::research_claim::{
+    NewClaimEvidenceLink, NewResearchClaim, apply_claim_accept_tx, claim_link_evidence_tx,
+    claim_propose_tx,
+};
+use conveyor_store::research_evidence::{NewResearchEvidence, evidence_capture_tx};
+use conveyor_store::research_output::{NewResearchOutput, prepare_tx};
+use conveyor_store::research_profile::{
+    NewResearchProfilePin, NewResearchProfileVersion, profile_activate_tx,
+    profile_active_version_tx, profile_get_by_key_tx, profile_pin_get_tx, profile_pin_tx,
+    profile_version_create_tx, profile_version_get_tx,
+};
+use conveyor_store::research_protocol::{
+    NewResearchProtocol, NewResearchProtocolVersion, protocol_create_tx, protocol_version_create_tx,
+};
+use conveyor_store::seed_organisation::{
+    AHTAPOL_HTA_PROFILE_KEY, BUSINESS_RESEARCH_PROFILE_KEY, CS_RESEARCH_PROFILE_KEY,
+    RESEARCH_PROFILE_KEYS, ahtapol_hta_profile_definition, business_research_profile_definition,
+    cs_research_profile_definition, legal_research_profile_definition, research_profile_seed_spec,
+    seed_research_profile, seed_research_profiles,
+};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use std::collections::BTreeSet;
+use uuid::Uuid;
+
+fn tenant_of(seeded: &support::Seeded) -> TenantId {
+    TenantId::from_uuid(seeded.tenant).expect("tenant")
+}
+
+/// One active membership for the seeded user — the actor a seeded authority row records.
+async fn member(db: &support::TestDb, tenant: Uuid, user: Uuid) {
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(tenant)
+    .bind(user)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed membership");
+}
+
+/// A document with a fixed content hash, seeded as the superuser.
+async fn seed_document(db: &support::TestDb, tenant: Uuid, title: &str, hash: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, content_hash) VALUES ($1, $2, $3)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(title)
+    .bind(hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed document")
+}
+
+/// A research project in the seeded programme, created as the superuser.
+async fn seed_project(db: &support::TestDb, seeded: &support::Seeded, key: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id, project_type_code, owner_user_id)
+         VALUES ($1, $2, $3, $4, 'research', $5) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(key)
+    .bind(format!("Research {key}"))
+    .bind(seeded.programme)
+    .bind(seeded.user)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed project")
+}
+
+/// One pending approval row on a gate, seeded as the superuser.
+async fn seed_pending_approval(db: &support::TestDb, tenant: Uuid, gate: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status)
+         VALUES ($1, $2, 'gate', 'pending')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(gate)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed approval")
+}
+
+/// Pin a project to the named profile's active version; returns that version's id.
+async fn pin_profile(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+    project_id: Uuid,
+    actor: Uuid,
+) -> Uuid {
+    let profile = profile_get_by_key_tx(&mut *tx, tenant, key)
+        .await
+        .expect("the profile exists");
+    let active = profile_active_version_tx(&mut *tx, tenant, profile.id)
+        .await
+        .expect("read the active version")
+        .expect("the profile has an active version");
+    profile_pin_tx(
+        tx,
+        tenant,
+        &NewResearchProfilePin {
+            project_id,
+            profile_version_id: active.id,
+            pinned_by: Some(actor),
+        },
+    )
+    .await
+    .expect("pin the project");
+    active.id
+}
+
+/// Create a protocol + version, one accepted evidence-linked claim and return the protocol
+/// version id and the accepted claim id.
+async fn accepted_claim_for_project(
+    db: &support::TestDb,
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    tenant_id: Uuid,
+    project_id: Uuid,
+    document_id: Uuid,
+    key: &str,
+    actor: Uuid,
+) -> (Uuid, Uuid) {
+    let protocol = protocol_create_tx(
+        tx,
+        tenant,
+        &NewResearchProtocol {
+            key: format!("{key}-protocol"),
+            title: format!("{key} protocol"),
+            description: String::new(),
+            project_id: Some(project_id),
+            meta: json!({}),
+            created_by: Some(actor),
+        },
+    )
+    .await
+    .expect("create the protocol");
+    let protocol_version = protocol_version_create_tx(
+        tx,
+        tenant,
+        &NewResearchProtocolVersion {
+            protocol_id: protocol.id,
+            definition: json!({"question": {"text": "what does the evidence say"}}),
+            created_by: Some(actor),
+        },
+    )
+    .await
+    .expect("create the protocol version");
+    let evidence = evidence_capture_tx(
+        tx,
+        tenant,
+        &NewResearchEvidence {
+            research_source_id: None,
+            document_id: Some(document_id),
+            source_id: None,
+            passage_id: None,
+            locator: "p. 1".to_owned(),
+            selector: json!({"page": 1}),
+            quote: "The evidence holds.".to_owned(),
+            rights: None,
+            meta: json!({}),
+            captured_by: Some(actor),
+        },
+    )
+    .await
+    .expect("capture the evidence");
+    let claim = claim_propose_tx(
+        tx,
+        tenant,
+        &NewResearchClaim {
+            protocol_version_id: Some(protocol_version.id),
+            kind: "finding".to_owned(),
+            statement: format!("{key} finding"),
+            assertion_basis: "evidence".to_owned(),
+            basis_text: String::new(),
+            interpretation_state: None,
+            supersedes_id: None,
+            meta: json!({}),
+            proposed_by: None,
+            proposed_by_kind: "agent".to_owned(),
+        },
+    )
+    .await
+    .expect("propose the claim");
+    claim_link_evidence_tx(
+        tx,
+        tenant,
+        &NewClaimEvidenceLink {
+            claim_id: claim.id,
+            evidence_id: evidence.id,
+            relation: "supports".to_owned(),
+            note: String::new(),
+            created_by: Some(actor),
+        },
+    )
+    .await
+    .expect("link the evidence");
+    let pending = seed_pending_approval(db, tenant_id, "research.claim.accept").await;
+    record_decision_tx(tx, tenant, pending, &Decision::approve(actor), false)
+        .await
+        .expect("decision");
+    let accepted = apply_claim_accept_tx(tx, tenant, claim.id, pending, Some(actor))
+        .await
+        .expect("accept the claim");
+    assert_eq!(accepted.state, "accepted");
+    (protocol_version.id, claim.id)
+}
+
+/// The three field profiles seed idempotently, carry distinct definitions, name no denied
+/// identifier and are the only keys the installer accepts.
+#[tokio::test]
+async fn the_field_research_profiles_seed_idempotently() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-profiles-seed").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+
+    let first = seed_research_profiles(&db.super_pool, "research-profiles-seed")
+        .await
+        .expect("install the field profiles");
+    assert_eq!(first.len(), 3);
+    assert_eq!(
+        first.iter().map(|(key, _)| *key).collect::<Vec<_>>(),
+        RESEARCH_PROFILE_KEYS.to_vec()
+    );
+    for (_, counts) in &first {
+        assert!(counts.profile_created);
+        assert!(counts.version_created);
+        assert!(!counts.skipped);
+    }
+
+    let second = seed_research_profiles(&db.super_pool, "research-profiles-seed")
+        .await
+        .expect("second install is a no-op");
+    for (_, counts) in &second {
+        assert!(!counts.profile_created);
+        assert!(!counts.version_created);
+        assert!(counts.skipped);
+    }
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    for (key, expected) in [
+        (
+            BUSINESS_RESEARCH_PROFILE_KEY,
+            business_research_profile_definition(),
+        ),
+        (AHTAPOL_HTA_PROFILE_KEY, ahtapol_hta_profile_definition()),
+        (CS_RESEARCH_PROFILE_KEY, cs_research_profile_definition()),
+    ] {
+        let profile = profile_get_by_key_tx(&mut tx, tenant, key)
+            .await
+            .expect("the seeded profile exists");
+        let active = profile_active_version_tx(&mut tx, tenant, profile.id)
+            .await
+            .expect("read the active version")
+            .expect("the profile has an active version");
+        assert_eq!(active.version_no, 1);
+        assert_eq!(active.definition, expected);
+    }
+    tx.commit().await.expect("commit");
+
+    // The three field profiles are substantively different from one another and from legal.
+    let business = business_research_profile_definition();
+    let hta = ahtapol_hta_profile_definition();
+    let cs = cs_research_profile_definition();
+    let legal = legal_research_profile_definition();
+    assert_ne!(business, hta);
+    assert_ne!(business, cs);
+    assert_ne!(hta, cs);
+    assert_ne!(hta, legal);
+    assert_eq!(business["field"], "business");
+    assert_eq!(hta["field"], "hta");
+    assert_eq!(cs["field"], "computer_science");
+    assert_eq!(hta["publication"]["dual_control"], true);
+    assert_eq!(business["publication"]["dual_control"], false);
+    assert_eq!(hta["languages"], json!(["pl", "en"]));
+    assert!(
+        hta["appraisal_frameworks"]
+            .as_array()
+            .expect("hta appraisal frameworks")
+            .contains(&json!("grade"))
+    );
+    assert!(
+        cs["analysis_engines"]
+            .as_array()
+            .expect("cs analysis engines")
+            .contains(&json!("lean4"))
+    );
+
+    // Unknown keys are refused by the installer and the seed-spec lookup.
+    assert!(research_profile_seed_spec("no-such-profile").is_none());
+    let refused =
+        seed_research_profile(&db.super_pool, "research-profiles-seed", "no-such-profile").await;
+    assert!(refused.is_err(), "an unknown profile key is refused");
+}
+
+/// R9.1 — two substantively different profiles (`ahtapol-hta`, `business-research`) drive the
+/// same protocol → evidence → claim → output-prepare path; only the profile data differs, and
+/// no kernel source branches on a profile key.
+#[tokio::test]
+async fn two_field_profiles_run_on_the_same_primitives_without_a_name_branch() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-profiles-shared").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+
+    seed_research_profiles(&db.super_pool, "research-profiles-shared")
+        .await
+        .expect("install the field profiles");
+    let document_id = seed_document(&db, seeded.tenant, "Evidence", &"61".repeat(32)).await;
+    let business_project = seed_project(&db, &seeded, "business-research").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let mut snapshot_hashes = Vec::new();
+    for (key, project_id, template, expected_title) in [
+        (
+            AHTAPOL_HTA_PROFILE_KEY,
+            seeded.project,
+            "hta_report_pl",
+            "Raport HTA",
+        ),
+        (
+            BUSINESS_RESEARCH_PROFILE_KEY,
+            business_project,
+            "market_scan",
+            "Market scan",
+        ),
+    ] {
+        let profile_version_id = pin_profile(&mut tx, tenant, key, project_id, user).await;
+        let (protocol_version_id, _) = accepted_claim_for_project(
+            &db,
+            &mut tx,
+            tenant,
+            seeded.tenant,
+            project_id,
+            document_id,
+            key,
+            user,
+        )
+        .await;
+        let (output, created) = prepare_tx(
+            &mut tx,
+            tenant,
+            &NewResearchOutput {
+                protocol_version_id,
+                corpus_version_id: None,
+                claim_ids: None,
+                observation_ids: None,
+                analysis_run_ids: None,
+                template_name: Some(template.to_owned()),
+                created_by: Some(user),
+                created_by_kind: "user".to_owned(),
+            },
+        )
+        .await
+        .expect("prepare the output");
+        assert!(created, "{key}: a new output is prepared");
+        assert_eq!(output.template_name, template);
+        assert_eq!(output.template_profile_version_id, Some(profile_version_id));
+        assert_eq!(
+            output.snapshot["template"]["definition"]["title"],
+            expected_title
+        );
+        assert_eq!(output.snapshot["claims"].as_array().map(Vec::len), Some(1));
+        snapshot_hashes.push(output.snapshot_hash);
+    }
+    tx.commit().await.expect("commit");
+    assert_ne!(
+        snapshot_hashes[0], snapshot_hashes[1],
+        "two profiles produce distinct snapshots from the same primitives"
+    );
+
+    // No kernel source branches on a profile name: the profile keys appear only in seed data.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("repository root");
+    let mut kernel_sources: Vec<std::path::PathBuf> = Vec::new();
+    for entry in std::fs::read_dir(root.join("crates/store/src")).expect("store src") {
+        let path = entry.expect("dir entry").path();
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        if name.starts_with("research_") && name.ends_with(".rs") {
+            kernel_sources.push(path);
+        }
+    }
+    kernel_sources.push(root.join("crates/actions/src/research.rs"));
+    for path in &kernel_sources {
+        let text = std::fs::read_to_string(path).expect("read kernel source");
+        for key in RESEARCH_PROFILE_KEYS {
+            assert!(
+                !text.contains(&format!("\"{key}\"")),
+                "{} branches on the profile key {key}",
+                path.display()
+            );
+        }
+    }
+}
+
+/// R9.2 — a project pinned to a profile version stays reproducible after a newer version of the
+/// same profile is released and activated: the pin still resolves to the old version and hash,
+/// and the same primitives prepare the same snapshot (template included).
+#[tokio::test]
+async fn a_pinned_profile_version_stays_reproducible_after_a_newer_version_is_released() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "research-profiles-pin").await;
+    member(&db, seeded.tenant, seeded.user).await;
+    let tenant = tenant_of(&seeded);
+    let user = seeded.user;
+
+    seed_research_profile(
+        &db.super_pool,
+        "research-profiles-pin",
+        BUSINESS_RESEARCH_PROFILE_KEY,
+    )
+    .await
+    .expect("install the business profile");
+    let document_id = seed_document(&db, seeded.tenant, "Evidence", &"62".repeat(32)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let profile = profile_get_by_key_tx(&mut tx, tenant, BUSINESS_RESEARCH_PROFILE_KEY)
+        .await
+        .expect("the business profile");
+    let v1_id = pin_profile(
+        &mut tx,
+        tenant,
+        BUSINESS_RESEARCH_PROFILE_KEY,
+        seeded.project,
+        user,
+    )
+    .await;
+    let v1 = profile_version_get_tx(&mut tx, tenant, v1_id)
+        .await
+        .expect("v1");
+    let v1_hash = v1.content_hash.clone();
+    let v1_definition = v1.definition.clone();
+
+    let (protocol_version_id, _) = accepted_claim_for_project(
+        &db,
+        &mut tx,
+        tenant,
+        seeded.tenant,
+        seeded.project,
+        document_id,
+        "business-research",
+        user,
+    )
+    .await;
+    let output_input = NewResearchOutput {
+        protocol_version_id,
+        corpus_version_id: None,
+        claim_ids: None,
+        observation_ids: None,
+        analysis_run_ids: None,
+        template_name: Some("market_scan".to_owned()),
+        created_by: Some(user),
+        created_by_kind: "user".to_owned(),
+    };
+    let (first, created) = prepare_tx(&mut tx, tenant, &output_input)
+        .await
+        .expect("prepare the first output");
+    assert!(created);
+
+    // Release version 2 with a changed market_scan template and activate it.
+    let mut v2_definition = business_research_profile_definition();
+    v2_definition["templates"]["market_scan"]["title"] = json!("Market scan v2");
+    let v2 = profile_version_create_tx(
+        &mut tx,
+        tenant,
+        &NewResearchProfileVersion {
+            profile_id: profile.id,
+            definition: v2_definition,
+            created_by: Some(user),
+        },
+    )
+    .await
+    .expect("write version 2 draft");
+    assert_eq!(v2.version_no, 2);
+    let activated = profile_activate_tx(&mut tx, tenant, v2.id, Some(user))
+        .await
+        .expect("activate version 2");
+    assert_eq!(activated.status, "active");
+
+    // Version 1 is now superseded history, unchanged in content and hash.
+    let v1_after = profile_version_get_tx(&mut tx, tenant, v1_id)
+        .await
+        .expect("v1 after");
+    assert_eq!(v1_after.status, "superseded");
+    assert_eq!(v1_after.content_hash, v1_hash);
+    assert_eq!(v1_after.definition, v1_definition);
+
+    // The project's pin still names version 1 and its hash.
+    let pin = profile_pin_get_tx(&mut tx, tenant, seeded.project)
+        .await
+        .expect("read the pin")
+        .expect("the project is pinned");
+    assert_eq!(pin.profile_version_id, v1_id);
+    assert_eq!(pin.content_hash, v1_hash);
+    assert_eq!(pin.version_status, "superseded");
+
+    // The same primitives prepare the same output: the same row, the same snapshot hash and
+    // the v1 template — the newer active version does not change a pinned project.
+    let (second, created_again) = prepare_tx(&mut tx, tenant, &output_input)
+        .await
+        .expect("prepare the second output");
+    assert!(
+        !created_again,
+        "the pinned project resolves to the existing output"
+    );
+    assert_eq!(second.id, first.id);
+    assert_eq!(second.snapshot_hash, first.snapshot_hash);
+    assert_eq!(second.template_profile_version_id, Some(v1_id));
+    assert_eq!(
+        second.snapshot["template"]["definition"]["title"],
+        "Market scan"
+    );
+    tx.commit().await.expect("commit");
+}
+
+/// Every evidence-review route family of `apps/scientific` is mapped in
+/// `docs/plans/research-capability/SCIENTIFIC-COMPAT.md` (the compatibility map is checked,
+/// not a promise).
+#[test]
+fn scientific_evidence_review_families_are_mapped() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("repository root");
+    let router = std::fs::read_to_string(root.join("apps/scientific/src/router/mod.rs"))
+        .expect("read the scientific router");
+    let doc =
+        std::fs::read_to_string(root.join("docs/plans/research-capability/SCIENTIFIC-COMPAT.md"))
+            .expect("read the scientific compatibility map");
+
+    let mut families: BTreeSet<String> = BTreeSet::new();
+    for (start, _) in router.match_indices("\"/api") {
+        let rest = &router[start + 1..];
+        let Some(end) = rest.find('"') else {
+            continue;
+        };
+        if let Some(family) = route_family(&rest[..end]) {
+            families.insert(family);
+        }
+    }
+    assert!(
+        families.len() >= 25,
+        "the router parse found too few families: {families:?}"
+    );
+    for family in &families {
+        assert!(
+            doc.contains(&format!("`{family}`")),
+            "SCIENTIFIC-COMPAT.md must map the apps/scientific route family `{family}`"
+        );
+    }
+}
+
+/// The family token of one `/api/...` route: the first segment after `/api`, except for
+/// `/api/reviews/{review_id}/<family>...` which maps to `<family>` (or `reviews`).
+fn route_family(path: &str) -> Option<String> {
+    let mut segments = path.trim_start_matches('/').split('/').skip(1);
+    let first = segments.next()?;
+    if first.is_empty() {
+        return None;
+    }
+    if first == "reviews" {
+        let Some(_review_id) = segments.next() else {
+            return Some("reviews".to_owned());
+        };
+        return match segments.next() {
+            Some(segment) => {
+                let token = segment.split(':').next().unwrap_or(segment);
+                if token.is_empty() {
+                    Some("reviews".to_owned())
+                } else {
+                    Some(token.to_owned())
+                }
+            }
+            None => Some("reviews".to_owned()),
+        };
+    }
+    let token = first.split(':').next().unwrap_or(first);
+    (!token.is_empty()).then(|| token.to_owned())
+}
+
+/// Keep the `Value` import used when a profile definition is compared directly.
+#[test]
+fn profile_definitions_are_json_objects() {
+    for definition in [
+        business_research_profile_definition(),
+        ahtapol_hta_profile_definition(),
+        cs_research_profile_definition(),
+    ] {
+        let value: Value = definition;
+        assert!(value.is_object());
+    }
+}

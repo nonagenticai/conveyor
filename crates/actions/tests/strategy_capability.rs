@@ -266,8 +266,8 @@ async fn strategy_set_carries_elements() {
         .collect();
     assert_eq!(
         strategy_actions.len(),
-        5,
-        "five strategy actions are registered"
+        7,
+        "seven strategy actions are registered"
     );
     let mut tx = store::begin_scoped(&pg.runtime, tenant)
         .await
@@ -756,4 +756,248 @@ async fn strategy_tenant_isolation() {
             .await
             .expect("count strategy sets as superuser");
     assert_eq!(rows, 2, "both tenants' strategy sets exist");
+}
+
+/// Seed one research claim row directly (the R3 acceptance gate itself is covered by the store
+/// tests); an accepted claim carries the acceptance columns its CHECK requires.
+async fn seed_research_claim(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    statement: &str,
+    accepted: bool,
+    hash: &str,
+) -> Uuid {
+    if accepted {
+        let approval_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, gate, kind, status)
+             VALUES ($1, 'research.claim.accept', 'gate', 'pending') RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("seed approval");
+        sqlx::query_scalar(
+            "INSERT INTO research_claim
+                 (tenant_id, kind, statement, assertion_basis, basis_text, content_hash,
+                  state, accepted_by, accepted_at, approval_id)
+             VALUES ($1, 'finding', $2, 'expert_assertion', 'expert basis', $3,
+                     'accepted', $4, now(), $5)
+             RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(statement)
+        .bind(hash)
+        .bind(seeded.user_id)
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("seed accepted research claim")
+    } else {
+        sqlx::query_scalar(
+            "INSERT INTO research_claim
+                 (tenant_id, kind, statement, assertion_basis, basis_text, content_hash, state)
+             VALUES ($1, 'finding', $2, 'expert_assertion', 'expert basis', $3, 'proposed')
+             RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(statement)
+        .bind(hash)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("seed proposed research claim")
+    }
+}
+
+/// @verify=R9.3 — a strategy claim citing an unaccepted research claim is refused with
+/// `409 research_claim_not_accepted` and writes no strategy claim; citing an accepted research
+/// claim succeeds and every claim read returns it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn strategy_claim_cites_only_accepted_research_claims() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let source_id = publish_source(&running, "Research-backed evidence").await;
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+
+    let proposed_id =
+        seed_research_claim(&pg, &seeded, "Proposed finding.", false, &"71".repeat(32)).await;
+    let accepted_id =
+        seed_research_claim(&pg, &seeded, "Accepted finding.", true, &"72".repeat(32)).await;
+    let second_accepted_id = seed_research_claim(
+        &pg,
+        &seeded,
+        "Second accepted finding.",
+        true,
+        &"73".repeat(32),
+    )
+    .await;
+
+    // Citing an unaccepted research claim on claim_add is refused and writes no claim.
+    let (status, refused) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value governed speed",
+                "source_id": source_id,
+                "research_claims": [{"claim_id": proposed_id}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "research_claim_not_accepted", "{refused}");
+    let (status, read) = running
+        .invoke(
+            "strategy.set_get",
+            TOKEN,
+            json!({"strategy_set_id": set_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_get: {read}");
+    assert_eq!(
+        output(&read)["claims"],
+        json!([]),
+        "a refused research citation writes no strategy claim"
+    );
+
+    // Citing an accepted research claim succeeds and returns the citation on the claim.
+    let (status, created) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value governed speed",
+                "source_id": source_id,
+                "research_claims": [{"claim_id": accepted_id, "relation": "supports"}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_add: {created}");
+    let out = output(&created);
+    let claim_id = out["id"].as_str().expect("claim id").to_owned();
+    assert_eq!(out["research"].as_array().map(Vec::len), Some(1), "{out}");
+    assert_eq!(out["research"][0]["research_claim_id"], json!(accepted_id));
+    assert_eq!(out["research"][0]["statement"], json!("Accepted finding."));
+    assert_eq!(out["research"][0]["kind"], json!("finding"));
+    assert_eq!(out["research"][0]["state"], json!("accepted"));
+    assert_eq!(out["research"][0]["relation"], json!("supports"));
+
+    // The claim_research read returns the same citation.
+    let (status, listed) = running
+        .invoke(
+            "strategy.claim_research",
+            TOKEN,
+            json!({"claim_id": claim_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.claim_research: {listed}");
+    let listed_out = output(&listed);
+    assert_eq!(listed_out["research"].as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        listed_out["research"][0]["research_claim_id"],
+        json!(accepted_id)
+    );
+
+    // claim_cite_research appends a further accepted citation to the draft claim.
+    let (status, cited) = running
+        .invoke(
+            "strategy.claim_cite_research",
+            TOKEN,
+            json!({
+                "claim_id": claim_id,
+                "research_claims": [{"claim_id": second_accepted_id, "relation": "context"}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_cite_research: {cited}");
+    let cited_out = output(&cited);
+    assert_eq!(cited_out["research"].as_array().map(Vec::len), Some(2));
+    assert!(
+        cited_out["research"]
+            .as_array()
+            .expect("research list")
+            .iter()
+            .any(
+                |cite| cite["research_claim_id"] == json!(second_accepted_id)
+                    && cite["relation"] == json!("context")
+            )
+    );
+
+    // claim_cite_research refuses an unaccepted research claim with the typed 409.
+    let (status, refused) = running
+        .invoke(
+            "strategy.claim_cite_research",
+            TOKEN,
+            json!({
+                "claim_id": claim_id,
+                "research_claims": [{"claim_id": proposed_id}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "research_claim_not_accepted", "{refused}");
+
+    // An evidence id not linked to the cited claim is a 422 refusal.
+    let stray_evidence = Uuid::now_v7();
+    let (status, refused) = running
+        .invoke(
+            "strategy.claim_cite_research",
+            TOKEN,
+            json!({
+                "claim_id": claim_id,
+                "research_claims": [{
+                    "claim_id": accepted_id,
+                    "evidence_id": stray_evidence,
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "evidence_not_linked",
+        "{refused}"
+    );
+
+    // The authenticated claim set read carries the citations too.
+    let (status, read) = running
+        .invoke(
+            "strategy.set_get",
+            TOKEN,
+            json!({"strategy_set_id": set_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_get: {read}");
+    assert_eq!(
+        output(&read)["claims"][0]["research"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
 }

@@ -10063,6 +10063,30 @@
       "definition": "The research_appraisal_draft table stores one draft appraisal judgement (RoB, GRADE, AGREE or applicability) for an observation, claim or document of a research project \u2014 the judgements object, the rationale and the draft method/model/prompt. Append-only and proposal-only (#3423).",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_claim_research",
+      "definition": "The strategy_claim_research table stores one citation by a strategy claim of an accepted research claim (and, optionally, one evidence row linked to it) \u2014 the relation (supports, refutes, context) and who cited it. Append-only; only an accepted research claim may be cited (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_claim_research_strategy_claim_id",
+      "definition": "The strategy_claim_research.strategy_claim_id attribute: the strategy claim citing the research claim.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_claim_research_research_claim_id",
+      "definition": "The strategy_claim_research.research_claim_id attribute: the accepted research claim being cited.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_claim_research_research_evidence_id",
+      "definition": "The strategy_claim_research.research_evidence_id attribute: the cited evidence row of the research claim, when one is named.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -69721,7 +69745,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the strategy row.",
           "glossary_term": "id",
@@ -69736,7 +69761,8 @@
           "default": "app_current_tenant()",
           "constraints": [
             "references strategy_set(tenant_id, id)",
-            "references tenant(id)"
+            "references tenant(id)",
+            "unique (tenant_id, id)"
           ],
           "definition": "The tenant that owns the strategy row.",
           "glossary_term": "tenant_id",
@@ -69917,6 +69943,159 @@
           "constraints": [],
           "definition": "When the strategy row was last updated.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "strategy_claim_research",
+      "context": "knowledge",
+      "created_in": "0247_research_consumers.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The strategy_claim_research table stores one citation by a strategy claim of an accepted research claim (and, optionally, one evidence row linked to it) \u2014 the relation (supports, refutes, context) and who cited it. Append-only; only an accepted research claim may be cited (#3423).",
+      "glossary_term": "strategy_claim_research",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_evidence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the research citation.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references research_claim(tenant_id, id)",
+            "references research_evidence(tenant_id, id)",
+            "references strategy_claim(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the research citation.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_claim_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_claim(tenant_id, id)"
+          ],
+          "definition": "The strategy claim citing the research claim.",
+          "glossary_term": "strategy_claim_research_strategy_claim_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "research_claim_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_claim(tenant_id, id)"
+          ],
+          "definition": "The accepted research claim being cited.",
+          "glossary_term": "strategy_claim_research_research_claim_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "research_evidence_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references research_evidence(tenant_id, id)"
+          ],
+          "definition": "The cited evidence row of the research claim, when one is named.",
+          "glossary_term": "strategy_claim_research_research_evidence_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "relation",
+          "type": "text",
+          "nullable": false,
+          "default": "'supports'",
+          "constraints": [
+            "check: (relation IN ('supports', 'refutes', 'context'))"
+          ],
+          "definition": "The relation of the research claim to the strategy claim: supports, refutes or context.",
+          "glossary_term": "relation",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that recorded the citation.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the citation was recorded.",
+          "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

@@ -5417,6 +5417,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("strategic_themes.update", json!({}), None),
         plain("strategy.brand_identity_set", json!({}), None),
         plain("strategy.claim_add", json!({}), None),
+        plain("strategy.claim_cite_research", json!({}), None),
+        plain("strategy.claim_research", json!({}), None),
         plain("strategy.claim_use", json!({}), None),
         plain("strategy.set_create", json!({}), None),
         plain("strategy.set_get", json!({}), None),

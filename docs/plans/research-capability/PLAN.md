@@ -228,7 +228,8 @@ counts; automatic exclusion off by default.
 - Auto-exclusion is a tenant policy row (locked validation set, error thresholds, monitoring and
   stopping rule, verification policy, reversible audit trail); default off; an LLM may rank/propose
   (`research.screen_score`) but never writes an exclusion decision.
-- Reuse `apps/scientific` evidence-review semantics; the app becomes a tool backend until its
+- Reuse `apps/scientific` evidence-review semantics; the app is kept and enhanced, never retired
+  (owner decision 2026-12-22 — see `SCIENTIFIC-COMPAT.md`) until its
   contract is retired.
 
 **Acceptance.**
@@ -437,17 +438,27 @@ probes, through the broker where external.
 
 ## R9 — Consumers and profiles
 
-**Objective.** Business, blog, AHTAPol and CS use the one kernel through profiles, not forks.
+**Objective.** Business, AHTAPol and CS use the one kernel through profiles, not forks.
+Owner decision (2026-12-22): blogs, videos and other artefacts are *outputs* of research, so the
+blog evidence ledger (0167) is **not** unified with the research ledger and is out of R9. The
+`apps/scientific` evidence-review family is **kept and enhanced**, never retired; its contract is
+mapped onto the research primitives in `SCIENTIFIC-COMPAT.md` and the gap list there is the R9-B
+extension work.
 
-- Business: `strategy_claim` cites accepted `research_claim`/`research_evidence` (link table or
-  reference column); a `business-research` profile for strategy/marketing/sales.
-- Blog: the blog evidence ledger (0167) becomes a profile view over the research ledger or a
-  contract migration to one ledger; the dossier export stays as interchange.
+- Business: `strategy_claim` cites accepted `research_claim`/`research_evidence` through the
+  append-only `strategy_claim_research` link table (0247); a `business-research` profile for
+  strategy/marketing/sales.
 - AHTAPol: `ahtapol-hta` profile (PICOTS, PRISMA, RoB, GRADE, AGREE, economics, Polish report
   templates, terminology, bilingual review, sign-off gates); the `apps/scientific` evidence-review
-  contract maps onto the research primitives.
+  contract compatibility map (`SCIENTIFIC-COMPAT.md`) and its extension work.
 - CS: `cs-research` profile (literature, experiments, formal verification via lean4, repos via
   `research.repo_*`).
+
+**Status (2026-12-22):** **R9-A** implemented and committed locally — the three seeded profiles
+(`business-research`, `ahtapol-hta`, `cs-research`; `migrate --research-profiles --tenant <slug>`),
+the `strategy_claim_research` link table and `strategy.claim_research` /
+`strategy.claim_cite_research` (R9.1–R9.3 tests). **R9-B** (next slice): the `apps/scientific`
+evidence-review extension from the `SCIENTIFIC-COMPAT.md` partial/app-only rows.
 
 **Acceptance.**
 - `@verify=R9.1` two substantively different profiles (e.g. `ahtapol-hta` and `business-research`)
@@ -479,10 +490,12 @@ existing contract; no new building level.
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the
    seed (like AHTAPol/w2v); the same departments/jobs are installable into any tenant. Revisit if a
    tenant-installable pack row is preferred.
-2. **Evidence review app fate.** Default: keep `apps/scientific` as a tool backend until R4/R6
-   parity, then retire its evidence-review HTTP surface in favour of the primitives.
-3. **Blog ledger unification.** Default: generalise, then one contract migration; never two
-   authorities for the same fact.
+2. **Evidence review app fate.** **Decided (owner, 2026-12-22):** `apps/scientific` is kept and
+   enhanced, never retired — the evidence-review family stays and is extended for compatibility
+   with the research primitives (`SCIENTIFIC-COMPAT.md`).
+3. **Blog ledger unification.** **Decided (owner, 2026-12-22):** not part of the research
+   capability — blogs, videos and other artefacts are outputs of research; the blog ledger (0167)
+   stays its own ledger.
 4. **Legal governance seat holder.** Human decision; the lane prepares the position and the ADR
    evidence and never signs.
 5. **Terminology broker.** Default: `research.mapping_*` claims first; a separate broker only if a

@@ -1120,6 +1120,8 @@
     "strategic_themes.update",
     "strategy.brand_identity_set",
     "strategy.claim_add",
+    "strategy.claim_cite_research",
+    "strategy.claim_research",
     "strategy.claim_use",
     "strategy.set_create",
     "strategy.set_get",

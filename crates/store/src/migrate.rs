@@ -1007,6 +1007,9 @@ mod tests {
                 // proposal-only stores — the search strategy, the extraction proposal and the
                 // appraisal draft (0246_research_tools.sql).
                 (246, "research tools".to_owned()),
+                // R9-A of the research capability (conveyor#3423): the strategy_claim consumer
+                // link to accepted research claims and evidence (0247_research_consumers.sql).
+                (247, "research consumers".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

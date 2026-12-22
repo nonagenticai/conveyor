@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-337 tables in 13 bounded contexts; 4204 columns; 28 core entities.
+338 tables in 13 bounded contexts; 4212 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -490,6 +490,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
+| `strategy_claim_research` | knowledge | force | append-only | 8 | `0247_research_consumers.sql` |
 | `strategy_set` | knowledge | force | mutable | 14 | `0200_strategy_capability.sql` |
 | `tool_request` | knowledge | force | mutable | 13 | `0234_authoring_materialisation.sql` |
 | `app_licence` | licensing | force | mutable | 9 | `0001_platform.sql` |

@@ -604,12 +604,26 @@ async fn release_exists(
     .await
 }
 
-// ── R7: the legal research profile (the gated legal research capability, conveyor#3423) ──
+// ── R7/R9-A: the seeded research profiles (the research capability, conveyor#3423) ──────
 
 /// The tenant-scoped profile key of the legal research profile.
 pub const LEGAL_RESEARCH_PROFILE_KEY: &str = "legal-research";
+/// The tenant-scoped profile key of the business research profile (strategy/marketing/sales).
+pub const BUSINESS_RESEARCH_PROFILE_KEY: &str = "business-research";
+/// The tenant-scoped profile key of the AHTAPol health-technology-assessment profile.
+pub const AHTAPOL_HTA_PROFILE_KEY: &str = "ahtapol-hta";
+/// The tenant-scoped profile key of the computer science research profile.
+pub const CS_RESEARCH_PROFILE_KEY: &str = "cs-research";
 
-/// What one legal profile seed run did: `created` rows written, `skipped` already present.
+/// The three field profiles `migrate --research-profiles` installs (`R9.1`). The gated legal
+/// profile keeps its own `--legal-research-profile` flag.
+pub const RESEARCH_PROFILE_KEYS: [&str; 3] = [
+    BUSINESS_RESEARCH_PROFILE_KEY,
+    AHTAPOL_HTA_PROFILE_KEY,
+    CS_RESEARCH_PROFILE_KEY,
+];
+
+/// What one research profile seed run did: `created` rows written, `skipped` already present.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LegalProfileCounts {
     /// The profile identity was created on this run.
@@ -618,6 +632,21 @@ pub struct LegalProfileCounts {
     pub version_created: bool,
     /// An active version already existed and was left untouched.
     pub skipped: bool,
+}
+
+/// One seeded research profile: its identity and its version-1 definition.
+#[derive(Clone, Debug)]
+pub struct ResearchProfileSeedSpec {
+    /// The tenant-scoped profile key.
+    pub key: &'static str,
+    /// Display name.
+    pub name: &'static str,
+    /// One-line description.
+    pub description: &'static str,
+    /// Free metadata stored on the profile identity.
+    pub meta: Value,
+    /// The version-1 definition.
+    pub definition: Value,
 }
 
 /// The `legal-research` profile definition (version 1).
@@ -668,15 +697,201 @@ pub fn legal_research_profile_definition() -> Value {
     })
 }
 
-/// Install the `legal-research` profile (identity, version 1, active when the tenant has a
-/// member) into ONE named tenant — the `migrate --legal-research-profile --tenant <slug>` path.
+/// The `business-research` profile definition (version 1): strategy, marketing and sales
+/// research over the same kernel — market, customer and competitor sources, finding and
+/// recommendation claims, and the strategy brief / market scan templates.
+pub fn business_research_profile_definition() -> Value {
+    json!({
+        "field": "business",
+        "source_kinds": [
+            "market_report", "customer_data", "competitor_source", "survey",
+            "internal_document", "web_capture"
+        ],
+        "claim_kinds": ["finding", "recommendation", "hypothesis"],
+        "interpretation_states": ["machine_proposed"],
+        "interpretation_ceiling": "machine_proposed",
+        "appraisal_frameworks": ["applicability"],
+        "rights": {
+            "default_display": "internal",
+            "store": true,
+            "process": true,
+            "export": true,
+            "redistribute": false
+        },
+        "retention": {
+            "class": "tenant-lifetime",
+            "source_documents": "tenant-lifetime"
+        },
+        "publication": {
+            "dual_control": false
+        },
+        "templates": {
+            "default": {
+                "title": "Business research brief",
+                "sections": ["summary", "findings", "recommendations", "method", "sources"]
+            },
+            "market_scan": {
+                "title": "Market scan",
+                "sections": ["summary", "market", "competitors", "customers", "risks", "sources"]
+            }
+        }
+    })
+}
+
+/// The `ahtapol-hta` profile definition (version 1): health-technology assessment over the same
+/// kernel — PICOTS questions and PRISMA screening, RoB/GRADE/AGREE/applicability appraisal,
+/// economic-model inputs, bilingual Polish/English templates and dual-control sign-off
+/// publication. Interpretations are capped at `non_authoritative_summary` (and at
+/// `machine_proposed` while the legal-governance seat is vacant, per the kernel's vacancy rule).
+pub fn ahtapol_hta_profile_definition() -> Value {
+    json!({
+        "field": "hta",
+        "source_kinds": [
+            "clinical_trial", "systematic_review", "guideline", "hta_report", "registry",
+            "economic_model"
+        ],
+        "claim_kinds": ["finding", "recommendation", "interpretation", "mapping"],
+        "interpretation_states": [
+            "machine_proposed", "non_authoritative_summary", "authoritative"
+        ],
+        "interpretation_ceiling": "non_authoritative_summary",
+        "screening_frameworks": ["picots", "prisma"],
+        "appraisal_frameworks": ["rob", "grade", "agree", "applicability"],
+        "economic_model": {
+            "required": true,
+            "inputs": ["perspective", "time_horizon", "discount_rate", "cycle_length"],
+            "uncertainty": ["deterministic", "probabilistic"]
+        },
+        "languages": ["pl", "en"],
+        "terminology": {
+            "vocabularies": ["icd10", "icd11", "snomed", "atc"],
+            "bilingual_review": true
+        },
+        "rights": {
+            "default_display": "restricted",
+            "store": true,
+            "process": true,
+            "export": false,
+            "redistribute": false
+        },
+        "retention": {
+            "class": "tenant-lifetime",
+            "source_documents": "tenant-lifetime",
+            "interpretations": "permanent"
+        },
+        "publication": {
+            "dual_control": true,
+            "signoff": ["clinical", "economic", "legal_governance"]
+        },
+        "templates": {
+            "default": {
+                "title": "Raport HTA",
+                "language": "pl",
+                "sections": ["streszczenie", "metodyka", "wyniki", "dyskusja", "rekomendacje", "zrodla"]
+            },
+            "hta_report_pl": {
+                "title": "Raport HTA",
+                "language": "pl",
+                "sections": ["streszczenie", "metodyka", "wyniki", "dyskusja", "rekomendacje", "zrodla"]
+            },
+            "hta_report_en": {
+                "title": "HTA report (English)",
+                "language": "en",
+                "sections": ["summary", "methods", "results", "discussion", "recommendations", "sources"]
+            }
+        }
+    })
+}
+
+/// The `cs-research` profile definition (version 1): computer science research over the same
+/// kernel — papers, preprints, repositories, datasets and benchmarks, with statistical,
+/// formal, Lean 4 and experiment analysis engines.
+pub fn cs_research_profile_definition() -> Value {
+    json!({
+        "field": "computer_science",
+        "source_kinds": ["paper", "preprint", "repo", "dataset", "benchmark"],
+        "claim_kinds": ["finding", "hypothesis", "recommendation"],
+        "interpretation_states": ["machine_proposed"],
+        "interpretation_ceiling": "machine_proposed",
+        "appraisal_frameworks": ["applicability", "rob"],
+        "analysis_engines": ["stats", "formal", "lean4", "experiment"],
+        "rights": {
+            "default_display": "internal",
+            "store": true,
+            "process": true,
+            "export": true,
+            "redistribute": false
+        },
+        "retention": {
+            "class": "tenant-lifetime",
+            "source_documents": "tenant-lifetime"
+        },
+        "publication": {
+            "dual_control": false
+        },
+        "templates": {
+            "default": {
+                "title": "Research paper",
+                "sections": [
+                    "abstract", "introduction", "related_work", "method", "evaluation",
+                    "limitations", "conclusion", "sources"
+                ]
+            }
+        }
+    })
+}
+
+/// The seed spec for one research profile key; `None` for an unknown key.
+pub fn research_profile_seed_spec(key: &str) -> Option<ResearchProfileSeedSpec> {
+    match key {
+        LEGAL_RESEARCH_PROFILE_KEY => Some(ResearchProfileSeedSpec {
+            key: LEGAL_RESEARCH_PROFILE_KEY,
+            name: "Legal research",
+            description: "The gated legal research profile: legal source kinds, \
+                          interpretation ceiling and terminology mapping.",
+            meta: json!({"field": "legal", "seed": "legal-research-profile"}),
+            definition: legal_research_profile_definition(),
+        }),
+        BUSINESS_RESEARCH_PROFILE_KEY => Some(ResearchProfileSeedSpec {
+            key: BUSINESS_RESEARCH_PROFILE_KEY,
+            name: "Business research",
+            description: "The business research profile: market, customer and competitor \
+                          sources for strategy, marketing and sales research.",
+            meta: json!({"field": "business", "seed": "business-research-profile"}),
+            definition: business_research_profile_definition(),
+        }),
+        AHTAPOL_HTA_PROFILE_KEY => Some(ResearchProfileSeedSpec {
+            key: AHTAPOL_HTA_PROFILE_KEY,
+            name: "AHTAPol HTA research",
+            description: "The AHTAPol health-technology-assessment profile: PICOTS, PRISMA, \
+                          RoB, GRADE, AGREE, economic modelling and bilingual Polish/English \
+                          sign-off reports.",
+            meta: json!({"field": "hta", "seed": "ahtapol-hta-profile"}),
+            definition: ahtapol_hta_profile_definition(),
+        }),
+        CS_RESEARCH_PROFILE_KEY => Some(ResearchProfileSeedSpec {
+            key: CS_RESEARCH_PROFILE_KEY,
+            name: "Computer science research",
+            description: "The computer science research profile: papers, preprints, \
+                          repositories, datasets and benchmarks with statistical, formal and \
+                          Lean 4 analysis.",
+            meta: json!({"field": "computer_science", "seed": "cs-research-profile"}),
+            definition: cs_research_profile_definition(),
+        }),
+        _ => None,
+    }
+}
+
+/// Install one named research profile (identity, version 1, active when the tenant has a member)
+/// into ONE named tenant — the `migrate --research-profiles` / `--legal-research-profile` path.
 ///
 /// Idempotent: an existing active version is left untouched, and a draft version 1 is activated
 /// when a member is present. The database refuses the write when a denied regulatory identifier
 /// appears in the definition (`crate::research_denylist`); the seed checks before writing.
-pub async fn seed_legal_research_profile(
+pub async fn seed_research_profile(
     pool: &PgPool,
     tenant_slug: &str,
+    key: &str,
 ) -> Result<LegalProfileCounts, SeedError> {
     use crate::research_profile::{
         NewResearchProfile, NewResearchProfileVersion, ResearchProfileStoreError,
@@ -684,10 +899,12 @@ pub async fn seed_legal_research_profile(
         profile_version_create_tx, profile_version_list_tx,
     };
 
-    let definition = legal_research_profile_definition();
-    crate::research_denylist::ensure_no_denied_identifier(&definition).map_err(|denied| {
+    let spec = research_profile_seed_spec(key).ok_or_else(|| {
+        SeedError::OrganisationDocument(format!("unknown research profile key {key}"))
+    })?;
+    crate::research_denylist::ensure_no_denied_identifier(&spec.definition).map_err(|denied| {
         SeedError::OrganisationDocument(format!(
-            "the legal research profile definition names a denied identifier: {denied}"
+            "the research profile definition names a denied identifier: {denied}"
         ))
     })?;
 
@@ -701,19 +918,17 @@ pub async fn seed_legal_research_profile(
     let actor = seed_actor(&mut tx, tenant_id).await?;
     let mut counts = LegalProfileCounts::default();
 
-    let profile = match profile_get_by_key_tx(&mut tx, tenant, LEGAL_RESEARCH_PROFILE_KEY).await {
+    let profile = match profile_get_by_key_tx(&mut tx, tenant, spec.key).await {
         Ok(row) => row,
         Err(ResearchProfileStoreError::NotFound(_)) => {
             let row = profile_create_tx(
                 &mut tx,
                 tenant,
                 &NewResearchProfile {
-                    key: LEGAL_RESEARCH_PROFILE_KEY.to_owned(),
-                    name: "Legal research".to_owned(),
-                    description: "The gated legal research profile: legal source kinds, \
-                                  interpretation ceiling and terminology mapping."
-                        .to_owned(),
-                    meta: json!({"field": "legal", "seed": "legal-research-profile"}),
+                    key: spec.key.to_owned(),
+                    name: spec.name.to_owned(),
+                    description: spec.description.to_owned(),
+                    meta: spec.meta.clone(),
                     created_by: actor,
                 },
             )
@@ -740,7 +955,7 @@ pub async fn seed_legal_research_profile(
                     tenant,
                     &NewResearchProfileVersion {
                         profile_id: profile.id,
-                        definition: definition.clone(),
+                        definition: spec.definition.clone(),
                         created_by: actor,
                     },
                 )
@@ -760,4 +975,28 @@ pub async fn seed_legal_research_profile(
     }
     tx.commit().await?;
     Ok(counts)
+}
+
+/// Install the `legal-research` profile into one named tenant — the
+/// `migrate --legal-research-profile --tenant <slug>` path.
+pub async fn seed_legal_research_profile(
+    pool: &PgPool,
+    tenant_slug: &str,
+) -> Result<LegalProfileCounts, SeedError> {
+    seed_research_profile(pool, tenant_slug, LEGAL_RESEARCH_PROFILE_KEY).await
+}
+
+/// Install the three field research profiles (`business-research`, `ahtapol-hta`,
+/// `cs-research`) into one named tenant — the `migrate --research-profiles --tenant <slug>`
+/// path. Each is idempotent on its own; one failure stops the run.
+pub async fn seed_research_profiles(
+    pool: &PgPool,
+    tenant_slug: &str,
+) -> Result<Vec<(&'static str, LegalProfileCounts)>, SeedError> {
+    let mut out = Vec::with_capacity(RESEARCH_PROFILE_KEYS.len());
+    for key in RESEARCH_PROFILE_KEYS {
+        let counts = seed_research_profile(pool, tenant_slug, key).await?;
+        out.push((key, counts));
+    }
+    Ok(out)
 }
