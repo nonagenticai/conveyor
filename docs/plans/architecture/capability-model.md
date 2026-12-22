@@ -207,9 +207,9 @@ absence of a dedicated component is stated, not hidden.
 ## 5. Layered service map
 
 Business service → application service → technology service. **Every application service names the
-action family that exposes it**, taken from `docs/design/data/actions.json` (1002 actions, version 1)
+action family that exposes it**, taken from `docs/design/data/actions.json` (1204 actions, version 1)
 or, where the spec names an action the registry does not yet serve, from §10.4/§12. A service with
-no action family is marked **`ABSENT — gap`**; it is a design target, not a claim.
+no action family would be marked **`ABSENT — gap`**; at HEAD every listed service has a family.
 
 ### 5.1 Organisational management
 
@@ -255,9 +255,9 @@ no action family is marked **`ABSENT — gap`**; it is a design target, not a cl
 
 | Business service | Application service | Action family | Technology services |
 |---|---|---|---|
-| **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | **`ABSENT — gap`** — no `campaign.*`/`lead.*` family in `docs/design/data/actions.json` | — |
+| **BS-10** Marketing (C-10) | AS-31 Marketing campaign and lead intake | `campaign.*` (3), `lead.*` (7) | TS-01 |
 | | AS-32 Blog | `blog.*` | TS-01, TS-02, TS-04 |
-| **BS-11** Sales (C-11) | AS-33 Sales lead-to-order | **`ABSENT — gap`** — a lead is a typed card (`cards.*` with `card_types.*`/`custom_fields.*`); no `sales.*` family | — |
+| **BS-11** Sales (C-11, DEFERRED) | AS-33 Sales lead-to-order | `sales.*` (2: `sales.advance`, `sales.approve`) | TS-01 |
 | **BS-12** Content production (C-12) | AS-34 Production | `produce.*` | TS-04, R-A04 |
 | | AS-35 Media and studio | `media.*`, `studio.*` | R-A04, TS-02 |
 | | AS-36 Documents | `documents.*` | TS-01, TS-02 |
@@ -342,11 +342,11 @@ scenario that carries the exception.
 | INV-SVC-7 | The executor never approves its own work (the D77 sole-holder exception only) | AP-03, §5.4 |
 | INV-SVC-8 | Every model call is ledgered and budgeted | AP-08, §7.5 |
 
-**Services that need a BDD description first** — because they have no action family to build
-against, or they carry a registered open unit and no service-level BDD yet:
+**Services that need a BDD description first** — because their acceptance is not yet built (the
+`Verify:` lines are `to create`), or they carry a registered open unit and no service-level BDD yet:
 
-1. **AS-31 Marketing campaign and lead intake** — `ABSENT — gap`; must be designed before a BDD can be written.
-2. **AS-33 Sales lead-to-order** — `ABSENT — gap`; the typed-card substitution must be decided first.
+1. **AS-31 Marketing campaign and lead intake** — action families `campaign.*` (3) and `lead.*` (7) exist in the census; the service BDD's `Verify:` lines are `to create` until M4 builds them.
+2. **AS-33 Sales lead-to-order** — action family `sales.*` (2: `sales.advance`, `sales.approve`) exists in the census; the service BDD's `Verify:` lines are `to create` until M3 builds them (C-11 is DEFERRED).
 3. **AS-40 Publication seam** (W1, unit #2457) — the page-spec-to-harness contract has no service-level BDD.
 4. **AS-43 MCP task surface** (A1) — a task-level `projects.execute` contract, no action-level BDD.
 5. **AS-41 Knowledge query** (T8/T16) — `knowledge.query` and `retrieval.query` are pinned-leaf reads with no service-level BDD.

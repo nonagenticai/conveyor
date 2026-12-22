@@ -208,7 +208,7 @@ the slice plans, so this description cites `docs/SPEC_V2.md` §10.3 (data model 
 **Full-scope data and the data-management target.** The record DB is the spine; the external
 service stores under `apps/*`, the `strata` knowledge store, MinIO object storage, the served
 record/design pack and the execution references complete the scope — measured in
-[`data-architecture-review.md`](data-architecture-review.md) §2 (239 record tables in 13 contexts;
+[`data-architecture-review.md`](data-architecture-review.md) §2 (308 record tables in 13 contexts;
 24 migration files and 88 tables across four service stores; strata and MinIO pins; the served
 record snapshot/pages). One system of record per fact holds across the scope and the join is a
 typed action or a pinned reference, never a copy. The target adds no second store: metadata

@@ -9,12 +9,11 @@ the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
 > **State 2026-12-22 (measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
-> `origin/main` moved to `ed29d98bfa`; **WP-1…WP-9 are done** on `lane/architecture-buildout` (pushed;
-> preflight `50981686367` green for `6e66ade798`); **WP-10 (#3160) is committed** on the lane
-> (`86d71e4ee2`, `da94beca2e`; preflight `50985463575` queued for `da94beca2e`); session-9 follow-up
-> fixes are `61bd59295e`. **Next: WP-11 — #3161 P-U3.** The wave-1 "in flight" rows and the PR #3123
-> statement below are historical: PR #3123 was **MERGED** 2026-12-20T08:45:43Z and wave 1
-> (#3146–#3149) merged into the lane on 2026-12-21.
+> `origin/main` is `fcc615abf6` (the lane carries the `ed29d98bfa` merge at `8989f08cc2`); **WP-1…WP-13 are done** on `lane/architecture-buildout`
+> (local commits; no push): **WP-12 (#3162) verified** at `79d86c3f64`; **WP-13 (#3163) C-U8 committed**
+> (`65cc200e11`, `3a30023496`) and audited. **Next: WP-14 — #3164 C-U6.** The wave-1 "in flight"
+> rows and the PR #3123 statement below are historical: PR #3123 was **MERGED** 2026-12-20T08:45:43Z
+> and wave 1 (#3146–#3149) merged into the lane on 2026-12-21.
 
 ## Scope boundary — the standard's own evolution
 
@@ -86,7 +85,7 @@ do not branch on it; re-scope/close after #3146 merges.
 |---|---|---|---|---|---|
 | 7 | WP-7 | #3150 | C-U0 | #3146 | Capability reconciliation docs, SPEC §8.2/D79, framework map re-point. Shares SPEC/architecture docs with #3146/#3117. |
 | 8 | WP-8 | #3151 (+ #3111) | C-U9 | #3147, #3148, #3149, #3146 + #3119 content first | Publish programme Motivation/Strategy model core. **Read `AP-01…AP-20` as `AP-01…AP-33`**. #3111 BA1.1–BA1.2 slices (Business layer, roles/RACI, 3 `artifact_type` rows via new migration, views) span WP-8/WP-14; no live publish before C-U9/C-U6. |
-| 9 | WP-9 | #3159 | C-U4 | #3148, #3147, #3151 | Join-anchor migration renumbered to `0239` (body said `0226`); next free migration is now `0240`; strict `campaign.create`, `campaign.get|list`; file-sequenced with C-U1 on `migrate.rs`, `data-entities.json`, `data-architecture.md`. |
+| 9 | WP-9 | #3159 | C-U4 | #3148, #3147, #3151 | Join-anchor migration renumbered to `0239` (body said `0226`); next free migration is now `0243`; strict `campaign.create`, `campaign.get|list`; file-sequenced with C-U1 on `migrate.rs`, `data-entities.json`, `data-architecture.md`. |
 | 10 | WP-10 | #3160 | C-U5 | #3148, #3159 | `benefits.trace` read + `benefit_link` text-ref resolution; no schema. |
 | 11 | WP-11 | #3161 | P-U3 | #3146 (via absorbed #3158) | Derivation/realization refresh, phase-gate refusal, evidence truth. **Read `AP-01…AP-20` as `AP-01…AP-33`**. |
 | 12 | WP-12 | #3162 | C-U7 | #3148, #3159, #3160 | `strategy-architect` skill, viewpoints, allowlist tests; coordinate `.claude/skills/` + role arrays + `CLAUDE.md` row (owner-applied) with #3156, profile kinds with #3115. |
@@ -169,8 +168,8 @@ bash scripts/ci/design-pack.sh           # when actions/entities change (actions
 3. **#3158 absorbed by #3146** — do not claim; re-scope/close after #3146 merges.
 4. **Stale `AP-01…AP-20`**: #3151/#3161 predate the 2026-12-20 full redo; #3146 publishes
    **`AP-01…AP-33`** (20 core + 13 data, DP folded, old ids crosswalked).
-5. **Stale migration ids** (historical at capture; updated 2026-12-22: `0239` is on the lane, next
-   free is `0240`): main ended `0231`; wave 1 took `0232` (#3147), `0233` (#3148). Bodies naming `0226` (#3159), `0227` (#3147 old body), `0228` (#3165/#3117) renumber at
+5. **Stale migration ids** (historical at capture; updated 2026-12-22: `0242` is the latest on the lane, next
+   free is `0243`): main ended `0231`; wave 1 took `0232` (#3147), `0233` (#3148). Bodies naming `0226` (#3159), `0227` (#3147 old body), `0228` (#3165/#3117) renumber at
    pickup; check `migrations/README.md`, `crates/store/src/migrate.rs`, `scripts/check-migration-ledger.py`.
 6. **#3117 overlaps wave 1 + #3165**: DBT.1 → #3147; DBT.3 → #3148; DBT.4 → #3146/#3147; DBT.2 →
    #3165. Re-scope #3117; do not run parallel with #3165.

@@ -27,7 +27,7 @@ mapping; the built state is the coverage record (`docs/design/data/coverage.json
 
 **Evidence rule.** Every target element below is one of: a named spec section (`docs/SPEC_V2.md` §…),
 a resolving repository path, a project row in `seed/programme.json`, an action family present in the
-served census (`docs/design/data/actions.json`, 1140 actions, version 1), or a table named in
+served census (`docs/design/data/actions.json`, 1204 actions, version 1), or a table named in
 `docs/SPEC_V2.md` §10.3 or §11.8. A target element that is none of these is **`to measure`** or is
 not in this document. No table or action name is invented.
 
@@ -38,7 +38,7 @@ named). Anything neither is outside the target.
 | Target element | Relation to the as-is | Source |
 |---|---|---|
 | Business services BS-01…BS-09, BS-12…BS-17 | continues the served services of `current-state.md` §2.3 | `capability-model.md` §5 |
-| Business services BS-10 Marketing, BS-11 Sales | closes **G-01** (no action family) | `resource-gap-analysis.md` P1-01 |
+| Business services BS-10 Marketing, BS-11 Sales | closes **G-01** (delivery unproven; `campaign.*`, `lead.*`, `sales.*` families exist) | `resource-gap-analysis.md` P1-01 |
 | C-07 standing improvement loop | closes **G-02** (`planned`, instruments exist) | `docs/SPEC_V2.md` §0.5, D85–D86 |
 | T12 one-organisation loop | closes **G-03** (`unproven`) | `docs/SPEC_V2.md` §12 T12 |
 | Coverage-attribution target | closes **G-04**, **G-07**, **G-08** | `coverage.json`; `docs/SPEC_V2.md` §0.7 |
@@ -64,7 +64,7 @@ contract and Phase G's per-delivery compliance review are per delivery project
 ### 2.1 Target positions and jobs
 
 The target does not grow the seeded catalogue; it **binds** it. The as-is catalogue is 3 industries,
-14 departments and 50 jobs (5 `active`, 45 `draft`) under `seed/organisation.json`
+14 departments and 58 jobs (16 `active`, 42 `draft`) under `seed/organisation.json`
 (`current-state.md` §2.1). The target is that catalogue with:
 
 - at least one published immutable `job_release` and a live `job_binding` per active job, pinned by
@@ -74,12 +74,13 @@ The target does not grow the seeded catalogue; it **binds** it. The as-is catalo
 - one accountable seat (`raci_assignment` role `A`) per capability, with the specific role named in
   the project plan where it is not an R-H row (the **P2-04** remedy). A project key is never a seat.
 
-Which seeded jobs are bound to a published release, and which of the 5 `active` jobs have live runs,
+Which seeded jobs are bound to a published release, and which of the 16 `active` jobs have live runs,
 is **`to measure`** (`current-state.md` §2.1, §7).
 
 ### 2.2 Target business services
 
-Seventeen services, one per capability; BS-10 and BS-11 are target services, not as-is ones.
+Seventeen services, one per capability; the census now carries families for all seventeen,
+including BS-10 (`campaign.*`, `lead.*`) and BS-11 (`sales.*`).
 
 | Business service | Capability | Target application service(s) | Accountable seat (target) |
 |---|---|---|---|
@@ -114,8 +115,8 @@ One binary (`apps/server`) serves the registry, the domain, the workflow, the ex
 and the instruments; `apps/web` and `apps/walk` are the two co-equal UI surfaces; `apps/media` is the
 media tool backend; `/mcp` exposes the task-level `projects.execute` action (§0.3, §10.6, D83).
 Every application service below names the action family that exposes it in the served census
-(`docs/design/data/actions.json`) or the family `docs/SPEC_V2.md` §10.4 registers. **`ABSENT`** marks
-the two services that have no family yet.
+(`docs/design/data/actions.json`) or the family `docs/SPEC_V2.md` §10.4 registers. The census carries
+the marketing and sales families (`campaign.*`, `lead.*`, `sales.*`); C-11 remains `DEFERRED`.
 
 | BS | Target application services | Action families |
 |---|---|---|
@@ -128,8 +129,8 @@ the two services that have no family yet.
 | BS-07 | AS-20 Metrics/metering; AS-21 Eval/benchmark; AS-22 Coach; AS-23 Kata; AS-24 Lessons | `metrics.*`, `billing.*`; `evals.*`, `eval_*`, `benchmark_*`; `coach.*`; `kata.*`; `lessons.*`, `programme_lessons.*` |
 | BS-08 | AS-25 Tool estate/broker; AS-26 Tool authoring; AS-27 Credentials/endpoints; AS-28 Procedures/asset authoring | `tools.*`, `toolkits.*`, `tool_bindings.*`, `tool_calls.*`; `tool_authoring.*`; `secrets.*`, `service_endpoint.*`; `procedures.*`, `authoring.*` |
 | BS-09 | AS-29 Development execution; AS-30 Operations | `dev.*`; `ops.*` (incl. `ops.host_*` after T7) |
-| BS-10 | AS-31 Marketing campaign/lead; AS-32 Blog | **`ABSENT — gap`**; `blog.*` |
-| BS-11 | AS-33 Sales lead-to-order | **`ABSENT — gap`** |
+| BS-10 | AS-31 Marketing campaign/lead; AS-32 Blog | `campaign.*`, `lead.*`; `blog.*` |
+| BS-11 | AS-33 Sales lead-to-order | `sales.*` |
 | BS-12 | AS-34 Production; AS-35 Media/studio; AS-36 Documents; AS-37 Decks/sheets/music/speech | `produce.*`; `media.*`, `studio.*`; `documents.*`; `decks.*`, `sheets.*`, `music.*`, `speech.*` |
 | BS-13 | AS-38 Analysis | `analyse.*` |
 | BS-14 | AS-39 Web design/scrape | `webdesign.*`, `webscraper.*` |
@@ -163,9 +164,10 @@ D81/D59). The target boundary is unchanged from the as-is:
 
 ### 3.4 The M3/M4 service contract (resource-gap P1-01)
 
-`docs/design/data/actions.json` has no `campaign.*`, `lead.*` or `sales.*` family, so BS-11 has no
-application service and BS-10 has only the blog. Two options were named in
-`resource-gap-analysis.md` P1-01:
+`docs/design/data/actions.json` now carries `campaign.*` (3), `lead.*` (7) and `sales.*` (2)
+families, while the M3 and M4 delivery rows still measure 0 actions / 0 modules / 0 tables (M3
+`unproven`, M4 `planned`; C-11 `DEFERRED`) and the service acceptance lines remain `to create`. Two
+options were named in `resource-gap-analysis.md` P1-01:
 
 1. **Typed-card substitution.** Declare AS-31 and AS-33 as typed-card services over the served
    `cards.*`, `card_types.*` and `custom_fields.*` families, with `procedures.*`, `approvals.*` and
@@ -310,10 +312,10 @@ chartered to close that gap; it is stated, not hidden.
 
 | Gap | As-is (§6) | Target element | Delivering project | Tranche | Evidence that will prove closure |
 |---|---|---|---|---|---|
-| **G-01** | C-10/C-11 have no action family | AS-31/AS-33 as target services | M4 (#2454), M3 (#2453) | 15 | the chosen contract recorded in §10.4; a service-level BDD with a `@verify` per scenario; the M3.1/M4.3 acceptance |
+| **G-01** | C-10/C-11 action families exist (`campaign.*`, `lead.*`, `sales.*`) but M3/M4 measure 0 actions / 0 modules / 0 tables (M3 `unproven`, M4 `planned`) | AS-31/AS-33 as delivered services | M4 (#2454), M3 (#2453) | 15 | the chosen contract recorded in §10.4; a service-level BDD with a `@verify` per scenario; the M3.1/M4.3 acceptance |
 | **G-02** | C-07 standing loop `planned` | the CMMI-5 loop as a standing capability | C1 (#2458) | 15 | a change without an instrument is refused; a deviation opens a causal analysis; adoption has a before/after pair (C1-D1…D4) |
 | **G-03** | T12 loop `unproven` | the one-organisation loop acceptance | T12 | 13 | the audited request→delivery→ops→lesson loop within budget, plus one baselined and measured benefit; a fresh live probe |
-| **G-04** | 30/72 rows zero-measured; ~41 zero actions | the coverage record regenerated per tranche | P0 (instrument; B6) | 0 and every review | `coverage.json` and `seed/programme.json` regenerated and checked in CI; zero-action rows only where the row is definition-only |
+| **G-04** | 36/81 rows zero-measured; 47 zero actions | the coverage record regenerated per tranche | P0 (instrument; B6) | 0 and every review | `coverage.json` and `seed/programme.json` regenerated and checked in CI; zero-action rows only where the row is definition-only |
 | **G-05** | two process vocabularies | one procedure engine on the T0 run path; retained workflow engine is the tool-sequence executor | T0 | 0 | T0 gate: a test-only third executor kind registers without editing the run path; one run path; §2.13 retention row |
 | **G-06** | component persistence/retention `to measure` | the §10.1 ownership boundary; conveyor owns no aggregate for them | T13 for the conveyor-side seam; **retention: none named** | 3 | the seam is a broker call and a ledger row; the components' own retention is their owners' — `to measure` |
 | **G-07** | tables without a served family (T1 11/0, T10 1/0, T13 4/0) | the same aggregates with the served family recorded | P0 (re-attribution); rows T1/T10/T13 | 0/1/3/4 | a non-zero coverage row for the named family and a live probe; no new table |
@@ -322,7 +324,7 @@ chartered to close that gap; it is stated, not hidden.
 | **G-10** | MinIO bucket lifecycle unowned | the storage adapter and tenant-prefix boundary | T13 (adapter); **lifecycle owner: none named** | 3 | a tenant-prefixed object written and read with no S3 key in the prompt; the lifecycle owner remains `to measure` |
 | **G-11** | shared harness external; W1 `planned` | the publication seam into the harness | W1 (#2457) | 14 | W1.7: the harness serves the versioned content; W1.8: republishing needs no harness change |
 | **G-12** | backends owned outside the repo | the broker seam to the external backends | T13, T14 | 3, 4 | each published toolkit has a probe and one live call; a backend outage unbinds new runs |
-| **G-13** | proof-thin: 49/72 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
+| **G-13** | proof-thin: 61/81 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
 
 **Gaps with no delivering project:** G-06 (the external components' persistence and retention), G-10
 (the bucket-lifecycle owner), G-13 (the programme-wide proof obligation). They are `to measure` or
@@ -335,7 +337,7 @@ owner-per-service items, not unbuilt features; the matrix names them rather than
 | ArchiMate element | In this programme |
 |---|---|
 | `work_package` | a project key in `seed/programme.json` (the identifier the register and coverage share) |
-| `gap` | an as-is gap G-01…G-13; AS-31/AS-33 are the absent service instance |
+| `gap` | an as-is gap G-01…G-13; AS-31/AS-33 are the marketing and sales service instances |
 | `plateau` / `transition` | a tranche, 0–16; its entry/exit criteria are `seed/programme-definition.json` |
 | `deliverable` | the project's D-row in `docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md` |
 | `implementation_event` | the tranche review and its typed outcome (continue, pause, stop) |
@@ -370,7 +372,7 @@ The tranche state is the review state; a project row may be closed before its tr
 
 ### 7.3 Risks of the sequence
 
-1. **A paused definition gates a tranche.** M2 is seed `status=paused` while measured `built`, yet M3,
+1. **A paused definition gates a tranche.** M2 is seed `status=paused` while measured `unproven`, yet M3,
    M4, M5A–M5C and W1 depend on it. The pause must be resolved (or the dependency re-based) before
    tranche 15 builds against it.
 2. **P1-01 undecided at the build gate.** #2453/#2454 must not build against an unregistered service;

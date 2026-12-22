@@ -303,8 +303,8 @@ In this unit (U0):
 - `docs/plans/architecture/current-state.md` §4: the measured footprint was corrected at the baseline (re-measured at HEAD: 238 migration files, 308 tables, 13 contexts, 28 core, 13 global allowlist, 295 force RLS) and the full-scope inventory (§2.2–§2.6) is added with the review linked.
 - `docs/plans/architecture/future-state.md` §4: the target data domain adds the governance, lineage, master-data and metadata layers and links this review and the roadmap.
 - `docs/plans/architecture/programme-architecture.md` §6: the data layer states the full-scope ownership, the seven data principles and the data-management capabilities.
-- `docs/design/architecture/data-architecture.md` §8, §11, §12: links to this review and the roadmap; §8 names the bounded ledger joins and the roadmap; §11 names strata, MinIO and the served record; the tenancy paragraph names all eight global tables.
-- `docs/design/architecture.js`: the canonical ERD caption names the measured table catalogue; four diagrams are registered (this review's full-scope and lineage diagrams, the roadmap's maturity and master/metadata diagrams).
+- `docs/design/architecture/data-architecture.md` §8, §11, §12: links to this review and the roadmap; §8 names the bounded ledger joins and the roadmap; §11 names strata, MinIO and the served record; the tenancy paragraph names all thirteen global tables.
+- `docs/design/architecture.js`: four diagrams are registered (this review's full-scope and lineage diagrams, the roadmap's maturity and master/metadata diagrams); its embedded canonical ERD is regenerated from the catalogue.
 - `docs/plans/00-INDEX.md`: entry for this review and the roadmap.
 - `scripts/ci/tests/data_architecture_review.sh` and its line in `scripts/ci/design-pack.sh`: the static gate for this review, the roadmap, the four diagrams and the corrected documents.
 

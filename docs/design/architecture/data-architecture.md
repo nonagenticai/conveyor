@@ -70,6 +70,26 @@ The data principles are AP-21…AP-33 of the PF-1 v5 catalogue (`docs/architectu
 - **AP-26 — Generated artefacts are never hand-edited.** The physical catalogue section of this
   document and `diagrams/er-canonical.mmd` are written by `--write`; a hand edit fails `--check`.
   The same rule applies to the published design snapshot, which only the publisher writes.
+- **AP-27 — Metadata is data, generated and annotated.** The catalogue derives the physical facts
+  from the migrations and authors only what SQL cannot say; a field is described before it can be
+  used: a column with no definition, owner and classification is a gate failure, not an omission.
+- **AP-28 — Lineage is a derived read model.** Lineage edges are computed from recorded ledgers,
+  stored references, hashes and declared schema or model links; the record does not add a write path
+  only to please a lineage graph.
+- **AP-29 — Governance is rows.** Owner, steward, classification, retention class, quality rule and
+  threshold are rows or catalogue fields with an evidence gate; measures are computed at read time
+  from rows (D37), never stored as opinions.
+- **AP-30 — Master data once.** Every master fact has one canonical key and one system of record; a
+  cross-system identity is a pinned crosswalk entry, and the record never copies another system's
+  row to resolve identity.
+- **AP-31 — Lifecycle is declared and verified.** Append-only facts, mutable aggregates, soft-delete
+  rows and retention classes are declared; the catalogue check verifies the declaration against the
+  columns; retention is a policy with an enforcing test, not a constant in a prune function.
+- **AP-32 — Dissemination is evidenced.** Every served page or published output carries a recorded
+  reference (id, hash, version) to the document rows and record rows it was produced from.
+- **AP-33 — External stores are in the inventory.** Every persistent store is named with its owner,
+  boundary, retention class and access path; a persistent store that appears in no inventory is
+  drift.
 
 ## 3. The conceptual model
 

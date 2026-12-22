@@ -26,20 +26,20 @@ A level is a statement about **evidence**, not ambition: a level is reached only
 
 ### 2.2 Dimensions, as-is evidence and targets
 
-Measured at `main@cb09be41de`. The as-is level cites the evidence in [`data-architecture-review.md`](data-architecture-review.md) §2 and §4; no dimension is rated above its evidence.
+Measured at `main@cb09be41de`; re-measured at HEAD 2026-12-22. The as-is level cites the evidence in [`data-architecture-review.md`](data-architecture-review.md) §2 and §4; no dimension is rated above its evidence.
 
-| # | Dimension | As-is | Evidence at baseline | Target | Horizon |
+| # | Dimension | As-is | Evidence (re-measured at HEAD 2026-12-22) | Target | Horizon |
 |---|---|---|---|---|---|
-| 1 | Data architecture and modelling | L3 | Canonical Phase C doc, 239-table catalogue in 13 contexts, generated ERD, drift gate (`check-data-architecture.py`), ownership matrix in SPEC §10.1; no column-level logical model and the tenancy paragraph is stale (`DA-R01`, `DA-R06`) | L4 at H2 | H0–H2 |
-| 2 | Metadata management | L2 | Table-level `data-entities/v1` with 8 fields; notes on 3/239; 33 SQL comments; no column dictionary, glossary, owner or classification (`DA-R01`) | L4 at H0 | H0 |
-| 3 | Data governance and ownership | L1 | No owner/steward, classification, retention-policy, access-review or data-incident rows or actions; ownership matrix is prose (`DA-R03`) | L4 at H1 | H1 |
-| 4 | Data lineage and provenance | L2 | 17 recorded ledger and reference tables exist (review §2.7); `data-architecture.md` §8 is prose; `trace_links.view` is one bounded chain excluding most ledgers; record-page provenance is indirect (`DA-R02`, `DA-R09`) | L4 at H1 | H1 |
-| 5 | Master and reference data | L1 | Master entities exist in the record with natural keys; `catalogue_entry` and three global reference tables exist; no register, source-of-truth matrix or cross-system crosswalk (`DA-R04`) | L4 at H2 | H2 |
-| 6 | Data quality | L1 | Structural gates only (catalogue drift, RLS, links); `quality.score` is governed-asset document quality, not data quality; no rules, measures, thresholds or incidents (`DA-R10`) | L4 at H1 | H1 |
-| 7 | Security, tenancy and classification | L2 | Force RLS on 231/239 tables with an 8-table allowlist gate; MinIO SSE + hash + tenant prefix; sealed credentials; **no data classification or PII annotation** (`DA-R03`, `DA-R05`) | L4 at H1 | H1 |
-| 8 | Lifecycle and retention | L2 | Lifecycle derived by column-name regex (171 mutable / 60 append-only / 8 mutable / 0 soft-delete); append-only ledgers mislabeled mutable; retention is prune constants and snapshot-n=2 (`DA-R08`) | L4 at H1 | H0/H1 |
-| 9 | Integration and dissemination | L3 | Transactional outbox `event`, typed actions, tool broker, pinned references, MinIO contract, served snapshot/pages and publish scripts; external stores uncatalogued and publication provenance indirect (`DA-R05`, `DA-R09`) | L4 at H3 | H0–H3 |
-| 10 | Measurement and improvement | L1 | No data maturity, quality or retention measures; `metrics.maturity` is C0–C5 process maturity and `architecture.maturity_*` is TOGAF architecture maturity; C1 covers configuration, not data (`DA-R07`) | L5 at H3 | H3 |
+| 1 | Data architecture and modelling | L3 | Canonical Phase C doc, 308-table catalogue in 13 contexts, generated ERD, drift gate (`check-data-architecture.py`), ownership matrix in SPEC §10.1; no separate column-level logical model (`DA-R01` history) | L4 at H2 | H0–H2 |
+| 2 | Metadata management | L2 | `data-entities/v2` carries the column dictionary (3,811 columns), glossary (1,527 terms) and owner, classification and retention class on every table and column; notes non-empty on 8/308 tables; 72 SQL comments (18 tables, 54 columns) across 23 migrations (`DA-R01` baseline history) | L4 at H0 | H0 |
+| 3 | Data governance and ownership | L1 | Ownership, classification (4 classes with personal-data defaults) and retention-policy rows exist in `data_asset_ownership`, `data_classification` and `data_retention_policy` with served `data.*` actions; the authored register is `data-governance.json` (`DA-R03` baseline history) | L4 at H1 | H1 |
+| 4 | Data lineage and provenance | L2 | 17 recorded ledger and reference tables exist (review §2.7); `data.lineage_query` is served over recorded refs and hashes; `data-lineage-gaps.json` names 4 gaps (2 closed: record-page→document and output-page→source-rows; 2 open: loose ledger refs and fetched-not-persisted `leaf_ids`) (`DA-R02`, `DA-R09`) | L4 at H1 | H1 |
+| 5 | Master and reference data | L1 | Master entities exist in the record with natural keys; the master register (19 entities), source-of-truth matrix (11 rows) and identity crosswalk (5 systems) exist in `master_entity`, `source_of_truth_matrix` and `identity_crosswalk`, with `master-data.json` and `data.master_list`/`data.crosswalk_get` (`DA-R04` baseline history) | L4 at H2 | H2 |
+| 6 | Data quality | L1 | `data_quality_rule`, `data_quality_threshold` and `data_incident` rows with served `data.quality_rule_*` and `data.incident_*` actions; `quality.score` remains governed-asset document quality, not data quality (`DA-R10` baseline history) | L4 at H1 | H1 |
+| 7 | Security, tenancy and classification | L2 | Force RLS on 295/308 tables with a 13-table allowlist gate; classification classes (4, with personal-data defaults) and assignments in `data-governance.json`; MinIO SSE + hash + tenant prefix; sealed credentials (`DA-R03`, `DA-R05`) | L4 at H1 | H1 |
+| 8 | Lifecycle and retention | L2 | Lifecycle declared on every table and verified by `--check` against derived columns (216 mutable / 83 append-only / 9 configuration / 0 soft-delete; authored exceptions on `event`, `audit_event`, `action_invocation`); 12 retention policies in `data-governance.json`, enforcement prune constants and snapshot-n=2 (`DA-R08`) | L4 at H1 | H0/H1 |
+| 9 | Integration and dissemination | L3 | Transactional outbox `event`, typed actions, tool broker, pinned references, MinIO contract, served snapshot/pages and publish scripts; the seven external stores are inventoried in `external_stores`; publication provenance path closed for output pages and record pages, loose ledger refs remain open (`DA-R05`, `DA-R09`) | L4 at H3 | H0–H3 |
+| 10 | Measurement and improvement | L1 | No data maturity read model; `metrics.maturity` is C0–C5 process maturity and `architecture.maturity_*` is TOGAF architecture maturity; C1 covers configuration, not data (`DA-R07` baseline history) | L5 at H3 | H3 |
 
 The as-is profile: L3 architecture, L2 metadata/lineage/tenancy/lifecycle, L1 governance/master data/quality/measurement, L3 integration. No dimension is at L4/L5 today.
 
@@ -72,7 +72,7 @@ Each deliverable names its observable acceptance and the issue that delivers it.
 
 ## 4. Data model
 
-**Reuse, no second store.** The record tables already carry the facts this roadmap reads: `migrations/*.sql` (183 files), `data-entities.json`, `record_snapshot`/`record_page`/`record_state`/`record_refresh`, `document`, `runner_artefact`, `capability_knowledge`, `knowledge_retrieval`, `work_package_memory`, the ledgers of review §2.7, `revision`, `trace_link`, `governance_body`, `approval`, `decision`, `metric_threshold`, `project_register_item`, `kata`.
+**Reuse, no second store.** The record tables already carry the facts this roadmap reads: `migrations/*.sql` (238 files), `data-entities.json`, `record_snapshot`/`record_page`/`record_state`/`record_refresh`, `document`, `runner_artefact`, `capability_knowledge`, `knowledge_retrieval`, `work_package_memory`, the ledgers of review §2.7, `revision`, `trace_link`, `governance_body`, `approval`, `decision`, `metric_threshold`, `project_register_item`, `kata`.
 
 **Proposed (not built; names are the roadmap's, to be settled at each unit's design).**
 

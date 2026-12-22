@@ -129,12 +129,18 @@ A = pathlib.Path("docs/plans/architecture")
 scope = pathlib.Path("docs/design/scope.js").read_text()
 assert '"C1", "C2"' in scope
 cur = (A / "current-state.md").read_text()
-assert "72 project rows" in cur
-assert any("Total" in l and re.search(r"(?<!\d)72(?!\d)", l) for l in cur.splitlines() if l.startswith("|"))
-assert "49 of 72 rows" in cur
+assert "75 project rows" in cur
+assert "81 project rows" in cur
+assert any("Total" in l and re.search(r"(?<!\d)81(?!\d)", l) for l in cur.splitlines() if l.startswith("|"))
+assert "61 of 81 rows" in cur
+assert "`closed` 49, `active` 21" in cur
+for stale in ("72 project rows", "49 of 72 rows"):
+    assert stale not in cur, stale
 assert "Data domain (as-is)" in cur
 fut = (A / "future-state.md").read_text()
-assert "G-04" in fut and "30/72" in fut and "49/72" in fut
+assert "G-04" in fut and "36/81" in fut and "47 zero actions" in fut and "61/81" in fut
+for stale in ("30/72", "49/72"):
+    assert stale not in fut, stale
 assert "Gap closure matrix" in fut
 assert len(re.findall(r"^\| \*\*G-", fut, re.M)) >= 13
 plat = (A / "plateau-plan.md").read_text()
@@ -154,7 +160,7 @@ expect = {
     "capability-envelope": ["Measurement and improvement C1, C2"],
     "programme-capability-map": ["C1 · C2"],
     "plateau-roadmap": ['P_C2["C2"]', "PT15 --> P_C2"],
-    "future-state-transition": ["C2 data governance", "49/72"],
+    "future-state-transition": ["C2 data governance", "61/81"],
 }
 for key, needles in expect.items():
     mmd = (D / f"{key}.mmd").read_text()
@@ -239,7 +245,7 @@ run() {
   fi
 }
 
-run C2REG.1 "seed, definition and coverage agree on C2 and 72 projects" check_C2REG.1
+run C2REG.1 "seed, definition and coverage agree on C2 and 75 projects" check_C2REG.1
 run C2REG.2 "claims row and issue registry carry C2" check_C2REG.2
 run C2REG.3 "SPEC_V2 rows, D100 heading and digest pin" check_C2REG.3
 run C2REG.4 "plan, inception, dossier and index name C2" check_C2REG.4

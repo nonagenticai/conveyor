@@ -1,7 +1,7 @@
 %% Layered service map — docs/plans/architecture/capability-model.md §5
 %% Business service → application service → technology service. Each application service names the
 %% action family that exposes it (docs/design/data/actions.json, SPEC_V2 §10.4). A service with no
-%% action family is marked "ABSENT — gap" and is a design target, not a claim.
+%% action family is marked "ABSENT — gap"; at HEAD every listed service has a family.
 %% Palette follows docs/design/architecture/diagrams/context.mmd; gap is the only added style.
 %% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
 flowchart TB
@@ -56,9 +56,9 @@ flowchart TB
     AS28["AS-28 Procedures / asset authoring<br/>procedures.* · authoring.*"]:::v2
     AS29["AS-29 Development execution<br/>dev.*"]:::v2
     AS30["AS-30 Operations<br/>ops.*"]:::v2
-    AS31["AS-31 Marketing campaign / lead<br/>ABSENT — gap"]:::gap
+    AS31["AS-31 Marketing campaign / lead<br/>campaign.* · lead.*"]:::v2
     AS32["AS-32 Blog<br/>blog.*"]:::v2
-    AS33["AS-33 Sales lead-to-order<br/>ABSENT — gap"]:::gap
+    AS33["AS-33 Sales lead-to-order<br/>sales.*"]:::v2
     AS34["AS-34 Production<br/>produce.*"]:::v2
     AS35["AS-35 Media / studio<br/>media.* · studio.*"]:::v2
     AS36["AS-36 Documents<br/>documents.*"]:::v2
