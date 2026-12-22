@@ -1030,3 +1030,155 @@ async fn review_target_handles_sparse_optional_slices() {
         "{missing_core:?}"
     );
 }
+
+/// The editor's status/date and process-leak rows carry their checklist ids, and
+/// `blog.review_target` locates the quoted leak sentence in the beat that actually carries it
+/// (supporting evidence for B023INT.5; the contract-binding test is in conveyor-workflow).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_rows_include_status_and_process_leak() {
+    assert_eq!(conveyor_blog::Row::StatusFidelity.checklist_row(), "C5");
+    assert_eq!(conveyor_blog::Row::ProcessLeak.checklist_row(), "C32");
+
+    let fixture = fixture().await;
+    let mechanism_slice_body =
+        "[meta]\nslug = \"integrity\"\ntitle = \"slice mechanism\"\n\n[[source]]\nid = \"s\"\n";
+    let created = call(
+        &fixture,
+        "documents.compose",
+        json!({"title": "slice mechanism", "body": mechanism_slice_body}),
+    )
+    .await
+    .expect("the slice document is stored");
+    let mechanism_slice = created.body["output"]["id"]
+        .as_str()
+        .expect("document id")
+        .to_owned();
+
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes work visible.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The mechanism works as designed. The open question remains unverified due to document truncation."
+            .to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        "The evidence is architectural.".to_owned(),
+    );
+    let sections = conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "mechanism".to_owned(),
+            "evidence".to_owned(),
+        ],
+        beats,
+    };
+    let mut beat_slices = std::collections::BTreeMap::new();
+    beat_slices.insert("mechanism".to_owned(), mechanism_slice);
+
+    let target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "process_leak",
+                "verdict": "fail",
+                "quote": "The open question remains unverified due to document truncation.",
+                "reason": "process commentary in the prose"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "integrity", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": null
+        }),
+    )
+    .await
+    .expect("the process-leak target derives");
+    assert_eq!(target.status, 200, "{}", target.body);
+    assert_eq!(target.body["output"]["beat"], json!("mechanism"));
+    assert_eq!(target.body["output"]["source"], json!("editor_row"));
+    assert_eq!(
+        target.body["output"]["evidence"],
+        json!("The open question remains unverified due to document truncation.")
+    );
+}
+
+/// B023INT.1 action path — `blog.dossier_merge` extracts the capture body's own status/date
+/// metadata and attaches it to the merged artefact note deterministically.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_merge_attaches_capture_status_and_date() {
+    let fixture = fixture().await;
+    let document_id = Uuid::now_v7();
+    let capture_body = "# Presence — the design record\n\nStatus: design, 2026-12-02. Owner requirement: x\n\nIt records nothing as built; the parts land on the unit's own branch.\n";
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.seeded.tenant)
+        .await
+        .expect("begin a tenant-scoped write");
+    store::document::create_document_tx(
+        &mut tx,
+        fixture.seeded.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title: "captured design record".to_owned(),
+            status: "active".to_owned(),
+            object_key: None,
+            content_hash: Some(conveyor_blog::sha256_hex(capture_body.as_bytes())),
+            body: Some(capture_body.to_owned()),
+            external_ref: Some("https://example.test/presence".to_owned()),
+            meta: json!({"url": "https://example.test/presence"}),
+            publishable: false,
+            category: Some("evidence".to_owned()),
+            unit: None,
+            created_by: Some(fixture.seeded.user_id),
+            updated_by: Some(fixture.seeded.user_id),
+        },
+    )
+    .await
+    .expect("store the capture document");
+    tx.commit().await.expect("commit the capture document");
+
+    let text = "Presence reports working:true only for a running run with an unexpired lease.";
+    let locator = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence";
+    let merged = call(
+        &fixture,
+        "blog.dossier_merge",
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "msp-5",
+                "kind": "secondary",
+                "capture": {"document_id": document_id.to_string(), "url": "https://example.test/presence"},
+                "claims": [
+                    {"text": text, "locator": locator},
+                    {"text": "It records nothing as built; the parts land on the unit's own branch.", "locator": "§ Presence"}
+                ],
+                "artefacts": [{
+                    "claim": text,
+                    "kind": "repo_path",
+                    "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+                    "date": "2026-12-19"
+                }]
+            }]
+        }),
+    )
+    .await
+    .expect("the research reference merges");
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("merged dossier toml");
+    let dossier = conveyor_blog::model::Dossier::parse_toml(toml).expect("merged dossier parses");
+    let note = dossier.artefact[0]
+        .note
+        .as_deref()
+        .expect("the merged artefact carries the capture metadata note");
+    assert!(note.contains("capture_status=design"), "{note}");
+    assert!(note.contains("capture_date=2026-12-02"), "{note}");
+}

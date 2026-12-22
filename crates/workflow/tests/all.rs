@@ -14,6 +14,8 @@ mod blog_divergent_identity;
 mod blog_fanout;
 #[path = "blog_handoff.rs"]
 mod blog_handoff;
+#[path = "blog_integrity_prompts.rs"]
+mod blog_integrity_prompts;
 #[path = "blog_optional_slices.rs"]
 mod blog_optional_slices;
 #[path = "blog_research.rs"]
