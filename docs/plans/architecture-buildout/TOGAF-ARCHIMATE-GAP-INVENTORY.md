@@ -29,7 +29,7 @@ classification is one of:
 | ArchiMate exchange | `models.export_xmi`, `models.import_xmi`, `models.export_bpmn` (`crates/actions/src/model/exchange.rs`) | `built` |
 | TOGAF ADM phases Preliminary…H | phase gate, `architecture.phases_advance`, phase artefacts, tailored profile (`architecture.profile_tailor`) | `built` |
 | TOGAF governance | Architecture Board, 4 contract kinds, 6 compliance levels, waivers + PDCA review calendar, iterations, maturity (9 dims), skills framework (7 cats), repository search | `built` |
-| TOGAF artefact standard | 41 seeded `artifact_type` rows (`crates/store/src/architecture.rs:726`), mandatory metadata standard + taxonomy | `built` |
+| TOGAF artefact standard | 47 seeded `artifact_type` rows (`crates/store/src/architecture.rs`, `seed_standard_tx`; six Phase D types added by migration 0246 on 2026-12-22), mandatory metadata standard + taxonomy | `built` |
 | ADM phase content (A/D/E/H) | authored (#3157): phase D/E/H/A artefacts with 24 explicit GAP rows | `built` content / `live-pending` rows |
 | Architecture procedures | 14 procedure drafts `PR-ARCH-01…14` (96 steps, 55 scenarios) in `docs/plans/procedures/architecture-and-pm-procedures.md` | authored drafts / `live-pending` publication |
 | ArchiMate model content | 143-element programme target model; 156-element programme strategy model; 164-element business model; 5 bound views | `built` / model publish `live-pending` |
@@ -108,7 +108,7 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
 - Registry census: **1204 served actions** (`check-registry-invariants.py --check`), **308
-  tables / 3811 columns** (`check-data-architecture.py --check`, 240 migrations).
+  tables / 3799 columns** (`check-data-architecture.py --check`, 242 migrations, 307 tables after the DU4 drop).
 - `artifact_type` rows: **41** seeded in `crates/store/src/architecture.rs:722-1160` (18
   mandatory across Preliminary…H; 23 optional across phases B/C).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
@@ -130,7 +130,7 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 |---|---|---|
 | Preliminary | principles catalogue AP-01…AP-33, profile, tailored ADM profile — built | live board/SoI receipts pending |
 | A Architecture Vision | Statement of Architecture Work (prepared), `stakeholder_map` (8 entries), `requirements_catalog` (22 entries) | 7 explicit GAP rows (`ADM-A-GAP-01…07`) |
-| B Business Architecture | capability model, value streams, 41-row artefact standard (#3111/#3151) | — |
+| B Business Architecture | capability model, value streams, 47-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22) | — |
 | C Data & Application Architecture | data entity catalogue, application matrices | — |
 | D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20) | 4 GAP rows (`ADM-D-GAP-01…04`: no `technology_portfolio` artifact_type; matrices absent; no technology-layer model elements; live row pending) |
 | E Opportunities & Solutions | COA reconciliation (6), `gap_analysis` (12), `candidate_solutions` (7) | 9 GAP rows (`ADM-E-GAP-01…09`) |

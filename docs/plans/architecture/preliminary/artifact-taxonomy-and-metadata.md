@@ -18,15 +18,15 @@ required artefact inventory referenced by `C-02 Enterprise architecture design (
 `C-U3` (Model-backed ADM artefacts + staleness gate), and the metadata standard below is mandatory
 for the artefact unit. No new table is added (`migrations/0054_architecture.sql` is the surface).
 
-## 1. The required artefact inventory — the seeded standard (41 types)
+## 1. The required artefact inventory — the seeded standard (47 types)
 
 The standard is `artifact_type`, seeded per tenant from `crates/store/src/architecture.rs`
-(`seed_standard_tx`, 41 rows) and the seed migrations
+(`seed_standard_tx`, 47 rows) and the seed migrations
 (`migrations/0102_phase_e_h_artifacts.sql`, `0117_phase_c_artifacts.sql`,
 `0118_phase_b_notation_artifacts.sql`, `0168_uml_class_sequence_artifacts.sql`,
-`0243_phase_b_business_artifact_types.sql`). The 2026-12-10
+`0243_phase_b_business_artifact_types.sql`, `0246_phase_d_technology_artifact_types.sql`). The 2026-12-10
 live receipt `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`profile_get.standard`)
-reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the 41-row
+reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the 47-row
 standard is `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`, `phase_code`,
 `plateau`, `mandatory`, `position`.
 
@@ -39,6 +39,7 @@ standard is `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`,
 | `requirements_catalog` | Requirements Catalog | a | psa | yes |
 | `data_entity_catalog` | Data Entity/Data Component Catalog | c | hld | yes |
 | `technology_standards` | Technology Standards Catalog | d | hld | yes |
+| `technology_portfolio` | Technology Portfolio Catalog | d | hld | no |
 | `candidate_solutions` | Candidate Solutions Catalog | e | hld | yes |
 | `implementation_migration_plan` | Implementation and Migration Plan | f | hld | yes |
 | `compliance_review` | Phase-G Compliance Review | g | hld | yes |
@@ -59,6 +60,8 @@ standard is `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`,
 | `role_application` | Role/Application Matrix | c | hld | no |
 | `application_function` | Application/Function Matrix | c | hld | no |
 | `application_interaction` | Application Interaction Matrix | c | hld | no |
+| `application_technology_matrix` | Application/Technology Matrix | d | hld | no |
+| `system_technology_matrix` | System/Technology Matrix | d | hld | no |
 
 ### Diagrams
 
@@ -85,13 +88,16 @@ standard is `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`,
 | `process_flow` | Process Flow Diagram | b | hld | no |
 | `class_diagram` | Class Diagram | c | hld | no |
 | `sequence_diagram` | Sequence Diagram | c | hld | no |
+| `platform_decomposition` | Platform Decomposition Diagram | d | hld | no |
+| `processing` | Processing Diagram | d | hld | no |
+| `environments_locations` | Environments and Locations Diagram | d | hld | no |
 
 **Chart groups.** The TOGAF chart's four groups are **catalogues**, **matrices**, **core diagrams**
 and **extension diagrams**. The conveyor standard records the first three as the `artifact_kind`
 column and carries the mandatory-per-phase flag; the chart's core/extension distinction is not a
 separate column today (the phase-mandatory set is the standard's `mandatory` filter) — recorded as
 a gap, not invented. The three Phase B chart artefacts (`business_footprint`, `functional_decomposition`,
-`value_stream_stages`, P-BA-08) are created by DB migration 0243 (BA1.3, WP-14 #3111/#3164); Table C artefacts (BMC, three-horizon, SWOT/BSC, Enterprise Continuum) are
+`value_stream_stages`, P-BA-08) are created by DB migration 0243 (BA1.3, WP-14 #3111/#3164). The six Phase D Technology Architecture chart artefacts (`technology_portfolio`, `application_technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing`, `environments_locations`; ADM-D-GAP-01/02 closed 2026-12-22) are created by DB migration 0246, non-mandatory at `d`/`hld` — the seeded standard carries only `psa` and `hld` plateaus (no `sd` row); the Board's tailored profile chooses any further plateau wording. Table C artefacts (BMC, three-horizon, SWOT/BSC, Enterprise Continuum) are
 #3116; the KPI / heat-map / Goal-Objective-Service view is #3121.
 
 ## 2. Required inventory referenced by C-02 / C-U3

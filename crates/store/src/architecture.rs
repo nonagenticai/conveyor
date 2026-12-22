@@ -723,7 +723,7 @@ pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool); 41] = [
+    let rows: [(&str, &str, &str, &str, &str, bool); 47] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -1066,6 +1066,59 @@ pub async fn seed_standard_tx(
             "Value Stream Stages Diagram",
             "diagram",
             "b",
+            "hld",
+            false,
+        ),
+        // ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0246, session 18 2026-12-22): the Phase D
+        // Technology Architecture artefact types named by SPEC_V2 §8.1. Seeded non-mandatory at
+        // D/HLD so no live phase gate grows (the standard's convention carries no `sd` plateau row;
+        // plateau-plan.md's SD grouping is a tailoring choice for the Board's profile); positions
+        // 41-46 continue the seeded standard without moving a row.
+        (
+            "technology_portfolio",
+            "Technology Portfolio Catalog",
+            "catalog",
+            "d",
+            "hld",
+            false,
+        ),
+        (
+            "application_technology_matrix",
+            "Application/Technology Matrix",
+            "matrix",
+            "d",
+            "hld",
+            false,
+        ),
+        (
+            "system_technology_matrix",
+            "System/Technology Matrix",
+            "matrix",
+            "d",
+            "hld",
+            false,
+        ),
+        (
+            "platform_decomposition",
+            "Platform Decomposition Diagram",
+            "diagram",
+            "d",
+            "hld",
+            false,
+        ),
+        (
+            "processing",
+            "Processing Diagram",
+            "diagram",
+            "d",
+            "hld",
+            false,
+        ),
+        (
+            "environments_locations",
+            "Environments and Locations Diagram",
+            "diagram",
+            "d",
             "hld",
             false,
         ),

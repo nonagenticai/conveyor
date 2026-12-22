@@ -1173,8 +1173,8 @@ def ba13_errors(root):
             if needle not in text:
                 errs.append(f"migration 0243 lacks {needle!r}")
     arch = read(root, "crates/store/src/architecture.rs")
-    if "[(&str, &str, &str, &str, &str, bool); 41]" not in arch:
-        errs.append("seed_standard_tx row count is not 41")
+    if "[(&str, &str, &str, &str, &str, bool); 47]" not in arch:
+        errs.append("seed_standard_tx row count is not 47")
     start = arch.find("pub async fn seed_standard_tx")
     block = arch[start:start + 16000] if start >= 0 else ""
     for key in ("business_footprint", "functional_decomposition", "value_stream_stages"):
@@ -1278,7 +1278,7 @@ elif tag == "BA1.2":
 else:
     print(
         "ok: BA1.3 migration 0243 creates business_footprint, functional_decomposition and "
-        "value_stream_stages (41-row standard, T9 acceptance record regenerated), the manifest "
+        "value_stream_stages (47-row standard; T9 acceptance record regenerated at its 41 rows), the manifest "
         "binds 5 views (4 new bindings), model-artefacts --check --project CONVEYOR-STRATEGY "
         "passes, BUSINESS-ARCHITECTURE records the landing locally; negative fixtures refused"
     )

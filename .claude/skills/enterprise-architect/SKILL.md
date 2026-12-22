@@ -98,7 +98,7 @@ the owner and the named gate approvers sign decisions through their own acts.
 
 ## Procedure
 
-1. Resolve the artefact and phase/plateau against the 41 seeded `artifact_type` rows and the
+1. Resolve the artefact and phase/plateau against the 47 seeded `artifact_type` rows and the
    ADM profile (`architecture.profile_get`).
 2. Tailor the profile or add a type only through `architecture.profile_tailor` and
    `architecture.types_create`; keep the standard and taxonomy synchronised.

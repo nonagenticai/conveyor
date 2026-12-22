@@ -216,7 +216,7 @@ def principle_violations(text: str) -> list[str]:
 def load_seed_standard(errors: list[str]) -> dict[str, tuple[str, str, str, str, bool]]:
     text = read_text(ROOT / STORE_REL, errors, STORE_REL)
     try:
-        segment = text.split("let rows: [(&str, &str, &str, &str, &str, bool); 41] = [", 1)[1].split("];", 1)[0]
+        segment = text.split("let rows: [(&str, &str, &str, &str, &str, bool); 47] = [", 1)[1].split("];", 1)[0]
     except IndexError:
         errors.append(f"{STORE_REL}: seed_standard_tx row array not found")
         return {}
@@ -225,8 +225,8 @@ def load_seed_standard(errors: list[str]) -> dict[str, tuple[str, str, str, str,
         segment,
     )
     standard = {key: (name, kind, phase, plateau, mandatory == "true") for key, name, kind, phase, plateau, mandatory in rows}
-    if len(standard) != 41:
-        errors.append(f"{STORE_REL}: parsed {len(standard)} seeded artefact types, expected 41")
+    if len(standard) != 47:
+        errors.append(f"{STORE_REL}: parsed {len(standard)} seeded artefact types, expected 47")
     return standard
 
 

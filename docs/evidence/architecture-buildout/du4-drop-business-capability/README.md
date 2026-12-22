@@ -22,7 +22,7 @@ execution, no deploy, no commit or GitHub write from this session.
   in `0145`, and its indexes, policy, constraints, comment and grants fall with the table).
   Renumbered at pickup from the planned `0228`; `0244` was the highest migration.
 - **Ledger:** `crates/store/src/migrate.rs` carries `(245, "drop business capability")`.
-  `python3 scripts/check-migration-ledger.py --check` exits 0 (241 migrations match).
+  `python3 scripts/check-migration-ledger.py --check` exits 0 (the ledger matched 241 migrations at DU4's commit; 242 after 0246).
 - **Data catalogue regenerated** with the sanctioned `python3 scripts/check-data-architecture.py
   --write`: **308 tables / 3811 columns before → 307 tables / 3799 columns after** (13 bounded
   contexts, 28 core entities unchanged; the issue's "295 tables" is stale). `--check` exits 0 and

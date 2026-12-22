@@ -106,7 +106,7 @@ plus new drafts in §4; the full capability pack is
   `docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md` §3 (owner, reviewer,
   review date, version, purpose, stakeholders, scope, project, published document; diagram
   `meta.viewpoint` + `document_id`; entries for catalog/matrix) and the seeded `artifact_type`
-  row for the artefact (`seed_standard_tx`, 41 rows).
+  row for the artefact (`seed_standard_tx`, 47 rows).
 - **Traceability**: `trace_link` to the capability/value-stream/goal it serves; principle
   citations via `capability.meta.principles` and the `AP-01…AP-33` entries.
 - **Gate**: the ADM phase-gate rule (`architecture.phases_advance` / `phase_progress`) for any

@@ -87,8 +87,7 @@ One profile-legal model, one validated and published revision, one rendered docu
 |---|---|
 | Registry matrix | `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association` |
 
-Relationship legality is the ArchiMate 3.2 registry matrix transcribed in `crates/domain/src/profile/archimate.rs` (`MATRIX_TARGETS`, `RELATIONSHIP_MATRIX`, `relationship_allowed`; 11,443 allowed triples over the 61 × 11 × 61 grid). An edge outside the matrix is a validation finding, not an acceptable shortcut; a model authored before the matrix (2026-12-22) may need its edge kinds corrected.
-**Direction is the edge's meaning.** `source -[kind]-> target` points realizer → realized in every view; a view's left-to-right order is layout, never direction. A `principle`/`requirement` carries `meta.governed_asset_id` only when the record reports a governed asset; absent is valid.
+Relationship legality is the ArchiMate 3.2 registry matrix transcribed in `crates/domain/src/profile/archimate.rs` (`MATRIX_TARGETS`, `RELATIONSHIP_MATRIX`, `relationship_allowed`; 11,443 allowed triples over the 61 × 11 × 61 grid). An edge outside the matrix is a validation finding, not an acceptable shortcut; a model authored before the matrix (2026-12-22) may need its edge kinds corrected. **Direction is the edge's meaning.** `source -[kind]-> target` points realizer → realized in every view; a view's left-to-right order is layout, never direction. A `principle`/`requirement` carries `meta.governed_asset_id` only when the record reports a governed asset; absent is valid.
 
 ### Viewpoints
 
@@ -100,6 +99,7 @@ The profile has no `diagram_kind`; the viewpoint is `model_view.meta.viewpoint` 
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
 | `business_footprint`, `functional_decomposition`, `value_stream_stages` | Business Footprint; Functional Decomposition; Value Stream (BA1.3 Phase B business-layer views) |
+| `platform_decomposition`, `processing`, `environments_locations` | Technology; Technology Usage; Implementation and Deployment (Phase D technology-layer diagrams seeded 2026-12-22) |
 | `conceptual_data`, `logical_data`, `data_dissemination` | Data |
 | `application_communication` | Application Communication |
 | `process_application_realization` | Implementation & Migration / Realization |
@@ -130,9 +130,11 @@ The motivation keys draw these edges; kinds are the profile's, direction semanti
 | `principle_derivation` | `driver\|assessment -[influence]-> goal`; `outcome -[realization]-> goal`; `principle -[influence]-> goal\|outcome` |
 | `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |
 | `project_context_diagram` | `work_package`/`deliverable` against the organisations, systems and technology they touch: `composition` in the Implementation layer, `triggering` inbound, `serving`/`flow` outward |
+| `platform_decomposition` | `node -[composition]-> node\|device\|system_software`; `device -[composition]-> system_software`; `node -[serving]-> technology_service`; `system_software -[serving]-> technology_service` |
+| `processing` | `node -[assignment]-> technology_process`; `technology_process -[triggering]-> technology_process`; `technology_process -[access]-> artifact`; `technology_function -[triggering]-> technology_process` |
+| `environments_locations` | `location -[composition]-> location\|node`; `location -[aggregation]-> node`; `node -[association]-> location`; `facility -[composition]-> equipment` |
 
 ### Profile scope
-
 All 61 registry concepts are in profile (owner decision 2026-12-22 lifted the 29-kind deferral of 2026-12-19); there is no deferred kind left. Never use a free-text kind: a kind absent from `ELEMENT_KINDS` is out-of-profile and refused.
 
 ## Procedure
@@ -202,10 +204,8 @@ path back to a modelling tool.
 
 ## Refusals
 
-- **Refused: element or relationship kind `<kind>` is out-of-profile; only the 61/11 kinds of
-  `conveyor-archimate-3.2-v1` exist here.**
-- **Refused: the relationship `<kind>` from `<a>` to `<b>` is not legal under the ArchiMate 3.2
-  registry matrix.**
+- **Refused: element or relationship kind `<kind>` is out-of-profile (only the 61/11 kinds of
+  `conveyor-archimate-3.2-v1` exist here) or the relationship `<kind>` from `<a>` to `<b>` is not legal under the ArchiMate 3.2 registry matrix.**
 - **Refused: this is a `<catalog|matrix>` artefact; the model engine draws diagrams, and
   `standards-author` owns the other kinds.**
 - **Refused: a diagram without `meta.viewpoint` is not an ArchiMate artefact; the standard names

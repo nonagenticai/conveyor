@@ -128,7 +128,7 @@ def positive_fixture(mutate, label):
 def parse_standard():
     text = read(STORE_REL)
     try:
-        segment = text.split("let rows: [(&str, &str, &str, &str, &str, bool); 41] = [", 1)[1].split("];", 1)[0]
+        segment = text.split("let rows: [(&str, &str, &str, &str, &str, bool); 47] = [", 1)[1].split("];", 1)[0]
     except IndexError:
         error(f"{STORE_REL}: seed_standard_tx array not found")
         return {}
@@ -240,8 +240,8 @@ if tag == "ADMC.1":
         error(f"check_model.py exited {code}: {out.strip().splitlines()[:3]}")
     standard = parse_standard()
     elem_kinds, rel_kinds = parse_profile()
-    if len(standard) != 41:
-        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 41")
+    if len(standard) != 47:
+        error(f"seeded artifact_type standard parsed {len(standard)} rows, expected 47")
     if len(elem_kinds) != 61 or len(rel_kinds) != 11:
         error(f"profile parsed {len(elem_kinds)} kinds / {len(rel_kinds)} relationships, expected 61 / 11")
     for kind in TECH_KINDS:
@@ -272,6 +272,18 @@ if tag == "ADMC.1":
     seed = standard.get("technology_standards")
     if seed != ("catalog", "d", "hld", True):
         error(f"seeded technology_standards is {seed}, expected catalog/d/hld/mandatory")
+    # ADM-D-GAP-01 / ADM-D-GAP-02 closed (migration 0246): the six Phase D types are seeded,
+    # non-mandatory at d/hld.
+    for key, want in (
+        ("technology_portfolio", ("catalog", "d", "hld", False)),
+        ("application_technology_matrix", ("matrix", "d", "hld", False)),
+        ("system_technology_matrix", ("matrix", "d", "hld", False)),
+        ("platform_decomposition", ("diagram", "d", "hld", False)),
+        ("processing", ("diagram", "d", "hld", False)),
+        ("environments_locations", ("diagram", "d", "hld", False)),
+    ):
+        if standard.get(key) != want:
+            error(f"seeded {key} is {standard.get(key)}, expected {want}")
     for field, want in (("artifact_kind", "catalog"), ("phase_code", "d"), ("plateau", "hld")):
         if art.get(field) != want:
             error(f"Phase D artefact {field} is {art.get(field)!r}, expected {want!r}")

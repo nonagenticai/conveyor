@@ -493,12 +493,12 @@
     "gaps": [
       {
         "id": "ADM-D-GAP-01",
-        "text": "Technology Portfolio catalog: SPEC_V2 §8.1 Phase D names it, but the seeded artefact standard has no technology_portfolio artifact_type (only technology_standards is seeded at phase d).",
+        "text": "Technology Portfolio catalog: closed 2026-12-22 — technology_portfolio is a seeded artifact_type row (migration 0246_phase_d_technology_artifact_types.sql, catalog/d/hld, non-mandatory); the seeded standard carried only technology_standards at phase d before.",
         "source": "docs/SPEC_V2.md §8.1; crates/store/src/architecture.rs seed_standard_tx"
       },
       {
         "id": "ADM-D-GAP-02",
-        "text": "Application/Technology and System/Technology matrices and the Platform Decomposition, Processing, Environments and Locations diagrams named by SPEC_V2 §8.1 Phase D are not seeded artifact types and are not authored in this slice.",
+        "text": "Application/Technology and System/Technology matrices and the Platform Decomposition, Processing, Environments and Locations diagrams: closed 2026-12-22 — application_technology_matrix, system_technology_matrix, platform_decomposition, processing and environments_locations are seeded artifact_type rows (migration 0246, d/hld, non-mandatory); the TOGAF standard names Environments and Locations as one diagram.",
         "source": "docs/SPEC_V2.md §8.1; crates/store/src/architecture.rs seed_standard_tx"
       },
       {

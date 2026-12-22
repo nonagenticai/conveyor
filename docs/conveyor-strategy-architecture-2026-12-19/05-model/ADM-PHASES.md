@@ -43,11 +43,11 @@ per row; `crates/store/src/architecture.rs` (`seed_standard_tx`, the seeded arte
 
 | Part | Scenario | Authored content | Counts |
 |---|---|---|---|
-| 1 — Phase D, Technology Architecture | `ADMC.1` | Technology baseline (§1.1), technology target (§1.2), populated `technology_standards` catalogue artefact (§1.3) | 18 baseline items; 12 target items; 20 `technology_standards` entries; 4 gaps `ADM-D-GAP-01…ADM-D-GAP-04` |
+| 1 — Phase D, Technology Architecture | `ADMC.1` | Technology baseline (§1.1), technology target (§1.2), populated `technology_standards` catalogue artefact (§1.3) | 18 baseline items; 12 target items; 20 `technology_standards` entries; 4 gaps: `ADM-D-GAP-01…02` closed by migration 0246 (six Phase D types seeded), `ADM-D-GAP-03…04` open |
 | 2 — Phase E, Opportunities and Solutions | `ADMC.2` | COA-N reconciliation (§2.1), populated `gap_analysis` matrix (§2.2) and `candidate_solutions` catalogue (§2.3) | 6 COA-N rows (0 mapped to a canonical COA, 6 explicit GAP); `gap_analysis` 12 entries `G-01…G-12`; `candidate_solutions` 7 entries `COA-01…COA-07`; 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09` |
 | 3 — Phase H and Phase A | `ADMC.3` | Change triggers, change unit `CHG-01` and artefacts, prepared `request_for_architecture` contract (§3); prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog` (§4) | 7 change triggers; 1 change unit `CHG-01`; 2 change artefacts (`architecture_change_request`, `architecture_requirement`); 1 `request_for_architecture` contract (prepared, live-pending); 1 Statement of Architecture Work (prepared, live-pending approval); `stakeholder_map` 8 entries (0 source-stated edges, 8 explicit GAP); `requirements_catalog` 22 entries (14 RQ + 8 CON); 4 Phase H gaps `ADM-H-GAP-01…ADM-H-GAP-04`; 7 Phase A gaps `ADM-A-GAP-01…ADM-A-GAP-07` |
 
-**Remaining gaps:** 24 explicit GAP rows across the four phases: `ADM-D-GAP-01…ADM-D-GAP-04` (4),
+**Remaining gaps:** 22 open explicit GAP rows across the four phases: `ADM-D-GAP-01…ADM-D-GAP-04` (4, of which `ADM-D-GAP-01` and `ADM-D-GAP-02` were closed by migration 0246 on 2026-12-22 — the six Phase D types are seeded, leaving `ADM-D-GAP-03` and `ADM-D-GAP-04` open),
 `ADM-E-GAP-01…ADM-E-GAP-09` (9), `ADM-H-GAP-01…ADM-H-GAP-04` (4),
 `ADM-A-GAP-01…ADM-A-GAP-07` (7). No target, edge, type, Lean Canvas cell or approval is invented.
 
@@ -64,11 +64,7 @@ diagrams; contract: technology contract. Deck 1 Slide 5: "D Technology architect
 technology used to support architecture work. Align these definitions with ADM and RCDA. Examples
 include modeling tools, a shared repository, presentation tools and document editors."
 
-**Seeded standard `[S]`.** Of the Phase D artefacts named by `SPEC_V2.md` §8.1, the seeded
-`artifact_type` standard carries one: `technology_standards` — Technology Standards Catalog,
-`catalog`, phase `d`, plateau `hld`, mandatory (`crates/store/src/architecture.rs`
-`seed_standard_tx`). The technology portfolio catalog, the two matrices and the four diagrams have
-no seeded `artifact_type` row and stay GAP (`ADM-D-GAP-01`, `ADM-D-GAP-02`).
+**Seeded standard `[S]`.** The seeded `artifact_type` standard carries `technology_standards` — Technology Standards Catalog, `catalog`, phase `d`, plateau `hld`, mandatory (`crates/store/src/architecture.rs` `seed_standard_tx`). On 2026-12-22 (session 18) migration `0246_phase_d_technology_artifact_types.sql` and `seed_standard_tx` added the other six Phase D types named by `SPEC_V2.md` §8.1, all non-mandatory at `d`/`hld`: `technology_portfolio` (catalog), `application_technology_matrix` and `system_technology_matrix` (matrices), and `platform_decomposition`, `processing` and `environments_locations` (diagrams — the TOGAF standard's "Environments and Locations" is one diagram; the earlier "four diagrams" count is corrected to three). `ADM-D-GAP-01` and `ADM-D-GAP-02` are therefore closed; the seeded rows are standard rows, not authored artefacts, so no live artefact row is claimed.
 
 ### 1.1 Technology baseline (as-is) `[S]`
 
@@ -153,8 +149,8 @@ every entry and the category lives in the entry value.
 
 | Gap | What is missing | Why it stays a gap | Source |
 |---|---|---|---|
-| `ADM-D-GAP-01` | Technology Portfolio catalog | `SPEC_V2.md` §8.1 Phase D names it, but the seeded standard has no `technology_portfolio` artifact_type (only `technology_standards` at phase d) | `docs/SPEC_V2.md` §8.1; `crates/store/src/architecture.rs` `seed_standard_tx` |
-| `ADM-D-GAP-02` | Application/Technology and System/Technology matrices; Platform Decomposition, Processing, Environments and Locations diagrams | named by `SPEC_V2.md` §8.1 Phase D; no seeded artifact_type and not authored in this slice | `docs/SPEC_V2.md` §8.1; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-D-GAP-01` | Technology Portfolio catalog | **closed 2026-12-22**: `technology_portfolio` is a seeded `artifact_type` row (migration 0246, catalog/d/hld, non-mandatory); no authored artefact row yet (prepared only) | `docs/SPEC_V2.md` §8.1; `migrations/0246_phase_d_technology_artifact_types.sql`; `crates/store/src/architecture.rs` `seed_standard_tx` |
+| `ADM-D-GAP-02` | Application/Technology and System/Technology matrices; Platform Decomposition, Processing, Environments and Locations diagrams | **closed 2026-12-22**: `application_technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing` and `environments_locations` are seeded `artifact_type` rows (migration 0246, d/hld, non-mandatory); no authored artefact row yet (prepared only) | `docs/SPEC_V2.md` §8.1; `migrations/0246_phase_d_technology_artifact_types.sql`; `crates/store/src/architecture.rs` `seed_standard_tx` |
 | `ADM-D-GAP-03` | Technology-layer model elements | the profile admits `node`, `system_software`, `technology_service`, `artifact`, but the DRAFT model stays 143 elements / 217 relationships / 4 views (Motivation and Strategy only) | `05-model/README.md`; `05-model/conveyor-target.archimate.json`; `crates/domain/src/profile/archimate.rs` |
 | `ADM-D-GAP-04` | Live `technology_standards` artefact row and Board approval | prepared package content only; the standard's common metadata is resolved when the row is created through `architecture.artifacts_create` | `migrations/0054_architecture.sql`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
 

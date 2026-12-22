@@ -1005,6 +1005,9 @@ mod tests {
                 // (0245_drop_business_capability.sql; renumbered at pickup from the planned
                 // 0228).
                 (245, "drop business capability".to_owned()),
+                // Phase D Technology Architecture artifact types (ADM-D-GAP-01/02; migration
+                // 0246_phase_d_technology_artifact_types.sql, session 18 2026-12-22).
+                (246, "phase d technology artifact types".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
