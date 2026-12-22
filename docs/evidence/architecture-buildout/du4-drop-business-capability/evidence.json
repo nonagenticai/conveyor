@@ -1,0 +1,113 @@
+{
+  "schema": "du4-drop-business-capability/v1",
+  "issue": 3165,
+  "title": "arch: DU4 contract migration (renumbered at pickup; next free >= 0234) drop business_capability",
+  "prepared_at": "2026-12-22",
+  "phase": "prepared-live-pending",
+  "status": "prepared-live-pending",
+  "baseline": {
+    "branch": "lane/architecture-buildout",
+    "head": "22af29bc6f35c168d7f340470215d9984e2e6fa6",
+    "mode": "local-only; no commit, push, GitHub write, migration or live write executed"
+  },
+  "migration": {
+    "path": "migrations/0245_drop_business_capability.sql",
+    "version": 245,
+    "description": "drop business capability",
+    "kind": "contract (non-additive)",
+    "statements": ["DROP TABLE business_capability;"],
+    "cascade": false,
+    "renumbering": "issue planned 0228; next free id at pickup was 0245 (0244 was the highest migration)",
+    "dependencies_in_schema": "only inbound FK is the self-parent FK in 0145; its indexes, RLS policy, constraints, comment and grants fall with the table; no view or other table references it",
+    "historical_migrations_untouched": [
+      "migrations/0145_safe_work_items.sql",
+      "migrations/0187_capability_merge.sql"
+    ]
+  },
+  "ledger": {
+    "file": "crates/store/src/migrate.rs",
+    "entry_version": 245,
+    "entry_description": "drop business capability",
+    "check": {
+      "command": "python3 scripts/check-migration-ledger.py --check",
+      "exit_code": 0,
+      "migrations_matched": 241
+    }
+  },
+  "catalogue": {
+    "entities_before": 308,
+    "entities_after": 307,
+    "columns_before": 3811,
+    "columns_after": 3799,
+    "core_entities_before": 28,
+    "core_entities_after": 28,
+    "contexts_before": 13,
+    "contexts_after": 13,
+    "business_capability_present_after": false,
+    "issue_stated_count_295": "stale; the measured catalogue held 308 tables before the drop and holds 307 after",
+    "write": {
+      "command": "python3 scripts/check-data-architecture.py --write",
+      "exit_code": 0,
+      "changed": [
+        "docs/design/architecture/data-entities.json",
+        "docs/design/architecture/data-architecture.md"
+      ],
+      "erd_unchanged": true
+    },
+    "check": {
+      "command": "python3 scripts/check-data-architecture.py --check",
+      "exit_code": 0,
+      "output": "data architecture: 307 tables, 3799 columns, 28 core, 13 contexts, clean"
+    }
+  },
+  "no_reader": {
+    "query": "grep -rnE '\\b(FROM|JOIN|INTO|UPDATE|TABLE)[[:space:]]+business_capability\\b' crates/ apps/ scripts/ seed/ --include='*.rs' --include='*.py' --include='*.sh' --include='*.json' --include='*.sql' (excluding migrations/ and docs/)",
+    "crates_sql_readers": [],
+    "remaining_mentions_are": [
+      "test assertions that the table is dropped (crates/actions/tests/safe_work_items.rs, crates/actions/tests/framework_targets.rs)",
+      "historical comments / doc comments (crates/store/src/safe_work_items.rs, crates/store/src/migrate.rs)",
+      "the unrelated artifact_type key business_capability_map",
+      "static harness fixtures (scripts/ci/tests/db_not_seed_refactor.sh, scripts/ci/tests/arch_capability_reconcile.sh)"
+    ],
+    "note": "No runtime code in crates/, apps/, scripts/ or seed/ reads or writes the business_capability table at this head."
+  },
+  "repoint": {
+    "seed_output_standard": {
+      "path": "seed/output-standard.json",
+      "concept": "business_capability",
+      "implementation_table": "capability",
+      "status": "already re-pointed (verified only; not edited)"
+    },
+    "framework_targets": {
+      "path": "crates/actions/tests/framework_targets.rs",
+      "required_concept": "business_capability",
+      "asserts_table": "capability",
+      "asserts_drop": "drops_table(&sql, \"business_capability\")"
+    },
+    "safe_work_items": {
+      "path": "crates/actions/tests/safe_work_items.rs",
+      "reads_comment_of": "capability",
+      "asserts_drop": "to_regclass('business_capability') IS NULL"
+    },
+    "check_data_architecture": {
+      "path": "scripts/check-data-architecture.py",
+      "table_rule_business_capability": false,
+      "legacy_context_override": "business_capability -> delivery (harmless; kept so arch_capability_reconcile.sh CU0.5 stays green)",
+      "edited": false
+    }
+  },
+  "rollback_plan": {
+    "path": "docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json",
+    "backward_compatible": false,
+    "restore_path_present": true,
+    "deploy_executed": false,
+    "status": "prepared-live-pending"
+  },
+  "live": {
+    "migration_executed": false,
+    "deploy_executed": false,
+    "restore_drill_executed": false,
+    "status": "live-pending",
+    "note": "Prepared locally per owner decision; no live migration execution. The contract drop applies one release after C-U1 (#3147), C-U4 (#3159) and C-U0 (#3150) are live; live verification is pending that release."
+  }
+}

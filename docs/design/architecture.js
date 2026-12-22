@@ -34,12 +34,12 @@ window.ArchitecturePack = (function () {
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
     "data-full-scope": `%% Full-scope data landscape - docs/plans/architecture/data-architecture-review.md sections 2-3
-%% v1 = store in the record catalogue (308 tables, 13 contexts, 240 migrations);
+%% v1 = store in the record catalogue (307 tables, 13 contexts, 241 migrations);
 %% ext = external store or surface outside the record catalogue (measured 2026-12-15);
 %% the join between systems is a typed action or a pinned reference, never a cross-database join.
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
-  subgraph RECORD["Record DB — 308 tables · 13 contexts · 240 migrations (v1)"]
+  subgraph RECORD["Record DB — 307 tables · 13 contexts · 241 migrations (v1)"]
     R_SPINE["spine (46)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
     R_DELIVERY["delivery (50)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
     R_WORK["work (43) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
@@ -139,8 +139,8 @@ flowchart LR
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
   subgraph META["Metadata layers — today to target"]
-    PHYS["Physical schema<br/>migrations/*.sql · 240 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
-    CAT["Table catalogue<br/>data-entities.json v2 · 308 tables<br/>13 contexts · 13 global allowlist"]:::v1
+    PHYS["Physical schema<br/>migrations/*.sql · 241 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
+    CAT["Table catalogue<br/>data-entities.json v2 · 307 tables<br/>13 contexts · 13 global allowlist"]:::v1
     DICT["Column dictionary (H0, proposed)<br/>column · type · nullable · default<br/>business definition · glossary term"]:::v2
     GLOSS["Business glossary (H0, proposed)<br/>term · definition · owner · steward"]:::v2
     ANNOT["Governance annotations (H1, proposed)<br/>owner · steward · classification<br/>retention class · quality rule"]:::v2
@@ -499,7 +499,7 @@ flowchart LR
     D_GOV["Governance and ADM<br/>architecture_artifact(+entry/link)<br/>artifact_type · adm_profile · contract<br/>compliance review · waiver · governance_body"]:::v1
     D_POS["Positions and authority<br/>position · position_authority<br/>position_delegation · raci_assignment"]:::v1
     D_DEC["Decision ledger<br/>decision · decision_option · decision_policy<br/>decision_policy_refinement · laya_inference_config"]:::v2
-    D_PROC["Procedure and capability<br/>procedure · procedure_step<br/>capability · business_capability"]:::v1
+    D_PROC["Procedure and capability<br/>procedure · procedure_step<br/>capability"]:::v1
     D_FORUM["Decision forums<br/>meeting_type · meeting · meeting_agenda_item<br/>meeting_attendance · meeting_position"]:::v1
     D_BEN["Programme and benefits<br/>programme_tranche · programme_cadence<br/>benefit_profile · benefit_link · benefit_transition"]:::v2
     D_TOOL["Tool estate<br/>tool · toolkit · tool_binding · tool_call"]:::v1
@@ -648,7 +648,6 @@ flowchart TB
   end
 
   subgraph PROC["Procedure and capability (SPEC 5.6, 10.3)"]
-    BUSINESS_CAP["business_capability"]:::v1
     CAPABILITY["capability"]:::v1
     PROCEDURE["procedure"]:::v1
     PROCEDURE_STEP["procedure_step"]:::v1
@@ -748,7 +747,6 @@ flowchart TB
   DEC_POLICY --> DECISION
   DECISION --> RUN
 
-  BUSINESS_CAP --> CAPABILITY
   CAPABILITY --> PROCEDURE
   PROCEDURE --> PROCEDURE_STEP
 
@@ -803,7 +801,7 @@ flowchart LR
     D_GOV["Governance and ADM<br/>architecture_artifact(+entry/link)<br/>artifact_type · adm_profile · contract<br/>compliance review · waiver · governance_body"]:::v1
     D_POS["Positions and authority<br/>position · position_authority<br/>position_delegation · raci_assignment"]:::v1
     D_DEC["Decision ledger<br/>decision · decision_option · decision_policy<br/>decision_policy_refinement · laya_inference_config"]:::v1
-    D_PROC["Procedure and capability<br/>procedure · procedure_step<br/>capability · business_capability"]:::v1
+    D_PROC["Procedure and capability<br/>procedure · procedure_step<br/>capability"]:::v1
     D_FORUM["Decision forums<br/>meeting_type · meeting · meeting_agenda_item<br/>meeting_attendance · meeting_position"]:::v1
     D_BEN["Programme and benefits<br/>programme_tranche · programme_cadence<br/>benefit_profile · benefit_link · benefit_transition"]:::v1
     D_TOOL["Tool estate<br/>tool · toolkit · tool_binding · tool_call"]:::v1
@@ -2127,7 +2125,7 @@ erDiagram
       title: "Full-scope data landscape — record, external stores, objects and served record",
       spec: "data review §2–§3",
       caption:
-        "Every store the conveyor reads or writes: the 308-table record catalogue in 13 contexts (240 migration files; 295 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
+        "Every store the conveyor reads or writes: the 307-table record catalogue in 13 contexts (241 migration files; 294 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
     },
     "data-lineage-chain": {
       title: "Data lineage chain — what is recorded today and what is missing",
@@ -2262,7 +2260,7 @@ erDiagram
       title: "Canonical data model",
       spec: "§8.1, Phase C",
       caption:
-        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 308-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
+        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 307-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
       tall: true,
     },
     "knowledge-pipeline": {

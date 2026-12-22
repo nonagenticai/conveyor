@@ -100,6 +100,28 @@ fn creates_table(sql: &str, table: &str) -> bool {
     false
 }
 
+/// Whether the SQL drops exactly this table (`DROP TABLE [IF EXISTS] <table>`).
+fn drops_table(sql: &str, table: &str) -> bool {
+    for statement in [
+        format!("drop table {table}"),
+        format!("drop table if exists {table}"),
+    ] {
+        let mut from = 0;
+        while let Some(position) = sql[from..].find(&statement) {
+            let end = from + position + statement.len();
+            let ends_the_name = match sql[end..].chars().next() {
+                None => true,
+                Some(character) => !(character.is_ascii_alphanumeric() || character == '_'),
+            };
+            if ends_the_name {
+                return true;
+            }
+            from = end;
+        }
+    }
+    false
+}
+
 /// P1.1 — every template standard names a declared edition, and every concept claim resolves.
 #[test]
 fn pinned_standards_and_claims_resolve() {
@@ -215,7 +237,7 @@ fn pinned_standards_and_claims_resolve() {
     }
 
     // C-U0 (0187 merge): the SAFe business-capability concept resolves to the one `capability`
-    // aggregate, not the retired `business_capability` rollback table.
+    // aggregate, not the dropped `business_capability` table (DU4, conveyor#3165).
     let business_capability = concepts
         .iter()
         .find(|concept| concept["key"].as_str() == Some("business_capability"))
@@ -225,4 +247,21 @@ fn pinned_standards_and_claims_resolve() {
         Some("capability"),
         "the business capability concept must resolve to the merged `capability` aggregate"
     );
+
+    // DU4 (conveyor#3165): the retired `business_capability` table is dropped by a contract
+    // migration after one release with no reader, and no concept requires it.
+    assert!(
+        drops_table(&sql, "business_capability"),
+        "the retired business_capability table must be dropped by migration 0245"
+    );
+    for concept in concepts {
+        if concept["status"].as_str() == Some("implemented") {
+            assert_ne!(
+                concept["implementation"]["table"].as_str(),
+                Some("business_capability"),
+                "concept {} must not require the dropped business_capability table",
+                concept["key"]
+            );
+        }
+    }
 }

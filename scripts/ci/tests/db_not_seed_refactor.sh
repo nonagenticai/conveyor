@@ -12,9 +12,10 @@
 # @verify=DBT.2 `scripts/build-programme-seed.py` is absent at HEAD and the archive record cites
 #                 its retirement (R-16, deletion commit, re-pointed evidence); no script under
 #                 `scripts/` runs on the retired script or retired build product; the
-#                 `business_capability` drop is NOT executed here (no drop migration) and stays
-#                 gated on DU4 #3165 after one release with no reader; `capability.code` stays
-#                 tenant-unique (`capability_tenant_code_key`).
+#                 `business_capability` drop is executed ONLY by DU4 #3165's canonical migration
+#                 `0245_drop_business_capability.sql` (prepared locally, live-pending; any other
+#                 migration dropping the table fails); `capability.code` stays tenant-unique
+#                 (`capability_tenant_code_key`).
 # @verify=DBT.4 the R-04 full capability catalogue adoption GitHub issue (opened as conveyor#3298 on
 #                 2026-12-21) lists C-01…C-22 (22 defined, 21
 #                 active, C-11 DEFERRED until M3 per R-11) with sources, adoption date 2026-12-19
@@ -240,10 +241,28 @@ migration_dir = ROOT / MIGRATIONS
 migration_files = sorted(migration_dir.glob("*.sql")) if migration_dir.is_dir() else []
 if not migration_files:
     error("no migrations found")
-for path in migration_files:
-    text = path.read_text(encoding="utf-8", errors="ignore")
-    if drop_table_business_capability(text):
-        error(f"migration {path.name} drops business_capability; the drop is DU4 #3165's canonical contract, not #3117")
+du4_drop = "0245_drop_business_capability.sql"
+
+
+def drop_migration_errors(names_and_texts):
+    errs = []
+    for name, text in names_and_texts:
+        if drop_table_business_capability(text) and name != du4_drop:
+            errs.append(
+                f"migration {name} drops business_capability; only DU4 #3165's canonical "
+                f"migration {du4_drop} may drop it, not #3117"
+            )
+    if not any(name == du4_drop and drop_table_business_capability(text) for name, text in names_and_texts):
+        errs.append(
+            f"DU4 #3165 canonical drop migration {du4_drop} is missing or does not drop business_capability"
+        )
+    return errs
+
+
+for problem in drop_migration_errors(
+    [(path.name, path.read_text(encoding="utf-8", errors="ignore")) for path in migration_files]
+):
+    error(problem)
 
 m0145 = read("migrations/0145_safe_work_items.sql")
 m0187 = read("migrations/0187_capability_merge.sql")
@@ -260,7 +279,7 @@ if "rollback path" not in safe:
     error("crates/store/src/safe_work_items.rs lost the rollback-path note")
 test = read(TEST)
 if "capability_table_comment_disambiguates" not in test or "business_capability" not in test:
-    error("crates/actions/tests/safe_work_items.rs no longer asserts the retained business_capability table")
+    error("crates/actions/tests/safe_work_items.rs no longer asserts the business_capability drop")
 
 # 5. The remainder record states the sequencing gate and the code-unique constraint.
 remainder = read(REMAINDER)
@@ -336,6 +355,11 @@ if not drop_table_business_capability("DROP TABLE business_capability;"):
     error("negative fixture: the drop detector missed DROP TABLE business_capability")
 if not code_unique_errors(m0020.replace("UNIQUE (tenant_id, code)", "")):
     error("negative fixture: code_unique_errors accepted a schema without the tenant-unique constraint")
+_actual_drop = (migration_dir / du4_drop).read_text(encoding="utf-8", errors="ignore")
+if not drop_migration_errors([("0245_drop_business_capability.sql", _actual_drop), ("0999_rogue.sql", "DROP TABLE business_capability;")]):
+    error("negative fixture: drop_migration_errors accepted a non-DU4 drop migration")
+if not drop_migration_errors([("0245_drop_business_capability.sql", "-- empty")]):
+    error("negative fixture: drop_migration_errors accepted a missing DU4 drop")
 
 if errors:
     for e in errors:
@@ -343,7 +367,8 @@ if errors:
     raise SystemExit(1)
 print(
     "ok: DBT.2 seed script archived (absent at HEAD; no script runs on retired artifacts); "
-    "business_capability retained and drop gated on DU4 #3165 after one release; capability.code tenant-unique"
+    "business_capability dropped only by DU4 #3165 canonical migration 0245 (prepared live-pending); "
+    "capability.code tenant-unique"
 )
 PY
   then

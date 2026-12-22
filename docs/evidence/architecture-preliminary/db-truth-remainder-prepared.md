@@ -33,22 +33,25 @@ by design (R-16); `scripts/**` contains 0 references to it and no script runs on
 - **Sequencing constraint:** the drop completes in step with DU4 #3165 after **one full release**
   in which no code reads `business_capability` (R-15; `UNITS.md` §1 DU4; `DECISION-REGISTER.md` §1
   R-15: "drop `business_capability` only after ≥1 release in which no code reads it; keep
-  `capability_tenant_code_key` tenant-unique"). DU4 is blocked on #3150 (C-U0), #3147 (C-U1) and
-  #3159 (C-U4) plus that release; the drop migration is renumbered at pickup (previously planned as
-  `0228_drop_business_capability.sql`; the 0228 migration at HEAD is `0228_tenant_memory_store.sql`;
-  the highest migration id at HEAD is `0242_strategy_architecture_join.sql`, so the next free
-  migration id is **0243**).
-- **Not executed here:** no migration under `migrations/` executes `DROP TABLE business_capability`;
+  `capability_tenant_code_key` tenant-unique"). DU4 was blocked on #3150 (C-U0), #3147 (C-U1) and
+  #3159 (C-U4) plus that release. The owner lifted the blocker on 2026-12-22 to prepare DU4
+  locally; the drop migration is renumbered at pickup from the previously planned
+  `0228_drop_business_capability.sql` (the 0228 migration at HEAD is
+  `0228_tenant_memory_store.sql`) and is `0245_drop_business_capability.sql`. The highest migration
+  id at HEAD is `0245_drop_business_capability.sql`, so the next free migration id is **0246**.
+- **Not executed here:** the #3117 remainder did not drop the table (the drop is not dropped here;
+  it lives in DU4 #3165's `migrations/0245_drop_business_capability.sql`, prepared locally and
+  **live-pending** — no live migration, deploy or restore ran on this lane);
   `migrations/0145_safe_work_items.sql` creates the table and
   `migrations/0187_capability_merge.sql` retains it unchanged for one release as the prior
   release's rollback path (all rows copied into `capability` with ids preserved). The new store
-  reads and writes only `capability` (`crates/store/src/safe_work_items.rs:15-16`); the rollback
-  `business_capability` reference remains in `0187_capability_merge.sql` and the schema test
-  `crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates` asserts the
-  table and its comment. `business_capability_map` is an `artifact_type` (a rendered view), not
-  the table.
-- **Gate check:** the drop stays gated on DU4 (#3165) and the one-release no-reader condition;
-  DU4's own harness is `scripts/ci/tests/arch_drop_business_capability.sh` (to create there).
+  reads and writes only `capability` (`crates/store/src/safe_work_items.rs:15-18`); the schema
+  test `crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates` asserts
+  the table is absent after 0245 and the capability comment stands. `business_capability_map` is
+  an `artifact_type` (a rendered view), not the table.
+- **Gate check:** DU4's own harness is `scripts/ci/tests/arch_drop_business_capability.sh`
+  (DU4.1–DU4.3, prepared-live-pending; rollback plan in
+  `docs/evidence/architecture-buildout/du4-drop-business-capability/`).
 
 ## 3. `capability.code` stays tenant-unique (DBT.2b)
 

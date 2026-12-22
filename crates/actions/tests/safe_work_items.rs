@@ -10,8 +10,9 @@
 //! a feature names the team.
 //! @verify=SAFE-P3.3 `capability_table_comment_disambiguates`: the merged `capability` table's
 //! comment names the one capability definition and its two usages (business meaning and action
-//! coverage); the retained `business_capability` rollback table is no longer required by this
-//! test, and a decomposed capability round-trips through `capabilities.create` / `capabilities.get`.
+//! coverage); the retired `business_capability` table is dropped by the DU4 contract migration
+//! (0245, #3165), and a decomposed capability round-trips through `capabilities.create` /
+//! `capabilities.get`.
 //! @verify=SAFE-P3.4 `card_feature_unlink`: a card's feature link is cleared by its own action,
 //! because `cards.update` treats an absent `feature_id` as unchanged.
 
@@ -639,6 +640,17 @@ async fn capability_table_comment_disambiguates() {
     assert!(
         comment.contains("business meaning") && comment.contains("action coverage"),
         "the comment names the two usages (business meaning and action coverage): {comment}"
+    );
+
+    // DU4 (conveyor#3165): the retired duplicate table is dropped by the contract migration.
+    let retired: Option<String> =
+        sqlx::query_scalar("SELECT to_regclass('business_capability')::text")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the retired business_capability table lookup");
+    assert!(
+        retired.is_none(),
+        "the retired business_capability table must be dropped by 0245 (#3165): {retired:?}"
     );
 
     // The merged capability rows round-trip and decompose.

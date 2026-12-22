@@ -999,6 +999,12 @@ mod tests {
                 // reference becomes a tenant-composite FK (0244_waiver_review_calendar_tenant_fk.sql;
                 // renumbered from the issue's planned 0240 at pickup).
                 (244, "waiver review calendar tenant fk".to_owned()),
+                // conveyor#3165 (DU4, R-15): the retired duplicate `business_capability` table
+                // is dropped by a contract migration after one release with no reader; the
+                // merged `capability` aggregate is the one capability definition
+                // (0245_drop_business_capability.sql; renumbered at pickup from the planned
+                // 0228).
+                (245, "drop business capability".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
