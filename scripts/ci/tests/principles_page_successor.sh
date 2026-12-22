@@ -481,7 +481,7 @@ if TAG == "PF5PAGE.1":
     if not live_pending_problems(claimed, evidence):
         error("negative fixture: live_pending_problems accepted a publish claim without live evidence")
     if not ERRORS:
-        print("PASS: PF5PAGE.1 the prepared principles page successor carries all 33 AP-01…AP-33 "
+        print("ok: PF5PAGE.1 the prepared principles page successor carries all 33 AP-01…AP-33 "
               "v5 entries, the v4 page body/id are untouched, and publish is live-pending")
 
 elif TAG == "PF5PAGE.2":
@@ -499,7 +499,7 @@ elif TAG == "PF5PAGE.2":
     if not stale_v4_claim_problems(bad_body, meta, evidence):
         error("negative fixture: stale_v4_claim_problems accepted a retired principle-series citation")
     if not ERRORS:
-        print("PASS: PF5PAGE.2 verify-claims offline check and documents-action summary are recorded, "
+        print("ok: PF5PAGE.2 verify-claims offline check and documents-action summary are recorded, "
               "the stale v4 page/category claims and live re-measure are live-pending, no retired "
               "principle-series claim remains in the successor page")
 
@@ -538,7 +538,7 @@ elif TAG == "PF5PAGE.3":
     if rc != 0:
         error(f"PU3.7 failed (exit {rc}): {out[-500:]}")
     if not ERRORS:
-        print("PASS: PF5PAGE.3 the prepared fresh verifier receipt carries the successor fields "
+        print("ok: PF5PAGE.3 the prepared fresh verifier receipt carries the successor fields "
               "(document id/hash live-pending) and successor links, and the v5/v4 receipt assertions "
               "and PU3.7 still pass")
 
