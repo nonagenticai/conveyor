@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-334 tables in 13 bounded contexts; 4159 columns; 28 core entities.
+337 tables in 13 bounded contexts; 4204 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -444,6 +444,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `procedure` | knowledge | force | mutable | 20 | `0035_process_tree.sql` |
 | `research_analysis_run` | knowledge | force | append-only | 15 | `0243_research_analysis.sql` |
 | `research_analysis_spec` | knowledge | force | append-only | 12 | `0243_research_analysis.sql` |
+| `research_appraisal_draft` | knowledge | force | append-only | 15 | `0246_research_tools.sql` |
 | `research_claim` | knowledge | force | mutable | 26 | `0241_research_evidence.sql` |
 | `research_claim_evidence` | knowledge | force | append-only | 8 | `0241_research_evidence.sql` |
 | `research_corpus` | knowledge | force | mutable | 13 | `0240_research_protocol_corpus.sql` |
@@ -453,6 +454,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_dedupe_member` | knowledge | force | append-only | 6 | `0242_research_screening.sql` |
 | `research_dedupe_resolution` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
 | `research_evidence` | knowledge | force | append-only | 14 | `0241_research_evidence.sql` |
+| `research_extraction_proposal` | knowledge | force | append-only | 16 | `0246_research_tools.sql` |
 | `research_observation` | knowledge | force | mutable | 25 | `0241_research_evidence.sql` |
 | `research_output` | knowledge | force | mutable | 26 | `0244_research_output.sql` |
 | `research_profile` | knowledge | force | mutable | 12 | `0239_research_profile.sql` |
@@ -467,6 +469,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `research_screening_policy` | knowledge | force | mutable | 17 | `0242_research_screening.sql` |
 | `research_screening_result` | knowledge | force | append-only | 9 | `0242_research_screening.sql` |
 | `research_screening_score` | knowledge | force | append-only | 14 | `0242_research_screening.sql` |
+| `research_search_strategy` | knowledge | force | append-only | 14 | `0246_research_tools.sql` |
 | `research_source` | knowledge | force | append-only | 14 | `0240_research_protocol_corpus.sql` |
 | `research_terminology_mapping` | knowledge | force | append-only | 16 | `0245_research_mapping.sql` |
 | `site_publish` | knowledge | force | mutable | 14 | `0191_site_publish.sql` |

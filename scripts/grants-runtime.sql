@@ -150,7 +150,10 @@ BEGIN
         'research_evidence', 'research_claim_evidence',
         -- R7 of the research capability (0245): a terminology mapping is immutable; a changed
         -- mapping is a new mapping claim.
-        'research_terminology_mapping'
+        'research_terminology_mapping',
+        -- R8 of the research capability (0246): a search strategy, an extraction proposal and
+        -- an appraisal draft are append-only proposal records; a change is a new row.
+        'research_search_strategy', 'research_extraction_proposal', 'research_appraisal_draft'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

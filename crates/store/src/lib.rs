@@ -263,6 +263,10 @@ pub mod research_output;
 // terminology mapping of a mapping claim (migrations/0245_research_mapping.sql).
 pub mod research_denylist;
 pub mod research_mapping;
+// R8 of the research capability (conveyor#3423): the proposal-only stores of the research tools
+// — the search strategy, the extraction proposal and the appraisal draft
+// (migrations/0246_research_tools.sql).
+pub mod research_tooling;
 pub mod retire;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

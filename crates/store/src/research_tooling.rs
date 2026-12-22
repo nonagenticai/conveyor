@@ -1,0 +1,655 @@
+//! R8 of the research capability (`docs/plans/research-capability/README.md` §4.4, PLAN.md § R8;
+//! tracking issue #3423): the proposal-only stores of the research tools.
+//!
+//! Three append-only records:
+//!
+//! * `research_search_strategy` — one recorded search strategy (databases, queries, dates, hit
+//!   counts) for the PRISMA identification stage.
+//! * `research_extraction_proposal` — one schema-constrained extraction proposal with evidence
+//!   spans, labelled `caller_supplied` or `inference` with the model and prompt version that
+//!   drafted it.
+//! * `research_appraisal_draft` — one appraisal draft judgement (RoB, GRADE, AGREE, applicability)
+//!   for an observation, a claim or a document.
+//!
+//! None of the three is an accepted research row and none carries a state or reviewer column
+//! (R8.3): acceptance stays on the existing claim/observation paths and their human-only gates.
+//! Every function here only inserts and reads; nothing writes `research_claim` or
+//! `research_observation`. The rows are append-only at the database too (grants revoke UPDATE and
+//! DELETE; the `*_immutable` triggers refuse them).
+
+use chrono::{DateTime, NaiveDate, Utc};
+use conveyor_domain::TenantId;
+use serde_json::Value;
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+/// The closed method vocabulary for a drafting tool's proposal — the migration's CHECK.
+pub const DRAFT_METHODS: [&str; 2] = ["caller_supplied", "inference"];
+
+/// The closed actor-kind vocabulary — the migration's CHECK.
+pub const ACTOR_KINDS: [&str; 3] = ["user", "agent", "service"];
+
+/// The closed appraisal-framework vocabulary — the migration's CHECK.
+pub const APPRAISAL_FRAMEWORKS: [&str; 4] = ["rob", "grade", "agree", "applicability"];
+
+/// The closed appraisal target-kind vocabulary — the migration's CHECK.
+pub const APPRAISAL_TARGET_KINDS: [&str; 3] = ["observation", "claim", "document"];
+
+/// Why a research tooling read or write failed.
+#[derive(Debug, thiserror::Error)]
+pub enum ResearchToolingStoreError {
+    /// The database refused the statement.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// No such row in this tenant.
+    #[error("the {0} does not exist in this tenant")]
+    NotFound(&'static str),
+    /// The caller named a value the tooling model refuses (`tooling_invalid`).
+    #[error("tooling_invalid: {0}")]
+    Invalid(&'static str),
+}
+
+/// One `research_search_strategy` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchSearchStrategyRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the strategy was run under.
+    pub protocol_version_id: Uuid,
+    /// Display name.
+    pub name: String,
+    /// The databases searched (a JSON array of strings).
+    pub databases: Value,
+    /// The queries run (a JSON array).
+    pub queries: Value,
+    /// Earliest publication date searched.
+    pub date_from: Option<NaiveDate>,
+    /// Latest publication date searched.
+    pub date_to: Option<NaiveDate>,
+    /// Per-database hit counts (a JSON object).
+    pub hit_counts: Value,
+    /// When the strategy was executed, when recorded.
+    pub executed_at: Option<DateTime<Utc>>,
+    /// Free notes.
+    pub notes: String,
+    /// Who recorded the strategy.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One search strategy to record.
+#[derive(Clone, Debug)]
+pub struct NewSearchStrategy {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the strategy was run under.
+    pub protocol_version_id: Uuid,
+    /// Display name.
+    pub name: String,
+    /// The databases searched (a JSON array of non-empty strings).
+    pub databases: Value,
+    /// The queries run (a JSON array of non-empty values).
+    pub queries: Value,
+    /// Earliest publication date searched.
+    pub date_from: Option<NaiveDate>,
+    /// Latest publication date searched.
+    pub date_to: Option<NaiveDate>,
+    /// Per-database hit counts (a JSON object).
+    pub hit_counts: Value,
+    /// When the strategy was executed, when recorded.
+    pub executed_at: Option<DateTime<Utc>>,
+    /// Free notes.
+    pub notes: String,
+    /// The recording actor.
+    pub created_by: Option<Uuid>,
+}
+
+const SEARCH_STRATEGY_COLUMNS: &str = "id, project_id, protocol_version_id, name, databases, \
+                                       queries, date_from, date_to, hit_counts, executed_at, \
+                                       notes, created_by, created_at";
+
+/// One `research_extraction_proposal` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchExtractionProposalRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the extraction ran under.
+    pub protocol_version_id: Uuid,
+    /// The document the fields were extracted from.
+    pub document_id: Uuid,
+    /// The evidence row the extraction is pinned to, when named.
+    pub evidence_id: Option<Uuid>,
+    /// The closed extraction schema key.
+    pub schema_key: String,
+    /// The extracted fields (a JSON object).
+    pub fields: Value,
+    /// The evidence spans (a JSON array).
+    pub spans: Value,
+    /// `caller_supplied | inference`.
+    pub method: String,
+    /// The model that drafted the proposal, when `inference`.
+    pub model: String,
+    /// The prompt version that drafted the proposal, when `inference`.
+    pub prompt_version: String,
+    /// SHA-256 of the canonical extraction input (the proposal is pinned to it).
+    pub input_hash: String,
+    /// Who proposed it.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One extraction proposal to record.
+#[derive(Clone, Debug)]
+pub struct NewExtractionProposal {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the extraction ran under.
+    pub protocol_version_id: Uuid,
+    /// The document the fields were extracted from.
+    pub document_id: Uuid,
+    /// The evidence row the extraction is pinned to, when named.
+    pub evidence_id: Option<Uuid>,
+    /// The closed extraction schema key.
+    pub schema_key: String,
+    /// The extracted fields (a JSON object).
+    pub fields: Value,
+    /// The evidence spans (a JSON array).
+    pub spans: Value,
+    /// `caller_supplied | inference`.
+    pub method: String,
+    /// The model that drafted the proposal (empty for a caller-supplied draft).
+    pub model: String,
+    /// The prompt version that drafted the proposal (empty for a caller-supplied draft).
+    pub prompt_version: String,
+    /// SHA-256 of the canonical extraction input.
+    pub input_hash: String,
+    /// The proposing actor.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+}
+
+const EXTRACTION_PROPOSAL_COLUMNS: &str = "id, project_id, protocol_version_id, document_id, \
+                                            evidence_id, schema_key, fields, spans, method, model, \
+                                            prompt_version, input_hash, created_by, \
+                                            created_by_kind, created_at";
+
+/// One `research_appraisal_draft` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchAppraisalDraftRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the appraisal was drafted under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | document`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// `rob | grade | agree | applicability`.
+    pub framework: String,
+    /// The draft judgements (a JSON object).
+    pub judgements: Value,
+    /// Free rationale.
+    pub rationale: String,
+    /// `caller_supplied | inference`.
+    pub method: String,
+    /// The model that drafted the appraisal, when `inference`.
+    pub model: String,
+    /// The prompt version that drafted the appraisal, when `inference`.
+    pub prompt_version: String,
+    /// Who proposed it.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One appraisal draft to record.
+#[derive(Clone, Debug)]
+pub struct NewAppraisalDraft {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the appraisal was drafted under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | document`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// `rob | grade | agree | applicability`.
+    pub framework: String,
+    /// The draft judgements (a JSON object).
+    pub judgements: Value,
+    /// Free rationale.
+    pub rationale: String,
+    /// `caller_supplied | inference`.
+    pub method: String,
+    /// The model that drafted the appraisal (empty for a caller-supplied draft).
+    pub model: String,
+    /// The prompt version that drafted the appraisal (empty for a caller-supplied draft).
+    pub prompt_version: String,
+    /// The proposing actor.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+}
+
+const APPRAISAL_DRAFT_COLUMNS: &str = "id, project_id, protocol_version_id, target_kind, \
+                                        target_id, framework, judgements, rationale, method, \
+                                        model, prompt_version, created_by, created_by_kind, \
+                                        created_at";
+
+fn valid_hash(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+/// Validate the project exists in the tenant and the protocol version belongs to it.
+async fn project_and_protocol_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    protocol_version_id: Uuid,
+) -> Result<(), ResearchToolingStoreError> {
+    let project_exists: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if project_exists.is_none() {
+        return Err(ResearchToolingStoreError::NotFound("project"));
+    }
+    let version_belongs: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM research_protocol_version v
+           JOIN research_protocol p
+             ON p.tenant_id = v.tenant_id AND p.id = v.protocol_id
+          WHERE v.tenant_id = $1 AND v.id = $2 AND p.project_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(protocol_version_id)
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if version_belongs.is_none() {
+        return Err(ResearchToolingStoreError::NotFound(
+            "research protocol version of the project",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_draft_method(
+    method: &str,
+    model: &str,
+    prompt_version: &str,
+) -> Result<(), ResearchToolingStoreError> {
+    if !DRAFT_METHODS.contains(&method) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "method is caller_supplied or inference",
+        ));
+    }
+    if method == "inference" && (model.trim().is_empty() || prompt_version.trim().is_empty()) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "an inference draft records its model and prompt_version",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_actor_kind(kind: &str) -> Result<(), ResearchToolingStoreError> {
+    if !ACTOR_KINDS.contains(&kind) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "created_by_kind is user, agent or service",
+        ));
+    }
+    Ok(())
+}
+
+/// Record one search strategy. Append-only; the row is the PRISMA identification record.
+pub async fn search_strategy_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewSearchStrategy,
+) -> Result<ResearchSearchStrategyRow, ResearchToolingStoreError> {
+    let name = input.name.trim();
+    if name.is_empty() {
+        return Err(ResearchToolingStoreError::Invalid("name must not be empty"));
+    }
+    for (label, value) in [("databases", &input.databases), ("queries", &input.queries)] {
+        let Some(items) = value.as_array() else {
+            return Err(ResearchToolingStoreError::Invalid(match label {
+                "databases" => "databases must be a JSON array",
+                _ => "queries must be a JSON array",
+            }));
+        };
+        if items.is_empty() || items.len() > 200 {
+            return Err(ResearchToolingStoreError::Invalid(match label {
+                "databases" => "databases names between 1 and 200 entries",
+                _ => "queries names between 1 and 200 entries",
+            }));
+        }
+        for item in items {
+            let non_empty = match item {
+                Value::String(text) => !text.trim().is_empty(),
+                other => !other.is_null(),
+            };
+            if !non_empty {
+                return Err(ResearchToolingStoreError::Invalid(
+                    "a database or query entry must not be empty",
+                ));
+            }
+        }
+    }
+    if !input.hit_counts.is_object() {
+        return Err(ResearchToolingStoreError::Invalid(
+            "hit_counts must be a JSON object",
+        ));
+    }
+    if let (Some(from), Some(to)) = (input.date_from, input.date_to)
+        && from > to
+    {
+        return Err(ResearchToolingStoreError::Invalid(
+            "date_from must not follow date_to",
+        ));
+    }
+    project_and_protocol_tx(conn, tenant, input.project_id, input.protocol_version_id).await?;
+    let sql = format!(
+        "INSERT INTO research_search_strategy
+             (tenant_id, project_id, protocol_version_id, name, databases, queries, date_from,
+              date_to, hit_counts, executed_at, notes, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         RETURNING {SEARCH_STRATEGY_COLUMNS}"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.project_id)
+        .bind(input.protocol_version_id)
+        .bind(name)
+        .bind(&input.databases)
+        .bind(&input.queries)
+        .bind(input.date_from)
+        .bind(input.date_to)
+        .bind(&input.hit_counts)
+        .bind(input.executed_at)
+        .bind(input.notes.trim())
+        .bind(input.created_by)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Read one search strategy of this tenant.
+pub async fn search_strategy_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_id: Uuid,
+) -> Result<ResearchSearchStrategyRow, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {SEARCH_STRATEGY_COLUMNS} FROM research_search_strategy
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(strategy_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchToolingStoreError::NotFound(
+            "research search strategy",
+        ))
+}
+
+/// List one project's search strategies, newest first.
+pub async fn search_strategy_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    limit: i64,
+) -> Result<Vec<ResearchSearchStrategyRow>, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {SEARCH_STRATEGY_COLUMNS} FROM research_search_strategy
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT $3"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// Record one schema-constrained extraction proposal (proposal only — never an accepted row).
+pub async fn extraction_proposal_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewExtractionProposal,
+) -> Result<ResearchExtractionProposalRow, ResearchToolingStoreError> {
+    let schema_key = input.schema_key.trim();
+    if schema_key.is_empty() {
+        return Err(ResearchToolingStoreError::Invalid(
+            "schema_key must not be empty",
+        ));
+    }
+    if !input.fields.is_object() {
+        return Err(ResearchToolingStoreError::Invalid(
+            "fields must be a JSON object",
+        ));
+    }
+    if input
+        .fields
+        .as_object()
+        .is_some_and(serde_json::Map::is_empty)
+    {
+        return Err(ResearchToolingStoreError::Invalid(
+            "fields must carry at least one extracted field",
+        ));
+    }
+    if !input.spans.is_array() {
+        return Err(ResearchToolingStoreError::Invalid(
+            "spans must be a JSON array",
+        ));
+    }
+    validate_draft_method(&input.method, &input.model, &input.prompt_version)?;
+    validate_actor_kind(&input.created_by_kind)?;
+    if !valid_hash(&input.input_hash) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "input_hash must be a lowercase sha256 hex digest",
+        ));
+    }
+    project_and_protocol_tx(conn, tenant, input.project_id, input.protocol_version_id).await?;
+    let document_exists: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(input.document_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if document_exists.is_none() {
+        return Err(ResearchToolingStoreError::NotFound("document"));
+    }
+    if let Some(evidence_id) = input.evidence_id {
+        let evidence_exists: Option<i32> =
+            sqlx::query_scalar("SELECT 1 FROM research_evidence WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(evidence_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if evidence_exists.is_none() {
+            return Err(ResearchToolingStoreError::NotFound("research evidence"));
+        }
+    }
+    let sql = format!(
+        "INSERT INTO research_extraction_proposal
+             (tenant_id, project_id, protocol_version_id, document_id, evidence_id, schema_key,
+              fields, spans, method, model, prompt_version, input_hash, created_by,
+              created_by_kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         RETURNING {EXTRACTION_PROPOSAL_COLUMNS}"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.project_id)
+        .bind(input.protocol_version_id)
+        .bind(input.document_id)
+        .bind(input.evidence_id)
+        .bind(schema_key)
+        .bind(&input.fields)
+        .bind(&input.spans)
+        .bind(&input.method)
+        .bind(input.model.trim())
+        .bind(input.prompt_version.trim())
+        .bind(&input.input_hash)
+        .bind(input.created_by)
+        .bind(&input.created_by_kind)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// List one project's extraction proposals, newest first.
+pub async fn extraction_proposal_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    limit: i64,
+) -> Result<Vec<ResearchExtractionProposalRow>, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {EXTRACTION_PROPOSAL_COLUMNS} FROM research_extraction_proposal
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT $3"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// Record one appraisal draft (proposal only — never an accepted row).
+pub async fn appraisal_draft_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewAppraisalDraft,
+) -> Result<ResearchAppraisalDraftRow, ResearchToolingStoreError> {
+    if !APPRAISAL_TARGET_KINDS.contains(&input.target_kind.as_str()) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "target_kind is observation, claim or document",
+        ));
+    }
+    if !APPRAISAL_FRAMEWORKS.contains(&input.framework.as_str()) {
+        return Err(ResearchToolingStoreError::Invalid(
+            "framework is rob, grade, agree or applicability",
+        ));
+    }
+    if !input.judgements.is_object() {
+        return Err(ResearchToolingStoreError::Invalid(
+            "judgements must be a JSON object",
+        ));
+    }
+    if input
+        .judgements
+        .as_object()
+        .is_some_and(serde_json::Map::is_empty)
+    {
+        return Err(ResearchToolingStoreError::Invalid(
+            "judgements must carry at least one judgement",
+        ));
+    }
+    validate_draft_method(&input.method, &input.model, &input.prompt_version)?;
+    validate_actor_kind(&input.created_by_kind)?;
+    project_and_protocol_tx(conn, tenant, input.project_id, input.protocol_version_id).await?;
+    let target_exists: Option<i32> = match input.target_kind.as_str() {
+        "observation" => {
+            sqlx::query_scalar(
+                "SELECT 1 FROM research_observation WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(input.target_id)
+            .fetch_optional(&mut *conn)
+            .await?
+        }
+        "claim" => {
+            sqlx::query_scalar("SELECT 1 FROM research_claim WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(input.target_id)
+                .fetch_optional(&mut *conn)
+                .await?
+        }
+        _ => {
+            sqlx::query_scalar("SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(input.target_id)
+                .fetch_optional(&mut *conn)
+                .await?
+        }
+    };
+    if target_exists.is_none() {
+        return Err(ResearchToolingStoreError::NotFound(
+            match input.target_kind.as_str() {
+                "observation" => "research observation",
+                "claim" => "research claim",
+                _ => "document",
+            },
+        ));
+    }
+    let sql = format!(
+        "INSERT INTO research_appraisal_draft
+             (tenant_id, project_id, protocol_version_id, target_kind, target_id, framework,
+              judgements, rationale, method, model, prompt_version, created_by, created_by_kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         RETURNING {APPRAISAL_DRAFT_COLUMNS}"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.project_id)
+        .bind(input.protocol_version_id)
+        .bind(&input.target_kind)
+        .bind(input.target_id)
+        .bind(&input.framework)
+        .bind(&input.judgements)
+        .bind(input.rationale.trim())
+        .bind(&input.method)
+        .bind(input.model.trim())
+        .bind(input.prompt_version.trim())
+        .bind(input.created_by)
+        .bind(&input.created_by_kind)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// List one project's appraisal drafts, newest first.
+pub async fn appraisal_draft_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    limit: i64,
+) -> Result<Vec<ResearchAppraisalDraftRow>, ResearchToolingStoreError> {
+    let sql = format!(
+        "SELECT {APPRAISAL_DRAFT_COLUMNS} FROM research_appraisal_draft
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT $3"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}

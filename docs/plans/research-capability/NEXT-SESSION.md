@@ -255,9 +255,40 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     (334 tables); `crates/store/tests/research_legal.rs` `@verify=R7.1`–`R7.3` plus seed
     idempotency, mapping validation/acceptance/immutability/RLS and the repository contract
     scan; the actions registry test covers `research_deny_guard`.
+- **R8 implemented on the lane, committed locally, static gates green (owner decisions,
+  2026-12-22):** the research tools and the `research` toolkit —
+  - `migrations/0246_research_tools.sql` — three append-only proposal-only tables
+    (`research_search_strategy`, `research_extraction_proposal`, `research_appraisal_draft`),
+    forced RLS, `refuse_research_tooling_rewrite` trigger, no accepted-state column. Ledger
+    `(246, "research tools")`; grants revoke UPDATE/DELETE.
+  - `crates/store/src/research_tooling.rs` — validated create/list/get for the three records
+    (project + protocol-version-of-the-project anchor, document/evidence/target existence,
+    closed method and framework vocabularies, sha256 input hash); `source_find_by_identifier_tx`
+    in `research_source.rs` for identifier dedupe.
+  - `crates/actions/src/research.rs` — six actions (registry 1257 → 1263):
+    `research.source_resolve` (DOI/PMID/arXiv/URL → `research_source`, dedupe by identifier,
+    rights snapshot; typed `not_found`/`unavailable`), `research.source_capture` (invokes
+    `research.web_capture`, returns document id + content hash + locators),
+    `research.citation_verify` (`verified|unresolved|retracted|unavailable`),
+    `research.search_strategy`, `research.extract_propose` and `research.appraise_draft`
+    (caller-supplied draft validated, or `generate: true` invoking `inference.chat` with pinned
+    prompt versions `research.extract_propose/1` / `research.appraise_draft/1`; typed
+    `503 inference_unavailable`; proposal only). All lookups reuse existing actions through
+    in-process `invoke`.
+  - `seed/toolkits/research.json` — internal toolkit binding all ten tools (the six new plus
+    `screen_score`, `dedupe_cluster`, `manifest_build`, `snapshot_verify`), status `draft`;
+    `INTERNAL_TOOLKITS` gains `research`; `seed/tool_provenance.json` gains a `conveyor-research`
+    source and ten `tool:research.*` rows; `estate-toolkit-drafts.json` and
+    `toolkit-catalogue.json` classify the draft.
+  - Catalogue + glossary for the three tables (337 tables); `crates/store/tests/research_tools.rs`
+    `@verify=R8.3` plus validation, tenancy and dedupe checks; `crates/actions/tests/research_tools.rs`
+    `@verify=R8.1` (closed schemas, effect classes, ten-tool binding) and `@verify=R8.2`
+    (unavailable lookup backend is a typed `unavailable`).
+  - R8.1's live-call receipt (`tool_call`) is deferred with the probe to the publication step:
+    the toolkit is `draft`, and a draft toolkit resolves no tool binding.
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
-  - `served-spec.lock.json` is **stale** — 57 new research actions since R1 (16 R1/R2 + 15 R3 +
-    14 R4 + 5 R5 + 4 R6 + 3 R7) change the served OpenAPI (regenerate with the server's
+  - `served-spec.lock.json` is **stale** — 63 new research actions since R1 (16 R1/R2 + 15 R3 +
+    14 R4 + 5 R5 + 4 R6 + 3 R7 + 6 R8) change the served OpenAPI (regenerate with the server's
     `--print-openapi --write-lock` flags before any PR).
   - Run `cargo test -p conveyor-store --test integration research_profile`,
     `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`,
@@ -287,13 +318,12 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R7
    commit).
-2. Start **R8 — research tools (new toolkits)** (PLAN.md § R8): the `research` toolkit and its
-   additions to `discovery` / `scientific` — `research.source_resolve`, `source_capture`,
-   `search_strategy`, `extract_propose`, `appraise_draft`, `citation_verify` (plus reuse of the
-   existing `research.screen_score|dedupe_cluster|manifest_build|snapshot_verify`); closed input
-   schemas, effect classes, probes, a live call per tool, and typed `unavailable`/`not_found`
-   distinct from an empty success. `@verify=R8.1`..`R8.3`; static gates; a local commit.
-   Every `research.*` request is scanned by the R7 denylist guard at dispatch.
+2. Start **R9 — consumers and profiles** (PLAN.md § R9): the `business-research`,
+   `ahtapol-hta` and `cs-research` profiles over the one kernel (no code branch on profile
+   name); `strategy_claim` citing accepted `research_claim`/`research_evidence`; the blog
+   evidence ledger unification; the `apps/scientific` evidence-review contract mapping. Static
+   gates; a local commit. The R8 toolkit's live probe/live-call receipt stays with the
+   publication step.
 3. Do not create the canonical regulatory model: the ADR + seated legal-governance owner gate
    stays closed; the seat remains vacant unless the owner appoints a holder.
 4. After each slice: the static gates above, then a local commit.

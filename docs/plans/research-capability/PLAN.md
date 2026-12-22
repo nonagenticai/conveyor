@@ -401,6 +401,18 @@ regulatory model stays behind the ADR + legal-governance gate.
 
 ## R8 — Research tools (new toolkits)
 
+**Status (2026-12-22): implemented on `lane/research-capability` locally (migration
+`0246_research_tools.sql`, store `research_tooling.rs`, six actions in
+`crates/actions/src/research.rs`, `seed/toolkits/research.json` bound to all ten tools,
+`crates/store/tests/research_tools.rs` `@verify=R8.3` and the R8.1/R8.2 checks in
+`crates/actions/tests/research_tools.rs`); static gates green; compile-time validation deferred
+(see `NEXT-SESSION.md`).** Owner decisions (2026-12-22): all six new tools plus the toolkit in one
+slice; three append-only proposal tables; LLM drafting both modes via an input flag
+(`generate`); lookups reuse existing actions through in-process invoke with typed
+`unavailable`/`not_found`. The toolkit is `destination: internal`, status `draft` — the live
+probe and one live-call receipt (`tool_call`) are recorded at the publication step once
+deployment answers.
+
 **Objective.** The new tools exist as toolkits/tools with closed schemas, effect classes and
 probes, through the broker where external.
 

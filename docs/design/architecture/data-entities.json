@@ -9919,6 +9919,150 @@
       "definition": "Free-text notes on a row that carries no dedicated column for them (for example research_terminology_mapping, #3423).",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_strategy_databases",
+      "definition": "The research_search_strategy.databases attribute: the databases searched (a non-empty JSON array of names).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_strategy_queries",
+      "definition": "The research_search_strategy.queries attribute: the queries run (a non-empty JSON array).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_strategy_date_from",
+      "definition": "The research_search_strategy.date_from attribute: the earliest publication date searched, when recorded.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_strategy_date_to",
+      "definition": "The research_search_strategy.date_to attribute: the latest publication date searched, when recorded.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_strategy_hit_counts",
+      "definition": "The research_search_strategy.hit_counts attribute: the per-database hit counts (a JSON object).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_strategy_executed_at",
+      "definition": "The research_search_strategy.executed_at attribute: when the strategy was executed, when recorded.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal_schema_key",
+      "definition": "The research_extraction_proposal.schema_key attribute: the closed extraction schema key the fields answer.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal_fields",
+      "definition": "The research_extraction_proposal.fields attribute: the extracted fields (a JSON object).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal_spans",
+      "definition": "The research_extraction_proposal.spans attribute: the evidence spans of the extracted fields (a JSON array).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal_method",
+      "definition": "The research_extraction_proposal.method attribute: how the proposal was drafted: caller_supplied or inference.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal_model",
+      "definition": "The research_extraction_proposal.model attribute: the model that drafted the proposal, when the method is inference.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal_prompt_version",
+      "definition": "The research_extraction_proposal.prompt_version attribute: the pinned prompt version that drafted the proposal, when the method is inference.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal_input_hash",
+      "definition": "The research_extraction_proposal.input_hash attribute: sHA-256 of the canonical extraction input the proposal is pinned to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_target_kind",
+      "definition": "The research_appraisal_draft.target_kind attribute: the kind of target appraised: observation, claim or document.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_target_id",
+      "definition": "The research_appraisal_draft.target_id attribute: the id of the appraised observation, claim or document.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_framework",
+      "definition": "The research_appraisal_draft.framework attribute: the appraisal framework: rob, grade, agree or applicability.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_judgements",
+      "definition": "The research_appraisal_draft.judgements attribute: the draft judgements (a JSON object).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_rationale",
+      "definition": "The research_appraisal_draft.rationale attribute: the rationale for the draft judgements.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_method",
+      "definition": "The research_appraisal_draft.method attribute: how the draft was produced: caller_supplied or inference.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_model",
+      "definition": "The research_appraisal_draft.model attribute: the model that drafted the appraisal, when the method is inference.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft_prompt_version",
+      "definition": "The research_appraisal_draft.prompt_version attribute: the pinned prompt version that drafted the appraisal, when the method is inference.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_search_strategy",
+      "definition": "The research_search_strategy table stores one recorded search strategy of a research project \u2014 the databases searched, the queries run, the date range, the per-database hit counts and when it was executed \u2014 the PRISMA identification record (#3423). Append-only and proposal-record only.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_extraction_proposal",
+      "definition": "The research_extraction_proposal table stores one schema-constrained extraction proposal of a research project \u2014 the document and optional evidence row it spans, the closed schema key, the extracted fields and evidence spans, and whether a caller supplied it or a pinned model/prompt drafted it. Append-only and proposal-only (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_appraisal_draft",
+      "definition": "The research_appraisal_draft table stores one draft appraisal judgement (RoB, GRADE, AGREE or applicability) for an observation, claim or document of a research project \u2014 the judgements object, the rationale and the draft method/model/prompt. Append-only and proposal-only (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -55528,6 +55672,244 @@
       ]
     },
     {
+      "table": "research_appraisal_draft",
+      "context": "knowledge",
+      "created_in": "0246_research_tools.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_appraisal_draft table stores one draft appraisal judgement (RoB, GRADE, AGREE or applicability) for an observation, claim or document of a research project \u2014 the judgements object, the rationale and the draft method/model/prompt. Append-only and proposal-only: it never holds an accepted research row (#3423).",
+      "glossary_term": "research_appraisal_draft",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the appraisal draft.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the appraisal draft belongs to.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The research protocol version the appraisal was drafted under.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "target_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (target_kind IN ('observation', 'claim', 'document'))"
+          ],
+          "definition": "The kind of target appraised: observation, claim or document.",
+          "glossary_term": "research_appraisal_draft_target_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "target_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The id of the appraised observation, claim or document.",
+          "glossary_term": "research_appraisal_draft_target_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "framework",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (framework IN ('rob', 'grade', 'agree', 'applicability'))"
+          ],
+          "definition": "The appraisal framework: rob, grade, agree or applicability.",
+          "glossary_term": "research_appraisal_draft_framework",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "judgements",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(judgements) = 'object')"
+          ],
+          "definition": "The draft judgements (a JSON object).",
+          "glossary_term": "research_appraisal_draft_judgements",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rationale",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The rationale for the draft judgements.",
+          "glossary_term": "research_appraisal_draft_rationale",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (method IN ('caller_supplied', 'inference'))"
+          ],
+          "definition": "How the draft was produced: caller_supplied or inference.",
+          "glossary_term": "research_appraisal_draft_method",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The model that drafted the appraisal, when the method is inference.",
+          "glossary_term": "research_appraisal_draft_model",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "prompt_version",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The pinned prompt version that drafted the appraisal, when the method is inference.",
+          "glossary_term": "research_appraisal_draft_prompt_version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that proposed the appraisal.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: (created_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "The kind of actor that proposed the appraisal (user, agent or service).",
+          "glossary_term": "created_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "research_claim",
       "context": "knowledge",
       "created_in": "0241_research_evidence.sql",
@@ -57372,6 +57754,272 @@
           "default": "now()",
           "constraints": [],
           "definition": "Capture instant of the evidence.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_extraction_proposal",
+      "context": "knowledge",
+      "created_in": "0246_research_tools.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_extraction_proposal table stores one schema-constrained extraction proposal of a research project \u2014 the document and optional evidence row it spans, the closed schema key, the extracted fields and evidence spans, and whether a caller supplied it or a pinned model/prompt drafted it. Append-only and proposal-only: it never holds an accepted research row (#3423).",
+      "glossary_term": "research_extraction_proposal",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_evidence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the extraction proposal.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references document(tenant_id, id)",
+            "references project(tenant_id, id)",
+            "references research_evidence(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the extraction proposal belongs to.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The research protocol version the extraction ran under.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(tenant_id, id)"
+          ],
+          "definition": "The immutable document the fields were extracted from.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references research_evidence(tenant_id, id)"
+          ],
+          "definition": "The research evidence row the extraction is pinned to, when named.",
+          "glossary_term": "evidence_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "schema_key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(schema_key) <> '')"
+          ],
+          "definition": "The closed extraction schema key the fields answer.",
+          "glossary_term": "research_extraction_proposal_schema_key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "fields",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(fields) = 'object')"
+          ],
+          "definition": "The extracted fields (a JSON object).",
+          "glossary_term": "research_extraction_proposal_fields",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "spans",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(spans) = 'array')"
+          ],
+          "definition": "The evidence spans of the extracted fields (a JSON array).",
+          "glossary_term": "research_extraction_proposal_spans",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (method IN ('caller_supplied', 'inference'))"
+          ],
+          "definition": "How the proposal was drafted: caller_supplied or inference.",
+          "glossary_term": "research_extraction_proposal_method",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The model that drafted the proposal, when the method is inference.",
+          "glossary_term": "research_extraction_proposal_model",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "prompt_version",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The pinned prompt version that drafted the proposal, when the method is inference.",
+          "glossary_term": "research_extraction_proposal_prompt_version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "input_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (input_hash ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 of the canonical extraction input the proposal is pinned to.",
+          "glossary_term": "research_extraction_proposal_input_hash",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that proposed the extraction.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by_kind",
+          "type": "text",
+          "nullable": false,
+          "default": "'user'",
+          "constraints": [
+            "check: (created_by_kind IN ('user', 'agent', 'service'))"
+          ],
+          "definition": "The kind of actor that proposed the extraction (user, agent or service).",
+          "glossary_term": "created_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
           "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
@@ -60767,6 +61415,234 @@
           ],
           "definition": "Whether the proposer is a user, an agent or a service.",
           "glossary_term": "proposed_by_kind",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_search_strategy",
+      "context": "knowledge",
+      "created_in": "0246_research_tools.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_search_strategy table stores one recorded search strategy of a research project \u2014 the databases searched, the queries run, the date range, the per-database hit counts and when it was executed \u2014 the PRISMA identification record of R8 (#3423). Append-only, proposal-record only: it carries no state or reviewer column.",
+      "glossary_term": "research_search_strategy",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_protocol_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the search strategy.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_protocol_version(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the search strategy belongs to.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "protocol_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_protocol_version(tenant_id, id)"
+          ],
+          "definition": "The research protocol version the strategy was run under.",
+          "glossary_term": "protocol_version_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')"
+          ],
+          "definition": "The display name of the search strategy.",
+          "glossary_term": "name",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "databases",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(databases) = 'array' AND jsonb_array_length(databases) > 0)"
+          ],
+          "definition": "The databases searched (a non-empty JSON array of names).",
+          "glossary_term": "research_search_strategy_databases",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "queries",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(queries) = 'array' AND jsonb_array_length(queries) > 0)"
+          ],
+          "definition": "The queries run (a non-empty JSON array).",
+          "glossary_term": "research_search_strategy_queries",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "date_from",
+          "type": "date",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (date_from IS NULL OR date_to IS NULL OR date_from <= date_to)"
+          ],
+          "definition": "The earliest publication date searched, when recorded.",
+          "glossary_term": "research_search_strategy_date_from",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "date_to",
+          "type": "date",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (date_from IS NULL OR date_to IS NULL OR date_from <= date_to)"
+          ],
+          "definition": "The latest publication date searched, when recorded.",
+          "glossary_term": "research_search_strategy_date_to",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "hit_counts",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(hit_counts) = 'object')"
+          ],
+          "definition": "The per-database hit counts (a JSON object).",
+          "glossary_term": "research_search_strategy_hit_counts",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "executed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "When the strategy was executed, when recorded.",
+          "glossary_term": "research_search_strategy_executed_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free notes about the search strategy.",
+          "glossary_term": "notes",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that recorded the search strategy.",
+          "glossary_term": "created_by",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

@@ -58,6 +58,12 @@
       "evidence": "docs/SPEC_V2.md §11.2; apps/research/contract/*/openapi.lock.json; apps/lean4-prover/contract/openapi.lock.json"
     },
     {
+      "label": "conveyor-research",
+      "status": "live",
+      "services": ["research"],
+      "evidence": "crates/actions/src/research.rs (R8 research tools); seed/toolkits/research.json"
+    },
+    {
       "label": "conveyor-operations",
       "status": "live",
       "services": ["ops"],
@@ -1011,6 +1017,36 @@
       "disposition": "ALREADY-PRESENT", "target": "tool:youtube.jobs_get" },
     { "source": "jeveration-model-host", "operation": "text-to-image", "method": "POST", "path": "/v1/text-to-image",
       "consumer": "crates/actions/src/integrations/jeveration.rs", "sample": "crates/actions/tests/jeveration_text_to_image.rs",
-      "disposition": "ALREADY-PRESENT", "target": "tool:jeveration.text_to_image" }
+      "disposition": "ALREADY-PRESENT", "target": "tool:jeveration.text_to_image" },
+    { "source": "conveyor-research", "operation": "research.source_resolve", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.source_resolve" },
+    { "source": "conveyor-research", "operation": "research.source_capture", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.source_capture" },
+    { "source": "conveyor-research", "operation": "research.citation_verify", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.citation_verify" },
+    { "source": "conveyor-research", "operation": "research.search_strategy", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.search_strategy" },
+    { "source": "conveyor-research", "operation": "research.extract_propose", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.extract_propose" },
+    { "source": "conveyor-research", "operation": "research.appraise_draft", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.appraise_draft" },
+    { "source": "conveyor-research", "operation": "research.screen_score", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.screen_score" },
+    { "source": "conveyor-research", "operation": "research.dedupe_cluster", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.dedupe_cluster" },
+    { "source": "conveyor-research", "operation": "research.manifest_build", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.manifest_build" },
+    { "source": "conveyor-research", "operation": "research.snapshot_verify", "method": "IN-PROCESS", "path": "crates/actions/src/research.rs",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/research_tools.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:research.snapshot_verify" }
   ]
 }

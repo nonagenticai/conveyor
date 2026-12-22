@@ -1003,6 +1003,10 @@ mod tests {
                 // mapping claim — the legal research profile's structured cross-vocabulary link
                 // (0245_research_mapping.sql).
                 (245, "research mapping".to_owned()),
+                // R8 of the research capability (conveyor#3423): the research tools'
+                // proposal-only stores — the search strategy, the extraction proposal and the
+                // appraisal draft (0246_research_tools.sql).
+                (246, "research tools".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -146,6 +146,8 @@ mod research_profile;
 mod research_protocol;
 #[path = "research_screening.rs"]
 mod research_screening;
+#[path = "research_tools.rs"]
+mod research_tools;
 #[path = "retire_plan_seed.rs"]
 mod retire_plan_seed;
 #[path = "retro.rs"]

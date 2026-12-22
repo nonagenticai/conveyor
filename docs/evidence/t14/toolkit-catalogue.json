@@ -221,6 +221,14 @@
       "governing_decision": "#3200 declares the Jeveration text-to-image model host toolkit draft until the T14 live probe and one recorded live call exist",
       "carried_by": "seed/toolkits/jeveration.json (draft; text_to_image -> media.jeveration_text_to_image)",
       "evidence": "seed/toolkits/jeveration.json:9; crates/actions/src/toolkits/manifest.rs:109"
+    },
+    {
+      "subject": "research_capability",
+      "status": "draft",
+      "toolkit": "research",
+      "governing_decision": "conveyor#3423 R8 (research capability tools; PLAN.md \u00a7 R8)",
+      "carried_by": "seed/toolkits/research.json (draft; 10 research_* tools)",
+      "evidence": "seed/toolkits/research.json; docs/plans/research-capability/PLAN.md \u00a7 R8"
     }
   ]
 }

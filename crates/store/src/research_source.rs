@@ -222,3 +222,45 @@ pub async fn source_get_tx(
         .await?
         .ok_or(ResearchSourceStoreError::NotFound("research source"))
 }
+
+/// Find an existing research source by one external identifier (`doi`, `pmid`, `arxiv` or `url`).
+///
+/// The identifier may sit at the top level of `meta` (`meta->>'doi'`), under `meta.identifiers`
+/// (`meta->'identifiers'->>'doi'`), as the generic `meta->>'identifier'`, or — for a URL — as the
+/// source's `origin->>'url'`. The comparison is case-insensitive on the stored text; the match is
+/// a dedupe lookup, never an edit (the row is append-only).
+pub async fn source_find_by_identifier_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    identifier_key: &str,
+    identifier_value: &str,
+) -> Result<Option<ResearchSourceRow>, ResearchSourceStoreError> {
+    if !matches!(identifier_key, "doi" | "pmid" | "arxiv" | "url") {
+        return Err(ResearchSourceStoreError::Invalid(
+            "identifier_key is doi, pmid, arxiv or url",
+        ));
+    }
+    let value = identifier_value.trim();
+    if value.is_empty() {
+        return Err(ResearchSourceStoreError::Invalid(
+            "identifier_value must not be empty",
+        ));
+    }
+    let sql = format!(
+        "SELECT {SOURCE_COLUMNS} FROM research_source
+          WHERE tenant_id = $1
+            AND (lower(meta ->> $2) = lower($3)
+                 OR lower(meta -> 'identifiers' ->> $2) = lower($3)
+                 OR lower(meta ->> 'identifier') = lower($3)
+                 OR ($2 = 'url' AND lower(origin ->> 'url') = lower($3)))
+          ORDER BY created_at ASC, id ASC
+          LIMIT 1"
+    );
+    let row: Option<ResearchSourceRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(identifier_key)
+        .bind(value)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row)
+}

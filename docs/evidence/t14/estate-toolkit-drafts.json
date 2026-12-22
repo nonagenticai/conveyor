@@ -24,6 +24,12 @@
       "decision": "draft_by_design",
       "reason": "Jeveration text-to-image model host declared draft by #3200 until a dated T14 live probe and one recorded live call exist (T14's publication gate names published toolkits only).",
       "source": "seed/toolkits/jeveration.json; nonagenticai/conveyor#3200"
+    },
+    {
+      "toolkit": "research",
+      "decision": "draft_by_design",
+      "reason": "The research capability toolkit (conveyor#3423 R8) is internal and declared draft until deployment records a dated live probe and one recorded live call; its tools are the research.* engine actions dispatched in-process.",
+      "source": "seed/toolkits/research.json; nonagenticai/conveyor#3423"
     }
   ]
 }

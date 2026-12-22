@@ -1,0 +1,53 @@
+{
+  "key": "research",
+  "service": "research",
+  "destination": "internal",
+  "title": "Research capability",
+  "owner": "research",
+  "auth_adapter": "none",
+  "licence_app": null,
+  "status": "draft",
+  "health_path": "/health",
+  "tools": [
+    {
+      "key": "source_resolve",
+      "action": "research.source_resolve",
+      "idempotency": "required",
+      "verify": { "synchronous": true }
+    },
+    {
+      "key": "source_capture",
+      "action": "research.source_capture",
+      "idempotency": "required",
+      "verify": { "synchronous": true }
+    },
+    { "key": "citation_verify", "action": "research.citation_verify" },
+    {
+      "key": "search_strategy",
+      "action": "research.search_strategy",
+      "verify": { "synchronous": true }
+    },
+    {
+      "key": "extract_propose",
+      "action": "research.extract_propose",
+      "verify": { "synchronous": true }
+    },
+    {
+      "key": "appraise_draft",
+      "action": "research.appraise_draft",
+      "verify": { "synchronous": true }
+    },
+    {
+      "key": "screen_score",
+      "action": "research.screen_score",
+      "verify": { "synchronous": true }
+    },
+    {
+      "key": "dedupe_cluster",
+      "action": "research.dedupe_cluster",
+      "verify": { "synchronous": true }
+    },
+    { "key": "manifest_build", "action": "research.manifest_build" },
+    { "key": "snapshot_verify", "action": "research.snapshot_verify" }
+  ]
+}

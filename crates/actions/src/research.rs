@@ -81,7 +81,7 @@
 //! `governance:*` while the pair was deferred): a read is open and a write is a member's work
 //! on the tenant's own research record.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::{ApprovalStatus, TenantId};
 use conveyor_store as store;
 use schemars::JsonSchema;
@@ -7375,4 +7375,1532 @@ async fn research_mapping_list(
     Ok(MappingListOut {
         mappings: rows.iter().map(mapping_view).collect(),
     })
+}
+
+// ── R8 — research tools ──────────────────────────────────────────────────────────────────
+
+/// The pinned prompt version recorded by `research.extract_propose` when it drafts through
+/// `inference.chat` (R8: the prompt and model are pinned on the proposal row).
+pub const EXTRACT_PROMPT_VERSION: &str = "research.extract_propose/1";
+/// The pinned prompt version recorded by `research.appraise_draft` when it drafts through
+/// `inference.chat`.
+pub const APPRAISE_PROMPT_VERSION: &str = "research.appraise_draft/1";
+/// The default rights snapshot for a source resolved from an identifier (restricted display,
+/// process and store only — the legal profile's default rights class).
+const DEFAULT_SOURCE_RIGHTS: &str = r#"{"default_display":"restricted","store":true,"process":true,"export":false,"redistribute":false}"#;
+
+fn tooling_error(
+    error: store::research_tooling::ResearchToolingStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_tooling::ResearchToolingStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("research_tooling", "invalid_value", detail),
+    }
+}
+
+/// The outcome of an in-process engine invocation a research tool makes.
+enum ToolInvoke {
+    /// The action answered successfully with its output document.
+    Ok(Value),
+    /// The action answered that nothing matched (`404` / `not_found`).
+    NotFound(String),
+    /// The backend is unconfigured or unreachable (`503` / `unconfigured`).
+    Unavailable(String),
+    /// The action refused for another reason.
+    Failed(String),
+}
+
+/// Invoke one registered action through the engine on the serving pool (the R5 pattern).
+///
+/// An absent pool is a typed `unavailable`, never an empty success (R8.2): a tool that cannot
+/// reach its backend says so.
+async fn invoke_tool_action(
+    ctx: &HandlerCtx,
+    action_name: &str,
+    input: Value,
+    reason: &str,
+) -> Result<ToolInvoke, ActionError> {
+    let Some(pool) = ctx.pool.as_ref() else {
+        return Ok(ToolInvoke::Unavailable(format!(
+            "{reason} is not available in this invocation context"
+        )));
+    };
+    let request = crate::invoke::InvokeRequest {
+        credential_alias: None,
+        action: action_name.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: "service".to_owned(),
+        role: conveyor_auth::Role::KataExecutor,
+        policy: Default::default(),
+        authority: crate::invoke::Authority::Internal,
+        request_id: Some(format!("{action_name}:research_tool:{}", Uuid::now_v7())),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+    };
+    match crate::invoke::invoke(pool, crate::registry::registry(), ctx.tenant, request).await {
+        Ok(outcome) if (200..300).contains(&outcome.status) => Ok(ToolInvoke::Ok(
+            outcome.body.get("output").cloned().unwrap_or(Value::Null),
+        )),
+        Ok(outcome) => {
+            let code = outcome
+                .body
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or("error");
+            if outcome.status == 503 || code == "unconfigured" || code == "unavailable" {
+                Ok(ToolInvoke::Unavailable(format!(
+                    "{reason} is not configured ({code})"
+                )))
+            } else if outcome.status == 404 || code == "not_found" {
+                Ok(ToolInvoke::NotFound(format!(
+                    "{reason} found nothing ({code})"
+                )))
+            } else {
+                Ok(ToolInvoke::Failed(format!(
+                    "{reason} refused the call with status {} ({code})",
+                    outcome.status
+                )))
+            }
+        }
+        Err(error) if error.status == 503 || error.code == "unconfigured" => Ok(
+            ToolInvoke::Unavailable(format!("{reason} is not configured ({})", error.code)),
+        ),
+        Err(error) => Ok(ToolInvoke::Failed(format!(
+            "{reason} failed ({})",
+            error.code
+        ))),
+    }
+}
+
+/// One parsed bibliographic identifier: its kind (`doi | pmid | arxiv | url`), its bare value
+/// and the identifier spelling `discovery.paper` accepts.
+struct ParsedIdentifier {
+    kind: &'static str,
+    value: String,
+    lookup_id: String,
+}
+
+fn parse_research_identifier(raw: &str) -> Option<ParsedIdentifier> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("doi:") {
+        let value = trimmed[4..].trim();
+        if !value.is_empty() {
+            return Some(ParsedIdentifier {
+                kind: "doi",
+                value: value.to_owned(),
+                lookup_id: format!("doi:{value}"),
+            });
+        }
+    }
+    for prefix in ["https://doi.org/", "http://doi.org/", "https://dx.doi.org/"] {
+        if lower.starts_with(prefix) {
+            let value = trimmed[prefix.len()..].trim().trim_end_matches('/');
+            if !value.is_empty() {
+                return Some(ParsedIdentifier {
+                    kind: "doi",
+                    value: value.to_owned(),
+                    lookup_id: format!("doi:{value}"),
+                });
+            }
+        }
+    }
+    if lower.starts_with("10.") && trimmed.contains('/') {
+        return Some(ParsedIdentifier {
+            kind: "doi",
+            value: trimmed.to_owned(),
+            lookup_id: format!("doi:{trimmed}"),
+        });
+    }
+    for prefix in ["pmid:", "pmid :"] {
+        if let Some(value) = trimmed.strip_prefix(prefix) {
+            let value = value.trim();
+            if !value.is_empty() && value.chars().all(|ch| ch.is_ascii_digit()) {
+                return Some(ParsedIdentifier {
+                    kind: "pmid",
+                    value: value.to_owned(),
+                    lookup_id: format!("pmid:{value}"),
+                });
+            }
+        }
+    }
+    for prefix in [
+        "https://pubmed.ncbi.nlm.nih.gov/",
+        "http://pubmed.ncbi.nlm.nih.gov/",
+        "https://www.ncbi.nlm.nih.gov/pubmed/",
+    ] {
+        if lower.starts_with(prefix) {
+            let value = trimmed[prefix.len()..].trim().trim_end_matches('/');
+            if !value.is_empty() && value.chars().all(|ch| ch.is_ascii_digit()) {
+                return Some(ParsedIdentifier {
+                    kind: "pmid",
+                    value: value.to_owned(),
+                    lookup_id: format!("pmid:{value}"),
+                });
+            }
+        }
+    }
+    for prefix in ["arxiv:", "https://arxiv.org/abs/", "http://arxiv.org/abs/"] {
+        if lower.starts_with(prefix) {
+            let value = trimmed[prefix.len()..].trim().trim_end_matches('/');
+            if !value.is_empty() {
+                return Some(ParsedIdentifier {
+                    kind: "arxiv",
+                    value: value.to_owned(),
+                    lookup_id: format!("arxiv:{value}"),
+                });
+            }
+        }
+    }
+    if lower.starts_with("http://") || lower.starts_with("https://") {
+        return Some(ParsedIdentifier {
+            kind: "url",
+            value: trimmed.to_owned(),
+            lookup_id: trimmed.to_owned(),
+        });
+    }
+    None
+}
+
+fn first_str_in<'a>(value: &'a Value, pointers: &[&str]) -> Option<&'a str> {
+    pointers
+        .iter()
+        .filter_map(|pointer| value.pointer(pointer)?.as_str())
+        .map(str::trim)
+        .find(|text| !text.is_empty())
+}
+
+fn pointer_truthy(value: &Value, pointers: &[&str]) -> bool {
+    pointers.iter().any(|pointer| match value.pointer(pointer) {
+        Some(Value::Bool(true)) => true,
+        Some(Value::String(text)) => text.eq_ignore_ascii_case("true"),
+        _ => false,
+    })
+}
+
+fn pointer_contains_retraction(value: &Value, pointers: &[&str]) -> bool {
+    pointers.iter().any(|pointer| {
+        value
+            .pointer(pointer)
+            .and_then(Value::as_str)
+            .is_some_and(|text| text.to_ascii_lowercase().contains("retract"))
+    })
+}
+
+/// One work read out of a `discovery.paper` answer.
+struct DiscoveredWork {
+    title: String,
+    authors: Value,
+    year: Option<i32>,
+    kind: String,
+    retracted: bool,
+    identifiers: Option<Value>,
+}
+
+fn read_discovery_work(parsed: &ParsedIdentifier, output: &Value) -> Option<DiscoveredWork> {
+    let title = first_str_in(
+        output,
+        &["/title", "/work/title", "/paper/title", "/output/title"],
+    )?
+    .to_owned();
+    let authors_value = [
+        "/authors",
+        "/work/authors",
+        "/paper/authors",
+        "/authorships",
+    ]
+    .iter()
+    .find_map(|pointer| output.pointer(pointer))
+    .cloned();
+    let authors = match authors_value {
+        Some(Value::Array(items)) => Value::Array(
+            items
+                .into_iter()
+                .map(|item| {
+                    if item.is_string() {
+                        item
+                    } else {
+                        let name =
+                            first_str_in(&item, &["/name", "/author/name", "/author/display_name"]);
+                        name.map(|name| Value::String(name.to_owned()))
+                            .unwrap_or(item)
+                    }
+                })
+                .collect(),
+        ),
+        _ => json!([]),
+    };
+    let year = [
+        "/year",
+        "/work/year",
+        "/publication_year",
+        "/work/publication_year",
+        "/published_year",
+    ]
+    .iter()
+    .find_map(|pointer| {
+        output.pointer(pointer).and_then(|value| {
+            value
+                .as_i64()
+                .map(|year| year as i32)
+                .or_else(|| value.as_str()?.trim().get(..4)?.parse::<i32>().ok())
+        })
+    })
+    .filter(|year| (1000..=9999).contains(year));
+    let raw_kind = first_str_in(
+        output,
+        &[
+            "/kind",
+            "/work/kind",
+            "/type",
+            "/work/type",
+            "/publication_type",
+            "/work/publication_type",
+            "/content_type",
+        ],
+    )
+    .unwrap_or("")
+    .to_ascii_lowercase();
+    let kind = if raw_kind.contains("preprint") {
+        "preprint"
+    } else if raw_kind.contains("chapter") {
+        "book_chapter"
+    } else if raw_kind.contains("book") {
+        "book"
+    } else if raw_kind.contains("dataset") {
+        "dataset"
+    } else if raw_kind.contains("report") {
+        "report"
+    } else if raw_kind.contains("guideline") {
+        "guideline"
+    } else if raw_kind.contains("standard") {
+        "standard"
+    } else if raw_kind.contains("web") {
+        "web_page"
+    } else if raw_kind.contains("article")
+        || raw_kind.contains("journal")
+        || raw_kind.contains("paper")
+    {
+        "journal_article"
+    } else if parsed.kind == "arxiv" {
+        "preprint"
+    } else {
+        "journal_article"
+    };
+    let retracted = pointer_truthy(
+        output,
+        &[
+            "/retracted",
+            "/is_retracted",
+            "/work/retracted",
+            "/work/is_retracted",
+            "/output/retracted",
+        ],
+    ) || pointer_contains_retraction(
+        output,
+        &[
+            "/type",
+            "/work/type",
+            "/publication_type",
+            "/work/publication_type",
+            "/status",
+            "/work/status",
+        ],
+    );
+    let identifiers = ["/identifiers", "/ids", "/work/identifiers", "/work/ids"]
+        .iter()
+        .find_map(|pointer| output.pointer(pointer))
+        .filter(|value| value.is_object())
+        .cloned();
+    Some(DiscoveredWork {
+        title,
+        authors,
+        year,
+        kind: kind.to_owned(),
+        retracted,
+        identifiers,
+    })
+}
+
+/// `research.source_resolve` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceResolveIn {
+    /// A DOI (`10....`, `doi:...`), PMID (`pmid:...`), arXiv id (`arxiv:...`) or URL.
+    pub identifier: String,
+    /// The rights class to snapshot when a new record is written (default restricted display,
+    /// store and process only).
+    #[serde(default)]
+    pub rights: Option<Value>,
+    /// Extra origin metadata recorded with a new record (merged with the lookup provenance).
+    #[serde(default)]
+    pub origin: Option<Value>,
+}
+
+/// `research.source_resolve` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SourceResolveOut {
+    /// The identifier resolved to a research source (newly registered or deduplicated).
+    Resolved {
+        /// The research source record.
+        source: SourceOut,
+        /// True when an existing record matched the identifier and was returned unchanged.
+        deduped: bool,
+    },
+    /// The discovery service answered and found no work for the identifier.
+    NotFound {
+        /// The identifier that was looked up.
+        identifier: String,
+    },
+    /// The lookup backend is unconfigured or unreachable — never an empty success (R8.2).
+    Unavailable {
+        /// Why the backend could not be asked.
+        reason: String,
+    },
+}
+
+/// Resolve a bibliographic identifier to a `research_source` record, deduplicating against the
+/// tenant's existing records by identifier before registering a new one.
+#[crate::action(
+    name = "research.source_resolve",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_source_resolve(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SourceResolveIn,
+) -> Result<SourceResolveOut, ActionError> {
+    let action = "research.source_resolve";
+    let Some(parsed) = parse_research_identifier(&input.identifier) else {
+        return Err(invalid(
+            "identifier",
+            "invalid_value",
+            "identifier is a DOI, PMID (pmid:<id>), arXiv id (arxiv:<id>) or URL",
+        ));
+    };
+    if let Some(existing) = store::research_source::source_find_by_identifier_tx(
+        &mut *tx,
+        ctx.tenant,
+        parsed.kind,
+        &parsed.value,
+    )
+    .await
+    .map_err(|error| source_error(error, action))?
+    {
+        return Ok(SourceResolveOut::Resolved {
+            source: source_view(&existing),
+            deduped: true,
+        });
+    }
+    let rights = match input.rights {
+        Some(value) if value.is_object() => value,
+        Some(_) => {
+            return Err(invalid(
+                "rights",
+                "invalid_value",
+                "rights must be a JSON object",
+            ));
+        }
+        None => serde_json::from_str(DEFAULT_SOURCE_RIGHTS).map_err(|_| ActionError::internal())?,
+    };
+    let mut origin = match input.origin {
+        Some(value) if value.is_object() => value,
+        Some(_) => {
+            return Err(invalid(
+                "origin",
+                "invalid_value",
+                "origin must be a JSON object",
+            ));
+        }
+        None => json!({}),
+    };
+    let (title, authors, year, kind, meta) = if parsed.kind == "url" {
+        (
+            parsed.value.clone(),
+            json!([]),
+            None,
+            "web_page".to_owned(),
+            json!({"url": parsed.value, "identifier": parsed.lookup_id}),
+        )
+    } else {
+        let output = match invoke_tool_action(
+            &ctx,
+            "discovery.paper",
+            json!({"id": parsed.lookup_id}),
+            "the discovery service",
+        )
+        .await?
+        {
+            ToolInvoke::Ok(output) => output,
+            ToolInvoke::Unavailable(reason) => {
+                return Ok(SourceResolveOut::Unavailable { reason });
+            }
+            ToolInvoke::NotFound(reason) => {
+                return Ok(SourceResolveOut::NotFound { identifier: reason });
+            }
+            ToolInvoke::Failed(reason) => {
+                return Ok(SourceResolveOut::Unavailable { reason });
+            }
+        };
+        let Some(work) = read_discovery_work(&parsed, &output) else {
+            // A 200 answer with no work is a typed absence, not a record with an empty title.
+            return Ok(SourceResolveOut::Unavailable {
+                reason: "the discovery service answered a body with no work title".to_owned(),
+            });
+        };
+        let mut meta = serde_json::Map::new();
+        meta.insert(parsed.kind.to_owned(), json!(parsed.value));
+        meta.insert("identifier".to_owned(), json!(parsed.lookup_id));
+        if let Some(identifiers) = work.identifiers {
+            meta.insert("identifiers".to_owned(), identifiers);
+        }
+        (
+            work.title,
+            work.authors,
+            work.year,
+            work.kind,
+            Value::Object(meta),
+        )
+    };
+    if let Some(map) = origin.as_object_mut() {
+        map.insert("via".to_owned(), json!("discovery.paper"));
+        map.insert("identifier".to_owned(), json!(parsed.lookup_id));
+        map.insert("retrieved_at".to_owned(), json!(Utc::now().to_rfc3339()));
+    }
+    let origin_value = origin;
+    let created = store::research_source::source_register_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewResearchSource {
+            kind,
+            title,
+            authors,
+            year,
+            meta,
+            rights,
+            origin: origin_value,
+            source_id: None,
+            document_id: None,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| source_error(error, action))?;
+    Ok(SourceResolveOut::Resolved {
+        source: source_view(&created),
+        deduped: false,
+    })
+}
+
+/// `research.source_capture` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceCaptureIn {
+    /// The page or document URL to capture through the webscraper.
+    pub url: String,
+    /// Page/section locators retained with the capture (objects such as `{"page": 3}` or
+    /// `{"section": "methods"}`); echoed back unchanged.
+    #[serde(default)]
+    pub locators: Option<Vec<Value>>,
+}
+
+/// `research.source_capture` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SourceCaptureOut {
+    /// The source was captured into an immutable document.
+    Captured {
+        /// The stored document id.
+        document_id: Uuid,
+        /// The document title.
+        title: String,
+        /// The document's content hash (bytes sha256 or the captured Markdown sha256).
+        content_hash: Option<String>,
+        /// The captured Markdown sha256, lowercase hex.
+        text_sha256: String,
+        /// The captured word count.
+        word_count: u32,
+        /// When the page was fetched (RFC 3339 UTC).
+        fetched_at: String,
+        /// The page's links.
+        links: Vec<String>,
+        /// The page/section locators retained with the capture.
+        locators: Vec<Value>,
+    },
+    /// The capture backend is unconfigured or the page yielded no static text.
+    Unavailable {
+        /// Why the page could not be captured.
+        reason: String,
+    },
+}
+
+/// Capture a source URL into an immutable `document` through `research.web_capture`, returning
+/// the document id, content hash and the page/section locators the caller names.
+#[crate::action(
+    name = "research.source_capture",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_source_capture(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SourceCaptureIn,
+) -> Result<SourceCaptureOut, ActionError> {
+    let action = "research.source_capture";
+    let url = input.url.trim();
+    if url.is_empty() {
+        return Err(invalid("url", "required", "url must not be empty"));
+    }
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err(invalid(
+            "url",
+            "invalid_value",
+            "url must be an http or https URL",
+        ));
+    }
+    let locators = input.locators.unwrap_or_default();
+    let output = match invoke_tool_action(
+        &ctx,
+        "research.web_capture",
+        json!({"url": url}),
+        "the webscraper",
+    )
+    .await?
+    {
+        ToolInvoke::Ok(output) => output,
+        ToolInvoke::Unavailable(reason) | ToolInvoke::Failed(reason) => {
+            return Ok(SourceCaptureOut::Unavailable { reason });
+        }
+        ToolInvoke::NotFound(reason) => {
+            return Ok(SourceCaptureOut::Unavailable { reason });
+        }
+    };
+    let status = output
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or("unavailable");
+    if status != "found" {
+        return Ok(SourceCaptureOut::Unavailable {
+            reason: output
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("the capture returned no document")
+                .to_owned(),
+        });
+    }
+    let Some(document_id) = output
+        .get("document_id")
+        .and_then(Value::as_str)
+        .and_then(|text| Uuid::parse_str(text).ok())
+    else {
+        return Err(ActionError::new(
+            502,
+            "capture_invalid_output",
+            "research.web_capture returned no document id",
+        ));
+    };
+    let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "research.source_capture: read the captured document");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                502,
+                "capture_invalid_output",
+                format!("research.web_capture named document {document_id}, which does not exist"),
+            )
+        })?;
+    let text_sha256 = output
+        .get("text_sha256")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let content_hash = document
+        .content_hash
+        .clone()
+        .or_else(|| (!text_sha256.is_empty()).then(|| text_sha256.clone()));
+    Ok(SourceCaptureOut::Captured {
+        document_id: document.id,
+        title: document.title.clone(),
+        content_hash,
+        text_sha256,
+        word_count: output
+            .get("word_count")
+            .and_then(Value::as_u64)
+            .unwrap_or(0) as u32,
+        fetched_at: output
+            .get("fetched_at")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+        links: output
+            .get("links")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        locators,
+    })
+}
+
+/// `research.citation_verify` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CitationVerifyIn {
+    /// A DOI, PMID or arXiv identifier to verify.
+    pub identifier: String,
+}
+
+/// `research.citation_verify` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum CitationVerifyOut {
+    /// The identifier resolved to a live (non-retracted) work.
+    Verified {
+        /// The identifier checked.
+        identifier: String,
+        /// The work's title.
+        title: String,
+        /// The publication year, when known.
+        year: Option<i32>,
+        /// The normalised lookup id.
+        lookup_id: String,
+    },
+    /// The lookup answered and matched no work.
+    Unresolved {
+        /// The identifier checked.
+        identifier: String,
+        /// What was looked up.
+        lookup_id: String,
+        /// Why it did not resolve.
+        reason: String,
+    },
+    /// The identifier resolved to a retracted work.
+    Retracted {
+        /// The identifier checked.
+        identifier: String,
+        /// The work's title.
+        title: String,
+        /// The normalised lookup id.
+        lookup_id: String,
+    },
+    /// The lookup backend is unconfigured or unreachable — a typed absence, not an empty
+    /// success (R8.2).
+    Unavailable {
+        /// Why the backend could not be asked.
+        reason: String,
+    },
+}
+
+/// Verify a citation identifier: `verified | unresolved | retracted | unavailable` — the four
+/// outcomes are distinct, and an unavailable backend is never reported as unresolved.
+#[crate::action(
+    name = "research.citation_verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_citation_verify(
+    _tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CitationVerifyIn,
+) -> Result<CitationVerifyOut, ActionError> {
+    let Some(parsed) = parse_research_identifier(&input.identifier) else {
+        return Err(invalid(
+            "identifier",
+            "invalid_value",
+            "identifier is a DOI, PMID (pmid:<id>) or arXiv id (arxiv:<id>)",
+        ));
+    };
+    if parsed.kind == "url" {
+        return Err(invalid(
+            "identifier",
+            "invalid_value",
+            "citation_verify checks a DOI, PMID or arXiv id, not a URL",
+        ));
+    }
+    let output = match invoke_tool_action(
+        &ctx,
+        "discovery.paper",
+        json!({"id": parsed.lookup_id}),
+        "the discovery service",
+    )
+    .await?
+    {
+        ToolInvoke::Ok(output) => output,
+        ToolInvoke::Unavailable(reason) => {
+            return Ok(CitationVerifyOut::Unavailable { reason });
+        }
+        ToolInvoke::NotFound(reason) => {
+            return Ok(CitationVerifyOut::Unresolved {
+                identifier: input.identifier.trim().to_owned(),
+                lookup_id: parsed.lookup_id,
+                reason,
+            });
+        }
+        ToolInvoke::Failed(reason) => {
+            return Ok(CitationVerifyOut::Unavailable { reason });
+        }
+    };
+    let Some(work) = read_discovery_work(&parsed, &output) else {
+        return Ok(CitationVerifyOut::Unresolved {
+            identifier: input.identifier.trim().to_owned(),
+            lookup_id: parsed.lookup_id,
+            reason: "the discovery service answered a body with no work title".to_owned(),
+        });
+    };
+    if work.retracted {
+        return Ok(CitationVerifyOut::Retracted {
+            identifier: input.identifier.trim().to_owned(),
+            title: work.title,
+            lookup_id: parsed.lookup_id,
+        });
+    }
+    Ok(CitationVerifyOut::Verified {
+        identifier: input.identifier.trim().to_owned(),
+        title: work.title,
+        year: work.year,
+        lookup_id: parsed.lookup_id,
+    })
+}
+
+/// `research.search_strategy` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchStrategyIn {
+    /// The project the strategy belongs to.
+    pub project_id: Uuid,
+    /// The protocol version the strategy was run under.
+    pub protocol_version_id: Uuid,
+    /// Display name of the strategy.
+    pub name: String,
+    /// The databases searched (non-empty list of names).
+    pub databases: Vec<String>,
+    /// The queries run (a non-empty JSON array).
+    pub queries: Value,
+    /// Earliest publication date searched (`YYYY-MM-DD`).
+    #[serde(default)]
+    pub date_from: Option<String>,
+    /// Latest publication date searched (`YYYY-MM-DD`).
+    #[serde(default)]
+    pub date_to: Option<String>,
+    /// Per-database hit counts (a JSON object).
+    #[serde(default)]
+    pub hit_counts: Option<Value>,
+    /// When the strategy was executed (RFC 3339).
+    #[serde(default)]
+    pub executed_at: Option<String>,
+    /// Free notes.
+    #[serde(default)]
+    pub notes: Option<String>,
+}
+
+/// One recorded search strategy.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct SearchStrategyOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The project the strategy belongs to.
+    pub project_id: Uuid,
+    /// The protocol version the strategy was run under.
+    pub protocol_version_id: Uuid,
+    /// Display name.
+    pub name: String,
+    /// The databases searched.
+    pub databases: Value,
+    /// The queries run.
+    pub queries: Value,
+    /// Earliest publication date.
+    pub date_from: Option<NaiveDate>,
+    /// Latest publication date.
+    pub date_to: Option<NaiveDate>,
+    /// Per-database hit counts.
+    pub hit_counts: Value,
+    /// When the strategy was executed.
+    pub executed_at: Option<DateTime<Utc>>,
+    /// Free notes.
+    pub notes: String,
+    /// Who recorded it.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+fn search_strategy_view(
+    row: &store::research_tooling::ResearchSearchStrategyRow,
+) -> SearchStrategyOut {
+    SearchStrategyOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        name: row.name.clone(),
+        databases: row.databases.clone(),
+        queries: row.queries.clone(),
+        date_from: row.date_from,
+        date_to: row.date_to,
+        hit_counts: row.hit_counts.clone(),
+        executed_at: row.executed_at,
+        notes: row.notes.clone(),
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn parse_optional_date(
+    field: &str,
+    value: Option<String>,
+) -> Result<Option<NaiveDate>, ActionError> {
+    match value
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    {
+        None => Ok(None),
+        Some(text) => NaiveDate::parse_from_str(text, "%Y-%m-%d")
+            .map(Some)
+            .map_err(|_| invalid(field, "invalid_value", "expected YYYY-MM-DD")),
+    }
+}
+
+/// Record a search strategy (databases, queries, dates, hit counts) for PRISMA identification.
+#[crate::action(
+    name = "research.search_strategy",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_search_strategy(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: SearchStrategyIn,
+) -> Result<HandlerOutput<SearchStrategyOut>, ActionError> {
+    let action = "research.search_strategy";
+    let date_from = parse_optional_date("date_from", input.date_from)?;
+    let date_to = parse_optional_date("date_to", input.date_to)?;
+    let hit_counts = match input.hit_counts {
+        Some(value) => value,
+        None => json!({}),
+    };
+    let executed_at = match input
+        .executed_at
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    {
+        None => None,
+        Some(text) => Some(
+            DateTime::parse_from_rfc3339(text)
+                .map(|value| value.with_timezone(&Utc))
+                .map_err(|_| {
+                    invalid(
+                        "executed_at",
+                        "invalid_value",
+                        "expected an RFC 3339 instant",
+                    )
+                })?,
+        ),
+    };
+    let row = store::research_tooling::search_strategy_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_tooling::NewSearchStrategy {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            name: input.name,
+            databases: json!(input.databases),
+            queries: input.queries,
+            date_from,
+            date_to,
+            hit_counts,
+            executed_at,
+            notes: input.notes.unwrap_or_default(),
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| tooling_error(error, action))?;
+    Ok(HandlerOutput::created(search_strategy_view(&row)))
+}
+
+/// `research.extract_propose` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExtractProposeIn {
+    /// The project the proposal belongs to.
+    pub project_id: Uuid,
+    /// The protocol version the extraction runs under.
+    pub protocol_version_id: Uuid,
+    /// The document the fields are extracted from.
+    pub document_id: Uuid,
+    /// The evidence row the extraction is pinned to, when named.
+    #[serde(default)]
+    pub evidence_id: Option<Uuid>,
+    /// The closed extraction schema key.
+    pub schema_key: String,
+    /// The caller-supplied draft fields (required when `generate` is not true).
+    #[serde(default)]
+    pub fields: Option<Value>,
+    /// The evidence spans (a JSON array; default `[]`).
+    #[serde(default)]
+    pub spans: Option<Value>,
+    /// When true, draft the proposal through `inference.chat` (pinned prompt version).
+    #[serde(default)]
+    pub generate: Option<bool>,
+    /// The model to route the draft to, when `generate` is true.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// Optional extra instruction given to the model, when `generate` is true.
+    #[serde(default)]
+    pub instruction: Option<String>,
+}
+
+/// One extraction proposal (proposal only — never an accepted research row).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ExtractionProposalOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the extraction runs under.
+    pub protocol_version_id: Uuid,
+    /// The document the fields were extracted from.
+    pub document_id: Uuid,
+    /// The evidence row the extraction is pinned to, when named.
+    pub evidence_id: Option<Uuid>,
+    /// The closed extraction schema key.
+    pub schema_key: String,
+    /// The extracted fields (a JSON object).
+    pub fields: Value,
+    /// The evidence spans.
+    pub spans: Value,
+    /// `caller_supplied | inference`.
+    pub method: String,
+    /// The model that drafted the proposal, when `inference`.
+    pub model: String,
+    /// The prompt version that drafted the proposal, when `inference`.
+    pub prompt_version: String,
+    /// SHA-256 of the canonical extraction input.
+    pub input_hash: String,
+    /// Who proposed it.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+fn extraction_proposal_view(
+    row: &store::research_tooling::ResearchExtractionProposalRow,
+) -> ExtractionProposalOut {
+    ExtractionProposalOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        document_id: row.document_id,
+        evidence_id: row.evidence_id,
+        schema_key: row.schema_key.clone(),
+        fields: row.fields.clone(),
+        spans: row.spans.clone(),
+        method: row.method.clone(),
+        model: row.model.clone(),
+        prompt_version: row.prompt_version.clone(),
+        input_hash: row.input_hash.clone(),
+        created_by: row.created_by,
+        created_by_kind: row.created_by_kind.clone(),
+        created_at: row.created_at,
+    }
+}
+
+fn strip_json_fence(content: &str) -> String {
+    let trimmed = content.trim();
+    if let Some(rest) = trimmed.strip_prefix("```") {
+        let rest = rest
+            .trim_start_matches("json")
+            .trim_start_matches("JSON")
+            .trim_start();
+        if let Some(body) = rest.strip_suffix("```") {
+            return body.trim().to_owned();
+        }
+    }
+    trimmed.to_owned()
+}
+
+/// Draft one JSON proposal through `inference.chat`. An unconfigured or unreachable router is a
+/// typed `503 inference_unavailable`; an unparseable model answer is `422 draft_unparseable`.
+async fn inference_draft(
+    ctx: &HandlerCtx,
+    system: &str,
+    user: &str,
+    model: Option<&str>,
+) -> Result<(Value, String), ActionError> {
+    let mut input = json!({
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ]
+    });
+    if let Some(model) = model.map(str::trim).filter(|model| !model.is_empty()) {
+        input["model"] = json!(model);
+    }
+    let output =
+        match invoke_tool_action(ctx, "inference.chat", input, "the inference router").await? {
+            ToolInvoke::Ok(output) => output,
+            ToolInvoke::Unavailable(reason) => {
+                return Err(ActionError::new(503, "inference_unavailable", reason));
+            }
+            ToolInvoke::NotFound(reason) | ToolInvoke::Failed(reason) => {
+                return Err(ActionError::new(502, "inference_failed", reason));
+            }
+        };
+    let content = output
+        .pointer("/choices/0/message/content")
+        .and_then(Value::as_str)
+        .or_else(|| output.get("content").and_then(Value::as_str))
+        .ok_or_else(|| {
+            ActionError::new(
+                502,
+                "inference_failed",
+                "the inference router answered no message content",
+            )
+        })?;
+    let parsed: Value = serde_json::from_str(&strip_json_fence(content)).map_err(|_| {
+        ActionError::new(
+            422,
+            "draft_unparseable",
+            "the model answer is not one JSON object",
+        )
+    })?;
+    if !parsed.is_object() {
+        return Err(ActionError::new(
+            422,
+            "draft_unparseable",
+            "the model answer is not one JSON object",
+        ));
+    }
+    let recorded_model = output
+        .get("model")
+        .and_then(Value::as_str)
+        .filter(|model| !model.trim().is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            model
+                .map(str::trim)
+                .filter(|model| !model.is_empty())
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| "router-default".to_owned());
+    Ok((parsed, recorded_model))
+}
+
+fn canonical_sha256(value: &Value) -> String {
+    crate::spec::sha256_hex(value.to_string().as_bytes())
+}
+
+fn truncate_for_prompt(text: &str, max_chars: usize) -> String {
+    text.chars().take(max_chars).collect()
+}
+
+/// Propose a schema-constrained extraction with evidence spans. Proposal only: the row is
+/// append-only and carries no accepted state (R8.3); acceptance is a separate human gate.
+#[crate::action(
+    name = "research.extract_propose",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_extract_propose(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ExtractProposeIn,
+) -> Result<HandlerOutput<ExtractionProposalOut>, ActionError> {
+    let action = "research.extract_propose";
+    let schema_key = input.schema_key.trim().to_owned();
+    if schema_key.is_empty() {
+        return Err(invalid("schema_key", "required", "must not be empty"));
+    }
+    let generated = input.generate.unwrap_or(false);
+    let (fields, spans, method, model, prompt_version, input_hash) = if generated {
+        let document = store::document::get_document_tx(&mut *tx, ctx.tenant, input.document_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "research.extract_propose: read the document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("such document"))?;
+        let body = document.body.as_deref().unwrap_or("");
+        let instruction = input.instruction.as_deref().unwrap_or("").trim();
+        let system = "You draft a research extraction proposal for a human to review. Answer \
+                      with one JSON object: {\"fields\": { ... }, \"spans\": [ ... ]}. A span is \
+                      an object naming where in the document a field was found. Never claim the \
+                      proposal is accepted; it is a draft.";
+        let user = format!(
+            "schema_key: {schema_key}\ndocument_id: {}\ndocument_title: {}\ndocument_sha256: {}\ninstruction: {}\n\ndocument:\n{}",
+            document.id,
+            document.title,
+            document.content_hash.as_deref().unwrap_or(""),
+            instruction,
+            truncate_for_prompt(body, 12000),
+        );
+        let (parsed, recorded_model) =
+            inference_draft(&ctx, system, &user, input.model.as_deref()).await?;
+        let fields = match parsed.get("fields") {
+            Some(value) if value.is_object() => value.clone(),
+            _ => {
+                return Err(ActionError::new(
+                    422,
+                    "draft_unparseable",
+                    "the model answer carries no fields object",
+                ));
+            }
+        };
+        let spans = match parsed.get("spans") {
+            Some(value) if value.is_array() => value.clone(),
+            Some(_) => {
+                return Err(ActionError::new(
+                    422,
+                    "draft_unparseable",
+                    "the model answer's spans is not a JSON array",
+                ));
+            }
+            None => input.spans.unwrap_or_else(|| json!([])),
+        };
+        if !spans.is_array() {
+            return Err(invalid("spans", "invalid_value", "must be a JSON array"));
+        }
+        let canonical = json!({
+            "prompt_version": EXTRACT_PROMPT_VERSION,
+            "schema_key": schema_key,
+            "document_id": input.document_id,
+            "document_content_hash": document.content_hash,
+            "instruction": instruction,
+            "model": input.model.as_deref().unwrap_or(""),
+        });
+        (
+            fields,
+            spans,
+            "inference".to_owned(),
+            recorded_model,
+            EXTRACT_PROMPT_VERSION.to_owned(),
+            canonical_sha256(&canonical),
+        )
+    } else {
+        let fields = match input.fields {
+            Some(value) if value.is_object() => value,
+            Some(_) => return Err(invalid("fields", "invalid_value", "must be a JSON object")),
+            None => {
+                return Err(invalid(
+                    "fields",
+                    "required",
+                    "a caller-supplied proposal carries its fields object",
+                ));
+            }
+        };
+        let spans = input.spans.unwrap_or_else(|| json!([]));
+        if !spans.is_array() {
+            return Err(invalid("spans", "invalid_value", "must be a JSON array"));
+        }
+        let canonical = json!({
+            "schema_key": schema_key,
+            "document_id": input.document_id,
+            "fields": fields,
+            "spans": spans,
+        });
+        (
+            fields,
+            spans,
+            "caller_supplied".to_owned(),
+            String::new(),
+            String::new(),
+            canonical_sha256(&canonical),
+        )
+    };
+    let row = store::research_tooling::extraction_proposal_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_tooling::NewExtractionProposal {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            document_id: input.document_id,
+            evidence_id: input.evidence_id,
+            schema_key,
+            fields,
+            spans,
+            method,
+            model,
+            prompt_version,
+            input_hash,
+            created_by: recorded_actor(ctx.actor_id),
+            created_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| tooling_error(error, action))?;
+    Ok(HandlerOutput::created(extraction_proposal_view(&row)))
+}
+
+/// `research.appraise_draft` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AppraiseDraftIn {
+    /// The project the draft belongs to.
+    pub project_id: Uuid,
+    /// The protocol version the appraisal runs under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | document`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// `rob | grade | agree | applicability`.
+    pub framework: String,
+    /// The caller-supplied draft judgements (required when `generate` is not true).
+    #[serde(default)]
+    pub judgements: Option<Value>,
+    /// The rationale for the judgements.
+    #[serde(default)]
+    pub rationale: Option<String>,
+    /// When true, draft the appraisal through `inference.chat` (pinned prompt version).
+    #[serde(default)]
+    pub generate: Option<bool>,
+    /// The model to route the draft to, when `generate` is true.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// Optional extra instruction given to the model, when `generate` is true.
+    #[serde(default)]
+    pub instruction: Option<String>,
+}
+
+/// One appraisal draft (proposal only — never an accepted research row).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AppraisalDraftOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The protocol version the appraisal runs under.
+    pub protocol_version_id: Uuid,
+    /// `observation | claim | document`.
+    pub target_kind: String,
+    /// The target row id.
+    pub target_id: Uuid,
+    /// `rob | grade | agree | applicability`.
+    pub framework: String,
+    /// The draft judgements.
+    pub judgements: Value,
+    /// Free rationale.
+    pub rationale: String,
+    /// `caller_supplied | inference`.
+    pub method: String,
+    /// The model that drafted the appraisal, when `inference`.
+    pub model: String,
+    /// The prompt version that drafted the appraisal, when `inference`.
+    pub prompt_version: String,
+    /// Who proposed it.
+    pub created_by: Option<Uuid>,
+    /// `user | agent | service`.
+    pub created_by_kind: String,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+fn appraisal_draft_view(
+    row: &store::research_tooling::ResearchAppraisalDraftRow,
+) -> AppraisalDraftOut {
+    AppraisalDraftOut {
+        id: row.id,
+        project_id: row.project_id,
+        protocol_version_id: row.protocol_version_id,
+        target_kind: row.target_kind.clone(),
+        target_id: row.target_id,
+        framework: row.framework.clone(),
+        judgements: row.judgements.clone(),
+        rationale: row.rationale.clone(),
+        method: row.method.clone(),
+        model: row.model.clone(),
+        prompt_version: row.prompt_version.clone(),
+        created_by: row.created_by,
+        created_by_kind: row.created_by_kind.clone(),
+        created_at: row.created_at,
+    }
+}
+
+/// Draft an appraisal (RoB, GRADE, AGREE or applicability) for a document, observation or claim.
+/// Proposal only: the row is append-only and carries no accepted state (R8.3).
+#[crate::action(
+    name = "research.appraise_draft",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_appraise_draft(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AppraiseDraftIn,
+) -> Result<HandlerOutput<AppraisalDraftOut>, ActionError> {
+    let action = "research.appraise_draft";
+    let target_kind = input.target_kind.trim().to_owned();
+    if !store::research_tooling::APPRAISAL_TARGET_KINDS.contains(&target_kind.as_str()) {
+        return Err(invalid(
+            "target_kind",
+            "invalid_value",
+            "target_kind is observation, claim or document",
+        ));
+    }
+    let framework = input.framework.trim().to_owned();
+    if !store::research_tooling::APPRAISAL_FRAMEWORKS.contains(&framework.as_str()) {
+        return Err(invalid(
+            "framework",
+            "invalid_value",
+            "framework is rob, grade, agree or applicability",
+        ));
+    }
+    let generated = input.generate.unwrap_or(false);
+    let (judgements, rationale, method, model, prompt_version) = if generated {
+        let target_body = if target_kind == "document" {
+            store::document::get_document_tx(&mut *tx, ctx.tenant, input.target_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "research.appraise_draft: read the document");
+                    ActionError::internal()
+                })?
+                .ok_or_else(|| ActionError::resource_not_found("such document"))?
+                .body
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let instruction = input.instruction.as_deref().unwrap_or("").trim();
+        let system = "You draft a research appraisal for a human to review. Answer with one \
+                      JSON object: {\"judgements\": { ... }, \"rationale\": \"...\"}. Never claim \
+                      the appraisal is accepted; it is a draft.";
+        let user = format!(
+            "framework: {framework}\ntarget_kind: {target_kind}\ntarget_id: {}\ninstruction: {}\n\ntarget:\n{}",
+            input.target_id,
+            instruction,
+            truncate_for_prompt(&target_body, 12000),
+        );
+        let (parsed, recorded_model) =
+            inference_draft(&ctx, system, &user, input.model.as_deref()).await?;
+        let judgements = match parsed.get("judgements") {
+            Some(value) if value.is_object() => value.clone(),
+            _ => {
+                return Err(ActionError::new(
+                    422,
+                    "draft_unparseable",
+                    "the model answer carries no judgements object",
+                ));
+            }
+        };
+        let rationale = parsed
+            .get("rationale")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .or_else(|| input.rationale.clone())
+            .unwrap_or_default();
+        (
+            judgements,
+            rationale,
+            "inference".to_owned(),
+            recorded_model,
+            APPRAISE_PROMPT_VERSION.to_owned(),
+        )
+    } else {
+        let judgements = match input.judgements {
+            Some(value) if value.is_object() => value,
+            Some(_) => {
+                return Err(invalid(
+                    "judgements",
+                    "invalid_value",
+                    "must be a JSON object",
+                ));
+            }
+            None => {
+                return Err(invalid(
+                    "judgements",
+                    "required",
+                    "a caller-supplied appraisal carries its judgements object",
+                ));
+            }
+        };
+        (
+            judgements,
+            input.rationale.unwrap_or_default(),
+            "caller_supplied".to_owned(),
+            String::new(),
+            String::new(),
+        )
+    };
+    let row = store::research_tooling::appraisal_draft_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_tooling::NewAppraisalDraft {
+            project_id: input.project_id,
+            protocol_version_id: input.protocol_version_id,
+            target_kind,
+            target_id: input.target_id,
+            framework,
+            judgements,
+            rationale,
+            method,
+            model,
+            prompt_version,
+            created_by: recorded_actor(ctx.actor_id),
+            created_by_kind: proposed_kind(&ctx.actor_kind),
+        },
+    )
+    .await
+    .map_err(|error| tooling_error(error, action))?;
+    Ok(HandlerOutput::created(appraisal_draft_view(&row)))
 }
