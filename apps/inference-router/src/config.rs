@@ -143,8 +143,14 @@ pub struct Config {
     pub laya_url: String,
     /// `INFERENCE_ROUTER_LAYA_MODEL` — the Jev model name.
     pub laya_model: String,
-    /// `INFERENCE_ROUTER_LAYA_TIMEOUT_MS` — the whole classify call, per attempt.
+    /// `INFERENCE_ROUTER_LAYA_TIMEOUT_MS` — the whole classify call, per attempt (default
+    /// 5000 ms).
     pub laya_timeout_ms: u64,
+    /// `INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS` — wall-clock budget for the Laya-routed
+    /// small-tier dispatch before falling back to the normal route, for both buffered and
+    /// streaming completions (default 15000 ms; must be positive). Kept separate from the
+    /// synchronous Laya classification timeout above.
+    pub laya_small_timeout_ms: u64,
     /// `INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT` — 0..=100, bucketed deterministically off the
     /// request fingerprint so a request always makes the same decision.
     pub laya_sample_percent: u8,
@@ -438,6 +444,8 @@ pub enum ConfigError {
     InvalidLayaMode(String),
     #[error("INFERENCE_ROUTER_LAYA_TIMEOUT_MS is not a positive number of milliseconds: {0}")]
     InvalidLayaTimeout(String),
+    #[error("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS is not a positive number of milliseconds: {0}")]
+    InvalidLayaSmallTimeout(String),
     #[error("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT is not 0..=100: {0}")]
     InvalidLayaSamplePercent(String),
     #[error("INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY must be at least 1: {0}")]
@@ -894,6 +902,19 @@ impl Config {
             }
             None => 5000,
         };
+        let laya_small_timeout_ms: u64 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS")) {
+                Some(raw) => {
+                    let value: u64 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaSmallTimeout(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaSmallTimeout(raw));
+                    }
+                    value
+                }
+                None => 15_000,
+            };
         let laya_sample_percent: u8 =
             match non_empty(lookup("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT")) {
                 Some(raw) => {
@@ -1201,6 +1222,7 @@ impl Config {
             laya_url,
             laya_model,
             laya_timeout_ms,
+            laya_small_timeout_ms,
             laya_sample_percent,
             laya_max_concurrency,
             laya_max_state_chars,
@@ -1726,6 +1748,7 @@ mod tests {
         assert_eq!(config.laya_url, "https://api.nonagentic.ai/laya");
         assert_eq!(config.laya_model, "jev-latest");
         assert_eq!(config.laya_timeout_ms, 5000);
+        assert_eq!(config.laya_small_timeout_ms, 15000);
         assert_eq!(config.laya_sample_percent, 100);
         assert_eq!(config.laya_max_concurrency, 2);
         assert_eq!(config.laya_max_state_chars, 4096);
@@ -1736,6 +1759,7 @@ mod tests {
         let shadow = parse(&[
             ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
             ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "1500"),
+            ("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS", "18000"),
             ("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT", "0"),
             ("INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY", "2"),
             ("INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS", "2000"),
@@ -1745,6 +1769,7 @@ mod tests {
         assert_eq!(shadow.laya_mode, LayaMode::Shadow);
         assert!(shadow.laya_mode.shadowing());
         assert_eq!(shadow.laya_timeout_ms, 1500);
+        assert_eq!(shadow.laya_small_timeout_ms, 18000);
         assert_eq!(shadow.laya_sample_percent, 0);
         assert_eq!(shadow.laya_max_concurrency, 2);
         assert_eq!(shadow.laya_max_state_chars, 2000);
@@ -1785,6 +1810,14 @@ mod tests {
         assert_eq!(
             parse(&[("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "0")]),
             Err(ConfigError::InvalidLayaTimeout("0".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS", "0")]),
+            Err(ConfigError::InvalidLayaSmallTimeout("0".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_SMALL_TIMEOUT_MS", "soon")]),
+            Err(ConfigError::InvalidLayaSmallTimeout("soon".to_owned()))
         );
         assert_eq!(
             parse(&[("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT", "101")]),

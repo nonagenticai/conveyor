@@ -21,7 +21,7 @@ use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, run_destructive};
 use crate::components::{Empty, StatusPill};
 use crate::evidence::{EvidencePanel, EvidencePicker};
-use crate::screens::v2_data::{int, rows, text};
+use crate::screens::v2_data::{int, read_all_rows, rows, text};
 use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
@@ -293,8 +293,7 @@ pub fn Operations() -> impl IntoView {
     let dependencies = RwSignal::new(Option::<Result<Value, String>>::None);
     let stack = RwSignal::new(Option::<Result<Value, String>>::None);
     let andon = RwSignal::new(Option::<Value>::None);
-    let incident_queue =
-        RwSignal::new(Option::<Result<(Vec<Value>, Option<String>), String>>::None);
+    let incident_queue = RwSignal::new(Option::<Result<Vec<Value>, String>>::None);
     let runbooks = RwSignal::new(Option::<Result<Vec<Value>, String>>::None);
     let form = Form::new();
 
@@ -455,23 +454,9 @@ fn postmortems_panel(ctx: AppCtx) -> AnyView {
         Effect::new(move |_| {
             incidents.set(None);
             leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke(
-                        "incidents.list",
-                        json!({"limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                {
-                    Ok(invocation) => {
-                        let items = invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default();
-                        incidents.set(Some(Ok(items)));
-                    }
+                let client = ctx.client();
+                match read_all_rows(&client, "incidents.list", json!({"limit": 50})).await {
+                    Ok(items) => incidents.set(Some(Ok(items))),
                     Err(error) => incidents.set(Some(Err(format!(
                         "incidents.list refused: {}",
                         error_text(&error)
@@ -553,23 +538,9 @@ fn runbooks_tab_panel(ctx: AppCtx) -> AnyView {
         Effect::new(move |_| {
             runbooks.set(None);
             leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke(
-                        "runbooks.list",
-                        json!({"limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                {
-                    Ok(invocation) => {
-                        let items = invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default();
-                        runbooks.set(Some(Ok(items)));
-                    }
+                let client = ctx.client();
+                match read_all_rows(&client, "runbooks.list", json!({"limit": 50})).await {
+                    Ok(items) => runbooks.set(Some(Ok(items))),
                     Err(error) => runbooks.set(Some(Err(format!(
                         "runbooks.list refused: {}",
                         error_text(&error)
@@ -723,7 +694,7 @@ fn incidents_panel(
     form: Form,
     ctx: AppCtx,
     notice: RwSignal<Option<String>>,
-    incident_queue: RwSignal<Option<Result<(Vec<Value>, Option<String>), String>>>,
+    incident_queue: RwSignal<Option<Result<Vec<Value>, String>>>,
     runbooks: RwSignal<Option<Result<Vec<Value>, String>>>,
 ) -> AnyView {
     // The tenant incident queue (#1388): `incidents.list` newest first, the state and severity
@@ -743,24 +714,9 @@ fn incidents_panel(
             }
             incident_queue.set(None);
             leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke("incidents.list", input, InvokeOptions::default())
-                    .await
-                {
-                    Ok(invocation) => {
-                        let items = invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default();
-                        let next = invocation
-                            .output
-                            .get("next_cursor")
-                            .and_then(Value::as_str)
-                            .map(str::to_owned);
-                        incident_queue.set(Some(Ok((items, next))));
-                    }
+                let client = ctx.client();
+                match read_all_rows(&client, "incidents.list", input).await {
+                    Ok(items) => incident_queue.set(Some(Ok(items))),
                     Err(error) => incident_queue.set(Some(Err(format!(
                         "incidents.list refused: {}",
                         error_text(&error)
@@ -773,23 +729,9 @@ fn incidents_panel(
     if ctx.has_action("runbooks.list") {
         Effect::new(move |_| {
             leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke(
-                        "runbooks.list",
-                        json!({"limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                {
-                    Ok(invocation) => {
-                        let items = invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default();
-                        runbooks.set(Some(Ok(items)));
-                    }
+                let client = ctx.client();
+                match read_all_rows(&client, "runbooks.list", json!({"limit": 50})).await {
+                    Ok(items) => runbooks.set(Some(Ok(items))),
                     Err(error) => runbooks.set(Some(Err(format!(
                         "runbooks.list refused: {}",
                         error_text(&error)
@@ -943,10 +885,10 @@ fn incidents_panel(
                     Some(Err(error)) => view! {
                         <p class="notice" role="alert" data-testid="incident-queue-error">{error}</p>
                     }.into_any(),
-                    Some(Ok((items, _next))) if items.is_empty() => view! {
+                    Some(Ok(items)) if items.is_empty() => view! {
                         <Empty message="No incident matches this filter: the tenant's boards carry none.".to_owned()/>
                     }.into_any(),
-                    Some(Ok((items, _next))) => view! {
+                    Some(Ok(items)) => view! {
                         <table class="table" data-testid="incident-queue-table">
                             <thead><tr><th>"Service"</th><th>"Severity"</th><th>"State"</th><th>"Detected"</th></tr></thead>
                             <tbody>

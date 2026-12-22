@@ -14,7 +14,8 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Tile, fmt_int};
-use crate::screens::v2_data::{rows, text};
+use crate::screens::v2::load_projects;
+use crate::screens::v2_data::{read_all_rows, rows, text};
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug)]
@@ -95,15 +96,7 @@ async fn load(ctx: AppCtx) -> Result<SpendData, ApiError> {
     // the value-stream guardrail.
     let mut programmes = Vec::new();
     if ctx.has_action("programmes.list") {
-        let output = client
-            .invoke(
-                "programmes.list",
-                json!({ "limit": 200 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        programmes = rows(&output);
+        programmes = read_all_rows(&client, "programmes.list", json!({ "limit": 200 })).await?;
         data.programmes_read = true;
     }
 
@@ -132,13 +125,10 @@ async fn load(ctx: AppCtx) -> Result<SpendData, ApiError> {
 
     // Map project id -> programme id through the literal project projection.
     let mut project_to_programme: HashMap<String, String> = HashMap::new();
-    if let Ok(projects_value) = client.get("/api/projects?limit=200").await {
-        for project in rows(&projects_value) {
-            if let (Some(id), Some(programme_id)) = (
-                project.get("id").and_then(Value::as_str),
-                project.get("programme_id").and_then(Value::as_str),
-            ) {
-                project_to_programme.insert(id.to_owned(), programme_id.to_owned());
+    if let Ok(projects) = load_projects(&client).await {
+        for project in projects {
+            if let Some(programme_id) = project.programme_id.clone() {
+                project_to_programme.insert(project.id, programme_id);
             }
         }
     }

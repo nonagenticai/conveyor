@@ -196,6 +196,85 @@ async fn evals_create_refuses_a_non_active_prompt_pin() {
 }
 
 #[tokio::test]
+async fn evals_update_refuses_a_non_active_pin_and_an_unrelated_update_keeps_a_retired_pin() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = prompt_subject(&running, Some("prompt_audit@1")).await;
+    assert_eq!(status, 201, "{body}");
+    let eval_id = body["output"]["id"].as_str().expect("eval id").to_owned();
+
+    // An update that supplies a non-active pin is refused with the typed code and names the status.
+    for status_value in ["draft", "retired"] {
+        sqlx::query(
+            "UPDATE prompt SET status = $2
+              WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
+        )
+        .bind(seeded.tenant_id)
+        .bind(status_value)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set the seeded recipe's status");
+
+        let (status, body) = running
+            .invoke(
+                "evals.update",
+                TOKEN,
+                json!({ "id": eval_id, "prompt_ref": "prompt_audit@1" }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{status_value}: {body}");
+        let errors = field_codes(&body);
+        assert!(
+            errors
+                .iter()
+                .any(|(field, code)| field == "prompt_ref" && code == "prompt_not_active"),
+            "{status_value}: expected prompt_ref/prompt_not_active, got {errors:?} in {body}"
+        );
+        assert!(
+            body.to_string().contains(status_value),
+            "{status_value}: the refusal names the status: {body}"
+        );
+    }
+
+    // The stored pin is now retired. A name-only update OMITS `prompt_ref` — the payload the web
+    // edit form sends when the operator did not change the pin — so the server keeps the stored
+    // pin without re-validating it and the unrelated update succeeds.
+    let (status, body) = running
+        .invoke(
+            "evals.update",
+            TOKEN,
+            json!({ "id": eval_id, "name": "renamed prompt subject" }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["name"], "renamed prompt subject", "{body}");
+    assert_eq!(body["output"]["prompt_ref"], "prompt_audit@1", "{body}");
+
+    let stored: Option<String> =
+        sqlx::query_scalar("SELECT prompt_ref FROM eval WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&eval_id).expect("eval uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the stored prompt_ref");
+    assert_eq!(
+        stored.as_deref(),
+        Some("prompt_audit@1"),
+        "the retired stored pin survives an unrelated update"
+    );
+
+    running.shutdown().await;
+}
+
+#[tokio::test]
 async fn evals_create_refuses_a_non_completions_entry_action_for_a_prompt_subject() {
     let pg = support::Pg::fresh().await;
     let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -232,4 +311,46 @@ async fn evals_create_refuses_a_non_completions_entry_action_for_a_prompt_subjec
     );
 
     running.shutdown().await;
+}
+
+/// A prompt subject's compile produces a manifest on success; a fact-bearing recipe is refused
+/// with the typed error before any manifest exists. (The runner records that manifest against the
+/// eval run and its `(case, rep, attempt)` slot before the model call; the end-to-end assertion
+/// lives in `apps/server/tests/eval_runner.rs`.)
+#[tokio::test]
+async fn a_prompt_subject_compiles_a_manifest_and_a_fact_bearing_recipe_yields_none() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let compiled = conveyor_actions::prompt::compile_for_audit_with_manifest(
+        &pg.runtime,
+        seeded.tenant,
+        "prompt_audit@1",
+    )
+    .await
+    .expect("a literal prompt subject compiles with its manifest");
+    assert_eq!(compiled.manifest.policy["prompt_ref"], "prompt_audit@1");
+    assert!(compiled.manifest.reconstructable);
+    assert_eq!(
+        compiled.manifest.budget["rendered_chars"],
+        compiled.prompt.text.chars().count()
+    );
+    assert!(
+        compiled.manifest.budget["blocks"].is_array(),
+        "the manifest records the rendered block layout: {}",
+        compiled.manifest.budget
+    );
+
+    match conveyor_actions::prompt::compile_for_audit_with_manifest(
+        &pg.runtime,
+        seeded.tenant,
+        "agent@1",
+    )
+    .await
+    {
+        Err(conveyor_actions::prompt::PromptError::AuditNeedsRunFacts { reference, .. }) => {
+            assert_eq!(reference, "agent@1");
+        }
+        other => panic!("a fact-bearing prompt subject must be refused, got {other:?}"),
+    }
 }

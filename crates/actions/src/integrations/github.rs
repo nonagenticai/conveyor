@@ -25,6 +25,7 @@ use std::time::Duration;
 use std::sync::Arc;
 
 use base64::Engine as _;
+use chrono::{DateTime, Utc};
 use reqwest::{Client, Method, Response, StatusCode};
 use serde_json::{Value, json};
 use sha1::{Digest as _, Sha1};
@@ -271,6 +272,76 @@ pub struct CheckRun {
 #[derive(Debug, serde::Deserialize)]
 struct CheckRunsPage {
     check_runs: Vec<CheckRun>,
+}
+
+/// One issue fact as the GitHub channel sync reads it (`GET /repos/{o}/{r}/issues`; conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IssueInfo {
+    /// GitHub's numeric issue id.
+    pub id: u64,
+    /// The issue number within the repository.
+    pub number: u64,
+    /// The issue title.
+    pub title: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The issue's browser URL.
+    pub html_url: String,
+}
+
+/// One branch fact: the branch name and the commit SHA its head points at (conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BranchInfo {
+    /// The branch name.
+    pub name: String,
+    /// The commit SHA at the branch head.
+    pub head_sha: String,
+}
+
+/// One pull-request fact as the GitHub channel sync reads it (conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PullRequestInfo {
+    /// GitHub's numeric pull request id.
+    pub id: u64,
+    /// The pull request number within the repository.
+    pub number: u64,
+    /// The pull request title.
+    pub title: String,
+    /// The pull request body.
+    pub body: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The head branch name.
+    pub head_ref: String,
+    /// The head commit SHA.
+    pub head_sha: String,
+    /// The base branch name.
+    pub base_ref: String,
+    /// Whether the pull request has been merged.
+    pub merged: bool,
+    /// When it was merged, when it was.
+    pub merged_at: Option<DateTime<Utc>>,
+    /// GitHub's merge commit SHA, when merged.
+    pub merge_commit_sha: Option<String>,
+    /// The pull request's browser URL.
+    pub html_url: String,
+}
+
+/// One check-run fact with GitHub's own id and the pull requests it ran for (conveyor#3177).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CheckRunInfo {
+    /// GitHub's numeric check-run id.
+    pub id: u64,
+    /// The check's name.
+    pub name: String,
+    /// `queued | in_progress | completed | …`.
+    pub status: String,
+    /// `success | failure | neutral | …`; `None` until the run completes.
+    pub conclusion: Option<String>,
+    /// The commit SHA the check ran on.
+    pub head_sha: String,
+    /// The pull request numbers GitHub attaches to the check.
+    pub pull_numbers: Vec<u64>,
 }
 
 /// Why a GitHub call did not produce what the caller needed.
@@ -849,6 +920,228 @@ impl GitHub {
             GitHubError::Protocol(format!("the check-run list is not readable: {error}"))
         })?;
         Ok(page.check_runs)
+    }
+
+    /// Every issue of the repository, excluding pull requests (the issues endpoint lists both;
+    /// conveyor#3177). One page of 100, matching `branches` and `pulls_all`.
+    pub async fn issues(&self, repo: &RepoRef) -> Result<Vec<IssueInfo>, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/issues?state=all&per_page=100",
+                    repo.owner, repo.name
+                ),
+                "issues",
+            )
+            .await?;
+        #[derive(serde::Deserialize)]
+        struct Row {
+            id: u64,
+            number: u64,
+            #[serde(default)]
+            title: String,
+            #[serde(default)]
+            state: String,
+            #[serde(default)]
+            html_url: String,
+            #[serde(default)]
+            pull_request: Option<Value>,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the issue list is not readable: {error}"))
+        })?;
+        Ok(rows
+            .into_iter()
+            .filter(|row| row.pull_request.is_none())
+            .map(|row| IssueInfo {
+                id: row.id,
+                number: row.number,
+                title: row.title,
+                state: row.state,
+                html_url: row.html_url,
+            })
+            .collect())
+    }
+
+    /// Every branch of the repository with its head commit SHA (conveyor#3177).
+    pub async fn branches_with_heads(
+        &self,
+        repo: &RepoRef,
+    ) -> Result<Vec<BranchInfo>, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!("/repos/{}/{}/branches?per_page=100", repo.owner, repo.name),
+                "branches",
+            )
+            .await?;
+        #[derive(Default, serde::Deserialize)]
+        struct Commit {
+            #[serde(default)]
+            sha: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            name: String,
+            #[serde(default)]
+            commit: Commit,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the branch list is not readable: {error}"))
+        })?;
+        Ok(rows
+            .into_iter()
+            .map(|row| BranchInfo {
+                name: row.name,
+                head_sha: row.commit.sha,
+            })
+            .collect())
+    }
+
+    /// Every pull request of the repository in any state with its head, base and merge facts
+    /// (conveyor#3177). One page of 100.
+    pub async fn pull_requests(&self, repo: &RepoRef) -> Result<Vec<PullRequestInfo>, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/pulls?state=all&per_page=100",
+                    repo.owner, repo.name
+                ),
+                "pull requests",
+            )
+            .await?;
+        #[derive(Default, serde::Deserialize)]
+        struct Ref {
+            #[serde(default, rename = "ref")]
+            ref_name: String,
+            #[serde(default)]
+            sha: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            #[serde(default)]
+            id: u64,
+            number: u64,
+            #[serde(default)]
+            title: String,
+            #[serde(default)]
+            body: Option<String>,
+            #[serde(default)]
+            state: String,
+            #[serde(default)]
+            head: Ref,
+            #[serde(default)]
+            base: Ref,
+            #[serde(default)]
+            merged: bool,
+            #[serde(default)]
+            merged_at: Option<String>,
+            #[serde(default)]
+            merge_commit_sha: Option<String>,
+            #[serde(default)]
+            html_url: String,
+        }
+        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the pull list is not readable: {error}"))
+        })?;
+        let mut pulls = Vec::with_capacity(rows.len());
+        for row in rows {
+            let merged_at = match row.merged_at.as_deref().filter(|raw| !raw.is_empty()) {
+                None => None,
+                Some(raw) => Some(
+                    DateTime::parse_from_rfc3339(raw)
+                        .map_err(|error| {
+                            GitHubError::Protocol(format!(
+                                "the pull merged_at {raw:?} is not RFC 3339: {error}"
+                            ))
+                        })?
+                        .with_timezone(&Utc),
+                ),
+            };
+            let merged = row.merged || merged_at.is_some();
+            pulls.push(PullRequestInfo {
+                id: row.id,
+                number: row.number,
+                title: row.title,
+                body: row.body.unwrap_or_default(),
+                state: row.state,
+                head_ref: row.head.ref_name,
+                head_sha: row.head.sha,
+                base_ref: row.base.ref_name,
+                merged,
+                merged_at,
+                merge_commit_sha: row.merge_commit_sha.filter(|sha| !sha.trim().is_empty()),
+                html_url: row.html_url,
+            });
+        }
+        Ok(pulls)
+    }
+
+    /// Every check run on `sha` with GitHub's own check-run id and attached pull numbers
+    /// (conveyor#3177).
+    pub async fn check_runs_for(
+        &self,
+        repo: &RepoRef,
+        sha: &str,
+    ) -> Result<Vec<CheckRunInfo>, GitHubError> {
+        if sha.is_empty() || sha.contains('/') {
+            return Err(GitHubError::Protocol(
+                "a commit sha is a non-empty path segment".to_owned(),
+            ));
+        }
+        let value = self
+            .send(
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/commits/{sha}/check-runs?per_page=100",
+                    repo.owner, repo.name
+                ),
+                "check runs",
+            )
+            .await?;
+        #[derive(serde::Deserialize)]
+        struct PullRef {
+            number: u64,
+        }
+        #[derive(serde::Deserialize)]
+        struct Row {
+            id: u64,
+            #[serde(default)]
+            name: String,
+            #[serde(default)]
+            status: String,
+            #[serde(default)]
+            conclusion: Option<String>,
+            #[serde(default)]
+            head_sha: String,
+            #[serde(default)]
+            pull_requests: Vec<PullRef>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Page {
+            check_runs: Vec<Row>,
+        }
+        let page: Page = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the check-run list is not readable: {error}"))
+        })?;
+        Ok(page
+            .check_runs
+            .into_iter()
+            .map(|row| CheckRunInfo {
+                id: row.id,
+                name: row.name,
+                status: row.status,
+                conclusion: row.conclusion,
+                head_sha: row.head_sha,
+                pull_numbers: row
+                    .pull_requests
+                    .into_iter()
+                    .map(|pull| pull.number)
+                    .collect(),
+            })
+            .collect())
     }
 
     /// One workflow run by id (#1480). A run that does not exist is [`GitHubError::NotFound`].

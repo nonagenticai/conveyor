@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{int, read_rows, rows, text};
+use crate::screens::v2_data::{get_all_pages, int, read_all_rows, text};
 use crate::screens::work_package::WorkPackagePanel;
 use crate::state::AppCtx;
 
@@ -70,10 +70,8 @@ struct PlanData {
 
 async fn load(ctx: AppCtx) -> Result<PlanData, ApiError> {
     let client = ctx.client();
-    let value = client.get("/api/projects?limit=200").await?;
-    Ok(PlanData {
-        projects: rows(&value),
-    })
+    let projects = get_all_pages(&client, "/api/projects?limit=200").await?;
+    Ok(PlanData { projects })
 }
 
 #[derive(Clone, Debug, Default)]
@@ -91,10 +89,11 @@ async fn load_detail(ctx: AppCtx, project_id: String) -> Result<PlanDetail, ApiE
         return Ok(detail);
     }
     if ctx.has_action("wbs.list") {
-        detail.wbs = read_rows(&client, "wbs.list", json!({ "project_id": project_id })).await?;
+        detail.wbs =
+            read_all_rows(&client, "wbs.list", json!({ "project_id": project_id })).await?;
     }
     if ctx.has_action("baselines.list") {
-        detail.baselines = read_rows(
+        detail.baselines = read_all_rows(
             &client,
             "baselines.list",
             json!({ "project_id": project_id }),
@@ -102,7 +101,7 @@ async fn load_detail(ctx: AppCtx, project_id: String) -> Result<PlanDetail, ApiE
         .await?;
     }
     if ctx.has_action("registers.list") {
-        detail.registers = read_rows(
+        detail.registers = read_all_rows(
             &client,
             "registers.list",
             json!({ "project_id": project_id }),
@@ -110,7 +109,7 @@ async fn load_detail(ctx: AppCtx, project_id: String) -> Result<PlanDetail, ApiE
         .await?;
     }
     if ctx.has_action("approvals.list") {
-        detail.approvals = read_rows(
+        detail.approvals = read_all_rows(
             &client,
             "approvals.list",
             json!({ "project_id": project_id, "limit": 200 }),
@@ -675,10 +674,9 @@ fn PlanBoardsTab(project_id: String) -> impl IntoView {
                 return Ok(None);
             };
             let board = client.get(&format!("/api/boards/{board_id}")).await?;
-            let cards_value = client
-                .get(&format!("/api/boards/{board_id}/cards?limit=200"))
-                .await?;
-            Ok::<Option<(Value, Vec<Value>)>, ApiError>(Some((board, rows(&cards_value))))
+            let cards =
+                get_all_pages(&client, &format!("/api/boards/{board_id}/cards?limit=200")).await?;
+            Ok::<Option<(Value, Vec<Value>)>, ApiError>(Some((board, cards)))
         }
     });
     let retry = Callback::new(move |_| board.refetch());
@@ -760,7 +758,7 @@ fn PlanCadenceTab() -> impl IntoView {
             if !ctx.has_action("programmes.list") {
                 return Ok(Vec::new());
             }
-            read_rows(&ctx.client(), "programmes.list", json!({ "limit": 200 })).await
+            read_all_rows(&ctx.client(), "programmes.list", json!({ "limit": 200 })).await
         }
     });
     let programme_id = RwSignal::new(String::new());
@@ -781,7 +779,7 @@ fn PlanCadenceTab() -> impl IntoView {
             if programme.is_empty() || !ctx.has_action("cadences.list") {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &ctx.client(),
                 "cadences.list",
                 json!({ "programme_id": programme }),

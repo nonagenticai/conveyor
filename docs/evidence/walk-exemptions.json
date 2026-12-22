@@ -176,6 +176,13 @@
       "surface": "architecture.repository_search"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 L2 programme delivery view (apps/web/src/screens/v2.rs) reads architecture reviews for the capability rail; the walk registers the route with its list disposition and the full rail is the console's",
+      "signer": "conveyor#3189 delivery author",
+      "surface": "architecture.reviews_list"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-06",
       "reason": "web-first: the studio's architecture type surface; promised in T9's architecture capability (docs/plans/T9-architecture-capability.md) and not yet wired by any walk corpus step",
@@ -1114,6 +1121,62 @@
       "surface": "decks.templates"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.charter"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.close"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.deploy_gate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.merge_gate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.record_step"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.review_gate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/development.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "development_projects.rollback"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-06",
       "reason": "web-first: the studio's document library; the walk's governance wing adopts it when the documents destination is ported",
@@ -1850,13 +1913,6 @@
     },
     {
       "disposition": "exempt",
-      "expires": "2027-01-17",
-      "reason": "web-only: the knowledge workbench Memory panel (MEM-11) writes a new memory record on the card; the walk hosts no workbench record editor",
-      "signer": "conveyor#3044 delivery author",
-      "surface": "memory.remember"
-    },
-    {
-      "disposition": "exempt",
       "expires": "2027-03-15",
       "reason": "web-only: the knowledge workbench Memory panel (#2670) excludes a record from recall with a reason; the walk hosts no record-editing surface",
       "signer": "conveyor#2671 delivery author",
@@ -1889,6 +1945,13 @@
       "reason": "the knowledge workbench Memory panel (#2670) lists memory records; the walk hosts no workbench record inspector",
       "signer": "conveyor#2671 delivery author",
       "surface": "memory.records_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-01-17",
+      "reason": "web-only: the knowledge workbench Memory panel (MEM-11) writes a new memory record on the card; the walk hosts no workbench record editor",
+      "signer": "conveyor#3044 delivery author",
+      "surface": "memory.remember"
     },
     {
       "disposition": "plan",
@@ -2313,63 +2376,63 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: measured prompt budgets are rendered in the operator console; the walk hosts no prompt budget or authoring surface",
+      "reason": "web-only: the measured budget report renders on the operator console's /recipes screen; the walk's /recipes destination lists recipes only and shows no budget report",
       "signer": "prompt-improvements delivery author",
       "surface": "prompt_budgets.report"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: prompt-audit findings are applied to their recipe in the operator console; the walk hosts no prompt authoring surface",
+      "reason": "web-only: applying an accepted finding is a control on the operator console's prompt-audit screen; the walk's prompt-audit destination exposes decide for findings and no apply control",
       "signer": "prompt-improvements delivery author",
       "surface": "prompt_findings.apply"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-04",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface (create, activate, retire, discard, diff, detail); the walk's /recipes destination reads the catalogue list only",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.activate"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-04",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface (create, activate, retire, discard, diff, detail); the walk's /recipes destination reads the catalogue list only",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.create"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: prompt recipes are authored and compared in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface (create, activate, retire, discard, diff, detail); the walk's /recipes destination reads the catalogue list only",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.diff"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: prompt recipes are authored and discarded in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface (create, activate, retire, discard, diff, detail); the walk's /recipes destination reads the catalogue list only",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.discard"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-04",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface (create, activate, retire, discard, diff, detail); the walk's /recipes destination reads the catalogue list only",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.get"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-04",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the catalogue list is served in both clients; the console's cursor-paged prompt_recipes.list (the action also supports status/key filters) extends the walk's fixed first-page read",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.list"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-04",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface (create, activate, retire, discard, diff, detail); the walk's /recipes destination reads the catalogue list only",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.retire"
     },
@@ -2407,6 +2470,41 @@
       "reason": "web-first: the /risks dashboard edits mitigation plans and appends linked cards through registers.update (#2965); the walk's risk destination adopts it when the risk page is ported",
       "signer": "conveyor#2965 delivery author",
       "surface": "registers.update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.delete"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.link"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.unlink"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-21",
+      "reason": "web-only: the T18 development surfaces screen (apps/web/src/screens/repositories.rs); the walk registers the route with its list disposition and the full manage/charter screen is the console's",
+      "signer": "conveyor#3179 delivery author",
+      "surface": "repositories.update"
     },
     {
       "disposition": "exempt",
@@ -3044,6 +3142,13 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "surface": "workers.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side read action: the prompt-audit/eval/prompt-conversation-trace views and API clients read compiled manifests for non-run anchors; the walk hosts no explain-context panel for those anchors yet",
+      "signer": "conveyor prompt-management follow-up delivery author",
+      "surface": "context.manifest_get"
     }
   ],
   "schema": 1

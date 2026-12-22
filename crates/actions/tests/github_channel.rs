@@ -1,0 +1,898 @@
+//! T6 — the GitHub channel (SPEC_V2 §9.1, §12 row T6; conveyor#3177).
+//!
+//! Five offline scenarios against an ephemeral Postgres 19 and a GitHub stub:
+//!
+//! * GHCHP1.1 `ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts`
+//! * GHCHP1.2 `ghchp1_2_repeated_sync_is_idempotent_and_retains_history`
+//! * GHCHP2.1 `ghchp2_1_ci_passing_claim_refused_when_synced_check_failed`
+//! * GHCHP2.2 `ghchp2_2_merge_step_accepted_only_for_synced_merge_sha`
+//! * GHCHP3.1 `ghchp3_1_unit_state_read_from_synced_rows_without_github`
+
+mod support;
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use axum::Router;
+use axum::extract::{Path, State};
+use axum::routing::get;
+use conveyor_actions::{InvokeRequest, invoke, invoke_with_build, registry};
+use conveyor_auth::Role;
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use conveyor_actions::sources::IntegrationSources;
+
+const REPO_SLUG: &str = "nonagenticai/conveyor";
+const REPO_URL: &str = "https://github.com/nonagenticai/conveyor";
+
+fn hex_sha(seed: u64) -> String {
+    format!("{seed:040x}")
+}
+
+// ── the GitHub stub ─────────────────────────────────────────────────────────────────────
+
+#[derive(Default)]
+struct StubState {
+    issues: Vec<Value>,
+    branches: Vec<Value>,
+    pulls: Vec<Value>,
+    check_runs: BTreeMap<String, Vec<Value>>,
+    calls: Vec<String>,
+}
+
+struct GhStub {
+    base: String,
+    state: Arc<Mutex<StubState>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+async fn stub_issues(State(state): State<Arc<Mutex<StubState>>>) -> axum::Json<Value> {
+    let mut state = state.lock().expect("stub state");
+    state.calls.push("issues".to_owned());
+    axum::Json(Value::Array(state.issues.clone()))
+}
+
+async fn stub_branches(State(state): State<Arc<Mutex<StubState>>>) -> axum::Json<Value> {
+    let mut state = state.lock().expect("stub state");
+    state.calls.push("branches".to_owned());
+    axum::Json(Value::Array(state.branches.clone()))
+}
+
+async fn stub_pulls(State(state): State<Arc<Mutex<StubState>>>) -> axum::Json<Value> {
+    let mut state = state.lock().expect("stub state");
+    state.calls.push("pulls".to_owned());
+    axum::Json(Value::Array(state.pulls.clone()))
+}
+
+async fn stub_check_runs(
+    State(state): State<Arc<Mutex<StubState>>>,
+    Path((_owner, _repo, sha)): Path<(String, String, String)>,
+) -> axum::Json<Value> {
+    let mut state = state.lock().expect("stub state");
+    state.calls.push(format!("check-runs:{sha}"));
+    let runs = state.check_runs.get(&sha).cloned().unwrap_or_default();
+    axum::Json(json!({"total_count": runs.len(), "check_runs": runs}))
+}
+
+impl GhStub {
+    async fn start(state: StubState) -> GhStub {
+        let state = Arc::new(Mutex::new(state));
+        let app = Router::new()
+            .route("/repos/{owner}/{repo}/issues", get(stub_issues))
+            .route("/repos/{owner}/{repo}/branches", get(stub_branches))
+            .route("/repos/{owner}/{repo}/pulls", get(stub_pulls))
+            .route(
+                "/repos/{owner}/{repo}/commits/{sha}/check-runs",
+                get(stub_check_runs),
+            )
+            .with_state(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind github stub");
+        let addr = listener.local_addr().expect("github stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        GhStub {
+            base: format!("http://{addr}"),
+            state,
+            task,
+        }
+    }
+
+    fn sources(&self) -> IntegrationSources {
+        IntegrationSources {
+            github_read_token: Some("test-github-read-token".to_owned()),
+            github_api_base: self.base.clone(),
+        }
+    }
+
+    fn update(&self, change: impl FnOnce(&mut StubState)) {
+        let mut state = self.state.lock().expect("stub state");
+        change(&mut state);
+    }
+
+    fn calls(&self) -> Vec<String> {
+        self.state.lock().expect("stub state").calls.clone()
+    }
+
+    fn shutdown(self) {
+        self.task.abort();
+    }
+}
+
+fn issue_fixture(number: u64, id: u64, state: &str) -> Value {
+    json!({
+        "id": id,
+        "number": number,
+        "title": format!("T6: GitHub channel #{number}"),
+        "state": state,
+        "html_url": format!("https://github.com/{REPO_SLUG}/issues/{number}"),
+    })
+}
+
+fn branch_fixture(name: &str, sha: &str) -> Value {
+    json!({"name": name, "commit": {"sha": sha}})
+}
+
+fn pull_fixture(
+    number: u64,
+    id: u64,
+    head_ref: &str,
+    head_sha: &str,
+    body: &str,
+    merged: Option<(&str, &str)>,
+) -> Value {
+    let (state, merged_at, merge_commit_sha) = match merged {
+        Some((merge_sha, merged_at)) => ("closed", json!(merged_at), json!(merge_sha)),
+        None => ("open", Value::Null, Value::Null),
+    };
+    json!({
+        "id": id,
+        "number": number,
+        "title": format!("#{number} GitHub channel"),
+        "body": body,
+        "state": state,
+        "head": {"ref": head_ref, "sha": head_sha},
+        "base": {"ref": "main"},
+        "merged": merged.is_some(),
+        "merged_at": merged_at,
+        "merge_commit_sha": merge_commit_sha,
+        "html_url": format!("https://github.com/{REPO_SLUG}/pull/{number}"),
+    })
+}
+
+fn check_run_fixture(
+    id: u64,
+    name: &str,
+    head_sha: &str,
+    status: &str,
+    conclusion: Option<&str>,
+    pull_numbers: &[u64],
+) -> Value {
+    json!({
+        "id": id,
+        "name": name,
+        "status": status,
+        "conclusion": conclusion,
+        "head_sha": head_sha,
+        "pull_requests": pull_numbers
+            .iter()
+            .map(|number| json!({"number": number}))
+            .collect::<Vec<_>>(),
+    })
+}
+
+// ── request + seed helpers ──────────────────────────────────────────────────────────────
+
+fn request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        credential_alias: None,
+        request_id: Some(format!("rid-{action}")),
+        trace_id: Some(format!("trace-{action}")),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
+async fn ok(pg: &support::Pg, tenant: TenantId, actor: Uuid, action: &str, input: Value) -> Value {
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        tenant,
+        request(actor, action, input),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("{action} refused: {} — {}", error.code, error.detail));
+    outcome.body["output"].clone()
+}
+
+async fn ok_with_sources(
+    pg: &support::Pg,
+    tenant: TenantId,
+    actor: Uuid,
+    action: &str,
+    input: Value,
+    sources: IntegrationSources,
+) -> Value {
+    let outcome = invoke_with_build(
+        &pg.runtime,
+        registry(),
+        tenant,
+        request(actor, action, input),
+        Default::default(),
+        sources,
+    )
+    .await
+    .unwrap_or_else(|error| panic!("{action} refused: {} — {}", error.code, error.detail));
+    outcome.body["output"].clone()
+}
+
+async fn refused(
+    pg: &support::Pg,
+    tenant: TenantId,
+    actor: Uuid,
+    action: &str,
+    input: Value,
+    sources: IntegrationSources,
+) -> conveyor_actions::ActionError {
+    invoke_with_build(
+        &pg.runtime,
+        registry(),
+        tenant,
+        request(actor, action, input),
+        Default::default(),
+        sources,
+    )
+    .await
+    .expect_err("the action must be refused")
+}
+
+/// A tenant, one admin and a distinct implementer member, plus a registered repository with a
+/// sealed GitHub credential.
+async fn setup() -> (support::Pg, support::Seeded, Uuid, Uuid, Uuid) {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let admin = seeded.user_id;
+    let implementer = coder(&pg, seeded.tenant).await;
+    let repository_id = repository(&pg, &seeded).await;
+    (pg, seeded, admin, implementer, repository_id)
+}
+
+async fn coder(pg: &support::Pg, tenant: TenantId) -> Uuid {
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name)
+         VALUES ('dev:coder', 'coder@dev.invalid', 'Coder')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET display_name = excluded.display_name
+         RETURNING id",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("insert the implementer");
+    let mut tx = store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the membership");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .execute(&mut *tx)
+    .await
+    .expect("the implementer's membership");
+    tx.commit().await.expect("commit");
+    id
+}
+
+async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let secret = store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "github.channel",
+        b"test-github-channel-token",
+        "tenant",
+    )
+    .await
+    .expect("the sealed GitHub credential");
+    let repository = store::repository::create_repository_tx(
+        &mut tx,
+        seeded.tenant,
+        &store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: REPO_URL.to_owned(),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: Some(secret.id),
+        },
+    )
+    .await
+    .expect("the repository row");
+    tx.commit().await.expect("commit");
+    repository.id
+}
+
+async fn charter(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    admin: Uuid,
+    implementer: Uuid,
+    tag: &str,
+) -> String {
+    let project = ok(
+        pg,
+        seeded.tenant,
+        admin,
+        "development_projects.charter",
+        json!({
+            "title": format!("GitHub channel unit {tag} {}", Uuid::now_v7().simple()),
+            "repo": REPO_SLUG,
+            "lane": format!("issue/3177-{tag}"),
+            "issue_ref": format!("{REPO_SLUG}#3177"),
+            "implementer_id": implementer,
+            "acceptance_command": "bash scripts/ci/tests/github_channel.sh",
+        }),
+    )
+    .await;
+    project["id"].as_str().expect("a project id").to_owned()
+}
+
+async fn record(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    actor: Uuid,
+    development_project_id: &str,
+    step: &str,
+    evidence: Value,
+) -> Value {
+    ok(
+        pg,
+        seeded.tenant,
+        actor,
+        "development_projects.record_step",
+        json!({
+            "development_project_id": development_project_id,
+            "step": step,
+            "evidence": evidence,
+        }),
+    )
+    .await
+}
+
+async fn decide(pg: &support::Pg, tenant: TenantId, actor: Uuid, approval_id: &str) {
+    ok(
+        pg,
+        tenant,
+        actor,
+        "approvals.decide",
+        json!({"approval_id": approval_id, "decision": "approve"}),
+    )
+    .await;
+}
+
+async fn count(pg: &support::Pg, table: &str, repository_id: Uuid) -> i64 {
+    let sql = format!("SELECT count(*) FROM {table} WHERE repository_id = $1");
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(repository_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the fact rows")
+}
+
+/// The base state: issue #3177, the lane branch and an open PR with one failing check.
+fn base_state(elsewhere: bool) -> StubState {
+    let main_sha = hex_sha(0xaa01);
+    let open_head = hex_sha(0xbb01);
+    let merged_head = hex_sha(0xcc01);
+    let merge_sha = hex_sha(0xdd01);
+    let mut state = StubState {
+        issues: vec![issue_fixture(
+            3177,
+            900001,
+            if elsewhere { "closed" } else { "open" },
+        )],
+        branches: vec![
+            branch_fixture("main", &main_sha),
+            branch_fixture("issue/3177-github-channel-sync", &open_head),
+            branch_fixture("issue/999-elsewhere", &merged_head),
+        ],
+        pulls: vec![
+            pull_fixture(
+                4001,
+                800001,
+                "issue/3177-github-channel-sync",
+                &open_head,
+                "Closes #3177",
+                None,
+            ),
+            pull_fixture(
+                4002,
+                800002,
+                "issue/999-elsewhere",
+                &merged_head,
+                "Closes #999",
+                Some((&merge_sha, "2026-12-20T10:00:00Z")),
+            ),
+        ],
+        ..StubState::default()
+    };
+    state.check_runs.insert(
+        open_head.clone(),
+        vec![check_run_fixture(
+            700001,
+            "checks",
+            &open_head,
+            "completed",
+            Some("failure"),
+            &[4001],
+        )],
+    );
+    state.check_runs.insert(
+        merged_head.clone(),
+        vec![check_run_fixture(
+            700002,
+            "checks",
+            &merged_head,
+            "completed",
+            Some("success"),
+            &[4002],
+        )],
+    );
+    state
+}
+
+// ── GHCHP1.1 ────────────────────────────────────────────────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let stub = GhStub::start(base_state(false)).await;
+    let output = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+
+    assert_eq!(output["repository_id"], repository_id.to_string());
+    assert_eq!(output["issues"], 1, "{output}");
+    assert_eq!(output["branches"], 3, "{output}");
+    assert_eq!(output["pull_requests"], 2, "{output}");
+    assert_eq!(output["check_runs"], 2, "{output}");
+    assert_eq!(output["merges"], 1, "{output}");
+    assert_eq!(output["inserted"], 9, "{output}");
+    assert_eq!(output["updated"], 0, "{output}");
+    assert_eq!(output["history"], 0, "{output}");
+
+    assert_eq!(count(&pg, "github_issue_fact", repository_id).await, 1);
+    assert_eq!(count(&pg, "github_branch_fact", repository_id).await, 3);
+    assert_eq!(
+        count(&pg, "github_pull_request_fact", repository_id).await,
+        2
+    );
+    assert_eq!(count(&pg, "github_check_run_fact", repository_id).await, 2);
+    assert_eq!(count(&pg, "github_merge_fact", repository_id).await, 1);
+    assert_eq!(count(&pg, "github_fact_history", repository_id).await, 0);
+
+    // Keyed by GitHub identifiers and SHAs.
+    let issue: (i64, i64, String) = sqlx::query_as(
+        "SELECT github_id, number, state FROM github_issue_fact
+          WHERE repository_id = $1 AND number = 3177",
+    )
+    .bind(repository_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the issue fact row");
+    assert_eq!(issue, (900001, 3177, "open".to_owned()));
+
+    let head_sha = hex_sha(0xbb01);
+    let pr: (i64, String) = sqlx::query_as(
+        "SELECT number, head_sha FROM github_pull_request_fact
+          WHERE repository_id = $1 AND number = 4001",
+    )
+    .bind(repository_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the PR fact row");
+    assert_eq!(pr, (4001, head_sha.clone()));
+
+    let check: (i64, Option<String>) = sqlx::query_as(
+        "SELECT github_id, conclusion FROM github_check_run_fact
+          WHERE repository_id = $1 AND head_sha = $2",
+    )
+    .bind(repository_id)
+    .bind(&head_sha)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the check-run fact row");
+    assert_eq!(check, (700001, Some("failure".to_owned())));
+
+    let merge_sha = hex_sha(0xdd01);
+    let merge: (i64, String) = sqlx::query_as(
+        "SELECT pull_number, merge_sha FROM github_merge_fact
+          WHERE repository_id = $1 AND merge_sha = $2",
+    )
+    .bind(repository_id)
+    .bind(&merge_sha)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the merge fact row");
+    assert_eq!(merge, (4002, merge_sha));
+
+    stub.shutdown();
+}
+
+// ── GHCHP1.2 ────────────────────────────────────────────────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ghchp1_2_repeated_sync_is_idempotent_and_retains_history() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let stub = GhStub::start(base_state(false)).await;
+    let first = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+    assert_eq!(first["check_runs"], 2, "{first}");
+    assert_eq!(first["history"], 0, "{first}");
+
+    // The open PR's check changes from failing to passing.
+    let open_head = hex_sha(0xbb01);
+    stub.update(|state| {
+        state.check_runs.insert(
+            open_head.clone(),
+            vec![check_run_fixture(
+                700001,
+                "checks",
+                &open_head,
+                "completed",
+                Some("success"),
+                &[4001],
+            )],
+        );
+    });
+    let second = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+    assert_eq!(second["issues"], 0, "{second}");
+    assert_eq!(second["branches"], 0, "{second}");
+    assert_eq!(second["pull_requests"], 0, "{second}");
+    assert_eq!(second["check_runs"], 1, "{second}");
+    assert_eq!(second["merges"], 0, "{second}");
+    assert_eq!(second["inserted"], 0, "{second}");
+    assert_eq!(second["updated"], 1, "{second}");
+    assert_eq!(second["history"], 1, "{second}");
+
+    // No duplicate rows; the check row reflects the new conclusion.
+    assert_eq!(count(&pg, "github_check_run_fact", repository_id).await, 2);
+    assert_eq!(count(&pg, "github_issue_fact", repository_id).await, 1);
+    assert_eq!(count(&pg, "github_branch_fact", repository_id).await, 3);
+    assert_eq!(
+        count(&pg, "github_pull_request_fact", repository_id).await,
+        2
+    );
+    assert_eq!(count(&pg, "github_merge_fact", repository_id).await, 1);
+    let conclusion: Option<String> = sqlx::query_scalar(
+        "SELECT conclusion FROM github_check_run_fact
+          WHERE repository_id = $1 AND github_id = 700001",
+    )
+    .bind(repository_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the updated check row");
+    assert_eq!(conclusion.as_deref(), Some("success"));
+
+    // The previous fact is retained as history.
+    let (previous, current): (Value, Value) = sqlx::query_as(
+        "SELECT previous, current FROM github_fact_history
+          WHERE repository_id = $1 AND fact_kind = 'check_run' AND fact_key = '700001'",
+    )
+    .bind(repository_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the retained history row");
+    assert_eq!(previous["conclusion"], "failure", "{previous}");
+    assert_eq!(current["conclusion"], "success", "{current}");
+    stub.shutdown();
+}
+
+// ── GHCHP2.1 ────────────────────────────────────────────────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ghchp2_1_ci_passing_claim_refused_when_synced_check_failed() {
+    let (pg, seeded, admin, implementer, repository_id) = setup().await;
+    let stub = GhStub::start(base_state(false)).await;
+    ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+    let head_sha = hex_sha(0xbb01);
+    let project = charter(&pg, &seeded, admin, implementer, "p21").await;
+    record(
+        &pg,
+        &seeded,
+        implementer,
+        &project,
+        "branch",
+        json!({"name": "issue/3177-github-channel-sync", "base": "main"}),
+    )
+    .await;
+    record(
+        &pg,
+        &seeded,
+        implementer,
+        &project,
+        "pull_request",
+        json!({
+            "number": 4001,
+            "url": "https://github.com/nonagenticai/conveyor/pull/4001",
+            "head_sha": head_sha,
+            "paths": ["crates/actions/src/development.rs"],
+        }),
+    )
+    .await;
+
+    let refusal = refused(
+        &pg,
+        seeded.tenant,
+        implementer,
+        "development_projects.record_step",
+        json!({
+            "development_project_id": project,
+            "step": "ci",
+            "evidence": {"run_id": "run-1", "sha": head_sha, "verdict": "green"},
+        }),
+        stub.sources(),
+    )
+    .await;
+    assert_eq!(refusal.status, 409, "{refusal:?}");
+    assert_eq!(refusal.code, "github_fact_mismatch", "{refusal:?}");
+    assert!(
+        refusal.detail.contains("failure") && refusal.detail.contains("checks"),
+        "the mismatch error names the failing synced check: {}",
+        refusal.detail
+    );
+
+    // No step row is written for the refused claim.
+    let ci_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM development_step
+          WHERE development_project_id = $1 AND step = 'ci'",
+    )
+    .bind(Uuid::parse_str(&project).expect("project uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the ci steps");
+    assert_eq!(ci_rows, 0);
+    stub.shutdown();
+}
+
+// ── GHCHP2.2 ────────────────────────────────────────────────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ghchp2_2_merge_step_accepted_only_for_synced_merge_sha() {
+    let (pg, seeded, admin, implementer, repository_id) = setup().await;
+    let stub = GhStub::start(base_state(false)).await;
+    ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let merged_head = hex_sha(0xcc01);
+    let merge_sha = hex_sha(0xdd01);
+    let project = charter(&pg, &seeded, admin, implementer, "p22").await;
+    record(
+        &pg,
+        &seeded,
+        implementer,
+        &project,
+        "branch",
+        json!({"name": "issue/999-elsewhere", "base": "main"}),
+    )
+    .await;
+    record(
+        &pg,
+        &seeded,
+        implementer,
+        &project,
+        "pull_request",
+        json!({
+            "number": 4002,
+            "url": "https://github.com/nonagenticai/conveyor/pull/4002",
+            "head_sha": merged_head,
+        }),
+    )
+    .await;
+    let ci = record(
+        &pg,
+        &seeded,
+        implementer,
+        &project,
+        "ci",
+        json!({"run_id": "run-merge", "sha": merged_head, "verdict": "green"}),
+    )
+    .await;
+    assert_eq!(ci["evidence"]["github_fact"]["kind"], "check_runs", "{ci}");
+
+    // Review + merge gate approvals, then the merge step at the synced merge SHA.
+    let review = ok(
+        &pg,
+        seeded.tenant,
+        implementer,
+        "development_projects.review_gate",
+        json!({"development_project_id": project}),
+    )
+    .await;
+    decide(
+        &pg,
+        seeded.tenant,
+        reviewer,
+        review["approval_id"].as_str().expect("review approval id"),
+    )
+    .await;
+    let merge_gate = ok(
+        &pg,
+        seeded.tenant,
+        implementer,
+        "development_projects.merge_gate",
+        json!({"development_project_id": project}),
+    )
+    .await;
+    decide(
+        &pg,
+        seeded.tenant,
+        admin,
+        merge_gate["approval_id"]
+            .as_str()
+            .expect("merge approval id"),
+    )
+    .await;
+
+    let merged = record(
+        &pg,
+        &seeded,
+        implementer,
+        &project,
+        "merge",
+        json!({"merge_sha": merge_sha}),
+    )
+    .await;
+    assert_eq!(
+        merged["evidence"]["github_fact"]["kind"], "merge",
+        "{merged}"
+    );
+    assert_eq!(merged["evidence"]["github_fact"]["merge_sha"], merge_sha);
+    assert_eq!(merged["evidence"]["github_fact"]["pull_number"], 4002);
+
+    // An unmerged SHA is refused by the synced facts (not recorded as a merge).
+    let unmerged_sha = hex_sha(0xee99);
+    let refusal = refused(
+        &pg,
+        seeded.tenant,
+        implementer,
+        "development_projects.record_step",
+        json!({
+            "development_project_id": project,
+            "step": "merge",
+            "evidence": {"merge_sha": unmerged_sha},
+        }),
+        stub.sources(),
+    )
+    .await;
+    assert_eq!(refusal.status, 409, "{refusal:?}");
+    assert_eq!(refusal.code, "github_fact_mismatch", "{refusal:?}");
+    let merge_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM development_step
+          WHERE development_project_id = $1 AND step = 'merge'",
+    )
+    .bind(Uuid::parse_str(&project).expect("project uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the merge steps");
+    assert_eq!(merge_rows, 1);
+    stub.shutdown();
+}
+
+// ── GHCHP3.1 ────────────────────────────────────────────────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ghchp3_1_unit_state_read_from_synced_rows_without_github() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let stub = GhStub::start(base_state(false)).await;
+    ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+    let calls_before = stub.calls().len();
+
+    // A dead API base and no token: a read that called GitHub would fail here.
+    let dead_sources = IntegrationSources {
+        github_read_token: None,
+        github_api_base: "http://127.0.0.1:9".to_owned(),
+    };
+    let state = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.github_state",
+        json!({"issue_ref": format!("{REPO_SLUG}#3177")}),
+        dead_sources,
+    )
+    .await;
+    assert_eq!(
+        stub.calls().len(),
+        calls_before,
+        "the read must not call GitHub"
+    );
+
+    assert_eq!(state["repository_id"], repository_id.to_string());
+    assert_eq!(state["issue"]["number"], 3177, "{state}");
+    assert_eq!(state["issue"]["state"], "open", "{state}");
+    let branches = state["branches"].as_array().expect("branches");
+    assert!(
+        branches
+            .iter()
+            .any(|branch| branch["name"] == "issue/3177-github-channel-sync"),
+        "{state}"
+    );
+    let pulls = state["pull_requests"].as_array().expect("pull requests");
+    assert!(pulls.iter().any(|pull| pull["number"] == 4001), "{state}");
+    let checks = state["checks"].as_array().expect("checks");
+    assert!(
+        checks
+            .iter()
+            .any(|check| check["github_id"] == 700001 && check["conclusion"] == "failure"),
+        "{state}"
+    );
+    // The merged PR belongs to issue #999, not this unit's state.
+    assert!(
+        pulls.iter().all(|pull| pull["number"] != 4002),
+        "another unit's PR must not appear: {state}"
+    );
+    stub.shutdown();
+}

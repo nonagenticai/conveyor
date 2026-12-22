@@ -31,7 +31,7 @@ use std::time::Duration;
 use chrono::Utc;
 use conveyor_actions::eval::runs::{CASE_JOB_KIND, REGRADE_JOB_KIND};
 use conveyor_actions::invoke::{Authority, HandlerCtx, InvokeRequest, UsageContext, invoke};
-use conveyor_actions::prompt::{PromptError, compile_for_audit};
+use conveyor_actions::prompt::{PromptError, compile_for_audit_with_manifest};
 use conveyor_actions::registry::registry;
 use conveyor_actions::workflow::agent::run_step;
 use conveyor_auth::Role;
@@ -150,7 +150,19 @@ pub async fn run_case(
     // snapshot) before any call, so a fact-bearing or unresolved recipe is refused by name with
     // no model call and no slot written. Every other subject sends the case request as built.
     let (request, prompt_identity) = if eval.subject_kind == SubjectKind::Prompt {
-        match prompt_subject_request(pool, tenant, &eval, &run.environment, &request).await {
+        match prompt_subject_request(
+            pool,
+            tenant,
+            &eval,
+            &run.environment,
+            &request,
+            run_id,
+            case_id,
+            rep,
+            attempt,
+        )
+        .await
+        {
             Ok((request, identity)) => (request, Some(identity)),
             Err((class, detail)) => {
                 return fail(
@@ -347,12 +359,22 @@ struct PromptIdentity {
 /// `eval.prompt_ref` is the fallback for an ordinary start. v1 uses the audit compiler, which
 /// accepts literal all-`System` recipes and refuses a fact-bearing recipe by name: a fact-bearing
 /// prompt is measured through a bound `agent.run`, not through defaults the recipe never ran on.
+///
+/// A successful compile records its context manifest anchored to the eval run with the
+/// `(case, rep, attempt)` slot **before** the model call (AP-07/AP-08). A refusal or compile
+/// error never records one, and a manifest write failure fails the attempt without calling the
+/// model.
+#[allow(clippy::too_many_arguments)]
 async fn prompt_subject_request(
     pool: &PgPool,
     tenant: TenantId,
     eval: &store::eval::Eval,
     environment: &Value,
     base: &Value,
+    run_id: Uuid,
+    case_id: Uuid,
+    rep: i32,
+    attempt: i32,
 ) -> Result<(Value, PromptIdentity), (FailureClass, String)> {
     let pin = environment
         .get("prompt")
@@ -373,16 +395,92 @@ async fn prompt_subject_request(
                 "prompt_unresolved: the prompt subject names no prompt_ref".to_owned(),
             )
         })?;
-    let compiled = compile_for_audit(pool, tenant, &pin)
+    let compiled = compile_for_audit_with_manifest(pool, tenant, &pin)
         .await
         .map_err(prompt_compile_failure)?;
+    let conveyor_actions::prompt::CompiledWithManifest { prompt, manifest } = compiled;
     let identity = PromptIdentity {
-        prompt_ref: format!("{}@{}", compiled.key, compiled.version),
-        prompt_version: compiled.version.clone(),
-        prompt_sha256: compiled.sha256.clone(),
+        prompt_ref: format!("{}@{}", prompt.key, prompt.version),
+        prompt_version: prompt.version.clone(),
+        prompt_sha256: prompt.sha256.clone(),
     };
-    let request = completions_request(base, &compiled.text)?;
+    let request = completions_request(base, &prompt.text)?;
+    let model_ref = request
+        .get("model")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| eval.model_ref.clone());
+    let manifest_failure = |error: store::context_manifest::ContextManifestError| match error {
+        // A slot already recorded with a different prompt identity is a configuration conflict,
+        // not a transient service fault: retrying the same attempt would hit the same row.
+        conflict @ store::context_manifest::ContextManifestError::EvalSlotConflict { .. } => (
+            FailureClass::Harness,
+            format!("context_manifest_conflict: {conflict}"),
+        ),
+        store::context_manifest::ContextManifestError::Database(error)
+            if is_unique_violation(&error) =>
+        {
+            (
+                FailureClass::Harness,
+                format!("context_manifest_conflict: database: {error}"),
+            )
+        }
+        store::context_manifest::ContextManifestError::Database(error) => (
+            FailureClass::Serving,
+            format!("context_manifest_write_failed: database: {error}"),
+        ),
+        other => (
+            FailureClass::Harness,
+            format!("context_manifest_write_failed: {other}"),
+        ),
+    };
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        (
+            FailureClass::Serving,
+            format!("context_manifest_write_failed: database: {error}"),
+        )
+    })?;
+    let call = store::context_manifest::NewContextCall {
+        run_step_id: None,
+        action: "eval.prompt_subject",
+        prompt_ref: &identity.prompt_ref,
+        prompt_version: &identity.prompt_version,
+        prompt_sha256: &identity.prompt_sha256,
+        model_ref: model_ref.as_deref(),
+        eligible_sources: manifest.eligible_sources,
+        eligible_memory: manifest.eligible_memory,
+        entries: manifest.entries,
+        policy: manifest.policy,
+        budget: manifest.budget,
+        reconstructable: manifest.reconstructable,
+        missing: manifest.missing,
+        eval_case_id: Some(case_id),
+        eval_rep: Some(rep),
+        eval_attempt: Some(attempt),
+    };
+    store::context_manifest::record_anchor_call_tx(
+        &mut tx,
+        tenant,
+        store::context_manifest::ContextAnchor::EvalRun(run_id),
+        &call,
+    )
+    .await
+    .map_err(manifest_failure)?;
+    tx.commit().await.map_err(|error| {
+        (
+            FailureClass::Serving,
+            format!("context_manifest_write_failed: database: {error}"),
+        )
+    })?;
     Ok((request, identity))
+}
+
+/// Whether a database error is a unique-constraint refusal (SQLSTATE 23505).
+fn is_unique_violation(error: &sqlx::Error) -> bool {
+    matches!(
+        error,
+        sqlx::Error::Database(database) if database.code().as_deref() == Some("23505")
+    )
 }
 
 /// Map a prompt-compile refusal onto the eval's failure class and a typed detail code.

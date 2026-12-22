@@ -16,6 +16,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use chrono::NaiveDate;
 use conveyor_domain::TenantId;
 use conveyor_domain::blog::{RqChange, RqEntry, RqError, check_rq_change};
 use conveyor_store as store;
@@ -435,6 +436,47 @@ struct CaptureIndexRow {
     text_sha256: String,
 }
 
+/// The article manifest's required `published: YYYY-MM-DD` date.
+///
+/// The date lives in the `<!--build ... -->` manifest at byte 0, never in arbitrary HTML lines.
+/// Publish refuses an article without a manifest or with a missing/unparseable published date,
+/// so the artefact and capture date ordering below can never be skipped.
+fn article_published_date(article_html: &str) -> Result<NaiveDate, ActionError> {
+    let parsed = conveyor_blog::parse_manifest(article_html).ok_or_else(|| {
+        invalid(
+            "files",
+            "manifest_published_invalid",
+            "the article must begin with a <!--build ... --> manifest carrying published: YYYY-MM-DD",
+        )
+    })?;
+    let raw = parsed
+        .fields
+        .get("published")
+        .map(|value| value.trim())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            invalid(
+                "files",
+                "manifest_published_invalid",
+                "the article manifest has no published: YYYY-MM-DD date",
+            )
+        })?;
+    NaiveDate::parse_from_str(raw, "%Y-%m-%d").map_err(|_| {
+        invalid(
+            "files",
+            "manifest_published_invalid",
+            format!("the article manifest published date {raw:?} is not YYYY-MM-DD"),
+        )
+    })
+}
+
+/// The leading `YYYY-MM-DD` date of a timestamp string, when it parses.
+fn iso_date_prefix(value: &str) -> Option<NaiveDate> {
+    let trimmed = value.trim();
+    let candidate = trimmed.get(..10).unwrap_or(trimmed);
+    NaiveDate::parse_from_str(candidate, "%Y-%m-%d").ok()
+}
+
 /// Validate a capture index document and its referenced planned files: every row must carry
 /// `url`, `fetched_at`, `text_path`, `title` and `text_sha256`, the `text_path` must be a direct
 /// file under `docs/blog/research/<slug>/web/`, non-empty, and its bytes must hash to the row's
@@ -442,6 +484,8 @@ struct CaptureIndexRow {
 fn validate_capture_index(
     slug: &str,
     planned: &[PlannedFile],
+    base_files: &BTreeMap<String, Vec<u8>>,
+    published: NaiveDate,
     index_bytes: &[u8],
 ) -> Result<Vec<Value>, ActionError> {
     let value: Value = serde_json::from_slice(index_bytes).map_err(|error| {
@@ -480,6 +524,38 @@ fn validate_capture_index(
                 ));
             }
         }
+        let url = object["url"].as_str().expect("validated url").trim();
+        if conveyor_blog::is_repository_document_reference(url) {
+            return Err(invalid(
+                "files",
+                "source_capture_invalid",
+                format!(
+                    "capture index row {index} url {url:?} is a repository document; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source"
+                ),
+            ));
+        }
+        let fetched_at = object["fetched_at"]
+            .as_str()
+            .expect("validated fetched_at")
+            .trim();
+        let captured_on = iso_date_prefix(fetched_at).ok_or_else(|| {
+            invalid(
+                "files",
+                "capture_date_invalid",
+                format!(
+                    "capture index row {index} fetched_at {fetched_at:?} is not a YYYY-MM-DD timestamp"
+                ),
+            )
+        })?;
+        if captured_on > published {
+            return Err(invalid(
+                "files",
+                "date_after_published",
+                format!(
+                    "capture index row {index} url {url:?} was fetched {captured_on}, after the article published date {published}"
+                ),
+            ));
+        }
         let text_path = object
             .get("text_path")
             .and_then(Value::as_str)
@@ -501,23 +577,23 @@ fn validate_capture_index(
                 ),
             ));
         }
-        let bytes = planned
-            .iter()
-            .find_map(|file| {
-                if file.repo_path != text_path {
-                    return None;
-                }
-                match &file.source {
-                    PlannedSource::Document { bytes, .. } => Some(bytes.as_slice()),
-                    _ => None,
-                }
-            })
+        let planned_bytes = planned.iter().find_map(|file| {
+            if file.repo_path != text_path {
+                return None;
+            }
+            match &file.source {
+                PlannedSource::Document { bytes, .. } => Some(bytes.as_slice()),
+                _ => None,
+            }
+        });
+        let bytes = planned_bytes
+            .or_else(|| base_files.get(text_path).map(Vec::as_slice))
             .ok_or_else(|| {
                 invalid(
                     "files",
                     "capture_index_invalid",
                     format!(
-                        "capture index row {index} names text_path {text_path:?}, which is not a planned file"
+                        "capture index row {index} names text_path {text_path:?}, which is not a planned file or a base capture file"
                     ),
                 )
             })?;
@@ -715,8 +791,33 @@ fn article_rq_stances(article_html: &str) -> BTreeMap<String, String> {
     out
 }
 
-/// The register status a manifest stance moves an RQ to. `context` moves nothing.
-fn status_for_stance(stance: &str) -> Option<&'static str> {
+/// The article manifest's `evidence:` level (`hypothesis | demonstrated | measured`), lowercased.
+/// Absent when the manifest does not declare one.
+fn article_evidence_level(article_html: &str) -> String {
+    let report = conveyor_blog::manifest_parse("", article_html);
+    report
+        .fields
+        .get("evidence")
+        .map(|value| value.trim().to_ascii_lowercase())
+        .unwrap_or_default()
+}
+
+/// Whether an article's evidence level is observational enough to move an RQ status.
+///
+/// Per BLOG-SPEC §6 and the site taxonomy, `hypothesis` is argued from theory and design intent
+/// with no measurement; only `demonstrated` (observed at least once with a dated artefact) and
+/// `measured` (quantified on a stated population and method) count as evidence that moved a
+/// research question (BLOG-SPEC §13 row 7). A missing or unrecognised level moves nothing.
+fn evidence_moves_status(evidence_level: &str) -> bool {
+    matches!(evidence_level, "demonstrated" | "measured")
+}
+
+/// The register status a manifest stance moves an RQ to, when the article's evidence level can
+/// move it. `context` moves nothing in every case, and `hypothesis` never moves it.
+fn status_for_stance(stance: &str, evidence_level: &str) -> Option<&'static str> {
+    if !evidence_moves_status(evidence_level) {
+        return None;
+    }
     match stance {
         "supports" => Some("supported"),
         "complicates" => Some("partial"),
@@ -926,21 +1027,24 @@ fn status_of_line(line: &str) -> String {
 /// Apply one typed register edit to the base `research-questions.md` bytes.
 ///
 /// The edit appends `` `<slug>` (<stance>) `` to the named RQ's `articles:` list (replacing the
-/// empty-list `—`) and persists the stance-derived `status:` move (`supports` → supported,
-/// `complicates` → partial, `refutes` → contradicted; `context` leaves it unchanged), matching the
-/// homepage register format exactly and preserving every other byte. A repeat listing of the same
-/// slug with the same status is an identical no-op. A missing RQ block, status line or malformed
-/// `articles:` list is a typed refusal.
+/// empty-list `—`) and, only when the article's manifest `evidence:` is `demonstrated` or
+/// `measured`, persists the stance-derived `status:` move (`supports` → supported, `complicates`
+/// → partial, `refutes` → contradicted; `context` leaves it unchanged). A `hypothesis` article
+/// records its listing and leaves the existing status unchanged (BLOG-SPEC §13 row 7). A repeat
+/// listing of the same slug with the same status is an identical no-op. A missing RQ block,
+/// status line or malformed `articles:` list is a typed refusal.
 pub fn apply_register_edit(
     base: &[u8],
     edit: &RegisterEditIn,
     stance: &str,
+    evidence_level: &str,
 ) -> Result<Vec<u8>, ActionError> {
     apply_register_edit_one(
         base,
         edit.rq.as_deref().map(str::trim).unwrap_or(""),
         &edit.article_slug,
         stance,
+        evidence_level,
     )
 }
 
@@ -950,6 +1054,7 @@ fn apply_register_edit_one(
     rq: &str,
     article_slug: &str,
     stance: &str,
+    evidence_level: &str,
 ) -> Result<Vec<u8>, ActionError> {
     let text = std::str::from_utf8(base).map_err(|_| {
         refusal(
@@ -997,7 +1102,7 @@ fn apply_register_edit_one(
         ));
     }
     let already_listed = entries.iter().any(|(slug, _)| slug == article_slug);
-    let status_at = if let Some(moved) = status_for_stance(stance) {
+    let status_at = if let Some(moved) = status_for_stance(stance, evidence_level) {
         let Some(index) = block_status(&plain, start, end) else {
             return Err(refusal(
                 "files",
@@ -1048,10 +1153,11 @@ fn apply_register_edits(
     base: &[u8],
     article_slug: &str,
     edits: &[(String, String)],
+    evidence_level: &str,
 ) -> Result<Vec<u8>, ActionError> {
     let mut bytes = base.to_vec();
     for (rq, stance) in edits {
-        bytes = apply_register_edit_one(&bytes, rq, article_slug, stance)?;
+        bytes = apply_register_edit_one(&bytes, rq, article_slug, stance, evidence_level)?;
     }
     Ok(bytes)
 }
@@ -1189,15 +1295,18 @@ fn resolve_register_edits(
 
 /// Parse the register markdown into the domain's `RqEntry` rows.
 ///
-/// `move_statuses` applies the article's manifest stances: a non-context stance moves the RQ's
-/// status (`supports` → supported, `complicates` → partial, `refutes` → contradicted), which is
-/// the publish diff `check_rq_change` judges. `article` is the published slug only when the RQ's
-/// `articles:` list names it; `evidence` carries the stance when listed.
+/// `move_statuses` applies the article's manifest stances only when the manifest `evidence:` level
+/// is `demonstrated` or `measured`: `supports` → supported, `complicates` → partial, `refutes` →
+/// contradicted, `context` nothing; a `hypothesis` article leaves the status unchanged, matching
+/// the bytes `apply_register_edit_one` writes. This is the publish diff `check_rq_change` judges.
+/// `article` is the published slug only when the RQ's `articles:` list names it; the `RqEntry`
+/// `evidence` field carries the stance when listed.
 fn parse_register_entries(
     text: &str,
     article_stances: &BTreeMap<String, String>,
     article_slug: &str,
     move_statuses: bool,
+    evidence_level: &str,
 ) -> Result<Vec<RqEntry>, ActionError> {
     let plain: Vec<&str> = text
         .split_inclusive('\n')
@@ -1237,7 +1346,7 @@ fn parse_register_entries(
         if move_statuses
             && let Some(moved) = article_stances
                 .get(&id)
-                .and_then(|stance| status_for_stance(stance))
+                .and_then(|stance| status_for_stance(stance, evidence_level))
         {
             status = moved.to_owned();
         }
@@ -1547,6 +1656,31 @@ async fn blog_publish(
     // Direct `.md`/`.json` files under the same web directory are validated by the same index
     // gate before any transport or evidence write.
     let web_dir = format!("docs/blog/research/{}/web/", input.slug);
+    let published_date = article_published_date(&article_html)?;
+    let dossier = conveyor_blog::model::Dossier::parse_toml(&dossier_toml)
+        .map_err(|error| invalid("files", "dossier_invalid_toml", error.to_string()))?;
+    for artefact in &dossier.artefact {
+        let date = NaiveDate::parse_from_str(artefact.date.trim(), "%Y-%m-%d").map_err(|_| {
+            invalid(
+                "files",
+                "artefact_date_invalid",
+                format!(
+                    "dossier artefact {} has date {:?}; expected YYYY-MM-DD",
+                    artefact.reference, artefact.date
+                ),
+            )
+        })?;
+        if date > published_date {
+            return Err(invalid(
+                "files",
+                "date_after_published",
+                format!(
+                    "dossier artefact {} is dated {}, after the article published date {published_date}",
+                    artefact.reference, artefact.date
+                ),
+            ));
+        }
+    }
     let mut seen_paths: BTreeSet<String> =
         planned.iter().map(|file| file.repo_path.clone()).collect();
     let mut index_rows: Vec<CaptureIndexRow> = Vec::new();
@@ -1557,6 +1691,15 @@ async fn blog_publish(
                 &format!("captures[{index}].url"),
                 "invalid_capture",
                 "the capture url must not be empty",
+            ));
+        }
+        if conveyor_blog::is_repository_document_reference(&url) {
+            return Err(invalid(
+                &format!("captures[{index}].url"),
+                "source_capture_invalid",
+                format!(
+                    "capture url {url:?} is a repository document; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source"
+                ),
             ));
         }
         let document = store::document::get_document_tx(&mut *tx, ctx.tenant, capture.document_id)
@@ -1590,17 +1733,27 @@ async fn blog_publish(
                     .filter(|value| !value.is_empty())
                     .map(str::to_owned)
             });
-        if let Some(stored) = stored_url.as_deref()
-            && stored != url
-        {
-            return Err(invalid(
-                &format!("captures[{index}].url"),
-                "capture_url_mismatch",
-                format!(
-                    "capture document {} records url {stored:?}, not the supplied {url:?}",
-                    capture.document_id
-                ),
-            ));
+        if let Some(stored) = stored_url.as_deref() {
+            if conveyor_blog::is_repository_document_reference(stored) {
+                return Err(invalid(
+                    &format!("captures[{index}].url"),
+                    "source_capture_invalid",
+                    format!(
+                        "capture document {} records repository document url {stored:?}; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source",
+                        capture.document_id
+                    ),
+                ));
+            }
+            if stored != url {
+                return Err(invalid(
+                    &format!("captures[{index}].url"),
+                    "capture_url_mismatch",
+                    format!(
+                        "capture document {} records url {stored:?}, not the supplied {url:?}",
+                        capture.document_id
+                    ),
+                ));
+            }
         }
         let bytes = load_plan_document(&mut *tx, ctx.tenant, capture.document_id, action).await?;
         if bytes.is_empty() {
@@ -1643,6 +1796,22 @@ async fn blog_publish(
                     .map(str::to_owned)
             })
             .unwrap_or_else(|| document.created_at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
+        let captured_on = iso_date_prefix(&fetched_at).ok_or_else(|| {
+            invalid(
+                &format!("captures[{index}].fetched_at"),
+                "capture_date_invalid",
+                format!("capture {url:?} fetched_at {fetched_at:?} is not a YYYY-MM-DD timestamp"),
+            )
+        })?;
+        if captured_on > published_date {
+            return Err(invalid(
+                &format!("captures[{index}].fetched_at"),
+                "date_after_published",
+                format!(
+                    "capture {url:?} was fetched {captured_on}, after the article published date {published_date}"
+                ),
+            ));
+        }
         let title = capture
             .title
             .as_deref()
@@ -1707,48 +1876,35 @@ async fn blog_publish(
             text_sha256,
         });
     }
-    if !index_rows.is_empty() {
+    if input.captures.is_empty() {
         let index_path = format!("{web_dir}index.json");
-        if !seen_paths.insert(index_path.clone()) {
-            return Err(invalid(
-                "captures",
-                "duplicate_path",
-                format!("{index_path} appears twice in the plan"),
-            ));
-        }
-        let index_bytes = format!(
-            "{}\n",
-            serde_json::to_string_pretty(&index_rows).expect("capture index serialises")
-        )
-        .into_bytes();
-        let file_digest = digest(&index_bytes);
-        planned.push(PlannedFile {
-            repo_path: index_path,
-            source: PlannedSource::Document {
-                bytes: index_bytes,
-                digest: file_digest,
-            },
+        let direct_index_bytes = planned.iter().find_map(|file| {
+            if file.repo_path != index_path {
+                return None;
+            }
+            match &file.source {
+                PlannedSource::Document { bytes, .. } => Some(bytes.as_slice()),
+                _ => None,
+            }
         });
+        let early_rows = match direct_index_bytes {
+            Some(bytes) => validate_capture_index(
+                &input.slug,
+                &planned,
+                &BTreeMap::new(),
+                published_date,
+                bytes,
+            )?,
+            None => Vec::new(),
+        };
+        validate_dossier_captures(&dossier_toml, &input.slug, &early_rows)?;
     }
-    let index_path = format!("{web_dir}index.json");
-    let index_bytes = planned.iter().find_map(|file| {
-        if file.repo_path != index_path {
-            return None;
-        }
-        match &file.source {
-            PlannedSource::Document { bytes, .. } => Some(bytes.clone()),
-            _ => None,
-        }
-    });
-    let validated_index = match index_bytes {
-        Some(bytes) => validate_capture_index(&input.slug, &planned, &bytes)?,
-        None => Vec::new(),
-    };
-    validate_dossier_captures(&dossier_toml, &input.slug, &validated_index)?;
 
     // P4.6: the register edit is validated before any write transport call. The article manifest
-    // is the authority on which RQs the article carries and how its stance moves them.
+    // is the authority on which RQs the article carries, how its stance reads them, and how its
+    // evidence level moves them (a `hypothesis` article never moves a status).
     let article_stances = article_rq_stances(&article_html);
+    let evidence_level = article_evidence_level(&article_html);
     let register_index = input
         .files
         .iter()
@@ -1787,7 +1943,12 @@ async fn blog_publish(
     )
     .await?;
 
-    let mut base_sha: Option<String> = None;
+    // The base commit is read once: the register edit, the preserved capture index and the
+    // base tree all pin to it.
+    let base_head = github
+        .branch_head(&repo, &input.base)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
     if let Some((index, resolved)) = pending_register {
         if resolved.rqs.is_empty() {
             // A zero-RQ article declares no RQ to list: the register entry is optional and is
@@ -1796,10 +1957,7 @@ async fn blog_publish(
         } else {
             // The base register is read at the pinned base commit for the deterministic edit and
             // the RQ diff; every refusal leaves no branch, commit, tree or pull request.
-            let pinned_base = github
-                .branch_head(&repo, &input.base)
-                .await
-                .map_err(|error| crate::blog::github_failure(action, error))?;
+            let pinned_base = base_head.clone();
             let base_file = github
                 .file_at(&repo, REGISTER_PATH, Some(pinned_base.as_str()))
                 .await
@@ -1811,8 +1969,12 @@ async fn blog_publish(
                     ),
                     other => crate::blog::github_failure(action, other),
                 })?;
-            let register_bytes =
-                apply_register_edits(&base_file.content, &input.slug, &resolved.rqs)?;
+            let register_bytes = apply_register_edits(
+                &base_file.content,
+                &input.slug,
+                &resolved.rqs,
+                &evidence_level,
+            )?;
             let base_text = std::str::from_utf8(&base_file.content).map_err(|_| {
                 refusal(
                     "files",
@@ -1827,10 +1989,20 @@ async fn blog_publish(
                     format!("{REGISTER_PATH} after the edit is not UTF-8 text"),
                 )
             })?;
-            let base_entries =
-                parse_register_entries(base_text, &article_stances, &input.slug, false)?;
-            let head_entries =
-                parse_register_entries(head_text, &article_stances, &input.slug, true)?;
+            let base_entries = parse_register_entries(
+                base_text,
+                &article_stances,
+                &input.slug,
+                false,
+                &evidence_level,
+            )?;
+            let head_entries = parse_register_entries(
+                head_text,
+                &article_stances,
+                &input.slug,
+                true,
+                &evidence_level,
+            )?;
             let change = RqChange {
                 register_ref: pinned_base.clone(),
                 publish_pr: true,
@@ -1844,8 +2016,180 @@ async fn blog_publish(
                 bytes: register_bytes,
                 digest,
             };
-            base_sha = Some(pinned_base);
         }
+    }
+
+    // P3 capture preservation: keep the base branch's reviewed capture rows in web/index.json,
+    // validate them against the base tree and merge the new captures on top; base capture files
+    // are not deleted, so a re-publish never orphans a reviewed capture.
+    let index_path = format!("{web_dir}index.json");
+    if !index_rows.is_empty() {
+        let base_index_bytes = match github
+            .file_at(&repo, &index_path, Some(base_head.as_str()))
+            .await
+        {
+            Ok(file) => Some(file.content),
+            Err(GitHubError::NotFound { .. }) => None,
+            Err(error) => return Err(crate::blog::github_failure(action, error)),
+        };
+        let mut base_capture_files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+        let mut merged_index_rows: Vec<Value> = Vec::new();
+        if let Some(bytes) = base_index_bytes.as_deref() {
+            let parsed: Value = serde_json::from_slice(bytes).map_err(|error| {
+                invalid(
+                    "files",
+                    "capture_index_invalid",
+                    format!("base {index_path} is not valid JSON: {error}"),
+                )
+            })?;
+            let rows = parsed.as_array().ok_or_else(|| {
+                invalid(
+                    "files",
+                    "capture_index_invalid",
+                    format!("base {index_path} must be a JSON array of capture rows"),
+                )
+            })?;
+            for (row_index, row) in rows.iter().enumerate() {
+                let object = row.as_object().ok_or_else(|| {
+                    invalid(
+                        "files",
+                        "capture_index_invalid",
+                        format!("base capture index row {row_index} is not a JSON object"),
+                    )
+                })?;
+                for field in ["url", "fetched_at", "text_path", "title", "text_sha256"] {
+                    let present = object
+                        .get(field)
+                        .and_then(Value::as_str)
+                        .is_some_and(|value| !value.trim().is_empty());
+                    if !present {
+                        return Err(invalid(
+                            "files",
+                            "capture_index_invalid",
+                            format!("base capture index row {row_index} has no {field}"),
+                        ));
+                    }
+                }
+                let url = object["url"].as_str().expect("validated url").trim();
+                if conveyor_blog::is_repository_document_reference(url) {
+                    return Err(invalid(
+                        "files",
+                        "source_capture_invalid",
+                        format!(
+                            "base capture index row {row_index} url {url:?} is a repository document; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source"
+                        ),
+                    ));
+                }
+                let text_path = object["text_path"]
+                    .as_str()
+                    .expect("validated text_path")
+                    .trim();
+                let rest = text_path.strip_prefix(&web_dir).ok_or_else(|| {
+                invalid(
+                    "files",
+                    "capture_index_invalid",
+                    format!(
+                        "base capture index row {row_index} names text_path {text_path:?} outside {web_dir}"
+                    ),
+                )
+            })?;
+                if rest.is_empty() || rest.contains('/') {
+                    return Err(invalid(
+                        "files",
+                        "capture_index_invalid",
+                        format!(
+                            "base capture index row {row_index} names text_path {text_path:?} that is not a direct file under {web_dir}"
+                        ),
+                    ));
+                }
+                let file = github
+                .file_at(&repo, text_path, Some(base_head.as_str()))
+                .await
+                .map_err(|error| match error {
+                    GitHubError::NotFound { .. } => invalid(
+                        "files",
+                        "capture_index_invalid",
+                        format!(
+                            "base capture index row {row_index} names missing file {text_path:?}"
+                        ),
+                    ),
+                    other => crate::blog::github_failure(action, other),
+                })?;
+                let want = object["text_sha256"]
+                    .as_str()
+                    .expect("validated text_sha256")
+                    .trim();
+                let got = digest(&file.content);
+                if got != want {
+                    return Err(invalid(
+                        "files",
+                        "capture_index_invalid",
+                        format!(
+                            "base capture index row {row_index} text_sha256 {want:?} does not match {text_path:?} ({got})"
+                        ),
+                    ));
+                }
+                let fetched_at = object["fetched_at"].as_str().expect("validated fetched_at");
+                let captured_on = iso_date_prefix(fetched_at).ok_or_else(|| {
+                    invalid(
+                        "files",
+                        "capture_index_invalid",
+                        format!(
+                            "base capture {url:?} fetched_at {fetched_at:?} is not a YYYY-MM-DD timestamp"
+                        ),
+                    )
+                })?;
+                if captured_on > published_date {
+                    return Err(invalid(
+                        "files",
+                        "date_after_published",
+                        format!(
+                            "base capture {url:?} was fetched {captured_on}, after the article published date {published_date}"
+                        ),
+                    ));
+                }
+                base_capture_files.insert(text_path.to_owned(), file.content);
+                merged_index_rows.push(Value::Object(object.clone()));
+            }
+        }
+        let new_urls: BTreeSet<String> = index_rows.iter().map(|row| row.url.clone()).collect();
+        merged_index_rows.retain(|row| {
+            !row.get("url")
+                .and_then(Value::as_str)
+                .is_some_and(|url| new_urls.contains(url.trim()))
+        });
+        for row in &index_rows {
+            merged_index_rows
+                .push(serde_json::to_value(row).expect("a capture index row serialises to JSON"));
+        }
+        if !seen_paths.insert(index_path.clone()) {
+            return Err(invalid(
+                "captures",
+                "duplicate_path",
+                format!("{index_path} appears twice in the plan"),
+            ));
+        }
+        let index_bytes = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&merged_index_rows).expect("capture index serialises")
+        )
+        .into_bytes();
+        let rows = validate_capture_index(
+            &input.slug,
+            &planned,
+            &base_capture_files,
+            published_date,
+            &index_bytes,
+        )?;
+        let file_digest = digest(&index_bytes);
+        planned.push(PlannedFile {
+            repo_path: index_path.clone(),
+            source: PlannedSource::Document {
+                bytes: index_bytes,
+                digest: file_digest,
+            },
+        });
+        validate_dossier_captures(&dossier_toml, &input.slug, &rows)?;
     }
 
     let snapshot = snapshot_sha(&input.base, &planned);
@@ -1879,13 +2223,7 @@ async fn blog_publish(
     }
 
     // The base commit and its tree.
-    let head = match base_sha {
-        Some(sha) => sha,
-        None => github
-            .branch_head(&repo, &input.base)
-            .await
-            .map_err(|error| crate::blog::github_failure(action, error))?,
-    };
+    let head = base_head;
     let base_tree = github
         .commit_tree(&repo, &head)
         .await
@@ -2087,8 +2425,13 @@ mod tests {
             RQ-2 — The frameworks transfer\n\n\
             status: open\n\
             articles: `a` (context), `b` (supports)\n";
-        let applied = apply_register_edit(base.as_bytes(), &register_edit("RQ-1"), "supports")
-            .expect("the edit applies");
+        let applied = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-1"),
+            "supports",
+            "measured",
+        )
+        .expect("the edit applies");
         let text = String::from_utf8(applied.clone()).expect("utf8");
         assert_eq!(
             text,
@@ -2099,8 +2442,13 @@ mod tests {
                     1
                 )
         );
-        let appended = apply_register_edit(base.as_bytes(), &register_edit("RQ-2"), "complicates")
-            .expect("the edit appends");
+        let appended = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-2"),
+            "complicates",
+            "measured",
+        )
+        .expect("the edit appends");
         let appended = String::from_utf8(appended).expect("utf8");
         assert!(
             appended.contains(
@@ -2112,9 +2460,49 @@ mod tests {
             appended.contains("status: partial\n"),
             "RQ-2's complicates stance moves its status: {appended}"
         );
-        let repeat = apply_register_edit(&applied, &register_edit("RQ-1"), "supports")
+        let repeat = apply_register_edit(&applied, &register_edit("RQ-1"), "supports", "measured")
             .expect("the repeat edit is a no-op");
         assert_eq!(repeat, applied, "a repeat listing changes no bytes");
+    }
+
+    #[test]
+    fn a_hypothesis_register_edit_records_the_listing_without_moving_status() {
+        let base = "# Research questions\n\n\
+            RQ-1 — Determinism pays\n\n\
+            status: open\n\
+            articles: —\n";
+        let applied = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-1"),
+            "supports",
+            "hypothesis",
+        )
+        .expect("the edit applies");
+        let text = String::from_utf8(applied).expect("utf8");
+        assert!(text.contains("status: open\n"), "{text}");
+        assert!(
+            text.contains("articles: `lineage-article` (supports)\n"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn parse_register_entries_gates_register_edit_status_on_evidence() {
+        let text = "# Research questions\n\n\
+            RQ-1 — Determinism pays\n\n\
+            status: open\n\
+            articles: `lineage-article` (supports)\n";
+        let stances =
+            std::collections::BTreeMap::from([("RQ-1".to_owned(), "supports".to_owned())]);
+        let hypothesis =
+            parse_register_entries(text, &stances, "lineage-article", true, "hypothesis")
+                .expect("parse hypothesis entries");
+        assert_eq!(hypothesis[0].status, "open");
+        assert_eq!(hypothesis[0].article.as_deref(), Some("lineage-article"));
+        assert_eq!(hypothesis[0].evidence, vec!["supports".to_owned()]);
+        let measured = parse_register_entries(text, &stances, "lineage-article", true, "measured")
+            .expect("parse measured entries");
+        assert_eq!(measured[0].status, "supported");
     }
 
     #[test]
@@ -2123,13 +2511,23 @@ mod tests {
             RQ-1 — Determinism pays\n\n\
             status: open\n\
             articles: —\n";
-        let missing = apply_register_edit(base.as_bytes(), &register_edit("RQ-9"), "supports")
-            .expect_err("no RQ-9");
+        let missing = apply_register_edit(
+            base.as_bytes(),
+            &register_edit("RQ-9"),
+            "supports",
+            "measured",
+        )
+        .expect_err("no RQ-9");
         assert_eq!(missing.code, "register_rq_missing");
 
         let malformed = base.replace("articles: —", "articles: not-a-list");
-        let error = apply_register_edit(malformed.as_bytes(), &register_edit("RQ-1"), "supports")
-            .expect_err("malformed list");
+        let error = apply_register_edit(
+            malformed.as_bytes(),
+            &register_edit("RQ-1"),
+            "supports",
+            "measured",
+        )
+        .expect_err("malformed list");
         assert_eq!(error.code, "register_list_malformed");
     }
 }

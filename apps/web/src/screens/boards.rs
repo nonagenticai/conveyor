@@ -593,6 +593,8 @@ pub fn BoardScreen() -> impl IntoView {
         // Likewise, a refetch that lands while an evidence dialog is open would rebuild the card
         // tiles and drop the tile-local dialog state; `archive_open` defers it like `drag`.
         let dragging = drag.get().is_some();
+        // An evidence dialog open on a card must keep its tile mounted: replacing the card
+        // list tears the dialog's host out of the DOM mid-click.
         let dialog_open = archive_open.get();
         if let Some(Ok(body)) = data.get()
             && !dragging

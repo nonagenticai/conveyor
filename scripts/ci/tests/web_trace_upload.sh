@@ -47,8 +47,11 @@ PY
 )"
 [ -n "$step" ] || fail "$WF carries no actions/upload-artifact step"
 
-grep -qF 'if: failure()' <<<"$step" \
+grep -qE '^[[:space:]]*if:.*failure\(\)' <<<"$step" \
   || fail "the upload step is not conditional on failure"
+if grep -qF 'always()' <<<"$step"; then
+  fail "the upload step runs always instead of on failure"
+fi
 grep -qF 'uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2' <<<"$step" \
   || fail "the upload step does not pin actions/upload-artifact at cf430e03 (v7.0.2)"
 grep -qF 'name: web-test-results' <<<"$step" \

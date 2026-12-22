@@ -509,13 +509,23 @@ impl KnowledgeSelector {
 pub struct SelectorError {
     /// The explanation.
     pub message: String,
+    /// The 0-based index into the recipe's `sections` where the bad selector sat, when the
+    /// caller that parsed it knows (the store's create validation fills it in).
+    pub section_index: Option<usize>,
 }
 
 impl SelectorError {
     fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
+            section_index: None,
         }
+    }
+
+    /// Attach the 0-based section index the selector sat at.
+    pub fn at_section(mut self, section_index: usize) -> Self {
+        self.section_index = Some(section_index);
+        self
     }
 }
 
@@ -850,7 +860,12 @@ pub fn cache_hostile_layout(blocks: &[Block], total_chars: u32) -> Option<CacheH
         .iter()
         .filter(|block| !block.volatile)
         .fold(0u32, |tail, block| tail.saturating_add(block.chars));
-    if tail_chars < CACHE_HOSTILE_MIN_TAIL_CHARS || tail_chars < total_chars / 10 {
+    // Exact integer comparison: a tail of 1024 of 10,240 is exactly one tenth (flagged), while
+    // 1024 of 10,241 is under one tenth (not flagged); the old `total_chars / 10` floor rounded
+    // 10,241–10,249 down to 1024 and flagged them wrongly.
+    if tail_chars < CACHE_HOSTILE_MIN_TAIL_CHARS
+        || u64::from(tail_chars) * 10 < u64::from(total_chars)
+    {
         return None;
     }
     Some(CacheHostile {

@@ -20,7 +20,7 @@ decision.
 The four `review.artifacts` kinds are one cross-project `UNION ALL`: a document awaiting a publish
 decision, a `delivery-manifest` export, a run with an open `review_item`, and an open
 `run_annotation` on a run stage. A pruned run leaves its open annotation in place as a detached
-row (`run_id` and `run_step_id` set null by migration 0218), titled `Detached annotation`, and it
+row (`run_id` and `run_step_id` set null by migration 0227), titled `Detached annotation`, and it
 stays in the `annotation` queue. A run's output artefact is the exception — it is opened from the
 run it belongs to through the Studio's existing artefact screen, so it has no queue row.
 
@@ -38,7 +38,7 @@ A queue item is only useful if the opener has what the decision acts on. For the
 classes that is `document_id`; for a run review it is `run_id` + the `review_item` `item_id`; for
 an annotation it is the `run_annotation` `item_id`, its own `body`, `author_id` and `timecode_ms`,
 and the `run_id` + annotated `stage_id` (`run_step_id`) while the run and stage still exist. A
-detached annotation — left behind when `run.prune` deletes its run (migration 0218) — queues with
+detached annotation — left behind when `run.prune` deletes its run (migration 0227) — queues with
 `item_id` and its content fields intact, `run_id` and `stage_id` null, and the title `Detached
 annotation`. `body`, `author_id` and `timecode_ms` are returned only for the `annotation` class
 (and `timecode_ms` only when the annotation carries one); they are null for every other class. The

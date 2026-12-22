@@ -215,11 +215,12 @@ record: documents 2,203→**2,204** (all published); projects 76→**81** (activ
 programme stage unset 1→**6**); projects without a live contract 23→**28**; tranches 17→**18**
 (planned 1→**2**; numbers 0–17); streams' cells 85→**90** and tranches 17→**18**; contracts,
 benefits, registers and iterations unchanged. **On 2026-12-21 the bundle 4d317d19c9** re-measured
-the live record: documents 2,204→**2,208** (all published); governed assets 310→**311**;
-compliance reviews 173→**174** (consistent 39→**40**, live contracts without a compliance review
-100→**99**); benefit links 18→**19** and measurements 31→**35**; benefit profiles draft 6→**4**
-and realized 3→**5** (realisation 5 `baselined`, 8 `realised`); benefit register open 93→**99**;
-projects, tranches, contracts, streams, iterations, dependencies and plan bindings unchanged.
+the live record: documents 2,204→**2,208** (all published); governed assets 310→**311**; benefit
+profiles realized 3→**5** and draft 6→**4**; links 18→**19**, measurements 31→**35**, realisation
+4→**8** `realised` and 5 `baselined` (the `transitioned` bucket is gone); compliance reviews
+173→**174** (consistent 39→**40**; live contracts without a compliance review 100→**99**); benefit
+register open 93→**99** (benefits 123→**129**); projects, tranches, contracts, streams, issues,
+iterations, dependencies and plan bindings unchanged.
 
 - **The programme carries 81 projects**: 10 closed, 61 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 7 draft (`BLOG-PROGRAMME`, `M7` and `ARCH-PRELIM`,
@@ -403,7 +404,7 @@ reconciliation compares its own derived figures with that roll-up and opens an i
 difference; the transport and its TLS policy belong to the platform's external-action path. And it
 does not claim that every programme benefit is yet realized: the 2026-12-21 record reads 8
 `realised` and 5 `baselined` profiles (13 benefit profiles in all), and a
-transitioned benefit is not promoted to realized without a post-transition reading — exactly what
+baselined benefit is not promoted to realized without a post-transition reading — exactly what
 a benefits discipline is supposed to make visible.
 
 ## 8. References

@@ -16,9 +16,12 @@ modules, the Playwright specs), and emits one row per surface with a verdict:
   absent          the console has no surface for it
   backend-absent  the mock names a read no action or table provides
   pack-only       the surface is the public design pack's, not a console destination
+  exempt          a walk read is reached on another console screen or has a recorded reason
+                  (the same reasons as `scripts/ci/tests/walk_read_parity.sh`, issue #2673)
 
-Every non-live row names the owning issue; `--check` refuses an unowned gap. The owner map is
-`UNITS` below — the issue numbers are the live queue, updated when a unit lands.
+Every non-live row outside `pack-only`/`exempt` names the owning issue; `--check` refuses an
+unowned gap. The owner map is `UNITS` below — the issue numbers are the live queue, updated
+when a unit lands.
 
 Deterministic: no clock, no network, sorted rows. `--print` shows the ledger.
 """
@@ -87,8 +90,8 @@ SURFACES = {
     "architecture": {"title": "System architecture", "route": "/architecture"},
     "scope": {
         "title": "Capability scope",
-        "route": "/scope",
-        "gap": "scope-page",
+        "route": "/programme",
+        "tab": "scope",
     },
     "documents": {"title": "Documents", "route": "/documents"},
     "control": {
@@ -223,6 +226,32 @@ def screens() -> dict[str, list[str]]:
         for name in re.findall(r"pub fn ([A-Za-z0-9_]+)\s*\(", path.read_text()):
             found.setdefault(name, []).append(rel)
     return found
+
+
+def screen_text(files: list[str]) -> str:
+    """A component's files plus the screens modules they import one hop (issue #2673)."""
+    seen = list(files)
+    joined = "\n".join(read(path) for path in seen)
+    for module in sorted(set(re.findall(r"use crate::screens::([a-z0-9_]+)::", joined))):
+        target = f"apps/web/src/screens/{module}.rs"
+        if target not in seen and (ROOT / target).exists():
+            seen.append(target)
+    return "\n".join(read(path) for path in seen)
+
+
+# The walk-read parity reasons recorded by issue #2673 (`walk_read_parity.sh`): a walk read
+# reached on another console screen, or a route that is a redirect/duplicate. A row is never
+# exempt without a reason.
+WALK_EXEMPT = {
+    ("/evals/improvement", "coach.list"):
+        "the console's /improve screen renders coach.list; /evals/improvement is the benchmark hillclimb screen",
+    ("/evals/improvement", "lessons.list"):
+        "the console's /improve screen renders lessons.list; /evals/improvement is the benchmark hillclimb screen",
+    ("/settings/inference", "approval_policies.list"):
+        "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
+    ("/knowledge", "capabilities.list"):
+        "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+}
 
 
 def spec_files() -> dict[str, str]:
@@ -453,26 +482,42 @@ def walk_rows(registry: set[str]) -> list[dict]:
             continue
         comp = routes[path]
         files = comps.get(comp, [])
-        text = "\n".join(read(f) for f in files) if files else ""
+        text = screen_text(files) if files else ""
         named = action_literals(text, registry)
         gap = [a for a in reads if a not in named]
         if gap:
-            rows.append({
-                "section": "walk-read",
-                "id": path,
-                "title": screen.get("title") or path,
-                "verdict": "partial",
-                "evidence": [f"{files[0] if files else 'apps/web/src/app.rs'} ({comp})", "crates/walk-game/data/screens.json"],
-                "owner": UNITS.get("walk-read-parity", 0) or None,
-                "note": "walk reads not named by the console screen: " + ", ".join(gap),
-            })
+            remaining = [a for a in gap if (path, a) not in WALK_EXEMPT]
+            evidence = [f"{files[0] if files else 'apps/web/src/app.rs'} ({comp})", "crates/walk-game/data/screens.json"]
+            if remaining:
+                rows.append({
+                    "section": "walk-read",
+                    "id": path,
+                    "title": screen.get("title") or path,
+                    "verdict": "partial",
+                    "evidence": evidence,
+                    "owner": UNITS.get("walk-read-parity", 0) or None,
+                    "note": "walk reads not named by the console screen: " + ", ".join(remaining),
+                })
+            else:
+                reasons = "; ".join(
+                    f"{a}: {WALK_EXEMPT[(path, a)]}" for a in gap if (path, a) in WALK_EXEMPT
+                )
+                rows.append({
+                    "section": "walk-read",
+                    "id": path,
+                    "title": screen.get("title") or path,
+                    "verdict": "exempt",
+                    "evidence": evidence,
+                    "owner": None,
+                    "note": "walk reads exempt with reason: " + reasons,
+                })
     return rows
 
 
 def build() -> dict:
     registry = set(json.loads(read("docs/design/data/actions.json"))["actions"])
     rows = surface_rows(registry) + workbench_rows(registry) + game_rows() + walk_rows(registry)
-    order = {"absent": 0, "partial": 1, "backend-absent": 2, "pack-only": 3, "live": 4}
+    order = {"absent": 0, "partial": 1, "backend-absent": 2, "pack-only": 3, "exempt": 4, "live": 5}
     rows.sort(key=lambda r: (r["section"], order.get(r["verdict"], 9), r["id"]))
     counts: dict[str, int] = {}
     for row in rows:
@@ -544,7 +589,7 @@ def main(argv: list[str]) -> int:
             states = open_issues_from_gh()
         gaps = 0
         for row in ledger["rows"]:
-            if row["verdict"] == "live" or row["verdict"] == "pack-only":
+            if row["verdict"] in {"live", "pack-only", "exempt"}:
                 continue
             owner = row.get("owner")
             if not owner:
