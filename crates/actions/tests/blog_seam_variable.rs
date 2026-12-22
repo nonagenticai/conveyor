@@ -588,7 +588,12 @@ async fn drive_review(pg: &support::Pg, seeded: &support::Seeded) -> ReviewRun {
         "failing_beat": "transfer",
         "dossier_slice": "",
         "sections": [{"id": "claim", "text": "The bounded queue sets the pace."}],
-        "contract": {"sources": "msp-5"},
+        "contract": {
+            "sources": "msp-5",
+            "evidence": "measured",
+            "rqs": "RQ-1:supports",
+            "published": "2026-12-09"
+        },
     });
 
     let definition = review_definition();

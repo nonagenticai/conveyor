@@ -753,7 +753,12 @@ fn review_inputs(initial: &ArticleSections) -> Value {
         "beat_slices": beat_slices,
         "writer_run": "run-authoring-1",
         "sections": initial,
-        "contract": {"sources": "msp-5"},
+        "contract": {
+            "sources": "msp-5",
+            "evidence": "measured",
+            "rqs": "RQ-1:supports",
+            "published": "2026-12-09"
+        },
         "questions": [
             {"question": "Why two layers?", "answer": "They are visible in the queue."},
             {"question": "What breaks it?", "answer": "An unbounded producer."},
@@ -849,6 +854,7 @@ fn sentence_map(sentence: &str, state: ClaimState) -> serde_json::Value {
                 id: Some("c000000000001".to_owned()),
                 text: "Presence is projected from live run and lease state.".to_owned(),
                 date: Some("2026-12-19".to_owned()),
+                note: None,
             }],
             reason: None,
         }],
@@ -1319,6 +1325,7 @@ fn split_plan_still_refuses_without_fixer() {
                 id: Some(format!("c{index:012}")),
                 text: "An artefact row.".to_owned(),
                 date: Some("2026-12-19".to_owned()),
+                note: None,
             }],
             reason: None,
         })
@@ -1469,7 +1476,7 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         assert_eq!(system_of(id), EDITOR_SYSTEM, "{id} carries EDITOR_SYSTEM");
         let user = user_of(id);
         let expected_prefix = format!(
-            "Article: {body}. First 40 words: {first40}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{{{run.inputs.contract.sources}}}}. Verify every declared source id listed there appears as a citation marker \\{{{{cite:<source-id>, ...}}}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
+            "Article: {body}. First 40 words: {first40}. Manifest sources: {{{{run.inputs.contract.sources}}}}. Evidence level: {{{{run.inputs.contract.evidence}}}}. RQ stances: {{{{run.inputs.contract.rqs}}}}. Published: {{{{run.inputs.contract.published}}}}. Dossier (capture metadata in [[artefact]] note): {{{{run.inputs.dossier_toml}}}}. Apply rows 3, 6, 12, status_fidelity and process_leak; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{{{run.inputs.contract.sources}}}}. Verify every declared source id listed there appears as a citation marker \\{{{{cite:<source-id>, ...}}}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
         );
         assert_eq!(user, expected_prefix, "{id} user prompt matches v11");
     }

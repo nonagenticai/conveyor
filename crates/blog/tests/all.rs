@@ -2,6 +2,8 @@
 
 #[path = "acceptance.rs"]
 mod acceptance;
+#[path = "b023_integrity.rs"]
+mod b023_integrity;
 #[path = "checker_parity.rs"]
 mod checker_parity;
 #[path = "claim_marker.rs"]
