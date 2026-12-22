@@ -6,7 +6,7 @@
 //! but only the worker's dispatch table decides whether an accepted turn is ever drained. A
 //! missing or misspelled arm leaves every async turn `streaming` forever.
 
-mod common;
+use crate::common;
 
 use std::io::{Read, Write};
 use std::net::TcpListener;

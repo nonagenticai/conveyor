@@ -1,7 +1,7 @@
 //! The embedded migrations must produce the Python service's schema, and `migrate --baseline`
 //! must stamp an already-schema'd database without touching it.
 
-mod common;
+use crate::common;
 
 use conveyor_licenses::db;
 use sqlx::PgPool;

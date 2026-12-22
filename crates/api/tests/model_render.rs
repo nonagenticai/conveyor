@@ -12,8 +12,7 @@
 //! written read the **superuser** pool, because RLS would hide exactly the row a refused write
 //! might have created (CONTRACT §2).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;

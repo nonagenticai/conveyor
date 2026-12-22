@@ -1587,6 +1587,7 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("asr", "POST", "/v1/audio/transcriptions"),
     ("inference", "POST", "/api/chat/completions"),
     ("image_gen", "POST", "/v1/images/generations"),
+    ("jeveration", "POST", "/v1/text-to-image"),
     ("unlimited_svg", "POST", "/api/svg"),
     ("laya", "POST", "/v1/systemone"),
     ("ocr", "POST", "/v1/ocr"),

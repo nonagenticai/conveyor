@@ -5,7 +5,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test tranche_retire`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

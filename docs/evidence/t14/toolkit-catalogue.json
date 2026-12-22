@@ -213,6 +213,14 @@
       "governing_decision": "#3059 P4 declares the internal YouTube channel surface draft until deployment records a dated live serve-route receipt",
       "carried_by": "seed/toolkits/youtube.json (draft, destination internal; youtube.* plus produce.publish_youtube)",
       "evidence": "seed/toolkits/youtube.json:9; crates/actions/src/toolkits/manifest.rs:116"
+    },
+    {
+      "subject": "jeveration",
+      "status": "draft",
+      "toolkit": "jeveration",
+      "governing_decision": "#3200 declares the Jeveration text-to-image model host toolkit draft until the T14 live probe and one recorded live call exist",
+      "carried_by": "seed/toolkits/jeveration.json (draft; text_to_image -> media.jeveration_text_to_image)",
+      "evidence": "seed/toolkits/jeveration.json:9; crates/actions/src/toolkits/manifest.rs:109"
     }
   ]
 }

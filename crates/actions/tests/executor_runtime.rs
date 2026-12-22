@@ -9,7 +9,7 @@
 //!   plain run) finishes the run `failed` with a typed class **before any model call**;
 //! - a third kind registers in the runtime map without editing the run loop.
 
-mod support;
+use crate::support;
 
 use std::future::Future;
 use std::pin::Pin;

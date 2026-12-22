@@ -1,8 +1,7 @@
 //! S06d — the connector administration surface: kinds, bindings with sealed secret names, and
 //! the tenant-admin grant matrix (including the floor that refuses an eval sign-off).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

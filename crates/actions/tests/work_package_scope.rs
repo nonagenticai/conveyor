@@ -4,7 +4,7 @@
 //!
 //! `cargo test -p conveyor-actions --test work_package_scope`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{
     ActionError, Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry,

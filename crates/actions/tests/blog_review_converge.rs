@@ -19,6 +19,7 @@ fn unresolved(index: usize) -> SentenceMapping {
             id: Some(format!("c{index:012}")),
             text: format!("supporting artefact {index}"),
             date: Some("2026-12-06".to_owned()),
+            note: None,
         }],
         reason: None,
     }
@@ -46,6 +47,7 @@ fn open_question(index: usize) -> SentenceMapping {
             id: None,
             text: "is this settled?".to_owned(),
             date: None,
+            note: None,
         }],
         reason: Some("answered_from_open_question".to_owned()),
     }

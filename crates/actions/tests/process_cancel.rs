@@ -6,7 +6,7 @@
 //! that is already terminal is untouched. The last test pins the boundary an estate reaper
 //! relies on: no tenant's cancel or list can reach another tenant's run (#1610 AGEST.2).
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

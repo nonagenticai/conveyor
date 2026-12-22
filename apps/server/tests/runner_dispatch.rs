@@ -9,8 +9,8 @@
 //!    the ledger's `max_attempts` is what stops the second death from looping.
 //! 3. **The reaper deletes what an abandoned attempt left behind**, and never touches a job row.
 
-mod common;
-mod runner_harness;
+use crate::common;
+use crate::runner_harness;
 
 use std::time::Duration;
 

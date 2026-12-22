@@ -11,7 +11,7 @@
 //! proof: it completes a run, edits a case the run cited, and asserts the run still carries the
 //! digest of what it measured while the recomputed instrument no longer matches it.
 
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;

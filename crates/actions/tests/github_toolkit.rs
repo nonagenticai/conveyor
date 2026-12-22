@@ -6,7 +6,7 @@
 //! static `POST /api/github` body (the gateway's closed `GithubRequest`), with its own `op` pinned
 //! by the schema; the gateway keeps the GitHub App credential and the repository allowlists.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};

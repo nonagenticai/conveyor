@@ -13,8 +13,7 @@
 //! store per test binary, the REAL server over HTTP, and `dev:` authentication for the setup calls
 //! that create the document a job reads.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration as ChronoDuration, Utc};
 use conveyor_api::Config;

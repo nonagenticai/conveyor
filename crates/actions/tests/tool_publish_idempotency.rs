@@ -4,7 +4,7 @@
 //! @verify=TOOL.12
 //! Scenario: publishing twice returns the same version
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

@@ -3,7 +3,7 @@
 //!
 //! `@verify=B09.2` names [field_ranges_and_claim_verbatim].
 
-mod common;
+use crate::common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, Severity, check_article};
 

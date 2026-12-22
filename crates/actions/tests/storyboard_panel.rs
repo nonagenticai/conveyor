@@ -5,7 +5,7 @@
 //! create/read unchanged, and an approved version can never be edited in place — only restored
 //! into a new draft.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

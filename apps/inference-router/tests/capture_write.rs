@@ -3,7 +3,7 @@
 //! only. The read route is exercised through the same router, so the two halves are proven
 //! together — a store nobody can read, or a read that finds nothing, both fail here.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

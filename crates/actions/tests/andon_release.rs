@@ -3,7 +3,7 @@
 //! A service or an agent may detect an incident and engage the cord; taking it down resumes the
 //! queue, so that transition is the person's act.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

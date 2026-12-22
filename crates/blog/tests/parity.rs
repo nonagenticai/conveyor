@@ -15,7 +15,7 @@
 //!
 //! `@verify=B06.7`
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

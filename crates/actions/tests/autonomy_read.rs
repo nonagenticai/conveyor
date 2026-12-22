@@ -9,7 +9,7 @@
 //! separate rows — with a delivery grant above `write`, the programme reads `automatic` and the
 //! tenant reads `assist`.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::ActionError;
 use conveyor_auth::Role;

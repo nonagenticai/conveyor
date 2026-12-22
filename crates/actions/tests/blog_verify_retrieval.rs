@@ -5,8 +5,8 @@
 //! header, confirms retrieval through the public webchat session/message/citation contract, and
 //! refuses an unlisted secret, non-https/private/unlisted endpoint or followed redirect.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use conveyor_actions::registry;
 use serde_json::{Value, json};

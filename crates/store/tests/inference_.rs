@@ -2,8 +2,7 @@
 //! S16 store: the ledger's insert, keyset list and usage aggregate, proved over a real database
 //! under the runtime role.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;

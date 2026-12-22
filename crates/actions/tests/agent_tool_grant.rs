@@ -10,7 +10,7 @@
 //! A separate binary from `agent_run_resolved` because `CONVEYOR_EXTERNAL_INFERENCE_URL` and
 //! `OPS_API_URL` are process-global; the one lock serialises every env-setting test here.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 use std::path::Path;

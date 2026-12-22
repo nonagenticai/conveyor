@@ -2,8 +2,8 @@
 //! `blog.research_compose` action maps a loop item id back to the item's real brief source id so
 //! `blog.dossier_merge` stores that source id (supporting evidence for BR.1).
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use conveyor_actions::{invoke, registry};
 use conveyor_workflow::blog::DRAFT_BEATS;

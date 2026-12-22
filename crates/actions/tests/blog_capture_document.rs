@@ -7,8 +7,8 @@
 //! repository path only when exactly one stored capture document matches, and accept the stored
 //! capture UUID path.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use conveyor_actions::{ActionError, invoke, registry};
 use serde_json::{Value, json};

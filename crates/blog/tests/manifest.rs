@@ -3,7 +3,7 @@
 //!
 //! `@verify=B09.1` names this test function exactly.
 
-mod common;
+use crate::common;
 
 use conveyor_blog::{manifest_parse, parse_manifest};
 

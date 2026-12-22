@@ -2,7 +2,7 @@
 //! mapped to `502`, and the per-action circuit breaker. The stub is a real HTTP server; the
 //! breaker counter (`hits`) is what proves an open breaker makes NO upstream call.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::ingest;
 use serde_json::{Value, json};
