@@ -614,3 +614,27 @@ session.
 - **OPEN / BLOCKED (owner approval)**: push, preflight, PR, `served-spec.lock.json` refresh,
   walk-census freeze, GitHub claim/DoD/comment writes, all live acts (migration execution,
   approvals, tenant-A authoring/publication, Wave D live runs).
+
+### Session 10 addendum (2026-12-22) — merge-tail state and the lane-PR blockers
+
+- **WP-10 preflight green**: `50989074148` for `5210326c91` = success (clippy -D warnings across
+  all targets). `validator-deep` round 2 on `86d71e4ee2..ef1760f7a8` = PASS (all 5 closed).
+- **Merge `origin/main` (`ed29d98bfa`) into the lane**: `8989f08cc2`, pushed to
+  `origin/lane/architecture-buildout` and `origin/issue/3151-architecture-model-chain`; lane
+  migrations renumbered `0239`–`0242`; registry 1204 actions; data-architecture 308/3811;
+  package manifest rebuilt; walk census re-frozen 82 routes / 1204 actions; proof
+  classification/probe digests refreshed; SPEC_V2 D85 + `SPEC_V2_SHA256` re-pin.
+- On top (local only, not pushed — lane remote stays `8989f08cc2`): `2a5fa1aade` (WP-11
+  harness), `fff8e4e9ca`, `251123a65a` (session-12 ledger), `d92f1e38ec` (merge-tail refresh:
+  claims ledger 3592 rows + 3 UNPROVEN action evidence rows → #2997; residual set 159;
+  verify-claims pins 45 arch / 46 destructive / 131 residuals; YAML rationale quotes;
+  PROGRAMME-PROGRESS 3592).
+- **Lane PR not opened — `gate-affected` check 1b (`design-pack.sh --data`) still refuses.**
+  After the `d92f1e38ec` fixes, these were still failing in the REPORT-ALL run over the merged
+  tree: `msp_plan_artefacts.sh`, `programme_progress_docs.sh` PROGDOC.7 (`build-docs.py --check`
+  / `check-docs.cjs`), `check-gemba-walk-gate.py --check` (RUP-SHORTCUT.6: recorded evidence
+  stale because tested walk sources changed — re-run needs Playwright), `design_pack.sh`,
+  `closure_reviews.sh`, `closure_item_owner.sh`, `t17_gate.sh`, `standing_gates.sh`.
+  `test_verify_claims.py` (54 OK), `action-residuals.py --check`, T0-REC.4 and pandoc pass.
+- PR #3343 (#3325): `pr-contract` fixed — `@verify=LEANSW.1–3` tags added in `dd5bb78e72`,
+  DoD rows/SHA corrected in the body; auto-merge armed. PR #3317 is CLEAN.
