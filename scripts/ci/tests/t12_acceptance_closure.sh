@@ -27,7 +27,7 @@ run() { # id description
   if [ -n "$only" ] && [ "$only" != "$id" ]; then
     return 0
   fi
-  if out="$(python3 -I - "$ROOT" "$id" <<'PY' 2>&1
+  IFS= read -r -d '' PY_SCRIPT <<'PY' || true
 import copy
 import json
 import pathlib
@@ -329,7 +329,7 @@ except (OSError, KeyError, ValueError, json.JSONDecodeError) as error:
     print(f"{type(error).__name__}: {error}")
     sys.exit(1)
 PY
-)"; then
+  if out="$(printf '%s' "$PY_SCRIPT" | python3 -I - "$ROOT" "$id" 2>&1)"; then
     ok "$id $desc"
   else
     bad "$id $desc — $(printf '%s' "$out" | tail -1)"
