@@ -480,6 +480,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # #3442's branch-reconciliation harness resolves historical commits in the register;
+          # the default shallow checkout cannot see them.
+          fetch-depth: 0
 
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
