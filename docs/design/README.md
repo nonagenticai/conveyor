@@ -99,7 +99,7 @@ a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every 
 download, and an attachment is public only while its parent is.
 
 The public sidebar carries the programme only: **Portfolio, Capability scope, Delivery, Risk,
-Governance & compliance, Programme definition (when the snapshot publishes it), Projects, Outputs,
+Governance, Programme definition (when the snapshot publishes it), Projects, Outputs,
 Plan & WBS, Validation, Proofs, Standards, Procedures, Execution room, Build control, Documents,
 Contribute and System architecture**. The V2 product-design study (Organisation, Jobs, Authoring,
 Improve, Operations, Tools, Metering and the V1 surfaces) is the operator console's; a signed-out
