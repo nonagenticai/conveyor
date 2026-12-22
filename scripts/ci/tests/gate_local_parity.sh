@@ -201,6 +201,49 @@ scenario_2() {
   has "$SB/guard-env.log" "REDIS_URL=$caller_redis" \
     && ok "GATELOCAL.2 child tests receive the caller REDIS_URL unchanged" \
     || bad "GATELOCAL.2 REDIS_URL was changed or missing"
+
+  # Partial caller env: TEST_DATABASE_URL set, REDIS_URL unset -> only Redis is provisioned;
+  # the caller URL is used unchanged.
+  rm -f "$SB/guard-env.log" "$SB/docker-calls" "$SB/docker-count" "$SB/docker-cleanup"
+  rc=0
+  run_gate_affected TEST_DATABASE_URL="$caller_db" || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.2 gate passes with only a caller TEST_DATABASE_URL" \
+    || { bad "GATELOCAL.2 partial-env gate exit $rc"; cat "$SB/out.log"; }
+  if has "$SB/docker-calls" 'postgres:19'; then
+    bad "GATELOCAL.2 partial-env started PostgreSQL despite caller TEST_DATABASE_URL"
+  else
+    ok "GATELOCAL.2 partial-env starts no Postgres"
+  fi
+  has "$SB/docker-calls" 'library/redis:8.10.1-alpine' \
+    && ok "GATELOCAL.2 partial-env provisions Redis when REDIS_URL is unset" \
+    || bad "GATELOCAL.2 partial-env did not provision Redis when REDIS_URL is unset"
+  has "$SB/guard-env.log" "TEST_DATABASE_URL=$caller_db" \
+    && ok "GATELOCAL.2 partial-env keeps the caller TEST_DATABASE_URL unchanged" \
+    || bad "GATELOCAL.2 partial-env TEST_DATABASE_URL was changed or missing"
+  has "$SB/guard-env.log" 'REDIS_URL=redis://127.0.0.1:16379/' \
+    && ok "GATELOCAL.2 partial-env child tests receive the ephemeral REDIS_URL" \
+    || bad "GATELOCAL.2 partial-env child tests did not receive the ephemeral REDIS_URL"
+
+  # Mirror case: REDIS_URL set, TEST_DATABASE_URL unset -> only PostgreSQL is provisioned.
+  rm -f "$SB/guard-env.log" "$SB/docker-calls" "$SB/docker-count" "$SB/docker-cleanup"
+  rc=0
+  run_gate_affected REDIS_URL="$caller_redis" || rc=$?
+  [ "$rc" -eq 0 ] && ok "GATELOCAL.2 gate passes with only a caller REDIS_URL" \
+    || { bad "GATELOCAL.2 partial-env (redis) gate exit $rc"; cat "$SB/out.log"; }
+  has "$SB/docker-calls" 'postgres:19' \
+    && ok "GATELOCAL.2 partial-env (redis) provisions PostgreSQL when TEST_DATABASE_URL is unset" \
+    || bad "GATELOCAL.2 partial-env (redis) did not provision PostgreSQL when TEST_DATABASE_URL is unset"
+  if has "$SB/docker-calls" 'library/redis:8.10.1-alpine'; then
+    bad "GATELOCAL.2 partial-env (redis) started Redis despite caller REDIS_URL"
+  else
+    ok "GATELOCAL.2 partial-env (redis) starts no Redis"
+  fi
+  has "$SB/guard-env.log" "REDIS_URL=$caller_redis" \
+    && ok "GATELOCAL.2 partial-env (redis) keeps the caller REDIS_URL unchanged" \
+    || bad "GATELOCAL.2 partial-env (redis) REDIS_URL was changed or missing"
+  has "$SB/guard-env.log" 'TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:15432/postgres' \
+    && ok "GATELOCAL.2 partial-env (redis) child tests receive the ephemeral TEST_DATABASE_URL" \
+    || bad "GATELOCAL.2 partial-env (redis) child tests did not receive the ephemeral TEST_DATABASE_URL"
   sandbox_cleanup
 }
 

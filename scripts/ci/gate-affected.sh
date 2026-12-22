@@ -1121,16 +1121,18 @@ if [ "$NEED_TEST_SERVICES" = 1 ]; then
     REFUSE_CHECK_NAME="check 2"
     REFUSE_FAILURE="check 2: changed-constant tests (no service runtime)"
   fi
-  if [ -n "${TEST_DATABASE_URL:-}" ]; then
-    if [ -n "${REDIS_URL:-}" ]; then
-      echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged (no services started)"
-    else
-      echo "test services: using caller-supplied TEST_DATABASE_URL unchanged (no services started)"
-    fi
+  NEED_SERVICES_PG=0
+  NEED_SERVICES_REDIS=0
+  [ -n "${TEST_DATABASE_URL:-}" ] || NEED_SERVICES_PG=1
+  [ -n "${REDIS_URL:-}" ] || NEED_SERVICES_REDIS=1
+  if [ "$NEED_SERVICES_PG" = 0 ] && [ "$NEED_SERVICES_REDIS" = 0 ]; then
+    echo "test services: using caller-supplied TEST_DATABASE_URL and REDIS_URL unchanged (no services started)"
   else
-    NEED_SERVICES_PG=1
-    NEED_SERVICES_REDIS=0
-    [ -n "${REDIS_URL:-}" ] || NEED_SERVICES_REDIS=1
+    if [ "$NEED_SERVICES_PG" = 0 ]; then
+      echo "test services: using caller-supplied TEST_DATABASE_URL unchanged; provisioning Redis"
+    elif [ "$NEED_SERVICES_REDIS" = 0 ]; then
+      echo "test services: using caller-supplied REDIS_URL unchanged; provisioning PostgreSQL 19"
+    fi
     SERVICE_RUNTIME=""
     if [ "$GATE_SERVICES_LIB" != 1 ]; then
       SERVICE_ERROR="no test-service provider (scripts/ci/gate-services.sh is missing) and no service runtime available: Docker daemon or native PostgreSQL 19 + redis-server; set TEST_DATABASE_URL and REDIS_URL to already-running services"
@@ -1144,7 +1146,13 @@ if [ "$NEED_TEST_SERVICES" = 1 ]; then
       failed=1; record_failure "$REFUSE_FAILURE"
       refuse_now
     fi
-    echo "==> starting ephemeral PostgreSQL 19 and Redis on private random local ports ($SERVICE_RUNTIME)"
+    if [ "$NEED_SERVICES_PG" = 1 ] && [ "$NEED_SERVICES_REDIS" = 1 ]; then
+      echo "==> starting ephemeral PostgreSQL 19 and Redis on private random local ports ($SERVICE_RUNTIME)"
+    elif [ "$NEED_SERVICES_PG" = 1 ]; then
+      echo "==> starting ephemeral PostgreSQL 19 on a private random local port ($SERVICE_RUNTIME)"
+    else
+      echo "==> starting ephemeral Redis on a private random local port ($SERVICE_RUNTIME)"
+    fi
     if ! gate_services_start "$SERVICE_RUNTIME" "$NEED_SERVICES_PG" "$NEED_SERVICES_REDIS" 0; then
       echo "REFUSED $REFUSE_CHECK_NAME: failed to start ephemeral PostgreSQL 19/Redis ($SERVICE_RUNTIME); set TEST_DATABASE_URL and REDIS_URL to already-running services"
       failed=1; record_failure "$REFUSE_FAILURE"
