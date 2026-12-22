@@ -4184,6 +4184,9 @@ fn string_field<'a>(
 }
 
 #[cfg(test)]
+mod keybind_gap_media;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
