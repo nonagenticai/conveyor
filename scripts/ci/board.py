@@ -39,7 +39,8 @@ B (acts,    `status:blocked` whose EVERY named blocker is positively `closed` ->
             issue", so a block whose blockers are all closed is factually over. It never
             acts on a claimed issue, and never on a blocker whose state is `missing` or
             `unknown`: a typo or a failed lookup is not evidence of closure. Those, and a
-            body with no conforming blocker line, are reported only.
+            body with no conforming blocker line, are reported only; when the Dependencies
+            table names an open `blocked-by`, the report names it as the concrete repair.
 C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — the reaper's
             two tests applied to the label. Reporting only: releasing a human's claim
             stays a human decision, which is also why the reaper defaults to report mode.
@@ -50,12 +51,18 @@ D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR w
             claim is refused by `--claim-check` and admitted only by an audited
             `--override-reason`. A `status:claimed` issue with neither is a reservation, not a
             lane. Reporting only for the queue itself: draining a lane is its owning session's
-            decision, and the cap never closes an existing claim.
+            decision, and the cap never closes an existing claim. Two live branches naming
+            one issue are also reported as a duplicate lane; the report never `continue`s, so
+            a duplicate branch cannot hide that issue's B, P or R gap and no claim is made.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
             or with a field row empty. The delivery contract makes the four programme fields
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
             issues created on/after that date; the report is how a skipped field is seen.
             Issues created before the change are exempt until claimed (forward-only rule).
+R (reports) an open PR closing an issue created on/after PR_CONTRACT_SINCE whose body has
+            issue-content-contract gaps, the gap `pr-contract` refuses on the PR. The PR
+            gate holds every linked issue to the contract whether or not it carries `unit`;
+            the board report names the gap before the PR's own job reds on it (#3377 P4).
 L (reports) a status-label gap: an open `unit` issue carrying no `status:*` label, and an open
             non-unit issue carrying a `status:*` label. `03-DELIVERY.md` § "Labels and states"
             requires every deliverable to carry `unit` and one state label; a unit with no
@@ -76,7 +83,7 @@ A rule's evidence is always printed. A wrong fix is silent; a printed verdict is
 the job summary is the record a later session reads.
 
 USAGE
-    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D, L and P
+    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D, L, P and R
     board.py --repo nonagenticai/conveyor --dry-run  # print the plan, write nothing
     board.py --repo nonagenticai/conveyor --dor N    # check issue N's Definition of ready
     board.py --repo nonagenticai/conveyor --contract N [--apply]
@@ -125,6 +132,7 @@ from pathlib import Path
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_contract as contract  # noqa: E402 — after the path insert
+import pr_contract as pr_contract_rules  # noqa: E402 — the PR contract's forward-only date
 import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
 
 READY = "status:ready"
@@ -144,6 +152,9 @@ INVEST_CRITERIA = contract.INVEST_CRITERIA
 STORY_SINCE = contract.STORY_SINCE
 STORY_EXEMPT = contract.STORY_EXEMPT
 ROUTE_SINCE = contract.ROUTE_SINCE
+# `pr_contract.py`'s forward-only start date: one source, so Rule R and the `pr-contract` job
+# never disagree about which linked issues the contract covers (#3377 P4).
+PR_CONTRACT_SINCE = pr_contract_rules.CONTRACT_SINCE
 CONTRACT_SECTIONS = contract.CONTRACT_SECTIONS
 SECTION_RE = contract.SECTION_RE
 VERIFY_RE = contract.VERIFY_RE
@@ -342,6 +353,28 @@ def lane_issue(ref: str) -> int | None:
     """The issue number a branch or PR head names (`issue/950-lane-cap`), or None."""
     match = LANE_REF_RE.match(ref)
     return int(match.group(1)) if match else None
+
+
+def pr_contract_issue_gaps(issue) -> list[str]:
+    """The issue-content contract gaps a PR closing this issue is held to (#3377 P4).
+
+    `pr_contract.py` checks the linked issue created on/after PR_CONTRACT_SINCE whether or not
+    it carries `unit`; the board's own `--contract` exempts a non-unit issue, so without this
+    check a PR like #3358 can be stuck on `pr-contract` while the board report says nothing.
+    The parser is the same `contract_gaps` the other doors read, with the same forward-only
+    switches as `readiness_verdict`; no blocker lookup is needed for the declaration check.
+    """
+    created = issue["created"].date()
+    if created < PR_CONTRACT_SINCE:
+        return []
+    return contract_gaps(
+        issue["body"],
+        require_invest=created >= INVEST_SINCE,
+        require_story=story_required(created, issue["number"]),
+        require_routes=created >= ROUTE_SINCE,
+        require_produced_gates=created >= contract.PRODUCED_GATE_SINCE,
+        strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
+    )
 
 
 def active_lanes(branches, prs, closed=()) -> list[int]:
@@ -561,9 +594,12 @@ def plan(issues, prs, branches, blocker_state, now):
 
         # Rule D also reports a duplicate lane: two live branches naming one issue mean two
         # sessions built the same card. Never claim it -- a human must say which branch is the
-        # lane, and a claim made here would bless the duplicate.
+        # lane, and a claim made here would bless the duplicate. The report does NOT `continue`:
+        # a duplicate branch is often also a blocked issue or a unit with a contract gap, and
+        # the earlier `continue` hid those gaps (the rule L comment above says the same).
         matches = branches_for(number, branches)
-        if len(matches) >= 2:
+        duplicate_lane = len(matches) >= 2
+        if duplicate_lane:
             reports.append(
                 {
                     "rule": "D",
@@ -573,12 +609,12 @@ def plan(issues, prs, branches, blocker_state, now):
                     + ", ".join(f"`{match}`" for match in matches),
                 }
             )
-            continue
 
         # A ready issue whose body names an open blocked-by is not safe to claim. This runs
         # before the ready+evidence fix, so a branch or PR cannot turn a gated issue into a
-        # claim. The block is cleared by rule B once every named blocker closes.
-        if READY in labels and BLOCKED not in labels:
+        # claim. The block is cleared by rule B once every named blocker closes. A duplicate
+        # lane is reported only: no rule-A fix is applied to it.
+        if READY in labels and BLOCKED not in labels and not duplicate_lane:
             open_now = open_blockers(issue["body"], blocker_state)
             if open_now:
                 fixes.append(
@@ -593,7 +629,7 @@ def plan(issues, prs, branches, blocker_state, now):
                 )
                 continue
 
-        if READY in labels and evidence:
+        if READY in labels and evidence and not duplicate_lane:
             fixes.append(
                 {
                     "number": number,
@@ -612,12 +648,24 @@ def plan(issues, prs, branches, blocker_state, now):
         if BLOCKED in labels:
             blockers = blockers_of(issue["body"])
             if not blockers:
+                open_deps = [
+                    blocker
+                    for blocker in dependency_blockers(issue["body"])
+                    if blocker_state(blocker) == "open"
+                ]
+                why = f"`{BLOCKED}` with no line starting `Blocker: #N`"
+                if open_deps:
+                    named_deps = ", ".join(f"#{blocker}" for blocker in open_deps)
+                    why += (
+                        f"; the Dependencies table names open blocked-by {named_deps} — "
+                        "add a plain `Blocker: #N` line naming the open issue"
+                    )
                 reports.append(
                     {
                         "rule": "B",
                         "number": number,
                         "title": issue["title"],
-                        "why": f"`{BLOCKED}` with no line starting `Blocker: #N`",
+                        "why": why,
                     }
                 )
                 continue
@@ -714,6 +762,25 @@ def plan(issues, prs, branches, blocker_state, now):
                         "number": number,
                         "title": issue["title"],
                         "why": "no `## Programme` section or empty field(s): " + ", ".join(gaps),
+                    }
+                )
+
+        # Rule R: an open PR closing this issue is held to the issue-content contract by
+        # `pr-contract` on/after PR_CONTRACT_SINCE, whether or not the issue carries `unit`.
+        # Report the gap before the PR's own check reds on it (#3377 P4).
+        if pr is not None:
+            gaps = pr_contract_issue_gaps(issue)
+            if gaps:
+                reports.append(
+                    {
+                        "rule": "R",
+                        "number": number,
+                        "title": issue["title"],
+                        "why": (
+                            f"open PR #{pr['number']} (head `{pr['head']}`) cannot pass "
+                            "`pr-contract`; the issue-content contract has gaps: "
+                            + ", ".join(gaps)
+                        ),
                     }
                 )
     return fixes, reports
@@ -1533,10 +1600,29 @@ def self_test() -> int:
         }
 
     # 777 is a lookup that could not be completed; anything absent never existed.
-    states = {120: "closed", 151: "open", 777: "unknown"}
+    # 3146 is the open blocked-by the 18 #3299-#3316 issues name in their Dependencies table
+    # (measured 2026-12-22, #3377 P1).
+    states = {120: "closed", 151: "open", 777: "unknown", 3146: "open"}
 
     def blocker_state(number):
         return states.get(number, "missing")
+
+    blocked_body_3146 = (
+        "## Dependencies\n\n"
+        "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| blocked-by | #3146 | the PF-1 v5 catalogue lands first | open |\n"
+    )
+    blocked_18_issues = [
+        issue(number, [BLOCKED], blocked_body_3146) for number in range(3299, 3317)
+    ]
+    blocked_18_repaired = [
+        issue(
+            number,
+            [BLOCKED],
+            f"Blocker: #3146 — the PF-1 v5 catalogue.\n{blocked_body_3146}",
+        )
+        for number in range(3299, 3317)
+    ]
 
     cases = [
         # name, issues, prs, branches, expected fix numbers, expected report keys
@@ -1773,6 +1859,78 @@ def self_test() -> int:
             ],
             [], [], [], [],
         ),
+        (
+            # QBRD.1: the 18 live blocked issues #3299-#3316 carry no plain Blocker line; each
+            # is reported B (the Dependencies row names #3146 as the repair).
+            "blocked issues #3299-#3316 without a Blocker line -> report B for all 18",
+            blocked_18_issues,
+            [], [], [],
+            [f"B:{number}" for number in range(3299, 3317)],
+        ),
+        (
+            "blocked issues #3299-#3316 with Blocker: #3146 -> no report",
+            blocked_18_repaired,
+            [], [], [], [],
+        ),
+        (
+            # QBRD.2: the two live duplicate-branch issues #2441 and #3352 are each reported D.
+            "duplicate branches #2441/#3352 -> report D for both",
+            [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+            [],
+            [
+                "issue/2441-batch-ten",
+                "issue/2441-tenant-provisioning",
+                "issue/3352-bash32-clean",
+                "issue/3352-bash32-test-fixes",
+            ],
+            [], ["D:2441", "D:3352"],
+        ),
+        (
+            "one live branch each for #2441/#3352 -> no report D",
+            [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+            [],
+            ["issue/2441-batch-ten", "issue/3352-bash32-clean"],
+            [], [],
+        ),
+        (
+            # A duplicate lane no longer `continue`s: a blocked issue with two branches reports
+            # both D and B instead of hiding the B gap.
+            "duplicate branches on a blocked issue -> report D and B",
+            [issue(2441, [BLOCKED], blocked_body_3146)],
+            [],
+            ["issue/2441-batch-ten", "issue/2441-tenant-provisioning"],
+            [], ["D:2441", "B:2441"],
+        ),
+        (
+            # QBRD.3: #626 is a unit created 2026-11-23 (on/after PROGRAMME_SINCE) with no
+            # Programme section; the four field names are named as gaps.
+            "unit #626 without Programme -> report P",
+            [
+                issue(
+                    626,
+                    ["status:not-ready"],
+                    "## Goal\nA request naming an unknown model is refused.\n",
+                    created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+                )
+            ],
+            [], [], [], ["P:626"],
+        ),
+        (
+            "unit #626 with the four Programme fields -> no report P",
+            [
+                issue(
+                    626,
+                    ["status:not-ready"],
+                    "## Programme\n\n| Field | Value |\n|---|---|\n"
+                    "| Tranche | 13 |\n"
+                    "| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
+                    "| ADM phase/plateau | none (router bug fix) |\n"
+                    "| Benefits | enabling — honest router contract |\n",
+                    created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+                )
+            ],
+            [], [], [], [],
+        ),
     ]
 
     failures = 0
@@ -1841,6 +1999,125 @@ def self_test() -> int:
     else:
         failures += 1
         print(f"FAIL: status label — clean board reports {clean_reports!r}")
+
+    # QBRD.1 (#3377 P1): the 18 blocked issues without a Blocker line are reported B, and the
+    # report names the Dependencies table's open #3146 as the concrete repair. A plain
+    # `Blocker: #3146` line clears every report.
+    qbrd1_fixes, qbrd1_reports = plan(blocked_18_issues, [], [], blocker_state, now)
+    total += 1
+    if (
+        qbrd1_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd1_reports]
+        == [("B", n) for n in range(3299, 3317)]
+        and all(
+            "#3146" in r["why"] and "Blocker: #N" in r["why"] for r in qbrd1_reports
+        )
+    ):
+        print(
+            "ok: QBRD.1 the 18 blocked issues without Blocker are reported with the open "
+            "blocked-by #3146"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.1 blocked reports {qbrd1_reports!r}")
+
+    qbrd1_rep_fixes, qbrd1_rep_reports = plan(
+        blocked_18_repaired, [], [], blocker_state, now
+    )
+    total += 1
+    if qbrd1_rep_fixes == [] and qbrd1_rep_reports == []:
+        print("ok: QBRD.1 repaired blocked issues with Blocker: #3146 emit no B report")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.1 repaired reports {qbrd1_rep_reports!r}")
+
+    # QBRD.2 (#3377 P2): duplicate live branches for #2441 and #3352 are reported D with every
+    # branch named; resolving each to one live branch clears the report.
+    qbrd2_branches = [
+        "issue/2441-batch-ten",
+        "issue/2441-tenant-provisioning",
+        "issue/3352-bash32-clean",
+        "issue/3352-bash32-test-fixes",
+    ]
+    qbrd2_fixes, qbrd2_reports = plan(
+        [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+        [], qbrd2_branches, blocker_state, now,
+    )
+    total += 1
+    if (
+        qbrd2_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd2_reports]
+        == [("D", 2441), ("D", 3352)]
+        and "issue/2441-batch-ten" in qbrd2_reports[0]["why"]
+        and "issue/2441-tenant-provisioning" in qbrd2_reports[0]["why"]
+        and "issue/3352-bash32-clean" in qbrd2_reports[1]["why"]
+        and "issue/3352-bash32-test-fixes" in qbrd2_reports[1]["why"]
+    ):
+        print(
+            "ok: QBRD.2 duplicate live branches #2441/#3352 are reported D naming both branches"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.2 duplicate reports {qbrd2_reports!r}")
+
+    qbrd2_resolved_fixes, qbrd2_resolved_reports = plan(
+        [issue(2441, [CLAIMED]), issue(3352, [], unit=False)],
+        [],
+        ["issue/2441-batch-ten", "issue/3352-bash32-clean"],
+        blocker_state,
+        now,
+    )
+    total += 1
+    if qbrd2_resolved_fixes == [] and qbrd2_resolved_reports == []:
+        print("ok: QBRD.2 one live branch per issue reports no D")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.2 resolved reports {qbrd2_resolved_reports!r}")
+
+    # QBRD.3 (#3377 P3): #626 lacks the Programme fields; a complete section clears the P report.
+    qbrd3_fixes, qbrd3_reports = plan(
+        [
+            issue(
+                626,
+                ["status:not-ready"],
+                "## Goal\nA request naming an unknown model is refused.\n",
+                created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+            )
+        ],
+        [], [], blocker_state, now,
+    )
+    total += 1
+    if (
+        qbrd3_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd3_reports] == [("P", 626)]
+        and "Programme" in qbrd3_reports[0]["why"]
+    ):
+        print("ok: QBRD.3 issue #626 without Programme fields is reported P")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.3 #626 report {qbrd3_reports!r}")
+
+    qbrd3_repaired_fixes, qbrd3_repaired_reports = plan(
+        [
+            issue(
+                626,
+                ["status:not-ready"],
+                "## Programme\n\n| Field | Value |\n|---|---|\n"
+                "| Tranche | 13 |\n"
+                "| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
+                "| ADM phase/plateau | none (router bug fix) |\n"
+                "| Benefits | enabling — honest router contract |\n",
+                created=dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc),
+            )
+        ],
+        [], [], blocker_state, now,
+    )
+    total += 1
+    if qbrd3_repaired_fixes == [] and qbrd3_repaired_reports == []:
+        print("ok: QBRD.3 issue #626 with the four Programme fields reports no P")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.3 repaired #626 report {qbrd3_repaired_reports!r}")
 
     # The Claim block's value cells are cleared on release, and only those cells. The section
     # ends at the next h2; a body with no Claim section is returned byte-identical; a second
@@ -2105,6 +2382,31 @@ def self_test() -> int:
     else:
         failures += 1
         print(f"FAIL: rule D — idle report {idle_text!r}")
+
+    # QBRD.4 (#3377 P3): the four claimed lanes the 2026-12-22 dry-run named idle — #1923
+    # (116 h), #2441 (119 h), #2679 (39 h) and #3122 (34 h) — carry their ladder state in the
+    # queue output; 48 h+ is adoptable and 24-48 h is a reaper candidate.
+    idle_live_issues = [
+        issue(1923, [CLAIMED], age_hours=116),
+        issue(2441, [CLAIMED], age_hours=119),
+        issue(2679, [UNIT], age_hours=39),
+        issue(3122, [CLAIMED], age_hours=34),
+    ]
+    live_idles = lane_idles([1923, 2441, 2679, 3122], idle_live_issues, [], now)
+    live_idle_lines = "\n".join(
+        lane_lines(lane_report([1923, 2441, 2679, 3122]), live_idles)
+    )
+    total += 1
+    if (
+        "- idle #1923 — 116 h idle (48 h: adoptable)" in live_idle_lines
+        and "- idle #2441 — 119 h idle (48 h: adoptable)" in live_idle_lines
+        and "- idle #2679 — 39 h idle (24 h: reaper candidate)" in live_idle_lines
+        and "- idle #3122 — 34 h idle (24 h: reaper candidate)" in live_idle_lines
+    ):
+        print("ok: QBRD.4 idle lanes #1923/#2441/#2679/#3122 carry their ladder state")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.4 idle lanes {live_idle_lines!r}")
 
     # The issue content contract (#780 P2). The GitHub form renders every field as `### Label`,
     # so a conforming body must parse at h3 as well as h2, and a part's `### P1` subheading must
@@ -2505,6 +2807,181 @@ def self_test() -> int:
         else:
             failures += 1
             print(f"FAIL: contract — {name}: gaps {gaps!r}")
+
+    # QBRD.5 (#3377 P4): PR #3358 closes #3352, whose measured 2026-12-22 body carries the
+    # legacy `## BDD User Story` / `## Acceptance Criteria` shape and no contract sections, so
+    # `pr-contract` refuses it. The legacy body fails the issue-content contract naming its
+    # missing sections; a repaired contract-shaped body with the four BASH32 scenarios passes;
+    # plan() reports the PR-linked gap as Rule R and clears it once #3352 is repaired.
+    legacy_3352_body = (
+        "## BDD User Story\n\n"
+        "**As a** conveyor maintainer\n"
+        "**I want** the three test harnesses to parse under bash 3.2.57\n"
+        "**So that** they run on macOS system bash and in CI without bash 4+\n\n"
+        "## Acceptance Criteria\n\n"
+        "### Scenario: t12_acceptance_closure.sh parses under bash 3.2\n"
+        "**Given** the file `scripts/ci/tests/t12_acceptance_closure.sh`\n"
+        "**When** I run `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh`\n"
+        "**Then** the command exits with status 0 and produces no parse errors\n"
+        "**@verify=BASH32-T12-PARSE**\n\n"
+        "## INVEST Definition of Ready\n\n"
+        "- **Independent**: standalone fix\n\n"
+        "## Definition of Done\n\n"
+        "| Scenario | Command | Result |\n|---|---|---|\n"
+        "| BASH32-T12-PARSE | `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` | "
+        "Pending |\n"
+    )
+    legacy_gaps = contract_gaps(
+        legacy_3352_body, require_invest=True, require_story=True
+    )
+    legacy_joined = "; ".join(legacy_gaps)
+    total += 1
+    if (
+        "`Goal` section" in legacy_joined
+        and "`Programme` section" in legacy_joined
+        and "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits" in legacy_joined
+        and "the DoD table names no `Verify:` column" in legacy_joined
+    ):
+        print(
+            "ok: QBRD.5 legacy #3352 body fails the issue-content contract naming the "
+            "missing sections"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 legacy #3352 gaps {legacy_gaps!r}")
+
+    repaired_3352_body = (
+        "## Goal\n"
+        "Make the three test harnesses parse under bash 3.2.57.\n\n"
+        "## Programme\n\n"
+        "| Field | Value |\n|---|---|\n"
+        "| Tranche | 0 |\n"
+        "| Brief | docs/plans/03-DELIVERY.md |\n"
+        "| ADM phase/plateau | none (no architecture change) |\n"
+        "| Benefits | enabling — the harnesses parse under bash 3.2 |\n\n"
+        "## References\n\n"
+        "| Kind | Reference | Resolves at |\n|---|---|---|\n"
+        "| Issue | #3352 | main@fb79df18003abbf387153a0df999ce1303783c61 |\n\n"
+        "## Baseline\n"
+        "- Code: `main@fb79df18003abbf387153a0df999ce1303783c61`, measured 2026-12-22.\n\n"
+        "## User story\n"
+        "As a conveyor maintainer, I want the three test harnesses to parse under bash 3.2.57, "
+        "so that they run on macOS system bash and in CI without bash 4+.\n\n"
+        "## Parts and acceptance criteria\n\n"
+        "### P1 — t12_acceptance_closure.sh parses under bash 3.2\n"
+        "@verify=BASH32-T12-PARSE\n"
+        "Scenario: t12_acceptance_closure.sh parses under bash 3.2\n"
+        "  Given the file `scripts/ci/tests/t12_acceptance_closure.sh`\n"
+        "  When `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` runs\n"
+        "  Then it exits 0 with no parse errors\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-T12-PARSE`\n\n"
+        "### P2 — t0_record_manifests.sh parses under bash 3.2\n"
+        "@verify=BASH32-T0-PARSE\n"
+        "Scenario: t0_record_manifests.sh parses under bash 3.2\n"
+        "  Given the file `scripts/ci/tests/t0_record_manifests.sh`\n"
+        "  When `/bin/bash -n scripts/ci/tests/t0_record_manifests.sh` runs\n"
+        "  Then it exits 0 with no parse errors\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-T0-PARSE`\n\n"
+        "### P3 — t20_record_reconcile.sh parses under bash 3.2\n"
+        "@verify=BASH32-T20-PARSE\n"
+        "Scenario: t20_record_reconcile.sh parses under bash 3.2\n"
+        "  Given the file `scripts/ci/tests/t20_record_reconcile.sh`\n"
+        "  When `/bin/bash -n scripts/ci/tests/t20_record_reconcile.sh` runs\n"
+        "  Then it exits 0 with no parse errors\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-T20-PARSE`\n\n"
+        "### P4 — the fixed harnesses still execute\n"
+        "@verify=BASH32-RUNTIME\n"
+        "Scenario: the fixed harnesses still execute\n"
+        "  Given the three fixed test harnesses\n"
+        "  When each test script runs on the test data\n"
+        "  Then each exits 0 and produces the expected results\n"
+        "Verify: `bash scripts/ci/tests/board.sh BASH32-RUNTIME`\n\n"
+        "## Dependencies\n\n"
+        "| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| related | #3352 | this unit | open |\n\n"
+        "## Definition of ready\n\n"
+        "- [x] **Independent** — three test harness files; no blocked-by on another unit.\n"
+        "- [x] **Negotiable** — the heredoc-to-variable pattern is fixed; edit placement is "
+        "settled at delivery.\n"
+        "- [x] **Valuable** — removes the bash 3.2 parse failure measured on macOS system "
+        "bash.\n"
+        "- [x] **Estimable** — three scripts listed with baseline "
+        "main@fb79df18003abbf387153a0df999ce1303783c61.\n"
+        "- [x] **Small** — three test harnesses, one branch and one PR for #3352.\n"
+        "- [x] **Testable** — BASH32-T12-PARSE runs `/bin/bash -n` in the fixture matrix.\n\n"
+        "## Definition of done\n\n"
+        "| Acceptance scenario | Evidence at completion | Verify: |\n|---|---|---|\n"
+        "| BASH32-T12-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T12-PARSE` |\n"
+        "| BASH32-T0-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T0-PARSE` |\n"
+        "| BASH32-T20-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T20-PARSE` |\n"
+        "| BASH32-RUNTIME | to fill | `bash scripts/ci/tests/board.sh BASH32-RUNTIME` |\n"
+    )
+    repaired_gaps = contract_gaps(
+        repaired_3352_body,
+        require_invest=True,
+        require_story=True,
+        require_routes=True,
+        require_produced_gates=True,
+        strict_programme_values=True,
+    )
+    total += 1
+    if repaired_gaps == []:
+        print("ok: QBRD.5 repaired #3352 body passes the issue-content contract")
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 repaired #3352 gaps {repaired_gaps!r}")
+
+    live_now = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+    created_3352 = dt.datetime(2026, 12, 22, 7, 16, 31, tzinfo=dt.timezone.utc)
+    prs_3358 = [
+        {"number": 3358, "head": "issue/3352-bash32-clean", "closes": [3352]}
+    ]
+    legacy_3352_issue = {
+        **issue(3352, [], legacy_3352_body, created=created_3352, unit=False),
+        "updated": created_3352,
+    }
+    qbrd5_fixes, qbrd5_reports = plan(
+        [legacy_3352_issue], prs_3358, [], blocker_state, live_now
+    )
+    total += 1
+    if (
+        qbrd5_fixes == []
+        and [(r["rule"], r["number"]) for r in qbrd5_reports] == [("R", 3352)]
+        and "#3358" in qbrd5_reports[0]["why"]
+        and "`Goal` section" in qbrd5_reports[0]["why"]
+    ):
+        print(
+            "ok: QBRD.5 open PR #3358 closing #3352 is reported R for the contract gap"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 PR #3358 reports {qbrd5_reports!r}")
+
+    repaired_3352_issue = {
+        **issue(
+            3352,
+            [CLAIMED],
+            repaired_3352_body,
+            created=created_3352,
+            unit=True,
+        ),
+        "updated": created_3352,
+    }
+    qbrd5_ok_fixes, qbrd5_ok_reports = plan(
+        [repaired_3352_issue],
+        prs_3358,
+        ["issue/3352-bash32-clean"],
+        blocker_state,
+        live_now,
+    )
+    total += 1
+    if qbrd5_ok_fixes == [] and qbrd5_ok_reports == []:
+        print(
+            "ok: QBRD.5 repaired #3352 with one branch passes with no R or P report"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: QBRD.5 repaired #3352 reports {qbrd5_ok_reports!r}")
 
     total += 1
     record = contract_json(7, ["x"])

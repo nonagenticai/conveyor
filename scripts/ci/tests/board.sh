@@ -6,7 +6,7 @@
 #   @verify=wip-cap-refused   one lane under the cap admits the claim; at the cap it is refused and the cap is named
 #   @verify=wip-cap-override  at the cap + --override-reason admits and prints the reason
 #
-# Usage: bash scripts/ci/tests/board.sh [QLBL.1|QLBL.2|QLBL.3]
+# Usage: bash scripts/ci/tests/board.sh [QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5]
 # With no argument the whole matrix runs. An id runs the matrix and reports that scenario's
 # check; an unknown id exits 2.
 set -euo pipefail
@@ -17,8 +17,8 @@ fail=0
 
 only="${1:-}"
 case "$only" in
-  ""|QLBL.1|QLBL.2|QLBL.3) ;;
-  *) echo "board.sh: unknown scenario $only (want QLBL.1|QLBL.2|QLBL.3)" >&2; exit 2 ;;
+  ""|QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5) ;;
+  *) echo "board.sh: unknown scenario $only (want QLBL.1|QLBL.2|QLBL.3|QBRD.1|QBRD.2|QBRD.3|QBRD.4|QBRD.5)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -269,6 +269,347 @@ PY
     ok "the dry-run report prints rule-L lines for #998 and #3255 and not #6"
   else
     bad "the dry-run report did not print the rule-L lines"
+  fi
+fi
+
+# The board contract gaps of #3377: each QBRD scenario is exercised statically over the exact
+# board shapes measured on 2026-12-22 (18 blocked issues without Blocker, duplicate branches
+# for #2441/#3352, #626 Programme fields, the four idle lanes, and #3352/PR #3358 contract gap).
+
+# @verify=QBRD.1
+if wants QBRD.1; then
+  case "$out" in
+    *"ok: QBRD.1 the 18 blocked issues without Blocker are reported with the open blocked-by #3146"*)
+      ok "QBRD.1 the 18 status:blocked issues without a Blocker line are reported [B] with the open blocked-by repair" ;;
+    *) bad "QBRD.1 the 18-blocked-issue fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: QBRD.1 repaired blocked issues with Blocker: #3146 emit no B report"*)
+      ok "QBRD.1 a repaired Blocker: #3146 line clears the B report" ;;
+    *) bad "QBRD.1 the repaired-blocked fixture did not run or failed" ;;
+  esac
+  if python3 - <<'PY'
+import contextlib
+import datetime as dt
+import io
+import sys
+sys.path.insert(0, "scripts/ci")
+import board
+now = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+body = ("## Dependencies\n\n| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| blocked-by | #3146 | catalogue first | open |\n")
+def issue(n, labels, body=""):
+    return {"number": n, "title": f"issue {n}", "labels": labels,
+            "created": now - dt.timedelta(days=1), "updated": now, "body": body}
+issues = [issue(n, [board.UNIT, board.BLOCKED], body) for n in range(3299, 3317)]
+states = {3146: "open"}
+fixes, reports = board.plan(issues, [], [], lambda n: states.get(n, "missing"), now)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit(fixes, reports, True, "owner/repo", board.lane_report([]))
+text = buf.getvalue()
+assert fixes == [], fixes
+assert sum(1 for line in text.splitlines() if "- [B] " in line) == 18, text
+assert "- [B] #3299 " in text, text
+assert "#3146" in text, text
+repaired = [issue(n, [board.UNIT, board.BLOCKED], "Blocker: #3146\n" + body)
+            for n in range(3299, 3317)]
+fixes, reports = board.plan(repaired, [], [], lambda n: states.get(n, "missing"), now)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit(fixes, reports, True, "owner/repo", board.lane_report([]))
+assert "[B]" not in buf.getvalue(), buf.getvalue()
+PY
+  then
+    ok "QBRD.1 the dry-run report prints a [B] line for each unrepaired blocked issue and none after repair"
+  else
+    bad "QBRD.1 the dry-run report did not print the [B] lines"
+  fi
+fi
+
+# @verify=QBRD.2
+if wants QBRD.2; then
+  case "$out" in
+    *"ok: QBRD.2 duplicate live branches #2441/#3352 are reported D naming both branches"*)
+      ok "QBRD.2 duplicate live branches for #2441 and #3352 are reported [D] with both refs" ;;
+    *) bad "QBRD.2 the duplicate-branch fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: QBRD.2 one live branch per issue reports no D"*)
+      ok "QBRD.2 resolving each issue to one live branch clears the [D] report" ;;
+    *) bad "QBRD.2 the resolved-branch fixture did not run or failed" ;;
+  esac
+  if python3 - <<'PY'
+import contextlib
+import datetime as dt
+import io
+import sys
+sys.path.insert(0, "scripts/ci")
+import board
+now = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+def issue(n, labels):
+    return {"number": n, "title": f"issue {n}", "labels": labels,
+            "created": now - dt.timedelta(days=60), "updated": now, "body": ""}
+branches = ["issue/2441-batch-ten", "issue/2441-tenant-provisioning",
+            "issue/3352-bash32-clean", "issue/3352-bash32-test-fixes"]
+issues = [issue(2441, [board.UNIT, board.CLAIMED]), issue(3352, [])]
+fixes, reports = board.plan(issues, [], branches, lambda n: "open", now)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit(fixes, reports, True, "owner/repo",
+               board.lane_report(board.active_lanes(branches, [])))
+text = buf.getvalue()
+assert fixes == [], fixes
+assert "- [D] #2441 " in text and "- [D] #3352 " in text, text
+assert "issue/2441-batch-ten" in text and "issue/3352-bash32-test-fixes" in text, text
+one_each = ["issue/2441-batch-ten", "issue/3352-bash32-clean"]
+fixes, reports = board.plan(issues, [], one_each, lambda n: "open", now)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit(fixes, reports, True, "owner/repo",
+               board.lane_report(board.active_lanes(one_each, [])))
+assert "[D]" not in buf.getvalue(), buf.getvalue()
+PY
+  then
+    ok "QBRD.2 the dry-run report prints [D] lines for #2441/#3352 and none with one live branch each"
+  else
+    bad "QBRD.2 the dry-run report did not print the [D] lines"
+  fi
+fi
+
+# @verify=QBRD.3
+if wants QBRD.3; then
+  case "$out" in
+    *"ok: QBRD.3 issue #626 without Programme fields is reported P"*)
+      ok "QBRD.3 #626 lacking the Programme fields is reported [P]" ;;
+    *) bad "QBRD.3 the #626 Programme fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: QBRD.3 issue #626 with the four Programme fields reports no P"*)
+      ok "QBRD.3 a complete Programme section clears the [P] report for #626" ;;
+    *) bad "QBRD.3 the repaired #626 fixture did not run or failed" ;;
+  esac
+  if python3 - <<'PY'
+import contextlib
+import datetime as dt
+import io
+import sys
+sys.path.insert(0, "scripts/ci")
+import board
+created = dt.datetime(2026, 11, 23, 19, 58, 13, tzinfo=dt.timezone.utc)
+now = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+def issue(body):
+    return {"number": 626, "title": "issue 626",
+            "labels": [board.UNIT, "status:not-ready"], "created": created,
+            "updated": created, "body": body}
+fixes, reports = board.plan(
+    [issue("## Goal\nA request naming an unknown model is refused.\n")],
+    [], [], lambda n: "open", now)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit(fixes, reports, True, "owner/repo", board.lane_report([]))
+assert fixes == [] and "- [P] #626 " in buf.getvalue(), buf.getvalue()
+complete = ("## Programme\n\n| Field | Value |\n|---|---|\n"
+            "| Tranche | 13 |\n| Brief | docs/plans/slices/S13-n8n-engine.md |\n"
+            "| ADM phase/plateau | none (router bug fix) |\n"
+            "| Benefits | enabling — honest router contract |\n")
+fixes, reports = board.plan([issue(complete)], [], [], lambda n: "open", now)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit(fixes, reports, True, "owner/repo", board.lane_report([]))
+assert "[P]" not in buf.getvalue(), buf.getvalue()
+PY
+  then
+    ok "QBRD.3 the dry-run report prints a [P] line for #626 and none once Programme is complete"
+  else
+    bad "QBRD.3 the dry-run report did not print the [P] line"
+  fi
+fi
+
+# @verify=QBRD.4
+if wants QBRD.4; then
+  case "$out" in
+    *"ok: QBRD.4 idle lanes #1923/#2441/#2679/#3122 carry their ladder state"*)
+      ok "QBRD.4 the four stale lanes #1923/#2441/#2679/#3122 are named idle with 48 h adoptable / 24 h reaper-candidate state" ;;
+    *) bad "QBRD.4 the idle-lane fixture did not run or failed" ;;
+  esac
+  if python3 - <<'PY'
+import contextlib
+import datetime as dt
+import io
+import sys
+sys.path.insert(0, "scripts/ci")
+import board
+now = dt.datetime(2026, 12, 22, 8, 18, tzinfo=dt.timezone.utc)
+def issue(n, hours):
+    return {"number": n, "title": f"issue {n}", "labels": [board.UNIT, board.CLAIMED],
+            "created": now - dt.timedelta(hours=hours),
+            "updated": now - dt.timedelta(hours=hours), "body": ""}
+issues = [issue(1923, 116), issue(2441, 119), issue(2679, 39), issue(3122, 34)]
+lanes = [1923, 2441, 2679, 3122]
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit([], [], True, "owner/repo", board.lane_report(lanes),
+               board.lane_idles(lanes, issues, [], now))
+text = buf.getvalue()
+assert "## Queue — 4 active lane(s)" in text, text
+for line in (
+    "- idle #1923 — 116 h idle (48 h: adoptable)",
+    "- idle #2441 — 119 h idle (48 h: adoptable)",
+    "- idle #2679 — 39 h idle (24 h: reaper candidate)",
+    "- idle #3122 — 34 h idle (24 h: reaper candidate)",
+):
+    assert line in text, (line, text)
+PY
+  then
+    ok "QBRD.4 the dry-run queue names each of the four idle lanes with its ladder state"
+  else
+    bad "QBRD.4 the dry-run queue did not name the four idle lanes"
+  fi
+fi
+
+# @verify=QBRD.5
+if wants QBRD.5; then
+  case "$out" in
+    *"ok: QBRD.5 legacy #3352 body fails the issue-content contract naming the missing sections"*)
+      ok "QBRD.5 the measured #3352 body fails the issue-content contract naming its missing sections" ;;
+    *) bad "QBRD.5 the legacy #3352 contract fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: QBRD.5 repaired #3352 body passes the issue-content contract"*)
+      ok "QBRD.5 a repaired contract-shaped #3352 body passes the contract" ;;
+    *) bad "QBRD.5 the repaired #3352 contract fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: QBRD.5 open PR #3358 closing #3352 is reported R for the contract gap"*)
+      ok "QBRD.5 PR #3358 closing #3352 is reported [R] while the issue body has contract gaps" ;;
+    *) bad "QBRD.5 the PR #3358 contract-gap fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: QBRD.5 repaired #3352 with one branch passes with no R or P report"*)
+      ok "QBRD.5 repaired #3352 with one branch clears the [R] report" ;;
+    *) bad "QBRD.5 the repaired #3352/PR #3358 fixture did not run or failed" ;;
+  esac
+  tmp5=$(mktemp -d) || exit 2
+  trap 'rm -rf "$tmp5"' EXIT
+  cat >"$tmp5/legacy3352.md" <<'EOF'
+## BDD User Story
+
+**As a** conveyor maintainer
+**I want** the three test harnesses to parse under bash 3.2.57
+**So that** they run on macOS system bash and in CI without bash 4+
+
+## Acceptance Criteria
+
+### Scenario: t12_acceptance_closure.sh parses under bash 3.2
+**Given** the file `scripts/ci/tests/t12_acceptance_closure.sh`
+**When** I run `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh`
+**Then** the command exits with status 0
+
+## INVEST Definition of Ready
+
+- **Independent**: standalone fix
+
+## Definition of Done
+
+| Scenario | Command | Result |
+|---|---|---|
+| BASH32-T12-PARSE | `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` | Pending |
+EOF
+  cat >"$tmp5/repaired3352.md" <<'EOF'
+## Goal
+Make the three test harnesses parse under bash 3.2.57.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Tranche | 0 |
+| Brief | docs/plans/03-DELIVERY.md |
+| ADM phase/plateau | none (no architecture change) |
+| Benefits | enabling — the harnesses parse under bash 3.2 |
+
+## References
+
+| Kind | Reference | Resolves at |
+|---|---|---|
+| Issue | #3352 | main@fb79df18003abbf387153a0df999ce1303783c61 |
+
+## Baseline
+- Code: `main@fb79df18003abbf387153a0df999ce1303783c61`, measured 2026-12-22.
+
+## User story
+As a conveyor maintainer, I want the three test harnesses to parse under bash 3.2.57, so that they run on macOS system bash and in CI without bash 4+.
+
+## Parts and acceptance criteria
+
+### P1 — t12_acceptance_closure.sh parses under bash 3.2
+@verify=BASH32-T12-PARSE
+Scenario: t12_acceptance_closure.sh parses under bash 3.2
+  Given the file `scripts/ci/tests/t12_acceptance_closure.sh`
+  When `/bin/bash -n scripts/ci/tests/t12_acceptance_closure.sh` runs
+  Then it exits 0 with no parse errors
+Verify: `bash scripts/ci/tests/board.sh BASH32-T12-PARSE`
+
+### P2 — t0_record_manifests.sh parses under bash 3.2
+@verify=BASH32-T0-PARSE
+Scenario: t0_record_manifests.sh parses under bash 3.2
+  Given the file `scripts/ci/tests/t0_record_manifests.sh`
+  When `/bin/bash -n scripts/ci/tests/t0_record_manifests.sh` runs
+  Then it exits 0 with no parse errors
+Verify: `bash scripts/ci/tests/board.sh BASH32-T0-PARSE`
+
+### P3 — t20_record_reconcile.sh parses under bash 3.2
+@verify=BASH32-T20-PARSE
+Scenario: t20_record_reconcile.sh parses under bash 3.2
+  Given the file `scripts/ci/tests/t20_record_reconcile.sh`
+  When `/bin/bash -n scripts/ci/tests/t20_record_reconcile.sh` runs
+  Then it exits 0 with no parse errors
+Verify: `bash scripts/ci/tests/board.sh BASH32-T20-PARSE`
+
+### P4 — the fixed harnesses still execute
+@verify=BASH32-RUNTIME
+Scenario: the fixed harnesses still execute
+  Given the three fixed test harnesses
+  When each test script runs on the test data
+  Then each exits 0 and produces the expected results
+Verify: `bash scripts/ci/tests/board.sh BASH32-RUNTIME`
+
+## Dependencies
+
+| Relation | Issue | Why | State |
+|---|---|---|---|
+| related | #3352 | this unit | open |
+
+## Definition of ready
+
+- [x] **Independent** — three test harness files; no blocked-by on another unit.
+- [x] **Negotiable** — the heredoc-to-variable pattern is fixed; edit placement is settled at delivery.
+- [x] **Valuable** — removes the bash 3.2 parse failure measured on macOS system bash.
+- [x] **Estimable** — three scripts listed with baseline main@fb79df18003abbf387153a0df999ce1303783c61.
+- [x] **Small** — three test harnesses, one branch and one PR for #3352.
+- [x] **Testable** — BASH32-T12-PARSE runs `/bin/bash -n` in the fixture matrix.
+
+## Definition of done
+
+| Acceptance scenario | Evidence at completion | Verify: |
+|---|---|---|
+| BASH32-T12-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T12-PARSE` |
+| BASH32-T0-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T0-PARSE` |
+| BASH32-T20-PARSE | to fill | `bash scripts/ci/tests/board.sh BASH32-T20-PARSE` |
+| BASH32-RUNTIME | to fill | `bash scripts/ci/tests/board.sh BASH32-RUNTIME` |
+EOF
+  rc=0
+  out5=$($B --contract-body "$tmp5/legacy3352.md" 2>&1) || rc=$?
+  if [ "$rc" -eq 1 ] && [[ "$out5" == *"Goal"* ]] && [[ "$out5" == *"Programme"* ]]; then
+    ok "QBRD.5 --contract-body refuses the #3352 legacy body and names Goal and Programme"
+  else
+    bad "QBRD.5 --contract-body on the #3352 legacy body exited $rc: $out5"
+  fi
+  if out5=$($B --contract-body "$tmp5/repaired3352.md" 2>&1); then
+    ok "QBRD.5 --contract-body accepts the repaired #3352 contract body"
+  else
+    bad "QBRD.5 --contract-body refused the repaired #3352 body: $out5"
   fi
 fi
 
