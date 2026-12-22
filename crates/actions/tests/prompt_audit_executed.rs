@@ -242,4 +242,3 @@ async fn the_audit_and_copilot_compilers_return_a_deterministic_closed_manifest(
         other => panic!("expected AuditNeedsRunFacts with no manifest, got {other:?}"),
     }
 }
-// @verify=PMF.3

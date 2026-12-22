@@ -579,6 +579,7 @@ async fn invalid_context_budget_cap_refuses_before_manifest_write() {
 
 /// A malformed `benchmark_case_id` on the bound `agent.run` step input is refused before the
 /// context manifest is written, so no orphan manifest call exists for a prompt that never ran.
+// @verify=PMF.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn invalid_benchmark_case_id_refuses_before_manifest_write() {
     let _guard = ENV_LOCK.lock().await;
@@ -661,4 +662,141 @@ async fn invalid_benchmark_case_id_refuses_before_manifest_write() {
     .await
     .expect("manifest call count");
     assert_eq!(manifest_calls, 0, "no orphan run_context_call row");
+}
+
+/// A well-formed but unknown `benchmark_case_id` on the bound `agent.run` step input is refused
+/// before the context manifest is written, so no orphan manifest call exists for a prompt that
+/// never ran.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unknown_benchmark_case_id_refuses_before_manifest_write() {
+    let _guard = ENV_LOCK.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    let (base, calls) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let sop = support::publish_sop(&running, "process-agent-unknown-case-sop").await;
+    let (agent, capability) = seed_executor(&pg, &seeded).await;
+    let unknown_case = Uuid::now_v7();
+    let process = created_process_with_input(
+        &running,
+        &sop,
+        &agent.to_string(),
+        json!({
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "go"}],
+            "max_turns": 4,
+            "benchmark_case_id": unknown_case.to_string()
+        }),
+    )
+    .await;
+    bind_capability(&pg, &seeded, &process, capability).await;
+    publish_process(&running, &process).await;
+    let run = start(&running, &card).await;
+    let run_id = Uuid::parse_str(&run).expect("run id");
+
+    let outcome = conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_id,
+        1,
+        1,
+    )
+    .await;
+    assert!(
+        outcome.is_ok(),
+        "a typed config refusal is recorded on the step, not a retryable job failure: {outcome:?}"
+    );
+
+    let (status, error): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, error FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("step row");
+    assert_eq!(status, "failed");
+    let error = error.expect("a failed step carries its error");
+    assert!(
+        error.contains("agent.config_invalid"),
+        "the refusal names its code: {error}"
+    );
+    assert!(
+        error.contains(&unknown_case.to_string()),
+        "the refusal names the unknown case: {error}"
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 0, "no model call is made");
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("manifest count");
+    assert_eq!(manifests, 0, "no orphan run_context_manifest row");
+    let manifest_calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_call c
+           JOIN run_context_manifest m
+             ON m.id = c.manifest_id AND m.tenant_id = c.tenant_id
+          WHERE m.tenant_id = $1 AND m.run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("manifest call count");
+    assert_eq!(manifest_calls, 0, "no orphan run_context_call row");
+}
+
+/// A malformed `prompt_ref` on the explicit `agent.run` path is refused with a typed config
+/// error before any model call or context manifest row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn malformed_prompt_ref_refuses_explicit_agent_step_before_model_call() {
+    let _guard = ENV_LOCK.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    let (base, calls) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let run = start(&running, &card).await;
+    let run_id = Uuid::parse_str(&run).expect("run id");
+
+    let error = conveyor_actions::workflow::agent::run_step(
+        &pg.runtime,
+        seeded.tenant,
+        run_id,
+        None,
+        None,
+        "conveyor",
+        None,
+        0,
+        &json!({
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "go"}],
+            "prompt_ref": "agent"
+        }),
+    )
+    .await
+    .expect_err("a malformed prompt_ref is refused");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, "agent.config_invalid", "{error:?}");
+    assert!(
+        error.detail.contains("prompt_ref must be"),
+        "the refusal names the malformed field: {}",
+        error.detail
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 0, "no model call is made");
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("manifest count");
+    assert_eq!(manifests, 0, "no orphan run_context_manifest row");
 }
