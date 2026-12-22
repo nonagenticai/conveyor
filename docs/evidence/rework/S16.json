@@ -222,7 +222,7 @@
     "gate (P0): the gate check 'S16-artefact-standard' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-22T12:12:33.037960+00:00",
+  "generated_at": "2026-12-22T13:08:50.041173+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
