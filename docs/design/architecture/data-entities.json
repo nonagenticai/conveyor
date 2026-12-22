@@ -9919,6 +9919,186 @@
       "definition": "Unit amount in minor currency units for the priced proposal line.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_budget",
+      "definition": "The campaign_budget table stores one campaign's programme spend budget in USD: the ceiling and the optional earlier approval threshold, versioned and tenant-scoped to the campaign.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "ceiling_usd",
+      "definition": "The USD spend ceiling for the campaign programme.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "approval_threshold_usd",
+      "definition": "Optional earlier USD threshold at which a paid call needs a person's approval.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_budget_approval",
+      "definition": "The campaign_budget_approval table is the append-only link from a campaign budget crossing (ceiling or approval threshold) to the existing approvals.* gate row, recording the trigger, proposed ceiling, observed spend and target.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "budget_id",
+      "definition": "The campaign budget the approval links to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "proposed_ceiling_usd",
+      "definition": "The proposed USD ceiling the person approves or rejects.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "observed_spent_usd",
+      "definition": "The read-time campaign spend observed when the approval was requested.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_transition",
+      "definition": "The campaign_transition table is the append-only lifecycle transition log of a campaign: from and to status, the action, actor, reason and meta.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "from_status",
+      "definition": "The campaign lifecycle status before the transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "to_status",
+      "definition": "The campaign lifecycle status after the transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_target",
+      "definition": "The campaign_target table records a typed target assigned to a campaign (a target kind plus either an existing row id or a text reference) with its label and source.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "target_kind",
+      "definition": "The typed target kind (for example lead, company or contact).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_member",
+      "definition": "The campaign_member table records a tenant member assigned to a campaign with a role.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_profile",
+      "definition": "The icp_profile table stores a versioned ideal-customer-profile definition for a strategy set: name, summary, firmographics and criteria, with its approved source document.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "firmographics",
+      "definition": "Structured firmographic criteria of the ICP profile.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_persona",
+      "definition": "The icp_persona table stores a versioned persona inside an ICP profile: role title, needs, pains and triggers, with its approved source document.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_profile_id",
+      "definition": "The ICP profile the persona belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "needs",
+      "definition": "Structured needs of the persona.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "pains",
+      "definition": "Structured pains of the persona.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "triggers",
+      "definition": "Structured buying triggers of the persona.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_segment",
+      "definition": "The icp_segment table stores a versioned segment inside an ICP profile: description and criteria, with its approved source document.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "icp_claim_link",
+      "definition": "The icp_claim_link table links an ICP profile to an approved strategy claim it may cite.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "strategy_artefact",
+      "definition": "The strategy_artefact table stores one governed, versioned strategic-artefact record per strategy set and category, backed by a governed document.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "structure",
+      "definition": "Structured artefact blocks (for example canvas sections) linked to the governed document.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_artefact_claim",
+      "definition": "The strategy_artefact_claim table links a strategy artefact to an approved strategy claim it cites.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "artefact_id",
+      "definition": "The strategy artefact that cites the claim.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "lifecycle_status",
+      "definition": "The campaign lifecycle status managed by the campaign management actions (draft, active, paused, closed or archived).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "schedule_start_at",
+      "definition": "Optional start of the campaign's scheduled window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "schedule_end_at",
+      "definition": "Optional end of the campaign's scheduled window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lifecycle_updated_at",
+      "definition": "Timestamp of the last campaign lifecycle transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     }
   ],
   "external_stores": [
@@ -11312,7 +11492,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Approval row.",
           "glossary_term": "id",
@@ -11325,7 +11506,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Approval row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-platform-data-owner",
@@ -20218,6 +20401,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "icp_profile",
+          "kind": "foreign_key"
+        },
+        {
           "to": "programme",
           "kind": "foreign_key"
         },
@@ -20252,6 +20439,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references icp_profile(tenant_id, id)",
             "references programme(tenant_id, id)",
             "references project(tenant_id, id)",
             "references strategy_set(tenant_id, id)",
@@ -20408,6 +20596,438 @@
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "lifecycle_status",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: (lifecycle_status IN ('draft', 'active', 'paused', 'closed', 'archived'))"
+          ],
+          "definition": "The campaign lifecycle status managed by the campaign management actions (draft, active, paused, closed or archived).",
+          "glossary_term": "lifecycle_status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "schedule_start_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (schedule_start_at IS NULL OR schedule_end_at IS NULL OR schedule_end_at >= schedule_start_at)"
+          ],
+          "definition": "Optional start of the campaign's scheduled window.",
+          "glossary_term": "schedule_start_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "schedule_end_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (schedule_start_at IS NULL OR schedule_end_at IS NULL OR schedule_end_at >= schedule_start_at)"
+          ],
+          "definition": "Optional end of the campaign's scheduled window.",
+          "glossary_term": "schedule_end_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "budget_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Optional forward-compatible reference to the campaign budget row.",
+          "glossary_term": "budget_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "icp_profile_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references icp_profile(tenant_id, id)"
+          ],
+          "definition": "The ICP profile the campaign targets (tenant-composite FK to icp_profile).",
+          "glossary_term": "icp_profile_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "lifecycle_updated_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp of the last campaign lifecycle transition.",
+          "glossary_term": "lifecycle_updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "campaign_budget",
+      "context": "work",
+      "created_in": "0258_campaign_budget.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The campaign_budget table stores one campaign's programme spend budget in USD: the ceiling and the optional earlier approval threshold, versioned and tenant-scoped to the campaign.",
+      "glossary_term": "campaign_budget",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the campaign budget row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, campaign_id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the campaign budget row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "unique (tenant_id, campaign_id)"
+          ],
+          "definition": "The campaign the budget governs.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "ceiling_usd",
+          "type": "numeric(18,6)",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (ceiling_usd >= 0)"
+          ],
+          "definition": "The USD spend ceiling for the campaign programme.",
+          "glossary_term": "ceiling_usd",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_threshold_usd",
+          "type": "numeric(18,6)",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (approval_threshold_usd IS NULL OR (approval_threshold_usd >= 0 AND approval_threshold_usd <= ceiling_usd))"
+          ],
+          "definition": "Optional earlier USD threshold at which a paid call needs a person's approval.",
+          "glossary_term": "approval_threshold_usd",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the campaign budget row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the campaign budget row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the campaign budget row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the campaign budget row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "campaign_budget_approval",
+      "context": "work",
+      "created_in": "0258_campaign_budget.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The campaign_budget_approval table is the append-only link from a campaign budget crossing (ceiling or approval threshold) to the existing approvals.* gate row, recording the trigger, proposed ceiling, observed spend and target.",
+      "glossary_term": "campaign_budget_approval",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign_budget",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the campaign budget approval link row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references approval(tenant_id, id)",
+            "references campaign(tenant_id, id)",
+            "references campaign_budget(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, approval_id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the campaign budget approval link row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "budget_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign_budget(tenant_id, id)"
+          ],
+          "definition": "The campaign budget the approval links to.",
+          "glossary_term": "budget_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)"
+          ],
+          "definition": "The campaign the budget belongs to.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references approval(tenant_id, id)",
+            "unique (tenant_id, approval_id)"
+          ],
+          "definition": "The existing approvals.* gate row opened for this crossing.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "trigger_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (trigger_kind IN ('ceiling', 'threshold'))"
+          ],
+          "definition": "What the crossing recorded: ceiling or threshold.",
+          "glossary_term": "trigger_kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "proposed_ceiling_usd",
+          "type": "numeric(18,6)",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (proposed_ceiling_usd > 0)"
+          ],
+          "definition": "The proposed USD ceiling the person approves or rejects.",
+          "glossary_term": "proposed_ceiling_usd",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "observed_spent_usd",
+          "type": "numeric(18,6)",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (observed_spent_usd >= 0)"
+          ],
+          "definition": "The read-time campaign spend observed when the approval was requested.",
+          "glossary_term": "observed_spent_usd",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "target",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(target) <> '')"
+          ],
+          "definition": "The target reference the crossing approval is raised for.",
+          "glossary_term": "target",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "requested_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that requested the crossing approval.",
+          "glossary_term": "requested_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the crossing approval link row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
         }
       ]
     },
@@ -20718,6 +21338,477 @@
           "default": "now()",
           "constraints": [],
           "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "campaign_member",
+      "context": "work",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The campaign_member table records a tenant member assigned to a campaign with a role.",
+      "glossary_term": "campaign_member",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the campaign member row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, campaign_id, user_id, role)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the campaign member row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "unique (tenant_id, campaign_id, user_id, role)"
+          ],
+          "definition": "The campaign the member is assigned to.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)",
+            "unique (tenant_id, campaign_id, user_id, role)"
+          ],
+          "definition": "Identifier of the tenant member assigned to the campaign.",
+          "glossary_term": "user_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "nullable": false,
+          "default": "'member'",
+          "constraints": [
+            "check: (btrim(role) <> '')",
+            "unique (tenant_id, campaign_id, user_id, role)"
+          ],
+          "definition": "Role of the member on the campaign.",
+          "glossary_term": "role",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the campaign member row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the campaign member row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "campaign_target",
+      "context": "work",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The campaign_target table records a typed target assigned to a campaign (a target kind plus either an existing row id or a text reference) with its label and source.",
+      "glossary_term": "campaign_target",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the campaign target row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the campaign target row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)"
+          ],
+          "definition": "The campaign the target is assigned to.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "target_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (target_kind IN ( 'icp_profile', 'persona', 'segment', 'company', 'contact', 'lead', 'card', 'custom' ))"
+          ],
+          "definition": "The typed target kind (for example lead, company or contact).",
+          "glossary_term": "target_kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "target_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (target_id IS NOT NULL AND target_ref IS NULL) OR (target_id IS NULL AND target_ref IS NOT NULL AND btrim(target_ref) <> '') )"
+          ],
+          "definition": "The tenant row identifier when the target names an existing record.",
+          "glossary_term": "target_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "target_ref",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (target_id IS NOT NULL AND target_ref IS NULL) OR (target_id IS NULL AND target_ref IS NOT NULL AND btrim(target_ref) <> '') )"
+          ],
+          "definition": "The text reference when the target is not an existing record.",
+          "glossary_term": "target_ref",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Human-readable label of the target.",
+          "glossary_term": "label",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "default": "'manual'",
+          "constraints": [
+            "check: (btrim(source) <> '')"
+          ],
+          "definition": "Source of the target assignment (manual or an action).",
+          "glossary_term": "source",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the campaign target row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the campaign target row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "campaign_transition",
+      "context": "work",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The campaign_transition table is the append-only lifecycle transition log of a campaign: from and to status, the action, actor, reason and meta.",
+      "glossary_term": "campaign_transition",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the campaign transition row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references campaign(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the campaign transition row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)"
+          ],
+          "definition": "The campaign whose lifecycle changed.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "from_status",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (from_status IN ('draft', 'active', 'paused', 'closed', 'archived'))"
+          ],
+          "definition": "The campaign lifecycle status before the transition.",
+          "glossary_term": "from_status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "to_status",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (to_status IN ('draft', 'active', 'paused', 'closed', 'archived'))"
+          ],
+          "definition": "The campaign lifecycle status after the transition.",
+          "glossary_term": "to_status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (action IN ('update', 'pause', 'resume', 'close', 'archive'))"
+          ],
+          "definition": "The action that performed the transition.",
+          "glossary_term": "action",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "actor_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Actor that performed the transition.",
+          "glossary_term": "actor_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Optional reason recorded for the transition.",
+          "glossary_term": "reason",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(meta) = 'object')"
+          ],
+          "definition": "Free-form JSON metadata attached to the transition.",
+          "glossary_term": "meta",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the campaign transition row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
           "classification": "confidential",
@@ -40075,6 +41166,813 @@
           "glossary_term": "updated_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "icp_claim_link",
+      "context": "work",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The icp_claim_link table links an ICP profile to an approved strategy claim it may cite.",
+      "glossary_term": "icp_claim_link",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "icp_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the ICP claim link row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references icp_profile(tenant_id, id)",
+            "references strategy_claim(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, icp_profile_id, claim_id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the ICP claim link row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "icp_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references icp_profile(tenant_id, id)",
+            "unique (tenant_id, icp_profile_id, claim_id)"
+          ],
+          "definition": "The ICP profile that cites the claim.",
+          "glossary_term": "icp_profile_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "claim_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_claim(tenant_id, id)",
+            "unique (tenant_id, icp_profile_id, claim_id)"
+          ],
+          "definition": "The approved strategy claim cited by the ICP profile.",
+          "glossary_term": "claim_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the ICP claim link row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the ICP claim link row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "icp_persona",
+      "context": "work",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The icp_persona table stores a versioned persona inside an ICP profile: role title, needs, pains and triggers, with its approved source document.",
+      "glossary_term": "icp_persona",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "icp_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the ICP persona row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references icp_profile(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, icp_profile_id, name)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the ICP persona row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "icp_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references icp_profile(tenant_id, id)",
+            "unique (tenant_id, icp_profile_id, name)"
+          ],
+          "definition": "The ICP profile the persona belongs to.",
+          "glossary_term": "icp_profile_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')",
+            "unique (tenant_id, icp_profile_id, name)"
+          ],
+          "definition": "Human-readable name of the persona.",
+          "glossary_term": "name",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "role_title",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Role or title of the persona.",
+          "glossary_term": "role_title",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "needs",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(needs) = 'array')"
+          ],
+          "definition": "Structured needs of the persona.",
+          "glossary_term": "needs",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pains",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(pains) = 'array')"
+          ],
+          "definition": "Structured pains of the persona.",
+          "glossary_term": "pains",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "triggers",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(triggers) = 'array')"
+          ],
+          "definition": "Structured buying triggers of the persona.",
+          "glossary_term": "triggers",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed document cited as the approved source of the persona.",
+          "glossary_term": "source_document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_ref",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The reference within the cited source document.",
+          "glossary_term": "source_ref",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (version > 0)"
+          ],
+          "definition": "Optimistic-concurrency version of the ICP persona row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the ICP persona row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that last updated the ICP persona row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the ICP persona row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the ICP persona row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "icp_profile",
+      "context": "work",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The icp_profile table stores a versioned ideal-customer-profile definition for a strategy set: name, summary, firmographics and criteria, with its approved source document.",
+      "glossary_term": "icp_profile",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_set",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the ICP profile row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, strategy_set_id, name)"
+          ],
+          "definition": "Tenant that owns the ICP profile row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_set_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "unique (tenant_id, strategy_set_id, name)"
+          ],
+          "definition": "The strategy set the ideal customer profile belongs to.",
+          "glossary_term": "strategy_set_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')",
+            "unique (tenant_id, strategy_set_id, name)"
+          ],
+          "definition": "Human-readable name of the ICP profile.",
+          "glossary_term": "name",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Summary of the ideal customer profile.",
+          "glossary_term": "summary",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "firmographics",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(firmographics) = 'object')"
+          ],
+          "definition": "Structured firmographic criteria of the ICP profile.",
+          "glossary_term": "firmographics",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "criteria",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(criteria) = 'object')"
+          ],
+          "definition": "Structured qualification criteria of the ICP profile.",
+          "glossary_term": "criteria",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed document cited as the approved source of the ICP profile.",
+          "glossary_term": "source_document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_ref",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The reference within the cited source document.",
+          "glossary_term": "source_ref",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (version > 0)"
+          ],
+          "definition": "Optimistic-concurrency version of the ICP profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the ICP profile row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that last updated the ICP profile row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the ICP profile row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the ICP profile row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "icp_segment",
+      "context": "work",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The icp_segment table stores a versioned segment inside an ICP profile: description and criteria, with its approved source document.",
+      "glossary_term": "icp_segment",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "icp_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the ICP segment row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references icp_profile(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, icp_profile_id, name)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the ICP segment row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "icp_profile_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references icp_profile(tenant_id, id)",
+            "unique (tenant_id, icp_profile_id, name)"
+          ],
+          "definition": "The ICP profile the segment belongs to.",
+          "glossary_term": "icp_profile_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')",
+            "unique (tenant_id, icp_profile_id, name)"
+          ],
+          "definition": "Human-readable name of the segment.",
+          "glossary_term": "name",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free-text description of the segment.",
+          "glossary_term": "description",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "criteria",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(criteria) = 'object')"
+          ],
+          "definition": "Structured selection criteria of the segment.",
+          "glossary_term": "criteria",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed document cited as the approved source of the segment.",
+          "glossary_term": "source_document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_ref",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The reference within the cited source document.",
+          "glossary_term": "source_ref",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (version > 0)"
+          ],
+          "definition": "Optimistic-concurrency version of the ICP segment row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the ICP segment row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that last updated the ICP segment row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the ICP segment row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the ICP segment row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -69381,6 +71279,333 @@
       ]
     },
     {
+      "table": "strategy_artefact",
+      "context": "knowledge",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The strategy_artefact table stores one governed, versioned strategic-artefact record per strategy set and category, backed by a governed document.",
+      "glossary_term": "strategy_artefact",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_set",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the strategy artefact row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, strategy_set_id, category)"
+          ],
+          "definition": "The tenant that owns the strategy artefact row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_set_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "unique (tenant_id, strategy_set_id, category)"
+          ],
+          "definition": "The strategy set the artefact belongs to.",
+          "glossary_term": "strategy_set_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (category IN ( 'business-model-canvas', 'target-operating-model', 'go-to-market', 'three-horizon-planning', 'enterprise-continuum', 'swot-balanced-scorecard', 'strategic-workshop-sequence' ))",
+            "unique (tenant_id, strategy_set_id, category)"
+          ],
+          "definition": "The strategic-artefact category key (one of the seven adopted categories).",
+          "glossary_term": "category",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "The human title of the strategy artefact.",
+          "glossary_term": "title",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed conveyor document that carries the artefact content.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "structure",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(structure) = 'object')"
+          ],
+          "definition": "Structured artefact blocks (for example canvas sections) linked to the governed document.",
+          "glossary_term": "structure",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (version > 0)"
+          ],
+          "definition": "Optimistic-concurrency version of the strategy artefact row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the strategy artefact row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that last updated the strategy artefact row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the strategy artefact row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the strategy artefact row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "strategy_artefact_claim",
+      "context": "knowledge",
+      "created_in": "0259_icp_gtm_campaign_management.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The strategy_artefact_claim table links a strategy artefact to an approved strategy claim it cites.",
+      "glossary_term": "strategy_artefact_claim",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 23 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_artefact",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the strategy artefact claim row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references strategy_artefact(tenant_id, id)",
+            "references strategy_claim(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, artefact_id, claim_id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the strategy artefact claim row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "artefact_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_artefact(tenant_id, id)",
+            "unique (tenant_id, artefact_id, claim_id)"
+          ],
+          "definition": "The strategy artefact that cites the claim.",
+          "glossary_term": "artefact_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "claim_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_claim(tenant_id, id)",
+            "unique (tenant_id, artefact_id, claim_id)"
+          ],
+          "definition": "The approved strategy claim cited by the artefact.",
+          "glossary_term": "claim_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the strategy artefact claim row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the strategy artefact claim row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "strategy_brand_fact",
       "context": "knowledge",
       "created_in": "0200_strategy_capability.sql",
@@ -69861,7 +72086,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the strategy row.",
           "glossary_term": "id",
@@ -69876,7 +72102,8 @@
           "default": "app_current_tenant()",
           "constraints": [
             "references strategy_set(tenant_id, id)",
-            "references tenant(id)"
+            "references tenant(id)",
+            "unique (tenant_id, id)"
           ],
           "definition": "The tenant that owns the strategy row.",
           "glossary_term": "tenant_id",

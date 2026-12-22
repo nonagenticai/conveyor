@@ -90,6 +90,8 @@ pub mod capability;
 pub mod capability_portfolio;
 // conveyor#2719 (AS-31): marketing campaign and lead-intake rows.
 pub mod campaign;
+// Session 23 (2026-12-22 local build-out): campaign-programme budget and crossing approval.
+pub mod campaign_budget;
 // conveyor#3160 (C-U5): the read queries behind `benefits.trace` — trace edges, model graph,
 // benefit_link text-ref resolution and realising campaigns.
 pub mod benefit_trace;
@@ -267,6 +269,10 @@ pub mod search;
 pub mod secret;
 pub mod seed;
 pub mod sequence;
+// Session 23 (2026-12-22 local build-out): ICP/persona/segment profiling and governed
+// strategy artefacts (BMC, operating model, GTM, …).
+pub mod icp;
+pub mod strategy_artefact;
 // conveyor#3209 P2: the provider-slot sync outbox and last-pushed state.
 pub mod seed_benchmark;
 pub mod seed_organisation;

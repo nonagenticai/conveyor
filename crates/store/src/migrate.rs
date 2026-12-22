@@ -1031,6 +1031,11 @@ mod tests {
                 (255, "campaign diagnostics".to_owned()),
                 (256, "crm typed links".to_owned()),
                 (257, "locale catalog".to_owned()),
+                // Session 23 (2026-12-22 local build-out): campaign programme budget and
+                // crossing approval (0258), ICP/persona/segment + strategy artefacts +
+                // campaign management lifecycle (0259).
+                (258, "campaign budget".to_owned()),
+                (259, "icp gtm campaign management".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

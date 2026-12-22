@@ -55,6 +55,7 @@ EXPECTED_LIVE_PENDING = {
     "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07",
     "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07",
     "ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07",
+    "ADM-B-GAP-02", "ADM-B-GAP-04",
 }
 
 
@@ -251,11 +252,11 @@ def validate_doc(text, dims, baseline, stage, ids):
 
 
 def validate_gap_register(payload, adm_doc, maturity_text):
-    """Pin the ADM gap register totals and the 19 live-pending ids against the JSON and docs."""
+    """Pin the ADM gap register totals and the 21 live-pending ids against the JSON and docs."""
     errors = []
     if not isinstance(payload, dict) or not payload:
         return ["ADM-PHASE-ARTEFACTS.json payload is missing or empty"]
-    phases = ("phase_d", "phase_e", "phase_h", "phase_a", "phase_f", "phase_g",
+    phases = ("phase_d", "phase_e", "phase_h", "phase_a", "phase_b", "phase_f", "phase_g",
               "phase_preliminary", "phase_c")
     gaps = []
     for phase in phases:
@@ -264,8 +265,8 @@ def validate_gap_register(payload, adm_doc, maturity_text):
             if isinstance(gap, dict):
                 gaps.append(gap)
     ids = [str(g.get("id", "")) for g in gaps]
-    if len(gaps) != 49 or len(set(ids)) != 49:
-        errors.append(f"ADM gap register holds {len(gaps)} rows ({len(set(ids))} unique), expected 49 unique rows")
+    if len(gaps) != 53 or len(set(ids)) != 53:
+        errors.append(f"ADM gap register holds {len(gaps)} rows ({len(set(ids))} unique), expected 53 unique rows")
     closed = set()
     live = set()
     for gap in gaps:
@@ -277,10 +278,10 @@ def validate_gap_register(payload, adm_doc, maturity_text):
             live.add(gid)
         else:
             errors.append(f"ADM gap {gid} is neither closed 2026-12-22 nor live-pending")
-    if len(closed) != 30:
-        errors.append(f"ADM gap register closed count is {len(closed)}, expected 30")
-    if len(live) != 19:
-        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 19")
+    if len(closed) != 32:
+        errors.append(f"ADM gap register closed count is {len(closed)}, expected 32")
+    if len(live) != 21:
+        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 21")
     if live != EXPECTED_LIVE_PENDING:
         errors.append(
             f"ADM gap live-pending ids differ: missing={sorted(EXPECTED_LIVE_PENDING - live)} "
@@ -291,16 +292,18 @@ def validate_gap_register(payload, adm_doc, maturity_text):
             errors.append(f"ADM-PHASES.md does not name live-pending gap {gid}")
         if gid not in maturity_text:
             errors.append(f"maturity-reassessment-2026-12-22.md does not name live-pending gap {gid}")
-    for needle in ("Gap register (49 rows)", "Closure state (49 rows)", "30 closed",
-                   "19 open — live-pending"):
+    for needle in ("Gap register (53 rows)", "Closure state (53 rows)", "32 closed",
+                   "21 open — live-pending"):
         if needle not in adm_doc:
             errors.append(f"ADM-PHASES.md lacks the gap-register statement {needle!r}")
-    for needle in ("49-row ADM gap register", "30 rows closed", "19 rows live-pending",
-                   "19 ADM gap rows"):
+    for needle in ("53-row ADM gap register", "32 rows closed", "21 rows live-pending",
+                   "21 ADM gap rows"):
         if needle not in maturity_text:
             errors.append(f"maturity-reassessment-2026-12-22.md lacks the gap-register statement {needle!r}")
     for stale in ("24-row ADM gap register", "17 rows closed", "7 rows live-pending",
-                  "seven ADM gap rows", "24 gap rows (17 closed / 7 live-pending)"):
+                  "seven ADM gap rows", "24 gap rows (17 closed / 7 live-pending)",
+                  "49-row ADM gap register", "30 rows closed", "19 rows live-pending",
+                  "19 ADM gap rows"):
         if stale in maturity_text:
             errors.append(f"maturity-reassessment-2026-12-22.md still carries stale gap claim {stale!r}")
     return errors
@@ -380,9 +383,9 @@ if current:
 
         item3 = items.get(3, "")
         for needle in (
-            "derives 339 tables from the migrations",
+            "derives 350 tables from the migrations",
             DATA_ENTITIES_REL,
-            "339 tables in 13 bounded contexts; 4221 columns; 28 core entities",
+            "350 tables in 13 bounded contexts; 4340 columns; 28 core entities",
             "remains to measure",
         ):
             if needle not in item3:
@@ -392,14 +395,14 @@ if current:
         contexts = catalogue.get("contexts", {}) if isinstance(catalogue, dict) else {}
         columns = sum(len(e.get("columns") or []) for e in entities if isinstance(e, dict))
         core = sum(1 for e in entities if isinstance(e, dict) and e.get("core"))
-        if len(entities) != 339 or len(contexts) != 13 or columns != 4221 or core != 28:
+        if len(entities) != 350 or len(contexts) != 13 or columns != 4340 or core != 28:
             error(
                 f"{DATA_ENTITIES_REL} measures {len(entities)} tables / {len(contexts)} contexts / "
-                f"{columns} columns / {core} core entities, expected 339 / 13 / 4221 / 28"
+                f"{columns} columns / {core} core entities, expected 350 / 13 / 4340 / 28"
             )
         arch_doc = read(DATA_ARCH_REL)
-        if "339 tables in 13 bounded contexts; 4221 columns; 28 core entities." not in arch_doc:
-            error(f"{DATA_ARCH_REL} does not carry the generated 339/13/4221/28 line")
+        if "350 tables in 13 bounded contexts; 4340 columns; 28 core entities." not in arch_doc:
+            error(f"{DATA_ARCH_REL} does not carry the generated 350/13/4340/28 line")
 
         item9 = items.get(9, "")
         for needle in (

@@ -245,6 +245,18 @@ CONTEXT_OVERRIDES = {
     "i18n_catalogue": "knowledge",
     "i18n_catalogue_entry": "knowledge",
     "knowledge_retrieval_leaf": "knowledge",
+    # Session 23 (2026-12-22 local build-out): campaign-programme budget and crossing approval,
+    # campaign management lifecycle/targets/members and ICP profiles/personas/segments are work
+    # records of the sales/marketing family (strategy_artefact* already matches `^strategy_`).
+    "campaign_budget": "work",
+    "campaign_budget_approval": "work",
+    "campaign_transition": "work",
+    "campaign_target": "work",
+    "campaign_member": "work",
+    "icp_profile": "work",
+    "icp_persona": "work",
+    "icp_segment": "work",
+    "icp_claim_link": "work",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

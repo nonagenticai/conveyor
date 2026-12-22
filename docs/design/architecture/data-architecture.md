@@ -302,7 +302,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-339 tables in 13 bounded contexts; 4221 columns; 28 core entities.
+350 tables in 13 bounded contexts; 4340 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -490,6 +490,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_scene` | knowledge | force | mutable | 8 | `0154_storyboard.sql` |
 | `storyboard_snapshot` | knowledge | force | append-only | 8 | `0202_storyboard_authoring.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable | 10 | `0154_storyboard.sql` |
+| `strategy_artefact` | knowledge | force | mutable | 12 | `0259_icp_gtm_campaign_management.sql` |
+| `strategy_artefact_claim` | knowledge | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
@@ -587,8 +589,13 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `book_email_log` | work | force | append-only | 8 | `0197_book_requests_downloads.sql` |
 | `book_interview_token` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
 | `book_request` | work | force | mutable | 12 | `0197_book_requests_downloads.sql` |
-| `campaign` | work | force | mutable | 13 | `0208_campaign_lead_sales.sql` |
+| `campaign` | work | force | mutable | 19 | `0208_campaign_lead_sales.sql` |
+| `campaign_budget` | work | force | mutable | 9 | `0258_campaign_budget.sql` |
+| `campaign_budget_approval` | work | force | append-only | 11 | `0258_campaign_budget.sql` |
 | `campaign_diagnostic` | work | force | append-only | 20 | `0255_campaign_diagnostics.sql` |
+| `campaign_member` | work | force | append-only | 7 | `0259_icp_gtm_campaign_management.sql` |
+| `campaign_target` | work | force | append-only | 10 | `0259_icp_gtm_campaign_management.sql` |
+| `campaign_transition` | work | force | append-only | 10 | `0259_icp_gtm_campaign_management.sql` |
 | `card` | work | force | mutable | 30 | `0002_domain.sql` |
 | `card_label` | work | force | append-only | 4 | `0004_board.sql` |
 | `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
@@ -611,6 +618,10 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
 | `gtm_run` | work | force | mutable | 21 | `0249_gtm_engine.sql` |
 | `gtm_run_step` | work | force | append-only | 12 | `0249_gtm_engine.sql` |
+| `icp_claim_link` | work | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_persona` | work | force | mutable | 15 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_profile` | work | force | mutable | 14 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_segment` | work | force | mutable | 13 | `0259_icp_gtm_campaign_management.sql` |
 | `label` | work | force | mutable | 9 | `0004_board.sql` |
 | `lead` | work | force | mutable | 14 | `0208_campaign_lead_sales.sql` |
 | `lead_capture` | work | force | append-only | 6 | `0192_lead_capture.sql` |

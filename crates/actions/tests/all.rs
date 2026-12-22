@@ -991,6 +991,13 @@ mod sales_pipeline;
 mod sdr;
 #[path = "sequences.rs"]
 mod sequences;
+// Session 23 (2026-12-22 local build-out): campaign budget and campaign management.
+#[path = "campaign_budget.rs"]
+mod campaign_budget;
+#[path = "campaign_management.rs"]
+mod campaign_management;
+#[path = "icp_gtm.rs"]
+mod icp_gtm;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;

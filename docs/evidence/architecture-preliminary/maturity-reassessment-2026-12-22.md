@@ -149,12 +149,12 @@ evidence is cited by its committed path, not as a probe run here.
   `programme-architecture.md`, `plateau-plan.md`).
 - **Authored ADM content.** `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md`
   §1–§9 and `ADM-PHASE-ARTEFACTS.json` author the Phase A/C/D/E/F/G/H and Preliminary content;
-  the 49-row ADM gap register records 30 rows closed (2 by migration 0246, 28 by authored content
-  2026-12-22) and 19 rows live-pending (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`,
+  the 53-row ADM gap register records 32 rows closed (2 by migration 0246, 30 by authored content
+  2026-12-22) and 21 rows live-pending (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-H-GAP-01`,
   `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`, `ADM-F-GAP-03`,
   `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`, `ADM-P-GAP-04`,
   `ADM-P-GAP-05`, `ADM-P-GAP-06`, `ADM-P-GAP-07`, `ADM-C-GAP-05`, `ADM-C-GAP-06`,
-  `ADM-C-GAP-07`; `ADM-PHASES.md` §5; `ADM-D-GAP-04` stays open live-pending).
+  `ADM-C-GAP-07`, `ADM-B-GAP-02`, `ADM-B-GAP-04`; `ADM-PHASES.md` §5; `ADM-D-GAP-04` stays open live-pending).
 - **Why not 4.** The models and artefacts are offline drafts or prepared package content; no live
   artefact row, Board approval or `models.publish` exists for this buildout (ADM-D-GAP-04;
   `architecture-roles-and-capabilities.md` §6). Baseline/target states, documents and standards
@@ -354,7 +354,7 @@ input; the Board/authorised caller decides and records; the assessor never signs
 - **No Skills Framework re-assessment.** The seven-category `architecture_skill_assessment`
   baseline (`architecture-skills-framework.md` §2) is not re-assessed here.
 - **No claim of live publication or approval of authored artefacts.** Procedures are drafts, ADM
-  content is offline prepared content, and the 19 ADM gap rows (`ADM-D-GAP-04`, `ADM-E-GAP-09`,
+  content is offline prepared content, and the 21 ADM gap rows (`ADM-D-GAP-04`, `ADM-E-GAP-09`, `ADM-B-GAP-02`, `ADM-B-GAP-04`,
   `ADM-H-GAP-01`, `ADM-H-GAP-02`, `ADM-H-GAP-04`, `ADM-A-GAP-01`, `ADM-A-GAP-06`,
   `ADM-F-GAP-03`, `ADM-F-GAP-04`, `ADM-G-GAP-05`, `ADM-G-GAP-06`, `ADM-G-GAP-07`,
   `ADM-P-GAP-04`, `ADM-P-GAP-05`, `ADM-P-GAP-06`, `ADM-P-GAP-07`, `ADM-C-GAP-05`,
@@ -381,7 +381,7 @@ input; the Board/authorised caller decides and records; the assessor never signs
 | `docs/plans/procedures/architecture-and-pm-procedures.md`; `line-management-architecture-procedures.md`; `change-management-architecture-procedures.md` | 20 procedure drafts (PR-ARCH-01…14, PR-LMA-01…03, PR-CMA-01…03) |
 | `seed/organisation.json`; `seed/role-dispositions.json`; `seed/role-agents.json` | active architecture jobs, dispositions (21 bound / 5 governance-only / 12 standby), role texts |
 | `crates/domain/src/profile/archimate.rs`; `scripts/ci/tests/archimate_profile_full.sh`; `docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/README.md` | 61 kinds, 11 relationships, 671 matrix rows / 11,443 triples, cross-check PASS |
-| `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` §1.4–§1.8, §5; `ADM-PHASE-ARTEFACTS.json`; `scripts/ci/tests/arch_technology_model.sh` | Phase D model (37/17/3), three views, ADM A/C/D/E/F/G/H and Preliminary authored content, 49 gap rows (30 closed / 19 live-pending) |
+| `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` §1.4–§1.8, §5; `ADM-PHASE-ARTEFACTS.json`; `scripts/ci/tests/arch_technology_model.sh` | Phase D model (37/17/3), three views, ADM A/C/D/E/F/G/H and Preliminary authored content, 53 gap rows (32 closed / 21 live-pending) |
 | `docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json`; `docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md` | Motivation/Strategy model (143/263/4) with 17 COA realization, 11 stakeholder influence, 8 constraint influence and 15 requirement edges |
 | `docs/plans/architecture-buildout/STATE.md` sessions 17–19; `docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md` §1–§5; `docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md` | buildout record: role activation, profile completion, legacy re-author, ADM gap closure, verified counts |
 | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md` §1 | recorded 2026-12-22 read-only measurement: 153 contracts, 175 reviews, 53 covered, 100 uncovered, 0 waivers |

@@ -150,7 +150,10 @@ BEGIN
         -- execution ledgers, persisted knowledge leaf ids, typed CRM lead links and proposal
         -- claim/line records keep history immutable for the runtime role.
         'campaign_diagnostic', 'demand_sequence_step', 'demand_sequence_step_execution',
-        'knowledge_retrieval_leaf', 'lead_link', 'sales_proposal_claim', 'sales_proposal_line'
+        'knowledge_retrieval_leaf', 'lead_link', 'sales_proposal_claim', 'sales_proposal_line',
+        -- Session 23 (2026-12-22 local build-out): the append-only campaign budget
+        -- crossing link, campaign lifecycle transition log, campaign targets/members.
+        'campaign_budget_approval', 'campaign_transition', 'campaign_target', 'campaign_member'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
