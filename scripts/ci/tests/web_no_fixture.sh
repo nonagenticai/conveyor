@@ -238,6 +238,10 @@ def check_file(path: pathlib.Path) -> list[tuple[int, str]]:
 
     for m in DECL_RE.finditer(masked):
         kind, name = m.group(1), m.group(2)
+        # A function named `demo_panel` is not a fixture binding; only const/static/let bindings
+        # and datasets are checked.
+        if kind == "fn":
+            continue
         tokens = {t for t in re.split(r"[^a-z0-9]+", name.lower()) if t}
         if "fixture" in name.lower() or (tokens & FIXTURE_WORDS):
             hits.append((line_of(masked, m.start()), f"fixture-like {kind} `{name}`"))
@@ -245,15 +249,19 @@ def check_file(path: pathlib.Path) -> list[tuple[int, str]]:
         semi = masked.find(";", m.end())
         end = semi if semi != -1 and semi - m.start() < 600 else m.end() + 400
         snippet = masked[m.start() : end]
+        snippet_unmasked = nocom[m.start() : end]
         collection = bool(re.search(r"[\[{]|vec!|json!", snippet))
         if kind == "static" and collection:
             hits.append((line_of(masked, m.start()), f"static dataset `{name}`"))
         elif kind in ("const", "static") and collection and (tokens & DATA_WORDS):
             hits.append((line_of(masked, m.start()), f"static {kind} dataset `{name}`"))
         elif kind == "let" and collection and (tokens & DATA_WORDS):
-            if re.search(r"=\s*(?:vec!\s*)?\[\s*(?:\{|\(|\")", snippet) and re.search(
-                r'"(?:[^"\\]|\\.)+"', text[m.start() : min(len(text), m.end() + len(snippet))]
-            ):
+            # Array/vec of literal rows, including struct literals (`vec![Row { id: "1", ... }]`)
+            # as well as `[{...}]`, `[("...")]` and `["..."]`; a live response/value has none.
+            if re.search(
+                r'=\s*(?:vec!\s*)?\[\s*(?:\{|\(|"|[A-Za-z_][A-Za-z0-9_:<>]*\s*\{)',
+                snippet_unmasked,
+            ) and re.search(r'"(?:[^"\\]|\\.)+"', snippet_unmasked):
                 hits.append((line_of(masked, m.start()), f"let dataset `{name}`"))
 
     for m in re.finditer(r"data-(?:fixture|mock|demo|sample)\s*=", nocom, re.IGNORECASE):

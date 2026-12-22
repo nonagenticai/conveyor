@@ -3,15 +3,24 @@
 
 A receipt line naming a scenario id is evidence only when it records an exercised outcome
 (MEASURED, PASS/PASSED, executed, NOT OWED, mitigated, ...). A line in the GATED,
-NOT RUN or UNPROVEN state is a refusal, never a pass. Later records for the same id supersede
-earlier rows (the 2026-12-15 strata re-measurement supersedes the P8 GATED rows), so the last
-status recorded for the id decides.
+NOT RUN, UNPROVEN, FAILED, NOT PASSED, NOT EXECUTED, PENDING, TO FILL, DECISION-REQUIRED or
+HANDED-OFF state is a refusal, never a pass. Later records for the same id supersede earlier rows
+(the 2026-12-15 strata re-measurement supersedes the P8 GATED rows), so the last non-neutral
+status recorded for the id decides — a later failure or pending row supersedes an earlier pass.
 
 A GATED row may pass only through an explicit waiver: the id must be listed in
-`docs/evidence/gated-receipt-waivers.json` with an issue number, and that issue must be OPEN in
-the offline issue registry (`docs/design/data/issues.json`). The check fails closed when the
-waiver register is unreadable/malformed, the issue registry is unreadable, or the waiver issue is
-CLOSED or unknown. A GATED row with no waiver still fails.
+`docs/evidence/gated-receipt-waivers.json` (with an issue number, non-empty reason and an
+`added` date), and that issue must be OPEN in the offline issue registry
+(`docs/design/data/issues.json`). The check fails closed when the waiver register is
+unreadable/malformed, the issue registry is unreadable/malformed, the registry carries no
+`issue-registry/v1` provenance (tenant, source, generated_at), the registry snapshot is stale
+(more than one day older than the newest issue updatedAt), the waiver was added after the
+registry snapshot date, or the waiver issue is CLOSED/unknown. A GATED row with no waiver still
+fails.
+
+Residual limitation: both the waiver register and the registry snapshot are committed files, so
+a branch that edits both the issue state and its provenance together can still fabricate an OPEN
+row; this is a static provenance/freshness guard, never a live GitHub read.
 
     receipt_status.py --receipt FILE --id ID
     receipt_status.py --receipt FILE --marker TEXT
@@ -24,6 +33,7 @@ Exit 0 the receipt records the id/marker as exercised or as GATED waived to an O
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -33,14 +43,24 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_WAIVERS = ROOT / "docs" / "evidence" / "gated-receipt-waivers.json"
 DEFAULT_ISSUES = ROOT / "docs" / "design" / "data" / "issues.json"
 WAIVER_SCHEMA = "gated-receipt-waivers/v1"
+REGISTRY_SCHEMA = "issue-registry/v1"
+REGISTRY_SOURCE = "github:nonagenticai/conveyor"
+REGISTRY_TENANT = "nonagentic"
+MAX_REGISTRY_LAG = datetime.timedelta(days=1)
 
+# Zero-count failure phrases are a healthy outcome ("2 passed; 0 failed"), not a failure state.
+ZERO_FAIL_RE = re.compile(r"\b(?:0|zero|no)\s+fail(?:ed|ures?)?\b", re.IGNORECASE)
 BLOCKED_RE = re.compile(
-    r"\b(?:GATED|NOT[\s-]RUN|UNPROVEN|NEEDS-LIVE)\b",
+    r"\b(?:GATED|NOT[\s-]RUN|UNPROVEN|NEEDS[\s-]LIVE|UNMEASURED"
+    r"|NOT[\s-]+(?:MEASURED|PASS(?:ED|ING)?|EXECUTED|TESTED|APPROVED|MITIGATED)"
+    r"|DID\s+NOT\s+PASS|NEVER\s+(?:RAN|EXECUTED|PASSED|MEASURED)"
+    r"|PENDING|TO[\s-]FILL|DECISION[\s-]REQUIRED|HANDED[\s-]OFF"
+    r"|FAIL(?:ED|S)?)\b",
     re.IGNORECASE,
 )
 GATED_RE = re.compile(r"\bGATED\b", re.IGNORECASE)
 EXERCISED_RE = re.compile(
-    r"\b(?:MEASURED|PASS(?:ED)?|executed|mitigated|NOT[\s-]OWED|approved|read[\s-]back)\b"
+    r"\b(?:MEASURED|PASS(?:ED|ES)?|executed|mitigated|NOT[\s-]OWED|approved|read[\s-]back)\b"
     r"|\bexit\s+0\b",
     re.IGNORECASE,
 )
@@ -48,9 +68,10 @@ EXERCISED_RE = re.compile(
 
 def classify_line(line: str) -> str:
     """`blocked`, `exercised` or `neutral` for one receipt line."""
-    if BLOCKED_RE.search(line):
+    text = ZERO_FAIL_RE.sub("0-ok", line)
+    if BLOCKED_RE.search(text):
         return "blocked"
-    if EXERCISED_RE.search(line):
+    if EXERCISED_RE.search(text):
         return "exercised"
     return "neutral"
 
@@ -62,8 +83,24 @@ def id_pattern(scenario_id: str) -> re.Pattern:
     )
 
 
-def load_waivers(path: Path) -> tuple[dict[str, list[int]], str]:
-    """(scenario id -> waived issue numbers, error note). An absent file is no waivers."""
+def _parse_utc(value: object) -> datetime.datetime | None:
+    """A timezone-aware ISO-8601 timestamp as UTC, or None."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(datetime.timezone.utc)
+
+
+def load_waivers(path: Path) -> tuple[dict[str, list[dict]], str]:
+    """(scenario id -> waiver rows, error note). An absent file is no waivers."""
     try:
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -76,7 +113,7 @@ def load_waivers(path: Path) -> tuple[dict[str, list[int]], str]:
         return {}, f"waiver register {path} is not valid JSON: {error}"
     if not isinstance(data, dict) or data.get("schema") != WAIVER_SCHEMA:
         return {}, f"waiver register {path} is not a `{WAIVER_SCHEMA}` record"
-    waivers: dict[str, list[int]] = {}
+    waivers: dict[str, list[dict]] = {}
     rows = data.get("waivers")
     if not isinstance(rows, list):
         return {}, f"waiver register {path} has no `waivers` list"
@@ -91,26 +128,63 @@ def load_waivers(path: Path) -> tuple[dict[str, list[int]], str]:
             issue = int(issue_raw)
         except (TypeError, ValueError):
             issue = 0
+        reason = str(row.get("reason") or "").strip()
+        added_raw = str(row.get("added") or "").strip()
+        try:
+            added = datetime.date.fromisoformat(added_raw)
+        except ValueError:
+            added = None
         if not scenario_id or issue <= 0:
             return {}, f"waiver register entry {index} requires `id` and a positive issue number"
-        waivers.setdefault(scenario_id, []).append(issue)
+        if not reason:
+            return {}, (
+                f"waiver register entry {index} ({scenario_id}) requires a non-empty `reason`"
+            )
+        if added is None:
+            return {}, (
+                f"waiver register entry {index} ({scenario_id}) requires `added` as YYYY-MM-DD"
+            )
+        waivers.setdefault(scenario_id, []).append(
+            {"issue": issue, "added": added, "reason": reason}
+        )
     return waivers, ""
 
 
-def load_issue_states(path: Path) -> tuple[dict[int, str], str]:
-    """(issue number -> state, error note) from the offline issue registry."""
+def load_issue_states(path: Path) -> tuple[dict[int, str], datetime.datetime | None, str]:
+    """(issue number -> state, snapshot generated_at, error note) from the offline registry."""
     try:
         raw = path.read_text(encoding="utf-8")
     except OSError as error:
-        return {}, f"offline issue registry {path} is unreadable: {error}"
+        return {}, None, f"offline issue registry {path} is unreadable: {error}"
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as error:
-        return {}, f"offline issue registry {path} is not valid JSON: {error}"
-    rows = data.get("issues") if isinstance(data, dict) else data
+        return {}, None, f"offline issue registry {path} is not valid JSON: {error}"
+    if not isinstance(data, dict) or data.get("schema") != REGISTRY_SCHEMA:
+        return {}, None, f"offline issue registry {path} is not a `{REGISTRY_SCHEMA}` record"
+    provenance = data.get("provenance")
+    if not isinstance(provenance, dict):
+        return {}, None, f"offline issue registry {path} has no provenance block"
+    tenant = str(provenance.get("tenant") or "")
+    source = str(provenance.get("source") or "")
+    if tenant != REGISTRY_TENANT:
+        return {}, None, (
+            f"offline issue registry {path} provenance tenant {tenant!r} is not {REGISTRY_TENANT!r}"
+        )
+    if source != REGISTRY_SOURCE:
+        return {}, None, (
+            f"offline issue registry {path} provenance source {source!r} is not {REGISTRY_SOURCE!r}"
+        )
+    generated = _parse_utc(provenance.get("generated_at"))
+    if generated is None:
+        return {}, None, (
+            f"offline issue registry {path} provenance.generated_at is missing or not ISO-8601 UTC"
+        )
+    rows = data.get("issues")
     if not isinstance(rows, list):
-        return {}, f"offline issue registry {path} carries no issue list"
+        return {}, None, f"offline issue registry {path} carries no issue list"
     states: dict[int, str] = {}
+    newest_update: datetime.datetime | None = None
     for row in rows:
         if not isinstance(row, dict):
             continue
@@ -119,14 +193,24 @@ def load_issue_states(path: Path) -> tuple[dict[int, str], str]:
         except (TypeError, ValueError):
             continue
         states[number] = str(row.get("state") or "").upper()
-    return states, ""
+        updated = _parse_utc(row.get("updatedAt"))
+        if updated is not None and (newest_update is None or updated > newest_update):
+            newest_update = updated
+    if newest_update is not None and generated < newest_update - MAX_REGISTRY_LAG:
+        return {}, None, (
+            f"offline issue registry {path} snapshot is stale: generated_at "
+            f"{generated.strftime('%Y-%m-%dT%H:%M:%SZ')} lags newest issue updatedAt "
+            f"{newest_update.strftime('%Y-%m-%dT%H:%M:%SZ')} by more than one day"
+        )
+    return states, generated, ""
 
 
 def waived_blocked(
     scenario_id: str,
     line: str,
-    waivers: dict[str, list[int]],
+    waivers: dict[str, list[dict]],
     issue_states: dict[int, str],
+    registry_generated: datetime.datetime | None,
     waivers_error: str,
     issues_error: str,
     waivers_path: Path,
@@ -140,8 +224,8 @@ def waived_blocked(
             "blocked",
             f"waived GATED row for `{scenario_id}` refused: {waivers_error}",
         )
-    issues = waivers.get(scenario_id)
-    if not issues:
+    entries = waivers.get(scenario_id)
+    if not entries:
         return (
             "blocked",
             f"GATED row for `{scenario_id}` has no waiver in {waivers_path.name}",
@@ -153,7 +237,15 @@ def waived_blocked(
         )
     closed: list[str] = []
     unknown: list[str] = []
-    for issue in issues:
+    stale: list[str] = []
+    for entry in entries:
+        issue = entry["issue"]
+        added = entry["added"]
+        if registry_generated is not None and added > registry_generated.date():
+            stale.append(
+                f"#{issue} added {added.isoformat()} after snapshot {registry_generated.date().isoformat()}"
+            )
+            continue
         state = issue_states.get(issue)
         if state == "OPEN":
             return (
@@ -166,6 +258,8 @@ def waived_blocked(
         else:
             closed.append(f"#{issue} {state}")
     parts = []
+    if stale:
+        parts.append("waiver newer than the registry snapshot: " + ", ".join(stale))
     if closed:
         parts.append("closed: " + ", ".join(closed))
     if unknown:
@@ -181,8 +275,9 @@ def waived_blocked(
 def status_for_id(
     text: str,
     scenario_id: str,
-    waivers: dict[str, list[int]] | None = None,
+    waivers: dict[str, list[dict]] | None = None,
     issue_states: dict[int, str] | None = None,
+    registry_generated: datetime.datetime | None = None,
     waivers_error: str = "",
     issues_error: str = "",
     waivers_path: Path = DEFAULT_WAIVERS,
@@ -200,7 +295,7 @@ def status_for_id(
                 mentions.append((number, marks, line.strip()))
     if not mentions:
         return "missing", f"the receipt never records `{scenario_id}`"
-    # The last non-neutral mention decides; a later measured row supersedes an earlier GATED row.
+    # The last non-neutral mention decides; a later failure/pending row supersedes an earlier pass.
     number, marks, line = mentions[-1]
     if marks == "blocked":
         outcome = waived_blocked(
@@ -208,6 +303,7 @@ def status_for_id(
             line,
             waivers,
             issue_states,
+            registry_generated,
             waivers_error,
             issues_error,
             waivers_path,
@@ -224,28 +320,41 @@ def status_for_id(
 
 
 def status_for_marker(text: str, marker: str) -> tuple[str, str]:
-    """(status, detail) for a literal marker; a marker only on a blocked line is not proof."""
-    lines = [
-        (number, line)
-        for number, line in enumerate(text.splitlines(), 1)
-        if marker in line
-    ]
-    if not lines:
+    """(status, detail) for a literal marker; only a positive status word is proof.
+
+    A neutral mention (the marker appears with no exercised status word on its line or in its
+    contiguous receipt paragraph, +/-3 lines) is not proof; a blocked status in that window wins.
+    The last non-neutral occurrence decides, so a later blocked line supersedes an earlier pass.
+    """
+    all_lines = text.splitlines()
+    line_classes = [classify_line(line) for line in all_lines]
+    hits = [index for index, line in enumerate(all_lines) if marker in line]
+    if not hits:
         return "missing", f"the receipt lacks `{marker}`"
-    statuses = [(number, classify_line(line), line.strip()) for number, line in lines]
-    exercised = [entry for entry in statuses if entry[1] == "exercised"]
-    if exercised:
-        number, _, line = exercised[-1]
-        return "exercised", f"line {number} records `{marker}`: {line[:160]}"
-    blocked = [entry for entry in statuses if entry[1] == "blocked"]
-    if blocked:
-        number, _, line = blocked[-1]
+    statuses: list[tuple[int, str, str]] = []
+    for index in hits:
+        marks = line_classes[index]
+        if marks == "neutral":
+            window = line_classes[max(0, index - 3) : index + 4]
+            if "blocked" in window:
+                marks = "blocked"
+            elif "exercised" in window:
+                marks = "exercised"
+        statuses.append((index + 1, marks, all_lines[index].strip()))
+    notable = [entry for entry in statuses if entry[1] != "neutral"]
+    if not notable:
+        number, _, line = statuses[-1]
+        return (
+            "neutral",
+            f"line {number} mentions `{marker}` without an exercised status: {line[:160]}",
+        )
+    number, marks, line = notable[-1]
+    if marks == "blocked":
         return (
             "blocked",
             f"line {number} records `{marker}` only as GATED/blocked: {line[:160]}",
         )
-    number, _, line = statuses[-1]
-    return "exercised", f"line {number} carries `{marker}`: {line[:160]}"
+    return "exercised", f"line {number} records `{marker}`: {line[:160]}"
 
 
 def main() -> int:
@@ -268,12 +377,13 @@ def main() -> int:
         waivers_path = Path(args.waivers)
         issues_path = Path(args.issues)
         waivers, waivers_error = load_waivers(waivers_path)
-        issue_states, issues_error = load_issue_states(issues_path)
+        issue_states, registry_generated, issues_error = load_issue_states(issues_path)
         status, detail = status_for_id(
             text,
             args.scenario_id,
             waivers=waivers,
             issue_states=issue_states,
+            registry_generated=registry_generated,
             waivers_error=waivers_error,
             issues_error=issues_error,
             waivers_path=waivers_path,

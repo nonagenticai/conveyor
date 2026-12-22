@@ -1,6 +1,11 @@
 {
   "schema": "harness-kinds/v1",
-  "kinds": ["executed", "offline-behavioural", "source-seam", "receipt-read"],
+  "kinds": [
+    "executed",
+    "offline-behavioural",
+    "source-seam",
+    "receipt-read"
+  ],
   "overrides": {
     "t18_l2_delivery.sh": "source-seam",
     "t18_development_surfaces.sh": "source-seam",
@@ -26,6 +31,5 @@
     "walk_wave8_e2e.sh": "source-seam",
     "walk_game_e2e.sh": "source-seam",
     "verify_key_bindings.sh": "source-seam"
-  },
-  "scenario_classes": {}
+  }
 }

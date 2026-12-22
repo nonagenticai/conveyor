@@ -230,7 +230,7 @@ def _id_position_of_echo(line: str, match: re.Match) -> str | None:
 
 def audit_file(path: Path, registry: dict | None = None) -> dict:
     registry = registry or harness_kinds.load_registry()
-    kind_info = harness_kinds.classify_path(path, REPO_ROOT, registry["overrides"])
+    kind_info = harness_kinds.classify_path(path, REPO_ROOT, registry=registry)
     text = path.read_text(encoding="utf-8", errors="replace")
     lines = text.splitlines()
     in_heredoc = _heredoc_states(lines)
@@ -569,6 +569,10 @@ def audit(paths: list[Path]) -> dict:
             print(f"verify_id_audit: {path} does not exist", file=sys.stderr)
             return {"error": f"{path} does not exist"}
     registry = harness_kinds.load_registry()
+    if registry.get("errors"):
+        message = "harness-kinds registry is invalid: " + "; ".join(registry["errors"])
+        print(f"verify_id_audit: {message}", file=sys.stderr)
+        return {"error": message}
     results = [
         audit_file(p, registry) for p in sorted(set(files), key=lambda p: str(p))
     ]

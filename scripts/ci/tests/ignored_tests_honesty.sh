@@ -127,7 +127,54 @@ JSON
          || ! printf '%s' "$out_decl" | grep -q 'marker=ignored-tests:x-fixture'; then
         bad "IGNOREDTESTS.2 the declared-marker fixture did not pass (rc=$rc_decl): $out_decl"
       else
-        ok "IGNOREDTESTS.2 an unreferenced ignore fails, a #issue-referenced ignore passes, and a registry-declared marker passes"
+        mkdir -p "$TMP/repo2/crates/x/tests"
+        cat > "$TMP/repo2/crates/x/tests/a.rs" <<'RS'
+#[test]
+#[ignore = "ignored-tests: not-declared"]
+fn inline_marker_only() {}
+RS
+        out_inline="$(python3 -I scripts/ci/check-ignored-tests.py --root "$TMP/repo2" --no-registry 2>&1)"
+        rc_inline=$?
+        cat > "$TMP/repo2/crates/x/tests/a.rs" <<'RS'
+// #1234 unrelated note
+#[test]
+#[ignore = "needs live service"]
+fn adjacent_only() {}
+RS
+        out_adjacent="$(python3 -I scripts/ci/check-ignored-tests.py --root "$TMP/repo2" --no-registry 2>&1)"
+        rc_adjacent=$?
+        cat > "$TMP/repo2/crates/x/tests/a.rs" <<'RS'
+#[test]
+#[ ignore = "spaced"]
+fn spaced_ignore() {}
+
+#[test]
+#[cfg_attr(feature = "x", ignore)]
+fn cfg_attr_ignore() {}
+
+/*
+#[ignore]
+*/
+fn block_comment_only() {}
+RS
+        out_shapes="$(python3 -I scripts/ci/check-ignored-tests.py --root "$TMP/repo2" --no-registry 2>&1)"
+        rc_shapes=$?
+        if [ "$rc_inline" -ne 1 ] \
+           || ! printf '%s' "$out_inline" | grep -q 'FAIL: crates/x/tests/a.rs:2 inline_marker_only'; then
+          bad "IGNOREDTESTS.2 an inline ignored-tests: token bypassed the registry (rc=$rc_inline): $out_inline"
+        elif [ "$rc_adjacent" -ne 1 ] \
+             || ! printf '%s' "$out_adjacent" | grep -q 'FAIL: crates/x/tests/a.rs:3 adjacent_only'; then
+          bad "IGNOREDTESTS.2 an adjacent unrelated #1234 comment satisfied the reference (rc=$rc_adjacent): $out_adjacent"
+        elif [ "$rc_shapes" -ne 1 ] \
+             || ! printf '%s' "$out_shapes" | grep -qF '2 #[ignore] attribute(s)' \
+             || ! printf '%s' "$out_shapes" | grep -q '1 prose mention(s)' \
+             || ! printf '%s' "$out_shapes" | grep -q 'FAIL: crates/x/tests/a.rs:2 spaced_ignore' \
+             || ! printf '%s' "$out_shapes" | grep -q 'FAIL: crates/x/tests/a.rs:6 cfg_attr_ignore' \
+             || printf '%s' "$out_shapes" | grep -q 'block_comment_only'; then
+          bad "IGNOREDTESTS.2 spaced/cfg_attr ignores or block-comment prose were mis-scanned (rc=$rc_shapes): $out_shapes"
+        else
+          ok "IGNOREDTESTS.2 an unreferenced ignore fails, a #issue-referenced ignore passes, a registry-declared marker passes, an inline token or adjacent unrelated #1234 does not, and spaced/cfg_attr ignores are detected while block comments stay prose"
+        fi
       fi
     fi
   fi

@@ -2,18 +2,21 @@
 # evidence_honesty.sh — evidence and harness honesty in both directions (session 5 closure).
 #
 # @verify=HONEST.1 a source-seam harness cannot prove a UI scenario (refused even with
-#   --run-exec); an executed web JUnit case carrying the tag at the head still proves it; and a
-#   legitimate offline-behavioural harness gate still attests a plain scenario.
-# @verify=HONEST.2 a receipt-read harness cannot prove a live scenario; a produced
-#   unit-verification record at the head still attests it; and a receipt-read harness may still
-#   prove a plain (non-UI, non-live) record scenario.
-# @verify=HONEST.3 a GATED receipt fails the closure live-receipts harness and an exercised
-#   receipt passes it (both directions on a throwaway fixture tree).
-# @verify=HONEST.4 the ignored-test gate reports the current 41 occurrences in 14 files with
-#   owners and explicit proof_bridge_witnesses.rs/search_eval.rs, fails a new unreferenced
-#   ignore, and passes a referenced ignore.
-# @verify=HONEST.5 the no-fixture detector refuses a lowercase fixture const, a static dataset
-#   and a json! row literal, while a live-style screen with a query json! passes.
+#   --run-exec); a script-route helper cannot prove a UI scenario; an executed web JUnit case
+#   carrying the tag at the head still proves it (a Rust JUnit case tagged with the id does not);
+#   and a legitimate offline-behavioural harness gate still attests a plain scenario.
+# @verify=HONEST.2 a receipt-read harness cannot prove a live scenario; a script-route helper
+#   cannot prove a live scenario; a produced unit-verification record at the head still attests
+#   it; and a receipt-read harness may still prove a plain (non-UI, non-live) record scenario.
+# @verify=HONEST.3 a GATED receipt fails the closure live-receipts harness unless waived to an
+#   OPEN issue; exempt receipts pass; a waiver or registry whose provenance/freshness fails is
+#   refused; and receipt lines with negation/failure/pending/marker-neutral states block.
+# @verify=HONEST.4 the no-fixture detector refuses a lowercase fixture const, a static dataset,
+#   a json! row literal and a struct-literal `let rows` dataset, while `fn demo_*` names, a
+#   live-style screen with a query json! and all 101 current screens pass.
+# @verify=HONEST.5 docs/plans/03-DELIVERY.md § Enforcement rows name every honesty rule
+#   (attestation kinds, ignored-test rule, GATED waiver, no-fixture detector) and this harness
+#   declares and emits HONEST.1-HONEST.5.
 #
 # Offline and static: no network, no database, no Docker, no compile; every fixture is a temp
 # file removed on exit.
@@ -123,10 +126,64 @@ PY
   then
     behavioural_ok=1
   fi
-  if [ "$refused_ok" -eq 1 ] && [ "$executed_ok" -eq 1 ] && [ "$behavioural_ok" -eq 1 ]; then
-    ok "HONEST.1 a source-seam harness is refused for a UI scenario even with --run-exec; an executed web JUnit case proves it; an offline-behavioural gate still attests a plain scenario"
+  cat > "$TMP/h1-rust.xml" <<'EOF'
+<testsuites><testsuite name="conveyor-actions::integration">
+<testcase classname="conveyor-actions::integration" name="@verify=DEVUIP1.1 rust nextest case"/>
+</testsuite></testsuites>
+EOF
+  out="$(python3 -I scripts/ci/scenario_attest.py --issue-body "$issue" \
+    --head-sha abc1234 --junit "$TMP/h1-rust.xml" --json 2>&1)"
+  rc=$?
+  printf '%s\n' "$out" > "$TMP/h1-rust-out.json"
+  rust_ok=0
+  if [ "$rc" -eq 1 ] && python3 -I - "$TMP/h1-rust-out.json" <<'PY'
+import json
+import sys
+
+row = json.load(open(sys.argv[1], encoding="utf-8"))["scenarios"][0]
+assert row["passed"] is False, row
+assert "cannot alone prove" in row["detail"], row
+PY
+  then
+    rust_ok=1
+  fi
+  script_ui="$TMP/h1-script-ui.md"
+  cat > "$script_ui" <<'EOF'
+## Parts and acceptance criteria
+
+### P1 — script route
+
+@verify=UI.99
+Scenario: a script route UI scenario
+  Given a helper script
+  When attested
+  Then it is refused
+
+Verify: `python3 scripts/ci/board.py --self-test`
+EOF
+  out="$(python3 -I scripts/ci/scenario_attest.py --issue-body "$script_ui" \
+    --head-sha abc1234 --run-exec --json 2>&1)"
+  rc=$?
+  printf '%s\n' "$out" > "$TMP/h1-script-ui-out.json"
+  script_ui_ok=0
+  if [ "$rc" -eq 1 ] && python3 -I - "$TMP/h1-script-ui-out.json" <<'PY'
+import json
+import sys
+
+row = json.load(open(sys.argv[1], encoding="utf-8"))["scenarios"][0]
+assert row["route"] == "script", row
+assert row["scenario_kind"] == "ui", row
+assert row["passed"] is False, row
+assert "cannot alone prove" in row["detail"], row
+PY
+  then
+    script_ui_ok=1
+  fi
+  if [ "$refused_ok" -eq 1 ] && [ "$executed_ok" -eq 1 ] && [ "$behavioural_ok" -eq 1 ] \
+     && [ "$rust_ok" -eq 1 ] && [ "$script_ui_ok" -eq 1 ]; then
+    ok "HONEST.1 a source-seam harness is refused for a UI scenario even with --run-exec; a script-route helper is refused too; an executed web JUnit case proves it while a Rust JUnit case does not; an offline-behavioural gate still attests a plain scenario"
   else
-    bad "HONEST.1 refused=$refused_ok executed=$executed_ok behavioural=$behavioural_ok: $(printf '%s' "$out" | tail -2)"
+    bad "HONEST.1 refused=$refused_ok executed=$executed_ok behavioural=$behavioural_ok rust=$rust_ok script_ui=$script_ui_ok: $(printf '%s' "$out" | tail -2)"
   fi
 fi
 
@@ -212,10 +269,43 @@ PY
   then
     plain_ok=1
   fi
-  if [ "$refused_ok" -eq 1 ] && [ "$produced_ok" -eq 1 ] && [ "$plain_ok" -eq 1 ]; then
-    ok "HONEST.2 a receipt-read harness is refused for a live scenario; a produced record at the head proves it; a plain record scenario is not refused"
+  script_live="$TMP/h2-script-live.md"
+  cat > "$script_live" <<'EOF'
+## Parts and acceptance criteria
+
+### P1 — script route
+
+@verify=REL.99
+Scenario: a script route live scenario
+  Given a helper script
+  When attested
+  Then it is refused
+
+Verify: `python3 scripts/ci/receipt_status.py --receipt docs/evidence/receipts/2237/RESL.md --id REL.5`
+EOF
+  out="$(python3 -I scripts/ci/scenario_attest.py --issue-body "$script_live" \
+    --head-sha abc1234 --run-exec --json 2>&1)"
+  rc=$?
+  printf '%s\n' "$out" > "$TMP/h2-script-live-out.json"
+  script_live_ok=0
+  if [ "$rc" -eq 1 ] && python3 -I - "$TMP/h2-script-live-out.json" <<'PY'
+import json
+import sys
+
+row = json.load(open(sys.argv[1], encoding="utf-8"))["scenarios"][0]
+assert row["route"] == "script", row
+assert row["scenario_kind"] == "live", row
+assert row["passed"] is False, row
+assert "cannot alone prove" in row["detail"], row
+PY
+  then
+    script_live_ok=1
+  fi
+  if [ "$refused_ok" -eq 1 ] && [ "$produced_ok" -eq 1 ] && [ "$plain_ok" -eq 1 ] \
+     && [ "$script_live_ok" -eq 1 ]; then
+    ok "HONEST.2 a receipt-read harness is refused for a live scenario; a script-route helper is refused too; a produced record at the head proves it; a plain record scenario is not refused"
   else
-    bad "HONEST.2 refused=$refused_ok produced=$produced_ok plain=$plain_ok: $(printf '%s' "$out" | tail -2)"
+    bad "HONEST.2 refused=$refused_ok produced=$produced_ok plain=$plain_ok script_live=$script_live_ok: $(printf '%s' "$out" | tail -2)"
   fi
 fi
 
@@ -258,24 +348,26 @@ MD
 
   write_registry() { # tree state
     mkdir -p "$1/docs/design/data"
-    printf '{"schema":"issue-registry/v1","issues":[{"number":2094,"state":"%s"}]}\n' "$2" \
-      > "$1/docs/design/data/issues.json"
+    cat > "$1/docs/design/data/issues.json" <<JSON
+{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-22T12:00:00Z"},"issues":[{"number":2094,"state":"$2","updatedAt":"2026-12-22T10:00:00Z"}]}
+JSON
   }
   write_unknown_registry() { # tree — #2094 absent from the offline registry
     mkdir -p "$1/docs/design/data"
-    printf '{"schema":"issue-registry/v1","issues":[]}\n' \
-      > "$1/docs/design/data/issues.json"
+    cat > "$1/docs/design/data/issues.json" <<'JSON'
+{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-22T12:00:00Z"},"issues":[]}
+JSON
   }
   write_waivers() { # tree — the five GATED ids waived to #2094
     cat > "$1/docs/evidence/gated-receipt-waivers.json" <<'JSON'
 {
   "schema": "gated-receipt-waivers/v1",
   "waivers": [
-    {"id": "RESL.6", "issue": 2094},
-    {"id": "REL.5", "issue": 2094},
-    {"id": "REL.6", "issue": 2094},
-    {"id": "REL.7", "issue": 2094},
-    {"id": "UI.16", "issue": 2094}
+    {"id": "RESL.6", "issue": 2094, "reason": "fixture waiver", "added": "2026-12-22"},
+    {"id": "REL.5", "issue": 2094, "reason": "fixture waiver", "added": "2026-12-22"},
+    {"id": "REL.6", "issue": 2094, "reason": "fixture waiver", "added": "2026-12-22"},
+    {"id": "REL.7", "issue": 2094, "reason": "fixture waiver", "added": "2026-12-22"},
+    {"id": "UI.16", "issue": 2094, "reason": "fixture waiver", "added": "2026-12-22"}
   ]
 }
 JSON
@@ -370,58 +462,174 @@ MD
     unknown_ok=1
   fi
 
+  # Provenance/freshness negatives: a missing provenance, a stale snapshot and a waiver newer
+  # than the snapshot all fail closed instead of trusting an editable committed registry.
+  missing_prov="$TMP/h3-no-provenance"
+  cp -R "$open_tree" "$missing_prov"
+  printf '{"schema":"issue-registry/v1","issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-22T10:00:00Z"}]}\n' \
+    > "$missing_prov/docs/design/data/issues.json"
+  out_prov="$(bash "$missing_prov/scripts/ci/tests/test_closure_live_receipts.sh" 2>&1)"
+  prov_rc=$?
+  prov_ok=0
+  if [ "$prov_rc" -ne 0 ] && printf '%s' "$out_prov" | grep -q 'no provenance'; then
+    prov_ok=1
+  fi
+  stale_snap="$TMP/h3-stale-snapshot"
+  cp -R "$open_tree" "$stale_snap"
+  printf '{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-21T00:00:00Z"},"issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-22T10:00:00Z"}]}\n' \
+    > "$stale_snap/docs/design/data/issues.json"
+  out_snap="$(bash "$stale_snap/scripts/ci/tests/test_closure_live_receipts.sh" 2>&1)"
+  snap_rc=$?
+  snap_ok=0
+  if [ "$snap_rc" -ne 0 ] && printf '%s' "$out_snap" | grep -q 'stale'; then
+    snap_ok=1
+  fi
+  stale_waiver="$TMP/h3-stale-waiver"
+  cp -R "$open_tree" "$stale_waiver"
+  printf '{"schema":"issue-registry/v1","provenance":{"tenant":"nonagentic","source":"github:nonagenticai/conveyor","generated_at":"2026-12-21T12:00:00Z"},"issues":[{"number":2094,"state":"OPEN","updatedAt":"2026-12-21T10:00:00Z"}]}\n' \
+    > "$stale_waiver/docs/design/data/issues.json"
+  out_stalew="$(bash "$stale_waiver/scripts/ci/tests/test_closure_live_receipts.sh" 2>&1)"
+  stalew_rc=$?
+  stalew_ok=0
+  if [ "$stalew_rc" -ne 0 ] && printf '%s' "$out_stalew" | grep -q 'waiver newer than the registry snapshot'; then
+    stalew_ok=1
+  fi
+  # Negation/failure/pending vocabulary and later-failure supersession, plus marker mode:
+  # a neutral mention is not proof.
+  cat > "$TMP/h3-neg.md" <<'MD'
+- REL.5 — NOT PASSED
+- REL.6 — not executed yet
+- REL.7 — FAIL: did not pass
+- REL.8 — PENDING
+- RESL.6 — TO FILL
+- UI.16 — DECISION-REQUIRED
+- SEED.3 — HANDED-OFF
+- RESL.1 — MEASURED: first
+- RESL.1 — FAILED: rerun failed
+MD
+  neg_ok=0
+  if python3 -I scripts/ci/receipt_status.py --receipt "$TMP/h3-neg.md" --id REL.5 >/dev/null 2>&1; then neg_ok=0; else
+    ok_count=0
+    for id in REL.6 REL.7 REL.8 RESL.6 UI.16 SEED.3 RESL.1; do
+      if python3 -I scripts/ci/receipt_status.py --receipt "$TMP/h3-neg.md" --id "$id" >/dev/null 2>&1; then
+        ok_count=$((ok_count + 1))
+      fi
+    done
+    if [ "$ok_count" -eq 0 ]; then neg_ok=1; fi
+  fi
+  cat > "$TMP/h3-marker.md" <<'MD'
+- a neutral mention of H3MARKER with no status word
+MD
+  printf -- '- H3MARKER — MEASURED: positive\n' >> "$TMP/h3-marker.md"
+  marker_neutral_rc=0
+  python3 -I scripts/ci/receipt_status.py --receipt "$TMP/h3-marker.md" --marker H3MARKER >/dev/null 2>&1 || marker_neutral_rc=$?
+  # The last line is positive, so this marker passes; a neutral-only receipt must fail.
+  printf -- '- a neutral mention of ONLYNEUTRAL here\n' > "$TMP/h3-neutral.md"
+  marker_only_rc=0
+  python3 -I scripts/ci/receipt_status.py --receipt "$TMP/h3-neutral.md" --marker ONLYNEUTRAL >/dev/null 2>&1 || marker_only_rc=$?
+  marker_ok=0
+  if [ "$marker_neutral_rc" -eq 0 ] && [ "$marker_only_rc" -eq 1 ]; then marker_ok=1; fi
   if [ "$pass_ok" -eq 1 ] && [ "$unwaived_ok" -eq 1 ] && [ "$open_ok" -eq 1 ] \
-     && [ "$closed_ok" -eq 1 ] && [ "$unknown_ok" -eq 1 ]; then
-    ok "HONEST.3 exercised receipt passes; GATED with no waiver fails; GATED waived to OPEN #2094 passes; GATED waived to CLOSED or unknown issue fails closed"
+     && [ "$closed_ok" -eq 1 ] && [ "$unknown_ok" -eq 1 ] \
+     && [ "$prov_ok" -eq 1 ] && [ "$snap_ok" -eq 1 ] && [ "$stalew_ok" -eq 1 ] \
+     && [ "$neg_ok" -eq 1 ] && [ "$marker_ok" -eq 1 ]; then
+    ok "HONEST.3 exercised passes; GATED fails unless waived to OPEN; CLOSED/unknown/no-provenance/stale-snapshot/stale-waiver fail closed; negated/failed/pending lines and neutral-only markers block"
   else
-    bad "HONEST.3 exercised=$pass_ok unwaived=$unwaived_ok open=$open_ok closed=$closed_ok unknown=$unknown_ok: pass=$(tail -1 "$out") unwaived=$(tail -1 "$out_gated") open=$(tail -1 "$out_open") closed=$(tail -1 "$out_closed") unknown=$(tail -1 "$out_unknown")"
+    bad "HONEST.3 exercised=$pass_ok unwaived=$unwaived_ok open=$open_ok closed=$closed_ok unknown=$unknown_ok prov=$prov_ok snap=$snap_ok stalew=$stalew_ok neg=$neg_ok marker=$marker_ok: pass=$(tail -1 "$out") unwaived=$(tail -1 "$out_gated") open=$(tail -1 "$out_open") closed=$(tail -1 "$out_closed") unknown=$(tail -1 "$out_unknown") prov=$(printf '%s' "$out_prov" | tail -1) snap=$(printf '%s' "$out_snap" | tail -1) stalew=$(printf '%s' "$out_stalew" | tail -1)"
   fi
 fi
 
 if runs HONEST.4; then
-  out="$(bash scripts/ci/tests/ignored_tests_honesty.sh 2>&1)"
-  rc=$?
-  if [ "$rc" -eq 0 ] \
-     && printf '%s' "$out" | grep -q '^ok: IGNOREDTESTS\.1' \
-     && printf '%s' "$out" | grep -q '^ok: IGNOREDTESTS\.2'; then
-    ok "HONEST.4 the ignored-test gate reports the 41 occurrences / 14 files with explicit proof_bridge_witnesses.rs and search_eval.rs, fails a new unreferenced ignore and passes a referenced one"
-  else
-    bad "HONEST.4 the ignored-test gate failed (rc=$rc): $(printf '%s' "$out" | tail -3)"
-  fi
-fi
-
-if runs HONEST.5; then
-  cat > "$TMP/h5-good.rs" <<'RS'
+  cat > "$TMP/h4-good.rs" <<'RS'
 use serde_json::json;
 fn load(client: &Client) -> Vec<Row> {
     let page = json!({ "limit": 50, "status": "pending" });
     read_rows(client, "rows.list", page).await
 }
 RS
-  printf 'const fixture_rows: [(&str, &str); 1] = [("a", "one")];\n' > "$TMP/h5-lower.rs"
-  printf 'static ROWS: [(&str, &str); 1] = [("a", "one")];\n' > "$TMP/h5-static.rs"
-  cat > "$TMP/h5-json.rs" <<'RS'
+  cat > "$TMP/h4-demo-fn.rs" <<'RS'
+fn demo_panel() {
+    let x = 1;
+}
+RS
+  printf 'const fixture_rows: [(&str, &str); 1] = [("a", "one")];\n' > "$TMP/h4-lower.rs"
+  printf 'static ROWS: [(&str, &str); 1] = [("a", "one")];\n' > "$TMP/h4-static.rs"
+  cat > "$TMP/h4-json.rs" <<'RS'
 use serde_json::json;
 fn rows() -> Value { json!([{"id": "1", "name": "Alice"}, {"id": "2", "name": "Bob"}]) }
 RS
-  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h5-good.rs" >"$TMP/h5-good.out" 2>&1
+  cat > "$TMP/h4-struct-let.rs" <<'RS'
+fn load_rows() -> Vec<Row> {
+    let rows = vec![Row { id: "1".to_string(), name: "Alice".to_string() }];
+    rows
+}
+RS
+  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h4-good.rs" >"$TMP/h4-good.out" 2>&1
   good_rc=$?
-  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h5-lower.rs" >"$TMP/h5-lower.out" 2>&1
+  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h4-demo-fn.rs" >"$TMP/h4-demo-fn.out" 2>&1
+  demo_fn_rc=$?
+  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h4-lower.rs" >"$TMP/h4-lower.out" 2>&1
   lower_rc=$?
-  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h5-static.rs" >"$TMP/h5-static.out" 2>&1
+  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h4-static.rs" >"$TMP/h4-static.out" 2>&1
   static_rc=$?
-  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h5-json.rs" >"$TMP/h5-json.out" 2>&1
+  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h4-json.rs" >"$TMP/h4-json.out" 2>&1
   json_rc=$?
-  bash scripts/ci/tests/web_no_fixture.sh >"$TMP/h5-screens.out" 2>&1
+  bash scripts/ci/tests/web_no_fixture.sh "$TMP/h4-struct-let.rs" >"$TMP/h4-struct-let.out" 2>&1
+  struct_rc=$?
+  bash scripts/ci/tests/web_no_fixture.sh >"$TMP/h4-screens.out" 2>&1
   screens_rc=$?
-  if [ "$good_rc" -eq 0 ] \
-     && [ "$lower_rc" -eq 1 ] && grep -q 'fixture-like' "$TMP/h5-lower.out" \
-     && [ "$static_rc" -eq 1 ] && grep -q 'static dataset' "$TMP/h5-static.out" \
-     && [ "$json_rc" -eq 1 ] && grep -q 'json! array of literal rows' "$TMP/h5-json.out" \
+  if [ "$good_rc" -eq 0 ] && [ "$demo_fn_rc" -eq 0 ] \
+     && [ "$lower_rc" -eq 1 ] && grep -q 'fixture-like' "$TMP/h4-lower.out" \
+     && [ "$static_rc" -eq 1 ] && grep -q 'static dataset' "$TMP/h4-static.out" \
+     && [ "$json_rc" -eq 1 ] && grep -q 'json! array of literal rows' "$TMP/h4-json.out" \
+     && [ "$struct_rc" -eq 1 ] && grep -q 'let dataset' "$TMP/h4-struct-let.out" \
      && [ "$screens_rc" -eq 0 ]; then
-    ok "HONEST.5 the no-fixture detector refuses a lowercase fixture const, a static dataset and a json! row literal, while the live-style fixture and the current screens pass"
+    ok "HONEST.4 the no-fixture detector refuses a lowercase fixture const, a static dataset, a json! row literal and a struct-literal let dataset, while fn demo_* names, the live-style fixture and all 101 screens pass"
   else
-    bad "HONEST.5 good=$good_rc lower=$lower_rc static=$static_rc json=$json_rc screens=$screens_rc: $(tail -2 "$TMP/h5-screens.out") $(tail -1 "$TMP/h5-json.out")"
+    bad "HONEST.4 good=$good_rc demo_fn=$demo_fn_rc lower=$lower_rc static=$static_rc json=$json_rc struct=$struct_rc screens=$screens_rc: $(tail -2 "$TMP/h4-screens.out") $(tail -1 "$TMP/h4-json.out") $(tail -1 "$TMP/h4-struct-let.out")"
+  fi
+fi
+
+if runs HONEST.5; then
+  python3 -I - <<'PY'
+from pathlib import Path
+import re
+
+text = Path("docs/plans/03-DELIVERY.md").read_text(encoding="utf-8")
+match = re.search(r"(?ms)^## Enforcement\n(.*?)(?=^## )", text)
+assert match, "03-DELIVERY.md has no ## Enforcement section"
+section = match.group(1)
+required = {
+    "attestation kinds": [
+        "scenario_attest.py", "harness_kinds.py", "harness-kinds.json",
+        "source-seam", "receipt-read", "offline-behavioural", "executed",
+    ],
+    "ignored-test rule": [
+        "check-ignored-tests.py", "ignored-tests.json", "ignored_tests_honesty.sh",
+    ],
+    "GATED waiver": [
+        "test_closure_live_receipts.sh", "receipt_status.py", "GATED",
+        "gated-receipt-waivers.json", "issues.json",
+    ],
+    "no-fixture rule": ["web_no_fixture.sh"],
+}
+missing = [
+    (group, token)
+    for group, tokens in required.items()
+    for token in tokens
+    if token not in section
+]
+assert not missing, f"03-DELIVERY Enforcement rows miss {missing}"
+script = Path("scripts/ci/tests/evidence_honesty.sh").read_text(encoding="utf-8")
+for number in range(1, 6):
+    assert f"runs HONEST.{number}" in script, f"no HONEST.{number} block in evidence_honesty.sh"
+    assert f'ok "HONEST.{number} ' in script, f"no HONEST.{number} emission in evidence_honesty.sh"
+PY
+  docs_rc=$?
+  if [ "$docs_rc" -eq 0 ]; then
+    ok "HONEST.5 docs/plans/03-DELIVERY.md Enforcement rows name the attestation kinds, ignored-test rule, GATED waiver and no-fixture detector, and the harness declares and emits HONEST.1-HONEST.5"
+  else
+    bad "HONEST.5 the 03-DELIVERY Enforcement rows or the HONEST.1-HONEST.5 declarations are incomplete"
   fi
 fi
 

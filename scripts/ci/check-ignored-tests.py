@@ -10,8 +10,10 @@ no owner, marker or linked issue is evidence of a hole, not a skipped check. Thi
     prose mentions in doc comments, counted separately so the raw grep and the real attributes are
     both visible;
   * passes an ignore when it carries a linked issue/unit reference (`#1234`, `issue/1234`,
-    `unit 12`, or an `ignored-tests: <marker>` comment) in its reason or adjacent lines, or when
-    `scripts/ci/ignored-tests.json` declares it by file + test name with an owner and marker;
+    `unit 12`) in its own reason string, or an explicit issue/unit reference in the trailing
+    attribute comment / contiguous comment block attached to it (a bare `#1234` in an unrelated
+    adjacent comment does not count, and an inline `ignored-tests:` token only counts when
+    `scripts/ci/ignored-tests.json` declares the file + test name with an owner and marker);
   * fails (exit 1) on a new unreferenced ignore, a malformed attribute, or an invalid declaration;
   * makes `proof_bridge_witnesses.rs` and `search_eval.rs` explicit: their declared dispositions
     and counts are always printed, never silently skipped.
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,15 +34,26 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REGISTRY = Path(__file__).resolve().with_name("ignored-tests.json")
 SKIP_DIRS = frozenset({".git", "target", "node_modules", "dist", ".worktrees", "__pycache__"})
 
-ATTRIBUTE_RE = re.compile(
-    r"#\[\s*ignore(?:\s*=\s*\"(?P<reason>(?:[^\"\\]|\\.)*)\")?\s*\]"
+IGNORE_HINT_RE = re.compile(
+    r"#\s*\[\s*(?:ignore\b|cfg_attr\s*\([^\]]*\bignore\b)"
 )
+ATTRIBUTE_RE = re.compile(
+    r"#\s*\[\s*ignore(?:\s*=\s*\"(?P<reason>(?:[^\"\\]|\\.)*)\")?\s*\]"
+)
+CFG_ATTR_RE = re.compile(r"#\s*\[\s*cfg_attr\s*\((?P<args>[^\]]*)\)\s*\]")
+CFG_REASON_RE = re.compile(r"\bignore\s*=\s*\"((?:[^\"\\]|\\.)*)\"")
 FN_RE = re.compile(r"\b(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)")
+# A bare `#1234` is accepted only in the ignore's own reason string; adjacent lines require an
+# explicit issue/unit wording. `ignored-tests:` is not a reference token at all: the registry
+# declaration (file + test + owner + marker) is the only marker path.
 REFERENCE_RE = re.compile(
     r"(?<![\w/])#\d+\b"
     r"|\b(?:issue|unit|bug|conveyor)\s*#?\d+\b"
     r"|\b(?:issue|unit)/\d+\b"
-    r"|\bignored-tests?:\s*[A-Za-z0-9_.:-]+"
+)
+STRICT_REFERENCE_RE = re.compile(
+    r"\b(?:issue|unit|bug|conveyor)\s*#?\d+\b"
+    r"|\b(?:issue|unit)/\d+\b"
 )
 EXPLICIT_FILES = frozenset(
     {
@@ -116,35 +130,117 @@ def _find_test_name(lines: list[str], index: int) -> str | None:
 
 
 def _linked_reference(lines: list[str], index: int, reason: str) -> str | None:
-    window = [reason]
-    for j in range(max(0, index - 3), min(len(lines), index + 3)):
-        window.append(lines[j])
-    for text in window:
-        match = REFERENCE_RE.search(text)
-        if match:
-            return match.group(0)
+    """A reference in the reason itself, or an explicit issue/unit reference attached to the
+    attribute (its trailing comment and the contiguous comment/attribute block directly above it).
+    A bare `#1234` in an unrelated nearby line never satisfies the rule.
+    """
+    match = REFERENCE_RE.search(reason)
+    if match:
+        return match.group(0)
+    candidates = [lines[index]]
+    j = index - 1
+    while j >= 0:
+        stripped = lines[j].strip()
+        if not stripped:
+            break
+        if stripped.startswith("//") or stripped.startswith("#["):
+            candidates.append(lines[j])
+            j -= 1
+            continue
+        break
+    for text in candidates:
+        strict = STRICT_REFERENCE_RE.search(text)
+        if strict:
+            return strict.group(0)
     return None
+
+
+def _comment_masks(lines: list[str]) -> list[list[bool]]:
+    """Per-character comment mask (line and nested block comments) for Rust lines."""
+    masks: list[list[bool]] = []
+    depth = 0
+    in_string = False
+    for line in lines:
+        mask = [False] * len(line)
+        i = 0
+        while i < len(line):
+            if depth > 0:
+                if line.startswith("/*", i):
+                    mask[i] = mask[i + 1] = True
+                    depth += 1
+                    i += 2
+                    continue
+                if line.startswith("*/", i):
+                    mask[i] = mask[i + 1] = True
+                    depth -= 1
+                    i += 2
+                    continue
+                mask[i] = True
+                i += 1
+                continue
+            if in_string:
+                if line[i] == "\\":
+                    i += 2
+                    continue
+                if line[i] == '"':
+                    in_string = False
+                i += 1
+                continue
+            if line[i] == '"':
+                in_string = True
+                i += 1
+                continue
+            if line.startswith("//", i):
+                for j in range(i, len(line)):
+                    mask[j] = True
+                break
+            if line.startswith("/*", i):
+                mask[i] = mask[i + 1] = True
+                depth = 1
+                i += 2
+                continue
+            i += 1
+        masks.append(mask)
+    return masks
+
+
+def _rust_files(root: Path) -> list[Path]:
+    """Every `*.rs` under root, pruning SKIP_DIRS before descending (target/.worktrees)."""
+    found: list[tuple[str, Path]] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(name for name in dirnames if name not in SKIP_DIRS)
+        for name in sorted(filenames):
+            if not name.endswith(".rs"):
+                continue
+            path = Path(dirpath) / name
+            try:
+                rel = path.relative_to(root).as_posix()
+            except ValueError:
+                rel = path.as_posix()
+            found.append((rel, path))
+    return [path for _, path in sorted(found, key=lambda item: item[0])]
 
 
 def scan(root: Path) -> list[dict]:
     """Every `#[ignore` occurrence in Rust files under root, sorted by file and line."""
     occurrences: list[dict] = []
-    for path in sorted(root.rglob("*.rs")):
+    for path in _rust_files(root):
         try:
             rel = path.relative_to(root).as_posix()
         except ValueError:
             rel = path.as_posix()
-        if any(part in SKIP_DIRS for part in Path(rel).parts):
-            continue
         try:
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             continue
+        masks = _comment_masks(lines)
         for index, line in enumerate(lines):
-            if "#[ignore" not in line:
+            hint = IGNORE_HINT_RE.search(line)
+            if not hint:
                 continue
             stripped = line.lstrip()
-            is_prose = stripped.startswith("//")
+            in_comment = hint.start() < len(masks[index]) and masks[index][hint.start()]
+            is_prose = bool(in_comment) or stripped.startswith("//")
             occurrence = {
                 "file": rel,
                 "line": index + 1,
@@ -157,10 +253,18 @@ def scan(root: Path) -> list[dict]:
             }
             if not is_prose:
                 match = ATTRIBUTE_RE.search(line)
-                if not match:
-                    occurrence["malformed"] = True
-                else:
+                if match:
                     occurrence["reason"] = match.group("reason") or ""
+                else:
+                    cfg = CFG_ATTR_RE.search(line)
+                    if cfg and re.search(r"\bignore\b", cfg.group("args")):
+                        reason_match = CFG_REASON_RE.search(cfg.group("args"))
+                        occurrence["reason"] = (
+                            reason_match.group(1) if reason_match else ""
+                        )
+                    else:
+                        occurrence["malformed"] = True
+                if not occurrence["malformed"]:
                     occurrence["test"] = _find_test_name(lines, index)
                     occurrence["reference"] = _linked_reference(
                         lines, index, occurrence["reason"]

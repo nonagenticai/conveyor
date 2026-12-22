@@ -4,7 +4,11 @@
 `scenario_attest.py` accepts an `ok: <id>` verdict line from a declared harness as proof of a
 scenario. That line is only as strong as the harness behind it:
 
-  executed            runs a test runner, a test module or a `--self-test` — code under test ran;
+  executed            runs a real test runner command or a test module (`test_*.py`) — code under
+                      test ran. Invoking an arbitrary repository helper script or mentioning a
+                      script's own `--self-test` flag is NOT by itself an executed test runner: a
+                      helper is classified by what the harness itself reads/does (source-seam,
+                      receipt-read, offline-behavioural), never promoted to `executed`;
   offline-behavioural drives the behaviour offline through fixtures/throwaway repositories, so the
                       assertion follows a run even though no live service was reached;
   source-seam         greps source text, wiring, specs or configuration for literal needles — the
@@ -34,6 +38,7 @@ import functools
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -103,24 +108,74 @@ UI_CONTEXT_RE = re.compile(
 )
 
 
-def load_registry(path: Path | None = None) -> dict:
-    """The declared override map and scenario-class map; an absent file is an empty map."""
-    path = path or OVERRIDES_PATH
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {"schema": "harness-kinds/v1", "kinds": list(KINDS), "overrides": {}, "scenario_classes": {}}
-    if not isinstance(data, dict):
-        return {"schema": "harness-kinds/v1", "kinds": list(KINDS), "overrides": {}, "scenario_classes": {}}
-    overrides = data.get("overrides") if isinstance(data.get("overrides"), dict) else {}
-    scenario_classes = (
-        data.get("scenario_classes") if isinstance(data.get("scenario_classes"), dict) else {}
-    )
+REGISTRY_SCHEMA = "harness-kinds/v1"
+SCENARIO_CLASSES = frozenset({"ui", "live", "produced", "plain"})
+
+
+def _base_registry(errors: list[str] | None = None) -> dict:
     return {
-        "schema": str(data.get("schema") or "harness-kinds/v1"),
+        "schema": REGISTRY_SCHEMA,
         "kinds": list(KINDS),
-        "overrides": {str(k): str(v) for k, v in overrides.items()},
-        "scenario_classes": {str(k): str(v) for k, v in scenario_classes.items()},
+        "overrides": {},
+        "scenario_classes": {},
+        "errors": list(errors or []),
+    }
+
+
+def load_registry(path: Path | None = None, root: Path | None = None) -> dict:
+    """The declared override map and scenario-class map, failing closed on a bad registry.
+
+    A missing or malformed file, an unknown kind/class, or an override key naming no existing
+    harness under `scripts/ci/tests` is reported in `errors`; `classify_path` refuses to derive a
+    lenient kind when the registry is invalid.
+    """
+    path = path or OVERRIDES_PATH
+    root = root or REPO_ROOT
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as error:
+        return _base_registry([f"harness-kinds registry {path} is unreadable: {error}"])
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as error:
+        return _base_registry([f"harness-kinds registry {path} is not valid JSON: {error}"])
+    if not isinstance(data, dict):
+        return _base_registry([f"harness-kinds registry {path} is not a JSON object"])
+    errors: list[str] = []
+    schema = data.get("schema")
+    if schema not in (None, REGISTRY_SCHEMA):
+        errors.append(f"harness-kinds registry schema is {schema!r}, expected {REGISTRY_SCHEMA!r}")
+    overrides_raw = data.get("overrides", {})
+    if not isinstance(overrides_raw, dict):
+        errors.append("`overrides` must be an object")
+        overrides_raw = {}
+    overrides: dict[str, str] = {}
+    for key_raw, kind_raw in overrides_raw.items():
+        key, kind = str(key_raw), str(kind_raw)
+        if kind not in KINDS:
+            errors.append(f"override {key!r} declares unknown kind {kind!r}")
+        key_path = Path(key)
+        if not key or key_path.is_absolute() or ".." in key_path.parts or not (
+            root / HARNESS_DIR / key_path
+        ).is_file():
+            errors.append(f"override key {key!r} names no existing harness under {HARNESS_DIR}")
+        overrides[key] = kind
+    scenario_raw = data.get("scenario_classes", {})
+    scenario_classes: dict[str, str] = {}
+    if not isinstance(scenario_raw, dict):
+        errors.append("`scenario_classes` must be an object")
+    else:
+        for key_raw, value_raw in scenario_raw.items():
+            key, value = str(key_raw), str(value_raw)
+            if value not in SCENARIO_CLASSES:
+                errors.append(f"scenario class for {key!r} is unknown: {value!r}")
+            scenario_classes[key] = value
+    return {
+        "schema": REGISTRY_SCHEMA,
+        "kinds": list(KINDS),
+        "overrides": overrides,
+        "scenario_classes": scenario_classes,
+        "errors": errors,
     }
 
 
@@ -225,12 +280,8 @@ def classify_text(
         kind, reason = "executed", "runs a test runner command"
     elif signals["test_module"]:
         kind, reason = "executed", "runs a test module"
-    elif signals["selftest"]:
-        kind, reason = "executed", "runs a script's --self-test"
     elif signals["fixtures"] and (signals["subproc"] or signals["scripts"] or signals["commands"]):
         kind, reason = "offline-behavioural", "fixture-driven behavioural execution"
-    elif signals["scripts"]:
-        kind, reason = "executed", "invokes repository script(s) under test"
     elif signals["evidence_paths"]:
         kind, reason = "receipt-read", "reads committed receipt/evidence records"
     elif signals["grep"] or signals["source_refs"]:
@@ -248,15 +299,31 @@ def classify_path(
     path: Path,
     root: Path | None = None,
     overrides: dict[str, str] | None = None,
+    registry: dict | None = None,
 ) -> dict:
     """Classify one harness file; the override key is the path relative to `scripts/ci/tests`."""
     root = root or REPO_ROOT
-    registry = load_registry() if overrides is None else {"overrides": overrides}
+    if registry is None:
+        registry = (
+            load_registry()
+            if overrides is None
+            else {"overrides": overrides, "scenario_classes": {}, "errors": []}
+        )
     try:
         rel = path.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         rel = path.as_posix()
     key = rel[len(HARNESS_DIR) + 1 :] if rel.startswith(HARNESS_DIR + "/") else path.name
+    if registry.get("errors"):
+        return {
+            "harness": rel,
+            "name": path.name,
+            "kind": "source-seam",
+            "source": "error",
+            "reason": "harness-kinds registry is invalid (fail closed): "
+            + "; ".join(str(error) for error in registry["errors"]),
+            "signals": {},
+        }
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -345,9 +412,12 @@ def scenario_kind(
     """Classify a scenario id as `ui`, `live`, `produced` or `plain`.
 
     A scenario is UI when its route is `test:web`, its command cites an e2e spec, its id is
-    tagged in an e2e spec/feature, its id is UI-prefixed, or its harness is a UI/e2e harness.
+    UI-prefixed, or its harness is a UI/e2e harness (its header cites an e2e spec or Playwright
+    test). A repo-wide e2e tag is deliberately NOT used: ids collide across units (GATE.3, P2.1,
+    U3.1) and dragged unrelated structural harnesses into the UI class.
     A scenario is live/produced when its route is `produced`, its command starts `live:`/`produced:`,
-    its id is release/seed/live-probe prefixed, or an explicit `scenario_classes` map says so.
+    its id is release/seed/live-probe prefixed, or an optional explicit `scenario_classes` map
+    (absent in the repository registry, empty by default) says so.
     """
     registry = registry or load_registry()
     mapped = registry.get("scenario_classes", {}).get(verify_id)
@@ -359,8 +429,6 @@ def scenario_kind(
     if route == "test:web":
         return "ui"
     if re.search(r"\.spec\.(?:ts|tsx|js|jsx)\b|/e2e/", cmd):
-        return "ui"
-    if verify_id in e2e_tags(root):
         return "ui"
     if UI_ID_RE.match(verify_id):
         return "ui"
@@ -432,6 +500,31 @@ def self_test() -> int:
         "a source-seam harness is not refused for a plain scenario",
         refusal_reason("source-seam", "X.1", "plain") is None,
     )
+    check(
+        "a --self-test mention alone is not an executed test runner",
+        classify_text(
+            "#!/usr/bin/env bash\nif [ \"${1:-}\" = \"--self-test\" ]; then echo ok; fi\n"
+            "file_has apps/x.rs 'fn main'\necho 'ok: S.1'\n",
+            "fixture.sh",
+        )["kind"]
+        == "source-seam",
+    )
+    check(
+        "an arbitrary helper-script invocation is not executed",
+        classify_text(
+            "#!/usr/bin/env bash\npython3 -I scripts/ci/tool.py --self-test\necho 'ok: H.1'\n",
+            "fixture.sh",
+        )["kind"]
+        == "source-seam",
+    )
+    check(
+        "a test module invocation is executed",
+        classify_text(
+            "#!/usr/bin/env bash\npython3 -I scripts/ci/tests/test_helper.py\necho 'ok: T.1'\n",
+            "fixture.sh",
+        )["kind"]
+        == "executed",
+    )
     check("a produced command is classified produced", scenario_kind("X.1", "live: thing") == "produced")
     check("a UI-prefixed id is classified ui", scenario_kind("UI.16") == "ui")
     check("a release id is classified live", scenario_kind("REL.5") == "live")
@@ -442,6 +535,61 @@ def self_test() -> int:
     check(
         "a declared scenario class override wins",
         scenario_kind("X.1", registry={"scenario_classes": {"X.1": "live"}}) == "live",
+    )
+    # A repo-wide e2e tag must not turn an unrelated structural harness's id into ui (collisions
+    # GATE.3, P2.1, U3.1); only UI harness/context does.
+    collision_root = Path(tempfile.mkdtemp(prefix="hk-collision-"))
+    (collision_root / "apps/web/e2e").mkdir(parents=True)
+    (collision_root / "apps/web/e2e/x.spec.ts").write_text(
+        'test("@verify=GATE.3 a web case", () => {});\n', encoding="utf-8"
+    )
+    check(
+        "a repo-wide e2e tag does not classify a non-UI harness id as ui",
+        scenario_kind("GATE.3", root=collision_root) == "plain",
+    )
+    check(
+        "a harness with UI context still classifies its id as ui",
+        scenario_kind("GATE.3", root=collision_root, context_text="apps/web/e2e/x.spec.ts") == "ui",
+    )
+    # The registry fails closed: every override key exists, a malformed or missing map is an error,
+    # and classification refuses to derive a lenient kind from a broken registry.
+    registry = load_registry()
+    check(
+        "the repository harness-kinds registry is valid",
+        registry["errors"] == [],
+        "; ".join(registry["errors"]),
+    )
+    missing_keys = [
+        key
+        for key in registry["overrides"]
+        if not (REPO_ROOT / HARNESS_DIR / key).is_file()
+    ]
+    check(
+        "every override key names an existing harness",
+        not missing_keys,
+        f"missing {missing_keys}",
+    )
+    broken = Path(tempfile.mkdtemp(prefix="hk-registry-")) / "harness-kinds.json"
+    broken.write_text("{not json", encoding="utf-8")
+    broken_registry = load_registry(broken, root=REPO_ROOT)
+    check(
+        "a malformed harness-kinds.json is reported, not swallowed",
+        bool(broken_registry["errors"]),
+    )
+    missing_registry = load_registry(broken.parent / "absent.json", root=REPO_ROOT)
+    check(
+        "a missing harness-kinds.json is reported, not swallowed",
+        bool(missing_registry["errors"]),
+    )
+    fail_closed = classify_path(
+        REPO_ROOT / "scripts/ci/tests/scenario_attest.sh", REPO_ROOT, registry=broken_registry
+    )
+    check(
+        "classification fails closed on an invalid registry",
+        fail_closed["kind"] == "source-seam"
+        and fail_closed["source"] == "error"
+        and "fail closed" in fail_closed["reason"],
+        repr(fail_closed),
     )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0
@@ -457,6 +605,11 @@ def main() -> int:
     args = parser.parse_args()
     if args.self_test:
         return self_test()
+    registry = load_registry()
+    if registry["errors"]:
+        for error in registry["errors"]:
+            print(f"harness_kinds: FAIL: {error}", file=sys.stderr)
+        return 1
     if args.repo:
         result = classify_repo(REPO_ROOT)
         if args.json:
