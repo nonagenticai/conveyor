@@ -42,13 +42,19 @@ Landed CI units U1–U6 are live: #2804 U1 `checks-early`, #2844/#2846 U2 design
 accepted by `merge_proven.py` (#2844 closed), #2803 U3 service-image PR path gate, #2805 U4
 affected-package shard selection, #2852 U5 web/walk proven-push skip and whole-stack web queue
 classify, #2917 U6 ruleset reconcile (U3–U6 via PR #2919, `dc12a5d7ec`). The superseded-generation
-sweep is restored: `queue-alarm.yml`'s `sweep` job (trusted `arc-small` default-branch code,
-job-scoped `actions: write`, `workflow_run` `merge_group` events for `ci`/`web`/`walk`) runs
-`scripts/ci/queue_sweep.py --apply`. It cancels an older active `merge_group` generation only
-when GitHub `compare(H_old...H_new)` proves H_old is contained in the newest head
-(`merge_base_commit.sha == H_old` or status `ahead`/`identical`); an unreadable, missing or
-ambiguous compare **fails closed** (no cancel); it never cancels the newest head, the triggering
-run id, a terminal run, any non-`merge_group` run, or any `push` run. #2964 had removed the
+sweep is restored behind a ruleset gate: `queue-alarm.yml`'s `sweep` job (trusted `arc-small`
+default-branch code, job-scoped `actions: write`, `workflow_run` `merge_group` events for
+`ci`/`web`/`walk`, one global `queue-sweep` concurrency group with `cancel-in-progress: false`)
+runs `scripts/ci/queue_sweep.py --apply`. It cancels an older active `merge_group` generation
+only when GitHub `compare(H_old...H_new)` proves H_old is contained in the newest head
+(`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest generation's runs
+are all active or successful (a failed/cancelled newer head blocks superseding), and an
+already-completed/already-cancelling cancel is non-fatal. Before any cancel the ruleset gate
+reads live ruleset 27178695 and refuses unless `HEADGREEN`/`max_entries_to_build: 1`; under the
+live ALLGREEN/build 3 rollback the sweep is gated inert and an unreadable payload **fails closed**.
+An unreadable, missing or ambiguous compare also **fails closed** (no cancel); it
+never cancels the newest head, the triggering run id, a terminal run, any non-`merge_group` run,
+or any `push` run. #2964 had removed the
 first sweep after it cancelled `merge_group` run 49980004085 (PR #2946), whose required contexts
 were green but whose run concluded cancelled, so `merge_proven.py` rejected it and main paid a
 full push rerun. `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`,

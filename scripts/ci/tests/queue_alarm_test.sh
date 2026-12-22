@@ -233,7 +233,7 @@ def gaps(text: str) -> list[str]:
             "github.event.workflow_run.name == 'ci'",
             "github.event.workflow_run.name == 'web'",
             "github.event.workflow_run.name == 'walk'",
-            "queue-sweep-${{ github.event.workflow_run.id }}",
+            "group: queue-sweep",
             "cancel-in-progress: false",
             "actions: write",
             "contents: read",
@@ -247,6 +247,8 @@ def gaps(text: str) -> list[str]:
                 problems.append(f"sweep job missing {token!r}")
         if "contents: write" in sweep or "issues: write" in sweep or "pull-requests: write" in sweep:
             problems.append("sweep job carries a write permission beyond actions: write")
+        if "queue-sweep-${{" in sweep:
+            problems.append("sweep job concurrency is keyed per triggering run; use one global queue-sweep group")
         run_part = sweep.split("run: |", 1)[1] if "run: |" in sweep else ""
         if "${{" in run_part:
             problems.append("sweep run step interpolates a GitHub expression into the shell")

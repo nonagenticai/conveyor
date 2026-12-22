@@ -90,7 +90,7 @@ for token in (
     "github.event.workflow_run.name == 'ci'",
     "github.event.workflow_run.name == 'web'",
     "github.event.workflow_run.name == 'walk'",
-    "queue-sweep-${{ github.event.workflow_run.id }}",
+    "group: queue-sweep",
     "cancel-in-progress: false",
     "actions: write",
     "contents: read",
@@ -104,6 +104,8 @@ for token in (
         problems.append(f"sweep job missing {token!r}")
 if "contents: write" in sweep or "issues: write" in sweep or "pull-requests: write" in sweep:
     problems.append("sweep job carries a write permission beyond actions: write")
+if "queue-sweep-${{" in sweep:
+    problems.append("sweep job concurrency is keyed per triggering run; use one global queue-sweep group")
 if "head_branch" in sweep or "head_sha" in sweep or "display_title" in sweep:
     problems.append("sweep job interpolates a run-derived head/branch/title")
 run_part = sweep.split("run: |", 1)[1] if "run: |" in sweep else ""
@@ -149,6 +151,9 @@ for token in (
     "never cancels the newest head",
     "any `push` run",
     "fails closed",
+    "ruleset gate",
+    "queue-sweep",
+    "active or successful",
 ):
     if token not in section:
         problems.append(f"CI budget missing {token!r}")

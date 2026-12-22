@@ -548,6 +548,9 @@ SWEEP_TOKENS = (
     "any `push` run",
     "fails closed",
     "rollback",
+    "ruleset gate",
+    "queue-sweep",
+    "active or successful",
 )
 
 

@@ -1147,7 +1147,7 @@ def sweep_gaps(exists, alarm_text: str, workflow_texts: list[tuple[str, str]]) -
             "github.event.workflow_run.name == 'ci'",
             "github.event.workflow_run.name == 'web'",
             "github.event.workflow_run.name == 'walk'",
-            "queue-sweep-${{ github.event.workflow_run.id }}",
+            "group: queue-sweep",
             "cancel-in-progress: false",
             "actions: write",
             "contents: read",
@@ -1161,6 +1161,8 @@ def sweep_gaps(exists, alarm_text: str, workflow_texts: list[tuple[str, str]]) -
                 gaps.append(f"sweep job missing {token!r}")
         if "contents: write" in sweep or "issues: write" in sweep or "pull-requests: write" in sweep:
             gaps.append("sweep job carries a write permission beyond actions: write")
+        if "queue-sweep-${{" in sweep:
+            gaps.append("sweep job concurrency is keyed per triggering run; use one global queue-sweep group")
     if not re.search(r'workflows:\s*\["ci",\s*"web",\s*"walk"\]', active):
         gaps.append("workflow_run.workflows does not list ci, web and walk")
     if not re.search(r"types:\s*\[[^\]]*\brequested\b[^\]]*\bin_progress\b[^\]]*\]", active):

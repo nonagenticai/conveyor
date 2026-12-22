@@ -17,6 +17,10 @@ WHAT IT DOES
   * it considers ONLY `event == "merge_group"` runs of the `ci`, `web` or `walk` workflows on
     `gh-readonly-queue/main/...` refs, grouped by queue lineage (the ref base branch);
   * the newest head in a lineage is the head of the newest run (by `created_at`, then id);
+  * the newest generation's run(s) must all be active (queued/in_progress/waiting/pending/
+    requested) or completed successfully — a newer failed, cancelled or otherwise terminal
+    non-success run blocks superseding older generations in that lineage (cancelling the only
+    active green older generation under a failed/cancelled newer head would lose validation);
   * it never selects the newest head, the run whose id is `current_run_id` (arg or
     `GITHUB_RUN_ID`), a non-`merge_group` run, an unknown workflow, a ref outside the main
     queue, or a terminal run (`status` not queued/in_progress/waiting/pending/requested — a
@@ -33,11 +37,20 @@ CLI:
     python3 scripts/ci/queue_sweep.py --repo owner/name --apply         # cancel selected runs
     python3 scripts/ci/queue_sweep.py --repo owner/name --run-id 12345 --limit 100
 
+Ruleset gate: before selecting or cancelling anything the CLI reads the live ruleset
+(`--ruleset-id`, default 27178695) and refuses to sweep unless its `merge_queue` rule is the
+#2917 target tuple `grouping_strategy: HEADGREEN` with `max_entries_to_build: 1`. Under the
+current live ALLGREEN/build 3 rollback ruleset the sweep is therefore gated inert; an unreadable
+ruleset or malformed payload fails closed (no cancel, exit 2). The live HEADGREEN ruleset change
+is deferred to #2917 P3 and is never performed by this script.
+
 Dry-run prints the plan and calls no cancel endpoint. `--apply` cancels only the selected
 merge_group run ids with `gh api -X POST repos/<repo>/actions/runs/<id>/cancel`, reports each
 failure to stderr, continues with the other selected runs, and exits non-zero if any cancel
-failed. It never cancels a `push` run, the newest head, the current run id, or an unverified
-run.
+failed. A cancel that GitHub rejects because the run already completed or is already cancelling
+(409 / already-completed/cancelling response) is non-fatal: concurrent sweeps serialise on the
+workflow's single `queue-sweep` concurrency group and a second sweep must not red the job. It
+never cancels a `push` run, the newest head, the current run id, or an unverified run.
 """
 
 from __future__ import annotations
@@ -55,10 +68,21 @@ import queue_alarm  # noqa: E402  (same directory: reuse sh/gh_json/_compare con
 WORKFLOWS = frozenset({"ci", "web", "walk"})
 QUEUE_BASE = "main"
 ACTIVE_STATUSES = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
+RULESET_ID_DEFAULT = "27178695"
+REQUIRED_GROUPING = "HEADGREEN"
+REQUIRED_MAX_ENTRIES_TO_BUILD = 1
 REF_RE = re.compile(
     r"^gh-readonly-queue/(?P<base>[^/]+)/pr-(?P<n>[0-9]+)-(?P<sha>[0-9a-f]{7,40})$"
 )
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
+NONFATAL_CANCEL_RE = re.compile(
+    r"already\s+(?:being\s+)?(?:cancell?ed|cancell?ing|completed|finished)"
+    r"|cannot cancel (?:a )?(?:workflow )?run that (?:is|has)\s+(?:already\s+)?(?:been\s+|being\s+)?"
+    r"(?:cancell?ed|cancell?ing|completed|finished)"
+    r"|run is\s+(?:already\s+)?(?:being\s+)?(?:cancell?ed|cancell?ing|completed|finished)"
+    r"|HTTP 409\b",
+    re.IGNORECASE,
+)
 
 
 def _run_id(run: dict):
@@ -109,9 +133,72 @@ def _run_workflow(run: dict) -> str:
     ).strip().lower()
 
 
+def _run_conclusion(run: dict) -> str:
+    return str(run.get("conclusion") or "").strip().lower()
+
+
 def _order_key(run: dict) -> tuple[str, int]:
     created = str(run.get("created_at") or run.get("createdAt") or "")
     return (created, _run_int_id(run))
+
+
+def newest_generation_live_or_green(runs: list[dict]) -> bool:
+    """True only when every run of the newest generation is active or completed successfully.
+
+    A newer failed, cancelled, timed-out or otherwise non-success run must not justify
+    cancelling an older generation that may still be the only green validation."""
+    if not runs:
+        return False
+    for run in runs:
+        status = _run_status(run)
+        if status in ACTIVE_STATUSES:
+            continue
+        if status == "completed" and _run_conclusion(run) == "success":
+            continue
+        return False
+    return True
+
+
+def ruleset_sweep_gate(payload: object,
+                       ruleset_id: str = RULESET_ID_DEFAULT) -> tuple[bool, str]:
+    """Whether the live ruleset proves the #2917 HEADGREEN target tuple.
+
+    Fail-closed: anything malformed, missing, or other than grouping_strategy HEADGREEN +
+    max_entries_to_build 1 (the target; ALLGREEN/build 3 is the recorded rollback) refuses the
+    sweep. Returns `(allowed, detail)`; detail states the observed tuple or the failure."""
+    if not isinstance(payload, dict):
+        return False, f"ruleset {ruleset_id} payload is unreadable"
+    rules = payload.get("rules")
+    if not isinstance(rules, list):
+        return False, f"ruleset {ruleset_id} has no rules list"
+    params = None
+    for rule in rules:
+        if isinstance(rule, dict) and rule.get("type") == "merge_queue":
+            params = rule.get("parameters")
+            break
+    if not isinstance(params, dict):
+        return False, f"ruleset {ruleset_id} has no readable merge_queue rule"
+    strategy = str(params.get("grouping_strategy") or "").strip().upper()
+    build = params.get("max_entries_to_build")
+    observed = (f"ruleset {ruleset_id} merge_queue grouping_strategy={strategy or '?'} "
+                f"max_entries_to_build={build!r}")
+    allowed = (
+        strategy == REQUIRED_GROUPING
+        and isinstance(build, int) and not isinstance(build, bool)
+        and build == REQUIRED_MAX_ENTRIES_TO_BUILD
+    )
+    if not allowed:
+        return False, (
+            f"{observed}; sweep requires {REQUIRED_GROUPING}/"
+            f"max_entries_to_build {REQUIRED_MAX_ENTRIES_TO_BUILD} "
+            "(#2917 P3 live ruleset change deferred)"
+        )
+    return True, observed
+
+
+def cancel_error_is_nonfatal(detail: str) -> bool:
+    """A cancel rejected because the run already completed or is already cancelling is benign."""
+    return bool(NONFATAL_CANCEL_RE.search(detail or ""))
 
 
 def _lineage(run: dict) -> str | None:
@@ -195,6 +282,11 @@ def select_superseded(runs: list[dict], current_run_id,
         newest_head = _run_head(lineage_runs[-1])
         if not newest_head:
             continue
+        newest_generation = [r for r in lineage_runs if _run_head(r) == newest_head]
+        if not newest_generation_live_or_green(newest_generation):
+            # A newer failed/cancelled/terminal non-success head does not supersede older
+            # generations: the older active run may be the only green validation left.
+            continue
         for run in lineage_runs:
             rid = _run_id(run)
             if _same_id(rid, current_run_id):
@@ -221,6 +313,17 @@ def select_superseded(runs: list[dict], current_run_id,
             selected.append(run)
     selected.sort(key=_order_key)
     return selected
+
+
+def fetch_ruleset(repo: str, ruleset_id: str) -> dict:
+    """Read the live ruleset JSON; raises when unreadable (caller fails closed)."""
+    data = queue_alarm.gh_json(
+        ["api", f"repos/{repo}/rulesets/{ruleset_id}"],
+        timeout=120,
+    )
+    if not isinstance(data, dict):
+        raise RuntimeError("gh api returned no ruleset object")
+    return data
 
 
 def fetch_runs(repo: str, limit: int = 100) -> list[dict]:
@@ -267,12 +370,26 @@ def main(argv: list[str] | None = None) -> int:
                     help="the triggering/current run id, never selected")
     ap.add_argument("--limit", type=int, default=100,
                     help="how many recent merge_group runs to list (1..100)")
+    ap.add_argument("--ruleset-id",
+                    default=os.environ.get("QUEUE_SWEEP_RULESET_ID", RULESET_ID_DEFAULT),
+                    help="live ruleset id that must prove HEADGREEN/build 1 before any cancel")
     args = ap.parse_args(argv)
 
     if not args.repo:
         ap.error("--repo is required (or set GITHUB_REPOSITORY)")
     if args.limit < 1 or args.limit > 100:
         ap.error("--limit must be between 1 and 100")
+
+    try:
+        ruleset_payload = fetch_ruleset(args.repo, args.ruleset_id)
+    except (RuntimeError, json.JSONDecodeError) as exc:
+        print(f"queue_sweep: cannot read live ruleset {args.ruleset_id}: {exc}; "
+              "refusing to cancel (fail closed)", file=sys.stderr)
+        return 2
+    allowed, ruleset_detail = ruleset_sweep_gate(ruleset_payload, args.ruleset_id)
+    if not allowed:
+        print(f"queue_sweep: gated — {ruleset_detail}; no cancel")
+        return 0
 
     try:
         runs = fetch_runs(args.repo, args.limit)
@@ -308,6 +425,8 @@ def main(argv: list[str] | None = None) -> int:
         ok, detail = cancel_run(args.repo, rid)
         if ok:
             print(f"cancelled {_describe(run)}")
+        elif cancel_error_is_nonfatal(detail):
+            print(f"queue_sweep: run {rid} already completed or cancelling; non-fatal")
         else:
             failed += 1
             print(f"queue_sweep: cancel failed for run {rid}: {detail}", file=sys.stderr)

@@ -29,8 +29,12 @@
 #  * `workflow_run` (ci/web/walk requested/in_progress/completed, merge_group): the `sweep` job
 #    runs `scripts/ci/queue_sweep.py --apply` on the trusted arc-small pool to cancel older
 #    cumulative `merge_group` generations only when GitHub compare proves the older head is an
-#    ancestor of the newest head. It never cancels the newest head, the triggering run id, an
-#    unproven/unreadable generation, a terminal run, or any `push` run (#2917).
+#    ancestor of the newest head, the newest generation is active or successful, and the live
+#    ruleset verifies the HEADGREEN/build 1 target tuple (the ruleset gate refuses under the
+#    ALLGREEN/build 3 rollback and fails closed when unreadable). One global `queue-sweep`
+#    concurrency group serializes sweeps; an already-completed/cancelling cancel is non-fatal.
+#    It never cancels the newest head, the triggering run id, an unproven/unreadable generation,
+#    a terminal run, or any `push` run (#2917).
 #
 # INVARIANT: this workflow never merges and never approves a review. Its writes are: a comment,
 # the `queue-red` / `queue-infra` labels, one `gh run rerun --failed` per run, one enqueue of the
@@ -219,6 +223,11 @@ jobs:
   # Cancel older cumulative merge_group generations once GitHub compare proves the newest head
   # covers them (#2917). This job runs only default-branch code (workflow_run) on the trusted
   # self-hosted pool, with actions: write scoped to this job alone; it never touches a push run.
+  # `queue_sweep.py` also gates on the live ruleset proving the HEADGREEN/build 1 target tuple
+  # (ALLGREEN/build 3 rollback refuses; unreadable fails closed), so the sweep is inert until the
+  # deferred #2917 P3 ruleset change. One global `queue-sweep` concurrency group serializes
+  # concurrent ci/web/walk trigger sweeps; cancel-in-progress: false queues rather than cancels,
+  # and an already-completed/cancelling cancel response is non-fatal.
   sweep:
     if: >-
       github.event_name == 'workflow_run'
@@ -229,7 +238,7 @@ jobs:
     runs-on: arc-small
     timeout-minutes: 10
     concurrency:
-      group: queue-sweep-${{ github.event.workflow_run.id }}
+      group: queue-sweep
       cancel-in-progress: false
     permissions:
       actions: write
