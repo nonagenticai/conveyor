@@ -479,6 +479,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # #3442: the claimed-branch reconciliation harness resolves recorded
+          # commit SHAs with git cat-file/rev-list; a shallow checkout hides them.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
