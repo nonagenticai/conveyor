@@ -11,7 +11,7 @@
 //
 //! `rbuild -- test -p conveyor-actions --test metrics`.
 
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 

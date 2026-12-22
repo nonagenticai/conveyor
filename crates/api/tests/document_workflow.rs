@@ -6,8 +6,7 @@
 //! tenant; the admin path with the seeded `admin`. The object store is the harness's in-memory
 //! backend, so an attachment's bytes survive between the create and the read.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_domain::TenantId;

@@ -17,7 +17,7 @@
 //! `conveyor worker` binary (the pattern `jobs_kill.rs` established), so the andon pause is
 //! proven on the poll loop that ships, not on a test-only tick.
 
-mod common;
+use crate::common;
 
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;

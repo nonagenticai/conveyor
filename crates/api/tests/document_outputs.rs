@@ -3,8 +3,7 @@
 //!
 //! `cargo test -p conveyor-api --test document_outputs`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

@@ -5,7 +5,7 @@
 //! exists. The proposed input keeps `_version`, which the execution path lifts to the precondition
 //! that pins the observed version (CONTRACT §3).
 
-mod copilot;
+use crate::copilot;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

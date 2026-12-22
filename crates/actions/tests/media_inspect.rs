@@ -8,7 +8,7 @@
 //! one job of the browser executor kind. These tests assert on the row the dispatcher will read,
 //! so the crawl's URL, page budget and declared archive are the contract.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

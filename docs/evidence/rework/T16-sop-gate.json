@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T16",
   "gate": "sop",
-  "commit": "322459daa60d01faa58a0f07deaa7f815c6140c6",
+  "commit": "811554ef5bd37abd13ddce601488533ae4147162",
   "commands": [
     [
       "cargo",
@@ -10,18 +10,18 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "sop_ingestion",
+      "integration",
       "--",
-      "a_pdf_sop_becomes_a_pddl_procedure_draft",
-      "an_owl_file_becomes_a_knowledge_pack",
-      "a_human_bpmn_diagram_derives_the_sop_and_no_process",
-      "the_pm_lifecycle_is_a_human_sop_with_no_process_executor",
-      "a_human_approval_publishes_the_procedure",
-      "the_drafting_job_cannot_publish_its_own_procedure",
-      "a_corrected_source_supersedes_the_derived_process_draft_in_place",
-      "a_bound_job_runs_the_pddl_steps",
-      "a_false_precondition_stops_the_run",
-      "an_unreviewed_source_cannot_bind",
+      "sop_ingestion::a_pdf_sop_becomes_a_pddl_procedure_draft",
+      "sop_ingestion::an_owl_file_becomes_a_knowledge_pack",
+      "sop_ingestion::a_human_bpmn_diagram_derives_the_sop_and_no_process",
+      "sop_ingestion::the_pm_lifecycle_is_a_human_sop_with_no_process_executor",
+      "sop_ingestion::a_human_approval_publishes_the_procedure",
+      "sop_ingestion::the_drafting_job_cannot_publish_its_own_procedure",
+      "sop_ingestion::a_corrected_source_supersedes_the_derived_process_draft_in_place",
+      "sop_ingestion::a_bound_job_runs_the_pddl_steps",
+      "sop_ingestion::a_false_precondition_stops_the_run",
+      "sop_ingestion::an_unreviewed_source_cannot_bind",
       "--exact"
     ],
     [
@@ -30,12 +30,12 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "procedure_bpmn",
+      "integration",
       "--",
-      "a_call_activity_is_a_step_or_refused",
-      "a_drawio_export_becomes_a_procedure_draft",
-      "a_visio_export_becomes_a_procedure_draft",
-      "a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated",
+      "procedure_bpmn::a_call_activity_is_a_step_or_refused",
+      "procedure_bpmn::a_drawio_export_becomes_a_procedure_draft",
+      "procedure_bpmn::a_visio_export_becomes_a_procedure_draft",
+      "procedure_bpmn::a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated",
       "--exact"
     ],
     [
@@ -44,10 +44,10 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "procedure_versioning",
+      "integration",
       "--",
-      "a_reingest_creates_a_new_draft_version",
-      "the_published_procedure_keeps_its_source_and_pack",
+      "procedure_versioning::a_reingest_creates_a_new_draft_version",
+      "procedure_versioning::the_published_procedure_keeps_its_source_and_pack",
       "--exact"
     ]
   ],
@@ -89,10 +89,10 @@
     "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
   ],
   "test_files": {
-    "crates/actions/tests/sop_ingestion.rs": "sha256:d7f1d0fa892e8b6748dba155dae33059dc90dcb720621eaf2caf23d108cf0bfe",
-    "crates/actions/tests/procedure_bpmn.rs": "sha256:bba0bf77bcfbb376f557a0cadcd8b03ed8a8558473719ea5e691b56a97c571ac",
-    "crates/actions/tests/procedure_versioning.rs": "sha256:d99595918b3628cde13fcbeca77e135511b2193ed9c97ce023cc8887ff13477d",
-    "crates/actions/tests/support/mod.rs": "sha256:ac548673a3c9b34a456c19d4a4d6e13b0811bb6e12b8bdc47d445c9d0458c0dc"
+    "crates/actions/tests/sop_ingestion.rs": "sha256:05322c1b40ee0805998608fd51e60be801227d024c5c01f6ddff1aa0a8c18ba6",
+    "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
+    "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
+    "crates/actions/tests/support/mod.rs": "sha256:10d6b2f04ee46b017eb9dc7206c41ca64c6fbc3e4657eefd1728ab8a54e308de"
   },
   "source_files": {
     "crates/actions/src/procedure/ingest.rs": "sha256:9cdca45e6baaa0e0d6e1856c946ed205cf57284a571f92e6d79bac23d8bc0e5f",
@@ -112,11 +112,11 @@
     "crates/actions/src/process/step.rs": "sha256:97902b668ecb55e8fa453e6b56fb14847da2d0a91852cc0d245532f8cdcded06",
     "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
     "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
-    "crates/actions/src/invoke.rs": "sha256:4b60a7ed3909a2c3c2c75ff43e1baf9c5e3cedc6896e8cf2921a08a4d3fecf84",
+    "crates/actions/src/invoke.rs": "sha256:650277cd3a9523e79b0a306cb7c78754597202c725ddae0c2bb57e798d8b0d6d",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/actions/src/capability/capabilities.rs": "sha256:bb1bcbe2f31ef2a450bb4d36fb045f1b985e07c59233ae217d9ea02e968a36a5",
     "crates/store/src/procedure.rs": "sha256:6749a977a5027301eb737910d8d0c3c1f54acdebe73107143672884ba3221f8d"
   },
-  "output_digest": "sha256:21e33a65bfc75bf23121a6ea7090a1a78548948ebd03deb831bbf61ccb4152dc",
-  "ran_at": "2026-12-22T05:56:13.070791+00:00"
+  "output_digest": "sha256:e62b23e4778dacb06977239ad607bdf5b8cad1a6cb96cda2bd7ba1034ec72b07",
+  "ran_at": "2026-12-22T05:39:11.116543+00:00"
 }

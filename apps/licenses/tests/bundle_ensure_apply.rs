@@ -6,7 +6,7 @@
 //! takes no lock and writes nothing, and the tenant advisory lock (same tenant refused, another
 //! tenant proceeds).
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex, Once};
 

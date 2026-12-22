@@ -5,7 +5,7 @@
 //!
 //! `cargo test -p conveyor-server --test snapshot_deterministic`.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

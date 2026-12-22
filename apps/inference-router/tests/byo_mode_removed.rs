@@ -1,7 +1,7 @@
 //! `byo_mode` is retired from the inference router: no canonical policy contains it, and a
 //! legacy stored document carrying it still parses and comes back from admin read-back without it.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

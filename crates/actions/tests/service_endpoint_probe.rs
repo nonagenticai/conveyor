@@ -4,7 +4,7 @@
 //! Loopback stubs are reached only through the test-only `CONVEYOR_PROBE_ALLOW_LOOPBACK` hatch;
 //! the refusal itself is proved with the hatch unset and by the unit guard vectors.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;

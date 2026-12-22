@@ -3,7 +3,7 @@
 //!
 //! `cargo test -p conveyor-server --test snapshot_outputs`.
 
-mod common;
+use crate::common;
 
 use std::collections::HashSet;
 use std::path::Path;

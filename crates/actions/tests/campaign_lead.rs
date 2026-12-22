@@ -2,7 +2,7 @@
 //!
 //! `cargo test -p conveyor-actions --test campaign_lead`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

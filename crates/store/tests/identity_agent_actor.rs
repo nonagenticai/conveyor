@@ -6,8 +6,7 @@
 //! `None` for an inactive `capability_agent`, for an inactive `app_user` principal, and for an
 //! agent that does not exist, so the caller falls back to the tenant actor.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::identity::{agent_actor, ensure_agent_principal_tx};

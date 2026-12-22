@@ -9,7 +9,7 @@
 //! The suite is serial for the same reason `tool_platform.rs` is: `CONVEYOR_EXTERNAL_<SERVICE>_URL`
 //! is process-global, and each test points it at its own stub.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

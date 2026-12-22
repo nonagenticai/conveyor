@@ -8,7 +8,7 @@
 //! The migration is embedded and is normally applied by `migrate`; these tests run the same SQL
 //! after the fixtures exist, which is the only way to observe a data migration on a fresh schema.
 
-mod common;
+use crate::common;
 
 use conveyor_licenses::db;
 use sqlx::PgPool;

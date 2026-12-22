@@ -8,7 +8,7 @@
 //! next call. The stubbed inference router blocks its first call so a nudge and a cancel are
 //! both issued **while a call is in flight** — the proof that neither interrupts it.
 
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

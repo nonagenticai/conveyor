@@ -19,7 +19,7 @@
 //! one nested past `MAX_DEPTH` are all refused, and every out-of-profile or unknown construct
 //! is reported rather than dropped.
 
-mod fixtures;
+use crate::fixtures;
 
 use std::collections::{BTreeMap, BTreeSet};
 

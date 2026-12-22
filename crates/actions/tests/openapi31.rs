@@ -4,7 +4,7 @@
 //! @verify=TOOL.10
 //! Scenario: an OpenAPI 3.1 typed ref is refused with a typed error
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

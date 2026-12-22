@@ -10,7 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test process_catalogue`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

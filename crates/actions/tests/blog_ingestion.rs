@@ -5,8 +5,8 @@
 //! `[[source]]` carrying its capture and one `[[source.claim]]` per claim, merged in the authored
 //! order. A refusal is asserted on the action's own stable code (a 422), with nothing stored.
 
-mod blog_support;
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};

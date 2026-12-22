@@ -11,8 +11,7 @@
 //!
 //! `cargo test -p conveyor-store --test tenancy_parents -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{Code, TenantId};
 use conveyor_store::approval::{ApprovalStoreError, NewApproval, insert_approval_tx};
