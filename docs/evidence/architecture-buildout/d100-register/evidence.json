@@ -1,0 +1,140 @@
+{
+  "schema": "d100-register/v1",
+  "issue": 3183,
+  "title": "arch: seed the PF-1 v5 decision (D100) into the live decision register and published pack",
+  "prepared_at": "2026-12-22",
+  "phase": "prepared-live-pending",
+  "status": "prepared-live-pending",
+  "references": {
+    "spec": "docs/SPEC_V2.md",
+    "spec_section": "15.1",
+    "spec_decision": "D100",
+    "spec_line": 2871,
+    "source_ref": "issue/3146@44b2276fb5e8defb9066325b31340f9cbcfce0c6",
+    "crosswalk_package": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/01-principles-authoritative.md",
+    "measure": "docs/evidence/architecture-links/principles-v5-reissue.measure.json",
+    "seed_script": "scripts/seed-adr-register.py",
+    "register_check": "scripts/check-registers.py",
+    "seed_test": "scripts/ci/tests/seed_adr_register.sh",
+    "published_pack": "docs/design/data/artefacts.json",
+    "pack_publish": "docs/design/scripts/publish-data.sh",
+    "harness": "scripts/ci/tests/d100_live_register.sh"
+  },
+  "measured": {
+    "seed_check": {
+      "command": "python3 -I scripts/seed-adr-register.py --check",
+      "exit_code": 0,
+      "adr_sources": 40,
+      "spec_v2_decisions": 88,
+      "spec_recorded_by_adr": 19,
+      "spec_unrecorded": 69,
+      "rows_total": 109,
+      "rows_adr": 40,
+      "rows_spec": 69,
+      "check": "OK",
+      "spec_d100_in_seed": true,
+      "spec_d100_rows_total_delta": "109 rows already includes spec-d100; D98-D99 added 2 spec rows, D100 adds 1"
+    },
+    "published_pack": {
+      "path": "docs/design/data/artefacts.json",
+      "generated_at": "2026-12-21T08:18:20Z",
+      "schema": "design-snapshot/v1",
+      "governed_assets": 311,
+      "adr_rows": 118,
+      "spec_d100_present": false,
+      "spec_d100_status": "absent",
+      "last_spec_key": "spec-d99",
+      "check_registers_command": "python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr",
+      "check_registers_exit_code": 0,
+      "check_registers_findings": 0,
+      "check_registers_counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "adr_rows": 118
+      },
+      "check_registers_clean_for_d100": false,
+      "check_registers_note": "check_adrs in scripts/check-registers.py compares docs/decisions/*.md file-backed ADR rows against the pack; for SPEC_V2 spec-dNN rows it iterates keys/status only and never checks presence or content against SPEC. A 0-finding --only adr run therefore does not witness spec-d100 presence and is not a clean pass for D100. Presence was measured directly over governed_assets: spec-d100 is absent."
+    },
+    "live_register": {
+      "status": "live-pending",
+      "spec_d100_present": false,
+      "rows": 118,
+      "last_spec_key": "spec-d99",
+      "basis": "issue #3183 baseline: read-only decisions.list on 2026-12-20 returned 118 rows with spec-d99 the last SPEC decision row and no spec-d100. Not re-read in this local-only session; no live write ran.",
+      "fresh_read": "live-pending"
+    },
+    "seed_test_on_pack": {
+      "command": "bash scripts/ci/tests/seed_adr_register.sh docs/design/data",
+      "exit_code": 0,
+      "note": "This exits 0 in the prepared state (17 self-test checks, pack adr rows 118 >= 111, 0 check-registers findings), but its summary prints a stale '103 seed rows' string and neither it nor check-registers --only adr checks SPEC spec-dNN rows in the pack. Its green run therefore does not witness spec-d100 presence; presence is measured directly over governed_assets (absent)."
+    }
+  },
+  "d100_source_row": {
+    "key": "spec-d100",
+    "title": "D100 — PF-1 v5 principles catalogue — AP-01…AP-33",
+    "status": "approved",
+    "body": "Adopted 2026-12-19 (owner decisions R-01/R-02; owner direction 2026-12-20: full redo of the principles catalogue in one fresh `AP-01…AP-33` sequence — 20 core principles and 13 data principles — with the repo-wide citation re-key and citation lint, #3146). The one governed architecture-principles catalogue is PF-1 v5, `architecture_artifact(type='principles_catalog')` `01a29265-dc42-7a32-9421-fda93f18518e` (artifact_version 1, live row version 2, approved 2026-12-20 by conveyor-approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, document `01a2757c-9199-7578-9358-31365340f499`), project PLATFORM `01a1d039-0d39-79ce-84b6-1173b94bc67f`, phase preliminary, plateau psa, superseding v4 `01a26a20-e88e-71d6-87b4-8aaacace8015` (superseded 2026-12-20); its hash-bound snapshot is `docs/architecture/principles/catalogue.v5.json` and §3 of this document is the checked projection. The retired old ids — the earlier proposed `AP-01…AP-20`, `SPEC P1…P11`, `PF-1 v4 P1…P10`, `DP-1…DP-13` — resolve through the old-to-new crosswalk recorded beside this decision at the end of §15.1",
+    "meta": {
+      "source": "docs/SPEC_V2.md",
+      "spec_section": "15.1",
+      "spec_decision": "D100",
+      "status_line": "approved",
+      "date": "2026-12-20",
+      "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8"
+    },
+    "source": "docs/SPEC_V2.md",
+    "spec_decision": "D100",
+    "superseded_by_key": null,
+    "content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+    "content_sha256_recipe": "sha256 over sha256_text('spec-d100', decision_title, decision_body, 'approved', None, []) with NUL separators, as scripts/seed-adr-register.py build_register"
+  },
+  "prepared_live_act": {
+    "status": "live-pending",
+    "executed": false,
+    "row_key": "spec-d100",
+    "actions": [
+      "decisions.list",
+      "decisions.create",
+      "decisions.transition",
+      "decisions.update"
+    ],
+    "command": "python3 -I scripts/seed-adr-register.py --apply --url \"$CONVEYOR_URL\" --token \"$CONVEYOR_TOKEN\" --tenant nonagentic",
+    "command_local_bin": "python3 -I scripts/seed-adr-register.py --apply --local-bin \"$PROGRAMME_RECORD_LOCAL_BIN\" --actor-id <uuid> --tenant nonagentic",
+    "expected_first_apply": {
+      "created": 1,
+      "updated": 0,
+      "unchanged": 108,
+      "transitions": 2,
+      "note": "create spec-d100 then advance draft -> in_review -> approved; the other 108 seed rows stay content-unchanged. Counts are the expectation for the 109-row seed against the 118-row live register; actual live read-back remains live-pending."
+    },
+    "expected_read_back": {
+      "key": "spec-d100",
+      "kind": "adr",
+      "status": "approved",
+      "title": "D100 — PF-1 v5 principles catalogue — AP-01…AP-33",
+      "meta.content_sha256": "880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+      "rows_total_expected": 119,
+      "pre_existing_rows_unchanged": "every pre-existing row keeps its id and meta.content_sha256"
+    },
+    "idempotent_rerun": {
+      "expected_second_apply": "created=0 updated=0 unchanged=109 transitions=0",
+      "rule": "apply_register skips decisions.update when meta.content_sha256 is unchanged and advance_to_approved returns when status is already approved, so a second --apply writes nothing."
+    },
+    "owner_or_approval_written": false,
+    "approval_note": "D100 is already decided (2026-12-19, owner decisions R-01/R-02). The decisions.* actions have no approval gate; no owner, approved_by, SRO or approval row is written by this pack or the seed script."
+  },
+  "pack_refresh": {
+    "status": "live-pending",
+    "executed": false,
+    "requirement": "After the live spec-d100 row exists, publish the design pack from the live record so docs/design/data/artefacts.json carries spec-d100 (adr rows 118 -> 119). The published pack is generated from the live record and is never fabricated or spec-edited by this unit.",
+    "command": "CONVEYOR_BIN=<branch-built conveyor> SNAPSHOT_DATABASE_URL=<read-only url> docs/design/scripts/publish-data.sh --data-only",
+    "followed_by": "install the data-only bundle via the leased design-pack publisher (the workflow's one writer); read back with docs/design/scripts/publish-data.sh or check-registers",
+    "read_back_command": "python3 -I scripts/check-registers.py --snapshot docs/design/data --only adr",
+    "read_back_checks": [
+      "spec-d100 present in docs/design/data/artefacts.json governed_assets with status approved and meta.content_sha256 880035c3831fdd5df97015fa05fce121830392b46009500e663a67d76e0af0b8",
+      "check-registers --snapshot docs/design/data --only adr reports no adr_missing_row or adr_content_mismatch",
+      "bash scripts/ci/tests/seed_adr_register.sh docs/design/data reports 109 seed rows and no missing/mismatch"
+    ]
+  }
+}
