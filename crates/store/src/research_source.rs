@@ -117,6 +117,46 @@ pub async fn source_register_tx(
     tenant: TenantId,
     input: &NewResearchSource,
 ) -> Result<ResearchSourceRow, ResearchSourceStoreError> {
+    const KINDS: [&str; 12] = [
+        "journal_article",
+        "book",
+        "book_chapter",
+        "report",
+        "guideline",
+        "regulation",
+        "statute",
+        "standard",
+        "preprint",
+        "dataset",
+        "web_page",
+        "other",
+    ];
+    if !KINDS.contains(&input.kind.as_str()) {
+        return Err(ResearchSourceStoreError::Invalid(
+            "kind is not a supported source kind",
+        ));
+    }
+    if input.title.trim().is_empty() {
+        return Err(ResearchSourceStoreError::Invalid("title must not be empty"));
+    }
+    if input
+        .year
+        .is_some_and(|year| !(1000..=9999).contains(&year))
+    {
+        return Err(ResearchSourceStoreError::Invalid(
+            "year is between 1000 and 9999 when present",
+        ));
+    }
+    if !input.authors.is_array() {
+        return Err(ResearchSourceStoreError::Invalid(
+            "authors must be a JSON array",
+        ));
+    }
+    if !input.meta.is_object() || !input.rights.is_object() || !input.origin.is_object() {
+        return Err(ResearchSourceStoreError::Invalid(
+            "meta, rights and origin must be JSON objects",
+        ));
+    }
     if let Some(source_id) = input.source_id {
         let exists: Option<i32> =
             sqlx::query_scalar("SELECT 1 FROM source WHERE tenant_id = $1 AND id = $2")

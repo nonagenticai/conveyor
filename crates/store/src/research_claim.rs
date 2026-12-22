@@ -282,9 +282,9 @@ pub fn claim_content_hash(input: &NewResearchClaim) -> String {
     content_hash(&json!({
         "protocol_version_id": input.protocol_version_id,
         "kind": input.kind,
-        "statement": input.statement,
+        "statement": input.statement.trim(),
         "assertion_basis": input.assertion_basis,
-        "basis_text": input.basis_text,
+        "basis_text": input.basis_text.trim(),
         "interpretation_state": input.interpretation_state,
         "supersedes_id": input.supersedes_id,
     }))
@@ -357,6 +357,14 @@ pub async fn claim_propose_tx(
     if input.kind == "interpretation" && input.interpretation_state.is_none() {
         return Err(ResearchClaimStoreError::Invalid(
             "an interpretation claim carries its interpretation_state",
+        ));
+    }
+    if !(input.proposed_by_kind == "user"
+        || input.proposed_by_kind == "agent"
+        || input.proposed_by_kind == "service")
+    {
+        return Err(ResearchClaimStoreError::Invalid(
+            "proposed_by_kind is user, agent or service",
         ));
     }
     if let Some(protocol_version_id) = input.protocol_version_id {
@@ -718,6 +726,11 @@ pub async fn claim_reject_tx(
     if claim.state != "proposed" {
         return Err(ResearchClaimStoreError::NotProposed(claim.state));
     }
+    if rejected_by.is_none() {
+        return Err(ResearchClaimStoreError::Invalid(
+            "a rejection names the rejecting member",
+        ));
+    }
     let sql = format!(
         "UPDATE research_claim
             SET state = 'rejected',
@@ -758,6 +771,11 @@ pub async fn apply_claim_accept_tx(
     }
     if claim.state != "proposed" {
         return Err(ResearchClaimStoreError::NotProposed(claim.state));
+    }
+    if approver.is_none() {
+        return Err(ResearchClaimStoreError::Invalid(
+            "an acceptance names the accepting member",
+        ));
     }
     let sql = format!(
         "UPDATE research_claim

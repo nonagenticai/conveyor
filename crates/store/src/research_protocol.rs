@@ -397,6 +397,11 @@ pub async fn apply_protocol_lock_tx(
         "superseded" => return Err(ResearchProtocolStoreError::VersionSuperseded),
         _ => {}
     }
+    if approver.is_none() {
+        return Err(ResearchProtocolStoreError::Invalid(
+            "a protocol lock names the approving member",
+        ));
+    }
     sqlx::query(
         "UPDATE research_protocol_version
             SET status = 'superseded',

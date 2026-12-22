@@ -375,6 +375,11 @@ pub async fn profile_activate_tx(
         "superseded" => return Err(ResearchProfileStoreError::VersionSuperseded),
         _ => {}
     }
+    if actor.is_none() {
+        return Err(ResearchProfileStoreError::Invalid(
+            "an activation names the activating member",
+        ));
+    }
     sqlx::query(
         "UPDATE research_profile_version
             SET status = 'superseded',

@@ -140,13 +140,14 @@ const OBSERVATION_COLUMNS: &str = "id, protocol_version_id, evidence_id, subject
                                    superseded_at, supersede_approval_id, meta, version, \
                                    created_at, updated_at";
 
-/// The canonical content hash of an observation: the fields that are immutable once written.
+/// The canonical content hash of an observation: the fields that are immutable once written
+/// (the subject and field as stored — trimmed).
 pub fn observation_content_hash(input: &NewResearchObservation) -> String {
     content_hash(&json!({
         "protocol_version_id": input.protocol_version_id,
         "evidence_id": input.evidence_id,
-        "subject": input.subject,
-        "field": input.field,
+        "subject": input.subject.trim(),
+        "field": input.field.trim(),
         "value": input.value,
         "supersedes_id": input.supersedes_id,
     }))
@@ -173,6 +174,14 @@ pub async fn observation_propose_tx(
     if field.is_empty() {
         return Err(ResearchObservationStoreError::Invalid(
             "field must not be empty",
+        ));
+    }
+    if !(input.proposed_by_kind == "user"
+        || input.proposed_by_kind == "agent"
+        || input.proposed_by_kind == "service")
+    {
+        return Err(ResearchObservationStoreError::Invalid(
+            "proposed_by_kind is user, agent or service",
         ));
     }
     let evidence_exists: Option<i32> =
@@ -314,6 +323,11 @@ pub async fn observation_reject_tx(
     reason: &str,
 ) -> Result<ResearchObservationRow, ResearchObservationStoreError> {
     observation_accept_check_tx(&mut *conn, tenant, observation_id).await?;
+    if rejected_by.is_none() {
+        return Err(ResearchObservationStoreError::Invalid(
+            "a rejection names the rejecting member",
+        ));
+    }
     let sql = format!(
         "UPDATE research_observation
             SET state = 'rejected',
@@ -357,6 +371,11 @@ pub async fn apply_observation_accept_tx(
     if observation.state != "proposed" {
         return Err(ResearchObservationStoreError::NotProposed(
             observation.state,
+        ));
+    }
+    if approver.is_none() {
+        return Err(ResearchObservationStoreError::Invalid(
+            "an acceptance names the accepting member",
         ));
     }
     let sql = format!(

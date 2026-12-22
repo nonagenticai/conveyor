@@ -646,6 +646,11 @@ pub async fn corpus_seal_tx(
     if version.status == "sealed" {
         return Ok(SealedCorpus { version, members });
     }
+    if sealed_by.is_none() {
+        return Err(ResearchCorpusStoreError::Invalid(
+            "a corpus seal names the sealing member",
+        ));
+    }
     let mut hashes = Vec::with_capacity(members.len());
     for member in &members {
         let hash = member_pin_hash_tx(&mut *conn, tenant, member).await?;
