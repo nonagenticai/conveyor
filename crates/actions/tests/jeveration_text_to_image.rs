@@ -6,7 +6,7 @@
 //! metered as one `jeveration` image unit. A host `429` cooldown maps to the engine's retryable
 //! `503 action-upstream-throttled` refusal with no automatic retry.
 
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
