@@ -1326,3 +1326,12 @@ served-spec.lock.json / walk-census / walk-exemptions / apps/walk/data/world.jso
   walk census and GEMBA gate remain stale (peer Stream D blocked on cargo-guard slots); migrations
   0245/0246 not executed; live publishes/approvals/re-seed pending; design-pack `--data` not run.
   The 7 live-pending ADM rows (A-01, A-06, D-04, E-09, H-01, H-02, H-04) are owner/Board acts.
+- **Validator-deep audit (read-only)**: round 1 FAIL — 1 blocking (phase_a gap payload texts A-02/03/04/05/07
+  still read open in ADM-PHASE-ARTEFACTS.json while the markdown said closed), 1 medium (stale closure
+  statements in README/ADM-PHASES §5/VIEWPOINTS/GLOSSARY/TRACEABILITY/ARCHITECTURE-VISION), 1 medium
+  (`check_grounding` passed on any one name word), 2 low (checker summary "0 edges"; vacuous stale check
+  in arch_technology_model.sh; model-artefacts comment said "three edges"). All fixed in `13b5471414`
+  (closure-state check added for all 24 gap rows; check_grounding requires every name word; TECH-B-01/18
+  cite docs/SPEC_V2.md); re-verified at HEAD (all exit 0): check_adm_phases, ADMC.1–3, ARCHTECH.1–4,
+  OUTG.1–3, ARCHPROF.1–4, CU9.1–3, PLAT.1–2, BA1.1–1.3, ARCH3100.1–2, KPI.1–3, TABC.1/4, package
+  checkers, model-artefacts --self-test, check-modelling-skills --all, early-gate.
