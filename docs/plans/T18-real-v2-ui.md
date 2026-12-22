@@ -1,7 +1,7 @@
 ---
 slice: T18
 title: The real V2 UI — shell, routes, destinations and the delivery view
-status: proposed
+status: planned
 depends_on: [T0, T1, T2, T3, P0]
 spec_sections: ["§10.5", "§12 T18", "D64", "D65"]
 adds_tables: []
@@ -14,6 +14,13 @@ parity_ids: []
 # T18 — The real V2 UI
 
 Programme project: T18 · issue #559 (kickoff) and #562–#566 (the five sequenced delivery units).
+
+> **Measured status `planned`.** The prior closure was a re-certification shortcut: the declared
+> gate is not discharged by executable evidence (T18-coverage checks route+spec presence only;
+> 9 of 13 destination specs lack the empty/error/happy/refusal cases; procedures has no happy
+> publish path from the app; improve route-stubs `kata.adopt`; `adm.spec` asserts only the
+> phase-advance refusal). No tables, actions or modules are measured; open units #3045, #3141,
+> #3331.
 
 **Gate (SPEC_V2 §12 T18):** a signed-in tenant drives portfolio → programme → project → work
 package, organisation → release → binding, procedures intake → publish, tools call → ledger,
