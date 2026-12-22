@@ -155,7 +155,8 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
              'bash scripts/ci/tests/ci_shard_contract.sh' \
              'bash scripts/ci/tests/checks_shard_disk_reclaim.sh' \
              'bash scripts/ci/tests/shard_package_split.sh' \
-             'bash scripts/ci/tests/affected.sh'; do
+             'bash scripts/ci/tests/affected.sh' \
+             'bash scripts/ci/tests/merge_queue_latency.sh all'; do
     grep -qF -- "$cmd" <<<"$early" \
       || out+="checks-early does not run $cmd; "
     grep -qF -- "$cmd" <<<"$fast" \
@@ -1922,15 +1923,11 @@ def cache_gaps(ci_text: str) -> list[str]:
             gaps.append(f"{job}: main cache shared-key is {main_key!r}, not checks")
         main_save = yaml_field(main, "save-if")
         try:
-            for name in ("same_repo_pr", "fork_pr"):
+            for name in ("same_repo_pr", "fork_pr", "merge_group"):
                 if eval_gh_expr(main_save, contexts[name]):
                     gaps.append(f"{job}: main cache can be saved on {name} (eviction risk)")
             if not eval_gh_expr(main_save, contexts["push_main"]):
                 gaps.append(f"{job}: main cache is never saved on push to main")
-            if job in ("checks-build", "checks-doc") and not eval_gh_expr(
-                main_save, contexts["merge_group"]
-            ):
-                gaps.append(f"{job}: main cache is not saved on merge_group")
         except (ValueError, TypeError) as exc:
             gaps.append(f"{job}: unparseable main cache condition ({exc})")
     return gaps
@@ -1957,6 +1954,9 @@ else:
         ("main saved by PR",
          "save-if: ${{ github.ref == 'refs/heads/main' }}",
          "save-if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}"),
+        ("merge_group write-only save allowed",
+         "save-if: ${{ github.ref == 'refs/heads/main' }}",
+         "save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}"),
     ):
         mutant = wf_text.replace(old, new, 1)
         if mutant == wf_text or not cache_gaps(mutant):

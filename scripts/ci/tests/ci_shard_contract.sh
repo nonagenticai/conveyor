@@ -20,8 +20,9 @@
 #      succeeded (or the diff is generated-only).
 #
 # CI-COST.2 also pins the compile-once archive: checks-build runs `cargo nextest archive
-# --locked` once, uploads `nextest-archive` with one-day retention, and every one of the eight
-# `checks-shard` legs downloads it and runs `--partition count:N/8` without compiling.
+# --locked` once, generates the runtime-balanced shard plan (#3374), uploads `nextest-archive`
+# and `shard-plan` with one-day retention, and every one of the eight `checks-shard` legs
+# downloads them and runs its balanced filter list without compiling.
 # CI-COST.4 pins the eight-shard matrix and the queue aggregate that reds unless build + all
 # eight shards + doctest job succeed.
 #
@@ -32,11 +33,11 @@
 # No network, no clock, no GitHub context.
 #
 # @verify=shard8.1 — the archive is built once and eight shards consume it (upload once, 1-day
-#                     retention, download + --partition count:N/8 in every leg, no shard compile)
+#                     retention, balanced shard-plan artifact + filter list in every leg, no shard compile)
 # @verify=shard8.2 — doctests run in their own checks-doc job against Postgres/Redis; checks-shard
 #                     carries no doctest step
-# @verify=CI-COST.2 — checks-shard consumes the archive with --partition count:N/8 and never
-#                     compiles the workspace or selects package args
+# @verify=CI-COST.2 — checks-shard consumes the archive with its balanced shard filter list and
+#                     never compiles the workspace or selects package args
 # @verify=CI-COST.3 — a push to main skips checks-shard, the other push-main gates still run,
 #                     and the checks aggregate is green when they pass
 # @verify=CI-COST.4 — a merge_group runs the eight checks-shard legs and checks-merge is red
@@ -1240,7 +1241,7 @@ if 'not 8' not in plan_code or '"8"' not in plan_code:
 if "unknown shard plan" not in plan_code:
     fail("shard-plan marker job does not refuse an unknown plan")
 
-# checks-build: one archive, pinned nextest, upload once with one-day retention.
+# checks-build: one archive, pinned nextest, runtime-balanced plan, upload once with one-day retention.
 for needle in (
     "cargo nextest archive --locked",
     "nextest archive --locked --profile ci",
@@ -1251,6 +1252,12 @@ for needle in (
     "CARGO_INCREMENTAL",
     "CARGO_BUILD_JOBS",
     "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "scripts/ci/shard_plan.py",
+    "--tests \"$RUNNER_TEMP/nextest-list.json\"",
+    "--weights scripts/ci/shard_runtimes.json",
+    "--of 8 --out shard-plan.json",
+    "--archive-file nextest-archive.tar.zst --message-format json",
+    "name: shard-plan",
 ):
     if needle not in build_code:
         fail(f"checks-build lacks {needle!r}")
@@ -1272,19 +1279,26 @@ for index, line in enumerate(lines):
 if archive_uploads != 1:
     fail(f"expected exactly one upload of nextest-archive, found {archive_uploads}")
 
-# checks-shard: every one of eight legs downloads the archive, partitions count:N/8 and never
-# compiles or selects package args.
+# checks-shard: every one of eight legs downloads the archive and balanced shard plan, runs its
+# balanced filter list and never compiles, selects package args, or falls back to count:N/8.
 if "actions/download-artifact@" not in shard_code or "name: nextest-archive" not in shard_code:
     fail("checks-shard does not download the nextest archive")
 if shard_code.count("name: nextest-archive") != 1:
     fail("checks-shard does not name exactly one nextest-archive download")
+if "name: shard-plan" not in shard_code:
+    fail("checks-shard does not download the balanced shard-plan artifact")
+if "--partition" in shard_code or "count:${SHARD}" in shard_code or "count:N/8" in shard_code:
+    fail("checks-shard still falls back to a count partition")
 for needle in (
     '--archive-file "$RUNNER_TEMP/nextest-archive.tar.zst"',
     '--workspace-remap "$GITHUB_WORKSPACE"',
     'mkdir -p "$RUNNER_TEMP/nextest-archive-extract"',
     'ln -s "$RUNNER_TEMP/nextest-archive-extract/target" "$GITHUB_WORKSPACE/target"',
     '--extract-to "$RUNNER_TEMP/nextest-archive-extract"',
-    '--partition "count:${SHARD}/8"',
+    'scripts/ci/shard_plan.py --plan "$RUNNER_TEMP/shard-plan.json"',
+    '--shard "$SHARD" --filterset-out "$RUNNER_TEMP/shard-filter.expr"',
+    'filter_expr="$(cat "$RUNNER_TEMP/shard-filter.expr")"',
+    '-E "$filter_expr"',
     "--no-tests=fail",
     "SHARD: ${{ matrix.shard }}",
     "name: junit-${{ matrix.shard }}",
@@ -1387,8 +1401,20 @@ for needle in (
 # Mutation controls: the assertions above must refuse each removed clause.
 def violations(text: str) -> list[str]:
     out = []
-    if '--partition "count:${SHARD}/8"' not in text:
+    if "--partition" in text:
         out.append("partition")
+    if '            -E "$filter_expr" \\\n' not in text:
+        out.append("balanced-filter")
+    if 'scripts/ci/shard_plan.py --plan "$RUNNER_TEMP/shard-plan.json"' not in text:
+        out.append("plan-filter")
+    if "--of 8 --out shard-plan.json" not in text:
+        out.append("plan-generation")
+    if (
+        "        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n"
+        "        with:\n"
+        "          name: shard-plan\n"
+    ) not in text:
+        out.append("plan-download")
     if "nextest archive --locked --profile ci" not in text:
         out.append("archive")
     if "retention-days: 1" not in text:
@@ -1405,8 +1431,23 @@ def violations(text: str) -> list[str]:
 if violations(workflow) != []:
     fail("the positive workflow sanity check failed")
 mutants = {
-    "partition count:N/8 reverted to count:N/4": workflow.replace(
-        '--partition "count:${SHARD}/8"', '--partition "count:${SHARD}/4"'
+    "count:N/8 fallback restored": workflow.replace(
+        '            -E "$filter_expr" \\\n',
+        '            -E "$filter_expr" \\\n            --partition "count:${SHARD}/8" \\\n',
+        1,
+    ),
+    "balanced filter removed": workflow.replace(
+        '            -E "$filter_expr" \\\n', '            -E "all()" \\\n', 1
+    ),
+    "shard plan generation removed": workflow.replace(
+        "--of 8 --out shard-plan.json", "--of 8 --out other-plan.json", 1
+    ),
+    "shard plan download removed": workflow.replace(
+        "        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n"
+        "        with:\n"
+        "          name: shard-plan\n",
+        "",
+        1,
     ),
     "archive command removed": workflow.replace("nextest archive --locked", "nextest list"),
     "archive retention drifted": workflow.replace("retention-days: 1", "retention-days: 7"),
@@ -1427,9 +1468,9 @@ for name, mutant in mutants.items():
     if not violations(mutant):
         fail(f"mutation control was not refused: {name}")
 
-print("ok: shard8.1 checks-build archives once and eight checks-shard legs consume it with --partition count:N/8 and no compile")
+print("ok: shard8.1 checks-build archives once and eight checks-shard legs consume it with the balanced shard plan and no compile")
 print("ok: shard8.2 checks-doc runs cargo test --doc --locked against Postgres and Redis; checks-shard carries no doctest step")
-print("ok: CI-COST.2 checks-shard consumes the archive with --partition count:N/8 and never selects package args")
+print("ok: CI-COST.2 checks-shard consumes the archive with its balanced shard filter list and never selects package args")
 print("ok: ci-flow.affected-shards.5 every code run keeps the full eight-leg plan; mutation controls refuse a drift")
 PY
 then
@@ -1574,7 +1615,7 @@ if [ "$fail" -ne 0 ]; then
   echo "ci_shard_contract: FAILED"
   exit 1
 fi
-echo "ok: CI-COST.2 checks-shard consumes the archive with --partition count:N/8 and never compiles or selects package args"
+echo "ok: CI-COST.2 checks-shard consumes the archive with its balanced shard filter list and never compiles or selects package args"
 echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy, design-pack and image still run, service-image runs when no publish row is selected, and checks is green"
 echo "ok: CI-COST.4 a merge_group runs the eight checks-shard legs plus checks-build and checks-doc, and checks-merge is red unless all succeed"
 # #2657 @verify=ci-flow.precheck.1 — a design change selects the precheck; checks-shard needs it

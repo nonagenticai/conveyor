@@ -1,0 +1,708 @@
+{
+  "schema": "conveyor.shard-runtimes/1",
+  "source": "run 51001718637 merge_group JUnit testcase durations (2026-12-22)",
+  "default_seconds": 1,
+  "binaries": {
+    "conveyor-actions": {
+      "tests": 545,
+      "seconds": 52
+    },
+    "conveyor-actions::detached_handler": {
+      "tests": 7,
+      "seconds": 6
+    },
+    "conveyor-actions::duplicate": {
+      "tests": 4,
+      "seconds": 0
+    },
+    "conveyor-actions::inspection_action": {
+      "tests": 10,
+      "seconds": 12
+    },
+    "conveyor-actions::integration": {
+      "tests": 2672,
+      "seconds": 8128
+    },
+    "conveyor-analysis": {
+      "tests": 258,
+      "seconds": 7
+    },
+    "conveyor-analysis::integration": {
+      "tests": 60,
+      "seconds": 1
+    },
+    "conveyor-api": {
+      "tests": 73,
+      "seconds": 12
+    },
+    "conveyor-api::integration": {
+      "tests": 441,
+      "seconds": 1458
+    },
+    "conveyor-auth": {
+      "tests": 58,
+      "seconds": 5
+    },
+    "conveyor-auth::integration": {
+      "tests": 26,
+      "seconds": 1
+    },
+    "conveyor-billing-shim::integration": {
+      "tests": 7,
+      "seconds": 0
+    },
+    "conveyor-blog": {
+      "tests": 7,
+      "seconds": 0
+    },
+    "conveyor-blog::integration": {
+      "tests": 109,
+      "seconds": 12
+    },
+    "conveyor-bus": {
+      "tests": 3,
+      "seconds": 0
+    },
+    "conveyor-bus::integration": {
+      "tests": 2,
+      "seconds": 0
+    },
+    "conveyor-deck": {
+      "tests": 19,
+      "seconds": 0
+    },
+    "conveyor-deck::integration": {
+      "tests": 25,
+      "seconds": 3
+    },
+    "conveyor-domain": {
+      "tests": 371,
+      "seconds": 13
+    },
+    "conveyor-domain::integration": {
+      "tests": 87,
+      "seconds": 1
+    },
+    "conveyor-host-agent": {
+      "tests": 4,
+      "seconds": 0
+    },
+    "conveyor-host-agent::integration": {
+      "tests": 7,
+      "seconds": 0
+    },
+    "conveyor-host::integration": {
+      "tests": 7,
+      "seconds": 0
+    },
+    "conveyor-inference-router": {
+      "tests": 214,
+      "seconds": 4
+    },
+    "conveyor-inference-router::integration": {
+      "tests": 314,
+      "seconds": 346
+    },
+    "conveyor-licenses": {
+      "tests": 41,
+      "seconds": 0
+    },
+    "conveyor-licenses::integration": {
+      "tests": 341,
+      "seconds": 159
+    },
+    "conveyor-media": {
+      "tests": 186,
+      "seconds": 59
+    },
+    "conveyor-media::integration": {
+      "tests": 105,
+      "seconds": 153
+    },
+    "conveyor-motion::integration": {
+      "tests": 24,
+      "seconds": 0
+    },
+    "conveyor-ops::integration": {
+      "tests": 3,
+      "seconds": 0
+    },
+    "conveyor-pack": {
+      "tests": 21,
+      "seconds": 1
+    },
+    "conveyor-pack::integration": {
+      "tests": 2,
+      "seconds": 4
+    },
+    "conveyor-produce": {
+      "tests": 27,
+      "seconds": 1
+    },
+    "conveyor-produce::integration": {
+      "tests": 139,
+      "seconds": 6
+    },
+    "conveyor-proof-core": {
+      "tests": 3,
+      "seconds": 0
+    },
+    "conveyor-render": {
+      "tests": 26,
+      "seconds": 0
+    },
+    "conveyor-render::integration": {
+      "tests": 22,
+      "seconds": 9
+    },
+    "conveyor-research": {
+      "tests": 57,
+      "seconds": 1
+    },
+    "conveyor-research::integration": {
+      "tests": 73,
+      "seconds": 16
+    },
+    "conveyor-runner": {
+      "tests": 9,
+      "seconds": 0
+    },
+    "conveyor-runner::integration": {
+      "tests": 21,
+      "seconds": 2
+    },
+    "conveyor-scientific": {
+      "tests": 88,
+      "seconds": 2
+    },
+    "conveyor-scientific::integration": {
+      "tests": 31,
+      "seconds": 5
+    },
+    "conveyor-server": {
+      "tests": 68,
+      "seconds": 111
+    },
+    "conveyor-server::integration": {
+      "tests": 279,
+      "seconds": 824
+    },
+    "conveyor-sheets": {
+      "tests": 16,
+      "seconds": 0
+    },
+    "conveyor-sheets::integration": {
+      "tests": 15,
+      "seconds": 1
+    },
+    "conveyor-spec-ir::integration": {
+      "tests": 36,
+      "seconds": 1
+    },
+    "conveyor-store": {
+      "tests": 77,
+      "seconds": 2
+    },
+    "conveyor-store::integration": {
+      "tests": 639,
+      "seconds": 1457
+    },
+    "conveyor-web": {
+      "tests": 42,
+      "seconds": 0
+    },
+    "conveyor-web::integration": {
+      "tests": 14,
+      "seconds": 0
+    },
+    "conveyor-workflow": {
+      "tests": 4,
+      "seconds": 0
+    },
+    "conveyor-workflow::integration": {
+      "tests": 187,
+      "seconds": 3
+    },
+    "conveyor-zipstore": {
+      "tests": 3,
+      "seconds": 0
+    },
+    "walk-game": {
+      "tests": 157,
+      "seconds": 2
+    },
+    "walk-game::integration": {
+      "tests": 69,
+      "seconds": 1
+    },
+    "walk-world::integration": {
+      "tests": 25,
+      "seconds": 3
+    }
+  },
+  "tests": {
+    "conveyor-actions": {
+      "deck::tests::an_artefact_over_the_inline_cap_is_refused_by_size": 41
+    },
+    "conveyor-actions::integration": {
+      "action_resolution::an_imported_action_resolves_through_every_surface": 8,
+      "agent_judge_reject::an_agent_step_reruns_a_judge_reject_with_the_reason": 5,
+      "agent_run::an_agent_node_runs_the_capped_loop_and_traces_every_call": 6,
+      "agent_run_resolved::a_bound_run_may_lower_a_cap": 5,
+      "agent_run_resolved::a_bound_run_refuses_a_cap_above_the_row": 5,
+      "agent_run_resolved::a_run_with_no_compiled_prompt_makes_no_call": 5,
+      "agent_run_resolved::agent_actions_are_attributed_to_the_agent_principal": 5,
+      "agent_run_resolved::an_agent_targeted_binding_reaches_a_project_run": 6,
+      "agent_run_resolved::an_executor_with_no_tools_omits_the_field_from_the_model_request": 5,
+      "agent_run_resolved::the_agent_cannot_exceed_its_ceiling": 5,
+      "agent_run_resolved::the_caller_cannot_supply_broker_tools": 5,
+      "agent_run_resolved::the_run_declares_its_executor_and_the_step_resolves_the_config": 5,
+      "analyse_actions::critique_report_exports_pdf": 5,
+      "analyse_actions::every_page_reading_analyse_action_runs_on_stored_evidence": 5,
+      "app_review_family::brief_lens_and_competitors_reach_capture_and_assessment": 5,
+      "app_review_family::script_record_compile": 5,
+      "arch_model_artefacts::artefact_binds_published_model_view_and_get_reports_binding": 5,
+      "arch_model_artefacts::draft_or_stale_model_binding_is_refused_without_a_row": 6,
+      "arch_model_artefacts::phase_advance_refuses_stale_bound_mandatory_artefact": 5,
+      "architecture_artifacts::an_update_can_replace_the_entry_set": 5,
+      "architecture_artifacts::entries_read_back_after_write": 6,
+      "architecture_phase_review::evidenced_phase_cites_its_review": 10,
+      "architecture_phase_review::evidenced_phase_without_review_is_refused": 7,
+      "architecture_tailoring::iteration_focus_vocab": 5,
+      "architecture_tailoring::mandatory_informal_refused": 5,
+      "ask_board::a_cancelled_escalation_voids_its_gate_and_writes_one_failure_answer": 5,
+      "ask_board::a_notice_without_an_approval_id_carries_the_notice_marker_once": 5,
+      "ask_board::a_pre_dispatch_failure_writes_its_failure_back_to_the_asking_conversation": 5,
+      "audit_family::marketing_scorecard_and_growth_bundle_run_and_store": 6,
+      "audit_family::toggle_off_variants_are_scan_only": 6,
+      "audit_family::website_review_opt_ins": 5,
+      "audit_report_artefacts::audit_video_report_names_frames_ocr_and_vision_findings": 5,
+      "audit_report_artefacts::marketing_scorecard_buckets_render_as_pdf": 5,
+      "autonomy_enforcement::halt_set_is_exempt_from_the_invoke_gate_ceiling_at_every_level": 10,
+      "autonomy_enforcement::scope_read_database_failures_fail_closed": 10,
+      "benchmark_parity::every_banked_log_reproduces_its_banked_verdict": 9,
+      "benefit_evaluation::a_post_measurement_after_enactment_realises_the_benefit": 5,
+      "benefit_evaluation::metrics_programme_reports_variance_and_evaluation": 5,
+      "benefit_lifecycle::a_realized_status_needs_evidence_behind_the_readings": 5,
+      "benefit_structures::plan_benefit_bind": 5,
+      "benefits_accountability::an_owner_is_typed_and_a_tranche_baseline_is_approved": 5,
+      "blog_commission::unclaimed_row_starts": 8,
+      "blog_pipeline::beat_slices_normalizes_model_manifest_to_vocabulary": 7,
+      "blog_pipeline::brief_feeds_the_research_child": 8,
+      "blog_pipeline::contract_build_keeps_bounds_and_refuses_unrepairable_input": 8,
+      "blog_pipeline::contract_build_normalizes_model_manifest_prose": 8,
+      "blog_pipeline::contract_build_refuses_each_invalid_brief_and_manifest_field": 7,
+      "blog_pipeline::contract_build_validates_and_emits_the_render_contract": 7,
+      "blog_pipeline::contract_check_enforces_the_dossier_and_require_clean_refuses": 11,
+      "blog_pipeline::full_run_reaches_the_validated_publish_plan": 12,
+      "blog_pipeline::publish_refuses_before_transport": 9,
+      "blog_pipeline::refused_stage_stops_the_chain": 8,
+      "blog_pipeline::rendered_contract_passes_the_real_checkers": 7,
+      "blog_pipeline::research_produces_one_slice_per_beat": 7,
+      "blog_pipeline::review_sees_the_authored_draft": 23,
+      "blog_pipeline::the_whole_chain_replays_identically": 15,
+      "blog_pipeline::vocabulary_fetch_loads_the_pinned_files": 11,
+      "blog_pipeline::vocabulary_fetch_refusals_are_typed": 9,
+      "blog_pipeline_defects::started_brief_feeds_contract_build": 11,
+      "blog_review::b06_3_failed_review_is_counted_as_rework": 7,
+      "blog_review::recheck_fails_on_non_ok_convergence": 6,
+      "blog_review::review_target_derives_the_failing_beat_and_minimal_slice": 11,
+      "blog_review::review_target_handles_sparse_optional_slices": 8,
+      "blog_review::split_refuse_returns_the_named_typed_error": 11,
+      "blog_start::brief_document_attached": 7,
+      "blog_start::replay_returns_same_ids": 12,
+      "blog_start::source_ref_is_pinned_to_a_commit": 10,
+      "board::flow_wip_excludes_coach_cards": 5,
+      "board::pending_start_retry_and_reattach_keep_budget": 5,
+      "board::project_start_run_honors_meta_cost_budget_override": 7,
+      "board::projects_execute_refuses_an_open_dependency": 5,
+      "board::wip_pull_non_pending_refusal_strands_no_card": 7,
+      "board::wip_pull_zero_moved_skips_start_seam": 6,
+      "board_satellites::labels_and_board_membership_change_the_card_and_announce_themselves": 8,
+      "board_satellites::task_lists_and_tasks_round_trip_with_one_event_each": 5,
+      "board_satellites::the_board_read_model_carries_labels_fields_and_members": 5,
+      "bpmn_gateway_routing::outcome_without_target_is_refused": 5,
+      "browser_auth::live_totp_login_lands_without_approvals": 13,
+      "c1::c1_versioned_change_is_held_out": 6,
+      "cadence_execution::materialisation_scopes_card_to_node_project": 5,
+      "cadence_t10::the_t10_cadence_properties_hold": 5,
+      "call_step::a_call_step_resolves_a_catalogue_workflow": 8,
+      "call_step::a_failed_child_fails_the_parent_with_one_err_card": 5,
+      "call_step::a_retired_call_target_is_a_recorded_step_failure": 6,
+      "call_step::two_deliveries_of_one_call_attempt_start_exactly_one_child": 6,
+      "campaign_lead::a_lead_without_consent_or_owner_is_refused": 5,
+      "capability::agent_list_pages_by_key": 5,
+      "capability::sre_agent_config_is_creatable": 5,
+      "capability_agents_usage::usage_reports_runs_and_grants": 5,
+      "card_binding::a_cards_binding_reaches_its_run": 5,
+      "card_handoff::an_unusable_binding_is_refused": 5,
+      "card_meta::meta_round_trips_and_is_bounded": 5,
+      "close_gate::a_builder_published_document_does_not_close": 5,
+      "close_gate::a_human_approved_closure_gate_refuses_a_second_request": 6,
+      "close_gate::a_human_decision_on_the_superseding_gate_closes": 6,
+      "close_gate::a_pending_closure_gate_refuses_a_second_request": 9,
+      "close_gate::a_rule_only_approved_closure_gate_is_superseded": 7,
+      "close_gate::an_archived_register_does_not_close": 9,
+      "close_gate::an_undeclared_delegate_cannot_close": 7,
+      "closure_gate::a_close_appends_one_project_updated_event": 5,
+      "closure_gate::the_p0_class_without_the_tranche_review_is_refused": 10,
+      "coach::a_coach_card_cannot_be_created_through_the_public_path": 8,
+      "coach::a_defect_triage_on_an_intake_card_routes_to_ask": 6,
+      "coach::a_duplicate_remedy_is_refused": 5,
+      "coach::a_failed_coach_run_never_opens_a_coach_card": 5,
+      "coach::a_flow_input_opens_an_interruption_without_a_run": 5,
+      "coach::a_flow_interruption_routes_to_a_remedy_it_can_apply": 8,
+      "coach::a_low_confidence_triage_routes_to_ask": 6,
+      "coach::a_move_into_a_blocked_lane_opens_one_board_event_interruption": 8,
+      "coach::a_move_past_the_wip_limit_opens_one_breach_interruption": 6,
+      "coach::a_move_remedy_returns_the_card_to_the_active_lane": 5,
+      "coach::a_nested_coach_run_is_refused": 5,
+      "coach::a_person_escalates_an_open_interruption_and_a_closed_one_refuses": 5,
+      "coach::a_refused_cell_is_refused_naming_class_and_remedy": 10,
+      "coach::a_refused_matrix_cell_is_refused_by_the_action": 6,
+      "coach::a_remedy_whose_effect_fails_is_not_marked_remedied": 8,
+      "coach::a_repeat_signature_escalates_instead_of_a_second_card": 6,
+      "coach::a_repull_remedy_queues_the_boards_pull": 5,
+      "coach::a_systemic_class_opens_one_measured_kata": 5,
+      "coach::a_systemic_class_without_a_pinned_instrument_escalates": 5,
+      "coach::a_transient_class_opens_no_kata": 5,
+      "coach::an_agent_principal_cannot_remedy_but_a_person_can": 6,
+      "coach::an_empty_triage_narrative_is_refused": 8,
+      "coach::an_escalated_signature_is_not_retried": 6,
+      "coach::an_injected_failure_plus_coach_remedy_changes_the_run_state": 5,
+      "coach::an_interruption_yields_one_coach_card_one_triage_and_one_remedy": 5,
+      "coach::an_out_of_set_triage_or_remedy_is_refused": 5,
+      "coach::coach_concurrent_signature": 6,
+      "coach::err_card_on_paused_project_does_not_dead_letter": 5,
+      "coach::systemic_finding_produces_a_kata_candidate": 8,
+      "coach::the_coach_chain_settles_at_one_card": 6,
+      "coach::the_coach_surfaces_the_definition_of_done_override_reason": 8,
+      "coach::the_interrupt_carries_the_interrupted_card": 10,
+      "coach::the_judge_request_carries_the_triage_the_agent_step_committed": 9,
+      "coach::the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy": 8,
+      "coach_queue::distinct_signatures_survive_live_run_skip": 5,
+      "code_duplication_evidence::non_sha_resolved_commit_is_not_recorded": 5,
+      "code_duplication_evidence::stores_verified_artifact_outside_agent_context": 5,
+      "code_duplication_work_package::creates_exhaustive_v6_duplication_job": 7,
+      "code_duplication_work_package::the_duplication_process_stores_the_report_with_provenance_meta_and_no_gate_key": 5,
+      "code_duplication_work_package::the_seeded_duplication_type_wires_the_coding_grant_and_publishes_a_wait_step": 6,
+      "compliance_exceptions::exception_requires_accepting_owner_expiry_and_approval": 5,
+      "crm_write_path::a_crm_project_board_carries_the_five_lanes_and_admits_a_lead_move": 5,
+      "crm_write_path::the_mcp_channel_admits_the_capture_grant_and_refuses_anything_wider": 6,
+      "data_quality::data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident": 5,
+      "decision_ladder::a_decision_pins_the_option_set_version_it_read": 5,
+      "decision_ladder::a_forged_laya_key_is_refused": 5,
+      "decision_ladder::a_laya_decision_derives_its_fields_latency_and_provenance_from_the_response": 5,
+      "deck_animate::theme_profile_matches_standalone_deck": 5,
+      "deck_theme::slide_preview_accepts_themes_and_stores_document_mode": 7,
+      "definition_meeting::definition_approval_gates_approve_promote_and_decided_synthesis": 6,
+      "definition_meeting::definition_start_is_single_panel_and_synth_scopes_contributions": 5,
+      "definition_meeting::definition_surface_prefers_pending_linked_request_then_newest": 5,
+      "demo_credit::a_retro_close_writes_the_lesson_and_a_systemic_candidate": 5,
+      "demo_film::caption_mode_and_loudness_contract": 12,
+      "demo_film::deck_theme_accepts_documents_and_inline_profiles": 6,
+      "demo_film::narration_subtitles_and_marks_align": 6,
+      "demo_film::non_wav_narration_formats_are_measured_and_stretched": 5,
+      "demo_film::slides_and_clips_compose_one_film": 5,
+      "demo_film::the_deck_is_emitted_and_capabilities_advertise": 5,
+      "demo_film::timeline_document_chapters_compose": 5,
+      "demo_film::timeline_narration_marks_and_captions_arrive_on_chapters": 6,
+      "demo_film::transitions_emit_segment_overlaps_in_the_plan": 6,
+      "demo_film::trim_between_marks_removes_the_idle_span": 5,
+      "demo_film_ffmpeg::real_ffmpeg_demo_film_burn_in_and_custom_loudness": 8,
+      "demo_film_ffmpeg::real_ffmpeg_demo_film_matches_acceptance_shape": 7,
+      "demo_film_ffmpeg::real_ffmpeg_demo_film_transition_shortens_duration_and_blends": 6,
+      "development_closure_receipt::a_live_check_without_a_check_url_is_refused": 6,
+      "development_closure_receipt::an_unreproducible_live_check_is_refused": 20,
+      "draft_apply::a_decision_bound_to_another_draft_is_refused": 5,
+      "estate_toolkits::an_unconfigured_toolkit_is_draft_and_uncallable": 5,
+      "eval_accounting::a_cost_climb_decides_on_the_ledger_not_the_result_rows": 6,
+      "eval_accounting::an_eval_audit_call_prices_in_the_judge_slot": 5,
+      "eval_climb_gate::a_prompt_climb_round_refuses_a_non_prompt_subject": 6,
+      "eval_climb_gate::a_round_citing_a_held_out_transcript_is_void": 5,
+      "eval_climb_gate::a_round_that_predicts_another_metric_is_refused": 6,
+      "eval_climb_gate::approve_each_round_refuses_execution_until_the_round_is_decided": 5,
+      "eval_content_cases::one_content_instrument_per_production_step": 5,
+      "eval_report::report_recomputes_mean_and_ci_from_raw_rows": 5,
+      "eval_split::a_draw_needs_a_version_two_cases_and_a_ratio_inside_the_unit_interval": 5,
+      "eval_stall::a_fourth_content_round_is_refused": 5,
+      "eval_stall::spend_at_the_ceiling_refuses_the_next_round": 6,
+      "fabric_run::a_call_step_starts_a_child_procedure_under_the_parent": 7,
+      "gate_policy::a_tenant_gate_policy_raises_the_quorum_and_pm_route_gate_cannot_lower_it": 5,
+      "governance_waiver::governance_body_update_respects_board_commissioning": 6,
+      "governed_assets::the_msp_kind_set_is_accepted": 5,
+      "image_prepare::downscaled_jpeg_fits_the_width_bound": 6,
+      "internal_agent_runtime::a_handover_gate_parks_the_run_and_opens_an_approval": 5,
+      "internal_agent_runtime::a_mutated_agent_does_not_change_a_bound_run": 5,
+      "internal_agent_runtime::a_stringified_object_argument_is_decoded_once": 5,
+      "internal_agent_runtime::an_accepted_draft_is_applied_when_the_policy_says_apply": 5,
+      "internal_agent_runtime::no_policy_skips_laya_and_records_it": 5,
+      "internal_agent_runtime::the_judge_state_carries_the_release_request": 5,
+      "judge::a_computed_step_reject_fails_without_rerunning": 5,
+      "judge::a_judge_that_never_decides_fails_closed_at_the_bound": 5,
+      "judge::a_stalled_laya_judge_is_abandoned_within_three_seconds_and_parked_unavailable": 6,
+      "kata_adopt::the_kata_cannot_approve_its_own_adoption": 5,
+      "kata_benchmark::an_unjudged_candidate_is_refused": 5,
+      "kata_revert::a_flat_or_incomparable_result_adopts_nothing": 5,
+      "knowledge_read_models::digest_rebuild_after_a_new_fact_supersedes_the_previous_digest_and_keeps_both_facts": 5,
+      "knowledge_read_models::manifest_explains_superseded_and_expired_memory_after_lifecycle_actions": 5,
+      "knowledge_read_models::recall_drops_stale_cold_hits_with_a_digest_stale_diagnostic": 5,
+      "knowledge_read_models::recall_with_an_un_ingested_digest_reports_a_distinct_digest_stale_warning": 5,
+      "knowledge_read_models::record_expire_refuses_an_inverted_or_empty_validity_window": 5,
+      "knowledge_read_models::remember_is_idempotent_by_client_key_and_validates_meta_and_run": 5,
+      "ledger::ledger_is_tenant_scoped_and_a_foreign_card_is_404_on_read_and_write": 5,
+      "m3::m3_lead_card_create_and_link": 5,
+      "m3::m3_lead_unknown_link_refused": 5,
+      "m4::m4_performance_measurement": 5,
+      "m7::m7_absence_proof": 5,
+      "m7::m7_probe_matrix": 5,
+      "media_runner_payload::wait_until_mocked_clock_holds_and_starts_in_window": 9,
+      "media_selectors::corpus_and_browser_pass_documents_are_stored_without_secrets": 11,
+      "media_selectors::selector_verification_stores_tenant_documents": 9,
+      "music_library::music_upload_requires_attestation": 10,
+      "named_verbs_u2::benefits_close_closes_a_realized_benefit": 5,
+      "ops::an_incident_resolves_with_a_linked_postmortem": 5,
+      "ops::the_four_write_verbs_are_callable_and_read_back": 5,
+      "parity_http_mcp::every_registered_action_returns_the_same_body_over_http_and_mcp": 182,
+      "plan_spine::a_benefit_link_accepts_a_node_in_its_programme": 5,
+      "plan_spine::a_direct_change_request_authorises_a_post_baseline_wbs_acceptance": 5,
+      "plan_spine::a_wbs_edit_after_a_baseline_requires_an_approved_change": 5,
+      "procedure_bpmn::a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated": 6,
+      "process::a_gate_whose_expiry_is_not_a_timestamp_can_never_open": 5,
+      "process::a_step_typing_mistake_is_422_not_500": 5,
+      "process::the_family_lifecycle_over_http": 5,
+      "process::update_needs_a_fresh_if_match_and_a_draft": 5,
+      "process_agent_resolved::a_second_step_reads_the_first_steps_output": 6,
+      "process_cancel::a_cancel_and_list_are_tenant_scoped": 5,
+      "process_catalogue::the_shipped_catalogue_runs_a_process_end_to_end": 15,
+      "process_maps::a_tenant_authors_publishes_and_retires_its_own_map": 6,
+      "process_start::a_card_type_mismatch_is_refused_and_a_typeless_process_is_not": 6,
+      "process_start::a_second_start_for_the_same_card_is_refused": 5,
+      "process_start::an_idempotency_key_replays_the_same_run": 5,
+      "process_step::a_computed_move_resolves_its_lane_by_kind": 5,
+      "process_step::a_later_failing_step_does_not_roll_back_the_memory": 5,
+      "process_step::a_step_chains_the_next_position_and_the_last_step_succeeds_the_run": 5,
+      "process_step::a_terminal_replay_is_a_noop": 5,
+      "process_step::memory_remember_step_writes_row_and_event": 5,
+      "process_step::retry_appends_a_new_attempt_and_stops_at_the_cap": 5,
+      "produce_package::cross_artifact_drift_is_refused_by_name": 5,
+      "produce_package::manifest_derives_films_status_counts_file_map_gaps_and_order": 5,
+      "produce_package::oversized_or_mismatched_archive_is_refused_honestly": 10,
+      "produce_procedures::every_production_family_reaches_an_authoring_procedure": 70,
+      "produce_run::card_less_procedure_bound_blueprint_refused_by_name": 5,
+      "programme_close::a_programme_project_closes_through_the_one_gate": 9,
+      "programme_close::a_standalone_project_with_a_closure_gate_is_held_to_its_mandatory_set": 6,
+      "programme_close::an_unexpired_waiver_suppresses_an_open_p0_finding": 5,
+      "programme_close::close_refuses_a_missing_mandatory_artefact": 5,
+      "programme_close::close_refuses_a_missing_register_kind": 10,
+      "programme_close::close_refuses_an_open_p0_rework_card": 9,
+      "programme_close::close_refuses_open_item": 6,
+      "programme_close::close_refuses_without_a_cost_baseline": 9,
+      "programme_close::close_refuses_without_a_schedule_baseline": 7,
+      "programme_close::close_refuses_without_an_accepted_deliverable": 9,
+      "programme_close::close_request_refuses_open_item": 5,
+      "programme_close::close_without_closure_review_is_unaffected": 9,
+      "programme_close::closure_open_item_delivered_by_clean_review_closes_project": 7,
+      "programme_close::closure_review_with_no_open_items_passes": 11,
+      "programme_refresh::another_tenant_is_untouched": 5,
+      "programme_streams::project_assign": 5,
+      "project_request_intake::clarification_approval_names_missing_fields_and_its_answer_updates_the_request": 5,
+      "project_request_intake::clarify_action_opens_the_question_approval_and_its_answer_updates_the_request": 6,
+      "project_request_intake::intake_validation_refuses_bad_vocabularies_pair_and_references": 5,
+      "project_request_intake::promote_to_programme_sets_ceiling_and_keeps_outputs_on_the_request": 5,
+      "project_start_budget::project_start_agent_step_passes_the_spend_budget_gate": 5,
+      "prompt_audits::apply_add_appends_and_remove_deletes_whole_sections": 5,
+      "prompt_audits::apply_refuses_a_finding_with_no_recipe_identity_and_an_unknown_or_foreign_id": 5,
+      "prompt_budgets::retried_manifest_calls_do_not_multiply_step_turn_or_token_metrics": 5,
+      "prompt_identity::a_process_step_records_attempt_role_without_a_synthetic_prompt_ref": 6,
+      "prompt_knowledge::context_manifest_get_requires_the_anchor_kinds_own_read_scope": 5,
+      "prompt_knowledge::the_compile_escapes_memory_and_prior_step_text_and_records_step_manifest_entries": 5,
+      "prompt_recipes::a_version_is_a_draft_until_activated_and_activation_retires_the_previous_one": 5,
+      "prompt_recipes::discard_gate_refuses_self_approval_and_enforces_two_distinct_approvers": 5,
+      "proof_seed_policy::seeded_required_policy_refuses_close_until_certified": 5,
+      "registry::one_value_projects_three_identical_hashes": 6,
+      "response_vocabulary::every_handler_field_carries_the_spec_vocabulary": 15,
+      "response_vocabulary::the_measured_policy_echoes_are_allowlisted_with_a_reason": 14,
+      "run_capability::a_generic_run_resolves_its_capability_or_refuses": 5,
+      "run_capability::an_unknown_allowed_action_refuses_before_any_run_row": 5,
+      "run_repeat_guard::a_repeated_run_signature_is_refused": 6,
+      "run_repeat_guard::the_window_and_the_process_scope_admit_a_new_run": 5,
+      "runs_job_link::a_run_with_no_job_is_null_and_still_renders": 5,
+      "runs_nudge::stop_cancels_the_run_and_presence_reports_it_finished": 5,
+      "sales_lead_order::an_unqualified_lead_cannot_reach_the_order_step": 6,
+      "sop_ingestion::a_bound_job_runs_the_pddl_steps": 7,
+      "sop_ingestion::a_machine_cannot_review_a_source_without_a_policy": 5,
+      "sop_ingestion::an_intake_is_a_run_of_the_published_authoring_process": 5,
+      "sop_ingestion::an_sop_yields_capability_and_job_drafts": 5,
+      "spine_gates::a_compliant_project_closes_in_a_resumed_tranche": 6,
+      "spine_gates::a_paused_tranche_resumes_only_with_its_approved_gate": 5,
+      "spine_gates::a_resumed_tranche_reviews_again_and_authorises_its_successor": 5,
+      "spine_gates::wip_pull_refuses_a_paused_project": 5,
+      "spine_msp::benefit_links_are_listable_and_removable": 5,
+      "storyboard_assets::cross_board_asset_access_is_refused": 5,
+      "storyboard_branches::insertion_and_target_edit_merge_without_conflict": 5,
+      "storyboard_branches::merge_root_and_sibling": 5,
+      "storyboard_panel::stale_reorder_refused_and_version_is_immutable": 5,
+      "strategy_capability::claim_person_approval_gates_use": 5,
+      "test_decision_kinds::an_unknown_allowed_decision_is_refused_at_request_time": 5,
+      "test_decision_kinds::rework_on_a_process_gate_reruns_the_gated_step": 5,
+      "togaf_close_gate::a_programme_track_project_is_not_exempt_from_phase_g": 6,
+      "togaf_kata_outcome::a_kata_deferral_requires_an_approved_project_decision": 5,
+      "togaf_phase_g::phase_g_requires_a_live_contract_a_review_and_a_waiver": 6,
+      "togaf_profile_gates::a_draft_profile_cannot_govern_the_gate": 6,
+      "togaf_profile_gates::adoption_requires_an_approved_decision_about_this_profile": 5,
+      "togaf_profile_gates::an_absent_or_partial_profile_set_does_not_satisfy_the_gate": 6,
+      "togaf_profile_gates::the_prepared_profile_names_the_phase_c_set": 5,
+      "togaf_profile_gates::the_standard_carries_the_phase_b_notation_types": 5,
+      "tool_authoring::a_tool_generated_from_a_spec_is_published_and_called": 5,
+      "tool_bindings::exactly_one_target_including_the_agent": 5,
+      "tool_platform::a_call_over_the_tool_timeout_is_pending_and_resumes": 7,
+      "toolkit_bindings::toolbindp2_2_absent_or_disabled_binding_is_409_without_backend_call": 5,
+      "tranche_retire::a_tranche_under_review_cannot_retire": 5,
+      "tranche_review_exit::a_pmp_closure_reads_every_baseline": 6,
+      "tranche_review_exit::an_unmet_exit_set_blocks_the_review": 5,
+      "video_contract::an_always_pending_provider_is_polled_before_the_budget_expires": 5,
+      "video_dialects::a_failed_job_and_a_cross_origin_result_are_typed": 11,
+      "walkthrough_chain::a_failed_step_is_typed": 5,
+      "walkthrough_chain::narration_is_muxed_into_the_video": 5,
+      "webdesign::redesign_variations_reach_declared_phases": 12,
+      "webdesign::web_design_family_end_to_end": 9,
+      "workflow_runs::a_project_scoped_workflow_run_is_not_gated_by_a_work_package": 5,
+      "workflow_runs::card_less_procedure_workflow_start_refused": 5,
+      "workflow_runs::overlapping_running_ticks_rearm_one_successor": 6,
+      "youtube_media::large_video_upload_limits_and_validation": 12
+    },
+    "conveyor-api::integration": {
+      "acceptance_journey::the_conversation_surface_acceptance_journey_runs_from_request_to_promoted_project": 5,
+      "architecture_artifacts::a_diagram_without_a_viewpoint_is_refused": 5,
+      "architecture_artifacts::a_link_across_projects_is_refused": 6,
+      "architecture_artifacts::an_unprojected_artefact_refuses_another_tenant": 5,
+      "architecture_artifacts::reuse_is_searchable_across_plateaus": 5,
+      "architecture_capability::a_board_transitions_out_of_draft": 5,
+      "architecture_capability::skills_list_returns_one_entry_per_role": 5,
+      "architecture_capability::the_mandatory_pack_covers_phases_e_to_h": 5,
+      "capability_readiness::a_blocked_capability_refuses_the_same_projection_before_any_run_row": 5,
+      "capability_readiness::a_ready_capability_starts": 5,
+      "claim_race::twenty_concurrent_claims_with_one_if_match_produce_one_winner_and_one_fence": 5,
+      "computed_set::a_closed_project_card_gets_no_coach": 5,
+      "computed_set::an_archived_project_card_gets_no_coach": 5,
+      "copilot_approve::approval_gates_execution_and_a_second_decision_changes_nothing": 5,
+      "copilot_ask::an_ask_creates_a_question_card_and_the_bound_run_answers_the_conversation": 6,
+      "copilot_ask::an_assign_refusal_cleans_up_and_a_retry_appends_exactly_one_user_turn": 5,
+      "copilot_async_drain_twice::a_second_drain_is_a_no_op": 5,
+      "copilot_autonomy::halt_set_is_a_destructive_proposal_not_a_ceiling_refusal_at_every_level": 19,
+      "copilot_autonomy::the_automatic_ceiling_runs_the_write_directly": 6,
+      "copilot_autonomy::the_off_ceiling_refuses_the_write_in_the_turn_loop_and_leaves_reads_open": 5,
+      "copilot_destructive::a_proposal_without_a_target_is_refused": 5,
+      "copilot_destructive::an_approval_for_another_object_cannot_execute": 5,
+      "copilot_identity::the_copilot_records_the_compiled_recipe_identity": 5,
+      "copilot_proposal::a_tool_call_that_must_be_approved_becomes_one_pending_approval": 6,
+      "copilot_replay::a_reconnect_after_the_cursor_receives_the_turn_exactly_once": 5,
+      "copilot_retry::a_transient_router_failure_is_retried_and_three_in_a_row_are_not": 5,
+      "copilot_rounds::a_turn_that_never_stops_calling_tools_is_refused_at_the_round_cap": 5,
+      "copilot_seat::a_seat_less_conversation_keeps_the_generic_copilot_compile": 5,
+      "copilot_surface::a_low_scope_principal_omits_the_same_tools_on_both_surfaces": 7,
+      "copilot_surface_transport::a_programme_progress_surface_falls_back_and_an_absent_programme_is_none": 5,
+      "copilot_surface_transport::a_surfaces_show_turn_stores_only_the_pointer_and_hydrates_live_rows": 7,
+      "copilot_surface_transport::a_voided_or_expired_approval_surface_refuses_decision_states_with_409": 7,
+      "copilot_surface_transport::approve_reject_and_answer_surface_actions_decide_through_approvals_decide": 5,
+      "copilot_turn::an_unavailable_router_fails_the_turn_and_runs_no_tool": 5,
+      "design_live::a_published_byte_backed_document_is_a_public_output": 10,
+      "design_live::the_live_window_serves_published_rows_and_hides_the_rest": 5,
+      "documents_limits::the_ten_mebibyte_cap_is_a_refusal_at_the_byte": 6,
+      "golden_path::the_golden_path_claim_run_gate_approve_finish_and_move_to_done": 5,
+      "mcp_agent::scopes_are_the_agent_allowlist_and_admin_and_viewer_bracket_it": 8,
+      "mcp_tasks::mcp_tasks_lifecycle_is_the_run_lifecycle": 7,
+      "meetings_attendance::a_closed_item_position_is_immutable": 5,
+      "meetings_attendance::one_live_position_per_participant": 5,
+      "meetings_binding::board_sitting_uses_close_item": 5,
+      "meetings_decision::a_meeting_cannot_resolve_a_work_package_card_done_gate": 5,
+      "meetings_decision::a_tie_defers_and_observers_do_not_count": 6,
+      "meetings_human_seat::the_owner_decides_on_web_and_mcp_via_meeting": 5,
+      "meetings_metering::meetings_list_breaks_same_timestamp_ties_by_descending_id_across_pages": 5,
+      "meetings_outcomes::minutes_need_the_chair_and_match_the_rows": 5,
+      "platform_provisioning::provisioned_tenant_has_process_catalogue_and_is_schedulable": 13,
+      "platform_provisioning::super_admin_only_and_the_create_sequence_writes_the_local_rows": 9,
+      "pm_gate_evidence::the_gate_reads_back_the_evidence_it_resolved": 5,
+      "presence_stream::the_presence_stream_carries_a_runs_start_and_finish": 5,
+      "s07_requests::a_governed_card_created_with_an_approved_requirement_traces_to_it": 5,
+      "search_index::the_planner_picks_an_index_without_help_at_scale": 9,
+      "sse_board::a_second_client_on_the_board_sees_card_moved_live_and_on_replay": 7,
+      "sse_control::control_topics_deliver_each_event_once_in_seq_order_and_never_another_run": 5,
+      "sse_control::reconnecting_with_last_event_id_replays_the_same_events_once": 6,
+      "togaf_architecture_phases::a_contract_change_reopens_the_gate": 6,
+      "togaf_architecture_phases::a_draft_artefact_refuses_the_contract": 6,
+      "togaf_architecture_phases::phases_a_to_f_pass_in_order": 5,
+      "togaf_delivery_design_gate::a_superseded_contract_refuses_design": 5,
+      "togaf_h_change::a_second_phase_h_outcome_is_refused": 6,
+      "togaf_h_change::an_outcome_on_a_non_delivery_contract_does_not_satisfy_h": 5,
+      "togaf_h_change::an_unrecorded_review_refuses_the_gate": 6
+    },
+    "conveyor-domain": {
+      "board::tests::the_card_field_set_is_pinned_by_a_snapshot": 9
+    },
+    "conveyor-inference-router::integration": {
+      "laya_runtime::quality_arms_reject_blank_small_and_attribute_only_served_outcomes": 61,
+      "laya_runtime::workers_cancel_and_release_leases": 60,
+      "laya_shadow::a_streamed_request_writes_one_shadow_row": 60,
+      "laya_shadow::off_makes_no_call_and_writes_no_row": 60
+    },
+    "conveyor-media": {
+      "browser::gherkin::tests::a_click_step_changes_the_page_state": 7,
+      "browser::gherkin::tests::a_failed_scenario_writes_its_trace": 8,
+      "browser::produce::tests::a_title_card_renders_its_text_for_the_requested_duration": 5,
+      "browser::produce::tests::an_animation_renders_the_requested_duration": 7
+    },
+    "conveyor-media::integration": {
+      "browser_e2e::an_authenticated_two_shot_capture_produces_one_video": 14,
+      "browser_record::remote_interaction_steps_are_applied_live": 5,
+      "browser_record::scroll_config_captures_the_scroll": 7,
+      "loudness_captions::a_film_masters_to_minus_fourteen_lufs_with_burned_in_captions": 5,
+      "music_bed::measured_knobs_track_the_narration": 7,
+      "render_timeline::one_changed_clip_rerenders_only_its_segment": 11
+    },
+    "conveyor-server": {
+      "prompt_audit_run::tests::a_permanent_manifest_failure_is_recorded_but_a_retryable_one_is_not": 90
+    },
+    "conveyor-server::integration": {
+      "admin_actor::a_named_actor_creates_as_itself_and_a_stranger_is_refused": 8,
+      "andon::the_cord_refuses_new_runs_pauses_the_worker_drains_on_release_and_moves_the_gauge": 5,
+      "andon::the_pulled_cord_still_runs_the_licence_sync": 6,
+      "benchmark_jobs::the_driver_starts_grades_and_finishes_a_control_run": 5,
+      "benchmark_producer::a_redelivered_job_replays_and_buys_no_second_call": 5,
+      "catalogue_install::one_command_installs_a_runnable_tenant_from_a_fresh_database": 6,
+      "delivery_retry::a_failing_telegram_transport_exhausts_the_budget_and_the_backoff_grows": 8,
+      "eval_audit::the_tier3_auditor_reports_a_case_cap_truncation": 6,
+      "events::the_health_and_metrics_routes_are_not_licence_gated": 5,
+      "events::the_licence_gate_fails_closed_and_topics_are_validated": 5,
+      "install::a_fresh_tenant_is_installed_and_a_second_run_converges": 11,
+      "install::install_schedules_idempotent": 11,
+      "install::install_verifies_missing_catalogue": 7,
+      "install::install_verifies_missing_schedule": 6,
+      "interaction_dispatch::one_approval_is_multicast_then_the_losers_are_closed": 6,
+      "jobs_kill::a_killed_worker_is_reclaimed_and_its_stale_token_writes_nothing": 7,
+      "jobs_lease_two_workers::a_long_handler_is_renewed_and_runs_once_under_two_workers": 13,
+      "organisation_loop::architecture_and_benefits_acceptance": 8,
+      "organisation_loop::coach_escalation_opens_kata": 5,
+      "organisation_loop::development_project_deploy_and_live_verify": 6,
+      "organisation_loop::every_loop_transition_audited": 9,
+      "organisation_loop::incident_to_promoted_lesson": 10,
+      "organisation_loop::the_buildout_runs_under_the_capability": 6,
+      "quality_rubric::a_traceable_revision_outranks_a_vague_one_and_rescoring_appends_the_same_score": 6,
+      "reconcile_process_catalogue::reconcile_process_catalogue_wrapper_is_tenant_scoped_and_idempotent": 13,
+      "rls::dev_auth_resolves_to_the_seeded_tenant_through_the_router": 5,
+      "run_retry::the_andon_cord_refuses_creates_and_holds_a_queued_run_execute": 5,
+      "schedule_catch_up::non_live_run_409_stays_permanent": 5,
+      "tool_effect::the_same_call_with_a_write_ceiling_reaches_the_backend": 30
+    },
+    "conveyor-store::integration": {
+      "content_procedures_seed::demo_procedures_seed_sop_and_process_rows": 7,
+      "process_seed::applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two": 6,
+      "process_seed::reconcile_changed_process_is_tenant_scoped_and_idempotent": 13,
+      "process_seed::reconcile_changed_workflow_publishes_one_new_version_and_retires_prior": 11,
+      "process_seed::reconcile_refuses_when_an_unpublished_draft_is_in_the_way": 7,
+      "process_seed::reconcile_unchanged_seed_and_edge_order_publishes_nothing": 10,
+      "process_seed::the_workflows_catalogue_loads": 6
+    }
+  }
+}
