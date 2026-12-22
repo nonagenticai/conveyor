@@ -25,7 +25,9 @@
     "solution_architect": ["solution_architect"],
     "benefits_manager": ["benefits_manager"],
     "risk_manager": ["risk_manager"],
-    "quality_manager": ["quality_manager"]
+    "quality_manager": ["quality_manager"],
+    "strategic_architect": ["strategic_architect"],
+    "enterprise_architect": ["enterprise_architect"]
   },
   "roles": {
     "pm": {
@@ -163,6 +165,14 @@
     "programme_architect": {
       "disposition": "standby",
       "reason": "catalogue identity and runtime escalation target (#3156); no published executor process; no binding is invented"
+    },
+    "strategic_architect": {
+      "disposition": "bound",
+      "reason": "architecture line-management role agent declared in seed/role-agents.json (architecture role split, 2026-12-22); internal_agent"
+    },
+    "enterprise_architect": {
+      "disposition": "bound",
+      "reason": "architecture line-management role agent declared in seed/role-agents.json (architecture role split, 2026-12-22); internal_agent"
     }
   }
 }

@@ -60,28 +60,49 @@ PRELIM_ACTIONS = [
 ]
 # The delivery's owning-role map for the Preliminary actions and their effects.
 OWNERS = {
-    "architecture.profile_get": ({"architect", "solution_architect"}, "read"),
-    "architecture.profile_tailor": ({"architect"}, "write"),
-    "architecture.maturity_assess": ({"architect"}, "write"),
-    "architecture.maturity_plan": ({"architect"}, "write"),
-    "architecture.maturity_list": ({"architect", "quality_manager"}, "read"),
-    "architecture.skills_assess": ({"architect"}, "write"),
-    "architecture.skills_list": ({"architect", "quality_manager"}, "read"),
-    "architecture.types_create": ({"architect"}, "write"),
-    "architecture.board_open": ({"architect"}, "write"),
+    "architecture.profile_get": (
+        {"architect", "enterprise_architect", "solution_architect"},
+        "read",
+    ),
+    "architecture.profile_tailor": ({"architect", "enterprise_architect"}, "write"),
+    "architecture.maturity_assess": ({"architect", "enterprise_architect"}, "write"),
+    "architecture.maturity_plan": ({"architect", "enterprise_architect"}, "write"),
+    "architecture.maturity_list": (
+        {"architect", "enterprise_architect", "quality_manager"},
+        "read",
+    ),
+    "architecture.skills_assess": ({"architect", "enterprise_architect"}, "write"),
+    "architecture.skills_list": (
+        {"architect", "enterprise_architect", "quality_manager"},
+        "read",
+    ),
+    "architecture.types_create": ({"architect", "enterprise_architect"}, "write"),
+    "architecture.board_open": ({"architect", "enterprise_architect"}, "write"),
     "architecture.board_get": (
-        {"architect", "solution_architect", "reviewer", "quality_manager"},
+        {
+            "architect",
+            "enterprise_architect",
+            "solution_architect",
+            "reviewer",
+            "quality_manager",
+        },
         "read",
     ),
     "architecture.board_list": (
-        {"architect", "solution_architect", "reviewer", "quality_manager"},
+        {
+            "architect",
+            "enterprise_architect",
+            "solution_architect",
+            "reviewer",
+            "quality_manager",
+        },
         "read",
     ),
     "architecture.board_decide": ({"reviewer"}, "write"),
-    "architecture.board_sit_open": ({"architect"}, "write"),
+    "architecture.board_sit_open": ({"architect", "enterprise_architect"}, "write"),
     "architecture.board_sit_decide": ({"reviewer"}, "write"),
     "architecture.waivers_list": (
-        {"architect", "solution_architect", "quality_manager"},
+        {"architect", "enterprise_architect", "solution_architect", "quality_manager"},
         "read",
     ),
     "architecture.waivers_renew": ({"quality_manager"}, "write"),

@@ -13,6 +13,8 @@ position rather than a suspected omission.
 | `pmo-lead` | harness-only | the programme office runs its registers, change control and assurance calendar |
 | `programme-architect` | harness-only | an architecture contract, ADM phase/plateau set or Phase-G compliance review is prepared |
 | `solution-architect` | harness-only | a delivery project's analysis and architecture inception and its contract request |
+| `strategic-architect` | harness-only | the line-management strategic architecture (Motivation/Strategy model, BMC, operating model, go-to-market, horizons, continuum) is set and reviewed under PR-LMA-01 and LMA-AS-1 |
+| `enterprise-architect` | harness-only | the line-management enterprise architecture (baseline/target, ADM profile, artefact standard, governance calendar, maturity/skills) is governed under PR-LMA-02/03 and LMA-AS-1 |
 | `archimate-modeller` | harness-only | an ArchiMate 3.2 model becomes a rendered document and a typed artefact |
 | `uml-modeller` | harness-only | a UML 2.5.1 model becomes a rendered document and a typed artefact |
 | `bpmn-modeller` | harness-only | a BPMN 2.0 draft is authored for its human review gate |

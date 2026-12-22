@@ -681,8 +681,8 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .first()
         .map(|(_, counts)| *counts)
         .expect("one tenant");
-    assert_eq!(counts.created, 45, "1 industry + 5 departments + 39 jobs");
-    assert_eq!(counts.releases_published, 16, "the sixteen described jobs");
+    assert_eq!(counts.created, 48, "1 industry + 5 departments + 42 jobs");
+    assert_eq!(counts.releases_published, 18, "the eighteen described jobs");
 
     let second = seed_organisation(&db.super_pool, Some("nonagentic"))
         .await
@@ -692,7 +692,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .map(|(_, counts)| *counts)
         .expect("one tenant");
     assert_eq!(counts.created, 0, "a second run creates nothing");
-    assert_eq!(counts.skipped, 45);
+    assert_eq!(counts.skipped, 48);
     assert_eq!(counts.releases_published, 0);
 
     let anatomy: serde_json::Value = sqlx::query_scalar(
