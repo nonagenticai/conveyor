@@ -181,11 +181,25 @@ def evidence_failures(record, expected):
     return failures
 
 
+BODY_ONLY_BASELINE = {
+    "2064": ["PRB.3.1"],
+    "2570": ["BUILDSTATE.4-coverage-reads-index", "BUILDSTATE.4-no-pinned-total"],
+}
+
+
 def body_only_failures(record, closed, bound, expected):
     failures = []
     mapping = body_only_map(record)
     if not mapping:
         failures.append("body_only_unbound_keys.issues is missing or empty")
+    for raw_number, keys in sorted(BODY_ONLY_BASELINE.items()):
+        recorded = mapping.get(raw_number)
+        if recorded is None:
+            failures.append(f"body_only_unbound_keys.issues dropped body-only entry {raw_number}")
+        elif sorted(recorded) != sorted(keys):
+            failures.append(
+                f"body_only_unbound_keys.issues[{raw_number}] {sorted(recorded)} != baseline {sorted(keys)}"
+            )
     for raw_number, keys in sorted(mapping.items()):
         try:
             number = int(raw_number)
@@ -593,7 +607,9 @@ def negative_fixtures(record, expected, closed, bound, registry):
     # the literal tag; a silently bound row or an incomplete/ghost resolution is refused.
     probe_row = next(r for r in record["issues"] if r["issue"] == 2958)
     res_bound = set(bound) | set(probe_row["unbound_keys"])
-    expect_refused("silently-bound", "KEYBIND.4", copy.deepcopy(record), res_bound, "no resolution block")
+    m = copy.deepcopy(record)
+    next(r for r in m["issues"] if r["issue"] == 2958).pop("resolution", None)
+    expect_refused("silently-bound", "KEYBIND.4", m, res_bound, "no resolution block")
 
     m = copy.deepcopy(record)
     row = next(r for r in m["issues"] if r["issue"] == 2958)
