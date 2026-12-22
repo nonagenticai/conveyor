@@ -6,3 +6,5 @@ mod job_token;
 mod licence;
 #[path = "oauth.rs"]
 mod oauth;
+#[path = "portal_admin.rs"]
+mod portal_admin;
