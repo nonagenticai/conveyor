@@ -25,6 +25,8 @@
 # @verify=CI-LATENCY.8 conveyor-ci-flow skill documents the new CI contract
 # @verify=ci-followup.queue-alarm.1 the queue_sweep script, tests and queue-alarm sweep job are absent and a reappearance is refused
 # @verify=ci-followup.queue-alarm.4 merge_group runs are guarded from workflow concurrency cancellation, with mutation control
+# @verify=alarm-scope.1 the queue-alarm alarm job's write set is exactly its derived minimum and widening/narrowing mutants are refused
+# @verify=alarm-scope.2 every load-bearing write scope carries its per-action justification and stripping one is refused
 # @verify=ci-followup.classify.1 classify resolves to ubuntu-latest and never arc-medium, with mutation control
 # @verify=ci-followup.image-cost.1 the Dockerfile web stage caches dependencies before COPY . ., with mutation control
 # @verify=ci-followup.image-cost.2 push-main waits are removed with an ordered latest and image deploy lock, with mutation controls
@@ -1239,6 +1241,179 @@ for name in ("web.yml", "walk.yml"):
     if not mgaps or "merge_group" not in " ".join(mgaps):
         print(f"FAIL: ci-followup.queue-alarm.4 mutation control did not refuse {name} without merge_group guard")
         failures.append("ci-followup.queue-alarm.4")
+
+# ── alarm-scope.1/.2: the queue-alarm write token is its derived minimum, pinned (#3260) ─────
+# The #3260 review derived the minimum per action from the job's write surface: the repo token
+# writes PR/issue comments, PR labels, repository labels, one run rerun and the merge-queue
+# enqueue; it never pushes (the heal and the served-spec-lock publish run as the ci-bot App
+# token). Widening (a fifth scope, a workflow-level write) or narrowing (a demoted load-bearing
+# scope, a stripped justification) is refused here until the review re-runs.
+ALARM_SCOPE_MINIMUM = (
+    ("contents", "write"),
+    ("actions", "write"),
+    ("pull-requests", "write"),
+    ("issues", "write"),
+)
+ALARM_SCOPE_KEYWORDS = {
+    "contents": "enqueue",
+    "actions": "rerun",
+    "pull-requests": "gh pr comment",
+    "issues": "gh issue comment",
+}
+ALARM_SCOPE_LINE = re.compile(r"^      ([a-z][a-z-]*): (read|write)\s*(?:#.*)?$")
+
+
+def alarm_permission_lines(text: str) -> tuple[list[str], str | None]:
+    """The alarm job's job-level permissions block lines (comments kept), plus a read error."""
+    try:
+        block = job_block(text, "alarm")
+    except ValueError as exc:
+        return [], f"the alarm job block could not be read: {exc}"
+    out: list[str] = []
+    seen = False
+    for line in block:
+        if line.rstrip() == "    permissions:":
+            seen = True
+            continue
+        if not seen:
+            continue
+        if line.strip() and not line.startswith("      "):
+            break
+        out.append(line)
+    return out, None
+
+
+def alarm_scope_gaps(text: str) -> list[str]:
+    """alarm-scope.1: the job block equals the derived minimum; the workflow level stays read-only."""
+    gaps: list[str] = []
+    perms, read_error = alarm_permission_lines(text)
+    if read_error:
+        return [read_error]
+    if not perms:
+        gaps.append("the alarm job carries no job-level permissions block")
+    found: dict[str, str] = {}
+    for line in perms:
+        m = ALARM_SCOPE_LINE.match(line.rstrip("\n"))
+        if m:
+            if m.group(1) in found:
+                gaps.append(f"duplicate scope {m.group(1)!r} in the alarm job permissions block")
+            found[m.group(1)] = m.group(2)
+    for scope, level in ALARM_SCOPE_MINIMUM:
+        have = found.get(scope)
+        if have is None:
+            gaps.append(f"the alarm job permissions block is missing `{scope}: {level}` (load-bearing)")
+        elif have != level:
+            gaps.append(
+                f"`{scope}: {have}` in the alarm job permissions block; the derived minimum "
+                f"needs `{scope}: {level}`"
+            )
+    for scope, level in sorted(found.items()):
+        if (scope, level) not in ALARM_SCOPE_MINIMUM:
+            gaps.append(
+                f"unexpected `{scope}: {level}` in the alarm job permissions block — the "
+                "derived minimum names exactly "
+                + ", ".join(f"`{s}: {l}`" for s, l in ALARM_SCOPE_MINIMUM)
+            )
+    for line in top_block(text, "permissions"):
+        m = re.match(r"^  ([a-z][a-z-]*): (\w+)\s*$", line)
+        if m and m.group(2) == "write":
+            gaps.append(
+                f"workflow-level `{m.group(1)}: write` — writes belong to the job that needs "
+                "them (the zizmor excessive-permissions convention this repo follows)"
+            )
+    return gaps
+
+
+def alarm_scope_comment_gaps(text: str) -> list[str]:
+    """alarm-scope.2: every load-bearing write scope carries its per-action justification."""
+    gaps: list[str] = []
+    perms, read_error = alarm_permission_lines(text)
+    if read_error:
+        return [read_error]
+    for i, line in enumerate(perms):
+        m = ALARM_SCOPE_LINE.match(line.rstrip("\n"))
+        if not m:
+            continue
+        keyword = ALARM_SCOPE_KEYWORDS.get(m.group(1))
+        if keyword is None:
+            continue
+        trail = line.split("#", 1)[1] if "#" in line else ""
+        above: list[str] = []
+        j = i - 1
+        while j >= 0 and perms[j].lstrip().startswith("#"):
+            above.append(perms[j])
+            j -= 1
+        hay = (trail + "\n" + "\n".join(above)).lower()
+        if keyword.lower() not in hay:
+            gaps.append(
+                f"`{m.group(1)}: {m.group(2)}` carries no justification comment naming "
+                f"{keyword!r}"
+            )
+    return gaps
+
+
+def alarm_scope_mutate(text: str, op: str, scope: str = "") -> str:
+    """One mutant of the delivered workflow, built line by line (the anchor stays exact)."""
+    out: list[str] = []
+    for line in text.splitlines(keepends=True):
+        bare = line.rstrip("\n")
+        m = ALARM_SCOPE_LINE.match(bare)
+        if op == "demote" and m and m.group(1) == scope:
+            out.append(re.sub(r": (?:read|write)", ": read", bare) + "\n")
+            continue
+        if op == "drop" and m and m.group(1) == scope:
+            continue
+        if op == "extra" and m and m.group(1) == "issues":
+            out.append(line)
+            out.append("      checks: write\n")
+            continue
+        if op == "wf-write" and bare == "  contents: read":
+            out.append(line)
+            out.append("  pull-requests: write\n")
+            continue
+        if op == "strip-comments" and m and m.group(1) == scope:
+            while out and out[-1].lstrip().startswith("#"):
+                out.pop()
+        out.append(line)
+    return "".join(out)
+
+
+report(
+    "alarm-scope.1",
+    alarm_scope_gaps(alarm_text),
+    "the queue-alarm alarm job's write set is exactly the derived minimum (#3260) and the "
+    "workflow level stays read-only; widening and narrowing mutants are refused by name",
+)
+report(
+    "alarm-scope.2",
+    alarm_scope_comment_gaps(alarm_text),
+    "every load-bearing write scope carries its per-action justification comment; stripping a "
+    "justification is refused by name",
+)
+for mutant_name, mutant_op, mutant_scope, needle in (
+    ("a fifth write scope appears", "extra", "", "unexpected `checks: write`"),
+    ("contents is demoted to read", "demote", "contents", "contents"),
+    ("actions is dropped", "drop", "actions", "actions"),
+    ("pull-requests is demoted to read", "demote", "pull-requests", "pull-requests"),
+    ("issues is demoted to read", "demote", "issues", "issues"),
+    ("a write appears at the workflow level", "wf-write", "", "workflow-level"),
+):
+    mutant_gaps = alarm_scope_gaps(alarm_scope_mutate(alarm_text, mutant_op, mutant_scope))
+    if not mutant_gaps or not any(needle in g for g in mutant_gaps):
+        print(f"FAIL: alarm-scope.1 mutation control did not refuse {mutant_name}")
+        failures.append("alarm-scope.1")
+for mutant_name, mutant_scope, needle in (
+    ("the contents justification is stripped", "contents", "enqueue"),
+    ("the actions justification is stripped", "actions", "rerun"),
+    ("the pull-requests justification is stripped", "pull-requests", "gh pr comment"),
+    ("the issues justification is stripped", "issues", "gh issue comment"),
+):
+    mutant_gaps = alarm_scope_comment_gaps(
+        alarm_scope_mutate(alarm_text, "strip-comments", mutant_scope)
+    )
+    if not mutant_gaps or not any(needle in g for g in mutant_gaps):
+        print(f"FAIL: alarm-scope.2 mutation control did not refuse {mutant_name}")
+        failures.append("alarm-scope.2")
 
 # ── ci-followup.classify.1: classify resolves to ubuntu-latest, never arc-medium ────────────
 def classify_runner_gaps(text: str) -> list[str]:
