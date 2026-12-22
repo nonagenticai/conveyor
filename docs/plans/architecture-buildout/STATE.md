@@ -1833,3 +1833,105 @@ DIAG wiring swept into `a80c54f2ed` acknowledged).
   `gate-affected.sh`; one non-draft lane PR.
 - **NOT THIS LANE:** peer's Merqi web-console wiring (uncommitted in the shared worktree at my session
   end); MSP and SAFe build-outs; live publishes/approvals/re-seed.
+
+### Session 23 (2026-12-22) — `conveyor-architecture-gtm-buildout`: marketing/GTM core gaps, architecture depth, web screens, pr-arch acceptance; local only
+
+Owner decisions (AskUserQuestion 2026-12-22): take all four streams plus "actual GTM strategy, icp,
+profiling, campaign management"; peer-owned paths coordinate-then-edit directly; build M6 G1–G3,
+M2 leftovers and pricing engine locally now; strategic-architecture full depth bottom-up. Local only:
+no push/PR/GitHub/live writes. Shared worktree with `togaf-architecture-buildout` (session 23; it
+owns the TOGAF/ArchiMate/modelling surface, diagram procedures, seed/** and package docs; split
+agreed by message: peer keeps crates/actions/src/model/**, domain validate/profile, render, api models,
+modelling-skills checker, procedures, seed, skills, package docs, TOGAF inventory; this session keeps
+marketing/GTM crates, migrations from 0258, apps/web, merqi docs, new evidence dirs, model-artefacts fix,
+coverage.*, skills-assessment pack, maturity plan, pr-arch tests, harness wiring, artifact_type extent).
+
+- **Foundation/fixes:** `2ac6cff79b` model-artefacts `--check --project PROGRAMME` recognises the
+  `programme-model-mirror/v1` schema + fail-closed digest fixture; `25934e30be`, `174075fa62`,
+  `a80c54f2ed` wired 100 architecture acceptance scenarios into design-pack DATA (435) and fixed
+  CU4.7/CU4.8 fixtures + T17 carrier label; `055bfd7f77` maturity plan input concretized to ARCH-PRELIM
+  (`01a29281-ea0a-765f-8ef6-2b5f0d015b7e`), T9 acceptance record extended 41→47 rows, ARCHPROF.4 checks
+  three more stale-statement files.
+- **WP-CB `fe88bc2c6b` (migration 0258):** campaign-programme spend budget + read-time usage roll-up
+  over inference_call/tool_call/usage_event + crossing approval through the existing approvals.* gate;
+  invoke/broker refusal before dispatch (429 `campaign_budget_exceeded` / `campaign_budget_approval_required`);
+  actions `campaign.budget_set|get|list`, `campaign.usage_get`, `campaign.budget_approval_request`;
+  CBUDGET.1–3.
+- **WP-IGC `8eee501eae` (migration 0259):** ICP/persona/segment + profiling read (`strategy.icp_set|get|list`,
+  `strategy.persona_set`, `strategy.segment_set`, `strategy.icp_match` measured:false/unmeasured),
+  governed strategy artefacts for the seven categories (`strategy.artefact_set|get|list`, BMC/operating
+  model/GTM/three-horizon/continuum/SWOT-BSC/workshop), campaign management lifecycle (`campaign.update|pause|resume|close|archive|schedule_set|lifecycle_get|target_add|target_list|member_add|member_list|transition_list`);
+  ICPGTM.1–3, CAMGMT.1–3.
+- **WP-PRICE `fd871bd74f` (migration 0260):** deterministic integer pricing engine (quotes/lines,
+  templates) + non-e-signature proposal/contract acceptance (`e_signature_claimed` pinned false;
+  `pricing.quote_compute|get|list`, `pricing.template_set|get|list`, `proposal.accept|acceptance_get|list`,
+  `contract.accept|acceptance_get|list`); PRICING.1–3; seed template binding prepared only.
+- **WP-M5B-M4 `b6d2a22528` (migration 0261):** campaign-performance governed document generator
+  (`campaign.performance_generate|performance_report_get|performance_report_list`; sources/window named,
+  unmeasured explicit), QC-findings read (`campaign.qc_findings_get`), M4.1 discovery record
+  (`discovery.record|get|list` with closed source kinds, server-side consent-record meta check, typed
+  crm_company/crm_contact cards, prepared procedure JSON); CPERF.1–3, DISC.1–3.
+- **WP-M6M2-COV `6bbbe5cd36` (no migration):** M6 G1–G3 derived reads (`governance.agent_raci`,
+  `governance.capability_matrix`, `governance.policy_history`; G4 note), M2 free lifecycle
+  (`runs.pause`, `runs.resume`, `runs.regenerate`), coverage.* read family (`coverage.census`, `coverage.read`,
+  `coverage.diff`) over tenant rows + committed snapshots (committed
+  `docs/plans/merqi/M5T/programme-coverage-snapshot-2026-12-22.json`, not the gitignored build product);
+  M6R.1–3, COVR.1–3; M2 docs reconciled.
+- **WP-EXTENT `5991b75530` (migration 0263):** `artifact_type.chart_extent` nullable diagram-only
+  core/extension (13 core / 6 extension / 28 NULL, grounded in the committed Slide 58 chart; migration 0263
+  backfill under NO FORCE); store/actions/tests/harness; EXTENT.1–3.
+- **WP-SKILLS `82c8ca74f3`:** prepared skills-assessment pack `docs/evidence/architecture-buildout/skills-assessment-2026-12-22/`
+  (6 bound roles + 15 harness skills × 7 categories = 147 cells; 114 proposed grounded, 33 GAP; live-pending,
+  no approval rows); SKLAS.1–2 (4 citations re-anchored to peer's edited skill lines).
+- **WP-WEB `0bcca4265a`:** strategy rooms now read `strategy.artefact_list|get` (room category incl.
+  `target-operating-model`), `strategy.icp_list|get|match`; marketing screen wires campaign lifecycle,
+  schedule/targets/members, budget/usage, performance reports, QC findings and pause/resume/close/archive
+  controls; sales screen adds ICP profiles; e2e specs updated; WEBREAD.1–3;
+  console-screens harness C3UI.2/C3UI.3 updated for the wired reads.
+- **WP-PRARCH `986d0b9dd1`:** 14 procedure acceptance Rust test files `crates/actions/tests/pr-arch-01..14.rs`
+  with every Verify-named test function (PR-ARCH-01..14), wired into tests/all.rs; harness
+  `arch_procedure_acceptance.sh` PRARCH.1–3; evidence note; procedure bodies untouched (mismatches
+  reported to peer: coverage.* now served while PR-ARCH-03/05/§5 still `to create`; PR-ARCH-13 step 7
+  `projects.update` refuses protected meta; PR-ARCH-08 publish.status wording).
+- **Validator-deep audits (two ranges):** first batch findings fixed in `224d532fb8` (0264 tenant-composite
+  document FKs + append-only guards on campaign_target/member; icp_match body hash check; paid-gate pin) and
+  second batch in `d8a1a0867b` (0265 tenant-composite document FKs on 0260 tables + discovery_record board/list
+  FKs; discovery compile fix `get_campaign_management_tx`; consent record requires document.meta.kind;
+  harness assertions for 0264/0265/hash/consent; diagram context counts 86/46). Guarded-build compile errors
+  fixed in `b6a8506005` (governance_reads moved counts, strategy `ok_or_else` ×3, campaign_performance
+  `push_str` borrow, campaign_budget unused import); ledger parsers tolerate rustfmt-wrapped tuples
+  (`b0b159b880`, `9c0b2c321e`); BA1.3 7-tuple literal `ac9e4cf2a8`; C1BL.1 negative fixture strips all
+  `improvement_baseline` mentions `0bcca4265a`.
+- **Integration commits:** `0f75e9f21d` (1299 actions, 350-table/4340-column catalogue, data diagram
+  renders, WFK/MATR pins, grants), `82ad441599` (1327 actions / 220 prefixes, 357 tables / 4438 columns /
+  1704 glossary, 259→260 migrations through 0265, design-pack DATA 470, pins), `d4a20930b1` (walk census
+  re-frozen 87 routes / 1327 actions + 54 exemptions; claims ledger 3715 rows, residuals 281),
+  `ac9e4cf2a8`, `0bcca4265a`, `986d0b9dd1`. Final counts: 357 tables / 13 contexts / 4438 columns /
+  1704 glossary / 13 allowlist / 344 force-RLS / 865 FK on 319 entities; lifecycle 110-238-9;
+  classification 232-112-12-1; retention 99-246-10-2; work 86 / knowledge 46; actions 1327 / 220;
+  migrations 260 files, highest `0265_tenant_composite_document_and_board_list_fks.sql`, pin 265,
+  next free 0266; ADM gap register 53 rows (32 closed / 21 live-pending).
+- **Peer (verified after their commit `fdf4182385`):** `check_package.py` 0; `check_adm_phases.py` 0;
+  ADMC.1–6 0; MATR.1 0; ARCHPROF.4 0; PU3.5 0; ARCH3100.1–2 0; `build-docs.py --check` 0 (2428 sources,
+  after index rebuild); `check-docs.cjs` 13/13.
+- **Verified local gates at HEAD (exit 0):** early-gate; `cargo fmt --all -- --check`; check-data-architecture
+  (357/4438 clean); check-registry-invariants 1327; check-migration-ledger 260; check-principles;
+  verify_id_audit; check-modelling-skills --all; model-artefacts PROGRAMME + self-test; data_architecture_review
+  10/10; design_pack pár test 45/45; all session-23 merqi/arch harnesses (CBUDGET/ICPGTM/CAMGMT/PRICING/
+  CPERF/DISC/M6R/COVR/EXTENT/SKLAS/WEBREAD/PRARCH/WFK/BA1/MATR/PU3.5); claims check + feed; walk coverage
+  check; rustfmt on touched Rust; git diff --check.
+- **OPEN / BLOCKED:** no push/PR/GitHub/live writes; preflight compile/clippy/runtime verdict pending
+  (tests source-complete; the guarded build fixed the 10 compile errors); migrations 0258–0265 not executed;
+  served-spec.lock.json stale for the 54 new actions → CU1.12 walk grounding needs a binary build +
+  `served-spec-lock.sh --write`; `architecture_record_invariants.sh` default pack reports 1 superseded
+  contract without successor/terminal reason (`01a25035-037d-7e7c-a58a-9317d5faa1df`, snapshot/live data);
+  `studio_roadmap.sh` REM.2 seed-vs-coverage drift (5 ARCH projects + BLOG-B-023-… present in coverage
+  record, absent from `seed/programme.json` — peer seed path); `check-standards-coverage.py --check` 27
+  snapshot categories (published-doc snapshot gap); ALL live clauses remain live-pending.
+- **DONE:** session-23 streams committed on `lane/architecture-buildout`; my working files clean; no push.
+- **NEXT (this lane):** owner approval to push; preflight compile/test verdict; served-spec rebuild for
+  54 new actions; seed/programme.json ARCH-* rows (peer); service-level BDD subset AS-04/05/07/15;
+  `gate-affected.sh` + one non-draft lane PR.
+- **NOT THIS LANE:** CONTENT newsletter WP4 (#2944 status:claimed by another lane); UML
+  STUDIO/W2V-GAP/W2V-UI binding (needs a component_diagram diagram-type row — peer diagram surface);
+  UML 2.5.1 profile extension (crates/domain/src/profile/** peer); MSP/SAFe build-outs; live publishes.
