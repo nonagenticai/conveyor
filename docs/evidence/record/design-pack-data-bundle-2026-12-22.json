@@ -6,7 +6,7 @@
     3416
   ],
   "checked_at": "2026-12-22T21:05:41Z",
-  "head": "f2eac53b44 (origin/main 9f38514dae merged; dirty docs/evidence updates on top)",
+  "head": "e2e57dbbf3 (lane HEAD when recorded; origin/main 9f38514dae merged at f2eac53b44)",
   "bundle": {
     "commit": "bf709b61bf0b06ef50c21192f11724ba85e961c1",
     "short": "bf709b61bf",
@@ -35,7 +35,7 @@
     ],
     "result": "blocked"
   },
-  "decision": "held: the bundle was NOT pushed to refs/heads/design-pack-data and design-pack-publish.yml was NOT dispatched, because the publisher runs on refs/heads/main and would fail verify-claims (1 published output has no claim row) and check-registers (adr_orphan_row for adr-0041) until the lane PR lands main's claims ledger and docs/decisions/0041 source",
+  "decision": "held: this bundle bf709b61bf was neither pushed to refs/heads/design-pack-data nor dispatched; remote refs/heads/design-pack-data remains ba0a0ec5a5c413495750194b1f8157e92d3e0583. The publisher runs on refs/heads/main and would fail verify-claims (1 published output has no claim row) and check-registers (adr_orphan_row for adr-0041) until the lane PR lands main's claims ledger and docs/decisions/0041 source. A separate workflow_dispatch of design-pack-publish ran on main at 2026-12-22T19:33:23Z (run 51150290426, head 19aaf470b5, before this bundle) and failed on the predicted verify-claims missing output",
   "commands_for_post_merge": [
     "git -C /tmp/c4-main-snapshot push origin \"bf709b61bf0b06ef50c21192f11724ba85e961c1:refs/heads/design-pack-data\" --force-with-lease=refs/heads/design-pack-data:<current sha from git ls-remote origin refs/heads/design-pack-data>",
     "gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data",
