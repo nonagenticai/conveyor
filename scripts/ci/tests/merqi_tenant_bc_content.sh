@@ -134,6 +134,25 @@ REQUIRED_ACTIONS = {
     "strategy.claim_use",
 }
 STRATEGY_ACTIONS = [
+    "strategy.artefact_get",
+    "strategy.artefact_list",
+    "strategy.artefact_set",
+    "strategy.brand_identity_set",
+    "strategy.claim_add",
+    "strategy.claim_use",
+    "strategy.icp_get",
+    "strategy.icp_list",
+    "strategy.icp_match",
+    "strategy.icp_set",
+    "strategy.persona_set",
+    "strategy.segment_set",
+    "strategy.set_create",
+    "strategy.set_get",
+]
+# The five strategy actions the tenant B/C content packages were authored against; the shared
+# strategy.* family grew in session 23 (ICP/artefacts), so packages are required to map these
+# five (all of which must remain in STRATEGY_ACTIONS), not every new read/write.
+PACKAGE_STRATEGY_ACTIONS = [
     "strategy.brand_identity_set",
     "strategy.claim_add",
     "strategy.claim_use",
@@ -1585,7 +1604,9 @@ elif TAG == "WVE.4.3":
             errs.extend(validate_evidence(key, data["pkg"], data["ev"], data["evidence_md"] or ""))
         if data["pkg"] is not None:
             serialized = json.dumps(data["pkg"], ensure_ascii=False)
-            for action in STRATEGY_ACTIONS:
+            for action in PACKAGE_STRATEGY_ACTIONS:
+                if action not in STRATEGY_ACTIONS:
+                    errs.append(f"PACKAGE_STRATEGY_ACTIONS names {action} which is not in STRATEGY_ACTIONS")
                 if action not in serialized:
                     errs.append(f"{key} strategy-set.json: does not map to the shared strategy action {action}")
     strategy_src = (ROOT / STRATEGY_SRC_REL).read_text(encoding="utf-8")

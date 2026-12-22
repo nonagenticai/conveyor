@@ -206,7 +206,7 @@ async fn domains_and_gaps() {
         ("business_actor", "Delivery team"),
         ("application_component", "Conveyor API"),
         ("data_object", "Architecture record"),
-        ("node", "strato-server"),
+        ("node", "Conveyor node"),
     ] {
         let element = arch::created(
             &f.running,

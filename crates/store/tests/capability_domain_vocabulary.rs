@@ -8,6 +8,9 @@
 //!
 //! `cargo test -p conveyor-store --test capability_domain_vocabulary`.
 
+#[path = "../../../apps/server/tests/common/mod.rs"]
+mod common;
+
 #[path = "support/mod.rs"]
 mod support;
 

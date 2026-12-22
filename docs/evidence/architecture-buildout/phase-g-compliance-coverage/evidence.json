@@ -1,7 +1,7 @@
 {
   "schema": "phase-g-compliance-coverage/v1",
   "issue": 3185,
-  "title": "arch: close the Phase-G compliance-review coverage gap — review live contracts without a compliance review and close projects without a live contract (G-07, PT-2)",
+  "title": "arch: close the Phase-G compliance-review coverage gap \u2014 review live contracts without a compliance review and close projects without a live contract (G-07, PT-2)",
   "prepared_at": "2026-12-22",
   "phase": "phase-0-decision-pack",
   "status": "prepared-live-pending",
@@ -15,19 +15,19 @@
     "sources": [
       {
         "path": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
-        "section": "§3 G-07, §8 Phase G, §9 PT-2",
+        "section": "\u00a73 G-07, \u00a78 Phase G, \u00a79 PT-2",
         "line": 60,
         "quote_contains": "100 of 151 live contracts carry no compliance review"
       },
       {
         "path": "docs/plans/architecture/preliminary/governance-baseline.md",
-        "section": "§7",
+        "section": "\u00a77",
         "line": 123,
         "quote_contains": "100 of 151 live contracts carry no review"
       },
       {
         "path": "docs/plans/architecture/preliminary/governance-baseline.md",
-        "section": "§7",
+        "section": "\u00a77",
         "line": 246,
         "quote_contains": "G-07: 100 of 151 live contracts carry no compliance review"
       }
@@ -37,7 +37,7 @@
       "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:62c8eba5b80fd031fc17fe65f6d3aff53839da14bb5f3aa088f59287770454b5",
       "replicas": "2/2",
       "source": "read-only pod observation on the cluster control-plane node at 2026-12-22T10:27Z (image digest and replica count; not a count query)",
-      "contracts_list_probe": "architecture.contracts_list (effect read) invoked read-only to confirm the deployed pod serves reads; probe output not preserved in this pack — not used to back any count (counts are backed by Q1-Q15c SELECT results)"
+      "contracts_list_probe": "architecture.contracts_list (effect read) invoked read-only to confirm the deployed pod serves reads; probe output not preserved in this pack \u2014 not used to back any count (counts are backed by Q1-Q15c SELECT results)"
     }
   },
   "historical_baseline_2026_12_16": {
@@ -50,7 +50,7 @@
     "projects": 73,
     "projects_with_live_contract": 53,
     "projects_without_live_contract": 20,
-    "note": "Quoted in governance-baseline.md §7 and ARCHITECTURE-VISION.md §3 G-07. These are historical study numbers only; the current measurement is p1_measurement (2026-12-22). They are NOT current."
+    "note": "Quoted in governance-baseline.md \u00a77 and ARCHITECTURE-VISION.md \u00a73 G-07. These are historical study numbers only; the current measurement is p1_measurement (2026-12-22). They are NOT current."
   },
   "p1_measurement": {
     "status": "measured",
@@ -347,7 +347,7 @@
         "project_key": "DESIGN-PUBLISH",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — DESIGN-PUBLISH: the published studio design pack",
+        "title": "Statement of Architecture Work \u2014 DESIGN-PUBLISH: the published studio design pack",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:28:59.750825+01"
@@ -358,7 +358,7 @@
         "project_key": "DESIGN-PUBLISH",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — DESIGN-PUBLISH",
+        "title": "Statement of Intent \u2014 DESIGN-PUBLISH",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:41:09.733658+01"
@@ -369,7 +369,7 @@
         "project_key": "DESIGN-PUBLISH",
         "kind": "request_for_architecture",
         "phase_code": "a",
-        "title": "Request for Architecture Work — DESIGN-PUBLISH",
+        "title": "Request for Architecture Work \u2014 DESIGN-PUBLISH",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:51:53.939613+01"
@@ -380,7 +380,7 @@
         "project_key": "GEMBA-WALK",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — GEMBA-WALK (v2, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-11-27 08:46:04.845936+01"
@@ -391,7 +391,7 @@
         "project_key": "GEMBA-WALK",
         "kind": "request_for_architecture",
         "phase_code": "a",
-        "title": "Request for Architecture Work — GEMBA-WALK",
+        "title": "Request for Architecture Work \u2014 GEMBA-WALK",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:52:02.564469+01"
@@ -402,7 +402,7 @@
         "project_key": "GEMBA-WALK",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — GEMBA-WALK",
+        "title": "Statement of Intent \u2014 GEMBA-WALK",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 07:10:24.498655+01"
@@ -413,7 +413,7 @@
         "project_key": "M2",
         "kind": "delivery_contract",
         "phase_code": "f",
-        "title": "Delivery Contract — M2 content capability and fabric orchestration",
+        "title": "Delivery Contract \u2014 M2 content capability and fabric orchestration",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-10 18:28:57.14891+01"
@@ -424,7 +424,7 @@
         "project_key": "P0",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — P0 programme definition (retrospective, U5a)",
+        "title": "Statement of Architecture Work \u2014 P0 programme definition (retrospective, U5a)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:29:39.788624+01"
@@ -435,7 +435,7 @@
         "project_key": "P0",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — P0",
+        "title": "Statement of Intent \u2014 P0",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:41:18.2894+01"
@@ -446,7 +446,7 @@
         "project_key": "P0",
         "kind": "request_for_architecture",
         "phase_code": "a",
-        "title": "Request for Architecture Work — P0",
+        "title": "Request for Architecture Work \u2014 P0",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:52:11.597486+01"
@@ -468,7 +468,7 @@
         "project_key": "PLATFORM",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — PLATFORM",
+        "title": "Statement of Intent \u2014 PLATFORM",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:41:26.892944+01"
@@ -479,7 +479,7 @@
         "project_key": "PLATFORM",
         "kind": "request_for_architecture",
         "phase_code": "a",
-        "title": "Request for Architecture Work — PLATFORM",
+        "title": "Request for Architecture Work \u2014 PLATFORM",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:52:20.395206+01"
@@ -490,7 +490,7 @@
         "project_key": "S00",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S00 (retrospective, 2026-11-21)",
+        "title": "Statement of Architecture Work \u2014 S00 (retrospective, 2026-11-21)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:30:59.902257+01"
@@ -501,7 +501,7 @@
         "project_key": "S00",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S00",
+        "title": "Statement of Intent \u2014 S00",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:41:35.94852+01"
@@ -512,7 +512,7 @@
         "project_key": "S01",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S01 (retrospective, 2026-11-21)",
+        "title": "Statement of Architecture Work \u2014 S01 (retrospective, 2026-11-21)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:31:55.334938+01"
@@ -523,7 +523,7 @@
         "project_key": "S01",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S01",
+        "title": "Statement of Intent \u2014 S01",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:40:46.490086+01"
@@ -534,7 +534,7 @@
         "project_key": "S02",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S02 Skeleton (retrospective, 2026-11-21)",
+        "title": "Statement of Architecture Work \u2014 S02 Skeleton (retrospective, 2026-11-21)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:32:35.191226+01"
@@ -545,7 +545,7 @@
         "project_key": "S02",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S02",
+        "title": "Statement of Intent \u2014 S02",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:41:45.089571+01"
@@ -556,7 +556,7 @@
         "project_key": "S03",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S03 Domain and schema (retrospective, 2026-11-21)",
+        "title": "Statement of Architecture Work \u2014 S03 Domain and schema (retrospective, 2026-11-21)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:33:14.750351+01"
@@ -567,7 +567,7 @@
         "project_key": "S03",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S03",
+        "title": "Statement of Intent \u2014 S03",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:41:54.13972+01"
@@ -589,7 +589,7 @@
         "project_key": "S04",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S04",
+        "title": "Statement of Intent \u2014 S04",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:42:03.004558+01"
@@ -600,7 +600,7 @@
         "project_key": "S05",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S05 Board (retrospective, 2026-11-24)",
+        "title": "Statement of Architecture Work \u2014 S05 Board (retrospective, 2026-11-24)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:34:36.954097+01"
@@ -611,7 +611,7 @@
         "project_key": "S05",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S05",
+        "title": "Statement of Intent \u2014 S05",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:42:11.49417+01"
@@ -622,7 +622,7 @@
         "project_key": "S06",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S06 Control Plane (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:35:16.837215+01"
@@ -633,7 +633,7 @@
         "project_key": "S06",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S06",
+        "title": "Statement of Intent \u2014 S06",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:42:20.263121+01"
@@ -644,7 +644,7 @@
         "project_key": "S06b",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S06b Agent Interface (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:36:01.304752+01"
@@ -655,7 +655,7 @@
         "project_key": "S06b",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S06b",
+        "title": "Statement of Intent \u2014 S06b",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:42:28.998249+01"
@@ -666,7 +666,7 @@
         "project_key": "S06c",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S06c MCP Tasks (retrospective, Phase A)",
+        "title": "Statement of Architecture Work \u2014 S06c MCP Tasks (retrospective, Phase A)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:36:54.495551+01"
@@ -677,7 +677,7 @@
         "project_key": "S06c",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S06c",
+        "title": "Statement of Intent \u2014 S06c",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:42:37.824973+01"
@@ -688,7 +688,7 @@
         "project_key": "S06d",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S06d Interaction Connector Standard (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 S06d Interaction Connector Standard (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:37:36.62595+01"
@@ -699,7 +699,7 @@
         "project_key": "S06d",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S06d",
+        "title": "Statement of Intent \u2014 S06d",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:42:46.872403+01"
@@ -710,7 +710,7 @@
         "project_key": "S07",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S07 Requirements and search (retrospective, 2026-11-24)",
+        "title": "Statement of Architecture Work \u2014 S07 Requirements and search (retrospective, 2026-11-24)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:38:15.132293+01"
@@ -721,7 +721,7 @@
         "project_key": "S07",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S07",
+        "title": "Statement of Intent \u2014 S07",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:42:55.546154+01"
@@ -732,7 +732,7 @@
         "project_key": "S08",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S08 Governance and Modelling (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 S08 Governance and Modelling (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:38:53.925259+01"
@@ -743,7 +743,7 @@
         "project_key": "S08",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S08",
+        "title": "Statement of Intent \u2014 S08",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:43:03.898841+01"
@@ -754,7 +754,7 @@
         "project_key": "S09",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S09 Documents and integrations (retrospective, 2026-11-24)",
+        "title": "Statement of Architecture Work \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:39:33.749909+01"
@@ -765,7 +765,7 @@
         "project_key": "S09",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S09",
+        "title": "Statement of Intent \u2014 S09",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:43:12.724738+01"
@@ -776,7 +776,7 @@
         "project_key": "S10",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S10 Copilot / AG-UI (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:40:14.091159+01"
@@ -787,7 +787,7 @@
         "project_key": "S10",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S10",
+        "title": "Statement of Intent \u2014 S10",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:43:21.391594+01"
@@ -798,7 +798,7 @@
         "project_key": "S11",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:40:52.831877+01"
@@ -809,7 +809,7 @@
         "project_key": "S11",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S11",
+        "title": "Statement of Intent \u2014 S11",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:43:30.163425+01"
@@ -820,7 +820,7 @@
         "project_key": "S12",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S12 UI Build-out (retrospective, Phase A)",
+        "title": "Statement of Architecture Work \u2014 S12 UI Build-out (retrospective, Phase A)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:41:32.729223+01"
@@ -831,7 +831,7 @@
         "project_key": "S13",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S13 Process Engine (retrospective, Phase A)",
+        "title": "Statement of Architecture Work \u2014 S13 Process Engine (retrospective, Phase A)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:42:49.600395+01"
@@ -842,7 +842,7 @@
         "project_key": "S13",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S13",
+        "title": "Statement of Intent \u2014 S13",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:43:39.37938+01"
@@ -853,7 +853,7 @@
         "project_key": "S14",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S14 Cutover (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 S14 Cutover (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:43:28.488373+01"
@@ -864,7 +864,7 @@
         "project_key": "S15",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S15 Capability, Knowledge and Memory (retrospective, Phase A)",
+        "title": "Statement of Architecture Work \u2014 S15 Capability, Knowledge and Memory (retrospective, Phase A)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:44:07.925902+01"
@@ -875,7 +875,7 @@
         "project_key": "S15",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S15",
+        "title": "Statement of Intent \u2014 S15",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:43:48.007495+01"
@@ -886,7 +886,7 @@
         "project_key": "S16",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S16 Inference Ledger and Prompt Audit (retrospective, Phase A)",
+        "title": "Statement of Architecture Work \u2014 S16 Inference Ledger and Prompt Audit (retrospective, Phase A)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:44:46.80478+01"
@@ -897,7 +897,7 @@
         "project_key": "S16",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S16",
+        "title": "Statement of Intent \u2014 S16",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:43:57.175792+01"
@@ -908,7 +908,7 @@
         "project_key": "S17",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S17 Native Benchmark Harness (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:45:25.308735+01"
@@ -919,7 +919,7 @@
         "project_key": "S17",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S17",
+        "title": "Statement of Intent \u2014 S17",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:44:05.700568+01"
@@ -930,7 +930,7 @@
         "project_key": "S18",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S18 Kata Continuous Improvement (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 S18 Kata Continuous Improvement (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:46:06.197683+01"
@@ -941,7 +941,7 @@
         "project_key": "S19",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S19 Eval Builder (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 S19 Eval Builder (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:46:47.222616+01"
@@ -952,7 +952,7 @@
         "project_key": "S19",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — S19",
+        "title": "Statement of Intent \u2014 S19",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:44:14.791193+01"
@@ -963,7 +963,7 @@
         "project_key": "S20",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S20 Eval Hillclimb (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 S20 Eval Hillclimb (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:47:26.633531+01"
@@ -974,7 +974,7 @@
         "project_key": "S21",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — S21 Message Construction (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 S21 Message Construction (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:48:06.11301+01"
@@ -985,7 +985,7 @@
         "project_key": "SPEC-V2",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — SPEC-V2, the organisational operating model (retrospective, 2026-11-21)",
+        "title": "Statement of Architecture Work \u2014 SPEC-V2, the organisational operating model (retrospective, 2026-11-21)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:48:45.49559+01"
@@ -996,7 +996,7 @@
         "project_key": "SPEC-V2",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — SPEC-V2",
+        "title": "Statement of Intent \u2014 SPEC-V2",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:44:23.719199+01"
@@ -1007,7 +1007,7 @@
         "project_key": "SPEC-V2",
         "kind": "request_for_architecture",
         "phase_code": "a",
-        "title": "Request for Architecture Work — SPEC-V2",
+        "title": "Request for Architecture Work \u2014 SPEC-V2",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:52:29.023417+01"
@@ -1018,7 +1018,7 @@
         "project_key": "T0",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T0 Model and contracts (retrospective, U5a)",
+        "title": "Statement of Architecture Work \u2014 T0 Model and contracts (retrospective, U5a)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:49:25.318924+01"
@@ -1029,7 +1029,7 @@
         "project_key": "T0",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T0",
+        "title": "Statement of Intent \u2014 T0",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:44:32.381413+01"
@@ -1040,7 +1040,7 @@
         "project_key": "T1",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T1 Plan spine (retrospective, U5a)",
+        "title": "Statement of Architecture Work \u2014 T1 Plan spine (retrospective, U5a)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:14:31.170513+01"
@@ -1051,7 +1051,7 @@
         "project_key": "T1",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T1",
+        "title": "Statement of Intent \u2014 T1",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:44:41.260498+01"
@@ -1062,7 +1062,7 @@
         "project_key": "T10",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T10 SAFe cadence and MSP tranches (retrospective, U5a)",
+        "title": "Statement of Architecture Work \u2014 T10 SAFe cadence and MSP tranches (retrospective, U5a)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:18:02.058546+01"
@@ -1073,7 +1073,7 @@
         "project_key": "T10",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T10",
+        "title": "Statement of Intent \u2014 T10",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:44:49.858927+01"
@@ -1084,7 +1084,7 @@
         "project_key": "T11",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T11 Metrics, metering and maturity (retrospective, 2026-11-21)",
+        "title": "Statement of Architecture Work \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:18:16.070401+01"
@@ -1095,7 +1095,7 @@
         "project_key": "T11",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T11",
+        "title": "Statement of Intent \u2014 T11",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:44:58.708667+01"
@@ -1106,7 +1106,7 @@
         "project_key": "T12",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T12 One organisation loop (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 T12 One organisation loop (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:21:09.535856+01"
@@ -1117,7 +1117,7 @@
         "project_key": "T13",
         "kind": "statement_of_intent",
         "phase_code": "h",
-        "title": "Statement of intent — T13 Tool platform (completion, 2026-11-28)",
+        "title": "Statement of intent \u2014 T13 Tool platform (completion, 2026-11-28)",
         "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-11-28 18:08:08.273861+01"
@@ -1128,7 +1128,7 @@
         "project_key": "T13",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T13 Tool platform (retrospective, 2026-11-22)",
+        "title": "Statement of Architecture Work \u2014 T13 Tool platform (retrospective, 2026-11-22)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:18:47.801552+01"
@@ -1139,7 +1139,7 @@
         "project_key": "T14",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T14 Estate toolkits (retrospective, 2026-11-24)",
+        "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:19:01.730763+01"
@@ -1150,7 +1150,7 @@
         "project_key": "T14",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T14",
+        "title": "Statement of Intent \u2014 T14",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:45:07.716334+01"
@@ -1161,7 +1161,7 @@
         "project_key": "T15",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T15 Tool authoring and BYO (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 T15 Tool authoring and BYO (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:19:32.945451+01"
@@ -1172,7 +1172,7 @@
         "project_key": "T16",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)",
+        "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:20:05.027153+01"
@@ -1183,7 +1183,7 @@
         "project_key": "T16",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T16",
+        "title": "Statement of Intent \u2014 T16",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:45:16.068501+01"
@@ -1194,7 +1194,7 @@
         "project_key": "T17",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T17 Tenant Asset Authoring (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:20:36.991968+01"
@@ -1205,7 +1205,7 @@
         "project_key": "T17",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T17",
+        "title": "Statement of Intent \u2014 T17",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:45:24.510331+01"
@@ -1216,7 +1216,7 @@
         "project_key": "T18",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T18 The real V2 UI (retrospective, 2026-11-24)",
+        "title": "Statement of Architecture Work \u2014 T18 The real V2 UI (retrospective, 2026-11-24)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:50:05.60601+01"
@@ -1227,7 +1227,7 @@
         "project_key": "T18",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T18",
+        "title": "Statement of Intent \u2014 T18",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:45:32.554377+01"
@@ -1238,7 +1238,7 @@
         "project_key": "T19",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T19 decision forums (2026-11-24)",
+        "title": "Statement of Architecture Work \u2014 T19 decision forums (2026-11-24)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:50:44.141918+01"
@@ -1249,7 +1249,7 @@
         "project_key": "T19",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T19",
+        "title": "Statement of Intent \u2014 T19",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:45:41.424213+01"
@@ -1260,7 +1260,7 @@
         "project_key": "T19F",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T19F forum bindings (2026-11-25)",
+        "title": "Statement of Architecture Work \u2014 T19F forum bindings (2026-11-25)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 18:51:41.574541+01"
@@ -1271,7 +1271,7 @@
         "project_key": "T19F",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T19F",
+        "title": "Statement of Intent \u2014 T19F",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:45:50.360269+01"
@@ -1282,7 +1282,7 @@
         "project_key": "T2",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T2 Decision ladder (retrospective, U5a)",
+        "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:15:14.836822+01"
@@ -1293,7 +1293,7 @@
         "project_key": "T2",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T2",
+        "title": "Statement of Intent \u2014 T2",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:45:59.156007+01"
@@ -1304,7 +1304,7 @@
         "project_key": "T20",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T20 org charts and the chain of command (2026-12-07)",
+        "title": "Statement of Architecture Work \u2014 T20 org charts and the chain of command (2026-12-07)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-07 12:15:30.673821+01"
@@ -1315,7 +1315,7 @@
         "project_key": "T3",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T3 PM job (retrospective, 2026-11-26)",
+        "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:15:27.946329+01"
@@ -1326,7 +1326,7 @@
         "project_key": "T3",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T3",
+        "title": "Statement of Intent \u2014 T3",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:46:07.753927+01"
@@ -1337,7 +1337,7 @@
         "project_key": "T4",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T4 Kanban coach (retrospective, U5a)",
+        "title": "Statement of Architecture Work \u2014 T4 Kanban coach (retrospective, U5a)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:15:41.502965+01"
@@ -1348,7 +1348,7 @@
         "project_key": "T4",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T4",
+        "title": "Statement of Intent \u2014 T4",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:46:16.576167+01"
@@ -1359,7 +1359,7 @@
         "project_key": "T5",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T5 Kata (retrospective, Phase A)",
+        "title": "Statement of Architecture Work \u2014 T5 Kata (retrospective, Phase A)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:15:55.518887+01"
@@ -1370,7 +1370,7 @@
         "project_key": "T6",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T6 Development project (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 T6 Development project (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:16:26.969186+01"
@@ -1381,7 +1381,7 @@
         "project_key": "T7",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T7 Operations (retrospective, 2026-11-27)",
+        "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:16:58.650337+01"
@@ -1392,7 +1392,7 @@
         "project_key": "T7",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T7",
+        "title": "Statement of Intent \u2014 T7",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:46:25.529257+01"
@@ -1403,7 +1403,7 @@
         "project_key": "T8",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — T8 Organisational memory (retrospective, 2026-11-28)",
+        "title": "Statement of Architecture Work \u2014 T8 Organisational memory (retrospective, 2026-11-28)",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-03 08:17:30.337668+01"
@@ -1425,7 +1425,7 @@
         "project_key": "T9",
         "kind": "statement_of_intent",
         "phase_code": "a",
-        "title": "Statement of Intent — T9",
+        "title": "Statement of Intent \u2014 T9",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-04 06:46:34.196717+01"
@@ -1436,7 +1436,7 @@
         "project_key": "m5t",
         "kind": "statement_of_architecture_work",
         "phase_code": "a",
-        "title": "Statement of Architecture Work — M5T content tool estate",
+        "title": "Statement of Architecture Work \u2014 M5T content tool estate",
         "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
         "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
         "created_at": "2026-12-07 11:35:29.288729+01"
@@ -1447,7 +1447,7 @@
       {
         "project_id": "01a1e634-cfcc-746d-bd10-ddbce9e1ef44",
         "project_key": "160-P3-PROOF-TENANT-INFERENCE-EN",
-        "name": "#160 P3 proof — tenant inference endpoint",
+        "name": "#160 P3 proof \u2014 tenant inference endpoint",
         "status": "closed",
         "adm_phase": null,
         "tranche": null,
@@ -1547,7 +1547,7 @@
       {
         "project_id": "01a1e14c-9fd9-7f01-9f57-c56894909b9b",
         "project_key": "A5-THROWAWAY-ENGINE-PROOF-2026-1",
-        "name": "A5 throwaway — engine proof 2026-11-15",
+        "name": "A5 throwaway \u2014 engine proof 2026-11-15",
         "status": "closed",
         "adm_phase": null,
         "tranche": null,
@@ -1667,7 +1667,7 @@
       {
         "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
         "project_key": "ARCH-BIZ",
-        "name": "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate",
+        "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
         "status": "active",
         "adm_phase": "B",
         "tranche": "17",
@@ -1677,7 +1677,7 @@
       {
         "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
         "project_key": "ARCH-DATA",
-        "name": "ARCH-DATA — Capability catalogue, data truth & portfolio",
+        "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
         "status": "active",
         "adm_phase": "C",
         "tranche": "17",
@@ -1687,7 +1687,7 @@
       {
         "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
         "project_key": "ARCH-MODEL",
-        "name": "ARCH-MODEL — Motivation & Strategy model core and trace",
+        "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
         "status": "active",
         "adm_phase": "A",
         "tranche": "17",
@@ -1697,7 +1697,7 @@
       {
         "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
         "project_key": "ARCH-PRELIM",
-        "name": "ARCH-PRELIM — Preliminary foundations, governance & harness",
+        "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
         "status": "active",
         "adm_phase": "Preliminary",
         "tranche": "17",
@@ -1707,7 +1707,7 @@
       {
         "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
         "project_key": "ARCH-PRINCIPLES",
-        "name": "ARCH-PRINCIPLES — PF-1 v5 principles & citation truth",
+        "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
         "status": "active",
         "adm_phase": "Preliminary",
         "tranche": "17",
@@ -1727,7 +1727,7 @@
       {
         "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
         "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-        "name": "Blog article — visual-management-visible-without-asking",
+        "name": "Blog article \u2014 visual-management-visible-without-asking",
         "status": "active",
         "adm_phase": null,
         "tranche": null,
@@ -1767,7 +1767,7 @@
       {
         "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
         "project_key": "CODING-DRILL",
-        "name": "coding-drill — the live ladder proof",
+        "name": "coding-drill \u2014 the live ladder proof",
         "status": "active",
         "adm_phase": null,
         "tranche": "14",
@@ -1827,7 +1827,7 @@
       {
         "project_id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
         "project_key": "M0",
-        "name": "Programme registration — merqi consolidation increment",
+        "name": "Programme registration \u2014 merqi consolidation increment",
         "status": "active",
         "adm_phase": "Preliminary",
         "tranche": "14",
@@ -1897,7 +1897,7 @@
       {
         "project_id": "01a27f47-2054-7c29-984c-b0de3731a89c",
         "project_key": "M5T",
-        "name": "Content tool estate — content analysis and creation",
+        "name": "Content tool estate \u2014 content analysis and creation",
         "status": "active",
         "adm_phase": "G",
         "tranche": "15",
@@ -1907,7 +1907,7 @@
       {
         "project_id": "01a27f47-22d3-7b9d-a733-ef2cc91a9149",
         "project_key": "M5V",
-        "name": "Video editing studio — the multi-track NLE",
+        "name": "Video editing studio \u2014 the multi-track NLE",
         "status": "active",
         "adm_phase": "G",
         "tranche": "15",
@@ -1917,7 +1917,7 @@
       {
         "project_id": "01a24f59-bff4-7787-82bd-91236d9e54f8",
         "project_key": "M5V-VIDEO-EDITING-STUDIO-MULTI-T",
-        "name": "M5V — video editing studio: multi-track NLE, AI proposals and partial render",
+        "name": "M5V \u2014 video editing studio: multi-track NLE, AI proposals and partial render",
         "status": "active",
         "adm_phase": null,
         "tranche": null,
@@ -1947,7 +1947,7 @@
       {
         "project_id": "01a27f47-395f-77ae-96d6-4c2acfed80ca",
         "project_key": "M8",
-        "name": "Strategy capability — the strategy and brand set",
+        "name": "Strategy capability \u2014 the strategy and brand set",
         "status": "active",
         "adm_phase": "A",
         "tranche": "15",
@@ -1987,7 +1987,7 @@
       {
         "project_id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
         "project_key": "S06a",
-        "name": "mcp_server signed channel — both directions",
+        "name": "mcp_server signed channel \u2014 both directions",
         "status": "archived",
         "adm_phase": "G",
         "tranche": "6",
@@ -2107,7 +2107,7 @@
       {
         "project_id": "01a1e64f-15fd-798f-99a3-359b30539a46",
         "project_key": "U2PROOF",
-        "name": "U2 live proof — closed after the check",
+        "name": "U2 live proof \u2014 closed after the check",
         "status": "closed",
         "adm_phase": null,
         "tranche": "99",
@@ -2167,7 +2167,7 @@
       {
         "project_id": "01a249c4-500a-7296-b238-c220699b9273",
         "project_key": "dev-1565",
-        "name": "conveyor#1565 — the destructive gate is the approval policy's",
+        "name": "conveyor#1565 \u2014 the destructive gate is the approval policy's",
         "status": "active",
         "adm_phase": null,
         "tranche": null,
@@ -2184,19 +2184,19 @@
     "actions": [
       {
         "action": "architecture.reviews_record",
-        "exists_in": "crates/actions/src/architecture.rs:2470",
+        "exists_in": "crates/actions/src/architecture.rs:2487",
         "effect": "write",
         "purpose": "record one compliance level and evidence for a contract; reviewed_by = acting actor; refuses requester_is_reviewer"
       },
       {
         "action": "architecture.reviews_waive",
-        "exists_in": "crates/actions/src/architecture.rs:2889",
+        "exists_in": "crates/actions/src/architecture.rs:2906",
         "effect": "write",
         "purpose": "record an owned waiver on a compliance review; requires accepting owner, reason, cost/risk and reassessment date; refuses requester_is_waiver_owner and reviewer_is_waiver_owner"
       },
       {
         "action": "architecture.contracts_supersede",
-        "exists_in": "crates/actions/src/architecture.rs:2252",
+        "exists_in": "crates/actions/src/architecture.rs:2269",
         "effect": "write",
         "purpose": "move a live or draft contract to superseded; a closed/superseded disposition requires a recorded reason"
       }
@@ -2204,19 +2204,19 @@
     "read_actions": [
       {
         "action": "architecture.reviews_list",
-        "exists_in": "crates/actions/src/architecture.rs:2440",
+        "exists_in": "crates/actions/src/architecture.rs:2457",
         "effect": "read",
         "purpose": "read-back of recorded reviews by project or contract"
       },
       {
         "action": "architecture.waivers_list",
-        "exists_in": "crates/actions/src/architecture.rs:2690",
+        "exists_in": "crates/actions/src/architecture.rs:2707",
         "effect": "read",
         "purpose": "read-back of waivers with computed status"
       },
       {
         "action": "architecture.contracts_list",
-        "exists_in": "crates/actions/src/architecture.rs:2090",
+        "exists_in": "crates/actions/src/architecture.rs:2107",
         "effect": "read",
         "purpose": "read-back of live contracts"
       }
@@ -4021,19 +4021,19 @@
     "actions": [
       {
         "action": "architecture.contracts_request",
-        "exists_in": "crates/actions/src/architecture.rs:2001",
+        "exists_in": "crates/actions/src/architecture.rs:2018",
         "effect": "write",
         "purpose": "request a draft contract (kind, phase_code, title, purpose, scope, review_date, body, optional supersedes_id); requested_by = acting actor"
       },
       {
         "action": "architecture.contracts_approve",
-        "exists_in": "crates/actions/src/architecture.rs:2129",
+        "exists_in": "crates/actions/src/architecture.rs:2146",
         "effect": "write",
         "purpose": "approve a draft contract live by an actor other than its requester, against a delegation_ref and (for a delivery contract or legacy row) an approved architecture_board decision"
       },
       {
         "action": "architecture.board_decide",
-        "exists_in": "crates/actions/src/architecture.rs:3248",
+        "exists_in": "crates/actions/src/architecture.rs:3265",
         "effect": "write",
         "purpose": "record the Architecture Board decision on subject_kind='contract' (required for a delivery contract approval)"
       },
@@ -4107,7 +4107,7 @@
         {
           "project_id": "01a1e634-cfcc-746d-bd10-ddbce9e1ef44",
           "project_key": "160-P3-PROOF-TENANT-INFERENCE-EN",
-          "name": "#160 P3 proof — tenant inference endpoint",
+          "name": "#160 P3 proof \u2014 tenant inference endpoint",
           "status": "closed",
           "adm_phase": null,
           "tranche": null,
@@ -4265,7 +4265,7 @@
         {
           "project_id": "01a1e14c-9fd9-7f01-9f57-c56894909b9b",
           "project_key": "A5-THROWAWAY-ENGINE-PROOF-2026-1",
-          "name": "A5 throwaway — engine proof 2026-11-15",
+          "name": "A5 throwaway \u2014 engine proof 2026-11-15",
           "status": "closed",
           "adm_phase": null,
           "tranche": null,
@@ -4449,7 +4449,7 @@
         {
           "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
           "project_key": "ARCH-BIZ",
-          "name": "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate",
+          "name": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate",
           "status": "active",
           "adm_phase": "B",
           "tranche": "17",
@@ -4464,7 +4464,7 @@
         {
           "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
           "project_key": "ARCH-DATA",
-          "name": "ARCH-DATA — Capability catalogue, data truth & portfolio",
+          "name": "ARCH-DATA \u2014 Capability catalogue, data truth & portfolio",
           "status": "active",
           "adm_phase": "C",
           "tranche": "17",
@@ -4479,7 +4479,7 @@
         {
           "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
           "project_key": "ARCH-MODEL",
-          "name": "ARCH-MODEL — Motivation & Strategy model core and trace",
+          "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",
           "status": "active",
           "adm_phase": "A",
           "tranche": "17",
@@ -4494,7 +4494,7 @@
         {
           "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
           "project_key": "ARCH-PRELIM",
-          "name": "ARCH-PRELIM — Preliminary foundations, governance & harness",
+          "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",
           "status": "active",
           "adm_phase": "Preliminary",
           "tranche": "17",
@@ -4509,7 +4509,7 @@
         {
           "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
           "project_key": "ARCH-PRINCIPLES",
-          "name": "ARCH-PRINCIPLES — PF-1 v5 principles & citation truth",
+          "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
           "status": "active",
           "adm_phase": "Preliminary",
           "tranche": "17",
@@ -4540,7 +4540,7 @@
         {
           "project_id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
           "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-          "name": "Blog article — visual-management-visible-without-asking",
+          "name": "Blog article \u2014 visual-management-visible-without-asking",
           "status": "active",
           "adm_phase": null,
           "tranche": null,
@@ -4604,7 +4604,7 @@
         {
           "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
           "project_key": "CODING-DRILL",
-          "name": "coding-drill — the live ladder proof",
+          "name": "coding-drill \u2014 the live ladder proof",
           "status": "active",
           "adm_phase": null,
           "tranche": "14",
@@ -4698,7 +4698,7 @@
         {
           "project_id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
           "project_key": "M0",
-          "name": "Programme registration — merqi consolidation increment",
+          "name": "Programme registration \u2014 merqi consolidation increment",
           "status": "active",
           "adm_phase": "Preliminary",
           "tranche": "14",
@@ -4803,7 +4803,7 @@
         {
           "project_id": "01a27f47-2054-7c29-984c-b0de3731a89c",
           "project_key": "M5T",
-          "name": "Content tool estate — content analysis and creation",
+          "name": "Content tool estate \u2014 content analysis and creation",
           "status": "active",
           "adm_phase": "G",
           "tranche": "15",
@@ -4819,7 +4819,7 @@
         {
           "project_id": "01a27f47-22d3-7b9d-a733-ef2cc91a9149",
           "project_key": "M5V",
-          "name": "Video editing studio — the multi-track NLE",
+          "name": "Video editing studio \u2014 the multi-track NLE",
           "status": "active",
           "adm_phase": "G",
           "tranche": "15",
@@ -4835,7 +4835,7 @@
         {
           "project_id": "01a24f59-bff4-7787-82bd-91236d9e54f8",
           "project_key": "M5V-VIDEO-EDITING-STUDIO-MULTI-T",
-          "name": "M5V — video editing studio: multi-track NLE, AI proposals and partial render",
+          "name": "M5V \u2014 video editing studio: multi-track NLE, AI proposals and partial render",
           "status": "active",
           "adm_phase": null,
           "tranche": null,
@@ -4883,7 +4883,7 @@
         {
           "project_id": "01a27f47-395f-77ae-96d6-4c2acfed80ca",
           "project_key": "M8",
-          "name": "Strategy capability — the strategy and brand set",
+          "name": "Strategy capability \u2014 the strategy and brand set",
           "status": "active",
           "adm_phase": "A",
           "tranche": "15",
@@ -4943,7 +4943,7 @@
         {
           "project_id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
           "project_key": "S06a",
-          "name": "mcp_server signed channel — both directions",
+          "name": "mcp_server signed channel \u2014 both directions",
           "status": "archived",
           "adm_phase": "G",
           "tranche": "6",
@@ -5129,7 +5129,7 @@
         {
           "project_id": "01a1e64f-15fd-798f-99a3-359b30539a46",
           "project_key": "U2PROOF",
-          "name": "U2 live proof — closed after the check",
+          "name": "U2 live proof \u2014 closed after the check",
           "status": "closed",
           "adm_phase": null,
           "tranche": "99",
@@ -5225,7 +5225,7 @@
         {
           "project_id": "01a249c4-500a-7296-b238-c220699b9273",
           "project_key": "dev-1565",
-          "name": "conveyor#1565 — the destructive gate is the approval policy's",
+          "name": "conveyor#1565 \u2014 the destructive gate is the approval policy's",
           "status": "active",
           "adm_phase": null,
           "tranche": null,
