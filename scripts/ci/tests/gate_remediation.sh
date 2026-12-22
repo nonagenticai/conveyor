@@ -66,10 +66,15 @@ fi
 if wants remediation.dor; then
   rc=0
   out="$(python3 -I .claude/hooks/tests/test-guards.py 2>&1)" || rc=$?
-  if [ "$rc" -eq 0 ] && has "$out" "153/153 cases passed"; then
-    ok "remediation.dor test-guards.py 153/153 cases passed"
+  # The case count is deliberately NOT pinned. The suite grows with every unit that adds a
+  # guard case, so a hardcoded `N/N` is a false red the moment one lands — measured stale at
+  # 153/153 while the suite reported 157/157 (conveyor#3318). Exit 0 already means zero
+  # failures (`return 1 if failures else 0`); the summary line is checked for shape only.
+  summary="$(printf '%s\n' "$out" | tail -1)"
+  if [ "$rc" -eq 0 ] && printf '%s\n' "$summary" | grep -Eq '^[0-9]+/[0-9]+ cases passed$'; then
+    ok "remediation.dor test-guards.py $summary"
   else
-    bad "remediation.dor rc=$rc $(printf '%s\n' "$out" | tail -1)"
+    bad "remediation.dor rc=$rc $summary"
   fi
 fi
 
