@@ -57,10 +57,28 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   (`crates/actions/tests/m3.rs`, `M3-SALES-GATE`). M3's design invariant I3
   (`docs/plans/inception/M3/02-architecture-design.md`) makes the approval a server-side
   `approvals.*` decision, never a client rule.
-- **What is not built.** There is no `proposal.*` or `contract.*` action, no proposal/contract
-  document template, and no document-generation step in `seed/processes/types/crm_lead.yaml`
-  (the READY procedure currently records comments, a gate and a lane move). The M3 brief's
-  proposal and contract steps are therefore **designed and planned, not claimed as delivered**.
+- **Local WP-M1 build-out (owner ruling 2026-12-22).** The owner ruling of 2026-12-22 authorised
+  a dedicated local sales proposals/pricing/contracts action family besides the documents-only
+  design. WP-M1 lands it locally: migration `migrations/0253_proposals_pricing_contracts.sql`
+  (`pricing_basis`, `sales_proposal`, `sales_proposal_claim`, `sales_proposal_line`,
+  `sales_contract` with ENABLE + FORCE RLS, tenant-composite FKs and `e_signature_claimed`
+  pinned false), store `crates/store/src/proposals.rs`, actions
+  `crates/actions/src/proposals.rs` (`pricing.basis_create|basis_get|basis_list`,
+  `proposal.create|get|list|submit|send`, `contract.create|get|list|submit|send`), tests
+  `crates/actions/tests/proposals_pricing_contracts.rs` and offline harness
+  `scripts/ci/tests/merqi_wave_e_proposals.sh` (WVE.3.1–WVE.3.3 in
+  `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`). A proposal cites only person-approved
+  strategy claims through the `strategy.claim_use` contract, a pricing basis requires an approved,
+  published governed document + version, and a contract submission opens an `approvals.*` gate
+  decided by a distinct human; sending uses `email.send` and honours `email_suppression`; no
+  electronic signature is claimed. The family is not yet wired into `docs/design/data/actions.json`
+  or the compiled registry and every live clause stays `live-pending`; runtime/preflight verdict
+  is pending.
+- **What is still not built.** No proposal/contract document template and no document-generation
+  step in `seed/processes/types/crm_lead.yaml` (the READY procedure records comments, a gate and
+  a lane move); no signature or acceptance flow; no live deployment of the family. The M3
+  brief's proposal and contract steps are locally built as source only, **not claimed as
+  shipped or delivered live**.
 
 ## Design and verify plan (prepared)
 
@@ -96,13 +114,21 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 - `seed/processes/types/crm_lead.yaml`
 - `crates/actions/tests/m3.rs`
 - `crates/actions/tests/sales_lead_order.rs`
+- `migrations/0253_proposals_pricing_contracts.sql`
+- `crates/store/src/proposals.rs`
+- `crates/actions/src/proposals.rs`
+- `crates/actions/tests/proposals_pricing_contracts.rs`
+- `scripts/ci/tests/merqi_wave_e_proposals.sh`
+- `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`
 
 ## Evidence status
 
 The document store, revision history, approval store, publication gate and the existing sales
-approval path exist in the repository. The proposal/contract generation step and templates are
-absent; the plan above is prepared and not executed in this record. No test or live execution
-verdict is claimed here.
+approval path exist in the repository. WP-M1 landed the local dedicated proposals/pricing/
+contracts source under the owner ruling of 2026-12-22 (migration 0253, store, actions, tests,
+harness) but it is not yet wired into the action catalog or registry; the templates, signature
+flow and a live execution remain absent. No compile, test or live execution verdict is claimed
+here.
 
 ## Live clauses
 

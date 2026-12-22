@@ -80,6 +80,15 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   the manifest and both clients" clause (the run ledger and `/runs/:id` exist, but no
   sales-specific client screen exists — see `docs/plans/merqi/M3/acceptance/destinations.md`); a
   live tenant end-to-end run.
+- **Local WP-M1 build-out (owner ruling 2026-12-22).** Besides the documents-only design, the
+  owner ruling of 2026-12-22 authorised a dedicated local sales proposals/pricing/contracts
+  family: migration `migrations/0253_proposals_pricing_contracts.sql`, store
+  `crates/store/src/proposals.rs`, actions `crates/actions/src/proposals.rs`, tests
+  `crates/actions/tests/proposals_pricing_contracts.rs` and offline harness
+  `scripts/ci/tests/merqi_wave_e_proposals.sh` (definition:
+  `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`). It is locally built source only —
+  not yet wired into the action catalog or registry, no live writes, every live clause
+  `live-pending`, runtime/preflight verdict pending.
 
 ## Sources
 
@@ -109,6 +118,12 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
 - `crates/actions/tests/crm_write_path.rs`
 - `crates/actions/tests/campaign_lead.rs`
 - `docs/plans/merqi/M4/acceptance/handover.md`
+- `migrations/0253_proposals_pricing_contracts.sql`
+- `crates/store/src/proposals.rs`
+- `crates/actions/src/proposals.rs`
+- `crates/actions/tests/proposals_pricing_contracts.rs`
+- `scripts/ci/tests/merqi_wave_e_proposals.sh`
+- `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`
 
 ## Evidence status
 
