@@ -701,7 +701,7 @@ async fn a_terminology_mapping_is_proposed_accepted_and_immutable() {
     let missing = mapping_propose_tx(
         &mut fresh,
         tenant,
-        &new_mapping(protocol_version.id, Uuid::new_v4(), "C9", "S9"),
+        &new_mapping(protocol_version.id, Uuid::now_v7(), "C9", "S9"),
     )
     .await;
     assert!(matches!(
