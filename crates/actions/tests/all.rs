@@ -500,6 +500,28 @@ mod kata_tenant;
 mod kata_topic;
 #[path = "kata_union.rs"]
 mod kata_union;
+#[path = "keybind_gap_c2_signup.rs"]
+mod keybind_gap_c2_signup;
+#[path = "keybind_gap_ci.rs"]
+mod keybind_gap_ci;
+#[path = "keybind_gap_coding_toolkit.rs"]
+mod keybind_gap_coding_toolkit;
+#[path = "keybind_gap_connections.rs"]
+mod keybind_gap_connections;
+#[path = "keybind_gap_content_estate.rs"]
+mod keybind_gap_content_estate;
+#[path = "keybind_gap_governance_claims.rs"]
+mod keybind_gap_governance_claims;
+#[path = "keybind_gap_media.rs"]
+mod keybind_gap_media;
+#[path = "keybind_gap_produce_decks.rs"]
+mod keybind_gap_produce_decks;
+#[path = "keybind_gap_provisioning_lsr.rs"]
+mod keybind_gap_provisioning_lsr;
+#[path = "keybind_gap_spec_evidence.rs"]
+mod keybind_gap_spec_evidence;
+#[path = "keybind_gap_superseded_fixes.rs"]
+mod keybind_gap_superseded_fixes;
 #[path = "kill_switch.rs"]
 mod kill_switch;
 #[path = "knowledge_binding.rs"]
