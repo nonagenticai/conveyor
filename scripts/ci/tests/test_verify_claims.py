@@ -2622,6 +2622,77 @@ class ReadProof(unittest.TestCase):
         finally:
             module.http = original
 
+    def test_context_manifest_get_anchor_resolves_from_the_run_list(self) -> None:
+        # #2997: context.manifest_get is only provable by the live sweep when its required
+        # anchor_id resolves from a real run; the first anchor_kind enum value is `run`.
+        module = load_verify_claims()
+        requests: list[tuple[str, dict]] = []
+        run_id = "00000000-0000-0000-0000-000000000007"
+
+        def fake_http(method, url, token, body=None, timeout=15, tenant=None, headers=False):
+            action = url.split("/api/actions/", 1)[1].split("/", 1)[0]
+            requests.append((action, body))
+            if action != "runs.list":
+                raise AssertionError(f"unexpected discovery call to {action}")
+            document = {
+                "output": {"items": [{"id": run_id}], "next_cursor": None},
+                "request_id": "r",
+                "duration_ms": 1,
+            }
+            return 200, json.dumps(document).encode()
+
+        original = module.http
+        schema = {
+            "type": "object",
+            "required": ["anchor_kind", "anchor_id"],
+            "properties": {
+                "anchor_kind": {
+                    "type": "string",
+                    "enum": ["run", "conversation_turn", "eval_run", "prompt_audit"],
+                },
+                "anchor_id": {"type": "string", "format": "uuid"},
+            },
+        }
+        module.http = fake_http
+        try:
+            value, missing = module.synth_input(
+                schema,
+                schema,
+                "context.manifest_get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(missing, "")
+            self.assertEqual(value, {"anchor_kind": "run", "anchor_id": run_id})
+            self.assertEqual(requests, [("runs.list", {"input": {}})])
+
+            # No run on the tenant: the probe reports the missing fixture, never invents an id.
+            requests.clear()
+
+            def empty_http(method, url, token, body=None, timeout=15, tenant=None, headers=False):
+                requests.append((url.split("/api/actions/", 1)[1].split("/", 1)[0], body))
+                document = {
+                    "output": {"items": [], "next_cursor": None},
+                    "request_id": "r",
+                    "duration_ms": 1,
+                }
+                return 200, json.dumps(document).encode()
+
+            module.http = empty_http
+            value, missing = module.synth_input(
+                schema,
+                schema,
+                "context.manifest_get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(value, {})
+            self.assertTrue(
+                missing.startswith("input fixture absent (anchor_id)"), missing
+            )
+        finally:
+            module.http = original
+
     # @verify=READ.5
     def test_a_conforming_response_is_proven(self) -> None:
         rows = self.proven_actions()

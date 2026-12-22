@@ -2468,6 +2468,9 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("cards.ledger_list", "card_id"): ("runs.list", {}, "card_id"),
     ("cards.spec_get", "card_id"): ("runs.list", {}, "card_id"),
     ("memory.recall", "card_id"): ("runs.list", {}, "card_id"),
+    # anchor_id — the compiled context manifest's first anchor kind is `run`, so a run id is a
+    # real anchor for the probe (#2997: context.manifest_get needs no input fixture gap).
+    ("context.manifest_get", "anchor_id"): ("runs.list", {}, "id"),
     # model_id — the tenant's model page.
     ("model_elements.list", "model_id"): ("models.list", {}, "id"),
     ("model_relationships.list", "model_id"): ("models.list", {}, "id"),
