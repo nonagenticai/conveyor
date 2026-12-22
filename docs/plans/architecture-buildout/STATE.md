@@ -1340,3 +1340,86 @@ served-spec.lock.json / walk-census / walk-exemptions / apps/walk/data/world.jso
   "15 closed" count) fixed in the follow-up commit; merge-tail check: `test_verify_claims.py`
   was red after merging main's registry (#3200 closed → stale coverage.json); regenerating the
   gitignored build product with `python3 scripts/build-coverage.py` restores 54 OK (no tracked file).
+
+### Session 20 (2026-12-22) — `conveyor-strategy-buildout`: Wave E parallel WPs, C1-D1 Option A, PT-1 measured baselines, C-U6 anchors
+
+Owner decisions (AskUserQuestion, 2026-12-22): remaining streams = **all in parallel** (strategic
+architecture residuals, Wave E product code, marketing surface); Wave E depth = **largest first,
+more than one WP within the 5-agent limit**; #3342 = **Option A (build C1-D1)**; #3186 = **do the
+work to create what is missing, after checking existing repo/worktrees/branches**. Local signed
+commits only; no push/PR/GitHub/live writes. Peer `togaf-adm-buildout` kept the TOGAF/ArchiMate
+paths and Stream D.
+
+- **1ef8bedaa6 (+8f9f516b5d fixes) WP-A2 C-U6 residual**: model `programme_id`/`portfolio_id`
+  through `ModelRecord`/`NewModel`/`ModelPatch`/`ModelOut` + create/update inputs; at-most-one
+  anchor validation; tenant-scoped parent resolution (`Parent::Portfolio`); named
+  422 `model-anchor-conflict`; tests CU6.10–12 + harness negative fixtures; doc
+  `docs/architecture/programme/model-anchor-surface.md`. Audit findings fixed (conflict field
+  names, absent-anchor assertions, foreign-anchor update test).
+- **c8d68bb643 (+d0c47a3839 fixes) WP-A1 #3342 C1-D1 Option A**: migration
+  `0250_improvement_baseline.sql` (six subject kinds, instrument union eval/benchmark/contract
+  with required instrument_version, noise band, split digest, pinned refs, metric_threshold
+  composite FK, reasoning/evidence, RLS ENABLE+FORCE); `improvements.baseline_upsert|get|list`
+  actions + store + tests (contract branch tests added); decision `0041`, plan §6/§7 built with
+  the composition proof, acceptance C1.toml description; `c1_baseline_model_decision.sh`
+  C1BL.1–2. Audit findings fixed (version required for contract, eval version-null CHECK).
+- **591aca4e58 (+8edfff0bba fixes) WP-E1 Wave E.2 sales pipeline (M3)**: migration
+  `0247_sales_pipeline.sql` (sales_pipeline, company, contact, contact_company_link G5,
+  opportunity, deal, sales_step; RLS; usage_event kind widened `sales_paid_step`); 16 actions
+  (`pipeline.*`, `company.*`, `contact.*`, `opportunity.*`, `deal.*`) + store + M3 procedure
+  constants + tests WVE.2.1–2.9 + harness. Audit findings fixed (licence HTTP-boundary test,
+  contract-gated `deal.open`, approved steps complete on advance/close, self-approval tests,
+  wiring doc).
+- **a800883529 (+dd0ec3b763 fixes) WP-E2 Wave E.1 conversational SDR**: migration
+  `0248_sdr_conversation.sql` (sdr_policy, sdr_conversation_export, sdr_qualification,
+  sdr_handover; RLS; no-outbound-send pins); `sdr.policy_set/get`, `sdr.conversation_export`,
+  `sdr.qualify`, `sdr.handover` + store + tests WVE.1.1–1.7 + harness with 6 negative fixtures.
+  Audit findings fixed (fail-closed checks before existing-handover link; qualification card
+  fallback; 404/409 wording; corrected test target; README/doc refresh).
+- **5405feb390 (+028d4e9588 fixes) WP-E3 Wave E.7 GTM engine (U8)**: migration
+  `0249_gtm_engine.sql` (gtm_plan, gtm_cadence, gtm_run, gtm_run_step, gtm_measurement; RLS;
+  canonical `gtm.loop`; stages end at handover); 14 `gtm.*` actions + store + tests WVE.7.1–7.8
+  + harness. Audit findings fixed (canonical approval-holds mirror incl. published source doc,
+  plan_create approval gate, composite tenant FKs, invocation-unique measurement, procedure
+  reuse wording, wiring doc).
+- **0dbe772032 #3186 PT-1**: re-probed the retained old-practice data on the strato estate
+  (master Postgres 33 DBs; pre-19 dump; `chat_bridge_merqi`; `listmonk`; Twenty CRM PVC backup
+  `twenty-pvc-2026-11-18.tgz` sha256 `7bf92229…4ec07c`, restored read-only locally in
+  postgres:15; conveyor snapshot). Measured: **BL-01** 3.529 s median (n=4 in 30-day window;
+  3.788 s all 13 sessions, chat_bridge_merqi); **BL-03** 8 manual touches (Proefzorg closed
+  deal, n=1 non-demo; Merqi demo 7 flagged; seed rows excluded); **BL-04** 0.003223 USD per
+  published output (7.115312/2208; incl tool 0.003278); **BL-05** 5.5 failed runs/week
+  (2026-11-16..12-14, 22/41 = 0.5366; ops 7 cards/4 dated, 0 marketing-flow-specific);
+  **BL-02** stays unavailable (`rmt_marketing` absent from master + pre-19 dump; listmonk
+  4 campaigns/5 subscribers/0 views/clicks, no spend). Evidence
+  `measurements-2026-12-22.json`; harness PT1BASE.1–2 strengthened (measured baselines require
+  `kind=measurement` provenance); owner disposition pending. (This commit also swept 11
+  peer-staged ADM Phase F/G files in a shared-index race; content intact.)
+- **d89a876a4b (+b9c6d178c6 fixes) integration**: module wiring (actions/store lib.rs, tests/all.rs,
+  parity seed_model), migration ledger 247–250 (246 migrations), registry mirrors **1243
+  actions / 214 family prefixes**, data catalogue **324 tables / 4031 columns / 28 core / 13
+  contexts / 311 force-RLS / 13 globally allowlisted / 225 mutable / 90 append-only / 9
+  configuration**, bounded-context rules in `check-data-architecture.py`, architecture.js
+  captions + data-full-scope/data-master-metadata diagram re-renders, count pins in
+  `data_architecture_review.sh` / `arch_waiver_calendar_fk.sh`; append-only grants for
+  improvement_baseline + SDR + contact_company_link/gtm_run_step/gtm_measurement; confidential
+  classification for CRM/SDR entities. Peer `242554bef3` refreshed its docs to these counts.
+- **Validator-deep**: five audits + integration audit run read-only; one blocking (SDR
+  fail-closed handover ordering) and one blocking test mismatch (sales licence assertion) plus
+  medium/low findings fixed in the follow-up commits above; A2 served-spec.lock staleness is
+  the known pending built-binary refresh (peer cargo-guard build).
+- **Verified at HEAD b9c6d178c6 (all exit 0)**: early-gate; merqi Wave E harnesses
+  (sales_pipeline, sdr, gtm, definitions); C1BL.1–2; PT1BASE.1–2; CU6.1–12; registry
+  invariants (1243); migration ledger (246); data-architecture (324); check-principles;
+  check-skills; check-modelling-skills --all; check-p0-notation; verify_id_audit;
+  build-coverage --check; data_architecture_review (10/0); PU3.5; MATR.1;
+  check-architecture-diagram-renders; rustfmt --check on all touched Rust files;
+  git diff --check.
+- **OPEN / BLOCKED**: no push/PR/GitHub/live writes; served-spec.lock.json refresh awaits the
+  built binary (peer Stream D); Rust compile/clippy/runtime tests (all 40 new actions, model
+  anchors, improvements, migrations 0247–0250) pending preflight; migrations 0247–0250 not
+  executed; all live acts pending; next queue: Wave E4 proposals/pricing/contracts, E5 locales,
+  E6 client-tenant campaigns, E7 U7 retirement prep, A3 data-lineage gaps, A4 data-maturity
+  H3-D1–D3, C2 marketing surface gaps (demand-gen sequences, campaign diagnostics, typed CRM
+  links, D3 approval policy, doc/code mismatch fixes), C3 web console screens, H1 stale receipt
+  regeneration/design-pack --data.
