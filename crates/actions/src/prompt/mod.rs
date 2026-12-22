@@ -526,7 +526,7 @@ async fn finish_compile(
         .capability
         .as_ref()
         .map(|capability| capability.model_ref.clone())
-        .or_else(|| release.map(|anatomy| anatomy.model_ref.clone()));
+        .or_else(|| release.and_then(|anatomy| anatomy.model_ref.clone()));
     let prepare_policy = record.prepare.clone();
     let prepared = prepare::prepare(
         pool,
