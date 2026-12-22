@@ -50,22 +50,45 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
 
 ## What is absent or designed
 
-- Absent at HEAD: no `gtm.*` action namespace (0 names in `docs/design/data/actions.json`); no
-  GTM engine action, procedure row or engine test; no `go-to-market`, BMC or operating-model
-  category in `seed/output-standard.json` (recorded gap in
+At shipped HEAD before this local build-out:
+
+- no `gtm.*` action namespace (0 names in `docs/design/data/actions.json`); no GTM engine action,
+  procedure row or engine test; no `go-to-market`, BMC or operating-model category in
+  `seed/output-standard.json` (recorded gap in
   `docs/plans/procedures/line-management-architecture-procedures.md` §4); the Gemba Walk
   Go-To-Market room has no route (honest gate; `docs/plans/merqi/M0/owner-vision-coverage.md`);
   no automated strategy → campaign → measurement loop and no engine cadence.
 - Archived Python marketing/sales/growth is reference only and nothing ports (D12 ruling 4 /
   D4 read-only inputs; the owner delivery plan's motion table records "nothing ports; GTM
   rebuilds research/claims").
-- Designed locally (not built): the GTM engine (U8, stage 10 of the owner delivery plan) is a
-  governed `procedures.*` / `runs.*` loop over existing capability actions — read the approved
-  strategy (`strategy.set_get`), research and reconnaissance (`research.*`, `webscraper.*`,
-  `analyse.*`), content plan (`produce.*`, `blog.*`), placement (`site.*`, `blog.*`), demand
-  generation (`lead.*`, `campaign.*`, `email.send`) and diagnostics (`analyse.*`) — with each
-  step an `action_invocation` row; it stops at qualification + handover (ruling 26). Any new
-  `gtm.*` action is a future delivery decision and is not claimed here.
+- Designed locally (not built at shipped HEAD): the GTM engine (U8, stage 10 of the owner
+  delivery plan) is a governed `procedures.*` / `runs.*` loop over existing capability actions —
+  read the approved strategy (`strategy.set_get`), research and reconnaissance (`research.*`,
+  `webscraper.*`, `analyse.*`), content plan (`produce.*`, `blog.*`), placement (`site.*`,
+  `blog.*`), demand generation (`lead.*`, `campaign.*`, `email.send`) and diagnostics
+  (`analyse.*`) — with each step an `action_invocation` row; it stops at qualification + handover
+  (ruling 26).
+
+**Landed locally in this worktree (not shipped; preflight pending):** migration
+`migrations/0249_gtm_engine.sql` creates the tenant-scoped, FORCE-RLS tables `gtm_plan`,
+`gtm_cadence`, `gtm_run`, `gtm_run_step` and `gtm_measurement`; store
+`crates/store/src/gtm.rs` holds the tenant-bound queries; action module
+`crates/actions/src/gtm.rs` implements `gtm.plan_create`, `gtm.plan_get`, `gtm.plan_list`,
+`gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`,
+`gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create` and
+`gtm.measurement_record`; source-complete integration tests are in
+`crates/actions/tests/gtm.rs` and the offline harness is
+`scripts/ci/tests/merqi_wave_e_gtm.sh`. The engine pins the one canonical published procedure key
+`gtm.loop` (tenant A runs first; client tenants reuse it — no per-tenant fork), records steps
+only from real successful `action_invocation` rows whose action the stage accepts, requires an
+approved strategy set and published `course_of_action` element for every campaign with the
+`realises` trace link, records an `analyse.*` invocation as the diagnostics measurement closing
+publish → proof, stops at qualification and handover with no sales stage (ruling 26), and never
+writes an approval row or decides a gate (no self-approval). Wiring still pending the main
+thread: `pub mod gtm;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`, the
+`migrate.rs` ledger line for 0249, the `tests/all.rs` module line, and the registry mirrors
+(`docs/design/data/actions.json`, `crates/actions/tests/registry.rs`,
+`crates/actions/tests/parity_http_mcp.rs`, `crates/api/src/lib.rs`). No live run is claimed.
 
 ## Local definition
 
@@ -79,6 +102,10 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `lead.qualify`, `lead.handover`, `email.send`) → diagnostics (`analyse.*`).
 - **Order:** tenant A (conveyor) is the first proving ground (ruling 27); client tenants reuse
   the same procedure afterwards; U8 follows the Wave D proof.
+- **Canonical procedure and stages (local build-out):** one canonical procedure key `gtm.loop`
+  (tenant A first, every client tenant reuses it; no per-tenant forked procedure) with stages
+  `strategy → research → content_plan → placement → demand → handover → diagnostics`; the stage
+  vocabulary has no sales stage.
 
 ## Acceptance criteria
 
@@ -119,9 +146,31 @@ Feature: the GTM engine runs a governed strategy-to-proof loop on existing conve
     When the GTM engine is designed
     Then no runtime dependency on them exists and nothing is ported
     And the engine rebuilds research and claims on conveyor actions
+
+  @verify=WVE.7.6
+  Scenario: the engine fails closed on unanchored or unapproved anchors and never self-approves
+    Given an unanchored strategy set, a project outside the programme, or an unapproved strategy set
+    When a GTM plan or loop start is requested
+    Then it is refused before any row is written
+    And the engine writes no approval row or approval decision
+
+  @verify=WVE.7.7
+  Scenario: the engine cadence and loop steps are governed by real invocations
+    Given a GTM plan and a published gtm.loop procedure
+    When a cadence is set and a loop step is recorded
+    Then an invalid cron is refused and the next occurrence comes from the existing cron parser
+    And a step is refused unless it names a real, successful, stage-accepted action invocation
+
+  @verify=WVE.7.8
+  Scenario: a measurement records a real diagnostics invocation's provenance
+    Given a successful analyse.site invocation and an engine campaign matching the loop anchors
+    When the measurement is recorded
+    Then its action and input hash are copied from the action_invocation row
+    And a non-diagnostics invocation or a duplicate measurement is refused
 ```
 
 Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.7`
+Verify: `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7`
 
 ## Dependencies and blockers
 
@@ -140,11 +189,27 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.7`
   definition consumes only the shared primitives.
 - **Live blockers:** **#3164**, **#3337**, the Wave D live run and owner approval.
 
+- **Local build-out wiring (pending main thread):** `pub mod gtm;` in
+  `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; the `crates/store/src/migrate.rs`
+  ledger entry `(249, "gtm engine".to_owned())` for `0249_gtm_engine.sql`; the
+  `crates/actions/tests/all.rs` module line `#[path = "gtm.rs"] mod gtm;`; and the registry
+  mirrors regenerated by `python3 scripts/check-registry-invariants.py --root . --write`
+  (`docs/design/data/actions.json`, `crates/actions/tests/registry.rs`,
+  `crates/actions/tests/parity_http_mcp.rs`, `crates/api/src/lib.rs`).
+- **Seed output-standard gap (pending owner/peer coordination):** `seed/output-standard.json`
+  carries no `go-to-market`, BMC or operating-model category; peer-owned and not edited by this
+  build-out (recorded under Pending owner/peer coordination below).
+
 ## Live-pending
 
 Status: `live-pending`. No GTM engine procedure or run has been executed; no strategy-to-proof
 loop has run live; no live writes were made and no live state claimed. Blocked by owner
 approval, #3164, #3337 and the Wave D live run.
+
+The local implementation is source-only: migration 0249, the store/action modules, the
+source-complete Rust tests and the offline harness landed locally with live clauses
+`live-pending` and preflight pending; no live GTM loop, cadence or measurement ran and no
+database row was written.
 
 ## Non-claims
 
@@ -153,3 +218,137 @@ approval, #3164, #3337 and the Wave D live run.
   claimed.
 - No sales pipeline (ruling 26), no book plan or book GTM (ruling 29), no Python port and no
   live state is claimed.
+- The local build-out is not compiled or runtime-verified yet (preflight pending); no live
+  `gtm.*` invocation, procedure row, cadence or measurement exists.
+- `seed/output-standard.json` is not edited and no `go-to-market`/BMC/operating-model category is
+  claimed.
+
+## Local implementation (landed locally; preflight pending)
+
+| Surface | Local artefact |
+|---|---|
+| Migration | `migrations/0249_gtm_engine.sql` — `gtm_plan`, `gtm_cadence`, `gtm_run`, `gtm_run_step`, `gtm_measurement`; ENABLE + FORCE RLS and `tenant_isolation` on every table; tenant-composite plan anchors; canonical `procedure_key = 'gtm.loop'`; no sales stage; expand-only / forward-only |
+| Store | `crates/store/src/gtm.rs` — tenant-bound plan, cadence, run, step, invocation-proof and measurement queries |
+| Actions | `crates/actions/src/gtm.rs` — `gtm.plan_create`, `gtm.plan_get`, `gtm.plan_list`, `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`, `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create`, `gtm.measurement_record` |
+| Tests | `crates/actions/tests/gtm.rs` — source-complete WVE.7.1–WVE.7.8 tests (runtime pending preflight) |
+| Harness | `scripts/ci/tests/merqi_wave_e_gtm.sh` — offline static checks + negative fixtures, `ok: WVE.7.<n>` |
+| Wiring pending main thread | `pub mod gtm;` in actions and store `lib.rs`; `migrate.rs` ledger `(249, "gtm engine")`; `tests/all.rs` `#[path = "gtm.rs"] mod gtm;`; registry mirrors (`actions.json`, `registry.rs`, `parity_http_mcp.rs`, `crates/api/src/lib.rs`) |
+
+Behaviour guaranteed in source:
+
+- the one canonical published procedure key is `gtm.loop`; `gtm.run_start` refuses without an
+  approved strategy set (published governed document, approved claims and brand identity) and
+  without the published `gtm.loop` procedure, and creates one governed `run` row;
+- `gtm.run_step` accepts only a real, successful `action_invocation` row whose action the stage
+  accepts, in non-decreasing stage order; the stage vocabulary ends at handover (ruling 26);
+- `gtm.campaign_create` fails closed without an approved strategy set, published
+  `course_of_action` element, anchor agreement or published campaign contract, and writes the
+  campaign → model_element `realises` trace link with its lead;
+- `gtm.measurement_record` requires a successful `analyse.*` action invocation and copies the
+  action name and input hash from the invocation row;
+- `gtm.run_complete` requires a recorded step in every required stage and a diagnostics
+  measurement naming the campaign, then succeeds the governed `run` row;
+- the engine writes no approval row or approval decision (no self-approval).
+
+## Pending owner/peer coordination
+
+- **Output-standard categories (peer-owned):** `seed/output-standard.json` has no
+  `go-to-market`, BMC (business model canvas) or operating-model category. This file was not
+  edited here (peer-owned); adding the categories is pending owner/peer coordination. The Gemba
+  Walk Go-To-Market room route remains the honest gate recorded in
+  `docs/plans/merqi/M0/owner-vision-coverage.md`.
+- **Registry/migration mirrors (main thread):** the `pub mod gtm;` lines, the migration ledger
+  entry, the merged-test module line and the served-spec/action registry mirrors are pending the
+  main thread as listed above.
+
+## Delivery item (BDD)
+
+**Story:** As a programme owner of conveyor's own go-to-market (tenant A), I want one governed
+GTM engine loop that runs from an approved strategy set to a recorded diagnostics measurement and
+stops at qualification and handover, so that strategy, campaign, lead and measurement steps are
+all real, auditable conveyors actions rather than a forked process, with no sales pipeline and no
+Python port.
+
+```gherkin
+Feature: the GTM engine runs a governed strategy-to-proof loop on existing conveyor actions
+
+  @verify=WVE.7.1
+  Scenario: one GTM loop runs as a governed procedure from an approved strategy set to a measured outcome
+    Given an approved strategy set and the existing research, analysis, content, placement and lead actions
+    When the GTM engine procedure runs
+    Then every step is an action invocation recorded as an action_invocation row
+    And the loop closes publish to proof with a diagnostics measurement
+
+  @verify=WVE.7.2
+  Scenario: every campaign created by the engine requires an approved strategy set and published course of action
+    Given a campaign requested by the engine
+    When campaign.create is invoked
+    Then it fails closed without an approved strategy set or published course_of_action element
+    And the realises trace link is written with the campaign
+
+  @verify=WVE.7.3
+  Scenario: the engine stops at qualification and handover
+    Given a qualified, consented lead produced by the engine
+    When the handover runs
+    Then one handover record is written for a manual sales process
+    And no sales pipeline step is part of the engine (ruling 26)
+
+  @verify=WVE.7.4
+  Scenario: tenant A is the first subject and client tenants reuse the procedure
+    Given conveyor (tenant A) as the first proving ground
+    When the engine procedure is proven
+    Then tenant A runs first and client tenants reuse the same procedure afterwards
+    And no per-tenant forked procedure exists
+
+  @verify=WVE.7.5
+  Scenario: archived Python marketing, sales and growth are not ported
+    Given the archived Python marketing, sales and growth repositories as read-only inputs
+    When the GTM engine is designed
+    Then no runtime dependency on them exists and nothing is ported
+    And the engine rebuilds research and claims on conveyor actions
+
+  @verify=WVE.7.6
+  Scenario: the engine fails closed on unanchored or unapproved anchors and never self-approves
+    Given an unanchored strategy set, a project outside the programme, or an unapproved strategy set
+    When a GTM plan or loop start is requested
+    Then it is refused before any row is written
+    And the engine writes no approval row or approval decision
+
+  @verify=WVE.7.7
+  Scenario: the engine cadence and loop steps are governed by real invocations
+    Given a GTM plan and a published gtm.loop procedure
+    When a cadence is set and a loop step is recorded
+    Then an invalid cron is refused and the next occurrence comes from the existing cron parser
+    And a step is refused unless it names a real, successful, stage-accepted action invocation
+
+  @verify=WVE.7.8
+  Scenario: a measurement records a real diagnostics invocation's provenance
+    Given a successful analyse.site invocation and an engine campaign matching the loop anchors
+    When the measurement is recorded
+    Then its action and input hash are copied from the action_invocation row
+    And a non-diagnostics invocation or a duplicate measurement is refused
+```
+
+### INVEST Definition of Ready
+
+| Criterion | Evidence |
+|---|---|
+| Independent | Lands as its own migration 0249, store/action modules, tests and harness; wiring of `pub mod gtm;` and mirrors is named as pending main-thread work |
+| Negotiable | Outcome fixed by WVE.7.1–WVE.7.8; implementation settled as a governed loop over existing strategy/research/analyse/produce/site/blog/lead/campaign actions with no second registry, procedure store or CRM |
+| Valuable | One governed strategy → campaign → measurement loop for conveyor's own GTM (tenant A), reusable by client tenants, with ruling 26 boundary and no Python port |
+| Estimable | Baseline is the shipped strategy/campaign/lead/procedure/run primitives; files, tables, actions and local acceptance commands are named above |
+| Small | One work package (WP-E3), local source build-out only; no live writes, no GitHub writes, no seed edits |
+| Testable | Each scenario carries `@verify=WVE.7.<n>`; source-complete tests in `crates/actions/tests/gtm.rs`; offline harness `scripts/ci/tests/merqi_wave_e_gtm.sh` |
+
+### Definition of Done (per scenario)
+
+| Scenario | Local evidence | Verify command | Result at completion |
+|---|---|---|---|
+| WVE.7.1 | Loop start/step/complete + measurement actions and gtm_run/gtm_run_step/gtm_measurement tables; source test `gtm_loop_closes_strategy_to_measurement` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.1` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.2 | Approved strategy set + published COA gate + `realises` trace link in `gtm.campaign_create`; source test `gtm_campaign_requires_approved_strategy_and_published_coa` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.2` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.3 | Handover stage accepts only `lead.handover`; no sales stage/action in migration or actions; source test `gtm_handover_stops_at_manual_sales` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.3` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.4 | One canonical `GTM_LOOP_PROCEDURE_KEY = "gtm.loop"` + DB CHECK; source test `tenant_a_first_and_client_tenant_reuses_procedure` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.4` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.5 | No python/legacy reference; research/claim actions in the stage map; source test `gtm_engine_has_no_python_marketing_port_dependency` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.5` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.6 | Unanchored/unanchored-mismatch/unapproved refusals; no approval writes; source test `gtm_fails_closed_and_never_self_approves` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.6` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.7 | `Cron::parse`/`next_after` cadence; invocation-backed step checks + stage order; source test `gtm_cadence_and_step_are_governed` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.7` | exit 0 (local static harness); Rust runtime pending preflight |
+| WVE.7.8 | `analyse.*` invocation provenance (action + input hash); duplicate refusal; source test `gtm_measurement_requires_analyse_invocation_provenance` | `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8` | exit 0 (local static harness); Rust runtime pending preflight |
