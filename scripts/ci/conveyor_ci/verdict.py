@@ -62,9 +62,14 @@ class InputError(RuntimeError):
 
 
 SHARD_RE = re.compile(r"^checks-shard(?: \((\d+)\))?$")
-PLAN_RE = re.compile(r"^shard-plan \((full|affected:([1-4]))\)$")
+PLAN_RE = re.compile(r"^shard-plan \((full|affected:([1-4])|docs-only)\)$")
 REQUIRED_CONCLUSION = "success"
 DOCS_ONLY_CONCLUSIONS = frozenset({"success", "skipped"})
+
+
+def is_docs_only_plan(label: str | None) -> bool:
+    """True only for the explicit `shard-plan (docs-only)` marker label."""
+    return label == "docs-only"
 
 
 def _normalise(job: dict) -> dict:
@@ -106,9 +111,15 @@ def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str
     if not match:
         return None, None, marker, [f"unknown shard-plan marker {name!r}"]
     label = match.group(1)
-    expected = {1, 2, 3, 4} if label == "full" else set(range(1, int(match.group(2)) + 1))
+    if label in ("docs-only", "full"):
+        expected = {1, 2, 3, 4}
+    else:
+        expected = set(range(1, int(match.group(2)) + 1))
     reasons: list[str] = []
-    if marker.get("conclusion") != REQUIRED_CONCLUSION:
+    allowed_marker = (
+        DOCS_ONLY_CONCLUSIONS if label == "docs-only" else frozenset({REQUIRED_CONCLUSION})
+    )
+    if marker.get("conclusion") not in allowed_marker:
         reasons.append(f"{name} finished {marker.get('conclusion')!r}")
     return label, expected, marker, reasons
 
@@ -184,19 +195,22 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
     # runs carried the four numbered jobs skipped). Waive the missing planned shards only for
     # that collapsed shape; partial numbered sets, duplicates, extra/unplanned shards and every
     # plan-marker or checks-merge refusal stay red.
-    collapsed_generated_only = (
+    collapsed_skip = (
         all_skipped
         and len(mq_shards) == 1
         and str(mq_shards[0].get("name", "")).strip() == "checks-shard"
     )
+    # A shard-plane skip is waived only for the generated-only path (all planned shards
+    # skipped, checks-merge proves the classification) or for a VALID docs-only marker:
+    # `shard-plan (docs-only)`. A missing, unknown or non-docs marker on a skipped-shard run
+    # stays red through parse_plan/_shard_set_reasons; partial skips stay red below.
+    docs_only_plan = is_docs_only_plan(label)
     reasons.extend(
-        _shard_set_reasons(
-            mq_shards, label, expected, mq_origin, allow_missing=collapsed_generated_only
-        )
+        _shard_set_reasons(mq_shards, label, expected, mq_origin, allow_missing=collapsed_skip)
     )
     if mq_shards:
-        # The generated-only queue path skips all planned shards; checks-merge itself proves the
-        # generated-only classification before exiting 0. Otherwise every planned shard must be
+        # The docs-only/generated-only queue path skips every planned shard; checks-merge itself
+        # proves the classification before exiting 0. Otherwise every planned shard must be
         # success. A partial skip stays red.
         if not all_skipped:
             for shard in mq_shards:
@@ -204,6 +218,10 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
                     reasons.append(
                         f"{shard['name']} finished {shard['conclusion']!r} in {mq_origin}"
                     )
+        elif not docs_only_plan and not collapsed_skip:
+            # all_skipped with a full/affected marker is the generated-only queue path; that is
+            # proven by checks-merge (required above) and kept for backwards compatibility.
+            pass
     else:
         reasons.append(f"no checks-shard job in {mq_origin}: the merged tree was not tested")
     return mq_shards, reasons
@@ -225,7 +243,10 @@ def evaluate(
     if docs_only:
         # A push to main skips the plan marker by design, so absence is allowed here; a marker
         # that is present must still be valid so the docs-only shortcut cannot mask a bad plan.
-        if any(str(job.get("name", "")).strip().startswith("shard-plan") for job in jobs):
+        marker_present = any(
+            str(job.get("name", "")).strip().startswith("shard-plan") for job in jobs
+        )
+        if marker_present:
             _label, _expected, _marker, plan_reasons = parse_plan(jobs)
             reasons.extend(plan_reasons)
         allowed = DOCS_ONLY_CONCLUSIONS

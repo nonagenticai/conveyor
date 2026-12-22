@@ -53,6 +53,26 @@ case "$out" in
   *) bad "the missing-DoD-row fixture did not run" ;;
 esac
 
+# The programme placeholder fixtures (#3285) actually ran: the strict rule, the honest none and
+# the forward-only exemption are this unit's acceptance, so a silently skipped case is a red.
+# @verify=PROGVAL.1
+case "$out" in
+  *"contract — an annotated placeholder dash is not a filled value"*) ok "PROGVAL.1 the annotated-placeholder fixture ran" ;;
+  *) bad "PROGVAL.1 the annotated-placeholder fixture did not run" ;;
+esac
+
+# @verify=PROGVAL.2
+case "$out" in
+  *"contract — an honest none declaration passes the strict rule"*) ok "PROGVAL.2 the honest-none fixture ran" ;;
+  *) bad "PROGVAL.2 the honest-none fixture did not run" ;;
+esac
+
+# @verify=PROGVAL.3
+case "$out" in
+  *"contract — a unit created before the rule date keeps the annotated value"*) ok "PROGVAL.3 the forward-only placeholder fixture ran" ;;
+  *) bad "PROGVAL.3 the forward-only placeholder fixture did not run" ;;
+esac
+
 # @verify=CLAIM.1
 if [[ "$out" == *"claim block — every value cell is cleared"* && "$out" == *"release fix clears the claim block before removing blocked and adding ready"* ]]; then
   ok "a released issue leaves no claim block"

@@ -941,6 +941,10 @@ mod tests {
                 (229, "memory provenance".to_owned()),
                 (230, "lesson integrity".to_owned()),
                 (231, "read model indexes".to_owned()),
+                // conveyor#3209 P1: the tenant service registry's v2 fields, the nullable
+                // strata destination, and the legacy inference/laya row + credential copy
+                // (0232_tenant_service_endpoint_v2.sql).
+                (232, "tenant service endpoint v2".to_owned()),
                 // C-U2 (R-17, owner decision 2026-12-20): the optional trace_link.meta JSONB
                 // citation metadata column, added with the eight new trace end types
                 // (0233_trace_link_meta.sql).
@@ -948,6 +952,28 @@ mod tests {
                 // T17 (#3138): publish materialisation provenance, `asset_template`, `tool_request`
                 // (renumbered to 0234 over the #3147 0232 and #3148 0233 wave-1 migrations).
                 (234, "authoring materialisation".to_owned()),
+                // conveyor#3209 P2: the provider-slot sync outbox, last-pushed state and the
+                // endpoint trigger that enqueues a pending update (0235_slot_sync_outbox.sql;
+                // renumbered from 0234 over main's 0234_authoring_materialisation.sql at the
+                // 2026-12-21 merge).
+                (235, "slot sync outbox".to_owned()),
+                // T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues,
+                // branches, pull requests, check runs, merges and their append-only history
+                // (0236_github_channel.sql; renumbered from 0234 over main's
+                // 0234_authoring_materialisation.sql and again to 0236 over main's
+                // 0235_slot_sync_outbox.sql at the readiness-batch merge).
+                (236, "github channel".to_owned()),
+                // S16 deferred contract step (prompt-management follow-up): the `prompt_ref`
+                // pin-shape CHECK, added NOT VALID so historical and prior-release rows stay
+                // schema-valid while new rows must name `<key>@<version>` or NULL
+                // (renumbered to 0237 over main's 0235_slot_sync_outbox.sql and 0236_github_channel.sql
+                // at the 2026-12-21 merge).
+                (237, "inference call prompt ref shape".to_owned()),
+                // Prompt-management follow-up: context manifests anchored to a conversation turn,
+                // an eval run or a prompt audit beside the run anchor, with tenant-composite
+                // anchor FKs and per-case eval slot attribution on the call rows
+                // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
+                (238, "context manifest anchors".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

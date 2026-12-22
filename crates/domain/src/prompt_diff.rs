@@ -51,7 +51,8 @@ pub struct SectionDiff {
     pub before: Option<SectionSnapshot>,
     /// The section in the right-hand (to) version, when present.
     pub after: Option<SectionSnapshot>,
-    /// The LCS line diff of the two templates; empty when the templates are equal.
+    /// The LCS line diff of the two templates; empty when their lines are equal (a single
+    /// trailing newline is not a line change).
     pub template_diff: Vec<LineDiff>,
 }
 
@@ -159,7 +160,7 @@ fn diff_section(
             if before.budget_chars != after.budget_chars {
                 changes.push("budget_chars".to_owned());
             }
-            if before.template != after.template {
+            if lines_of(&before.template) != lines_of(&after.template) {
                 changes.push("template".to_owned());
             }
         }
@@ -183,7 +184,9 @@ fn diff_section(
         (None, None) => "unchanged",
     };
     let template_diff = match (&before, &after) {
-        (Some(before), Some(after)) if before.template == after.template => Vec::new(),
+        (Some(before), Some(after)) if lines_of(&before.template) == lines_of(&after.template) => {
+            Vec::new()
+        }
         (Some(before), Some(after)) => diff_lines(&before.template, &after.template),
         (Some(before), None) => diff_lines(&before.template, ""),
         (None, Some(after)) => diff_lines("", &after.template),
@@ -259,7 +262,13 @@ fn lines_of(text: &str) -> Vec<&str> {
     if text.is_empty() {
         Vec::new()
     } else {
-        text.split('\n').collect()
+        // Split on '\n' only: `.lines()` would also strip a '\r' before '\n', making a
+        // CRLF-vs-LF template change diff empty. A single trailing '\n' terminates the last line
+        // rather than starting an empty one, so "a\n" and "a" are the same single line.
+        text.strip_suffix('\n')
+            .unwrap_or(text)
+            .split('\n')
+            .collect()
     }
 }
 
@@ -439,5 +448,92 @@ mod tests {
                 ("unchanged", "c"),
             ]
         );
+    }
+
+    #[test]
+    fn a_trailing_newline_does_not_emit_a_phantom_empty_line() {
+        // The line list drops the terminating newline, so a trailing newline adds no empty
+        // line; the unchanged lines remain in the LCS diff.
+        for (left, right, expected) in [
+            ("a\n", "a", vec!["a"]),
+            ("a", "a\n", vec!["a"]),
+            ("a\nb\n", "a\nb", vec!["a", "b"]),
+        ] {
+            let lines = diff_lines(left, right);
+            assert!(
+                lines.iter().all(|line| line.op == "unchanged"),
+                "{left:?} vs {right:?}: {lines:?}"
+            );
+            assert_eq!(
+                lines
+                    .iter()
+                    .map(|line| line.text.as_str())
+                    .collect::<Vec<_>>(),
+                expected,
+                "{left:?} vs {right:?}"
+            );
+        }
+        assert!(diff_lines("", "").is_empty());
+        assert_eq!(
+            diff_lines("a\nb\n", "a\nc\n")
+                .iter()
+                .map(|line| (line.op.as_str(), line.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![("unchanged", "a"), ("removed", "b"), ("added", "c"),]
+        );
+    }
+
+    #[test]
+    fn a_trailing_newline_only_template_change_is_unchanged() {
+        let before = definition(
+            1,
+            "Agent",
+            None,
+            vec![section(
+                1,
+                PromptSource::System,
+                true,
+                "line one\n",
+                json!({}),
+                None,
+            )],
+        );
+        let after = definition(
+            2,
+            "Agent",
+            None,
+            vec![section(
+                1,
+                PromptSource::System,
+                true,
+                "line one",
+                json!({}),
+                None,
+            )],
+        );
+        let diff = diff_definitions(&before, &after);
+        assert_eq!(diff.sections[0].status, "unchanged");
+        assert!(diff.sections[0].changes.is_empty());
+        assert!(diff.sections[0].template_diff.is_empty());
+    }
+
+    #[test]
+    fn crlf_and_lf_line_endings_are_a_real_diff() {
+        let lines = diff_lines("a\r\nb", "a\nb");
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| (line.op.as_str(), line.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![("removed", "a\r"), ("added", "a"), ("unchanged", "b")],
+            "the carriage return is preserved, so CRLF vs LF is a changed line"
+        );
+        assert!(!diff_lines("a\r\nb\r\n", "a\nb\n").is_empty());
+        assert!(
+            diff_lines("a\n", "a")
+                .iter()
+                .all(|line| line.op == "unchanged")
+        );
+        assert!(lines_of("").is_empty());
     }
 }

@@ -22,6 +22,7 @@ use crate::api::{ApiError, InvokeOptions, Page};
 use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
 use crate::evidence::{EvidenceDialog, GateEvidence};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 /// The statuses the editor offers as a filter. The set is the domain's, not a UI invention.
@@ -125,14 +126,8 @@ fn load_list(
             if let Some(filter) = filter {
                 input["status"] = json!(filter);
             }
-            let page: Page<Asset> = parse(
-                client
-                    .invoke("requirements.list", input, InvokeOptions::default())
-                    .await?
-                    .output,
-                "requirements",
-            )?;
-            Ok(ListData { items: page.items })
+            let items = read_all_items::<Asset>(&client, "requirements.list", input).await?;
+            Ok(ListData { items })
         }
     })
 }

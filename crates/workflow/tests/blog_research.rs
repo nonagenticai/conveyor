@@ -12,8 +12,8 @@ use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_workflow::blog_research::{
     OUTLINE_SYSTEM, OUTLINE_USER, RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS,
     RESEARCHER_MAX_TURNS, RESEARCHER_SYSTEM, RESEARCHER_TIMEOUT_MS, RESEARCHER_USER,
-    ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research, definition,
-    is_research_item_id, outline_vocabulary_guidance, research_item_id, research_plan,
+    ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research, compose_research_with_plan,
+    definition, is_research_item_id, outline_vocabulary_guidance, research_item_id, research_plan,
     research_tool_permitted,
 };
 use conveyor_workflow::definition::MAX_TIMEOUT_MS;
@@ -76,9 +76,12 @@ fn research_plan_partitions_deterministically() {
     );
     assert_eq!(count, items.len());
 
-    // Every question names an item, and every pool id is placed in exactly one item.
+    // Every question names an item, and every pool id is placed in exactly one item, with brief
+    // sources and artefacts kept in separate candidate lists.
     let questions: BTreeSet<&str> = items.iter().map(|item| item.question.as_str()).collect();
     assert_eq!(questions.len(), 3, "each question gets its own item");
+    let brief_sources: BTreeSet<String> = input.sources.iter().cloned().collect();
+    let brief_artefacts: BTreeSet<String> = input.artefacts.iter().cloned().collect();
     let mut placed: BTreeSet<String> = BTreeSet::new();
     for item in &items {
         assert!(!item.question.is_empty(), "an item names its question");
@@ -88,10 +91,26 @@ fn research_plan_partitions_deterministically() {
         );
         for id in &item.source_ids {
             assert!(
+                brief_sources.contains(id),
+                "source_ids carries only brief sources, never an artefact: {id}"
+            );
+            assert!(
                 placed.insert(id.clone()),
                 "source {id} must not appear in two items"
             );
         }
+        for id in &item.artefact_ids {
+            assert!(
+                brief_artefacts.contains(id),
+                "artefact_ids carries only brief artefacts, never a source: {id}"
+            );
+            assert!(
+                placed.insert(id.clone()),
+                "artefact {id} must not appear in two items"
+            );
+        }
+        assert_eq!(item.sources, item.source_ids.join(", "));
+        assert_eq!(item.artefacts, item.artefact_ids.join(", "));
     }
     let mut pool: Vec<String> = input
         .sources
@@ -1351,13 +1370,13 @@ fn researcher_prompt_requires_capture_uuid() {
         "NEVER put a git blob SHA",
         "content_sha256 or text_sha256 hash",
         "commit SHA or a repository path",
-        "capture that repository document with research.web_capture",
+        "NEVER capture a conveyor repository document as the source capture",
         "Never fabricate a document_id",
     ];
     let user_markers = [
         "the exact 36-character UUID returned by research.web_capture",
         "Never put a git blob SHA, content hash, commit SHA or repository path in capture.document_id",
-        "capture that repository document with research.web_capture first",
+        "The capture MUST be a published secondary source captured for that source_id with research.web_capture, never a conveyor repository document",
     ];
     for marker in system_markers {
         assert!(
@@ -1478,5 +1497,297 @@ fn compose_research_validates_capture_shape() {
             "{label}: the refusal names the capture field: {}",
             refusal.detail
         );
+    }
+}
+
+/// `@verify=B023SRC.1` — the B-023 brief plans candidate source ids separately from the brief's
+/// artefact references, deterministically and with every brief id placed once.
+#[test]
+fn research_plan_separates_candidate_sources_from_artefacts() {
+    let brief = ResearchPlanIn {
+        claim: "Conveyor makes the state of AI work visible on its boards without asking anyone, but no measurement yet shows that visibility shortens feedback or reduces rework.".to_owned(),
+        rqs: vec!["RQ-8:supports".to_owned()],
+        sources: vec!["imai-gemba-kaizen".to_owned()],
+        artefacts: vec![
+            "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
+            "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream".to_owned(),
+            "nonagenticai/conveyor docs/SPEC_V2.md §4.7 computed queues".to_owned(),
+            "https://www.lean.org/lexicon-terms/visual-management/".to_owned(),
+        ],
+        questions: Vec::new(),
+        max_items: None,
+    };
+    let first = research_plan(&brief);
+    let second = research_plan(&brief);
+    assert_eq!(first, second, "the plan is deterministic");
+    let ResearchPlanResult::Plan { items, count } = first else {
+        panic!("the B-023 brief plans: {first:?}");
+    };
+    assert_eq!(count, 1);
+    assert_eq!(items[0].id, "research-1");
+    assert_eq!(
+        items[0].source_ids,
+        vec!["imai-gemba-kaizen".to_owned()],
+        "only the brief source id is a candidate source id"
+    );
+    assert_eq!(items[0].sources, "imai-gemba-kaizen");
+    assert_eq!(
+        items[0].artefact_ids.len(),
+        4,
+        "{:?}",
+        items[0].artefact_ids
+    );
+    assert!(
+        items[0]
+            .artefact_ids
+            .contains(&"https://www.lean.org/lexicon-terms/visual-management/".to_owned())
+    );
+    assert!(
+        !items[0]
+            .source_ids
+            .iter()
+            .any(|id| id.contains("GEMBA-WALK-PRESENCE.md"))
+    );
+    let rendered = resolve(
+        &json!("Question: {{loops.research.item.question}}. Candidate source ids: {{loops.research.item.sources}}. Candidate artefacts: {{loops.research.item.artefacts}}."),
+        &TemplateCtx {
+            run: json!({"id": "run-1", "inputs": brief_inputs(&brief)}),
+            steps: Vec::new(),
+            card: json!({}),
+            board: json!({}),
+            process: json!({"key": WORKFLOW_KEY, "version": 1}),
+            loops: json!({"research": {"item": serde_json::to_value(&items[0]).expect("item")}}),
+            nodes: json!({}),
+            position: 1,
+        },
+    )
+    .expect("the item prompt template resolves")
+    .as_str()
+    .expect("rendered prompt")
+    .to_owned();
+    assert!(
+        rendered.contains("Candidate source ids: imai-gemba-kaizen")
+            && rendered.contains("Candidate artefacts:")
+            && rendered.contains("GEMBA-WALK-PRESENCE.md")
+            && rendered.contains("lean.org/lexicon-terms/visual-management/"),
+        "the item names source and artefact candidates separately: {rendered}"
+    );
+}
+
+/// `@verify=B023SRC.2` — compose refuses a repository-path or comma-joined repository-path
+/// source_id as an artefact, never mapping it to the book source id, while the exact candidate
+/// source id and the loop item id still map.
+#[test]
+fn compose_refuses_artefact_source_id() {
+    let plan_in = ResearchPlanIn {
+        claim: "Conveyor makes the state of AI work visible on its boards.".to_owned(),
+        rqs: vec!["RQ-8:supports".to_owned()],
+        sources: vec!["imai-gemba-kaizen".to_owned()],
+        artefacts: vec![
+            "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
+            "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream".to_owned(),
+        ],
+        questions: Vec::new(),
+        max_items: None,
+    };
+    let ResearchPlanResult::Plan { items, .. } = research_plan(&plan_in) else {
+        panic!("the B-023 brief plans");
+    };
+    let live_source_id = "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence";
+    let joined = "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream";
+    for offending in [live_source_id, joined] {
+        let loop_outputs = vec![json!({"output": json!({
+            "source_id": offending,
+            "kind": "secondary",
+            "capture": {"document_id": "393493aa-0172-50ec-915b-77ebe9bb40f6", "url": "https://www.lean.org/lexicon-terms/visual-management/"},
+            "claims": [{"text": "Presence is computed.", "locator": "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"}]
+        }).to_string()})];
+        let refusal = compose_research_with_plan(&loop_outputs, &items, &plan_in.sources)
+            .expect_err("an artefact source_id refuses");
+        assert_eq!(refusal.code, "invalid_research_item");
+        assert_eq!(refusal.index, 0);
+        assert!(
+            refusal.detail.contains("artefact") || refusal.detail.contains("artifact"),
+            "the refusal names the artefact rule: {}",
+            refusal.detail
+        );
+        assert!(
+            refusal.detail.contains("candidate source"),
+            "the refusal names the candidate source rule: {}",
+            refusal.detail
+        );
+    }
+
+    for source_id in ["imai-gemba-kaizen", "research-1"] {
+        let loop_outputs = vec![json!({"output": json!({
+            "source_id": source_id,
+            "kind": "secondary",
+            "capture": {"document_id": "393493aa-0172-50ec-915b-77ebe9bb40f6", "url": "https://www.lean.org/lexicon-terms/visual-management/"},
+            "claims": [{"text": "Visual management makes work visible.", "locator": "Visual Management definition"}]
+        }).to_string()})];
+        let composed = compose_research_with_plan(&loop_outputs, &items, &plan_in.sources)
+            .expect("the candidate source id and loop item id map");
+        assert_eq!(composed[0]["source_id"], json!("imai-gemba-kaizen"));
+    }
+}
+
+/// `@verify=B023SRC.3` — the researcher prompt in Rust and the seed requires one candidate
+/// source id, a captured published secondary source (never a conveyor repository document) and
+/// artefact recording for repository paths.
+#[test]
+fn researcher_prompt_source_identity_rules() {
+    let system_markers = [
+        "source_id\" MUST be exactly one candidate source id",
+        "never the research item id (such as \"research-1\")",
+        "never an artefact, repository path or URL",
+        "The capture MUST be the captured published secondary source for that source_id",
+        "NEVER capture a conveyor repository document as the source capture",
+        "never use a GitHub blob or raw file URL as a capture",
+        "a conveyor repository path is an artefact, recorded in artefacts with kind \"repo_path\"",
+        "Cite the captured secondary source by its own section heading or capture URL, never by a conveyor repository path",
+    ];
+    let user_markers = [
+        "Candidate source ids: {{loops.research.item.sources}}",
+        "Candidate artefacts: {{loops.research.item.artefacts}}",
+        "never an artefact, repository path or URL",
+        "The capture MUST be a published secondary source captured for that source_id with research.web_capture, never a conveyor repository document",
+        "repository paths belong in `artefacts` with kind \"repo_path\"",
+    ];
+    for marker in system_markers {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "RESEARCHER_SYSTEM misses {marker:?}: {RESEARCHER_SYSTEM}"
+        );
+    }
+    for marker in user_markers {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "RESEARCHER_USER misses {marker:?}: {RESEARCHER_USER}"
+        );
+    }
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let input = workflow
+            .node("researcher")
+            .unwrap_or_else(|| panic!("{label} declares the researcher node"))
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} researcher input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("researcher system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("researcher user prompt");
+        for marker in system_markers {
+            assert!(
+                system.contains(marker),
+                "{label} researcher system prompt misses {marker:?}: {system}"
+            );
+        }
+        for marker in user_markers {
+            assert!(
+                user.contains(marker),
+                "{label} researcher user prompt misses {marker:?}: {user}"
+            );
+        }
+    }
+}
+
+/// `@verify=B023J.3` — the Rust researcher system/user prompts and the seeded `blog.research`
+/// researcher messages require returning only one JSON object with no prose before or after and
+/// no markdown code fence, and require `source_id` to be exactly one candidate source id, never a
+/// comma-separated list of two or more candidate ids.
+#[test]
+fn researcher_prompt_requires_json_only_and_single_source_id() {
+    let system_markers = [
+        "Choose exactly ONE candidate source id",
+        "never a comma-separated list of two or more candidate ids",
+        "Return ONLY the JSON object with no prose before or after it and no markdown code fence",
+    ];
+    let user_markers = [
+        "Set `source_id` to exactly ONE candidate source id",
+        "never a comma-separated list of two or more candidate ids",
+        "Return ONLY the JSON object with no prose before or after and no markdown code fence",
+    ];
+    for marker in system_markers {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "the Rust researcher system prompt is missing {marker:?}: {RESEARCHER_SYSTEM}"
+        );
+    }
+    for marker in user_markers {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "the Rust researcher user prompt is missing {marker:?}: {RESEARCHER_USER}"
+        );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let input = workflow
+            .node("researcher")
+            .unwrap_or_else(|| panic!("{label} declares the researcher node"))
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} researcher input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("researcher system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("researcher user prompt");
+        for marker in system_markers {
+            assert!(
+                system.contains(marker),
+                "{label} researcher system prompt is missing {marker:?}: {system}"
+            );
+        }
+        for marker in user_markers {
+            assert!(
+                user.contains(marker),
+                "{label} researcher user prompt is missing {marker:?}: {user}"
+            );
+        }
     }
 }

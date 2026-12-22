@@ -1,0 +1,17 @@
+{
+  "error_detail": "scientific.meta_analysis is not bound for this run (invalid_value)",
+  "field_code": "invalid_value",
+  "probe_bindings_disabled": 2,
+  "probe_receipt": "docs/evidence/t14/live/32-probe-outage-2.json",
+  "probe_toolkit": "scientific",
+  "reason": "run 01a2704e-f9c9-7680-ae42-2c80199fab97 has no published binding for scientific.meta_analysis",
+  "recorded_at": "2026-12-21T16:25:16Z",
+  "refusal_class": "tool_not_ready",
+  "refusal_field": "tool",
+  "run_id": "01a2704e-f9c9-7680-ae42-2c80199fab97",
+  "schema": "t14-outage-call/v1",
+  "source": "conveyor admin action invoke --tenant nonagentic --name tools.call (deployed conveyor action route)",
+  "status": 409,
+  "tool": "scientific.meta_analysis",
+  "toolkit": "scientific"
+}

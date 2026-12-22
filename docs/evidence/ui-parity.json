@@ -1,9 +1,8 @@
 {
   "counts": {
-    "absent": 1,
-    "live": 43,
-    "pack-only": 1,
-    "partial": 4
+    "exempt": 2,
+    "live": 44,
+    "pack-only": 1
   },
   "rows": [
     {
@@ -30,7 +29,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:393"
+        "apps/web/src/app.rs:965"
       ],
       "id": "game-link",
       "note": "",
@@ -52,18 +51,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs (no route)"
-      ],
-      "id": "scope",
-      "note": "no console route for the mock page (planned on /scope)",
-      "owner": 2672,
-      "section": "studio-page",
-      "title": "Capability scope",
-      "verdict": "absent"
-    },
-    {
-      "evidence": [
-        "docs/design/v2.js:6469"
+        "docs/design/v2.js:6478"
       ],
       "id": "constraints",
       "note": "the mock's own banner: a design-pack study, not a console destination",
@@ -74,7 +62,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/architecture.rs:211",
+        "apps/web/src/screens/architecture.rs:212",
         "apps/web/e2e/adm.spec.ts",
         "18 action literal(s) in apps/web/src/screens/architecture.rs"
       ],
@@ -87,7 +75,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/agents.rs:86",
+        "apps/web/src/screens/agents.rs:81",
         "apps/web/e2e/agents.spec.ts",
         "2 action literal(s) in apps/web/src/screens/agents.rs"
       ],
@@ -126,7 +114,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/plan.rs:124",
+        "apps/web/src/screens/plan.rs:123",
         "apps/web/e2e/acceptance.spec.ts",
         "12 action literal(s) in apps/web/src/screens/plan.rs"
       ],
@@ -139,7 +127,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/validation.rs:208",
+        "apps/web/src/screens/validation.rs:203",
         "apps/web/e2e/validation.spec.ts",
         "1 action literal(s) in apps/web/src/screens/validation.rs"
       ],
@@ -152,7 +140,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:517",
+        "apps/web/src/screens/v2.rs:523",
         "apps/web/e2e/portfolio-read.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -165,7 +153,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/documents.rs:97",
+        "apps/web/src/screens/documents.rs:98",
         "apps/web/e2e/documents.spec.ts",
         "14 action literal(s) in apps/web/src/screens/documents.rs"
       ],
@@ -178,9 +166,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/execution.rs:61",
+        "apps/web/src/screens/execution.rs:76",
         "apps/web/e2e/execution.spec.ts",
-        "3 action literal(s) in apps/web/src/screens/execution.rs"
+        "4 action literal(s) in apps/web/src/screens/execution.rs"
       ],
       "id": "execution",
       "note": "",
@@ -191,7 +179,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/governance.rs:4229",
+        "apps/web/src/screens/governance.rs:4226",
         "apps/web/e2e/governance.spec.ts",
         "35 action literal(s) in apps/web/src/screens/governance.rs"
       ],
@@ -204,7 +192,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/improve.rs:381",
+        "apps/web/src/screens/improve.rs:382",
         "apps/web/e2e/acceptance.spec.ts",
         "22 action literal(s) in apps/web/src/screens/improve.rs"
       ],
@@ -217,7 +205,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/improve.rs:381",
+        "apps/web/src/screens/improve.rs:382",
         "apps/web/e2e/acceptance.spec.ts",
         "22 action literal(s) in apps/web/src/screens/improve.rs"
       ],
@@ -230,7 +218,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/jobs.rs:219",
+        "apps/web/src/screens/jobs.rs:215",
         "apps/web/e2e/jobs.spec.ts",
         "10 action literal(s) in apps/web/src/screens/jobs.rs"
       ],
@@ -243,7 +231,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/jobs.rs:219",
+        "apps/web/src/screens/jobs.rs:215",
         "apps/web/e2e/jobs.spec.ts",
         "10 action literal(s) in apps/web/src/screens/jobs.rs"
       ],
@@ -256,7 +244,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts",
         "10 action literal(s) in apps/web/src/screens/knowledge.rs"
       ],
@@ -269,9 +257,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/meetings.rs:166",
+        "apps/web/src/screens/meetings.rs:240",
         "apps/web/e2e/meetings.spec.ts",
-        "12 action literal(s) in apps/web/src/screens/meetings.rs"
+        "17 action literal(s) in apps/web/src/screens/meetings.rs"
       ],
       "id": "meetings",
       "note": "",
@@ -308,7 +296,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/organisation.rs:247",
+        "apps/web/src/screens/organisation.rs:239",
         "apps/web/e2e/organisation.spec.ts",
         "18 action literal(s) in apps/web/src/screens/organisation.rs"
       ],
@@ -321,8 +309,8 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/outputs.rs:197",
-        "apps/web/e2e/outputs.spec.ts",
+        "apps/web/src/screens/outputs.rs:198",
+        "apps/web/e2e/intake.spec.ts",
         "19 action literal(s) in apps/web/src/screens/outputs.rs"
       ],
       "id": "outputs",
@@ -334,7 +322,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/today.rs:125",
+        "apps/web/src/screens/today.rs:112",
         "apps/web/e2e/action-sheet.spec.ts",
         "6 action literal(s) in apps/web/src/screens/today.rs"
       ],
@@ -347,7 +335,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/plan.rs:124",
+        "apps/web/src/screens/plan.rs:123",
         "apps/web/e2e/acceptance.spec.ts",
         "12 action literal(s) in apps/web/src/screens/plan.rs"
       ],
@@ -360,7 +348,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:517",
+        "apps/web/src/screens/v2.rs:523",
         "apps/web/e2e/portfolio-read.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -373,7 +361,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/procedures.rs:239",
+        "apps/web/src/screens/procedures.rs:240",
         "apps/web/e2e/knowledge.spec.ts",
         "14 action literal(s) in apps/web/src/screens/procedures.rs"
       ],
@@ -386,7 +374,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:1821",
+        "apps/web/src/screens/v2.rs:1827",
         "apps/web/e2e/acceptance.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -425,7 +413,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/risks.rs:436",
+        "apps/web/src/screens/risks.rs:431",
         "apps/web/e2e/risks.spec.ts",
         "8 action literal(s) in apps/web/src/screens/risks.rs"
       ],
@@ -438,7 +426,20 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/documents.rs:97",
+        "apps/web/src/screens/v2.rs:1827",
+        "apps/web/e2e/acceptance.spec.ts",
+        "40 action literal(s) in apps/web/src/screens/v2.rs"
+      ],
+      "id": "scope",
+      "note": "",
+      "owner": null,
+      "section": "studio-page",
+      "title": "Capability scope",
+      "verdict": "live"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/documents.rs:98",
         "apps/web/e2e/documents.spec.ts",
         "14 action literal(s) in apps/web/src/screens/documents.rs"
       ],
@@ -451,7 +452,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:271",
+        "apps/web/src/screens/tools.rs:321",
         "apps/web/e2e/tools.spec.ts",
         "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
@@ -464,7 +465,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:271",
+        "apps/web/src/screens/tools.rs:321",
         "apps/web/e2e/tools.spec.ts",
         "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
@@ -477,7 +478,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/validation.rs:208",
+        "apps/web/src/screens/validation.rs:203",
         "apps/web/e2e/validation.spec.ts",
         "1 action literal(s) in apps/web/src/screens/validation.rs"
       ],
@@ -494,35 +495,11 @@
         "crates/walk-game/data/screens.json"
       ],
       "id": "/evals/improvement",
-      "note": "walk reads not named by the console screen: coach.list, lessons.list",
-      "owner": 2673,
+      "note": "walk reads exempt with reason: coach.list: the console's /improve screen renders coach.list; /evals/improvement is the benchmark hillclimb screen; lessons.list: the console's /improve screen renders lessons.list; /evals/improvement is the benchmark hillclimb screen",
+      "owner": null,
       "section": "walk-read",
       "title": "Improve",
-      "verdict": "partial"
-    },
-    {
-      "evidence": [
-        "apps/web/src/screens/execution.rs (ExecutionScreen)",
-        "crates/walk-game/data/screens.json"
-      ],
-      "id": "/execution",
-      "note": "walk reads not named by the console screen: presence.list",
-      "owner": 2673,
-      "section": "walk-read",
-      "title": "Execution room",
-      "verdict": "partial"
-    },
-    {
-      "evidence": [
-        "apps/web/src/screens/knowledge.rs (KnowledgeScreen)",
-        "crates/walk-game/data/screens.json"
-      ],
-      "id": "/knowledge/sources",
-      "note": "walk reads not named by the console screen: authoring.assets",
-      "owner": 2673,
-      "section": "walk-read",
-      "title": "Sources & retrieval",
-      "verdict": "partial"
+      "verdict": "exempt"
     },
     {
       "evidence": [
@@ -530,15 +507,15 @@
         "crates/walk-game/data/screens.json"
       ],
       "id": "/settings/inference",
-      "note": "walk reads not named by the console screen: approval_policies.list",
-      "owner": 2673,
+      "note": "walk reads exempt with reason: approval_policies.list: /settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
+      "owner": null,
       "section": "walk-read",
       "title": "Settings",
-      "verdict": "partial"
+      "verdict": "exempt"
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "effective-configuration",
@@ -550,7 +527,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/evals.rs:312",
+        "apps/web/src/screens/evals.rs:316",
         "apps/web/e2e/eval-report.spec.ts"
       ],
       "id": "evaluation",
@@ -562,7 +539,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "explain-context",
@@ -574,7 +551,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/acceptance.spec.ts"
       ],
       "id": "memory",
@@ -586,8 +563,8 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/approvals.rs:108",
-        "apps/web/e2e/approvals.spec.ts"
+        "apps/web/src/screens/approvals.rs:98",
+        "apps/web/e2e/approval-surfaces.spec.ts"
       ],
       "id": "review-release",
       "note": "all reads served",
@@ -598,7 +575,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "sources-retrieval",
@@ -610,7 +587,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:979"
+        "apps/web/src/screens/knowledge.rs:986"
       ],
       "id": "workbench-shell",
       "note": "",

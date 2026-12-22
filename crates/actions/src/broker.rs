@@ -562,12 +562,19 @@ async fn invoke_call(
                 ActionError::internal()
             })?;
         if !waived {
-            crate::control::approvals::require_approval_tx(
+            let approval_id = crate::control::approvals::require_approval_tx(
                 &mut tx,
                 &ctx,
                 "tools.call",
                 &call.tool,
                 ctx.approval_id,
+            )
+            .await?;
+            crate::control::approvals::refuse_approver_execution_tx(
+                &mut tx,
+                &ctx,
+                "tools.call",
+                approval_id,
             )
             .await?;
         }

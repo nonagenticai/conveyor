@@ -1,7 +1,7 @@
 //! S10 §7 (f): an unavailable router fails the turn, records the failure, and runs **no** tool.
 //!
 //! An unconfigured service is the deterministic form of "the breaker is open": the engine refuses
-//! with `503 action-service-unconfigured` before any HTTP call, which is the same refusal a broken
+//! with `503 unconfigured` before any HTTP call, which is the same refusal a broken
 //! breaker produces (`crates/actions/src/invoke.rs:296-302,759-776`).
 
 mod copilot;
@@ -12,8 +12,15 @@ async fn an_unavailable_router_fails_the_turn_and_runs_no_tool() {
     let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
     let model = copilot::Model::start().await;
     let running = copilot::boot(&pg, &model).await;
-    // The service is now unconfigured: the action refuses before it dials.
-    copilot::support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", "");
+    // The service is now unconfigured: the tenant's row is removed, so the action refuses
+    // before it dials.
+    sqlx::query(
+        "DELETE FROM tenant_service_endpoint WHERE tenant_id = $1 AND service = 'llm_medium'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("remove the tenant llm_medium row");
 
     let conversation = copilot::conversation(&running, "dev:alice").await;
     let (status, body) = copilot::turn(
@@ -25,7 +32,7 @@ async fn an_unavailable_router_fails_the_turn_and_runs_no_tool() {
     .await;
 
     assert_eq!(status, 503, "an unavailable router must answer 503: {body}");
-    assert_eq!(body["type"], "action-service-unconfigured", "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
     assert!(
         body["detail"]
             .as_str()
@@ -46,10 +53,7 @@ async fn an_unavailable_router_fails_the_turn_and_runs_no_tool() {
     assert_eq!(assistant["role"], "assistant");
     assert_eq!(assistant["meta"]["status"], "failed", "{assistant}");
     assert_eq!(assistant["meta"]["error"]["status"], 503, "{assistant}");
-    assert_eq!(
-        assistant["meta"]["error"]["type"],
-        "/problems/action-service-unconfigured"
-    );
+    assert_eq!(assistant["meta"]["error"]["type"], "/problems/unconfigured");
 
     // Zero tool invocations, zero model calls: the copilot never invents a tool call.
     assert_eq!(

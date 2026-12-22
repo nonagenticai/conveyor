@@ -151,7 +151,7 @@ run/caller clock — and writes it to `strata_rag` as one document:
 
 | field | value |
 |---|---|
-| store | the tenant's root store (one parentless `leaf` per tenant; its id is recorded in `tenant_memory_store`, migration 0219, so consolidation and recall resolve the same store idempotently) |
+| store | the tenant's root store (one parentless `leaf` per tenant; its id is recorded in `tenant_memory_store`, migration 0228, so consolidation and recall resolve the same store idempotently) |
 | `source_id` | `conveyor:work:<card_id>` |
 | `source_run` | the consolidation id |
 | `metadata` | `{project_id, card_id, run_ids[], capability_ids[], run_ids_total, capability_ids_total, last_consolidated_at, consolidation_id, rows_offered, rows_kept, truncated, content_hash}` |

@@ -1,0 +1,27 @@
+{
+  "schema": "t18-record-receipt/v1",
+  "issue": 3190,
+  "head_sha": "b154b5e235a053fcb31e221bb5a9a92770e4d661",
+  "recorded_at": "2026-12-21T08:06:55Z",
+  "note": "commands run on the clean working tree at head_sha; this receipt is committed in the following docs-only commit (#3190)",
+  "checks": [
+    {
+      "id": "four-state",
+      "command": "bash scripts/ci/tests/web_four_state.sh",
+      "exit": 0,
+      "result": "web_four_state: OK — 6 spec(s) name all four states (empty, error, happy, refusal)."
+    },
+    {
+      "id": "no-fixture",
+      "command": "bash scripts/ci/tests/web_no_fixture.sh",
+      "exit": 0,
+      "result": "web_no_fixture: OK — 98 destination screen(s) render no static fixture."
+    },
+    {
+      "id": "capability",
+      "command": "python3 scripts/ci/tests/t18_capability.py",
+      "exit": 0,
+      "result": "t18_capability: OK — the declared gate's stored-capability clauses are discharged"
+    }
+  ]
+}

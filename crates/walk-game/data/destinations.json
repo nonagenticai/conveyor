@@ -475,6 +475,24 @@
       "view": "DataGovernanceScreen",
       "room": "governance",
       "owner": "T15"
+    },
+    {
+      "path": "/repositories",
+      "view": "RepositoriesScreen",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
+      "path": "/development",
+      "view": "DevelopmentScreen",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
+      "path": "/issues",
+      "view": "IssuesScreen",
+      "room": "portfolio",
+      "owner": "T18"
     }
   ]
 }

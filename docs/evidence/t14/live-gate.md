@@ -140,6 +140,28 @@ The live `toolkits.publish` runs **after** this merge deploys, for the same reas
 row before it carries them. These two receipts prove the engine path, not the DB row; the
 post-merge publish plus probe is the row's proof.
 
+## 2026-12-21 execution — the `github` toolkit and the conveyor tenant bindings (#3178)
+
+`github` is published by this run. The named probe reads `latest_toolkit` whatever its status, so
+the deployed build measured the draft row v1 before this merge; the one live read went through the
+deployed action route (`POST /api/github` via the human `conveyor-approver` bearer, role `admin`,
+tenant `nonagentic`) because the admin CLI refuses external actions.
+
+| Clause | Result | Receipt |
+|---|---|---|
+| a live probe for `github` | **PASS** — `tools.probe {"toolkit":"github","dry_run":true}` → `probe: live`, HTTP 200, 6 ms, toolkit v1, service `coding` | `2026-12-21/01-probe.json` |
+| a live probe for `coding` | **PASS** — `tools.probe {"toolkit":"coding","dry_run":true}` → `probe: live`, HTTP 200, 5 ms, toolkit v8 | `2026-12-21/02-probe-coding.json` |
+| one live GitHub read | **PASS** — `github.issues_get {"op":"issues_get","repo":"nonagenticai/conveyor","issue_number":3178}` → issue 3178, `title` T14/T13, `state` open, engine `duration_ms` 1189, request `edd2af7b-…`; no credential returned | `2026-12-21/14-call-github.json` (input and envelope beside it) |
+
+The live `toolkits.publish` and the seeded tenant bindings run **after** this merge deploys:
+`publish.rs:59` reads the embedded manifests, so the deployed binary cannot write the `published`
+github row or bind the tenant before it carries the seed. `seed/tenant-tool-bindings.json` declares
+the conveyor tenant's `github` (`github.token`) and `coding` (`licence.token`) bindings on the
+self-development role agents, applied idempotently by `scripts/ci/apply-tenant-tool-bindings.py`;
+the broker construction proof (published version, probe, bound call with the sealed alias, one
+`tool_call` row, and `409 tool_not_ready` for an absent or disabled binding) is
+`crates/actions/tests/toolkit_bindings.rs`.
+
 ## Open, not gate-blocking
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the
@@ -147,3 +169,25 @@ post-merge publish plus probe is the row's proof.
 - Issue 561 (research and Lean toolkits, first wave) remains open; `lean4` is a draft and outside
   the published-toolkit clause. `webscraper` is published by #1672.
 - T14 stays `active` by its acceptance manifest; closure is not part of this gate.
+
+## 2026-12-21 execution — T14 catalogue and receipt truth (#3187)
+
+The T14 catalogue and gate truth reconciliation ran against the deployed conveyor
+(`admin action invoke --tenant nonagentic`, the same engine as the action route):
+
+- **P1 catalogue.** `docs/evidence/t14/toolkit-catalogue.json` records one status or disposition
+  for every SPEC_V2 §12 T14 service and planned draft, including the `evidence_review` and planned
+  AHTAPol draft entries, the `video_compiler` (absorbed in `media_production`) and `w2v_orchestrator`
+  (out of scope) dispositions, and `discovery` as published after the 2026-12-07 probe and call.
+  `docs/evidence/t14/estate-toolkit-drafts.json` now matches the actual seed draft set
+  (`github`, `media_production`, `youtube`).
+- **P2 zero-use report.** `2026-12-21/02b-zero-use-after.json` is the live `tools.usage` answer
+  (`window_days: 30`, `since: 2026-11-21T16:22:22Z`): 150 rows covering all 12 published toolkits
+  and their published tool versions (37 zero-use).
+- **P3 external live call.** `2026-12-21/14-call-discovery.json` is a fresh live
+  `discovery.search` call through the broker (`input`, `envelope` and ledger row
+  `01a2996a-8f5c-79d4-9113-864499311510` filed beside it); the gate and receipt test now
+  content-verify every published external toolkit's destination answer and recorded request input.
+- **P4 outage call.** `2026-12-21/33-call-outage-2.json` records the structured 409 `tools.call`
+  refusal for `scientific.meta_analysis` (`refusal_class: tool_not_ready`, `field_code:
+  invalid_value`), tied to the outage probe `32-probe-outage-2.json` toolkit `scientific`.

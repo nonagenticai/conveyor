@@ -58,9 +58,10 @@ contract §2.3. For each row the delivery session records:
 
 The register's delivery notes apply unchanged: T20-A3 (architecture-analysis) has no separate
 document unless the live category is read on its own, in which case the delivery session splits it
-and records the determination; T20-A5 is the live T9 artefact set with its links, and the
-`docs/architecture/t20/` manifest stays deferred until `scripts/model-artefacts.py --inventory`
-names T20.
+and records the determination; T20-A5 is the live T9 artefact set with its links, the
+`docs/architecture/t20/manifest.json` (`model-artefacts/v1`, `project_key` T20, `project_id`
+`01a249bc-6380-7de8-bf09-8367397aa880`) and the seven live approved rows recorded in
+`docs/plans/T20/architecture-design.md:85-94`.
 
 ## 3. Evidence table — skeleton
 
