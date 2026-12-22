@@ -395,7 +395,7 @@ async fn laya_decide(
     // the policy first keeps every other compile free of an audit row and a network hop.
     let has_policy = match store::begin_scoped(pool, tenant).await {
         Ok(mut tx) => matches!(
-            store::ladder::effective_policy_tx(&mut *tx, tenant, PROMPT_PREPARE_KIND, None).await,
+            store::ladder::effective_policy_tx(&mut tx, tenant, PROMPT_PREPARE_KIND, None).await,
             Ok(Some(_))
         ),
         Err(_) => false,
@@ -644,7 +644,7 @@ async fn compaction_prompt(
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(store::prompt::PromptStoreError::Db)?;
-    let record = store::prompt::get_prompt_tx(&mut *tx, tenant, "prompt_compact", 1)
+    let record = store::prompt::get_prompt_tx(&mut tx, tenant, "prompt_compact", 1)
         .await?
         .ok_or_else(|| PromptError::Unresolved(PROMPT_COMPACT_REF.to_owned()))?;
     tx.commit()
