@@ -307,7 +307,7 @@ PY
 # ── T20REC.4 — the live record reads back the reconciled issues and link ───────────────────
 rec4() {
   local out
-  if out="$(python3 -I - <<'PY' 2>&1
+  IFS= read -r -d '' PY_SCRIPT <<'PY' || true
 import json
 import os
 import pathlib
@@ -423,7 +423,7 @@ journal = (EV / "journal.md").read_text(encoding="utf-8")
 for token in ("projects.update", "benefits.link", "ae6c9ae6f5", LINK_ID, WBS_ID, PROJECT_ID, PROGRAMME_ID):
     assert token in journal, f"live journal lacks {token}"
 PY
-)"; then
+  if out="$(printf '%s' "$PY_SCRIPT" | python3 -I - 2>&1)"; then
     ok "T20REC.4 live read-back shows T20 meta.issues names the seven unit issues and one T20→B7 benefit_link (edge 01a297a1-0b10-7bd8-8fc6-832ec75682c4, output_ref 01a26f28-ed8e-7c0e-a1d3-5f958eeecd58) matching msp-profile §3; no snapshot hand-edited"
   else
     printf '%s\n' "$out"
