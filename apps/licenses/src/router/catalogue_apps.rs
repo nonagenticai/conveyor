@@ -109,7 +109,6 @@ pub struct AppUpdate {
     /// App description (null clears it)
     pub description: Option<String>,
     /// Who holds a licence: human, platform or automation
-    #[schema(inline)]
     pub audience: Option<Audience>,
     /// Replacement issuer list (tenant_owner keys); omitted preserves the current issuers.
     pub issuers: Option<Vec<String>>,
@@ -751,7 +750,7 @@ pub async fn update_app(
             "Role 'license-admin' required",
         ));
     }
-    let mut changes = parse_app_update(&body)?;
+    let changes = parse_app_update(&body)?;
     if changes.is_empty() {
         return Err(Refusal::detail(
             StatusCode::BAD_REQUEST,
@@ -777,7 +776,7 @@ pub async fn update_app(
     )
     .await?;
 
-    if let Some(requested) = changes.issuers.clone() {
+    if let Some(requested) = changes.issuers.as_ref() {
         let caller_owner = issuance::require_known_owner(&user)?;
         let mut foreign: Vec<String> = requested
             .iter()

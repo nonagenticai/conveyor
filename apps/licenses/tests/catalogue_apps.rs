@@ -1018,7 +1018,7 @@ async fn patch_app_issuer_rules_and_preservation() {
     assert_eq!(issuers, vec!["owner-a".to_owned()]);
 
     let (status, body) = patch(
-        route(&db, admin("owner-a")),
+        route(&db, cross_owner()),
         &format!("/apps/{APP_ALPHA}"),
         json!({"issuers": ["ghost-owner"]}),
     )

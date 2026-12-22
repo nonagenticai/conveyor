@@ -192,6 +192,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         internal_ensure::BundleEnsureRefusal,
         internal_ensure::BundleEnsureRequest,
         internal_ensure::BundleEnsureResponse,
+        internal_reads::Audience,
         internal_reads::InternalAppResponse,
         internal_reads::InternalLicenseResponse,
         internal_reads::InternalSubjectResponse,
