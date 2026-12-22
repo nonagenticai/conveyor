@@ -3854,8 +3854,9 @@ async fn dev_gate_set_set(
             403,
             "gate_set_immutable",
             format!(
-                "{GATE_SET_CHANGE_GATE}: a {} binding cannot change the gate set of {}; the \
-                 implementing project's binding is refused (D8)",
+                "{GATE_SET_CHANGE_GATE}: a {} principal cannot change the gate set of {} while a \
+                 development project delivers through it; the implementing project's binding is \
+                 refused (D8)",
                 ctx.actor_kind, repository.url
             ),
         ));

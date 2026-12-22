@@ -44,6 +44,34 @@ fn request_kind(actor: Uuid, actor_kind: &str, action: &str, input: Value) -> In
     }
 }
 
+/// A machine channel request: an MCP channel with the compiled default grants (which include
+/// `approvals.decide`), so precheck passes the grant lane and the handler and store enforce the
+/// human-only and implementing-project refusals.
+fn channel_request(actor: Uuid, actor_kind: &str, action: &str, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: actor_kind.to_owned(),
+        role: Role::KataExecutor,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Channel(conveyor_auth::ChannelAuthority::new(
+            "mcp",
+            None,
+            Default::default(),
+        )),
+        credential_alias: None,
+        request_id: Some(format!("rid-{action}")),
+        trace_id: Some(format!("trace-{action}")),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
 fn request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
     request_kind(actor, "user", action, input)
 }
@@ -718,7 +746,7 @@ async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
     let refused_binding = refused(
         &pg,
         alice.tenant,
-        request_kind(
+        channel_request(
             binding,
             "service",
             "approvals.decide",
