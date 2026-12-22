@@ -1,8 +1,8 @@
 //! `@verify=B023CIT.1` — the live B-023 review citation pair: a manifest listing the book source
-//! `imai-gemba-kaizen` with a dossier claim captured from a secondary document (`§2 The stream`)
+//! `imai-gemba-kaizen` with a dossier claim captured from a published secondary source (`§2 The stream`)
 //! fails `sources.declared_not_cited` while the body carries only `{{claim:…}}` markers, and
-//! passes when the article renders `{{cite:imai-gemba-kaizen, §2 The stream}}` or the recorded
-//! capture URL to a `<span class="cite">` span.
+//! passes when the article renders `{{cite:imai-gemba-kaizen, §2 The stream}}` or the captured
+//! published URL to a `<span class="cite">` span.
 
 mod common;
 
@@ -11,7 +11,7 @@ use conveyor_blog::{
 };
 
 const LIVE_SOURCE: &str = "imai-gemba-kaizen";
-const LIVE_URL: &str = "https://github.com/nonagenticai/conveyor/blob/b9ee2213ef9939abe435d34547a056d0290d1b14/docs/design/GEMBA-WALK-PRESENCE.md";
+const LIVE_URL: &str = "https://www.lean.org/lexicon-terms/visual-management/";
 const LIVE_DOSSIER: &str = r#"
 [meta]
 slug = "fields-clean"
@@ -24,8 +24,8 @@ id = "imai-gemba-kaizen"
 [[source.claim]]
 text = "The stream publishes presence events on every run transition."
 kind = "secondary"
-sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
-url = "https://github.com/nonagenticai/conveyor/blob/b9ee2213ef9939abe435d34547a056d0290d1b14/docs/design/GEMBA-WALK-PRESENCE.md"
+sections = "§2 The stream"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
 "#;
 
 const CLEAN_CITATION: &str = r#"<span class="cite">(msp-5, ch. 4, pp. 61–74)</span>"#;
@@ -173,7 +173,7 @@ fn listed_book_source_citation_parity() {
         report.findings
     );
 
-    // The recorded capture URL is the other accepted secondary locator.
+    // The captured published URL is the other accepted secondary locator.
     let url_cited = uncited.replacen(
         "<p>The source states the rule and its boundary: .</p>",
         &format!(

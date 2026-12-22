@@ -964,7 +964,7 @@ const LIVE_SOURCE: &str = "imai-gemba-kaizen";
 const LIVE_CITE_SUFFIX: &str = " It cites {{cite:imai-gemba-kaizen, §2 The stream}}.";
 
 /// The merged dossier the live B-023 review checked: `imai-gemba-kaizen` carries a `kind =
-/// "secondary"` claim captured from `docs/design/GEMBA-WALK-PRESENCE.md §2 The stream`.
+/// "secondary"` claim captured from the published secondary source (`§2 The stream`).
 const LIVE_REVIEW_DOSSIER: &str = r#"
 [meta]
 slug = "seeded-review"
@@ -977,15 +977,15 @@ id = "imai-gemba-kaizen"
 [[source.claim]]
 text = "The stream publishes presence events on every run transition."
 kind = "secondary"
-sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
-url = "https://github.com/nonagenticai/conveyor/blob/b9ee2213ef9939abe435d34547a056d0290d1b14/docs/design/GEMBA-WALK-PRESENCE.md"
+sections = "§2 The stream"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
 "#;
 
 /// The per-beat slice for the live citation fixture: the evidence slice carries the captured
 /// secondary claim and source id the fixer must cite.
 fn live_review_beat_slice_body(beat: &str) -> String {
     format!(
-        "[meta]\nslug = \"seeded-review\"\ntitle = \"slice {beat}\"\n\n[[source]]\nid = \"imai-gemba-kaizen\"\n\n[[source.claim]]\ntext = \"The stream publishes presence events on every run transition.\"\nkind = \"secondary\"\nsections = \"docs/design/GEMBA-WALK-PRESENCE.md §2 The stream\"\nurl = \"https://github.com/nonagenticai/conveyor/blob/b9ee2213ef9939abe435d34547a056d0290d1b14/docs/design/GEMBA-WALK-PRESENCE.md\"\n"
+        "[meta]\nslug = \"seeded-review\"\ntitle = \"slice {beat}\"\n\n[[source]]\nid = \"imai-gemba-kaizen\"\n\n[[source.claim]]\ntext = \"The stream publishes presence events on every run transition.\"\nkind = \"secondary\"\nsections = \"§2 The stream\"\nurl = \"https://www.lean.org/lexicon-terms/visual-management/\"\n"
     )
 }
 
@@ -2921,7 +2921,7 @@ async fn seeded_review_live_citation_fix_resolves_the_declared_source_check() {
     assert!(
         fix1_user.contains("Failure source: check_finding")
             && fix1_user.contains("lists 'imai-gemba-kaizen' in sources")
-            && fix1_user.contains("docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"),
+            && fix1_user.contains("§2 The stream"),
         "fix1 receives the failing evidence, reason and slice: {fix1_user}"
     );
 
