@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-22",
-    "git_sha": "f6eaacfb262e01f06c425fa8608ad8f06ed9a4f7",
+    "git_sha": "71f609c941afb68c26d2e8a79c76ad356a07e333",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 82,
-    "actions": 1203,
-    "attrs": 1087,
+    "actions": 1213,
+    "attrs": 1097,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "93dfc121a41fff246429676c7e58129bcce2cce8e43be4fe1431f43407e17082",
-    "actions_sha256": "96e187c812a020a7ee5c05daf8194c0f6cfa88d7b20e94478249592f3205a8a0",
-    "actions_json_sha256": "010fa4ecbd96ff4328cad18119a32614b8c2c9069d204888401b36cc4c04d97d",
+    "actions_sha256": "3e2754b45cd41784708c0296e896edfcb8a00de96c698112f68c36d19ebcdb7a",
+    "actions_json_sha256": "f93193bab972a1e12c90709db0dce9a5ee76fefcc28ed52522bc62d93b7ca5e5",
     "scope_map_entries": 84
   },
   "routes": [
@@ -5803,6 +5803,163 @@
     },
     {
       "name": "content.leaderboard_snapshot",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.newsletter_preview",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.newsletter_send",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "send",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "documents:write",
+        "messages:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.page_cleanup",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write",
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.page_commit",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "documents:write",
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.page_merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write",
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.page_open_pr",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "documents:write",
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.page_render",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.page_status",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read",
+        "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.public_link_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read",
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.video_input_pack",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

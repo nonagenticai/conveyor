@@ -521,6 +521,38 @@
       "class": "write",
       "target": "crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false"
     },
+    "content.newsletter_preview": {
+      "class": "write",
+      "target": "crates/actions/tests/content_newsletter.rs::issue_preview_and_qa"
+    },
+    "content.newsletter_send": {
+      "class": "send",
+      "target": "crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport"
+    },
+    "content.page_cleanup": {
+      "class": "write",
+      "target": "crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup"
+    },
+    "content.page_commit": {
+      "class": "write",
+      "target": "crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry"
+    },
+    "content.page_merge": {
+      "class": "write",
+      "target": "crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup"
+    },
+    "content.page_open_pr": {
+      "class": "write",
+      "target": "crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge"
+    },
+    "content.page_render": {
+      "class": "write",
+      "target": "crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff"
+    },
+    "content.video_input_pack": {
+      "class": "write",
+      "target": "crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render"
+    },
     "conversations.import_turns": {
       "class": "write",
       "target": "crates/actions/tests/conversations.rs::import_orders_turns_by_seq"

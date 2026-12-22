@@ -258,12 +258,22 @@ mod compliance_findings;
 mod compliance_register;
 #[path = "content_benchmarks.rs"]
 mod content_benchmarks;
+#[path = "content_delivery.rs"]
+mod content_delivery;
 #[path = "content_evidence.rs"]
 mod content_evidence;
 #[path = "content_family_reachability.rs"]
 mod content_family_reachability;
+#[path = "content_newsletter.rs"]
+mod content_newsletter;
+#[path = "content_public_links.rs"]
+mod content_public_links;
 #[path = "content_spec.rs"]
 mod content_spec;
+#[path = "content_video_inputs.rs"]
+mod content_video_inputs;
+#[path = "content_website_adapter.rs"]
+mod content_website_adapter;
 #[path = "conversations.rs"]
 mod conversations;
 #[path = "copilot_coverage.rs"]
@@ -492,6 +502,8 @@ mod knowledge_binding;
 mod knowledge_read_models;
 #[path = "ladder_human_gate.rs"]
 mod ladder_human_gate;
+#[path = "ladder_laya.rs"]
+mod ladder_laya;
 #[path = "lead_capture.rs"]
 mod lead_capture;
 #[path = "lead_qualification_handover.rs"]

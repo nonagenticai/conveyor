@@ -1,0 +1,1852 @@
+#![forbid(unsafe_code)]
+//! CONTENT WP4 (conveyor#2944) — the git delivery lane and its governance.
+//!
+//! Five actions over the existing GitHub transport (`crates/actions/src/integrations/github.rs`)
+//! and the document-first delivery record (`document.meta.content_delivery`, schema
+//! `content.delivery/1`; no new table is claimed unless measured):
+//!
+//! * `content.page_commit` — claims the branch first, applies the rendered file plan and any build
+//!   outputs, retries a non-fast-forward commit at most twice after re-reading the base and never
+//!   forces, and adopts the existing branch for a repeat of the same plan;
+//! * `content.page_open_pr` — requires the copy/evidence/figure/SEO/caveats checks ok and a passing
+//!   `content.qa_report/1` for the same `page_plan_sha` (plus any configured approval), opens or
+//!   adopts exactly one non-draft PR carrying the `Closes` line when configured, the BDD story,
+//!   per-scenario DoD evidence and the plan sha, refuses a changed plan and never merges;
+//! * `content.page_status` — one bounded read of branch head, PR state and check runs, with no
+//!   wait loop;
+//! * `content.page_merge` — exists only behind an explicit approved gate with merge-queue
+//!   semantics (`enqueuePullRequest`), never automatic, and refuses self-approval;
+//! * `content.page_cleanup` — after merge, removes the head branch and records the delivery
+//!   closed under the stated retention policy, also behind a distinct approval.
+
+use base64::Engine as _;
+use conveyor_domain::{ApprovalStatus, TenantId};
+use conveyor_store as store;
+use conveyor_store::document::{DocumentPatch, DocumentRecord, NewDocument};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::integrations::github::{GitHubError, TreeChange};
+use crate::invoke::{ActionError, HandlerCtx};
+
+use super::common;
+use super::public_links::{PublicLinkItem, host_findings};
+use super::website_adapter::{PAGE_PLAN_KEY, PAGE_PLAN_SCHEMA, PagePlan};
+
+/// The document metadata key carrying the delivery record.
+pub const DELIVERY_KEY: &str = "content_delivery";
+/// The delivery-record schema marker.
+pub const DELIVERY_SCHEMA: &str = "content.delivery/1";
+/// The QA report document schema marker (`content.qa_report/1`).
+pub const QA_REPORT_SCHEMA: &str = "content.qa_report/1";
+/// The QA report metadata key.
+pub const QA_REPORT_KEY: &str = "qa_report";
+/// The stated retention policy recorded when a delivery is closed.
+pub const DELIVERY_RETENTION_POLICY: &str = "documents and artifacts are retained; the delivery branch is removed after merge; the PR record is retained";
+/// The approval gate for opening a PR when approval is configured.
+pub const PAGE_OPEN_PR_GATE: &str = "content.page_open_pr";
+/// The approval gate for enqueuing a delivery PR on the merge queue.
+pub const PAGE_MERGE_GATE: &str = "content.page_merge";
+/// The approval gate for cleaning up a merged delivery branch.
+pub const PAGE_CLEANUP_GATE: &str = "content.page_cleanup";
+/// How many non-fast-forward retries are allowed after re-reading the base.
+pub const MAX_COMMIT_RETRIES: u32 = 2;
+
+fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    common::invalid(field, code, detail)
+}
+
+fn conflict(code: &'static str, detail: impl Into<String>) -> ActionError {
+    common::conflict(code, detail)
+}
+
+// ── the delivery record ───────────────────────────────────────────────────────────────────
+
+/// The tenant-scoped delivery record stored under `document.meta.content_delivery`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DeliveryRecord {
+    /// The schema marker.
+    pub schema: String,
+    /// The owning tenant slug.
+    pub tenant: String,
+    /// The repository row id.
+    pub repository_id: String,
+    /// The base branch.
+    pub base: String,
+    /// The deterministic head branch.
+    pub branch: String,
+    /// The page-plan sha the lane carries.
+    pub plan_sha: String,
+    /// The content page-plan document id.
+    pub plan_document_id: String,
+    /// The head commit sha the branch carries.
+    pub commit_sha: Option<String>,
+    /// The pull request number.
+    pub pr_number: Option<u64>,
+    /// The pull request browser URL.
+    pub pr_url: Option<String>,
+    /// The files the branch carries.
+    pub files: Vec<String>,
+    /// `committed | pr_open | merge_queued | closed`.
+    pub status: String,
+    /// Whether opening the PR requires an approved `content.page_open_pr` gate.
+    pub requires_approval: bool,
+    /// The approving `content.page_open_pr` gate id, when one authorised the PR.
+    pub open_pr_approval_id: Option<String>,
+    /// The approving `content.page_merge` gate id, when one enqueued the merge.
+    pub merge_approval_id: Option<String>,
+    /// The GitHub merge-queue position, when queued.
+    pub merge_queue_position: Option<u64>,
+    /// The GitHub merge-queue state, when queued.
+    pub merge_state: Option<String>,
+    /// The merge commit sha once merged.
+    pub merge_commit_sha: Option<String>,
+    /// The retention policy recorded when the delivery was closed.
+    pub retention_policy: Option<String>,
+    /// Who created the delivery record.
+    pub created_by: Option<String>,
+    /// When the delivery record was created.
+    pub created_at: String,
+}
+
+fn delivery_document_id(tenant: TenantId, repository_id: Uuid, branch: &str) -> Uuid {
+    Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        format!("conveyor:content.page_commit:{tenant}:{repository_id}:{branch}").as_bytes(),
+    )
+}
+
+fn delivery_body(record: &DeliveryRecord) -> String {
+    format!(
+        "# Content delivery\n\nRepository: {}\nBranch: {}\nPlan SHA: `{}`\nStatus: {}\n",
+        record.repository_id, record.branch, record.plan_sha, record.status
+    )
+}
+
+async fn store_new_delivery_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    id: Uuid,
+    record: &DeliveryRecord,
+    action: &str,
+) -> Result<DocumentRecord, ActionError> {
+    let body = delivery_body(record);
+    let body_sha = crate::spec::sha256_hex(body.as_bytes());
+    let actor = common::recorded_actor(ctx.actor_id);
+    let mut meta_map = serde_json::Map::new();
+    meta_map.insert("content_type".to_owned(), json!("text/markdown"));
+    meta_map.insert("size_bytes".to_owned(), json!(body.len() as i64));
+    meta_map.insert("sha256".to_owned(), json!(body_sha));
+    meta_map.insert("schema".to_owned(), json!(DELIVERY_SCHEMA));
+    meta_map.insert("plan_sha".to_owned(), json!(record.plan_sha));
+    meta_map.insert(
+        DELIVERY_KEY.to_owned(),
+        serde_json::to_value(record).map_err(|_| ActionError::internal())?,
+    );
+    let meta = Value::Object(meta_map);
+    let document = NewDocument {
+        id,
+        project_id: None,
+        card_id: None,
+        parent_document_id: None,
+        kind: "document".to_owned(),
+        title: format!("Content delivery {}", record.branch),
+        status: "active".to_owned(),
+        object_key: None,
+        content_hash: Some(body_sha),
+        body: Some(body),
+        external_ref: None,
+        meta,
+        publishable: false,
+        category: Some("content_delivery".to_owned()),
+        unit: None,
+        created_by: actor,
+        updated_by: actor,
+    };
+    let created = store::document::create_document_tx(&mut *conn, ctx.tenant, &document)
+        .await
+        .map_err(|error| crate::documents::document_error(error, action))?;
+    common::write_revision_tx(&mut *conn, ctx.tenant, &created, "created", actor).await?;
+    common::emit_created_tx(&mut *conn, ctx, &created, DELIVERY_SCHEMA).await?;
+    Ok(created)
+}
+
+async fn update_delivery_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    current: &DocumentRecord,
+    record: &DeliveryRecord,
+    label: &str,
+    action: &str,
+) -> Result<DocumentRecord, ActionError> {
+    let body = delivery_body(record);
+    let body_sha = crate::spec::sha256_hex(body.as_bytes());
+    let actor = common::recorded_actor(ctx.actor_id);
+    let mut meta = match current.meta.clone() {
+        Value::Object(map) => map,
+        _ => serde_json::Map::new(),
+    };
+    meta.insert("content_type".to_owned(), json!("text/markdown"));
+    meta.insert("size_bytes".to_owned(), json!(body.len() as i64));
+    meta.insert("sha256".to_owned(), json!(body_sha));
+    meta.insert("schema".to_owned(), json!(DELIVERY_SCHEMA));
+    meta.insert("plan_sha".to_owned(), json!(record.plan_sha));
+    meta.insert(
+        DELIVERY_KEY.to_owned(),
+        serde_json::to_value(record).map_err(|_| ActionError::internal())?,
+    );
+    let patch = DocumentPatch {
+        meta: Some(Value::Object(meta)),
+        body: Some(body),
+        content_hash: Some(body_sha),
+        updated_by: actor,
+        ..DocumentPatch::default()
+    };
+    let updated = store::document::update_document_revisioned_tx(
+        &mut *conn,
+        ctx.tenant,
+        current.id,
+        current.version,
+        &patch,
+        label,
+        actor,
+    )
+    .await
+    .map_err(|error| crate::documents::document_error(error, action))?;
+    common::emit_updated_tx(&mut *conn, ctx, &updated, DELIVERY_SCHEMA).await?;
+    Ok(updated)
+}
+
+async fn load_delivery_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    action: &str,
+) -> Result<(DocumentRecord, DeliveryRecord), ActionError> {
+    let current =
+        common::load_active_document_tx(&mut *conn, tenant, id, "delivery_document_id", action)
+            .await?;
+    let raw = current.meta.get(DELIVERY_KEY).cloned().ok_or_else(|| {
+        invalid(
+            "delivery_document_id",
+            "not_a_delivery",
+            "the document carries no meta.content_delivery",
+        )
+    })?;
+    let record: DeliveryRecord = serde_json::from_value(raw).map_err(|error| {
+        invalid(
+            "delivery_document_id",
+            "not_a_delivery",
+            format!("the stored delivery record is not readable: {error}"),
+        )
+    })?;
+    if record.schema != DELIVERY_SCHEMA {
+        return Err(invalid(
+            "delivery_document_id",
+            "not_a_delivery",
+            format!("expected delivery schema {DELIVERY_SCHEMA}"),
+        ));
+    }
+    Ok((current, record))
+}
+
+async fn load_plan_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    action: &str,
+) -> Result<(DocumentRecord, PagePlan), ActionError> {
+    let document =
+        common::load_active_document_tx(&mut *conn, tenant, id, "plan_document_id", action).await?;
+    let raw = document.meta.get(PAGE_PLAN_KEY).cloned().ok_or_else(|| {
+        invalid(
+            "plan_document_id",
+            "not_a_plan",
+            "the document carries no meta.page_plan",
+        )
+    })?;
+    let plan: PagePlan = serde_json::from_value(raw).map_err(|error| {
+        invalid(
+            "plan_document_id",
+            "not_a_plan",
+            format!("the stored page plan is not readable: {error}"),
+        )
+    })?;
+    if plan.schema != PAGE_PLAN_SCHEMA || !common::is_sha256(&plan.page_plan_sha) {
+        return Err(invalid(
+            "plan_document_id",
+            "not_a_plan",
+            format!("the page plan must carry schema {PAGE_PLAN_SCHEMA} and a sha256"),
+        ));
+    }
+    Ok((document, plan))
+}
+
+// ── the distinct human gate ───────────────────────────────────────────────────────────────
+
+async fn require_human_gate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    target: &str,
+    approval_id: Option<Uuid>,
+    not_distinct: &[Option<Uuid>],
+    action: &'static str,
+) -> Result<Uuid, ActionError> {
+    let Some(id) = approval_id else {
+        return Err(ActionError::new(
+            403,
+            "approval_required",
+            format!(
+                "{action} is human-gated: an approved `{gate}` approval for `{target}` must be named in `approval_id`"
+            ),
+        ));
+    };
+    let record = store::approval::get_approval_tx(&mut *conn, tenant, id)
+        .await
+        .map_err(|error| crate::control::approval_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                403,
+                "approval_not_found",
+                format!("no approval {id} in this tenant"),
+            )
+        })?;
+    if record.approval.status != ApprovalStatus::Approved {
+        return Err(ActionError::new(
+            403,
+            "approval_not_approved",
+            format!(
+                "approval {id} is {}; only an approved gate authorises {action}",
+                record.approval.status.as_str()
+            ),
+        ));
+    }
+    if record.approval.gate != gate {
+        return Err(ActionError::new(
+            403,
+            "approval_wrong_action",
+            format!(
+                "approval {id} was opened for {:?}, not {gate}",
+                record.approval.gate
+            ),
+        ));
+    }
+    let stored = record
+        .meta
+        .get("target")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if stored != target {
+        return Err(ActionError::new(
+            403,
+            "approval_wrong_target",
+            format!("approval {id} authorises {stored:?}, not {target:?}"),
+        ));
+    }
+    let rows: Vec<(Uuid,)> = sqlx::query_as(
+        "SELECT approver_id FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'
+          ORDER BY created_at, approver_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action, "read the gate's approving decisions");
+        ActionError::internal()
+    })?;
+    let approvers: Vec<Uuid> = rows.into_iter().map(|(approver,)| approver).collect();
+    if approvers.is_empty() {
+        return Err(ActionError::new(
+            403,
+            "approval_not_approved",
+            format!("approval {id} has no approving decision"),
+        ));
+    }
+    let self_approved = approvers.iter().any(|approver| {
+        Some(*approver) == record.requested_by
+            || not_distinct
+                .iter()
+                .any(|candidate| *candidate == Some(*approver))
+    });
+    if self_approved {
+        return Err(conflict(
+            "self_approved",
+            format!(
+                "{action}: approval {id} was approved by its requester or the content author; a distinct reviewer must decide the gate"
+            ),
+        ));
+    }
+    Ok(id)
+}
+
+// ── content.page_commit ───────────────────────────────────────────────────────────────────
+
+/// One file change supplied with the commit request (for example a build output).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContentFileIn {
+    /// Repository-relative path.
+    pub repo_path: String,
+    /// UTF-8 file content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+    /// Standard-base64 file content for binary files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_base64: Option<String>,
+    /// The media type, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<String>,
+}
+
+impl ContentFileIn {
+    fn bytes(&self, field: &str) -> Result<Vec<u8>, ActionError> {
+        match (&self.content, &self.content_base64) {
+            (Some(text), None) => Ok(text.as_bytes().to_vec()),
+            (None, Some(encoded)) => base64::engine::general_purpose::STANDARD
+                .decode(encoded.as_bytes())
+                .map_err(|error| {
+                    invalid(
+                        field,
+                        "invalid_base64",
+                        format!("content_base64 is not standard base64: {error}"),
+                    )
+                }),
+            (Some(_), Some(_)) => Err(invalid(
+                field,
+                "invalid_value",
+                "provide exactly one of content or content_base64",
+            )),
+            (None, None) => Err(invalid(
+                field,
+                "required",
+                "a file change needs content or content_base64",
+            )),
+        }
+    }
+}
+
+/// `content.page_commit` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PageCommitIn {
+    /// The target repository row.
+    pub repository_id: Uuid,
+    /// The base branch (no slashes).
+    pub base: String,
+    /// The rendered `content.page_plan/1` document from `content.page_render`.
+    pub plan_document_id: Uuid,
+    /// Build outputs from `content.build_verify` to commit on the same branch.
+    #[serde(default)]
+    pub build_outputs: Vec<ContentFileIn>,
+    /// Whether opening the PR later requires an approved `content.page_open_pr` gate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requires_approval: Option<bool>,
+    /// Optional custom commit message body.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+/// `content.page_commit` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PageCommitOut {
+    /// The delivery record document id.
+    pub delivery_document_id: String,
+    /// The target repository id.
+    pub repository_id: String,
+    /// The base branch.
+    pub base: String,
+    /// The deterministic head branch.
+    pub branch: String,
+    /// The page-plan sha.
+    pub plan_sha: String,
+    /// The head commit sha.
+    pub commit_sha: String,
+    /// The files the branch carries.
+    pub files: Vec<String>,
+    /// Whether an existing branch for this plan was adopted.
+    pub adopted: bool,
+    /// How many non-fast-forward retries occurred (0..=2).
+    pub retries: u32,
+    /// Whether the branch was claimed before work.
+    pub branch_claimed: bool,
+    /// The delivery record status.
+    pub delivery_status: String,
+}
+
+struct CommitFile {
+    repo_path: String,
+    bytes: Vec<u8>,
+}
+
+fn validate_commit_path(field: &str, path: &str) -> Result<(), ActionError> {
+    if path.is_empty()
+        || path.starts_with('/')
+        || path
+            .split('/')
+            .any(|segment| segment.is_empty() || segment == ".." || segment == ".")
+    {
+        return Err(invalid(
+            field,
+            "invalid_path",
+            "a repository path must be relative without empty or parent segments",
+        ));
+    }
+    Ok(())
+}
+
+fn is_non_fast_forward(error: &GitHubError) -> bool {
+    match error {
+        GitHubError::Validation { status, body } => {
+            *status == 422
+                || *status == 409
+                || body.to_ascii_lowercase().contains("fast forward")
+                || body.to_ascii_lowercase().contains("fast-forward")
+        }
+        _ => false,
+    }
+}
+
+/// Claim the delivery branch and commit the rendered content plan and build outputs.
+#[crate::action(
+    name = "content.page_commit",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "documents:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn content_page_commit(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PageCommitIn,
+) -> Result<PageCommitOut, ActionError> {
+    let action = "content.page_commit";
+    let base = common::clean_required("base", &input.base)?;
+    if base.contains('/') {
+        return Err(invalid(
+            "base",
+            "invalid_branch",
+            "the base is a branch name",
+        ));
+    }
+    let (_plan_document, plan) =
+        load_plan_tx(&mut *tx, ctx.tenant, input.plan_document_id, action).await?;
+    let tenant_slug = common::tenant_slug_tx(&mut *tx, ctx.tenant).await?;
+    let delivery_id = delivery_document_id(ctx.tenant, input.repository_id, &plan.branch);
+
+    // Adoption: a repeat for the same plan adopts the existing branch; a different plan on the
+    // same branch is refused. Neither opens a second branch.
+    if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, delivery_id)
+        .await
+        .map_err(|error| crate::documents::document_error(error, action))?
+    {
+        if existing.status == "active"
+            && let Some(raw) = existing.meta.get(DELIVERY_KEY).cloned()
+            && let Ok(record) = serde_json::from_value::<DeliveryRecord>(raw)
+        {
+            if record.plan_sha != plan.page_plan_sha {
+                return Err(conflict(
+                    "adopted_plan_changed",
+                    format!(
+                        "branch {} already carries plan {}; a changed plan is refused",
+                        record.branch, record.plan_sha
+                    ),
+                ));
+            }
+            let commit_sha = record.commit_sha.clone().unwrap_or_default();
+            return Ok(PageCommitOut {
+                delivery_document_id: existing.id.to_string(),
+                repository_id: record.repository_id.clone(),
+                base: record.base.clone(),
+                branch: record.branch.clone(),
+                plan_sha: record.plan_sha.clone(),
+                commit_sha,
+                files: record.files.clone(),
+                adopted: true,
+                retries: 0,
+                branch_claimed: true,
+                delivery_status: record.status.clone(),
+            });
+        }
+    }
+
+    // Decode the rendered file plan and the build outputs.
+    let mut files: Vec<CommitFile> = Vec::new();
+    let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for (index, file) in plan.files.iter().enumerate() {
+        let field = format!("plan.files[{index}]");
+        validate_commit_path(&field, &file.repo_path)?;
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(file.content.as_bytes())
+            .map_err(|_| ActionError::internal())?;
+        if crate::spec::sha256_hex(&bytes) != file.sha256 || bytes.len() as u64 != file.bytes {
+            return Err(ActionError::internal());
+        }
+        if !seen.insert(file.repo_path.clone()) {
+            return Err(invalid(
+                &field,
+                "duplicate",
+                format!("path {:?} appears twice", file.repo_path),
+            ));
+        }
+        files.push(CommitFile {
+            repo_path: file.repo_path.clone(),
+            bytes,
+        });
+    }
+    for (index, file) in input.build_outputs.iter().enumerate() {
+        let field = format!("build_outputs[{index}]");
+        let path = file.repo_path.trim().to_owned();
+        validate_commit_path(&field, &path)?;
+        if !seen.insert(path.clone()) {
+            return Err(invalid(
+                &format!("{field}.repo_path"),
+                "duplicate",
+                format!("path {path:?} appears twice"),
+            ));
+        }
+        let bytes = file.bytes(&field)?;
+        files.push(CommitFile {
+            repo_path: path,
+            bytes,
+        });
+    }
+    if files.is_empty() {
+        return Err(invalid(
+            "plan_document_id",
+            "empty_plan",
+            "the plan has no files",
+        ));
+    }
+
+    let (repo, github) = common::open_repository_github_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.repository_id,
+        &ctx.sources.github_api_base,
+        action,
+    )
+    .await?;
+
+    // Claim the branch first: read the base head, refuse an unknown pre-existing branch, create
+    // the branch ref at base, and only then upload blobs/trees/commits.
+    let mut base_head = github
+        .branch_head(&repo, &base)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    match github.branch_head(&repo, &plan.branch).await {
+        Ok(_) => {
+            return Err(conflict(
+                "branch_exists",
+                format!(
+                    "branch {} already exists without a delivery record; refusing to open a second branch",
+                    plan.branch
+                ),
+            ));
+        }
+        Err(GitHubError::NotFound { .. }) => {}
+        Err(error) => return Err(crate::blog::github_failure(action, error)),
+    }
+    github
+        .create_ref(&repo, &plan.branch, &base_head)
+        .await
+        .map_err(|error| match error {
+            GitHubError::Validation { .. } => conflict(
+                "branch_exists",
+                format!(
+                    "branch {} was claimed concurrently; refusing to open a second branch",
+                    plan.branch
+                ),
+            ),
+            other => crate::blog::github_failure(action, other),
+        })?;
+
+    // Upload each blob once; a retry rebuilds only the tree/commit over the re-read base.
+    let mut changes: Vec<TreeChange> = Vec::with_capacity(files.len());
+    for file in &files {
+        let blob_sha = github
+            .create_blob(&repo, &file.bytes)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?;
+        changes.push(TreeChange {
+            path: file.repo_path.clone(),
+            sha: Some(blob_sha),
+        });
+    }
+    let (login, id) = github
+        .user_identity()
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let custom_message = input
+        .message
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("content: {}\n\nplan: {}", plan.title, plan.page_plan_sha));
+    let message = format!(
+        "{custom_message}\n\nSigned-off-by: {login} <{id}+{login}@users.noreply.github.com>"
+    );
+
+    let mut retries: u32 = 0;
+    let mut commit_sha = String::new();
+    for attempt in 0..=MAX_COMMIT_RETRIES {
+        if attempt > 0 {
+            base_head = github
+                .branch_head(&repo, &base)
+                .await
+                .map_err(|error| crate::blog::github_failure(action, error))?;
+        }
+        let base_tree = github
+            .commit_tree(&repo, &base_head)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?;
+        let tree = github
+            .create_tree(&repo, &base_tree, &changes)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?;
+        let commit = github
+            .create_commit(&repo, &message, &tree, std::slice::from_ref(&base_head))
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?;
+        match github.update_ref(&repo, &plan.branch, &commit).await {
+            Ok(()) => {
+                commit_sha = commit;
+                break;
+            }
+            Err(error) if is_non_fast_forward(&error) && attempt < MAX_COMMIT_RETRIES => {
+                retries += 1;
+                tracing::warn!(
+                    action,
+                    attempt = attempt + 1,
+                    "non-fast-forward commit; re-reading the base and retrying without force"
+                );
+                continue;
+            }
+            Err(error) if is_non_fast_forward(&error) => {
+                return Err(conflict(
+                    "non_fast_forward",
+                    format!(
+                        "the commit was refused as non-fast-forward after {MAX_COMMIT_RETRIES} retries; the branch is never force-pushed"
+                    ),
+                ));
+            }
+            Err(error) => return Err(crate::blog::github_failure(action, error)),
+        }
+    }
+    if commit_sha.is_empty() {
+        return Err(ActionError::internal());
+    }
+    let file_paths: Vec<String> = files.iter().map(|file| file.repo_path.clone()).collect();
+    let record = DeliveryRecord {
+        schema: DELIVERY_SCHEMA.to_owned(),
+        tenant: tenant_slug,
+        repository_id: input.repository_id.to_string(),
+        base,
+        branch: plan.branch.clone(),
+        plan_sha: plan.page_plan_sha.clone(),
+        plan_document_id: _plan_document.id.to_string(),
+        commit_sha: Some(commit_sha.clone()),
+        pr_number: None,
+        pr_url: None,
+        files: file_paths.clone(),
+        status: "committed".to_owned(),
+        requires_approval: input.requires_approval.unwrap_or(false),
+        open_pr_approval_id: None,
+        merge_approval_id: None,
+        merge_queue_position: None,
+        merge_state: None,
+        merge_commit_sha: None,
+        retention_policy: None,
+        created_by: common::recorded_actor(ctx.actor_id).map(|id| id.to_string()),
+        created_at: common::now_rfc3339(),
+    };
+    let _created = store_new_delivery_tx(&mut *tx, &ctx, delivery_id, &record, action).await?;
+    common::append_event_tx(
+        &mut *tx,
+        ctx.tenant,
+        "content_page.committed",
+        "content_page",
+        delivery_id,
+        json!({
+            "delivery_document_id": delivery_id,
+            "repository_id": record.repository_id,
+            "branch": record.branch,
+            "plan_sha": record.plan_sha,
+            "commit_sha": commit_sha,
+            "files": file_paths,
+            "retries": retries,
+        }),
+    )
+    .await?;
+    Ok(PageCommitOut {
+        delivery_document_id: delivery_id.to_string(),
+        repository_id: record.repository_id,
+        base: record.base,
+        branch: record.branch,
+        plan_sha: record.plan_sha,
+        commit_sha,
+        files: record.files,
+        adopted: false,
+        retries,
+        branch_claimed: true,
+        delivery_status: record.status,
+    })
+}
+
+// ── content.page_open_pr ──────────────────────────────────────────────────────────────────
+
+/// The deterministic check gate for a content page.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ChecksGateIn {
+    /// Copy check state (`ok` required).
+    pub copy: String,
+    /// Evidence check state (`ok` required).
+    pub evidence: String,
+    /// Figure check state (`ok` required).
+    pub figure: String,
+    /// SEO/a11y check state (`ok` required).
+    pub seo: String,
+    /// Required-caveat check state (`ok` required).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caveats: Option<String>,
+}
+
+/// The BDD user story carried in the PR body.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BddStoryIn {
+    /// The role.
+    pub role: String,
+    /// The capability.
+    pub capability: String,
+    /// The value.
+    pub value: String,
+}
+
+/// One per-scenario DoD evidence row carried in the PR body.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DodEvidenceIn {
+    /// The scenario id.
+    pub scenario: String,
+    /// The evidence.
+    pub evidence: String,
+}
+
+/// `content.page_open_pr` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PageOpenPrIn {
+    /// The delivery record document id from `content.page_commit`.
+    pub delivery_document_id: Uuid,
+    /// Optional PR title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The issue the PR closes, when configured (renders `Closes #<n>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closes_issue: Option<u64>,
+    /// The BDD story the PR carries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub story: Option<BddStoryIn>,
+    /// The per-scenario DoD evidence rows.
+    #[serde(default)]
+    pub dod_evidence: Vec<DodEvidenceIn>,
+    /// The copy/evidence/figure/SEO/caveats checks state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checks: Option<ChecksGateIn>,
+    /// The passing `content.qa_report/1` document for the same plan sha.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qa_report_document_id: Option<Uuid>,
+    /// The approved `content.page_open_pr` gate id, when approval is configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_id: Option<Uuid>,
+    /// Whether approval is required (overrides/matches the delivery record).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requires_approval: Option<bool>,
+}
+
+/// `content.page_open_pr` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PageOpenPrOut {
+    /// The delivery record document id.
+    pub delivery_document_id: String,
+    /// The PR number.
+    pub pr_number: u64,
+    /// The PR browser URL.
+    pub pr_url: String,
+    /// The head branch.
+    pub branch: String,
+    /// The page-plan sha.
+    pub plan_sha: String,
+    /// Whether an existing PR for the same plan was adopted.
+    pub adopted: bool,
+    /// Whether the PR is a draft (always `false`).
+    pub draft: bool,
+    /// Whether the action merged the PR (always `false`).
+    pub merged: bool,
+    /// The PR body.
+    pub body: String,
+    /// The files the PR carries.
+    pub files: Vec<String>,
+    /// The approving gate id, when approval was required.
+    pub approval_id: Option<String>,
+    /// The delivery record status.
+    pub delivery_status: String,
+}
+
+fn body_names_plan(body: Option<&str>, plan_sha: &str) -> bool {
+    body.is_some_and(|body| body.contains(&format!("plan: `{plan_sha}`")))
+}
+
+fn validate_checks(checks: Option<&ChecksGateIn>) -> Result<(), ActionError> {
+    let Some(checks) = checks else {
+        return Err(ActionError::new(
+            422,
+            "checks_not_ok",
+            "content.page_open_pr requires the copy, evidence, figure, seo and caveats checks to be ok; no checks were supplied",
+        ));
+    };
+    let pairs = [
+        ("copy", Some(checks.copy.as_str())),
+        ("evidence", Some(checks.evidence.as_str())),
+        ("figure", Some(checks.figure.as_str())),
+        ("seo", Some(checks.seo.as_str())),
+        ("caveats", checks.caveats.as_deref()),
+    ];
+    let mut bad: Vec<String> = Vec::new();
+    for (name, value) in pairs {
+        match value.map(str::trim) {
+            Some(state) if state.eq_ignore_ascii_case("ok") => {}
+            Some(state) => bad.push(format!("{name}={state}")),
+            None => bad.push(format!("{name}=missing")),
+        }
+    }
+    if !bad.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "checks_not_ok",
+            format!(
+                "content.page_open_pr refuses: copy, evidence, figure, seo and caveats must all be ok ({})",
+                bad.join(", ")
+            ),
+        ));
+    }
+    Ok(())
+}
+
+async fn validate_qa_report_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document_id: Option<Uuid>,
+    expected_plan_sha: &str,
+    action: &str,
+) -> Result<Uuid, ActionError> {
+    let Some(document_id) = document_id else {
+        return Err(ActionError::new(
+            422,
+            "qa_report_required",
+            "content.page_open_pr requires a passing content.qa_report/1 document for the same page_plan_sha",
+        ));
+    };
+    let document = common::load_active_document_tx(
+        &mut *conn,
+        tenant,
+        document_id,
+        "qa_report_document_id",
+        action,
+    )
+    .await?;
+    let raw = document.meta.get(QA_REPORT_KEY).cloned().ok_or_else(|| {
+        ActionError::new(
+            422,
+            "qa_report_not_passing",
+            format!("document {document_id} carries no meta.qa_report"),
+        )
+    })?;
+    let schema = raw
+        .get("schema")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if schema != QA_REPORT_SCHEMA {
+        return Err(ActionError::new(
+            422,
+            "qa_report_not_passing",
+            format!("the QA report schema must be {QA_REPORT_SCHEMA}"),
+        ));
+    }
+    let status = raw
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if status != "pass" {
+        return Err(ActionError::new(
+            422,
+            "qa_report_not_passing",
+            format!("the QA report status is {status:?}, not \"pass\""),
+        ));
+    }
+    let plan_sha = raw
+        .get("page_plan_sha")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if plan_sha != expected_plan_sha {
+        return Err(ActionError::new(
+            422,
+            "qa_report_not_passing",
+            format!(
+                "the QA report binds page_plan_sha {plan_sha:?}, not the delivery plan {expected_plan_sha:?}"
+            ),
+        ));
+    }
+    Ok(document.id)
+}
+
+async fn require_brief_caveats_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    plan_document_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let plan_document = common::load_active_document_tx(
+        &mut *conn,
+        tenant,
+        plan_document_id,
+        "plan_document_id",
+        action,
+    )
+    .await?;
+    let raw = plan_document
+        .meta
+        .get(PAGE_PLAN_KEY)
+        .cloned()
+        .ok_or_else(ActionError::internal)?;
+    let plan: PagePlan = serde_json::from_value(raw).map_err(|_| ActionError::internal())?;
+    let Ok(spec_id) = Uuid::parse_str(&plan.spec_document_id) else {
+        return Ok(());
+    };
+    let Ok(spec_document) =
+        common::load_active_document_tx(&mut *conn, tenant, spec_id, "spec_document_id", action)
+            .await
+    else {
+        return Ok(());
+    };
+    let Some(brief_id) = spec_document
+        .meta
+        .get("page_spec")
+        .and_then(|spec| spec.pointer("/brief/document_id"))
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+    else {
+        return Ok(());
+    };
+    let brief =
+        common::load_active_document_tx(&mut *conn, tenant, brief_id, "brief_document_id", action)
+            .await?;
+    let caveats = brief
+        .meta
+        .get("content_brief")
+        .and_then(|brief| brief.get("caveats"))
+        .and_then(Value::as_array);
+    match caveats {
+        Some(items) if !items.is_empty() => Ok(()),
+        _ => Err(ActionError::new(
+            422,
+            "caveats_missing",
+            "content.page_open_pr refuses: the content brief carries no caveats",
+        )),
+    }
+}
+
+fn collect_spec_links(items: &[Value], links: &mut Vec<PublicLinkItem>) {
+    for item in items {
+        let url = item
+            .get("url")
+            .or_else(|| item.get("href"))
+            .or_else(|| item.get("target"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let kind = item.get("kind").and_then(Value::as_str).map(str::to_owned);
+        let label = item
+            .get("label")
+            .or_else(|| item.get("text"))
+            .or_else(|| item.get("title"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let repository = item
+            .get("repository_id")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if url.is_some() || repository.is_some() {
+            links.push(PublicLinkItem {
+                kind,
+                label,
+                url,
+                href: None,
+                repository,
+                chip: None,
+            });
+        }
+    }
+}
+
+fn spec_links(spec_document: &DocumentRecord) -> Vec<PublicLinkItem> {
+    let mut links = Vec::new();
+    let Some(spec) = spec_document.meta.get("page_spec") else {
+        return links;
+    };
+    if let Some(items) = spec.get("links").and_then(Value::as_array) {
+        collect_spec_links(items, &mut links);
+    }
+    if let Some(blocks) = spec.get("blocks").and_then(Value::as_array) {
+        for block in blocks {
+            if let Some(items) = block.get("links").and_then(Value::as_array) {
+                collect_spec_links(items, &mut links);
+            }
+        }
+    }
+    links
+}
+
+/// Open or adopt exactly one non-draft PR for a committed delivery branch. Never merges.
+#[crate::action(
+    name = "content.page_open_pr",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "documents:write"],
+    idempotent = false,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn content_page_open_pr(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PageOpenPrIn,
+) -> Result<PageOpenPrOut, ActionError> {
+    let action = "content.page_open_pr";
+    let (delivery_document, mut record) =
+        load_delivery_tx(&mut *tx, ctx.tenant, input.delivery_document_id, action).await?;
+    if record.status == "closed" {
+        return Err(conflict(
+            "delivery_closed",
+            "the delivery record is closed; a new delivery requires a new commit",
+        ));
+    }
+    let plan_document_id =
+        Uuid::parse_str(&record.plan_document_id).map_err(|_| ActionError::internal())?;
+    let (plan_document, plan) =
+        load_plan_tx(&mut *tx, ctx.tenant, plan_document_id, action).await?;
+    if plan.page_plan_sha != record.plan_sha {
+        return Err(conflict(
+            "adopted_plan_changed",
+            format!(
+                "the delivery branch carries plan {}, but the plan document is {}; a changed plan is refused",
+                record.plan_sha, plan.page_plan_sha
+            ),
+        ));
+    }
+    validate_checks(input.checks.as_ref())?;
+    require_brief_caveats_tx(&mut *tx, ctx.tenant, plan_document.id, action).await?;
+    let qa_report_id = validate_qa_report_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.qa_report_document_id,
+        &record.plan_sha,
+        action,
+    )
+    .await?;
+
+    // Governance: public link check runs before a PR opens (host-level offline check).
+    let spec_links = spec_links(&documents_spec(&mut *tx, ctx.tenant, &plan, action).await?);
+    let link_findings = host_findings(&spec_links, None);
+    if !link_findings.is_empty() {
+        let names: Vec<String> = link_findings
+            .iter()
+            .map(|finding| format!("{}:{}", finding.code, finding.subject))
+            .collect();
+        return Err(ActionError::new(
+            422,
+            "public_link_check_failed",
+            format!(
+                "content.page_open_pr refuses: public link check failed ({})",
+                names.join(", ")
+            ),
+        ));
+    }
+
+    let story = input.story.as_ref().ok_or_else(|| {
+        ActionError::new(
+            422,
+            "story_required",
+            "content.page_open_pr requires the BDD story (As a / I want / so that)",
+        )
+    })?;
+    if story.role.trim().is_empty()
+        || story.capability.trim().is_empty()
+        || story.value.trim().is_empty()
+    {
+        return Err(invalid(
+            "story",
+            "required",
+            "the BDD story needs role, capability and value",
+        ));
+    }
+    if input.dod_evidence.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "dod_evidence_required",
+            "content.page_open_pr requires per-scenario DoD evidence",
+        ));
+    }
+    if input
+        .dod_evidence
+        .iter()
+        .any(|row| row.scenario.trim().is_empty() || row.evidence.trim().is_empty())
+    {
+        return Err(invalid(
+            "dod_evidence",
+            "required",
+            "every DoD evidence row needs a scenario and evidence",
+        ));
+    }
+
+    let requires_approval = record.requires_approval || input.requires_approval.unwrap_or(false);
+    let approval_id = if requires_approval || input.approval_id.is_some() {
+        let target = format!("delivery/{}", delivery_document.id);
+        let gate_id = require_human_gate_tx(
+            &mut *tx,
+            ctx.tenant,
+            PAGE_OPEN_PR_GATE,
+            &target,
+            input.approval_id,
+            &[plan_document.created_by, plan_document.updated_by],
+            action,
+        )
+        .await?;
+        Some(gate_id.to_string())
+    } else {
+        None
+    };
+
+    let mut body = String::new();
+    body.push_str(&format!(
+        "## User story\n\nAs a {}, I want {}, so that {}.\n\n",
+        story.role.trim(),
+        story.capability.trim(),
+        story.value.trim()
+    ));
+    body.push_str("## Definition of done\n\n| Scenario | Evidence |\n|---|---|\n");
+    for row in &input.dod_evidence {
+        body.push_str(&format!(
+            "| `{}` | {} |\n",
+            row.scenario.trim(),
+            row.evidence.trim().replace('|', "\\|")
+        ));
+    }
+    body.push_str(&format!("\nplan: `{}`\n", record.plan_sha));
+    if let Some(issue) = input.closes_issue {
+        body.push_str(&format!("\nCloses #{issue}\n"));
+    }
+    body.push_str(
+        "\nThis PR is the human gate. Conveyor never merges it; merge and cleanup are separately \
+         approved human-gated actions.\n",
+    );
+    let title = input
+        .title
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("content: {}", plan.title));
+
+    let repository_id =
+        Uuid::parse_str(&record.repository_id).map_err(|_| ActionError::internal())?;
+    let (repo, github) = common::open_repository_github_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository_id,
+        &ctx.sources.github_api_base,
+        action,
+    )
+    .await?;
+
+    // Adoption: an open PR on this branch carrying the same plan is adopted; a different plan is
+    // refused. No second PR is ever opened.
+    let open = github
+        .list_pulls(&repo)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    if let Some(pull) = open.iter().find(|pull| pull.head.ref_name == record.branch) {
+        if !body_names_plan(pull.body.as_deref(), &record.plan_sha) {
+            return Err(conflict(
+                "adopted_plan_changed",
+                format!(
+                    "PR #{} already covers {} with a different plan; a changed plan on an open branch is refused",
+                    pull.number, record.branch
+                ),
+            ));
+        }
+        if record.status != "pr_open" {
+            record.status = "pr_open".to_owned();
+            record.pr_number = Some(pull.number);
+            record.pr_url = Some(pull.html_url.clone());
+            record.open_pr_approval_id = approval_id.clone();
+            update_delivery_tx(
+                &mut *tx,
+                &ctx,
+                &delivery_document,
+                &record,
+                "pr_adopted",
+                action,
+            )
+            .await?;
+        } else if record.pr_number != Some(pull.number) {
+            record.pr_number = Some(pull.number);
+            record.pr_url = Some(pull.html_url.clone());
+        }
+        return Ok(PageOpenPrOut {
+            delivery_document_id: delivery_document.id.to_string(),
+            pr_number: pull.number,
+            pr_url: pull.html_url.clone(),
+            branch: record.branch.clone(),
+            plan_sha: record.plan_sha.clone(),
+            adopted: true,
+            draft: false,
+            merged: false,
+            body: pull.body.clone().unwrap_or_default(),
+            files: record.files.clone(),
+            approval_id,
+            delivery_status: record.status.clone(),
+        });
+    }
+
+    let pull = github
+        .open_pull(&repo, &title, &body, &record.branch, &record.base)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    record.status = "pr_open".to_owned();
+    record.pr_number = Some(pull.number);
+    record.pr_url = Some(pull.html_url.clone());
+    record.open_pr_approval_id = approval_id.clone();
+    update_delivery_tx(
+        &mut *tx,
+        &ctx,
+        &delivery_document,
+        &record,
+        "pr_opened",
+        action,
+    )
+    .await?;
+    common::append_event_tx(
+        &mut *tx,
+        ctx.tenant,
+        "content_page.pr_opened",
+        "content_page",
+        delivery_document.id,
+        json!({
+            "delivery_document_id": delivery_document.id,
+            "plan_sha": record.plan_sha,
+            "branch": record.branch,
+            "pr_number": pull.number,
+            "pr_url": pull.html_url,
+            "draft": false,
+            "qa_report_document_id": qa_report_id,
+            "closes_issue": input.closes_issue,
+        }),
+    )
+    .await?;
+    Ok(PageOpenPrOut {
+        delivery_document_id: delivery_document.id.to_string(),
+        pr_number: pull.number,
+        pr_url: pull.html_url,
+        branch: record.branch,
+        plan_sha: record.plan_sha,
+        adopted: false,
+        draft: false,
+        merged: false,
+        body,
+        files: record.files,
+        approval_id,
+        delivery_status: record.status,
+    })
+}
+
+async fn documents_spec(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    plan: &PagePlan,
+    action: &str,
+) -> Result<DocumentRecord, ActionError> {
+    let spec_id = Uuid::parse_str(&plan.spec_document_id).map_err(|_| ActionError::internal())?;
+    common::load_active_document_tx(&mut *conn, tenant, spec_id, "spec_document_id", action).await
+}
+
+// ── content.page_status ───────────────────────────────────────────────────────────────────
+
+/// `content.page_status` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PageStatusIn {
+    /// The delivery record document id.
+    pub delivery_document_id: Uuid,
+}
+
+/// One check run in the status read.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CheckRunOut {
+    /// The check name.
+    pub name: String,
+    /// `queued | in_progress | completed | …`.
+    pub status: String,
+    /// `success | failure | …` when completed.
+    pub conclusion: Option<String>,
+}
+
+/// `content.page_status` output: one bounded read, no wait loop.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PageStatusOut {
+    /// The delivery record document id.
+    pub delivery_document_id: String,
+    /// The delivery record status.
+    pub delivery_status: String,
+    /// The head branch.
+    pub branch: String,
+    /// The branch head sha, when readable.
+    pub head_sha: Option<String>,
+    /// The PR number, when opened.
+    pub pr_number: Option<u64>,
+    /// The PR state (`open`, `closed`), when opened.
+    pub pr_state: Option<String>,
+    /// Whether the PR is merged.
+    pub merged: bool,
+    /// The merge commit sha, when merged.
+    pub merge_commit_sha: Option<String>,
+    /// The check runs on the head commit.
+    pub check_runs: Vec<CheckRunOut>,
+    /// Whether every observed check run completed successfully.
+    pub checks_ok: bool,
+    /// How many check runs were pending or in progress.
+    pub pending_checks: usize,
+    /// Always `true`: exactly one bounded read, no wait loop.
+    pub bounded: bool,
+    /// The number of GitHub reads the single bounded status read made.
+    pub reads: u32,
+    /// The page-plan sha.
+    pub plan_sha: String,
+}
+
+/// Read branch head, PR state and check runs once — no wait loop.
+#[crate::action(
+    name = "content.page_status",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read", "documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn content_page_status(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PageStatusIn,
+) -> Result<PageStatusOut, ActionError> {
+    let action = "content.page_status";
+    let (_delivery_document, record) =
+        load_delivery_tx(&mut *tx, ctx.tenant, input.delivery_document_id, action).await?;
+    let repository_id =
+        Uuid::parse_str(&record.repository_id).map_err(|_| ActionError::internal())?;
+    let (repo, github) = common::open_repository_github_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository_id,
+        &ctx.sources.github_api_base,
+        action,
+    )
+    .await?;
+    let mut reads: u32 = 0;
+    let head_sha = match github.branch_head(&repo, &record.branch).await {
+        Ok(sha) => Some(sha),
+        Err(GitHubError::NotFound { .. }) => None,
+        Err(error) => return Err(crate::blog::github_failure(action, error)),
+    };
+    reads += 1;
+    let mut pr_state = None;
+    let mut merged = record.status == "closed";
+    let mut merge_commit_sha = record.merge_commit_sha.clone();
+    let mut checked_sha = head_sha.clone().or_else(|| record.commit_sha.clone());
+    if let Some(number) = record.pr_number {
+        let pull = github
+            .get_pull(&repo, number)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?;
+        reads += 1;
+        pr_state = Some(pull.state.clone());
+        merged = pull.merged;
+        if pull.merge_commit_sha.is_some() {
+            merge_commit_sha = pull.merge_commit_sha.clone();
+        }
+        if !pull.head.sha.is_empty() {
+            checked_sha = Some(pull.head.sha.clone());
+        }
+    }
+    let check_runs = if let Some(sha) = checked_sha.as_deref() {
+        let runs = github
+            .check_runs(&repo, sha)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?;
+        reads += 1;
+        runs.into_iter()
+            .map(|run| CheckRunOut {
+                name: run.name,
+                status: run.status,
+                conclusion: run.conclusion,
+            })
+            .collect::<Vec<CheckRunOut>>()
+    } else {
+        Vec::new()
+    };
+    let pending_checks = check_runs
+        .iter()
+        .filter(|run| run.status != "completed")
+        .count();
+    let checks_ok = !check_runs.is_empty()
+        && check_runs
+            .iter()
+            .all(|run| run.status == "completed" && run.conclusion.as_deref() == Some("success"));
+    common::append_event_tx(
+        &mut *tx,
+        ctx.tenant,
+        "content_page.status_checked",
+        "content_page",
+        input.delivery_document_id,
+        json!({
+            "delivery_document_id": input.delivery_document_id,
+            "branch": record.branch,
+            "head_sha": head_sha,
+            "pr_number": record.pr_number,
+            "pr_state": pr_state,
+            "merged": merged,
+            "reads": reads,
+            "bounded": true,
+        }),
+    )
+    .await?;
+    Ok(PageStatusOut {
+        delivery_document_id: input.delivery_document_id.to_string(),
+        delivery_status: record.status,
+        branch: record.branch,
+        head_sha,
+        pr_number: record.pr_number,
+        pr_state,
+        merged,
+        merge_commit_sha,
+        check_runs,
+        checks_ok,
+        pending_checks,
+        bounded: true,
+        reads,
+        plan_sha: record.plan_sha,
+    })
+}
+
+// ── content.page_merge and content.page_cleanup ───────────────────────────────────────────
+
+/// `content.page_merge` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PageMergeIn {
+    /// The delivery record document id.
+    pub delivery_document_id: Uuid,
+    /// The approved `content.page_merge` gate id (explicitly required; never automatic).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_id: Option<Uuid>,
+}
+
+/// `content.page_merge` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PageMergeOut {
+    /// The delivery record document id.
+    pub delivery_document_id: String,
+    /// The PR number.
+    pub pr_number: u64,
+    /// The head branch.
+    pub branch: String,
+    /// Whether the PR was enqueued on the merge queue.
+    pub queued: bool,
+    /// The merge-queue state GitHub returned.
+    pub state: String,
+    /// The merge-queue position, when reported.
+    pub position: Option<u64>,
+    /// The approving gate id.
+    pub approval_id: String,
+    /// Always `true`: merge-queue semantics, not a direct merge commit.
+    pub merge_queue: bool,
+    /// Always `false`: never automatic.
+    pub automatic: bool,
+    /// The delivery record status.
+    pub delivery_status: String,
+}
+
+/// Enqueue a delivery PR on GitHub's merge queue behind an explicit approved human gate.
+#[crate::action(
+    name = "content.page_merge",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "documents:write"],
+    idempotent = false,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn content_page_merge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PageMergeIn,
+) -> Result<PageMergeOut, ActionError> {
+    let action = "content.page_merge";
+    let (delivery_document, mut record) =
+        load_delivery_tx(&mut *tx, ctx.tenant, input.delivery_document_id, action).await?;
+    if record.status == "closed" {
+        return Err(conflict(
+            "delivery_closed",
+            "the delivery is already closed",
+        ));
+    }
+    let Some(pr_number) = record.pr_number else {
+        return Err(conflict(
+            "pr_missing",
+            "content.page_merge needs an open delivery PR; run content.page_open_pr first",
+        ));
+    };
+    let target = format!("delivery/{}", delivery_document.id);
+    let gate_id = require_human_gate_tx(
+        &mut *tx,
+        ctx.tenant,
+        PAGE_MERGE_GATE,
+        &target,
+        input.approval_id,
+        &[delivery_document.created_by, delivery_document.updated_by],
+        action,
+    )
+    .await?;
+    let repository_id =
+        Uuid::parse_str(&record.repository_id).map_err(|_| ActionError::internal())?;
+    let (repo, github) = common::open_repository_github_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository_id,
+        &ctx.sources.github_api_base,
+        action,
+    )
+    .await?;
+    let head_sha = match github.branch_head(&repo, &record.branch).await {
+        Ok(sha) => sha,
+        Err(GitHubError::NotFound { .. }) => record.commit_sha.clone().unwrap_or_default(),
+        Err(error) => return Err(crate::blog::github_failure(action, error)),
+    };
+    let entry = github
+        .enqueue_pull(&repo, pr_number, &head_sha)
+        .await
+        .map_err(|error| match error {
+            GitHubError::Validation { status, body } => conflict(
+                "merge_queue_refused",
+                format!("GitHub refused the merge-queue entry ({status}): {body}"),
+            ),
+            other => crate::blog::github_failure(action, other),
+        })?;
+    record.status = "merge_queued".to_owned();
+    record.merge_approval_id = Some(gate_id.to_string());
+    record.merge_queue_position = entry.position;
+    record.merge_state = Some(entry.state.clone());
+    update_delivery_tx(
+        &mut *tx,
+        &ctx,
+        &delivery_document,
+        &record,
+        "merge_queued",
+        action,
+    )
+    .await?;
+    common::append_event_tx(
+        &mut *tx,
+        ctx.tenant,
+        "content_page.merge_queued",
+        "content_page",
+        delivery_document.id,
+        json!({
+            "delivery_document_id": delivery_document.id,
+            "pr_number": pr_number,
+            "approval_id": gate_id,
+            "state": entry.state,
+            "position": entry.position,
+            "automatic": false,
+        }),
+    )
+    .await?;
+    Ok(PageMergeOut {
+        delivery_document_id: delivery_document.id.to_string(),
+        pr_number,
+        branch: record.branch,
+        queued: true,
+        state: entry.state,
+        position: entry.position,
+        approval_id: gate_id.to_string(),
+        merge_queue: true,
+        automatic: false,
+        delivery_status: record.status,
+    })
+}
+
+/// `content.page_cleanup` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PageCleanupIn {
+    /// The delivery record document id.
+    pub delivery_document_id: Uuid,
+    /// The approved `content.page_cleanup` gate id (human-gated, distinct reviewer).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_id: Option<Uuid>,
+}
+
+/// `content.page_cleanup` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PageCleanupOut {
+    /// The delivery record document id.
+    pub delivery_document_id: String,
+    /// The head branch removed.
+    pub branch: String,
+    /// Whether the branch ref was actually deleted.
+    pub removed: bool,
+    /// The PR number.
+    pub pr_number: u64,
+    /// Whether the PR is merged (must be true).
+    pub merged: bool,
+    /// The merge commit sha.
+    pub merge_commit_sha: Option<String>,
+    /// The delivery status (always `closed`).
+    pub status: String,
+    /// The stated retention policy.
+    pub retention_policy: String,
+}
+
+/// After merge, remove the head branch and record the delivery closed under the retention policy.
+#[crate::action(
+    name = "content.page_cleanup",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "documents:write"],
+    idempotent = false,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn content_page_cleanup(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PageCleanupIn,
+) -> Result<PageCleanupOut, ActionError> {
+    let action = "content.page_cleanup";
+    let (delivery_document, mut record) =
+        load_delivery_tx(&mut *tx, ctx.tenant, input.delivery_document_id, action).await?;
+    let Some(pr_number) = record.pr_number else {
+        return Err(conflict(
+            "pr_missing",
+            "content.page_cleanup needs a merged delivery PR",
+        ));
+    };
+    let target = format!("delivery/{}", delivery_document.id);
+    require_human_gate_tx(
+        &mut *tx,
+        ctx.tenant,
+        PAGE_CLEANUP_GATE,
+        &target,
+        input.approval_id,
+        &[delivery_document.created_by, delivery_document.updated_by],
+        action,
+    )
+    .await?;
+    let repository_id =
+        Uuid::parse_str(&record.repository_id).map_err(|_| ActionError::internal())?;
+    let (repo, github) = common::open_repository_github_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository_id,
+        &ctx.sources.github_api_base,
+        action,
+    )
+    .await?;
+    let pull = github
+        .get_pull(&repo, pr_number)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    if !pull.merged {
+        return Err(conflict(
+            "not_merged",
+            format!("PR #{pr_number} is not merged; cleanup only runs after merge"),
+        ));
+    }
+    let removed = match github.delete_ref(&repo, &record.branch).await {
+        Ok(()) => true,
+        Err(GitHubError::NotFound { .. }) => false,
+        Err(error) => return Err(crate::blog::github_failure(action, error)),
+    };
+    record.status = "closed".to_owned();
+    record.merge_commit_sha = pull
+        .merge_commit_sha
+        .clone()
+        .or_else(|| record.merge_commit_sha.clone());
+    record.retention_policy = Some(DELIVERY_RETENTION_POLICY.to_owned());
+    update_delivery_tx(
+        &mut *tx,
+        &ctx,
+        &delivery_document,
+        &record,
+        "delivery_closed",
+        action,
+    )
+    .await?;
+    common::append_event_tx(
+        &mut *tx,
+        ctx.tenant,
+        "content_page.closed",
+        "content_page",
+        delivery_document.id,
+        json!({
+            "delivery_document_id": delivery_document.id,
+            "branch": record.branch,
+            "removed": removed,
+            "pr_number": pr_number,
+            "merged": pull.merged,
+            "merge_commit_sha": record.merge_commit_sha,
+            "retention_policy": record.retention_policy,
+        }),
+    )
+    .await?;
+    Ok(PageCleanupOut {
+        delivery_document_id: delivery_document.id.to_string(),
+        branch: record.branch,
+        removed,
+        pr_number,
+        merged: true,
+        merge_commit_sha: record.merge_commit_sha,
+        status: "closed".to_owned(),
+        retention_policy: DELIVERY_RETENTION_POLICY.to_owned(),
+    })
+}

@@ -344,6 +344,35 @@ pub struct CheckRunInfo {
     pub pull_numbers: Vec<u64>,
 }
 
+/// One repository's metadata, as the public-link contract reads it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RepoMetadata {
+    /// Whether the repository is private.
+    #[serde(default)]
+    pub private: bool,
+    /// Whether the repository is a fork.
+    #[serde(default)]
+    pub fork: bool,
+    /// The SPDX licence identifier, when GitHub reports one.
+    #[serde(default)]
+    pub license: Option<String>,
+    /// The repository's default branch.
+    #[serde(default)]
+    pub default_branch: String,
+    /// The repository browser URL.
+    #[serde(default)]
+    pub html_url: String,
+}
+
+/// The merge-queue entry an `enqueuePullRequest` mutation returned.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MergeQueueEntry {
+    /// The queue position, when GitHub reports one.
+    pub position: Option<u64>,
+    /// The queue state (`QUEUED`, …).
+    pub state: String,
+}
+
 /// Why a GitHub call did not produce what the caller needed.
 #[derive(Debug, thiserror::Error)]
 pub enum GitHubError {
@@ -574,6 +603,9 @@ impl GitHub {
 
     async fn check(&self, response: Response, what: &'static str) -> Result<Value, GitHubError> {
         let status = response.status();
+        if status == StatusCode::NO_CONTENT {
+            return Ok(Value::Null);
+        }
         if status.is_success() {
             return response
                 .json::<Value>()
@@ -895,6 +927,167 @@ impl GitHub {
             .await?;
         serde_json::from_value(value).map_err(|error| {
             GitHubError::Protocol(format!("the pull request is not readable: {error}"))
+        })
+    }
+
+    /// Move an existing branch ref to `sha` without force (`force: false`). A non-fast-forward
+    /// update is answered as [`GitHubError::Validation`] with status 422 and never retried here.
+    pub async fn update_ref(
+        &self,
+        repo: &RepoRef,
+        branch: &str,
+        sha: &str,
+    ) -> Result<(), GitHubError> {
+        let body = json!({ "sha": sha, "force": false });
+        self.send_json(
+            Method::PATCH,
+            &format!(
+                "/repos/{}/{}/git/refs/heads/{}",
+                repo.owner, repo.name, branch
+            ),
+            &body,
+            "ref",
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Delete one branch ref (`DELETE /repos/{o}/{r}/git/refs/heads/{branch}`).
+    pub async fn delete_ref(&self, repo: &RepoRef, branch: &str) -> Result<(), GitHubError> {
+        self.send(
+            Method::DELETE,
+            &format!(
+                "/repos/{}/{}/git/refs/heads/{}",
+                repo.owner, repo.name, branch
+            ),
+            "ref",
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Read one repository's metadata (`GET /repos/{o}/{r}`).
+    pub async fn repository_metadata(&self, repo: &RepoRef) -> Result<RepoMetadata, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!("/repos/{}/{}", repo.owner, repo.name),
+                "repository",
+            )
+            .await?;
+        let license = value
+            .pointer("/license/spdx_id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+            .map(str::to_owned);
+        Ok(RepoMetadata {
+            private: value
+                .get("private")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            fork: value.get("fork").and_then(Value::as_bool).unwrap_or(false),
+            license,
+            default_branch: value
+                .get("default_branch")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+            html_url: value
+                .get("html_url")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+        })
+    }
+
+    /// Enqueue a pull request on GitHub's merge queue (`enqueuePullRequest` GraphQL mutation).
+    /// The head SHA is verified against the pull request's current head so a stale entry never
+    /// queues a different commit. This action is never automatic; its caller owns the gate.
+    pub async fn enqueue_pull(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+        expected_head_sha: &str,
+    ) -> Result<MergeQueueEntry, GitHubError> {
+        let query = "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id state headRefOid}}}";
+        let read_body = json!({
+            "query": query,
+            "variables": {
+                "owner": repo.owner,
+                "name": repo.name,
+                "number": number,
+            }
+        });
+        let read = self
+            .send_json(Method::POST, "/graphql", &read_body, "graphql")
+            .await?;
+        if let Some(errors) = read.get("errors").and_then(Value::as_array)
+            && !errors.is_empty()
+        {
+            return Err(GitHubError::Protocol(format!(
+                "the merge-queue pull lookup failed: {errors:?}"
+            )));
+        }
+        let pull = read
+            .pointer("/data/repository/pullRequest")
+            .ok_or_else(|| {
+                GitHubError::Protocol("the pull lookup returned no pullRequest".to_owned())
+            })?;
+        let id = pull
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| GitHubError::Protocol("the pull request has no node id".to_owned()))?;
+        let state = pull
+            .get("state")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if state != "OPEN" {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!("pull request #{number} is {state}, not OPEN"),
+            });
+        }
+        let head = pull
+            .get("headRefOid")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !expected_head_sha.is_empty() && head != expected_head_sha {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!(
+                    "pull request #{number} head is {head}, not the expected {expected_head_sha}"
+                ),
+            });
+        }
+        let mutation = "mutation($pullRequestId:ID!){enqueuePullRequest(input:{pullRequestId:$pullRequestId}){mergeQueueEntry{position state}}}";
+        let queued_body = json!({
+            "query": mutation,
+            "variables": { "pullRequestId": id }
+        });
+        let queued = self
+            .send_json(Method::POST, "/graphql", &queued_body, "graphql")
+            .await?;
+        if let Some(errors) = queued.get("errors").and_then(Value::as_array)
+            && !errors.is_empty()
+        {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!("the merge queue refused the entry: {errors:?}"),
+            });
+        }
+        let entry = queued
+            .pointer("/data/enqueuePullRequest/mergeQueueEntry")
+            .ok_or_else(|| {
+                GitHubError::Protocol("the enqueue mutation returned no mergeQueueEntry".to_owned())
+            })?;
+        Ok(MergeQueueEntry {
+            position: entry.get("position").and_then(Value::as_u64),
+            state: entry
+                .get("state")
+                .and_then(Value::as_str)
+                .unwrap_or("QUEUED")
+                .to_owned(),
         })
     }
 
