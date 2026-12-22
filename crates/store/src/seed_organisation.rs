@@ -12,10 +12,29 @@
 //!
 //! Every tenant named in the document receives only its own rows: `nonagentic` gets the
 //! software industry, its five departments and thirty-seven jobs; `AHTAPol` gets the
-//! `health-technology-assessment` industry with its four departments and nine draft jobs; `w2v`
-//! gets the `media` industry with its five departments and ten draft jobs (SPEC_V2 §4.6, D60).
-//! The AHTAPol and w2v jobs are catalogue drafts with no anatomy: their procedures are authored
-//! with each tenant's implementation, so no executor, grant, limit or release is invented here.
+//! `health-technology-assessment` industry with its four departments and fourteen described
+//! jobs (the nine research drafts activated with anatomy and five added: `research_lead`,
+//! `data_extractor`, `appraiser`, `legal_analyst`, `legal_governance_owner`); `w2v` gets the
+//! `media` industry with its five departments and ten draft jobs (SPEC_V2 §4.6, D60); `research`
+//! gets the field-neutral `research` industry with its six departments and fifteen described
+//! jobs (R1 of the research capability, conveyor#3423).
+//!
+//! **Seed-owned drafts become described, never the reverse.** A job row the seed already
+//! created as an undescribed draft (empty `definition`) is upgraded — anatomy written, status
+//! set to the document's, one release compiled — when the document now describes it. A tenant
+//! that has written its own anatomy is never overwritten: the upgrade needs an empty
+//! definition and a `draft` status. The second run changes nothing.
+//!
+//! **Positions.** The document's optional `positions` array seeds one department-scoped line
+//! seat per entry — a seat, not a person: no holder is written, so the seat is vacant by
+//! construction. Its `authority` rows are written only when the tenant has a member to record
+//! as `updated_by` (the earliest member); a tenant with no member still gets the seat.
+//!
+//! **Installable template.** [`seed_research_organisation`] installs the same `research`
+//! industry rows (departments, jobs, positions) into any named tenant on request — the
+//! `migrate --research-organisation --tenant <slug>` path, never part of `--seed` for a tenant
+//! that does not own the industry.
+//!
 //! No binding is seeded: a binding needs a real executor configuration (a process or an
 //! agent), and inventing one would be the mock data pretending to be execution state.
 
@@ -27,14 +46,20 @@ use uuid::Uuid;
 
 use crate::actions::{NewDepartment, department_create};
 use crate::organisation::{
-    NewIndustry, NewJob, PlacementIn, industry_create_tx, job_create_tx, job_release_publish_tx,
+    JobPatch, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_activate_tx, job_create_tx,
+    job_get_tx, job_release_publish_tx, job_update_tx,
 };
+use crate::positions::{NewAuthority, NewPosition, position_authority_set_tx, position_create_tx};
 use crate::scope::begin_scoped;
 use crate::seed::SeedError;
 use crate::seed_programme::targets;
 
 /// The checked-in organisation document.
 pub const ORGANISATION_EXPORT: &str = include_str!("../../../seed/organisation.json");
+
+/// The `research` industry template key — the rows [`seed_research_organisation`] installs into
+/// any named tenant.
+pub const RESEARCH_INDUSTRY: &str = "research";
 
 /// The document's top level.
 #[derive(Debug, Deserialize)]
@@ -47,6 +72,9 @@ pub struct OrganisationExport {
     pub departments: Vec<DepartmentSeed>,
     /// Every catalogue position.
     pub jobs: Vec<JobSeed>,
+    /// Every seeded seat (a seat, not a person: no holder is written).
+    #[serde(default)]
+    pub positions: Vec<PositionSeed>,
 }
 
 /// One industry row the seed owns.
@@ -102,15 +130,49 @@ pub struct JobSeed {
     pub definition: Value,
 }
 
+/// One seeded seat (a department-scoped line position, vacant by construction).
+#[derive(Debug, Deserialize)]
+pub struct PositionSeed {
+    /// Display title of the seat.
+    pub title: String,
+    /// The industry key the seat's department belongs to.
+    pub industry: String,
+    /// The department name the seat serves (its scope row).
+    pub department: String,
+    /// The job key the seat is (its meta-role and authority base).
+    pub job: String,
+    /// The seat's authority rows.
+    #[serde(default)]
+    pub authority: Vec<AuthoritySeed>,
+}
+
+/// One `position_authority` row a seeded seat carries.
+#[derive(Debug, Deserialize)]
+pub struct AuthoritySeed {
+    /// The action the row is about (`<plural>.<verb>`).
+    pub action: String,
+    /// The decision class within the action.
+    pub decision_class: String,
+    /// `true` grants; `false` withholds.
+    pub allowed: bool,
+    /// The largest effect a grant carries.
+    #[serde(default)]
+    pub max_effect: Option<String>,
+}
+
 /// What one organisation seed run did in one tenant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OrganisationCounts {
-    /// Rows inserted (industries + departments + jobs).
+    /// Rows inserted (industries + departments + jobs + positions).
     pub created: i64,
     /// Rows already present.
     pub skipped: i64,
+    /// Seed-owned draft jobs upgraded to the document's described anatomy.
+    pub updated: i64,
     /// Releases compiled for jobs that had none.
     pub releases_published: i64,
+    /// Position authority rows written on the seeded seats.
+    pub authority_created: i64,
 }
 
 /// Parse the embedded document. A malformed document is a build-time error.
@@ -126,6 +188,71 @@ pub fn organisation_export() -> Result<OrganisationExport, SeedError> {
     Ok(export)
 }
 
+/// The rows the seed owns for one tenant: the industries it names (or the template industry it
+/// installs) and the departments, jobs and positions placed in them.
+struct TenantRows<'a> {
+    industries: Vec<&'a IndustrySeed>,
+    departments: Vec<&'a DepartmentSeed>,
+    jobs: Vec<&'a JobSeed>,
+    positions: Vec<&'a PositionSeed>,
+}
+
+impl<'a> TenantRows<'a> {
+    fn for_tenant(export: &'a OrganisationExport, slug: &str) -> Self {
+        let industries: Vec<&IndustrySeed> = export
+            .industries
+            .iter()
+            .filter(|row| row.tenant == slug)
+            .collect();
+        Self::from_industries(export, industries)
+    }
+
+    fn for_industry(export: &'a OrganisationExport, industry_key: &str) -> Self {
+        let industries: Vec<&IndustrySeed> = export
+            .industries
+            .iter()
+            .filter(|row| row.key == industry_key)
+            .collect();
+        Self::from_industries(export, industries)
+    }
+
+    fn from_industries(export: &'a OrganisationExport, industries: Vec<&'a IndustrySeed>) -> Self {
+        let owns = |industry: &str| industries.iter().any(|row| row.key == industry);
+        let departments = export
+            .departments
+            .iter()
+            .filter(|row| owns(&row.industry))
+            .collect();
+        let jobs = export
+            .jobs
+            .iter()
+            .filter(|row| owns(&row.industry))
+            .collect();
+        let positions = export
+            .positions
+            .iter()
+            .filter(|row| owns(&row.industry))
+            .collect();
+        Self {
+            industries,
+            departments,
+            jobs,
+            positions,
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.industries.is_empty()
+    }
+}
+
+/// A job the seed document describes: a non-empty definition object compiles a release.
+fn is_described(job: &JobSeed) -> bool {
+    job.definition
+        .as_object()
+        .is_some_and(|definition| !definition.is_empty())
+}
+
 /// Apply the organisation document to one tenant, or to every active tenant.
 pub async fn seed_organisation(
     pool: &PgPool,
@@ -135,141 +262,296 @@ pub async fn seed_organisation(
     let targets = targets(pool, tenant_slug).await?;
     let mut results = Vec::with_capacity(targets.len());
     for (tenant_id, slug) in targets {
-        let tenant = TenantId::from_uuid(tenant_id)?;
-        let industries: Vec<&IndustrySeed> = export
-            .industries
-            .iter()
-            .filter(|row| row.tenant == slug)
-            .collect();
-        if industries.is_empty() {
+        let rows = TenantRows::for_tenant(&export, &slug);
+        if rows.is_empty() {
             results.push((slug, OrganisationCounts::default()));
             continue;
         }
-        let mut tx = begin_scoped(pool, tenant).await?;
-        let mut counts = OrganisationCounts::default();
-
-        let mut industry_ids: Vec<(String, Uuid)> = Vec::new();
-        for industry in &industries {
-            let id = match industry_id(&mut tx, tenant_id, &industry.key).await? {
-                Some(id) => {
-                    counts.skipped += 1;
-                    id
-                }
-                None => {
-                    let row = industry_create_tx(
-                        &mut tx,
-                        tenant,
-                        &NewIndustry {
-                            key: industry.key.clone(),
-                            name: industry.name.clone(),
-                            meta: json!({"note": industry.note}),
-                        },
-                    )
-                    .await?;
-                    counts.created += 1;
-                    row.id
-                }
-            };
-            industry_ids.push((industry.key.clone(), id));
-        }
-
-        let mut department_ids: Vec<(String, Uuid)> = Vec::new();
-        for department in export
-            .departments
-            .iter()
-            .filter(|row| industry_ids.iter().any(|(key, _)| key == &row.industry))
-        {
-            let industry_id = *industry_ids
-                .iter()
-                .find(|(key, _)| key == &department.industry)
-                .map(|(_, id)| id)
-                .ok_or(SeedError::Missing("industry", "department placement"))?;
-            let id = match department_id_by_name(&mut tx, tenant_id, &department.name).await? {
-                Some(id) => {
-                    counts.skipped += 1;
-                    id
-                }
-                None => {
-                    let row = department_create(
-                        &mut tx,
-                        tenant,
-                        &NewDepartment {
-                            name: &department.name,
-                            parent_id: None,
-                            industry_id: Some(industry_id),
-                            ordinal: Some(department.ordinal),
-                            is_primary: department.is_primary,
-                        },
-                    )
-                    .await?;
-                    counts.created += 1;
-                    row.id
-                }
-            };
-            department_ids.push((department.name.clone(), id));
-        }
-
-        for job in export
-            .jobs
-            .iter()
-            .filter(|row| industry_ids.iter().any(|(key, _)| key == &row.industry))
-        {
-            let industry_id = *industry_ids
-                .iter()
-                .find(|(key, _)| key == &job.industry)
-                .map(|(_, id)| id)
-                .ok_or(SeedError::Missing("industry", "job"))?;
-            let department_id = *department_ids
-                .iter()
-                .find(|(name, _)| name == &job.department)
-                .map(|(_, id)| id)
-                .ok_or(SeedError::Missing("department", "job placement"))?;
-            let job_id = match job_id_by_key(&mut tx, tenant_id, &job.key).await? {
-                Some(id) => {
-                    counts.skipped += 1;
-                    id
-                }
-                None => {
-                    let created = job_create_tx(
-                        &mut tx,
-                        tenant,
-                        &NewJob {
-                            job_key: job.key.clone(),
-                            industry_id,
-                            family: job.family.clone(),
-                            title: job.title.clone(),
-                            status: job.status.clone(),
-                            definition: job.definition.clone(),
-                            meta: json!({"source": "docs/design/v2.js + SPEC_V2 §4.6"}),
-                            departments: vec![PlacementIn {
-                                department_id,
-                                ordinal: 1,
-                                is_primary: true,
-                            }],
-                        },
-                    )
-                    .await?;
-                    counts.created += 1;
-                    created.id
-                }
-            };
-            // Only a described job compiles a release: a draft catalogue row carries no anatomy,
-            // so a release of `{}` would be a meaningless immutable artefact.
-            let described = job
-                .definition
-                .as_object()
-                .is_some_and(|definition| !definition.is_empty());
-            if !described || release_exists(&mut tx, tenant_id, job_id).await? {
-                continue;
-            }
-            job_release_publish_tx(&mut tx, tenant, job_id).await?;
-            counts.releases_published += 1;
-        }
-
-        tx.commit().await?;
+        let counts = apply_rows(pool, tenant_id, &rows).await?;
         results.push((slug, counts));
     }
     Ok(results)
+}
+
+/// Install the `research` industry template (departments, jobs, positions) into ONE named
+/// tenant — the `migrate --research-organisation --tenant <slug>` path.
+///
+/// The template rows are the document's `research` industry rows, so the first-class research
+/// tenant and a tenant that installs the template receive the same rows. Idempotent: a second
+/// run creates nothing.
+pub async fn seed_research_organisation(
+    pool: &PgPool,
+    tenant_slug: &str,
+) -> Result<OrganisationCounts, SeedError> {
+    let export = organisation_export()?;
+    let (tenant_id, _) = targets(pool, Some(tenant_slug))
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| SeedError::UnknownTenant(tenant_slug.to_owned()))?;
+    let rows = TenantRows::for_industry(&export, RESEARCH_INDUSTRY);
+    if rows.is_empty() {
+        return Err(SeedError::OrganisationDocument(format!(
+            "the organisation document declares no {RESEARCH_INDUSTRY:?} industry template"
+        )));
+    }
+    apply_rows(pool, tenant_id, &rows).await
+}
+
+/// Apply one tenant's rows in one tenant-scoped transaction.
+async fn apply_rows(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    rows: &TenantRows<'_>,
+) -> Result<OrganisationCounts, SeedError> {
+    let tenant = TenantId::from_uuid(tenant_id)?;
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let mut counts = OrganisationCounts::default();
+
+    let mut industry_ids: Vec<(String, Uuid)> = Vec::new();
+    for industry in &rows.industries {
+        let id = match industry_id(&mut tx, tenant_id, &industry.key).await? {
+            Some(id) => {
+                counts.skipped += 1;
+                id
+            }
+            None => {
+                let row = industry_create_tx(
+                    &mut tx,
+                    tenant,
+                    &NewIndustry {
+                        key: industry.key.clone(),
+                        name: industry.name.clone(),
+                        meta: json!({"note": industry.note}),
+                    },
+                )
+                .await?;
+                counts.created += 1;
+                row.id
+            }
+        };
+        industry_ids.push((industry.key.clone(), id));
+    }
+
+    let mut department_ids: Vec<(String, Uuid)> = Vec::new();
+    for department in &rows.departments {
+        let industry_id = *industry_ids
+            .iter()
+            .find(|(key, _)| key == &department.industry)
+            .map(|(_, id)| id)
+            .ok_or(SeedError::Missing("industry", "department placement"))?;
+        let id = match department_id_by_name(&mut tx, tenant_id, &department.name).await? {
+            Some(id) => {
+                counts.skipped += 1;
+                id
+            }
+            None => {
+                let row = department_create(
+                    &mut tx,
+                    tenant,
+                    &NewDepartment {
+                        name: &department.name,
+                        parent_id: None,
+                        industry_id: Some(industry_id),
+                        ordinal: Some(department.ordinal),
+                        is_primary: department.is_primary,
+                    },
+                )
+                .await?;
+                counts.created += 1;
+                row.id
+            }
+        };
+        department_ids.push((department.name.clone(), id));
+    }
+
+    let mut job_ids: Vec<(String, Uuid)> = Vec::new();
+    for job in &rows.jobs {
+        let industry_id = *industry_ids
+            .iter()
+            .find(|(key, _)| key == &job.industry)
+            .map(|(_, id)| id)
+            .ok_or(SeedError::Missing("industry", "job"))?;
+        let department_id = *department_ids
+            .iter()
+            .find(|(name, _)| name == &job.department)
+            .map(|(_, id)| id)
+            .ok_or(SeedError::Missing("department", "job placement"))?;
+        let described = is_described(job);
+        let job_id = match job_id_by_key(&mut tx, tenant_id, &job.key).await? {
+            Some(id) => {
+                counts.skipped += 1;
+                // A seed-owned draft the document now describes is upgraded: anatomy written,
+                // status set to the document's, one release compiled. A tenant that wrote its
+                // own anatomy (or an already-described job) is never overwritten.
+                if described {
+                    let current = job_get_tx(&mut tx, tenant, id).await?;
+                    let seed_owned_draft = current.status == "draft"
+                        && current
+                            .definition
+                            .as_object()
+                            .is_some_and(|definition| definition.is_empty());
+                    if seed_owned_draft {
+                        job_update_tx(
+                            &mut tx,
+                            tenant,
+                            id,
+                            current.version,
+                            &JobPatch {
+                                definition: Some(job.definition.clone()),
+                                ..JobPatch::default()
+                            },
+                        )
+                        .await?;
+                        if job.status == "active" {
+                            job_activate_tx(&mut tx, tenant, id).await?;
+                        }
+                        counts.updated += 1;
+                    }
+                }
+                id
+            }
+            None => {
+                let created = job_create_tx(
+                    &mut tx,
+                    tenant,
+                    &NewJob {
+                        job_key: job.key.clone(),
+                        industry_id,
+                        family: job.family.clone(),
+                        title: job.title.clone(),
+                        status: job.status.clone(),
+                        definition: job.definition.clone(),
+                        meta: json!({"source": "docs/design/v2.js + SPEC_V2 §4.6"}),
+                        departments: vec![PlacementIn {
+                            department_id,
+                            ordinal: 1,
+                            is_primary: true,
+                        }],
+                    },
+                )
+                .await?;
+                counts.created += 1;
+                created.id
+            }
+        };
+        job_ids.push((job.key.clone(), job_id));
+        // Only a described job compiles a release: a draft catalogue row carries no anatomy,
+        // so a release of `{}` would be a meaningless immutable artefact.
+        if !described || release_exists(&mut tx, tenant_id, job_id).await? {
+            continue;
+        }
+        job_release_publish_tx(&mut tx, tenant, job_id).await?;
+        counts.releases_published += 1;
+    }
+
+    // Positions: a seat, not a person — no holder is written, so every seeded seat is vacant.
+    let actor = seed_actor(&mut tx, tenant_id).await?;
+    for position in &rows.positions {
+        let department_id = *department_ids
+            .iter()
+            .find(|(name, _)| name == &position.department)
+            .map(|(_, id)| id)
+            .ok_or(SeedError::Missing("department", "position scope"))?;
+        let job_id = *job_ids
+            .iter()
+            .find(|(key, _)| key == &position.job)
+            .map(|(_, id)| id)
+            .ok_or(SeedError::Missing("job", "position"))?;
+        let existing: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM position
+              WHERE tenant_id = $1 AND chain = 'line' AND scope_kind = 'department'
+                AND department_id = $2 AND job_id = $3 AND parent_position_id IS NULL",
+        )
+        .bind(tenant_id)
+        .bind(department_id)
+        .bind(job_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let position_id = match existing {
+            Some(id) => {
+                counts.skipped += 1;
+                id
+            }
+            None => {
+                let row = position_create_tx(
+                    &mut tx,
+                    tenant,
+                    &NewPosition {
+                        chain: "line".to_owned(),
+                        scope_kind: "department".to_owned(),
+                        department_id: Some(department_id),
+                        portfolio_id: None,
+                        value_stream_id: None,
+                        programme_id: None,
+                        tranche_id: None,
+                        project_id: None,
+                        team_id: None,
+                        work_package_id: None,
+                        capability_id: None,
+                        job_id: Some(job_id),
+                        parent_position_id: None,
+                        holder_user_id: None,
+                        binding_id: None,
+                        title: position.title.clone(),
+                        meta: json!({"source": "seed/organisation.json"}),
+                    },
+                )
+                .await?;
+                counts.created += 1;
+                row.id
+            }
+        };
+        // `position_authority.updated_by` is a member's app_user id; a tenant with no member
+        // still gets the seat, and the authority rows follow when a member exists.
+        let Some(actor) = actor else {
+            continue;
+        };
+        for authority in &position.authority {
+            let exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM position_authority
+                                 WHERE tenant_id = $1 AND position_id = $2 AND action = $3
+                                   AND decision_class = $4)",
+            )
+            .bind(tenant_id)
+            .bind(position_id)
+            .bind(&authority.action)
+            .bind(&authority.decision_class)
+            .fetch_one(&mut *tx)
+            .await?;
+            if exists {
+                continue;
+            }
+            position_authority_set_tx(
+                &mut tx,
+                tenant,
+                &NewAuthority {
+                    position_id,
+                    action: authority.action.clone(),
+                    decision_class: authority.decision_class.clone(),
+                    allowed: authority.allowed,
+                    max_effect: authority.max_effect.clone(),
+                },
+                actor,
+            )
+            .await?;
+            counts.authority_created += 1;
+        }
+    }
+
+    tx.commit().await?;
+    Ok(counts)
+}
+
+/// The tenant's earliest member — the `updated_by` actor a seeded authority row records.
+async fn seed_actor(conn: &mut PgConnection, tenant_id: Uuid) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT user_id FROM membership WHERE tenant_id = $1
+          ORDER BY created_at, user_id LIMIT 1",
+    )
+    .bind(tenant_id)
+    .fetch_optional(&mut *conn)
+    .await
 }
 
 async fn industry_id(

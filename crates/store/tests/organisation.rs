@@ -828,11 +828,13 @@ async fn the_safe_roles_are_seeded_as_draft_jobs() {
 
 /// SPEC_V2 §4.6 / D60 — AHTAPol and w2v each receive their own departments and jobs as typed
 /// catalogue rows on the same spine as `nonagentic`, the counts are measured per tenant, and a
-/// second run creates nothing. The jobs are drafts: no anatomy, grant, limit, release or binding
-/// is invented for a tenant whose procedures are authored with its implementation.
+/// second run creates nothing. AHTAPol's research jobs are described and active (the nine
+/// drafts activated with anatomy plus the five added — R1 of the research capability,
+/// conveyor#3423) and each compiles one release; the w2v jobs stay drafts with no anatomy,
+/// grant, limit, release or binding invented for them.
 ///
 /// @verify=ORG-P1.1 the AHTAPol departments resolve in its industry with their ordinals and one primary
-/// @verify=ORG-P1.2 the AHTAPol jobs resolve as draft typed rows with one primary placement
+/// @verify=ORG-P1.2 the AHTAPol jobs resolve as active described rows with one primary placement and one release each
 /// @verify=ORG-P2.1 the w2v departments resolve in its industry with their ordinals and one primary
 /// @verify=ORG-P2.2 the w2v jobs resolve as draft typed rows with one primary placement
 /// @verify=ORG-P3.1 the measured counts hold per tenant and a second run creates nothing
@@ -849,12 +851,12 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
     assert_eq!(first.len(), 1, "one tenant targeted");
     assert_eq!(first[0].0, "AHTAPol");
     assert_eq!(
-        first[0].1.created, 14,
-        "1 industry + 4 departments + 9 jobs"
+        first[0].1.created, 19,
+        "1 industry + 4 departments + 14 jobs (nine activated, five added)"
     );
     assert_eq!(
-        first[0].1.releases_published, 0,
-        "the AHTAPol jobs are drafts and compile no release"
+        first[0].1.releases_published, 14,
+        "every AHTAPol research job is described and compiles one release"
     );
 
     let first = seed_organisation(&db.super_pool, Some("w2v"))
@@ -952,13 +954,16 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
         );
     }
 
-    // P1.2 / P2.2 / P3.2: every job resolves as a draft, placed primary in its own department,
-    // with no compiled release; the tenant holds exactly its own jobs.
+    // P1.2 / P2.2 / P3.2: every job is placed primary in its own department; the AHTAPol jobs
+    // are described and active with one release each, the w2v jobs are drafts with none; the
+    // tenant holds exactly its own jobs.
     let job_sets = [
         (
             "AHTAPol",
             ahtapol.tenant,
             "health-technology-assessment",
+            "active",
+            1_i64,
             vec![
                 ("information_specialist", "evidence"),
                 ("screening_reviewer", "evidence"),
@@ -969,12 +974,19 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
                 ("report_author", "assessment"),
                 ("guideline_methodologist", "guidelines"),
                 ("terminology_curator", "guidelines"),
+                ("research_lead", "assessment"),
+                ("data_extractor", "evidence"),
+                ("appraiser", "evidence"),
+                ("legal_analyst", "assessment"),
+                ("legal_governance_owner", "guidelines"),
             ],
         ),
         (
             "w2v",
             w2v.tenant,
             "media",
+            "draft",
+            0_i64,
             vec![
                 ("media_producer", "production"),
                 ("scriptwriter", "production"),
@@ -989,7 +1001,7 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
             ],
         ),
     ];
-    for (slug, tenant, industry_key, jobs) in job_sets {
+    for (slug, tenant, industry_key, expected_status, expected_releases, jobs) in job_sets {
         let industry: Uuid =
             sqlx::query_scalar("SELECT id FROM industry WHERE tenant_id = $1 AND key = $2")
                 .bind(tenant)
@@ -1007,7 +1019,10 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
             .fetch_one(&db.super_pool)
             .await
             .unwrap_or_else(|error| panic!("{slug} job {key}: {error}"));
-            assert_eq!(status, "draft", "{slug} job {key} is a catalogue draft");
+            assert_eq!(
+                status, expected_status,
+                "{slug} job {key} has the seeded status"
+            );
             assert_eq!(
                 job_industry, industry,
                 "{slug} job {key} sits in {industry_key}"
@@ -1043,8 +1058,8 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
             .await
             .expect("count job releases");
             assert_eq!(
-                releases, 0,
-                "{slug} job {key} compiles no release while draft"
+                releases, expected_releases,
+                "{slug} job {key} compiles the seeded release count"
             );
         }
         let jobs_total: i64 =
@@ -1065,7 +1080,8 @@ async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
         .await
         .expect("second AHTAPol seed");
     assert_eq!(second[0].1.created, 0, "a second run creates nothing");
-    assert_eq!(second[0].1.skipped, 14);
+    assert_eq!(second[0].1.skipped, 19);
+    assert_eq!(second[0].1.updated, 0, "a second run upgrades nothing");
     assert_eq!(second[0].1.releases_published, 0);
     let second = seed_organisation(&db.super_pool, Some("w2v"))
         .await

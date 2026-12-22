@@ -89,6 +89,13 @@ enum Command {
         /// Tenant customization of seed keys is not preserved.
         #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_agent_models"])]
         reconcile_process_catalogue: bool,
+        /// Install the `research` industry template (departments, jobs and the vacant
+        /// legal-governance seat) from `seed/organisation.json` into ONE tenant — the
+        /// installable research organisation (R1, conveyor#3423). Requires an explicit
+        /// `--tenant` and never rides `--seed` for a tenant that does not own the industry;
+        /// idempotent.
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_process_catalogue", "reconcile_agent_models"])]
+        research_organisation: bool,
         /// Register the DB-backed test tenant from a runtime fixture document (ordinary rows,
         /// no `include_dir!` seed). Refused unless APP_ENV is an explicit development/test value.
         #[arg(long, value_name = "PATH")]
@@ -744,6 +751,7 @@ async fn run(command: Command) -> Result<(), RunError> {
             tenant,
             process_catalogue,
             reconcile_process_catalogue,
+            research_organisation,
             test_tenant,
             reconcile_agent_models,
         } => {
@@ -753,6 +761,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 tenant,
                 process_catalogue,
                 reconcile_process_catalogue,
+                research_organisation,
                 test_tenant,
                 reconcile_agent_models,
             )
@@ -933,6 +942,7 @@ async fn migrate(
     tenant: Option<String>,
     process_catalogue: bool,
     reconcile_process_catalogue: bool,
+    research_organisation: bool,
     test_tenant: Option<PathBuf>,
     reconcile_agent_models: bool,
 ) -> Result<(), RunError> {
@@ -941,11 +951,12 @@ async fn migrate(
         && !seed_catalogue
         && !process_catalogue
         && !reconcile_process_catalogue
+        && !research_organisation
         && !reconcile_agent_models
     {
         return Err(RunError::Refused(
-            "--tenant requires --seed, --process-catalogue, --reconcile-process-catalogue or \
-             --reconcile-agent-models"
+            "--tenant requires --seed, --process-catalogue, --reconcile-process-catalogue, \
+             --research-organisation or --reconcile-agent-models"
                 .into(),
         ));
     }
@@ -1034,7 +1045,9 @@ async fn migrate(
                 tenant = %slug,
                 created = counts.created,
                 skipped = counts.skipped,
+                updated = counts.updated,
                 releases_published = counts.releases_published,
+                authority_created = counts.authority_created,
                 "organisation seeded"
             );
         }
@@ -1075,6 +1088,23 @@ async fn migrate(
             maps = counts.maps,
             workflows = counts.workflows,
             "process catalogue reconciled for this tenant"
+        );
+    }
+    if research_organisation {
+        let Some(slug) = tenant.as_deref() else {
+            return Err(RunError::Refused(
+                "--research-organisation requires --tenant <slug>".into(),
+            ));
+        };
+        let counts = seed::seed_research_organisation(&pool, slug).await?;
+        tracing::info!(
+            tenant = %slug,
+            created = counts.created,
+            skipped = counts.skipped,
+            updated = counts.updated,
+            releases_published = counts.releases_published,
+            authority_created = counts.authority_created,
+            "research organisation installed for this tenant"
         );
     }
     if reconcile_agent_models {

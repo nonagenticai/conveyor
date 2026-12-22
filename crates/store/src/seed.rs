@@ -131,6 +131,9 @@ pub enum SeedError {
     /// The organisation spine refused a seed row.
     #[error(transparent)]
     Organisation(#[from] crate::organisation::OrganisationStoreError),
+    /// The position graph refused a seeded seat or authority row.
+    #[error(transparent)]
+    Position(#[from] crate::positions::PositionStoreError),
     /// A seeded department's industry or parent did not resolve.
     #[error(transparent)]
     ActionParent(#[from] crate::actions::ActionParentError),

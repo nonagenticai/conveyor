@@ -155,6 +155,82 @@
     "technical_writer": {
       "disposition": "standby",
       "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "research_lead": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "research_governance_owner": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "legal_governance_owner": {
+      "disposition": "governance-only",
+      "reason": "decision forum; the legal-governance seat (vacant by default, R1 of the research capability, conveyor#3423); no executor"
+    },
+    "information_specialist": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "screening_reviewer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "systematic_reviewer": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "data_extractor": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "appraiser": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "methodologist": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "statistician": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "synthesis_author": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "legal_analyst": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "terminology_curator": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "report_author": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "publication_manager": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "health_economist": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "biostatistician": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "hta_analyst": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
+    },
+    "guideline_methodologist": {
+      "disposition": "standby",
+      "reason": "catalogue identity; no published executor process; no binding is invented"
     }
   }
 }
