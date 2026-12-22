@@ -16,6 +16,7 @@
 //! it: `accepted` proceeds, `refused`/`escalated` refuses or routes to a human per policy.
 
 use conveyor_auth::Role;
+use conveyor_domain::ladder::{FailAction, FailPolicy, unavailable};
 use conveyor_store as store;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -176,14 +177,10 @@ pub async fn decide(
             ),
         ));
     }
-    let fail_policy = effective
-        .fail_policy()
-        .map(|policy| policy.as_str().to_owned())
-        .unwrap_or_else(|_| effective.policy.fail_policy.clone());
-    let action_name = effective
-        .action()
-        .map(|action| action.as_str().to_owned())
-        .unwrap_or_else(|_| effective.policy.action.clone());
+    let fail_policy_kind = effective.fail_policy().unwrap_or(FailPolicy::Closed);
+    let fail_action = effective.action().unwrap_or(FailAction::Block);
+    let fail_policy = fail_policy_kind.as_str().to_owned();
+    let action_name = fail_action.as_str().to_owned();
     let timeout_ms = effective
         .laya_config
         .as_ref()
@@ -306,6 +303,37 @@ pub async fn decide(
                     option_set_version: None,
                     fail_policy: outage.fail_policy.as_str().to_owned(),
                     action: outage.action.as_str().to_owned(),
+                }));
+            }
+            // #656 P1.4/P3: an unrecorded outage — `laya.classify` answered 503 and left no
+            // completed exchange, so `ladder.evaluate` refuses the key `422 laya_call_unverified`
+            // without writing a decision row — is the caller's outage to resolve from the
+            // effective policy's fail behaviour. Apply it here instead of surfacing the missing
+            // exchange as a caller-input error (the seeded `request.classify` policy is open →
+            // handover, so a request still opens for a human when the decision model is absent).
+            if error.code == "laya_call_unverified" {
+                if let Err(classify_error) = classified {
+                    tracing::warn!(
+                        code = %classify_error.code,
+                        kind = case.kind,
+                        "decision_case: the laya classify call was unavailable; the fail policy applied"
+                    );
+                }
+                return Ok(Some(CaseDecision {
+                    answer: "unavailable".to_owned(),
+                    confidence: None,
+                    outcome: unavailable(fail_policy_kind, fail_action)
+                        .as_str()
+                        .to_owned(),
+                    decision_id: None,
+                    policy_id: effective.policy.id,
+                    policy_version: Some(effective.policy.version),
+                    refinement_version: effective.refinement.as_ref().map(|row| row.version),
+                    laya_config_version: effective.laya_config.as_ref().map(|row| row.version),
+                    option_set_id: None,
+                    option_set_version: None,
+                    fail_policy,
+                    action: action_name,
                 }));
             }
             Err(error)
