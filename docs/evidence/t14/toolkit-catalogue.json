@@ -1,0 +1,218 @@
+{
+  "schema": "t14-toolkit-catalogue/v1",
+  "recorded_at": "2026-12-21",
+  "unit": "conveyor#3187",
+  "spec": "docs/SPEC_V2.md \u00a711.2, \u00a711.8-\u00a711.9, \u00a712 row T14",
+  "entries": [
+    {
+      "subject": "coding_fleet",
+      "status": "published",
+      "toolkit": "coding",
+      "governing_decision": "SPEC_V2 \u00a711.2 coding fleet row; SPEC_V2 \u00a712 T14 names the coding fleet",
+      "carried_by": "seed/toolkits/coding.json (published; 29 coding_* tools)",
+      "evidence": "docs/SPEC_V2.md:2269; seed/toolkits/coding.json"
+    },
+    {
+      "subject": "strata_rag",
+      "status": "published",
+      "toolkit": "retrieval",
+      "governing_decision": "SPEC_V2 \u00a711.2 strata_rag row; SPEC_V2 \u00a712 T14 names strata",
+      "carried_by": "seed/toolkits/retrieval.json (published; retrieval.query)",
+      "evidence": "docs/SPEC_V2.md:2270; seed/toolkits/retrieval.json"
+    },
+    {
+      "subject": "strata_ingest",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 strata_ingest row; docs/plans/06-TOOL-PROVENANCE.md gaps: strata_ingest is live and has no conveyor action or toolkit",
+      "carried_by": "no seed/toolkits manifest or registered action yet \u2014 pending action registration and a toolkit manifest (plan 06 follow-on unit)",
+      "evidence": "docs/SPEC_V2.md:2271; docs/plans/06-TOOL-PROVENANCE.md:67",
+      "disposition": "pending_action_registration"
+    },
+    {
+      "subject": "billing_and_licence_reads",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 billing_service, licenses :8544 row; #46 owner ruling: billing is the usage figure derived from inference_call/tool_call at read time; licences.get is the internal entitlement read",
+      "carried_by": "internal action billing.summary (crates/actions/src/metrics/mod.rs:1256) and internal action licences.get (crates/actions/src/handlers.rs:989); no external toolkit manifest",
+      "evidence": "docs/SPEC_V2.md:2281; crates/actions/src/metrics/mod.rs:1256; crates/actions/src/handlers.rs:989",
+      "disposition": "internal_action"
+    },
+    {
+      "subject": "webscraper",
+      "status": "published",
+      "toolkit": "webscraper",
+      "governing_decision": "SPEC_V2 \u00a711.2 webscraper :9119 row; published by #1672 after its 2026-12-06 live receipts",
+      "carried_by": "seed/toolkits/webscraper.json (published; webscraper.scrape_url, webscraper.scrape_bulk)",
+      "evidence": "seed/toolkits/webscraper.json:8; docs/evidence/t14/live/2026-12-06/14-call-webscraper.json"
+    },
+    {
+      "subject": "media_discovery",
+      "status": "published",
+      "toolkit": "media_discovery",
+      "governing_decision": "SPEC_V2 \u00a711.2 media_discovery :8809 row; five media_discovery.* actions published after the #688 bearer path and 2026-12-06 live receipts",
+      "carried_by": "seed/toolkits/media_discovery.json (published; sources, search, collections, collection_create)",
+      "evidence": "seed/toolkits/media_discovery.json:8; docs/evidence/t14/live/2026-12-06/14-call-media_discovery.json"
+    },
+    {
+      "subject": "scientific_processor",
+      "status": "published",
+      "toolkit": "scientific",
+      "governing_decision": "SPEC_V2 \u00a711.2 scientific_processor :8808 row; T14 clause 2 scale receipts",
+      "carried_by": "seed/toolkits/scientific.json (published; scientific_stats.* and scientific_formal.* tools)",
+      "evidence": "seed/toolkits/scientific.json:8; docs/evidence/t14/live/2026-11-26/14-call-scientific.json"
+    },
+    {
+      "subject": "lean4_prover",
+      "status": "published",
+      "toolkit": "lean4",
+      "governing_decision": "SPEC_V2 \u00a711.2 lean4_prover :8812 (media host) row; published by #1729 after its 2026-12-07 live receipts",
+      "carried_by": "seed/toolkits/lean4.json (published; check, elaborate, prove)",
+      "evidence": "seed/toolkits/lean4.json:8; docs/evidence/t14/live/2026-12-07/14-call-lean4.json"
+    },
+    {
+      "subject": "video_compiler",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "docs/plans/05-W2V-ABSORPTION.md \u00a72 (ffmpeg producers absorbed as media.*); docs/plans/04-TOOL-ESTATE-INVENTORY.md \u00a76 (video-compiler migration candidate)",
+      "carried_by": "apps/media ffmpeg executor via the draft media_production toolkit: media.compile_video, media.concat_audio, media.thumbnail, media.probe_video",
+      "evidence": "docs/plans/05-W2V-ABSORPTION.md:37; docs/plans/04-TOOL-ESTATE-INVENTORY.md:162; seed/toolkits/media_production.json",
+      "disposition": "absorbed"
+    },
+    {
+      "subject": "w2v_orchestrator",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "docs/plans/04-TOOL-ESTATE-INVENTORY.md \u00a76 (the orchestrator stays outside, deliberately); docs/plans/05-W2V-ABSORPTION.md \u00a72 (its role becomes procedures and project types, not a second scheduler)",
+      "carried_by": "procedures + project types (docs/plans/05-W2V-ABSORPTION.md \u00a72); no toolkit or manifest",
+      "evidence": "docs/plans/05-W2V-ABSORPTION.md:49; docs/plans/04-TOOL-ESTATE-INVENTORY.md:163",
+      "disposition": "out_of_scope"
+    },
+    {
+      "subject": "ops_read_tools",
+      "status": "published",
+      "toolkit": "ops",
+      "governing_decision": "SPEC_V2 \u00a711.2 ops row; T7 #958 publishes the internal cluster toolkit",
+      "carried_by": "seed/toolkits/ops.json (published, destination internal; pods/deployments/events/logs/flux_status and gated writes)",
+      "evidence": "seed/toolkits/ops.json:8; docs/evidence/t14/live/2026-12-11/14-call-ops.json"
+    },
+    {
+      "subject": "evidence_review",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 evidence_review :8810 note (built; not deployed; enters as draft and binds when its deployment lands); docs/plans/06-TOOL-PROVENANCE.md gaps: absorbed into apps/scientific, no manifest row yet",
+      "carried_by": "draft catalogue entry pending action registration and deployment; no seed/toolkits manifest until every tool resolves to a registered action (crates/actions/src/toolkits/manifest.rs:512-531)",
+      "evidence": "docs/SPEC_V2.md:2272; docs/SPEC_V2.md:2300; docs/plans/06-TOOL-PROVENANCE.md:66",
+      "disposition": "pending_action_registration"
+    },
+    {
+      "subject": "discovery",
+      "status": "published",
+      "toolkit": "discovery",
+      "governing_decision": "SPEC_V2 \u00a712 T14 (discovery :8807 enters as draft; D56: draft until its slice deploys and a probe passes); D60 \u2014 the seed entered as draft and is published now that the 2026-12-07 live probe and discovery.search receipt exist",
+      "carried_by": "seed/toolkits/discovery.json (entered as draft; currently published; five discovery.* read tools)",
+      "evidence": "seed/toolkits/discovery.json:8; docs/evidence/t14/live/2026-12-07/01-probe.json; docs/evidence/t14/live/2026-12-07/14-call-discovery.json; crates/actions/tests/t14_live_receipts.rs::the_discovery_toolkit_is_published_with_its_dated_receipts"
+    },
+    {
+      "subject": "ahtapol_research_output",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 AHTAPol planned 8811 research output; planned tools enter as draft",
+      "carried_by": "planned AHTAPol slice; draft catalogue entry pending service deployment and action registration",
+      "evidence": "docs/SPEC_V2.md:2278; docs/SPEC_V2.md:2300",
+      "disposition": "pending_draft_entry"
+    },
+    {
+      "subject": "ahtapol_decision_modelling",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 AHTAPol planned 8813 decision modelling; planned tools enter as draft",
+      "carried_by": "planned AHTAPol slice; draft catalogue entry pending service deployment and action registration",
+      "evidence": "docs/SPEC_V2.md:2278; docs/SPEC_V2.md:2300",
+      "disposition": "pending_draft_entry"
+    },
+    {
+      "subject": "ahtapol_guideline_registry",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 AHTAPol planned 8814 guideline registry; planned tools enter as draft",
+      "carried_by": "planned AHTAPol slice; draft catalogue entry pending service deployment and action registration",
+      "evidence": "docs/SPEC_V2.md:2278; docs/SPEC_V2.md:2300",
+      "disposition": "pending_draft_entry"
+    },
+    {
+      "subject": "ahtapol_terminology_broker",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 AHTAPol planned 8815 terminology broker; planned tools enter as draft",
+      "carried_by": "planned AHTAPol slice; draft catalogue entry pending service deployment and action registration",
+      "evidence": "docs/SPEC_V2.md:2278; docs/SPEC_V2.md:2300",
+      "disposition": "pending_draft_entry"
+    },
+    {
+      "subject": "ahtapol_r_stats_sidecar",
+      "status": "disposition",
+      "toolkit": null,
+      "governing_decision": "SPEC_V2 \u00a711.2 AHTAPol 8812 R stats sidecar (separate from lean4_prover on the same port number \u2014 different host and network); planned tools enter as draft",
+      "carried_by": "planned AHTAPol R stats sidecar reached only by 8808/8813; no toolkit or manifest",
+      "evidence": "docs/SPEC_V2.md:2279; docs/SPEC_V2.md:2303; docs/SPEC_V2.md:2300",
+      "disposition": "pending_draft_entry"
+    },
+    {
+      "subject": "github_gateway",
+      "status": "published",
+      "toolkit": "github",
+      "governing_decision": "SPEC_V2 \u00a712 T14 five GitHub gateway; #2679 declares the draft toolkit; #3178 publishes it with dated live probe and call receipts",
+      "carried_by": "seed/toolkits/github.json (published; 37 github.* gateway ops)",
+      "evidence": "seed/toolkits/github.json:8; docs/evidence/t14/live/2026-12-21/01-probe.json; docs/evidence/t14/live/2026-12-21/14-call-github.json; docs/evidence/t14/live-gate.md; crates/actions/tests/t14_live_receipts.rs::the_github_toolkit_is_published_with_its_2026_12_21_receipts"
+    },
+    {
+      "subject": "image_gen",
+      "status": "published",
+      "toolkit": "image_gen",
+      "governing_decision": "SPEC_V2 \u00a711.2 model hosts row (image generation)",
+      "carried_by": "seed/toolkits/image_gen.json (published; media.generate_image)",
+      "evidence": "seed/toolkits/image_gen.json:8; docs/evidence/t14/live/2026-11-26/14-call-image_gen.json"
+    },
+    {
+      "subject": "media_production",
+      "status": "draft",
+      "toolkit": "media_production",
+      "governing_decision": "docs/plans/05-W2V-ABSORPTION.md \u00a72; #2935 P1 declares the internal production toolkit draft until a dated live serve-route receipt exists",
+      "carried_by": "seed/toolkits/media_production.json (draft, destination internal; media.*, decks.*, produce.*, analyse.*, studio.*)",
+      "evidence": "seed/toolkits/media_production.json:9; crates/actions/src/toolkits/manifest.rs:105"
+    },
+    {
+      "subject": "speech",
+      "status": "published",
+      "toolkit": "speech",
+      "governing_decision": "SPEC_V2 \u00a711.2 model hosts row (speech)",
+      "carried_by": "seed/toolkits/speech.json (published; produce.speech)",
+      "evidence": "seed/toolkits/speech.json:8; docs/evidence/t14/live/2026-11-26/14-call-speech.json"
+    },
+    {
+      "subject": "transcription",
+      "status": "published",
+      "toolkit": "transcription",
+      "governing_decision": "SPEC_V2 \u00a711.2 model hosts row (transcription)",
+      "carried_by": "seed/toolkits/transcription.json (published; media.transcribe)",
+      "evidence": "seed/toolkits/transcription.json:8; docs/evidence/t14/live/2026-11-26/14-call-transcription.json"
+    },
+    {
+      "subject": "unlimited_svg",
+      "status": "published",
+      "toolkit": "unlimited_svg",
+      "governing_decision": "SPEC_V2 \u00a711.2 estate service (SVG host); published by #2530 after the 2026-12-13 live probe and render",
+      "carried_by": "seed/toolkits/unlimited_svg.json (published; media.generate_svg)",
+      "evidence": "seed/toolkits/unlimited_svg.json:8; docs/evidence/t14/live/2026-12-13/14-call-unlimited_svg.json"
+    },
+    {
+      "subject": "youtube",
+      "status": "draft",
+      "toolkit": "youtube",
+      "governing_decision": "#3059 P4 declares the internal YouTube channel surface draft until deployment records a dated live serve-route receipt",
+      "carried_by": "seed/toolkits/youtube.json (draft, destination internal; youtube.* plus produce.publish_youtube)",
+      "evidence": "seed/toolkits/youtube.json:9; crates/actions/src/toolkits/manifest.rs:116"
+    }
+  ]
+}

@@ -98,6 +98,10 @@ CONTEXT_RULES: list[tuple[str, str]] = [
      r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_|"
      r"^compliance_",
      "architecture"),
+    # T6 (conveyor#3177): the GitHub channel's issue, branch, pull request, check-run, merge and
+    # history fact rows describe one registered delivery repository — the same bounded context
+    # as `repository` and `development_`.
+    (r"^github_", "delivery"),
     (r"^benefit_", "benefits"),
     (r"^kata", "kata"),
     (r"^benchmark_", "benchmark"),
@@ -205,6 +209,10 @@ CONTEXT_OVERRIDES = {
     "data_classification_class": "architecture",
     "data_retention_class": "architecture",
     "data_retention_policy": "architecture",
+    # conveyor#3209 P2: the provider-slot sync outbox and last-pushed state are inference-plane
+    # records keyed by tenant; no prefix rule names the `slot_sync_` family.
+    "slot_sync_outbox": "inference",
+    "slot_sync_state": "inference",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

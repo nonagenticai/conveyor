@@ -233,6 +233,33 @@ def self_test() -> int:
     walk = _green_sibling_run(sha, "walk-gate", 3)
     siblings = {"web-gate": web, "walk-gate": walk}
     affected = _affected_run(sha, 2)
+    docs_only = {
+        **ok,
+        "jobs": [
+            {"name": j["name"], "conclusion": "skipped"}
+            if (j["name"] in ("checks-fast", "design-pack", "design-precheck", "image",
+                              "service-image")
+                or j["name"].startswith("checks-shard"))
+            else ({"name": j["name"], "conclusion": "success"}
+                  if j["name"] == "shard-plan (full)" else j)
+            for j in ok["jobs"]
+        ],
+    }
+    docs_only["jobs"] = [
+        {"name": "shard-plan (docs-only)", "conclusion": "skipped"}
+        if j["name"] == "shard-plan (full)" else j
+        for j in docs_only["jobs"]
+    ]
+    docs_only_no_marker = _drop_job(docs_only, "shard-plan (docs-only)")
+    docs_only_unknown_marker = {
+        **docs_only,
+        "jobs": [
+            {**j, "name": "shard-plan (docs-only-typo)"}
+            if j["name"] == "shard-plan (docs-only)" else j
+            for j in docs_only["jobs"]
+        ],
+    }
+    docs_only_red_shard = _replace_job(docs_only, "checks-shard (1)", "failure")
     no_marker = _drop_job(ok, "shard-plan (full)")
     unknown_marker = {
         **ok,
@@ -252,6 +279,14 @@ def self_test() -> int:
          ok, siblings, sha, True, ""),
         ("an affected plan with its planned shards is proven",
          affected, siblings, sha, True, ""),
+        ("a docs-only queue run with the skipped docs-only marker is proven",
+         docs_only, siblings, sha, True, ""),
+        ("a docs-only skipped run without the docs-only marker is not proven",
+         docs_only_no_marker, siblings, sha, False, "shard-plan"),
+        ("a docs-only skipped run with an unknown marker is not proven",
+         docs_only_unknown_marker, siblings, sha, False, "shard-plan"),
+        ("a docs-only skipped run with a red shard is not proven",
+         docs_only_red_shard, siblings, sha, False, "checks-shard"),
         ("no run is not proven", None, siblings, sha, False, ""),
         ("a red run conclusion is not proven", {**ok, "conclusion": "failure"},
          siblings, sha, False, ""),

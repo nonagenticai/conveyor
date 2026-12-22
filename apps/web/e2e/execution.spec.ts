@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "./fixture";
+import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import { activateJob, createActiveBinding, createBoardCard, invoke } from "./helpers";
 
@@ -63,7 +63,61 @@ async function binding(request: APIRequestContext): Promise<Binding> {
   return { id: created.id, release_hash: release.release_hash };
 }
 
-test("the run history and inspector carry the executor and binding pin", async ({
+// The four-state cases are the screen's own read shapes. The empty, error and refusal cases
+// stub only the `runs.list` response; the happy case below drives real actions and creates
+// no static fixture row.
+async function stubRunsList(page: Page, status: number, body: unknown) {
+  await page.route("**/api/actions/runs.list/invocations", (route) =>
+    route.fulfill({
+      status,
+      contentType: status === 200 ? "application/json" : "application/problem+json",
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
+test("[four-state][empty] an empty tenant says no run exists, never a fixture", async ({
+  page,
+}) => {
+  await stubRunsList(page, 200, { output: { items: [], next_cursor: null } });
+  await page.goto("/execution");
+  await expect(page.getByRole("heading", { name: "Execution room" })).toBeVisible();
+  await expect(page.getByText("No run in this tenant yet; a board card starts one.")).toBeVisible();
+  await expect(page.getByTestId("execution-runs")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed run read is the error panel, with a retry", async ({
+  page,
+}) => {
+  await stubRunsList(page, 500, { detail: "forced by the spec" });
+  await page.goto("/execution");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("[four-state][refusal] a refused run read is the panel's refusal, never rows", async ({
+  page,
+}) => {
+  // A 403 problem on `runs.list` is the screen's own read refusal: the shared ErrorPanel renders
+  // ApiError::Forbidden's "not permitted:" sentence and no table, tile or fabricated row appears.
+  await stubRunsList(page, 403, {
+    type: "forbidden",
+    title: "Forbidden",
+    status: 403,
+    detail: "this tenant may not read the execution runs",
+  });
+  await page.goto("/execution");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("not permitted: this tenant may not read the execution runs");
+  await expect(page.getByTestId("execution-runs")).toHaveCount(0);
+  await expect(page.locator(".tile")).toHaveCount(0);
+});
+
+test("[four-state][happy] the run history and inspector carry the executor and binding pin", async ({
   page,
   request,
 }) => {

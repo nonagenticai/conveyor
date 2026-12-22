@@ -33,6 +33,7 @@ use conveyor_domain::copilot::{
     MAX_ROUNDS, ModelRun, QueuedTurn, SurfaceRef, ToolCallRecord, TurnError, TurnMeta, TurnStatus,
 };
 use conveyor_store::TenantId;
+use conveyor_store::context_manifest::{ContextAnchor, NewContextCall, record_anchor_call_tx};
 use conveyor_store::copilot::{self, ConversationSeat, NewTurn, SeatError};
 use conveyor_store::outbox::{self, NewEvent};
 
@@ -1176,16 +1177,17 @@ async fn run(
     // configuration error that fails the turn before a model call with the typed refusal — never
     // an empty system message and never a generic 500 (S16 W7).
     let compiled = match &seat_turn {
-        Some(seat_turn) => conveyor_actions::prompt::compile_for_seat(
-            &ctx.pool,
-            tenant,
-            conversation_id,
-            &seat_turn.seat,
-        )
-        .await
-        .map(|compiled| compiled.prompt),
+        Some(seat_turn) => {
+            conveyor_actions::prompt::compile_for_seat(
+                &ctx.pool,
+                tenant,
+                conversation_id,
+                &seat_turn.seat,
+            )
+            .await
+        }
         None => {
-            conveyor_actions::prompt::compile_for_copilot(
+            conveyor_actions::prompt::compile_for_copilot_with_manifest(
                 &ctx.pool,
                 tenant,
                 conversation_id,
@@ -1209,12 +1211,65 @@ async fn run(
             };
         }
     };
-    let system_prompt = compiled.text.clone();
+    let conveyor_actions::prompt::CompiledWithManifest {
+        prompt: compiled,
+        manifest,
+    } = compiled;
     // A seat turn passes the seat's model pin (release anatomy, else the agent row) to the model
     // call; the generic copilot keeps sending no model, as before.
     let model_ref = seat_turn
         .as_ref()
         .map(|seat_turn| seat_turn.seat.effective_model_ref());
+    // AP-07/AP-08: record the turn's compiled context manifest before any model call. The
+    // manifest is anchored to this conversation turn; a write failure fails the turn closed
+    // (no model call, no quiet turn without a recorded context).
+    {
+        let prompt_ref = format!("{}@{}", compiled.key, compiled.version);
+        let call = NewContextCall {
+            run_step_id: None,
+            action: "copilot.turn",
+            prompt_ref: &prompt_ref,
+            prompt_version: &compiled.version,
+            prompt_sha256: &compiled.sha256,
+            model_ref,
+            eligible_sources: manifest.eligible_sources,
+            eligible_memory: manifest.eligible_memory,
+            entries: manifest.entries,
+            policy: manifest.policy,
+            budget: manifest.budget,
+            reconstructable: manifest.reconstructable,
+            missing: manifest.missing,
+            eval_case_id: None,
+            eval_rep: None,
+            eval_attempt: None,
+        };
+        let recorded: Result<(), String> = match begin_with(&ctx.pool, tenant).await {
+            Ok(mut tx) => match record_anchor_call_tx(
+                &mut tx,
+                tenant,
+                ContextAnchor::ConversationTurn(turn_id),
+                &call,
+            )
+            .await
+            {
+                Ok(_) => tx.commit().await.map_err(|error| error.to_string()),
+                Err(error) => Err(error.to_string()),
+            },
+            Err(error) => Err(error.to_string()),
+        };
+        if let Err(error) = recorded {
+            tracing::error!(%error, %turn_id, "copilot: the context manifest could not be recorded");
+            return End::Failed {
+                code: "internal",
+                status: 500,
+                detail: "the turn's context manifest could not be recorded".to_owned(),
+                model: None,
+                tool_calls: Vec::new(),
+                surface: None,
+            };
+        }
+    }
+    let system_prompt = compiled.text.clone();
 
     let mut messages: Vec<ChatMessage> = Vec::with_capacity(history.len() + 1);
     messages.push(ChatMessage {

@@ -12,7 +12,8 @@
 //! (`media.generate_image`, `media.generate_video`, `produce.speech`), calls it through the
 //! tenant's registered destination and sealed credential (see [`super::providers`]) and links the
 //! stored document into the bin, so no credential — and no provider dialect — reaches the caller.
-//! A tenant that registered no destination gets the typed `action-service-unconfigured` refusal.
+//! A tenant that registered no destination or sealed no credential gets the typed contract
+//! `unconfigured` refusal.
 
 use std::collections::BTreeMap;
 

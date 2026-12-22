@@ -27,10 +27,20 @@
 //!   deploy step plus the exercised rollback (both digests and the schema generation);
 //! - [`development_projects.change_judging_surface`] is the project's attempt to change the
 //!   gates, policy or instrument that judge it: always refused, and recorded by the invoke
-//!   layer's refusal audit (§9.3).
+//!   layer's refusal audit (§9.3);
+//! - [`development_projects.sync_github`] is the GitHub channel (conveyor#3177): one action
+//!   syncs a registered repository's issues, branches, pull requests, check runs and merges
+//!   into tenant-scoped fact rows, idempotently, retaining every changed fact as history;
+//! - [`development_projects.github_state`] reads a unit's issue, branch, PR, check and merge
+//!   state from those synced rows only — never GitHub, never a committed registry file;
+//! - `development_projects.record_step` refuses a `pull_request`, `ci` or `merge` evidence
+//!   claim that contradicts the synced GitHub fact for the project's repository and SHA, and
+//!   records the verified GitHub fact reference on the accepted step (conveyor#3177).
 //!
-//! Writes declare `projects:write`; opening a gate also declares `approvals:write`. The read
-//! declares `projects:read`.
+//! Writes declare `projects:write`; opening a gate also declares `approvals:write`. The reads
+//! declare `projects:read`.
+
+use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
@@ -346,6 +356,147 @@ pub struct DevelopmentRollbackIn {
     pub health_status: u16,
     /// What proves the rollback was exercised (commands, timestamps, links).
     pub evidence: Vec<String>,
+}
+
+/// `development_projects.sync_github` input (conveyor#3177).
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentGithubSyncIn {
+    /// The registered repository (`repository` row) whose GitHub facts are synced.
+    pub repository_id: Uuid,
+}
+
+/// `development_projects.sync_github` output: the counts the sync wrote.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevelopmentGithubSyncOut {
+    /// The repository row the fact rows belong to.
+    pub repository_id: String,
+    /// Issue facts inserted or updated.
+    pub issues: i64,
+    /// Branch facts inserted or updated.
+    pub branches: i64,
+    /// Pull-request facts inserted or updated.
+    pub pull_requests: i64,
+    /// Check-run facts inserted or updated.
+    pub check_runs: i64,
+    /// Merge facts inserted or updated.
+    pub merges: i64,
+    /// Current fact rows inserted across every kind.
+    pub inserted: i64,
+    /// Current fact rows updated across every kind.
+    pub updated: i64,
+    /// Append-only history rows written for the changed facts.
+    pub history: i64,
+}
+
+/// `development_projects.github_state` input — the unit's GitHub issue reference (conveyor#3177).
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentGithubStateIn {
+    /// The unit's GitHub issue (`owner/name#N`).
+    pub issue_ref: String,
+}
+
+/// One synced issue fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubIssueStateOut {
+    /// GitHub's numeric issue id.
+    pub github_id: i64,
+    /// The issue number.
+    pub number: i64,
+    /// The issue title.
+    pub title: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The issue's browser URL.
+    pub html_url: String,
+}
+
+/// One synced branch fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubBranchStateOut {
+    /// The branch name.
+    pub name: String,
+    /// The commit SHA at the branch head.
+    pub head_sha: String,
+}
+
+/// One synced pull-request fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubPullRequestStateOut {
+    /// GitHub's numeric pull request id.
+    pub github_id: i64,
+    /// The pull request number.
+    pub number: i64,
+    /// The pull request title.
+    pub title: String,
+    /// `open` or `closed`.
+    pub state: String,
+    /// The head branch name.
+    pub head_ref: String,
+    /// The head commit SHA.
+    pub head_sha: String,
+    /// The base branch name.
+    pub base_ref: String,
+    /// Whether the pull request was merged.
+    pub merged: bool,
+    /// When it was merged, when it was.
+    pub merged_at: Option<DateTime<Utc>>,
+    /// GitHub's merge commit SHA, when merged.
+    pub merge_commit_sha: Option<String>,
+    /// The pull request's browser URL.
+    pub html_url: String,
+}
+
+/// One synced check-run fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubCheckRunStateOut {
+    /// GitHub's numeric check-run id.
+    pub github_id: i64,
+    /// The commit SHA the check ran on.
+    pub head_sha: String,
+    /// The check's name.
+    pub name: String,
+    /// The check's status.
+    pub status: String,
+    /// The check's conclusion, when completed.
+    pub conclusion: Option<String>,
+    /// The pull request number the check belongs to, when known.
+    pub pull_number: Option<i64>,
+}
+
+/// One synced merge fact as `development_projects.github_state` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GithubMergeStateOut {
+    /// The merged pull request's number.
+    pub pull_number: i64,
+    /// The merge commit SHA.
+    pub merge_sha: String,
+    /// The merged pull request's head SHA.
+    pub head_sha: String,
+    /// The base branch it merged into.
+    pub base_ref: String,
+    /// When it was merged.
+    pub merged_at: DateTime<Utc>,
+}
+
+/// The unit's GitHub state, read from the synced conveyor rows (conveyor#3177).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DevelopmentGithubStateOut {
+    /// The unit's GitHub issue reference.
+    pub issue_ref: String,
+    /// The repository row the rows belong to.
+    pub repository_id: String,
+    /// The synced issue, when one exists.
+    pub issue: Option<GithubIssueStateOut>,
+    /// Synced branches linked to the unit (its lane's branches).
+    pub branches: Vec<GithubBranchStateOut>,
+    /// Synced pull requests linked to the unit.
+    pub pull_requests: Vec<GithubPullRequestStateOut>,
+    /// Synced check runs on the unit's PR heads.
+    pub checks: Vec<GithubCheckRunStateOut>,
+    /// Synced merges of the unit's pull requests.
+    pub merges: Vec<GithubMergeStateOut>,
 }
 
 // ── errors and mappers ───────────────────────────────────────────────────────────────────
@@ -1058,6 +1209,309 @@ async fn development_projects_charter(
     Ok(HandlerOutput::created(policy_from_row(&row)))
 }
 
+// ── the GitHub channel: repository lookup, fact verification and state reads ─────────────
+
+/// Resolve the tenant's registered repository whose URL (or slug) is `slug` (`owner/name`).
+///
+/// The repository row is what carries the sealed credential and the id the fact rows are keyed
+/// by. A project whose `repo` has no registered repository keeps the pre-channel behaviour.
+async fn resolve_repository_by_slug(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    slug: &str,
+    action: &'static str,
+) -> Result<Option<store::repository::RepositoryRecord>, ActionError> {
+    let repositories = store::repository::list_repositories_tx(&mut *tx, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "read the tenant's repositories");
+            ActionError::internal()
+        })?;
+    let wanted = slug.trim();
+    Ok(repositories.into_iter().find(|repository| {
+        RepoRef::parse(&repository.url)
+            .or_else(|| RepoRef::parse_slug(&repository.url))
+            .is_some_and(|parsed| parsed.slug().eq_ignore_ascii_case(wanted))
+    }))
+}
+
+/// Parse `owner/name#N` into the repository reference and the positive issue number.
+fn parse_issue_ref(raw: &str) -> Result<(RepoRef, i64), ActionError> {
+    let candidate = raw.trim();
+    let invalid_ref = || {
+        invalid(
+            "issue_ref",
+            "issue_ref_invalid",
+            "expected owner/name#N, a public repository slug and a positive issue number",
+        )
+    };
+    let (slug, number) = candidate.rsplit_once('#').ok_or_else(invalid_ref)?;
+    let reference = RepoRef::parse_slug(slug).ok_or_else(invalid_ref)?;
+    let number = number
+        .parse::<i64>()
+        .ok()
+        .filter(|value| *value > 0)
+        .ok_or_else(invalid_ref)?;
+    Ok((reference, number))
+}
+
+/// Whether `text` references issue `number` as `#<number>` (not as part of a longer number).
+fn references_issue(text: &str, number: i64) -> bool {
+    let needle = format!("#{number}");
+    let bytes = text.as_bytes();
+    let mut start = 0;
+    while let Some(found) = text[start..].find(&needle) {
+        let index = start + found;
+        let after = index + needle.len();
+        let before_ok = index == 0 || !bytes[index - 1].is_ascii_alphanumeric();
+        let after_ok = after >= bytes.len() || !bytes[after].is_ascii_alphanumeric();
+        if before_ok && after_ok {
+            return true;
+        }
+        start = index + 1;
+    }
+    false
+}
+
+/// The check-run conclusions that make a commit's CI verdict `red`.
+const FAILING_CHECK_CONCLUSIONS: [&str; 7] = [
+    "failure",
+    "timed_out",
+    "cancelled",
+    "startup_failure",
+    "action_required",
+    "stale",
+    "error",
+];
+
+/// The check-run conclusions that, with status `completed`, pass a check.
+const PASSING_CHECK_CONCLUSIONS: [&str; 3] = ["success", "neutral", "skipped"];
+
+/// Derive a commit's CI verdict from its synced check runs: `Red` when any concluded failing,
+/// `Green` when every check is completed with a passing conclusion, `None` while incomplete.
+fn synced_ci_verdict(runs: &[store::github_channel::GithubCheckRunFact]) -> Option<CiVerdict> {
+    if runs.is_empty() {
+        return None;
+    }
+    if runs.iter().any(|run| {
+        run.conclusion
+            .as_deref()
+            .is_some_and(|conclusion| FAILING_CHECK_CONCLUSIONS.contains(&conclusion))
+    }) {
+        return Some(CiVerdict::Red);
+    }
+    let all_passed = runs.iter().all(|run| {
+        run.status == "completed"
+            && run
+                .conclusion
+                .as_deref()
+                .is_some_and(|conclusion| PASSING_CHECK_CONCLUSIONS.contains(&conclusion))
+    });
+    all_passed.then_some(CiVerdict::Green)
+}
+
+/// Attach the verified GitHub fact reference to an accepted step's evidence.
+fn set_github_fact(evidence: &mut Value, fact: Value) {
+    if let Some(object) = evidence.as_object_mut() {
+        object.insert("github_fact".to_owned(), fact);
+    }
+}
+
+/// Refuse a `pull_request`, `ci` or `merge` step whose evidence contradicts the synced GitHub
+/// facts for the project's repository and SHA (conveyor#3177).
+///
+/// A repository that carries no synced facts (never synced) keeps the pre-channel behaviour; once
+/// the channel has synced the repository, a contradicting or unverifiable claim is refused with
+/// `github_fact_mismatch` before any step row is written. An accepted step gains its
+/// `github_fact` reference in the stored evidence.
+async fn verify_step_against_github_facts(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project: &DevelopmentProjectRow,
+    step: Step,
+    evidence: &mut Value,
+) -> Result<(), ActionError> {
+    let action = "development_projects.record_step";
+    if !matches!(step, Step::PullRequest | Step::Ci | Step::Merge) {
+        return Ok(());
+    }
+    let Some(repo_ref) =
+        RepoRef::parse_slug(project.repo.trim()).or_else(|| RepoRef::parse(project.repo.trim()))
+    else {
+        return Ok(());
+    };
+    let Some(repository) =
+        resolve_repository_by_slug(&mut *tx, tenant, &repo_ref.slug(), action).await?
+    else {
+        return Ok(());
+    };
+    let has_facts = store::github_channel::repository_has_facts_tx(&mut *tx, tenant, repository.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    if !has_facts {
+        return Ok(());
+    }
+    match step {
+        Step::PullRequest => {
+            let number = evidence
+                .get("number")
+                .and_then(Value::as_i64)
+                .unwrap_or_default();
+            let claimed_head = evidence
+                .get("head_sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let pull = store::github_channel::pull_request_by_number_tx(
+                &mut *tx,
+                tenant,
+                repository.id,
+                number,
+            )
+            .await
+            .map_err(|error| store_error(error, action))?;
+            let Some(pull) = pull else {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: no synced pull request #{number} exists for repository {}; \
+                         the claimed pull_request evidence contradicts the synced GitHub facts",
+                        repo_ref.slug()
+                    ),
+                ));
+            };
+            if !pull.head_sha.eq_ignore_ascii_case(&claimed_head) {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: the pull_request evidence claims head_sha {claimed_head:?}, \
+                         but the synced GitHub pull request #{number} has head_sha {:?}",
+                        pull.head_sha
+                    ),
+                ));
+            }
+            set_github_fact(
+                evidence,
+                json!({
+                    "kind": "pull_request",
+                    "repository_id": repository.id.to_string(),
+                    "number": pull.number,
+                    "head_sha": pull.head_sha,
+                    "state": pull.state,
+                    "merged": pull.merged,
+                }),
+            );
+            Ok(())
+        }
+        Step::Ci => {
+            let sha = evidence
+                .get("sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let claimed = evidence
+                .get("verdict")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let runs =
+                store::github_channel::check_runs_for_sha_tx(&mut *tx, tenant, repository.id, &sha)
+                    .await
+                    .map_err(|error| store_error(error, action))?;
+            if runs.is_empty() {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: no synced check run exists on commit {sha:?} for repository \
+                         {}; the claimed CI verdict cannot be verified against the synced facts",
+                        repo_ref.slug()
+                    ),
+                ));
+            }
+            let summary: Vec<Value> = runs
+                .iter()
+                .map(|run| {
+                    json!({
+                        "name": run.name,
+                        "status": run.status,
+                        "conclusion": run.conclusion,
+                    })
+                })
+                .collect();
+            match synced_ci_verdict(&runs) {
+                Some(verdict) if verdict.as_str() == claimed => {
+                    set_github_fact(
+                        evidence,
+                        json!({
+                            "kind": "check_runs",
+                            "repository_id": repository.id.to_string(),
+                            "head_sha": sha,
+                            "verdict": claimed,
+                            "checks": summary,
+                        }),
+                    );
+                    Ok(())
+                }
+                Some(verdict) => Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: the ci evidence claims verdict {claimed:?} on {sha}, but the \
+                         synced GitHub check runs conclude {verdict:?}: {summary:?}"
+                    ),
+                )),
+                None => Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: the synced GitHub check runs on {sha} are not complete, so \
+                         the claimed verdict {claimed:?} cannot be verified: {summary:?}"
+                    ),
+                )),
+            }
+        }
+        Step::Merge => {
+            let merge_sha = evidence
+                .get("merge_sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let merge =
+                store::github_channel::merge_by_sha_tx(&mut *tx, tenant, repository.id, &merge_sha)
+                    .await
+                    .map_err(|error| store_error(error, action))?;
+            let Some(merge) = merge else {
+                return Err(ActionError::new(
+                    409,
+                    "github_fact_mismatch",
+                    format!(
+                        "{action}: no synced merged pull request exists at merge SHA \
+                         {merge_sha:?} for repository {}; the claimed merge evidence contradicts \
+                         the synced GitHub facts",
+                        repo_ref.slug()
+                    ),
+                ));
+            };
+            set_github_fact(
+                evidence,
+                json!({
+                    "kind": "merge",
+                    "repository_id": repository.id.to_string(),
+                    "pull_number": merge.pull_number,
+                    "merge_sha": merge.merge_sha,
+                    "head_sha": merge.head_sha,
+                    "merged_at": merge.merged_at,
+                }),
+            );
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
 // ── development_projects.record_step ────────────────────────────────────────────────────
 
 /// Record one step's immutable evidence, refusing a skipped predecessor (§9.1 3–8).
@@ -1082,6 +1536,11 @@ async fn development_projects_record_step(
         .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
     let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
     ensure_predecessors(&mut *tx, ctx.tenant, project.id, step).await?;
+    // #3177: once the project's repository has synced GitHub facts, a pull_request, ci or merge
+    // evidence claim that contradicts them is refused before any row is written; an accepted
+    // step carries the verified `github_fact` reference in its stored evidence.
+    let mut evidence = input.evidence.clone();
+    verify_step_against_github_facts(&mut *tx, ctx.tenant, &project, step, &mut evidence).await?;
 
     match step {
         Step::Merge => {
@@ -1110,12 +1569,20 @@ async fn development_projects_record_step(
                 .get("sha")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            let merge_sha = input
-                .evidence
+            let merge_sha = evidence
                 .get("merge_sha")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            if merge_sha != ci_head {
+            // #3177: a synced GitHub merge fact binds the merge commit SHA to the merged PR's
+            // head SHA; the merge queue squashes, so `merge_sha` is the merge commit, not the
+            // branch head. The CI head must equal either `merge_sha` itself (the pre-channel
+            // shape) or the synced merge fact's head SHA.
+            let synced_head = evidence
+                .get("github_fact")
+                .filter(|fact| fact.get("kind").and_then(Value::as_str) == Some("merge"))
+                .and_then(|fact| fact.get("head_sha"))
+                .and_then(Value::as_str);
+            if merge_sha != ci_head && synced_head != Some(ci_head) {
                 return Err(ActionError::new(
                     409,
                     "merge_head_mismatch",
@@ -1149,7 +1616,7 @@ async fn development_projects_record_step(
                     )
                 })?;
             let deployed = deploy.evidence.get("digest").and_then(Value::as_str);
-            let serving = input.evidence.get("serving_digest").and_then(Value::as_str);
+            let serving = evidence.get("serving_digest").and_then(Value::as_str);
             if deployed != serving {
                 return Err(invalid(
                     "evidence.serving_digest",
@@ -1169,7 +1636,7 @@ async fn development_projects_record_step(
         ctx.tenant,
         project.id,
         step,
-        &input.evidence,
+        &evidence,
         Some(ctx.actor_id),
     )
     .await
@@ -2453,6 +2920,330 @@ async fn development_projects_list(
             created_at: row.created_at,
         })
         .collect())
+}
+
+// ── development_projects.sync_github ────────────────────────────────────────────────────
+
+/// Sync one registered repository's issues, branches, pull requests, check runs and merges into
+/// tenant-scoped fact rows (conveyor#3177).
+///
+/// The credential comes from the repository's sealed secret; the caller supplies no verdicts.
+/// A repeated sync is idempotent and a changed fact updates its row while retaining the previous
+/// snapshot in `github_fact_history`.
+#[crate::action(
+    name = "development_projects.sync_github",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = true,
+    timeout_ms = 120000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_sync_github(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGithubSyncIn,
+) -> Result<DevelopmentGithubSyncOut, ActionError> {
+    let action = "development_projects.sync_github";
+    let repository =
+        store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "sync_github: read repository");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
+    if repository.credential_secret_id.is_none() {
+        return Err(ActionError::new(
+            422,
+            "repository_credential_missing",
+            "the repository has no sealed GitHub credential; set credential_secret_id on the \
+             repository row before syncing",
+        ));
+    }
+    let Some(repo_ref) =
+        RepoRef::parse(&repository.url).or_else(|| RepoRef::parse_slug(&repository.url))
+    else {
+        return Err(ActionError::new(
+            422,
+            "repository_url_invalid",
+            "the repository URL is not a GitHub repository (owner/name or \
+             https://github.com/owner/name)",
+        ));
+    };
+    let client = crate::blog::repository_read_client(&mut *tx, &ctx, &repository, action).await?;
+
+    let issues = client
+        .issues(&repo_ref)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let branches = client
+        .branches_with_heads(&repo_ref)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let pulls = client
+        .pull_requests(&repo_ref)
+        .await
+        .map_err(|error| crate::blog::github_failure(action, error))?;
+
+    // Check runs are read for every distinct PR head SHA and the default branch head. GitHub
+    // returns the same check-run id more than once across commits; dedupe by its id.
+    let mut shas: BTreeSet<String> = BTreeSet::new();
+    for pull in &pulls {
+        if !pull.head_sha.trim().is_empty() {
+            shas.insert(pull.head_sha.clone());
+        }
+    }
+    if let Some(default) = branches
+        .iter()
+        .find(|branch| branch.name == repository.default_branch)
+        && !default.head_sha.trim().is_empty()
+    {
+        shas.insert(default.head_sha.clone());
+    }
+    let mut check_runs = Vec::new();
+    let mut seen_checks: BTreeSet<u64> = BTreeSet::new();
+    for sha in &shas {
+        for run in client
+            .check_runs_for(&repo_ref, sha)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?
+        {
+            if seen_checks.insert(run.id) {
+                check_runs.push(run);
+            }
+        }
+    }
+
+    let snapshot = store::github_channel::GithubSnapshot {
+        issues: issues
+            .iter()
+            .map(|issue| store::github_channel::GithubIssueFact {
+                github_id: issue.id as i64,
+                number: issue.number as i64,
+                title: issue.title.clone(),
+                state: issue.state.clone(),
+                html_url: issue.html_url.clone(),
+            })
+            .collect(),
+        branches: branches
+            .iter()
+            .map(|branch| store::github_channel::GithubBranchFact {
+                name: branch.name.clone(),
+                head_sha: branch.head_sha.to_ascii_lowercase(),
+            })
+            .collect(),
+        pull_requests: pulls
+            .iter()
+            .map(|pull| store::github_channel::GithubPullRequestFact {
+                github_id: pull.id as i64,
+                number: pull.number as i64,
+                title: pull.title.clone(),
+                body: pull.body.clone(),
+                state: pull.state.clone(),
+                head_ref: pull.head_ref.clone(),
+                head_sha: pull.head_sha.to_ascii_lowercase(),
+                base_ref: pull.base_ref.clone(),
+                merged: pull.merged,
+                merged_at: pull.merged_at,
+                merge_commit_sha: pull
+                    .merge_commit_sha
+                    .as_deref()
+                    .map(str::to_ascii_lowercase),
+                html_url: pull.html_url.clone(),
+            })
+            .collect(),
+        check_runs: check_runs
+            .iter()
+            .map(|run| store::github_channel::GithubCheckRunFact {
+                github_id: run.id as i64,
+                head_sha: run.head_sha.to_ascii_lowercase(),
+                name: run.name.clone(),
+                status: run.status.clone(),
+                conclusion: run.conclusion.clone(),
+                pull_number: run.pull_numbers.first().map(|number| *number as i64),
+            })
+            .collect(),
+        merges: pulls
+            .iter()
+            .filter_map(|pull| {
+                if !pull.merged {
+                    return None;
+                }
+                let merge_sha = pull.merge_commit_sha.as_deref()?.to_ascii_lowercase();
+                let merged_at = pull.merged_at?;
+                if merge_sha.len() != 40 {
+                    return None;
+                }
+                Some(store::github_channel::GithubMergeFact {
+                    pull_number: pull.number as i64,
+                    merge_sha,
+                    head_sha: pull.head_sha.to_ascii_lowercase(),
+                    base_ref: pull.base_ref.clone(),
+                    merged_at,
+                })
+            })
+            .collect(),
+    };
+    let counts =
+        store::github_channel::sync_facts_tx(&mut *tx, ctx.tenant, repository.id, &snapshot)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    Ok(DevelopmentGithubSyncOut {
+        repository_id: repository.id.to_string(),
+        issues: counts.issues,
+        branches: counts.branches,
+        pull_requests: counts.pull_requests,
+        check_runs: counts.check_runs,
+        merges: counts.merges,
+        inserted: counts.inserted,
+        updated: counts.updated,
+        history: counts.history,
+    })
+}
+
+// ── development_projects.github_state ───────────────────────────────────────────────────
+
+/// Read a unit's issue, branch, PR, check and merge state from the synced conveyor rows.
+///
+/// This reads rows only: no GitHub call, no credential and no committed registry file
+/// (conveyor#3177). It is the programme-sync role's read path.
+#[crate::action(
+    name = "development_projects.github_state",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_github_state(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGithubStateIn,
+) -> Result<DevelopmentGithubStateOut, ActionError> {
+    let action = "development_projects.github_state";
+    let (repo_ref, issue_number) = parse_issue_ref(&input.issue_ref)?;
+    let repository = resolve_repository_by_slug(&mut *tx, ctx.tenant, &repo_ref.slug(), action)
+        .await?
+        .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
+
+    let issue = store::github_channel::issue_by_number_tx(
+        &mut *tx,
+        ctx.tenant,
+        repository.id,
+        issue_number,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let lane_prefix = format!("issue/{issue_number}-");
+    let related_pulls: Vec<store::github_channel::GithubPullRequestFact> =
+        store::github_channel::list_pull_requests_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|pull| {
+                pull.head_ref.starts_with(&lane_prefix)
+                    || references_issue(&pull.title, issue_number)
+                    || references_issue(&pull.body, issue_number)
+            })
+            .collect();
+    let pull_branches: BTreeSet<&str> = related_pulls
+        .iter()
+        .map(|pull| pull.head_ref.as_str())
+        .collect();
+    let branches: Vec<store::github_channel::GithubBranchFact> =
+        store::github_channel::list_branches_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|branch| {
+                branch.name.starts_with(&lane_prefix)
+                    || pull_branches.contains(branch.name.as_str())
+            })
+            .collect();
+    let checks: Vec<store::github_channel::GithubCheckRunFact> =
+        store::github_channel::list_check_runs_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|run| {
+                related_pulls.iter().any(|pull| {
+                    run.pull_number == Some(pull.number) || run.head_sha == pull.head_sha
+                })
+            })
+            .collect();
+    let merges: Vec<store::github_channel::GithubMergeFact> =
+        store::github_channel::list_merges_tx(&mut *tx, ctx.tenant, repository.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .into_iter()
+            .filter(|merge| {
+                related_pulls
+                    .iter()
+                    .any(|pull| pull.number == merge.pull_number)
+            })
+            .collect();
+
+    Ok(DevelopmentGithubStateOut {
+        issue_ref: input.issue_ref.trim().to_owned(),
+        repository_id: repository.id.to_string(),
+        issue: issue.map(|row| GithubIssueStateOut {
+            github_id: row.github_id,
+            number: row.number,
+            title: row.title,
+            state: row.state,
+            html_url: row.html_url,
+        }),
+        branches: branches
+            .into_iter()
+            .map(|row| GithubBranchStateOut {
+                name: row.name,
+                head_sha: row.head_sha,
+            })
+            .collect(),
+        pull_requests: related_pulls
+            .into_iter()
+            .map(|row| GithubPullRequestStateOut {
+                github_id: row.github_id,
+                number: row.number,
+                title: row.title,
+                state: row.state,
+                head_ref: row.head_ref,
+                head_sha: row.head_sha,
+                base_ref: row.base_ref,
+                merged: row.merged,
+                merged_at: row.merged_at,
+                merge_commit_sha: row.merge_commit_sha,
+                html_url: row.html_url,
+            })
+            .collect(),
+        checks: checks
+            .into_iter()
+            .map(|row| GithubCheckRunStateOut {
+                github_id: row.github_id,
+                head_sha: row.head_sha,
+                name: row.name,
+                status: row.status,
+                conclusion: row.conclusion,
+                pull_number: row.pull_number,
+            })
+            .collect(),
+        merges: merges
+            .into_iter()
+            .map(|row| GithubMergeStateOut {
+                pull_number: row.pull_number,
+                merge_sha: row.merge_sha,
+                head_sha: row.head_sha,
+                base_ref: row.base_ref,
+                merged_at: row.merged_at,
+            })
+            .collect(),
+    })
 }
 
 // ── development_projects.change_judging_surface ────────────────────────────────────────

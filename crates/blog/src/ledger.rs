@@ -370,7 +370,9 @@ pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
         if let Some(section) = section {
             let ok = candidates.iter().any(|claim| {
                 let claim_sections = normalise_section(&field_str(claim.as_table(), "sections"));
-                !claim_sections.is_empty() && claim_sections.contains(&section)
+                !claim_sections.is_empty()
+                    && claim_sections.contains(&section)
+                    && !crate::is_repository_locator(&claim_sections)
             });
             if !ok {
                 bad.push((

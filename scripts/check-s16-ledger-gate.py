@@ -89,10 +89,6 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
             "http_and_mcp_calls_each_write_one_ledger_row",
         ),
         (
-            "crates/actions/tests/inference_live.rs",
-            "one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model",
-        ),
-        (
             "crates/store/tests/s16_schema.rs",
             "three_tables_rls_forced_0024_applied_and_cache_check_refuses_a_bad_hit",
         ),

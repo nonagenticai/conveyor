@@ -1523,8 +1523,8 @@
         },
         {
           "text": "U6's tranche-review copy of T12's re-run is not recorded in the tranche review; NOT-RUN in this unit with reason: separate open follow-up #3193.",
-          "carrier": "issue:3193",
-          "evidence": "the item text cites issue #3193"
+          "carrier": "issue:3069",
+          "evidence": "carrier issue #3193 closed 2026-12-21; re-pointed to open catch-all owner unit #3069 per #3042"
         },
         {
           "text": "The plan §8/§12, seed `meta.issues`, T20→B7 benefit link and stale model-manifest wording reconciliation remains open follow-up #3192.",

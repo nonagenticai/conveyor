@@ -360,6 +360,19 @@ pub(crate) async fn resolve(
              (CONTRACT §17: the run is the one source)",
         ));
     }
+    // The explicit path compiles no recipe, but a caller that still names a `prompt_ref` must
+    // name a real pin. Current code holds itself to the ledger's pin shape (`0237`); the CHECK
+    // keeps a transitional allowance for the prior release's unvalidated explicit-path writes
+    // under `call_role = 'subject'` until that release's rollback window closes. A malformed ref
+    // here is a typed 422, never a lost ledger row.
+    if let Some(reference) = input.prompt_ref.as_deref()
+        && !valid_prompt_ref(reference)
+    {
+        return Err(config_invalid(format!(
+            "prompt_ref must be `<key>@<version>` matching `^[a-z][a-z0-9_]*@[1-9][0-9]*$`, \
+             got {reference:?}"
+        )));
+    }
     let mut config = input.into_config();
     config.capability_agent_id = None;
     config.run_id = Some(run_id);
@@ -1253,6 +1266,45 @@ async fn resolve_bound(
     };
     let effective_budget = context_budget.unwrap_or_default();
 
+    // Validate the full effective caps BEFORE compiling the prompt or writing the context
+    // manifest. `Agent::start` refuses the same values, but it runs in `drive` after the manifest
+    // transaction has committed, so an invalid cap would leave an orphan
+    // run_context_manifest/run_context_call row for a step that never invokes a model. Reuse the
+    // loop's own `caps()` validation so the error code and message match the driver exactly.
+    let caps_check = AgentConfig {
+        model: effective_model.clone(),
+        messages: Vec::new(),
+        tools: Vec::new(),
+        broker_tools: BTreeMap::new(),
+        broker_schemas: BTreeMap::new(),
+        max_turns: Some(max_turns),
+        max_tool_calls,
+        timeout_ms: Some(timeout_ms),
+        capability_agent_id: Some(agent_id),
+        prompt_ref: effective_prompt.clone(),
+        prompt_version: None,
+        prompt_sha256: None,
+        run_id: Some(run_id),
+        run_step_id,
+        benchmark_case_id: None,
+        depth: Some(0),
+        context_budget,
+    };
+    if let Err(error) = caps_check.caps() {
+        return Err(typed(error));
+    }
+    // Validate the producer's trusted case id before compiling or recording the manifest, so a
+    // malformed value cannot leave an orphan manifest call for a prompt that never ran.
+    let benchmark_case_id = match node_input.get("benchmark_case_id") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
+            config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
+        })?),
+        Some(_) => {
+            return Err(config_invalid("benchmark_case_id must be a uuid string"));
+        }
+    };
+
     // The resolved path has exactly one source for the system message: the catalogue (SPEC D27).
     // A caller-supplied one here would make the compiled prompt and the input two truths, so it
     // is refused rather than silently preferred either way.
@@ -1364,6 +1416,9 @@ async fn resolve_bound(
             budget: manifest.budget,
             reconstructable: manifest.reconstructable,
             missing: manifest.missing,
+            eval_case_id: None,
+            eval_rep: None,
+            eval_attempt: None,
         };
         context_call_id = Some(
             store::context_manifest::record_call_tx(&mut manifest_tx, tenant, run_id, &call)
@@ -1392,15 +1447,7 @@ async fn resolve_bound(
         run_id: Some(run_id),
         run_step_id,
         // The producer's trusted case id rides the step input; a bound agent does not own it.
-        benchmark_case_id: match node_input.get("benchmark_case_id") {
-            None | Some(Value::Null) => None,
-            Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
-                config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
-            })?),
-            Some(_) => {
-                return Err(config_invalid("benchmark_case_id must be a uuid string"));
-            }
-        },
+        benchmark_case_id,
         depth: Some(0),
     };
     let mut config = input.into_config();
@@ -1421,6 +1468,23 @@ fn config_invalid(detail: impl Into<String>) -> ActionError {
 /// The step input tries to substitute a field the run's `capability_agent` owns.
 fn config_conflict(detail: impl Into<String>) -> ActionError {
     ActionError::new(422, "agent.config_conflict", detail)
+}
+
+/// The ledger's `prompt_ref` pin shape (migration 0237): `<key>@<version>` with a lower-case
+/// ASCII key starting with a letter and a positive version with no leading zero.
+fn valid_prompt_ref(reference: &str) -> bool {
+    let Some((key, version)) = reference.split_once('@') else {
+        return false;
+    };
+    matches!(key.as_bytes().first(), Some(first) if first.is_ascii_lowercase())
+        && key
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+        && version
+            .as_bytes()
+            .first()
+            .is_some_and(|first| first.is_ascii_digit() && *first != b'0')
+        && version.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 /// The step input raises a cap above the bound agent's (CONTRACT §17: lower, never raise).
@@ -2776,5 +2840,18 @@ mod tests {
         assert_eq!(config.model, "m");
         assert_eq!(config.max_turns, Some(2));
         assert_eq!(config.caps().expect("valid").turns, 2);
+    }
+
+    #[test]
+    fn the_explicit_agent_prompt_ref_must_be_a_pin() {
+        assert!(valid_prompt_ref("agent@1"));
+        assert!(valid_prompt_ref("copilot_system@12"));
+        assert!(!valid_prompt_ref("agent"));
+        assert!(!valid_prompt_ref("agent@0"));
+        assert!(!valid_prompt_ref("agent@01"));
+        assert!(!valid_prompt_ref("Agent@1"));
+        assert!(!valid_prompt_ref("agent@1@2"));
+        assert!(!valid_prompt_ref("_agent@1"));
+        assert!(!valid_prompt_ref("process:review"));
     }
 }

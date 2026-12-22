@@ -31,21 +31,29 @@ here and a step there differ, this card wins for commits and pushes.
 Install the checked-in hooks once per clone:
 
 ```bash
-python3 scripts/install-hooks.sh
+bash scripts/install-hooks.sh
 ```
 
 It sets `core.hooksPath=.githooks` and installs:
 
-- `.githooks/pre-commit` -> `scripts/ci/early-gate.sh` — about 2–3 s of offline static checks
-  (shell and Python syntax under `scripts/ci`, actionlint when installed, the offline
-  `merge_proven`/`commit_msg_signoff`/`board` fixtures). A failing check refuses the commit and
-  names itself; it also chains any shared `<git-common-dir>/hooks/pre-commit`.
+- `.githooks/pre-commit` -> `scripts/ci/early-gate.sh` — offline static checks that take several
+  seconds (shell and Python syntax under `scripts/ci`, actionlint when installed, the offline
+  `merge_proven`/`commit_msg_signoff`/`board` fixtures); the wall time varies with machine load.
+  A failing check refuses the commit and names itself; it also chains any shared
+  `<git-common-dir>/hooks/pre-commit`.
 - `.githooks/commit-msg` — refuses a message without a `Signed-off-by:` trailer.
 - `.githooks/pre-push` — chains the shared `<git-common-dir>/hooks/pre-push` (the local secret
   scan).
 
-Run `scripts/ci/push-check.sh` before every delivery push; the pre-push guard mirrors its
-unfinished-commit rules.
+Run `scripts/ci/push-check.sh` before every delivery push. It is a manual convenience, not a
+gate: it is wired into no hook, no `early-gate` and no workflow, so nothing runs it for you.
+
+The live `PreToolUse` guard `.claude/hooks/block-unfinished-push.py` shares its subject regex and
+its denial strings, but the two do **not** resolve the same outgoing range. With neither an
+upstream nor `origin/main` to bound the push, `push-check.sh` prints
+`PUSH OK <branch> <sha> (no range resolved)` and exits 0, while the guard refuses the same push
+with `no upstream or origin/main bounds the push`. A `push-check.sh` pass is therefore not proof
+the guard will allow the push.
 
 ## Push — three kinds of event, never a save button
 
@@ -62,8 +70,10 @@ Rules that hold across all three:
 - Branch pushes run **no PR CI**: `ci-public.yml` triggers only on `pull_request`, `merge_group`
   and `push: main`, so there is no PR suite to see on a branch push — never push "to see CI".
   A push to `issue/**`, `lane/**` or `slice/**` **does** start `preflight.yml` automatically:
-  it is the free GitHub-hosted compile/lint loop (no required status, no test suite; the merge
-  queue never waits on it), so the compile verdict arrives from the push you make anyway.
+  it is the free GitHub-hosted compile/lint loop (no required status; after fmt + clippy it runs
+  the diff-scoped affected Rust tests via `scripts/ci/preflight-affected-tests.sh`, skipping
+  docs/scripts-only diffs; the merge queue never waits on it), so the compile verdict arrives
+  from the push you make anyway.
 - **never force-push**: a rejected push is a fetch, not a rewrite. Never push a scratch branch.
 - After each push, verify the remote SHA and update the issue's Claim HEAD field.
 

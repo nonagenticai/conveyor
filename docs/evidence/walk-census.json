@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-21",
-    "git_sha": "3bb2b976da4e8c37f62da764f16546293d7cb720",
+    "git_sha": "3f0a1ae6c699ec622f64ab43d97853e226392e14",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 79,
-    "actions": 1196,
-    "attrs": 1081,
+    "routes": 82,
+    "actions": 1199,
+    "attrs": 1084,
     "manual": 115
   },
   "provenance": {
-    "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "27a7d80219b2700f997c20be0b476e5a1b12f3e97cace8338dec6194d3af3b5b",
-    "actions_json_sha256": "e62da4e3e14b19dc9b7ffd3923e9a5e5c10e1f9701c286260a7b83bb59459296",
+    "app_sha256": "93dfc121a41fff246429676c7e58129bcce2cce8e43be4fe1431f43407e17082",
+    "actions_sha256": "94a50caed32bb6de9bb40fceb1c1fd2ddb44494f3616229045a14575dd2e8d56",
+    "actions_json_sha256": "bc2817fb9950dc3c2e0bd32cddeea84ba99fc949fe527c6757e6fb305398a17f",
     "scope_map_entries": 84
   },
   "routes": [
@@ -212,6 +212,15 @@
       "status": "absent"
     },
     {
+      "pattern": "/development",
+      "walk": "/development",
+      "view": "DevelopmentScreen",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/development-surfaces.spec.ts",
+      "status": "absent"
+    },
+    {
       "pattern": "/documents",
       "walk": "/documents",
       "view": "DocumentsScreen",
@@ -317,6 +326,15 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/improve.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/issues",
+      "walk": "/issues",
+      "view": "IssuesScreen",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/development-surfaces.spec.ts",
       "status": "absent"
     },
     {
@@ -569,6 +587,15 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/recipes.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/repositories",
+      "walk": "/repositories",
+      "view": "RepositoriesScreen",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/development-surfaces.spec.ts",
       "status": "absent"
     },
     {
@@ -5790,6 +5817,21 @@
       "status": "absent"
     },
     {
+      "name": "context.manifest_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "conversations.import_turns",
       "source": "attr",
       "kind": "internal",
@@ -6632,6 +6674,21 @@
       "status": "absent"
     },
     {
+      "name": "development_projects.github_state",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "development_projects.list",
       "source": "attr",
       "kind": "internal",
@@ -6702,6 +6759,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "development_projects.sync_github",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 120000,
       "scopes": [
         "projects:write"
       ],
@@ -14180,7 +14252,7 @@
       "name": "prompt_recipes.discard",
       "source": "attr",
       "kind": "internal",
-      "effect": "write",
+      "effect": "destructive",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
@@ -15647,7 +15719,7 @@
       "idempotent": true,
       "timeout_ms": 15000,
       "scopes": [
-        "tenants:read"
+        "tenants:write"
       ],
       "metadata_complete": true,
       "status": "absent"

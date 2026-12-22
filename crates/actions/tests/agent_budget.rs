@@ -265,7 +265,7 @@ async fn slow_router() -> (String, Arc<AtomicUsize>) {
 async fn a_model_call_that_outlives_the_cap_fails_typed_at_the_cap() {
     let (pg, running, seeded) = fixture().await;
     let (base, calls) = slow_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let (board, lane) = board_and_lane(&running).await;
     let card = create_card(&running, &board, &lane).await;

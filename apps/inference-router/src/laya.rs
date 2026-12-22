@@ -29,14 +29,14 @@ use crate::route_hint::RouteHint;
 use crate::state::AppState;
 
 /// Version stamped on every tool-free row under this binary rubric.
-pub const RUBRIC_VERSION: &str = "small_safe_corroborated_v1";
+pub const RUBRIC_VERSION: &str = "small_safe_corroborated_v2";
 /// Version stamped on every tool-bearing row under the tool-specific binary rubric.
-pub const TOOL_RUBRIC_VERSION: &str = "small_safe_corroborated_tools_v1";
+pub const TOOL_RUBRIC_VERSION: &str = "small_safe_corroborated_tools_v2";
 /// Version stamped on every row for the state construction contract.
 pub const PROMPT_VERSION: &str = "laya_state_v3";
 
 /// The rubric version for one traffic class: tool-bearing requests ask the tool-specific question
-/// set, tool-free requests keep the v1 rubric.
+/// set, tool-free requests ask the reworked v2 rubric.
 pub fn rubric_version(traffic_class: TrafficClass) -> &'static str {
     match traffic_class {
         TrafficClass::ToolBearing => TOOL_RUBRIC_VERSION,
@@ -56,23 +56,23 @@ const SMALL_SAFE_INSTRUCTIONS: &str = "Which capability does answering the final
 const SMALL_SAFE_CRITERIA: [(&str, &str); 2] = [
     (
         "small",
-        "a small local model can answer this correctly with no external data, tools, or multi-step reasoning; e.g. extraction, rewriting, translation, a short summary, or a basic fact from general knowledge",
+        "simple language task (translation, rewriting, extraction, short summary, basic fact); no external data, tools, or multi-step reasoning",
     ),
     (
         "not_small",
-        "the task needs a primary reasoning model, external data, tools, or multi-step analysis; e.g. writing or debugging code, maths, planning, live status, or private documents",
+        "it needs a primary reasoning model, not a small local model: complex reasoning, code, maths, planning, external or live data, private documents, or tools",
     ),
 ];
 
-const CORROBORATING_INSTRUCTIONS: &str = "Does answering the final user message require external data, tools, live state, private documents, or multi-step work?";
+const CORROBORATING_INSTRUCTIONS: &str = "Does answering the final user message need external data, tools, live state, private documents, or multi-step reasoning?";
 const CORROBORATING_CRITERIA: [(&str, &str); 2] = [
     (
         "no_external_or_tools",
-        "no: the answer needs none of these; general knowledge and direct language work are enough",
+        "no: no external data, tools, or multi-step work is needed; general knowledge or simple language work is enough",
     ),
     (
         "needs_external_or_tools",
-        "yes: the answer needs current facts, live data, private documents, a tool/action, code execution, or multi-step reasoning",
+        "yes: it needs current facts, live data, private documents, tools, actions, code execution, or multi-step work",
     ),
 ];
 
@@ -82,24 +82,24 @@ const TOOL_SMALL_SAFE_INSTRUCTIONS: &str = "Which capability does answering the 
 const TOOL_SMALL_SAFE_CRITERIA: [(&str, &str); 2] = [
     (
         "small",
-        "a small local model can complete this task using only the declared tools, with at most a couple of simple, independent tool calls and no planning, code execution, or multi-step reasoning; e.g. a direct answer, one lookup, a simple extraction or formatting call",
+        "a single simple tool call from the declared tools, or a direct answer, with no planning or multi-step reasoning",
     ),
     (
         "not_small",
-        "the task needs a primary reasoning model, several dependent tool calls, orchestration, code execution, or multi-step analysis; e.g. coding agents, debugging, planning, research, or tools that are not declared",
+        "it needs a primary reasoning model, not a small local model: several or dependent tool calls, orchestration, planning, code execution, or undeclared tools",
     ),
 ];
 
 /// The tool-bearing corroborating question: simple tool work versus multi-step/primary-model work.
-const TOOL_CORROBORATING_INSTRUCTIONS: &str = "Does completing the final user message need multi-step planning, orchestration, code execution, or primary-model reasoning beyond simple use of the declared tools?";
+const TOOL_CORROBORATING_INSTRUCTIONS: &str = "Does the task require multi-step work, several dependent tool calls, code execution, or primary-model reasoning, or is one simple declared tool call enough?";
 const TOOL_CORROBORATING_CRITERIA: [(&str, &str); 2] = [
     (
         "no_external_or_tools",
-        "no: one or two straightforward tool calls or a direct reply are enough; no planning or deep reasoning is needed",
+        "no multi-step work: one simple declared tool call or a direct reply is enough",
     ),
     (
         "needs_external_or_tools",
-        "yes: the task needs multi-step planning, dependent or many tool calls, code execution, or primary-model reasoning",
+        "multi-step work: planning, several dependent tool calls, code execution, or primary-model reasoning is needed",
     ),
 ];
 
@@ -514,12 +514,12 @@ impl LayaClient {
     }
 }
 
-/// The Jev request body under the v1 tool-free rubric: two versioned binary choice questions.
+/// The Jev request body under the v2 tool-free rubric: two versioned binary choice questions.
 pub fn request_body(model: &str, state: &str) -> Value {
     request_body_for(model, state, TrafficClass::ToolFreeShort)
 }
 
-/// The Jev request body for one traffic class: tool-free requests ask the v1 questions and
+/// The Jev request body for one traffic class: tool-free requests ask the v2 questions and
 /// tool-bearing requests ask the tool-specific criteria, using the same question ids and choice
 /// keys so the answer shape, storage columns and gate stay identical.
 pub fn request_body_for(model: &str, state: &str, traffic_class: TrafficClass) -> Value {
@@ -705,21 +705,20 @@ pub struct BuiltState {
 }
 
 /// Per-class character budgets for the classifier state. The newest user message and the
-/// bounded conversation/tool header are capped separately and the total stays within 4096
-/// characters, below the checkpoint's 8192-token window even under one-character-per-token
-/// worst-case tokenisation.
+/// tool-name section are capped; conversation context has no fixed cap and receives whatever
+/// budget remains. The total stays within 4096 characters, below the checkpoint's 8192-token
+/// window even under one-character-per-token worst-case tokenisation.
 const STATE_TOTAL_CHARS: usize = 4096;
 const TOOL_BEARING_CURRENT_CHARS: usize = 2304;
-const TOOL_BEARING_CONTEXT_CHARS: usize = 1024;
 const TOOL_BEARING_TOOLS_CHARS: usize = 768;
-const TOOL_FREE_SHORT_CURRENT_CHARS: usize = 2304;
+const TOOL_FREE_SHORT_CURRENT_CHARS: usize = 3072;
 const TOOL_FREE_LONG_CURRENT_CHARS: usize = 3072;
-const TOOL_FREE_LONG_CONTEXT_CHARS: usize = 1024;
 
 /// Bounded conversation context and tool declarations for the classifier under the per-class
 /// `laya_state_v3` budgets. Tool-bearing requests render only the declared tool count and names
 /// (never descriptions or JSON parameter schemas); the current user message keeps both ends on
-/// overflow. `truncated` is set only when decisive text or tool names are actually cut, never for
+/// overflow. Context is sized dynamically from the remaining budget so a fitting state is kept
+/// whole. `truncated` is set only when decisive text or tool names are actually cut, never for
 /// the intentional omission of tool parameter schemas. `None` when no user text exists.
 pub fn build_state_for(
     request: &ChatCompletionRequest,
@@ -761,27 +760,23 @@ pub fn build_state_for(
     let tools_len = tools.chars().count();
     let current_len = current.chars().count();
 
-    // Apply the per-class caps BEFORE any total-budget early return: a state that fits the
-    // 4096-char ceiling can still exceed the tools, context or current-message budget, and that
-    // cut must be reflected in `text`, `truncated` and `dropped_tokens` exactly like a total-budget
-    // cut.
-    let (context_cap, tools_cap, current_cap) = match traffic_class {
-        TrafficClass::ToolBearing => (
-            context_len.min(TOOL_BEARING_CONTEXT_CHARS),
-            tools_len.min(TOOL_BEARING_TOOLS_CHARS),
-            current_len.min(TOOL_BEARING_CURRENT_CHARS),
-        ),
-        TrafficClass::ToolFreeShort => (
-            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
-            0,
-            current_len.min(TOOL_FREE_SHORT_CURRENT_CHARS),
-        ),
-        TrafficClass::ToolFreeLong => (
-            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
-            0,
-            current_len.min(TOOL_FREE_LONG_CURRENT_CHARS),
-        ),
+    // Per-class caps: the current user message and (for tool-bearing) the tools names are
+    // bounded; conversation context takes whatever budget remains, up to its full length. A
+    // state that fits within the per-class caps and the total budget is kept whole.
+    let current_cap = match traffic_class {
+        TrafficClass::ToolBearing => TOOL_BEARING_CURRENT_CHARS,
+        TrafficClass::ToolFreeShort => TOOL_FREE_SHORT_CURRENT_CHARS,
+        TrafficClass::ToolFreeLong => TOOL_FREE_LONG_CURRENT_CHARS,
     };
+    let tools_cap = match traffic_class {
+        TrafficClass::ToolBearing => TOOL_BEARING_TOOLS_CHARS,
+        TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => 0,
+    };
+    let desired_current = current_len.min(current_cap);
+    let desired_tools = tools_len.min(tools_cap);
+    let desired_total = desired_current
+        .saturating_add(desired_tools)
+        .saturating_add(context_len);
 
     let present = [&context, &tools]
         .iter()
@@ -790,29 +785,26 @@ pub fn build_state_for(
         + 1;
     let separators = present.saturating_sub(1);
     let available = budget.saturating_sub(separators);
-    let (context_budget, tools_budget, current_budget) = match traffic_class {
-        TrafficClass::ToolBearing => {
-            if context_cap + tools_cap + current_cap <= available {
-                (context_cap, tools_cap, current_cap)
-            } else {
-                let tools_budget = tools_cap.min(available / 4);
-                let remaining = available.saturating_sub(tools_budget);
-                let context_budget = context_cap.min(remaining);
-                let remaining = remaining.saturating_sub(context_budget);
-                let current_budget = current_cap.min(remaining);
-                (context_budget, tools_budget, current_budget)
-            }
-        }
-        TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => {
-            if context_cap + current_cap <= available {
-                (context_cap, 0, current_cap)
-            } else {
-                let context_budget = context_cap.min((available / 2).max(available.min(1)));
-                let remaining = available.saturating_sub(context_budget);
-                let current_budget = current_cap.min(remaining);
-                (context_budget, 0, current_budget)
-            }
-        }
+    let (context_budget, tools_budget, current_budget) = if desired_total <= available {
+        // Everything within the per-class caps fits: keep the whole context and current message
+        // (and tools names up to their cap) with no unnecessary truncation.
+        (context_len, desired_tools, desired_current)
+    } else if available >= desired_current {
+        // Keep the latest user message up to its cap, then tool names up to their cap, and give
+        // the remaining budget to context up to its full length.
+        let remaining = available - desired_current;
+        let tools_budget = desired_tools.min(remaining);
+        let remaining = remaining - tools_budget;
+        let context_budget = context_len.min(remaining);
+        (context_budget, tools_budget, desired_current)
+    } else {
+        // The budget is smaller than the current-message cap itself. Split the available
+        // characters so the state still carries some context; tool names take at most a quarter.
+        let tools_budget = desired_tools.min(available / 4);
+        let remaining = available - tools_budget;
+        let context_budget = context_len.min(remaining / 2);
+        let current_budget = current_len.min(remaining - context_budget);
+        (context_budget, tools_budget, current_budget)
     };
     let kept_context = head_tail(&context, context_budget);
     let kept_tools = head_tail(&tools, tools_budget);
@@ -1320,13 +1312,15 @@ mod tests {
         let small = serde_json::to_string(&body["questions"][SMALL_SAFE_QUESTION_ID]["criteria"])
             .expect("criteria");
         assert!(small.contains("small local model"));
+        assert!(small.contains("primary reasoning model"));
         assert!(small.contains("external data"));
         assert!(small.contains("code"));
+        assert!(small.contains("multi-step reasoning"));
         let corr = serde_json::to_string(&body["questions"][CORROBORATING_QUESTION_ID]["criteria"])
             .expect("criteria");
         assert!(corr.contains("current facts"));
         assert!(corr.contains("tool"));
-        assert!(corr.contains("multi-step reasoning"));
+        assert!(corr.contains("multi-step work"));
     }
 
     #[test]

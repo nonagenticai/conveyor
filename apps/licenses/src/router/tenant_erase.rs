@@ -70,7 +70,6 @@ pub struct TenantErasePlanResponse {
     pub grants: i64,
     pub bundles: i64,
     pub dependency_grants: i64,
-    pub byo_modes: i64,
     pub plan_hash: Option<String>,
 }
 
@@ -89,7 +88,6 @@ impl TenantErasePlanResponse {
             grants: 0,
             bundles: 0,
             dependency_grants: 0,
-            byo_modes: 0,
             plan_hash: None,
         }
     }
@@ -101,8 +99,7 @@ impl TenantErasePlanResponse {
                 && plan.tokens == 0
                 && plan.grants == 0
                 && plan.bundles == 0
-                && plan.dependency_grants == 0
-                && plan.byo_modes == 0,
+                && plan.dependency_grants == 0,
             tenant_id: plan.tenant_id.to_string(),
             name: Some(plan.name.clone()),
             archived: plan.archived,
@@ -113,7 +110,6 @@ impl TenantErasePlanResponse {
             grants: plan.grants,
             bundles: plan.bundles,
             dependency_grants: plan.dependency_grants,
-            byo_modes: plan.byo_modes,
             plan_hash: Some(plan.plan_hash.clone()),
         }
     }
@@ -142,7 +138,6 @@ pub struct ErasedCounts {
     pub grants: i64,
     pub bundles: i64,
     pub dependency_grants: i64,
-    pub byo_modes: i64,
 }
 
 impl From<EraseCounts> for ErasedCounts {
@@ -154,7 +149,6 @@ impl From<EraseCounts> for ErasedCounts {
             grants: counts.grants,
             bundles: counts.bundles,
             dependency_grants: counts.dependency_grants,
-            byo_modes: counts.byo_modes,
         }
     }
 }
@@ -171,7 +165,7 @@ fn parse_tenant(raw: &str) -> Result<Uuid, Refusal> {
     tag = "internal",
     operation_id = "internal_tenant_erase_plan",
     summary = "Internal Tenant Erase Plan",
-    description = "The dry run of the guarded tenant erasure: counts of licences, tokens, subjects, grants, bundles, dependency grants and BYO-mode rows, plus the sha256 plan hash the execute must echo. A tenant that does not exist answers `exists: false, already_erased: true`. Requires the `tenant-erasure` realm role.",
+    description = "The dry run of the guarded tenant erasure: counts of licences, tokens, subjects, grants, bundles and dependency grants, plus the sha256 plan hash the execute must echo. A tenant that does not exist answers `exists: false, already_erased: true`. Requires the `tenant-erasure` realm role.",
     params(
         ("tenant_id" = String, Path, description = "Tenant identifier"),
         ("X-Tenant-Id" = Option<String>, Header, description = "Tenant identifier. Omit to accept the service-side default; when sent, it must be the caller's own tenant id.")
@@ -209,7 +203,7 @@ pub async fn internal_tenant_erase_plan(
     tag = "internal",
     operation_id = "internal_tenant_erase_execute",
     summary = "Internal Tenant Erase Execute",
-    description = "Destroy an archived, quiescent tenant's licence records: tokens, licences, dependency grants, bundles, app grants, BYO-mode rows, its now-orphaned subjects and the tenant row, in one transaction. Refuses 409 `tenant_not_archived`, `tenant_not_quiescent`, `confirm_name_mismatch` or `plan_changed`; a tenant already gone answers `already_erased: true`. Requires the `tenant-erasure` realm role.",
+    description = "Destroy an archived, quiescent tenant's licence records: tokens, licences, dependency grants, bundles, app grants, offering posture rows, its now-orphaned subjects and the tenant row, in one transaction. Refuses 409 `tenant_not_archived`, `tenant_not_quiescent`, `confirm_name_mismatch` or `plan_changed`; a tenant already gone answers `already_erased: true`. Requires the `tenant-erasure` realm role.",
     params(
         ("tenant_id" = String, Path, description = "Tenant identifier"),
         ("X-Tenant-Id" = Option<String>, Header, description = "Tenant identifier. Omit to accept the service-side default; when sent, it must be the caller's own tenant id.")

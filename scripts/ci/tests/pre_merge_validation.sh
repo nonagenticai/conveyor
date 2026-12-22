@@ -282,7 +282,7 @@ chk_has "PRE.6 the sanctioned dispatch is printed" 'gh workflow run design-pack-
 #   @verify=WALKAPT.2  the walk job is not on ubuntu-latest (the pin is what the gate reads)
 walk_job="$(mktemp "${TMPDIR:-/tmp}/walk-job.XXXXXX")"
 trap 'rm -f "$run_fn" "$walk_job"' EXIT
-awk '/^  walk:/{f=1} /^  walk-gate:/{f=0} f' "$walk" > "$walk_job"
+awk '/^  walk-gate:[[:space:]]*$/{f=1; next} f && /^  [A-Za-z0-9_-]+:[[:space:]]*$/{exit} f' "$walk" > "$walk_job"
 chk_has "PRE.7 the walk job pins a supported image" 'runs-on: ubuntu-24.04' "$walk_job"
 chk_has "PRE.7 the walk job keeps font coverage (--with-deps)" 'npx playwright install --with-deps chromium' "$walk_job"
 chk_absent "PRE.7 the walk job is not on ubuntu-latest" 'runs-on: ubuntu-latest' "$walk_job"
