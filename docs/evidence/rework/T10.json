@@ -115,10 +115,10 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "no open P0 package for this project",
+      "detail": "2 open P0 package(s): pi_plan_missing:tranche-16, pi_plan_missing:tranche-17",
       "id": "T10-product",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -169,8 +169,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t10-cadence-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-21T08:18:20Z",
-          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
+          "generated_at": "2026-12-21T20:41:58.858628+00:00",
+          "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332"
         },
         "source_files": {},
         "test_files": {
@@ -233,26 +233,29 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T10-project, T10-baseline, T10-charter, T10-contract, T10-review, T10-waivers, T10-pi-cadence, T10-pi-plan, T10-pi-objectives, T10-wsjf, T10-demo-credits, T10-lessons, T10-product, T10-artefact-standard, T10-rework, T10-cadence-gate, T10-live-governance",
+      "detail": "the gate check 'T10-product' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T10-product (P0): 2 open P0 package(s): pi_plan_missing:tranche-16, pi_plan_missing:tranche-17",
+    "gate (P0): the gate check 'T10-product' did not pass"
+  ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-22T10:29:04.863724+00:00",
+  "generated_at": "2026-12-22T22:58:29.935344+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
   "project": "T10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T08:18:20Z",
-    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
+    "generated_at": "2026-12-21T20:41:58.858628+00:00",
+    "git_sha": "19aaf470b5dbe14bbde83f5e5e6b199114e37332",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
