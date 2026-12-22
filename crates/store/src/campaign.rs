@@ -756,3 +756,292 @@ pub async fn card_field_value_tx(
     .fetch_optional(&mut *conn)
     .await
 }
+
+// ── WP-M5 (C2): campaign-scoped diagnostic measurements ──────────────────────────────────
+//
+// A diagnostic is an append-only measured record of one campaign, pinned to an existing
+// `analyse.*` action invocation. Every figure is read-time over the tenant's existing
+// lead/qualification/handover/sales_transition/inference_call rows inside the measured window;
+// no metric is accepted from the caller and no figure is a stored column elsewhere.
+
+/// Failures that are more than a database error for a diagnostic insert.
+#[derive(Debug, thiserror::Error)]
+pub enum DiagnosticStoreError {
+    /// The database refused the statement.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// This action invocation already has a campaign diagnostic
+    /// (`uq_campaign_diagnostic_invocation`).
+    #[error("this action invocation already has a campaign diagnostic")]
+    Exists,
+}
+
+fn constraint_is(error: &sqlx::Error, constraint: &str) -> bool {
+    error
+        .as_database_error()
+        .and_then(|database| database.constraint())
+        .is_some_and(|name| name == constraint)
+}
+
+/// The read-time measured figures of one campaign inside `[start, end)`.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CampaignMeasures {
+    /// Campaign leads created inside the window.
+    pub leads_count: i64,
+    /// Campaign leads inside the window that consented to contact.
+    pub consented_count: i64,
+    /// Campaign leads whose latest qualification band is `qualified`.
+    pub qualified_count: i64,
+    /// Handover records for campaign leads inside the window.
+    pub handovers_count: i64,
+    /// Distinct campaign lead cards with a recorded sales transition inside the window.
+    pub conversions: i64,
+    /// Inference calls attributed to the provenance invocation.
+    pub inference_calls: i64,
+    /// Priced USD cost of those inference calls, derived at read time from `commercial_price`.
+    pub cost_usd: f64,
+}
+
+/// Compute the campaign's measured figures at read time from the tenant's recorded rows.
+///
+/// The window is `[period_start, period_end)`. Every subquery binds the tenant explicitly; an
+/// absent source contributes a measured zero, never an invented number.
+pub async fn measure_campaign_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+    period_start: DateTime<Utc>,
+    period_end: DateTime<Utc>,
+    analyse_action_invocation_id: Uuid,
+) -> Result<CampaignMeasures, sqlx::Error> {
+    sqlx::query_as::<_, CampaignMeasures>(
+        "WITH campaign_leads AS (
+             SELECT l.id, l.card_id, l.consent_to_contact
+               FROM lead l
+              WHERE l.tenant_id = $1
+                AND l.campaign_id = $2
+                AND l.created_at >= $3
+                AND l.created_at < $4
+         )
+         SELECT
+             (SELECT count(*) FROM campaign_leads)::bigint AS leads_count,
+             (SELECT count(*) FROM campaign_leads
+               WHERE consent_to_contact)::bigint AS consented_count,
+             (SELECT count(*)
+                FROM campaign_leads cl
+                JOIN LATERAL (
+                    SELECT lq.band
+                      FROM lead_qualification lq
+                     WHERE lq.tenant_id = $1 AND lq.card_id = cl.card_id
+                     ORDER BY lq.created_at DESC, lq.id DESC
+                     LIMIT 1
+                ) latest ON TRUE
+               WHERE latest.band = 'qualified')::bigint AS qualified_count,
+             (SELECT count(*)
+                FROM campaign_leads cl
+                JOIN lead_handover h
+                  ON h.tenant_id = $1 AND h.card_id = cl.card_id
+                 AND h.created_at >= $3 AND h.created_at < $4)::bigint AS handovers_count,
+             (SELECT count(DISTINCT cl.card_id)
+                FROM campaign_leads cl
+                JOIN sales_transition st
+                  ON st.tenant_id = $1 AND st.card_id = cl.card_id
+                 AND st.created_at >= $3 AND st.created_at < $4)::bigint AS conversions,
+             (SELECT count(*)
+                FROM inference_call ic
+               WHERE ic.tenant_id = $1
+                 AND ic.action_invocation_id = $5)::bigint AS inference_calls,
+             (SELECT coalesce(round(sum(priced.cost), 6), 0)::double precision
+                FROM (
+                    SELECT CASE
+                               WHEN pr.model IS NULL THEN NULL
+                               WHEN pr.unit = 'token' THEN
+                                   (ic.prompt_tokens::numeric * pr.input_usd_per_1m
+                                    + ic.completion_tokens::numeric * pr.output_usd_per_1m)
+                                   / 1000000
+                               WHEN ic.usage_units IS NOT NULL THEN
+                                   ic.usage_units * pr.unit_usd
+                               ELSE NULL
+                           END AS cost
+                      FROM inference_call ic
+                      LEFT JOIN commercial_price pr
+                             ON pr.model = coalesce(ic.served_model, ic.model)
+                            AND ((pr.unit = 'token' AND ic.usage_unit IS NULL)
+                                 OR pr.unit = ic.usage_unit)
+                     WHERE ic.tenant_id = $1
+                       AND ic.action_invocation_id = $5
+                ) priced) AS cost_usd",
+    )
+    .bind(tenant.as_uuid())
+    .bind(campaign_id)
+    .bind(period_start)
+    .bind(period_end)
+    .bind(analyse_action_invocation_id)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// One `campaign_diagnostic` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CampaignDiagnosticRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The campaign measured.
+    pub campaign_id: Uuid,
+    /// The `analyse.*` invocation that produced the diagnostic, when still present after retention.
+    pub analyse_action_invocation_id: Option<Uuid>,
+    /// The diagnostics action name.
+    pub action: String,
+    /// The invocation's canonical input hash.
+    pub input_hash: String,
+    /// Always `ok`.
+    pub outcome: String,
+    /// Start of the measured window.
+    pub period_start: DateTime<Utc>,
+    /// End of the measured window.
+    pub period_end: DateTime<Utc>,
+    /// Campaign leads created inside the window.
+    pub leads_count: i64,
+    /// Campaign leads inside the window that consented to contact.
+    pub consented_count: i64,
+    /// Campaign leads whose latest qualification band is `qualified`.
+    pub qualified_count: i64,
+    /// Handover records for campaign leads inside the window.
+    pub handovers_count: i64,
+    /// Distinct campaign lead cards with a recorded sales transition inside the window.
+    pub conversions: i64,
+    /// Inference calls attributed to the provenance invocation.
+    pub inference_calls: i64,
+    /// Priced USD cost of those inference calls.
+    pub cost_usd: f64,
+    /// The measured figures with their provenance copy.
+    pub measures: Value,
+    /// Deterministic summary derived from the measured figures.
+    pub summary: String,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+}
+
+/// A diagnostic to insert.
+#[derive(Clone, Debug)]
+pub struct NewCampaignDiagnostic<'a> {
+    /// The campaign measured.
+    pub campaign_id: Uuid,
+    /// The `analyse.*` invocation.
+    pub analyse_action_invocation_id: Uuid,
+    /// The diagnostics action name.
+    pub action: &'a str,
+    /// The invocation's canonical input hash.
+    pub input_hash: &'a str,
+    /// Start of the measured window.
+    pub period_start: DateTime<Utc>,
+    /// End of the measured window.
+    pub period_end: DateTime<Utc>,
+    /// The measured figures.
+    pub measures: &'a CampaignMeasures,
+    /// The measured figures with their provenance copy.
+    pub measures_json: &'a Value,
+    /// Deterministic summary derived from the measured figures.
+    pub summary: &'a str,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+}
+
+const DIAGNOSTIC_COLUMNS: &str = "id, campaign_id, analyse_action_invocation_id, action, \
+                                  input_hash, outcome, period_start, period_end, leads_count, \
+                                  consented_count, qualified_count, handovers_count, conversions, \
+                                  inference_calls, cost_usd::double precision AS cost_usd, \
+                                  measures, summary, created_by, created_at";
+
+/// Insert one diagnostic; the unique index refuses a second diagnostic for the same
+/// `action_invocation` in the tenant (one invocation is measured once).
+pub async fn insert_campaign_diagnostic_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewCampaignDiagnostic<'_>,
+) -> Result<CampaignDiagnosticRecord, DiagnosticStoreError> {
+    let sql = format!(
+        "INSERT INTO campaign_diagnostic
+             (tenant_id, campaign_id, analyse_action_invocation_id, action, input_hash, outcome,
+              period_start, period_end, leads_count, consented_count, qualified_count,
+              handovers_count, conversions, inference_calls, cost_usd, measures, summary,
+              created_by)
+         VALUES ($1, $2, $3, $4, $5, 'ok', $6, $7, $8, $9, $10, $11, $12, $13,
+                 $14::float8::numeric(18,6), $15, $16, $17)
+         RETURNING {DIAGNOSTIC_COLUMNS}"
+    );
+    sqlx::query_as::<_, CampaignDiagnosticRecord>(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.campaign_id)
+        .bind(new.analyse_action_invocation_id)
+        .bind(new.action)
+        .bind(new.input_hash)
+        .bind(new.period_start)
+        .bind(new.period_end)
+        .bind(new.measures.leads_count)
+        .bind(new.measures.consented_count)
+        .bind(new.measures.qualified_count)
+        .bind(new.measures.handovers_count)
+        .bind(new.measures.conversions)
+        .bind(new.measures.inference_calls)
+        .bind(new.measures.cost_usd)
+        .bind(new.measures_json)
+        .bind(new.summary)
+        .bind(new.created_by)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|error| {
+            if constraint_is(&error, "uq_campaign_diagnostic_invocation") {
+                DiagnosticStoreError::Exists
+            } else {
+                DiagnosticStoreError::Database(error)
+            }
+        })
+}
+
+/// Read one diagnostic of a campaign in the caller's tenant.
+pub async fn get_campaign_diagnostic_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+    diagnostic_id: Uuid,
+) -> Result<Option<CampaignDiagnosticRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {DIAGNOSTIC_COLUMNS} FROM campaign_diagnostic
+          WHERE tenant_id = $1 AND campaign_id = $2 AND id = $3"
+    );
+    sqlx::query_as::<_, CampaignDiagnosticRecord>(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(campaign_id)
+        .bind(diagnostic_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// One page of a campaign's diagnostics in the caller's tenant, newest first.
+pub async fn list_campaign_diagnostics_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CampaignDiagnosticRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {DIAGNOSTIC_COLUMNS} FROM campaign_diagnostic
+          WHERE tenant_id = $1
+            AND campaign_id = $2
+            AND ($3::timestamptz IS NULL OR (created_at, id) < ($3::timestamptz, $4::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    sqlx::query_as::<_, CampaignDiagnosticRecord>(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(campaign_id)
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}

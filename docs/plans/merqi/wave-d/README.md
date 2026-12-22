@@ -52,7 +52,7 @@ index. Every action named below exists in
 | **D1** | One conveyor-owned page planned, published, verified and stored as a governed page document | `site.plan` → `site.publish` → `site.verify` → `documents.create` | live-pending: #3164, #3337, owner approval |
 | **D2** | One article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification) | `blog.start`, `blog.research_plan`, `blog.research_compose`, `blog.dossier_merge`, `blog.beat_slices`; `blog.framings_plan`, `blog.cores_compose`, `blog.check_merge_plan`, `blog.check_shape`, `blog.render`, `blog.og_render`; `blog.check`, `blog.claim_map`, `blog.review_plan`, `blog.review_converge`, `blog.review_target`, `blog.review_fix`, `blog.review_recheck`, `blog.review_certify`; `blog.publish`, `blog.pr_status`; `blog.verify_start`, `blog.verify_retrieval` | live-pending: #3164, #3337, owner approval |
 | **D3** | One asset produced and policy-checked | `produce.deck` (over `decks.render`), real invoke-boundary controls (no approval-policy gate; `produce.qc` omitted as incompatible) | live-pending: #3164, #3337, owner approval |
-| **D5** | One diagnostics measurement tied to the campaign, closing publish → proof | `analyse.site` over the D1.4 `documents.create` document (supporting: `analyse.content`, `analyse.report`) | live-pending: #3164, #3337, owner approval |
+| **D5** | One diagnostics measurement tied to the campaign, closing publish → proof | `analyse.site` over the D1.4 `documents.create` document (supporting: `analyse.content`, `analyse.report`); campaign-scoped `campaign.diagnose` → `campaign.diagnostics_get`/`campaign.diagnostics_list` (`migrations/0255_campaign_diagnostics.sql`, local) | live-pending: #3164, #3337, owner approval |
 | **D6** | Every step leaves an `action_invocation` row visible in the console audit | `action_invocation` row per non-replay invocation; console read `audit.list` on `/audit` (reads co-written `audit_event`) | live read-back live-pending: #3164, #3337, owner approval |
 
 ### D1 — page planning, publishing and verifying
@@ -144,6 +144,22 @@ already built in this repository:
   chain from the D1 `site.publish` → `site.verify` proof and D1.4 stored page document to the D5
   `analyse.site` measurement. `analyse.content` and `analyse.report` are supporting diagnostics,
   not claimed here.
+- **Campaign-scoped diagnostics — locally built:** `campaign.diagnose` records one append-only
+  `campaign_diagnostic` row (`migrations/0255_campaign_diagnostics.sql`, RLS ENABLE + FORCE,
+  tenant-composite FKs to `campaign` and `action_invocation`, append-only trigger, unique
+  `(tenant_id, analyse_action_invocation_id)`), pinned to a required existing successful
+  `analyse.*` action invocation (`action`, `input_hash`, `outcome = 'ok'` copied from the
+  invocation row; a missing, foreign, failed or non-`analyse.*` invocation is refused before any
+  row is written). The figures (`leads_count`, `consented_count`, `qualified_count`,
+  `handovers_count`, `conversions`, `inference_calls`, `cost_usd`, `period_start`, `period_end`)
+  are measured at read time from the tenant's lead, lead_qualification, lead_handover,
+  sales_transition, inference_call and commercial_price rows over
+  `[campaign.created_at, invocation.created_at)`; the caller supplies no metric or summary and
+  the summary is the deterministic text derived from the measured figures
+  (`crates/actions/src/campaign.rs`, `crates/store/src/campaign.rs`,
+  `crates/actions/tests/campaign_diagnostics.rs`). Read back through `campaign.diagnostics_get`
+  and `campaign.diagnostics_list`. Local source only: compiled-registry wiring/preflight and
+  live state are pending; no live diagnostic row is claimed.
 - **Live run clause:** one `analyse.*` diagnostics measurement tied to the campaign closing
   publish → proof. **Status:** live-pending #3164, #3337 and owner approval.
 
@@ -185,6 +201,9 @@ bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.3
 bash scripts/ci/tests/merqi_wave_d_campaigns.sh WVD.4
 bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.1
 bash scripts/ci/tests/merqi_wave_d2_article.sh WVD2.2
+bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1
+bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2
+bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3
 ```
 
 The harness is deterministic, offline and source-reading only (no network, clock, database or

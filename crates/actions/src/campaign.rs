@@ -105,6 +105,81 @@ pub struct CampaignListIn {
     pub page: PageIn,
 }
 
+/// `campaign.diagnose` input: one campaign and the real `analyse.*` invocation proving it.
+///
+/// The diagnostic has no caller-supplied metric or summary: every figure is measured at read
+/// time from the tenant's lead/handover/usage rows, so no number can be invented by a caller.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignDiagnoseIn {
+    /// The campaign measured.
+    pub campaign_id: Uuid,
+    /// The existing, successful `analyse.*` action invocation that produced the diagnostics.
+    pub analyse_action_invocation_id: Uuid,
+}
+
+/// One campaign-scoped diagnostic measurement as `campaign.diagnose` and the read actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignDiagnosticOut {
+    /// The diagnostic row id.
+    pub id: String,
+    /// The campaign measured.
+    pub campaign_id: String,
+    /// The `analyse.*` invocation that produced the diagnostic, when still present after retention.
+    pub analyse_action_invocation_id: Option<String>,
+    /// The diagnostics action name, copied from the invocation row.
+    pub action: String,
+    /// The invocation's canonical input hash, copied from the invocation row.
+    pub input_hash: String,
+    /// Always `ok`.
+    pub outcome: String,
+    /// Start of the measured window.
+    pub period_start: DateTime<Utc>,
+    /// End of the measured window.
+    pub period_end: DateTime<Utc>,
+    /// Campaign leads created inside the window (measured).
+    pub leads_count: i64,
+    /// Campaign leads inside the window that consented to contact (measured).
+    pub consented_count: i64,
+    /// Campaign leads whose latest qualification band is `qualified` (measured).
+    pub qualified_count: i64,
+    /// Handover records for campaign leads inside the window (measured).
+    pub handovers_count: i64,
+    /// Distinct campaign lead cards with a recorded sales transition inside the window
+    /// (measured).
+    pub conversions: i64,
+    /// Inference calls attributed to the provenance invocation (measured).
+    pub inference_calls: i64,
+    /// Priced USD cost of those inference calls, derived at read time (measured).
+    pub cost_usd: f64,
+    /// The measured figures with their provenance copy.
+    pub measures: Value,
+    /// Deterministic summary derived from the measured figures.
+    pub summary: String,
+    /// The recording user, when known.
+    pub created_by: Option<String>,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `campaign.diagnostics_get` input: one diagnostic of one campaign.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignDiagnosticsGetIn {
+    /// The campaign the diagnostic belongs to.
+    pub campaign_id: Uuid,
+    /// The diagnostic row id.
+    pub diagnostic_id: Uuid,
+}
+
+/// `campaign.diagnostics_list` input: one page of a campaign's diagnostics.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignDiagnosticsListIn {
+    /// The campaign whose diagnostics are listed.
+    pub campaign_id: Uuid,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
 /// The strategy set joined to a campaign.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CampaignStrategySetOut {
@@ -892,4 +967,286 @@ async fn lead_intake(
         custom_fields: serde_json::to_value(lead.custom_fields).unwrap_or(Value::Null),
         version: lead.lead.version,
     }))
+}
+
+// ── WP-M5 (C2): campaign-scoped diagnostics ──────────────────────────────────────────────
+
+fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
+    (!actor_id.is_nil()).then_some(actor_id)
+}
+
+fn diagnostic_out(row: store::campaign::CampaignDiagnosticRecord) -> CampaignDiagnosticOut {
+    CampaignDiagnosticOut {
+        id: row.id.to_string(),
+        campaign_id: row.campaign_id.to_string(),
+        analyse_action_invocation_id: row.analyse_action_invocation_id.map(|id| id.to_string()),
+        action: row.action,
+        input_hash: row.input_hash,
+        outcome: row.outcome,
+        period_start: row.period_start,
+        period_end: row.period_end,
+        leads_count: row.leads_count,
+        consented_count: row.consented_count,
+        qualified_count: row.qualified_count,
+        handovers_count: row.handovers_count,
+        conversions: row.conversions,
+        inference_calls: row.inference_calls,
+        cost_usd: row.cost_usd,
+        measures: row.measures,
+        summary: row.summary,
+        created_by: row.created_by.map(|id| id.to_string()),
+        created_at: row.created_at,
+    }
+}
+
+fn diagnostic_store_error(
+    error: store::campaign::DiagnosticStoreError,
+    action: &str,
+) -> ActionError {
+    use store::campaign::DiagnosticStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::Exists => ActionError::new(
+            409,
+            "campaign_diagnostic_exists",
+            "this action invocation already has a campaign diagnostic",
+        ),
+    }
+}
+
+/// Measure one campaign at read time and record the append-only diagnostic row.
+///
+/// The provenance must be an existing, successful `analyse.*` action invocation in this tenant;
+/// a missing, foreign, failed or non-`analyse.*` invocation is refused before any row is written.
+/// The figures are computed by query from the tenant's recorded lead/qualification/handover/
+/// sales/inference rows over `[campaign.created_at, invocation.created_at)` — the caller cannot
+/// supply a metric or summary, so no number is invented.
+#[crate::action(
+    name = "campaign.diagnose",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_diagnose(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignDiagnoseIn,
+) -> Result<HandlerOutput<CampaignDiagnosticOut>, ActionError> {
+    let action = ctx.action;
+    let campaign = store::campaign::get_campaign_tx(&mut *tx, ctx.tenant, input.campaign_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such campaign"))?;
+    let invocation =
+        store::gtm::get_invocation_tx(&mut *tx, ctx.tenant, input.analyse_action_invocation_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "action_invocation_missing",
+                    format!(
+                        "action_invocation {} does not exist in this tenant",
+                        input.analyse_action_invocation_id
+                    ),
+                )
+            })?;
+    if invocation.outcome != "ok" {
+        return Err(ActionError::new(
+            409,
+            "action_invocation_failed",
+            format!(
+                "action invocation {} ended {}; a campaign diagnostic needs a successful \
+                 analyse.* invocation",
+                invocation.id, invocation.outcome
+            ),
+        ));
+    }
+    if !invocation.action.starts_with("analyse.") {
+        return Err(ActionError::new(
+            422,
+            "diagnostic_not_analyse",
+            format!(
+                "a campaign diagnostic must be an analyse.* action invocation, not {:?}",
+                invocation.action
+            ),
+        ));
+    }
+    let period_start = campaign.created_at;
+    let period_end = invocation.created_at;
+    if period_end < period_start {
+        return Err(ActionError::new(
+            409,
+            "diagnostic_invocation_predates_campaign",
+            format!(
+                "analyse invocation {} was recorded before campaign {} was created; there is no \
+                 measured window",
+                invocation.id, campaign.id
+            ),
+        ));
+    }
+    let measured = store::campaign::measure_campaign_tx(
+        &mut *tx,
+        ctx.tenant,
+        campaign.id,
+        period_start,
+        period_end,
+        invocation.id,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let measures = json!({
+        "campaign_id": campaign.id.to_string(),
+        "period_start": period_start,
+        "period_end": period_end,
+        "leads_count": measured.leads_count,
+        "consented_count": measured.consented_count,
+        "qualified_count": measured.qualified_count,
+        "handovers_count": measured.handovers_count,
+        "conversions": measured.conversions,
+        "inference_calls": measured.inference_calls,
+        "cost_usd": measured.cost_usd,
+        "provenance": {
+            "action": invocation.action,
+            "action_invocation_id": invocation.id.to_string(),
+            "input_hash": invocation.input_hash,
+        },
+    });
+    let summary = format!(
+        "campaign {}: leads_count={} consented_count={} qualified_count={} \
+         handovers_count={} conversions={} inference_calls={} cost_usd={:.6} period_start={} \
+         period_end={} provenance={} invocation={} input_hash={}",
+        campaign.id,
+        measured.leads_count,
+        measured.consented_count,
+        measured.qualified_count,
+        measured.handovers_count,
+        measured.conversions,
+        measured.inference_calls,
+        measured.cost_usd,
+        period_start.to_rfc3339(),
+        period_end.to_rfc3339(),
+        invocation.action,
+        invocation.id,
+        invocation.input_hash,
+    );
+    let record = store::campaign::insert_campaign_diagnostic_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::campaign::NewCampaignDiagnostic {
+            campaign_id: campaign.id,
+            analyse_action_invocation_id: invocation.id,
+            action: &invocation.action,
+            input_hash: &invocation.input_hash,
+            period_start,
+            period_end,
+            measures: &measured,
+            measures_json: &measures,
+            summary: &summary,
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| diagnostic_store_error(error, action))?;
+    Ok(HandlerOutput::created(diagnostic_out(record)))
+}
+
+/// Read one diagnostic of one campaign in the caller's tenant.
+#[crate::action(
+    name = "campaign.diagnostics_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_diagnostics_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignDiagnosticsGetIn,
+) -> Result<HandlerOutput<CampaignDiagnosticOut>, ActionError> {
+    let action = ctx.action;
+    if store::campaign::get_campaign_tx(&mut *tx, ctx.tenant, input.campaign_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .is_none()
+    {
+        return Err(ActionError::resource_not_found("such campaign"));
+    }
+    let row = store::campaign::get_campaign_diagnostic_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.campaign_id,
+        input.diagnostic_id,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?
+    .ok_or_else(|| ActionError::resource_not_found("such campaign diagnostic"))?;
+    Ok(HandlerOutput::ok(diagnostic_out(row)))
+}
+
+/// One page of a campaign's diagnostics in the caller's tenant, newest first.
+#[crate::action(
+    name = "campaign.diagnostics_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_diagnostics_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignDiagnosticsListIn,
+) -> Result<Page<CampaignDiagnosticOut>, ActionError> {
+    let action = ctx.action;
+    if store::campaign::get_campaign_tx(&mut *tx, ctx.tenant, input.campaign_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .is_none()
+    {
+        return Err(ActionError::resource_not_found("such campaign"));
+    }
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::campaign::list_campaign_diagnostics_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.campaign_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(diagnostic_out).collect(),
+        next_cursor,
+    })
 }
