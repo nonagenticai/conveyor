@@ -49,24 +49,33 @@ clock, database or compile:
   function, and the procedure document still carries its 14 Verify lines; negative fixtures are
   refused.
 
-## Pending items and procedure-body mismatches (reported, not edited)
+## Procedure-body mismatches — resolved in the procedure document (session 23)
+
+All four mismatches below were reported to the procedure owner and are now fixed in
+`docs/plans/procedures/architecture-and-pm-procedures.md` (session 23, commit `fdf4182385`
+follow-up); the original note is kept for the record.
 
 - **`coverage.*` now exists at HEAD.** PR-ARCH-03 step 2 and PR-ARCH-05 steps 3–4, and the
   procedure document's §5 "to create" sentence, still mark the coverage census/read/diff as
   `to create`. The tests use the served `coverage.census`, `coverage.read` and `coverage.diff`
-  actions (1327 actions at HEAD) instead; the procedure body is not edited here.
+  actions (1327 actions at HEAD) instead. **Resolved:** PR-ARCH-03 step 2, PR-ARCH-05 steps 3–4 and
+  the §5 sentence now name the served `coverage.*` actions.
 - **PR-ARCH-13 step 7 `projects.update` cannot record phase/plateau.** `projects.update`
   refuses programme-owned `meta.adm_phase` and `meta.plateau` with `422 meta_key_protected`
   (`meta.plateau` is retired in favour of `project.programme_stage`; `projects.programme_meta`
   owns `adm_phase`). `advance_or_refuse` asserts that honest `422 meta_key_protected` refusal
   instead of changing the procedure body; the peer should route step 7 through the appropriate
-  programme-owned read/write path.
+  programme-owned read/write path. **Resolved:** PR-ARCH-13 step 7 now reads the advance back via
+  `projects.get`, states the 422 `meta_key_protected` refusal on `projects.update`, and names
+  `projects.programme_meta` (and `programme_stage` in place of the retired plateau key).
 - **PR-ARCH-08 scenario wording.** `publish.status` reports the publish job state, job id and
   PR URL, not a "served version" string; `publish_behind_gate` asserts the queued pending job
-  and its id honestly.
+  and its id honestly. **Resolved:** PR-ARCH-08 step 4, outputs, failure branch and scenario 2 now
+  describe `publish.status` as job id/state/PR URL with the served bytes evidenced by the read-back.
 - **Generated HTML is stale.** `docs/design/docs/plans/procedures/architecture-and-pm-procedures.html`
   names `distinct_approver` for PR-ARCH-01/04 while the source markdown (`approval_records_the_approver`)
-  is authoritative. The generated file was not touched.
+  is authoritative. The generated file was not touched. **Resolved:** `docs/design/scripts/build-docs.py`
+  was rerun after the session-23 procedure edit so the generated HTML matches the markdown.
 
 No approval row, no owner row and no live record are written by this work package. All tests
 remain preflight pending and live-pending until the main thread integrates them and a compiling

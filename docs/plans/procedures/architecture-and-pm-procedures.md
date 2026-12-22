@@ -45,9 +45,10 @@ step explicitly marked **`to create`** where the registry serves no action. A st
 
 **BDD and DoD.** The Gherkin block in each procedure is its acceptance. Every scenario carries a
 unique `@verify` id; the Definition of Done is derived per scenario, never authored
-(`docs/SPEC_V2.md` §5.8). Every `Verify:` line below is `to create` because no procedure test exists
-yet; the first delivery unit per procedure lands it. The `tests/<id>.rs::` path is the exact path the
-unit creates.
+(`docs/SPEC_V2.md` §5.8). Every `Verify:` line below stays in its source-draft form (`to create at
+tests/<id>.rs::`): the 14 procedure tests are authored at HEAD under
+`crates/actions/tests/pr-arch-01..14.rs` and remain preflight-pending; the first delivery unit per
+procedure records the compile/test verdict.
 
 ## 2. Procedure catalogue
 
@@ -249,8 +250,7 @@ repository.
 1. Open the as-is baseline card and set the four domains (business, application, data, technology)
    — `cards.create`.
 2. Collect the measured evidence — the coverage census, the action census and the project rows —
-   **`to create`** (a coverage-census read action; no `coverage.*` family exists), plus
-   `projects.get`, `architecture.repository_search`.
+   `coverage.census`, `coverage.read`, plus `projects.get`, `architecture.repository_search`.
 3. Model each domain's elements and relationships in the repository — `models.create`,
    `model_elements.create`, `model_relationships.create`.
 4. Write the as-is elements and the as-is gaps as artefact entries —
@@ -270,7 +270,8 @@ the validation result.
 `retrieval.query`. Sources: `docs/plans/architecture/current-state.md`; `docs/SPEC_V2.md` §0.2, §0.7.
 
 **Failure branches.**
-- The coverage record is absent or stale: the step names `to create`; the claim is `to measure`.
+- The coverage record is absent or stale: `coverage.read` reports no measured record for the
+  project; the claim is `to measure`.
 - An element has no served action family: it is recorded as a gap, not as a service.
 - The published hash does not match the rendered artefact: the proof is not recorded and the card
   stays open.
@@ -387,10 +388,9 @@ status); the proof ledger.
 1. Open the tranche-state review card — `cards.create`.
 2. Read the declared project set and the tranche exit text — `tranches.list`, `projects.get`,
    `programmes.get`.
-3. Read each project's measured status from the coverage record — **`to create`** (a coverage read
-   action), plus `projects.get`, `proofs.list`.
-4. Compute the entry/exit state and the declared/computed tranche difference — **`to create`**
-   (a coverage-diff action).
+3. Read each project's measured status from the coverage record — `coverage.read`, plus
+   `projects.get`, `proofs.list`.
+4. Compute the entry/exit state and the declared/computed tranche difference — `coverage.diff`.
 5. Write the per-project state table as an artefact — `architecture.artifacts_create`,
    `architecture.artifacts_entries`.
 6. Convene the tranche review and decide continue/pause/stop — `meetings.schedule`,
@@ -610,7 +610,9 @@ publication seam.
    `models.render`.
 3. Store the rendered bytes and publish the documents — `documents.create`,
    `documents.request_publish`, `documents.publish`.
-4. Publish the page/content through the publication seam — `publish.start`, `publish.status`.
+4. Start the publication job through the publication seam — `publish.start` (returns the job id);
+   read the job state and any PR URL — `publish.status` (it reports the job id, state and PR URL,
+   not a served-version string; the served bytes are evidenced by the hash read-back in step 5).
 5. Verify the served output and the hash chain — `documents.get`, `documents.download`,
    `models.validate`.
 6. Record the proof and attach it to the artefact — `proofs.record`, `proofs.attest`.
@@ -620,8 +622,9 @@ publication seam.
 **fresh verifier**, not the publisher. The card may not move to a done list before step 7's
 read-back matches.
 
-**Outputs and evidence.** Published documents, `publish.status`, the served hash read-back, one proof
-id, the closure row.
+**Outputs and evidence.** Published documents, the publication job (`publish.start` job id;
+`publish.status` reports the job id, state and PR URL), the served hash read-back, one proof id,
+the closure row.
 
 **Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
 `retrieval.query`. Sources: `docs/plans/asset-authoring.md`;
@@ -629,8 +632,10 @@ id, the closure row.
 
 **Failure branches.**
 - A render hash differs from the published hash: the proof is not recorded; the card stays open.
-- The harness serves a stale version: `publish.status` records it; republishing is a new version, not
-  an edit of the published one.
+- The harness serves a stale version: the read-back hash differs from the published hash (step 5);
+  `publish.status` reports only the job id, state and PR URL, so staleness is evidenced by the
+  read-back and proof, not by `publish.status`; republishing is a new version, not an edit of the
+  published one.
 - The publisher is the verifier: separation of duties fails; a fresh verifier re-runs step 5.
 
 ```gherkin
@@ -647,7 +652,7 @@ Feature: PR-ARCH-08 studio publication and verification
   Scenario: the documents and the page are published behind the gate
     Given the renders exist and the approver is not the publisher
     When the documents are stored and published and the page is published
-    Then one approved publish exists and the publish status names the served version
+    Then one approved publish exists and `publish.status` reports the job id, state and PR URL (no served-version string; the served bytes are verified in scenario 3)
 
   @verify=proc-PR-ARCH-08-3
   Scenario: a fresh verifier checks the served output and records the proof
@@ -1089,8 +1094,12 @@ typed outcome
    `architecture.reviews_get`, `architecture.contracts_get`.
 6. Advance the phase; the gate accepts the open `wbs_node` phase and opens the next, writing
    nothing on any refusal — `architecture.phases_advance`.
-7. Read the advance result back and record the project's phase and plateau —
-   `projects.update`, `cards.move`.
+7. Read the advance result back — `projects.get` (the accepted phase node and the newly open next
+   phase written by step 6). The programme-owned adm_phase and plateau keys under the project's meta
+   cannot be written through `projects.update`: it refuses them 422 `meta_key_protected`. The
+   programme-owned keys are written only by `projects.programme_meta` (under portfolio:write), and
+   the retired plateau key is superseded by the project's `programme_stage` column (definition,
+   capability or delivery). Move the card — `cards.move`.
 
 **Gates and approvals.** Step 6 is the fail-closed `architecture.phases_advance` gate: it reads
 an adopted profile (a draft profile refuses), the phase must be the open one, one plateau's
@@ -1100,8 +1109,9 @@ live `statement_of_intent` (absent or unlive refuses `409 architecture_soi_missi
 waiver, and Phase H requires exactly one typed outcome on the live delivery contract.
 
 **Outputs and evidence.** The accepted `wbs_node` phase carrying its evidence (artefact ids,
-contract id, compliance review id), the next phase open, the phase/plateau recorded on the
-project, the card.
+contract id, compliance review id), the next phase open, the card; the phase is read back with
+`projects.get` and the project's programme stage is the `programme_stage` column, not a
+`projects.update` write.
 
 **Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
 `retrieval.query`. Sources: `docs/plans/architecture/preliminary/governance-baseline.md` §3, §5;
@@ -1118,6 +1128,10 @@ project, the card.
   required waiver, or Phase H without exactly one outcome on the delivery contract: refused
   `OutcomeRequired` / `ContractNotLive` / the gate's refusal (`architecture_soi_missing` for the
   SoI); the gate stays closed and nothing advances.
+- Step 7 is attempted through `projects.update` with the programme-owned adm_phase or plateau keys:
+  refused 422 `meta_key_protected` (`projects.programme_meta` is their writer and the retired
+  plateau key is superseded by `programme_stage`); the phase nodes written by step 6 are the record
+  of the advance.
 
 ```gherkin
 Feature: PR-ARCH-13 phase advance
@@ -1319,9 +1333,11 @@ with a recorded reason, counted in the override metric, and never edits a scenar
   their publication route and human review gate are prepared in
   `docs/evidence/governance-baseline/procedures-publication-prepared.md` (status pending), and no
   procedure row exists.
-- **The run path and the action families are targets.** A step marked `to create` (the coverage
-  read in PR-ARCH-03 and PR-ARCH-05, the coverage diff in PR-ARCH-05) has no served action today;
-  it is a design target, not a callable claim.
+- **The run path and the action families are targets.** A step marked `to create` has no served
+  action today; it is a design target, not a callable claim. No procedure step is left unserved:
+  the coverage census/read/diff in PR-ARCH-03 and PR-ARCH-05 are served by `coverage.census`,
+  `coverage.read` and `coverage.diff`, and every action name in this document resolves in
+  `docs/design/data/actions.json` (1327 actions).
 - **No new table, no second engine.** The procedures write only rows the spec names (`procedure`,
   `procedure_step`, `architecture_artifact*`, `approval`, `proof`, `card`, `document`); no second
   store and no second procedure engine are introduced (`docs/SPEC_V2.md` §3, AP-11/AP-09).

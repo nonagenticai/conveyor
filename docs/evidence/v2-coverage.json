@@ -244,7 +244,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE artifact_type",
-        "migrations: V2 shape present (12 columns, primary key, tenant_id)"
+        "migrations: V2 shape present (13 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE artifact_type ADD COLUMN chart_extent"
       ]
     },
     {
