@@ -1917,7 +1917,7 @@ coverage.*, skills-assessment pack, maturity plan, pr-arch tests, harness wiring
 - **Verified local gates at HEAD (exit 0):** early-gate; `cargo fmt --all -- --check`; check-data-architecture
   (357/4438 clean); check-registry-invariants 1327; check-migration-ledger 260; check-principles;
   verify_id_audit; check-modelling-skills --all; model-artefacts PROGRAMME + self-test; data_architecture_review
-  10/10; design_pack pár test 45/45; all session-23 merqi/arch harnesses (CBUDGET/ICPGTM/CAMGMT/PRICING/
+  10/10; design_pack.sh self-test 45/45; all session-23 merqi/arch harnesses (CBUDGET/ICPGTM/CAMGMT/PRICING/
   CPERF/DISC/M6R/COVR/EXTENT/SKLAS/WEBREAD/PRARCH/WFK/BA1/MATR/PU3.5); claims check + feed; walk coverage
   check; rustfmt on touched Rust; git diff --check.
 - **OPEN / BLOCKED:** no push/PR/GitHub/live writes; preflight compile/clippy/runtime verdict pending
