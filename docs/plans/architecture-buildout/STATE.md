@@ -1238,3 +1238,16 @@ worktree; explicit-path staging only; no push.
   / artefact approval; `served-spec.lock.json` and the walk census / GEMBA-WALK gate evidence
   still stale after the merge (Stream D / walk re-record pending); `design-pack.sh --data` not
   run; `ADM-D-GAP-03/04` and the A/E/H live rows remain open.
+
+- **Stream D (served-spec.lock.json refresh via cargo-guard) — BLOCKED, not done**: two bounded
+  `cargo-guard.py build --locked -q -p conveyor-server --bin conveyor` waits (PID 94750 11:23–12:23,
+  3600s; 58919 12:31–13:01, 1800s) timed out with `no build slot freed` — both machine-wide slots
+  were held continuously by other sessions' long-running guard jobs (never killed: other sessions'
+  processes). Nothing was written; `served-spec.lock.json` remains at the 11:52 peer-merge state
+  (still stale for WP-14 `models.traceability` bindings and main's 1205 actions), walk census /
+  GEMBA gate remain unrefreshed. Next session when a slot is free: run the guard build, then
+  `bash scripts/ci/served-spec-lock.sh --binary /Users/georgedekker/Movies/nonagenticai/conveyor/target/claude/debug/conveyor --write`,
+  commit `served-spec.lock.json`, re-run `--check` (compares against HEAD after commit), then
+  `python3 scripts/build-walk-coverage.py --freeze` (check `--help` for `--baseline`) and re-record
+  the walk/GEMBA gate evidence if the freeze changes `docs/evidence/walk-census.json` /
+  `apps/walk/data/world.json` / `docs/evidence/rework/GEMBA-WALK-gate.json`.
