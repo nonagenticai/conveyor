@@ -3,9 +3,365 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T09:52:40Z"
+    "generated_at": "2026-12-22T10:33:36Z"
   },
   "issues": [
+    {
+      "number": 3388,
+      "title": "feat: programme hierarchy, true progress and the issue closure protocol",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3388",
+      "updatedAt": "2026-12-22T10:26:03Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner, I want the tranche \u2192 project \u2192 work package hierarchy and closure evidence enforced in the studio and in GitHub, so that I can see true programme progress and premature closures are prevented instead of generating follow-up churn.",
+        "scenarios": [
+          {
+            "key": "PH.1",
+            "name": "a general resolver builds the hierarchy for any programme record",
+            "part": "P1",
+            "given": [
+              "a record with tranches, projects, WBS work_packages and labelled issues"
+            ],
+            "when": [
+              "the hierarchy audit runs for two independently named programmes"
+            ],
+            "then": [
+              "the tree groups projects under ordered tranches with an unassigned bucket",
+              "every gap class is reported by code and honest empty states are not 0%"
+            ]
+          },
+          {
+            "key": "PH.2",
+            "name": "the public portfolio shows tranche \u2192 project \u2192 work package progress and gaps",
+            "part": "P2",
+            "given": [
+              "a published snapshot with tranches, projects, work packages, progress and linked issues"
+            ],
+            "when": [
+              "the public portfolio page is rendered"
+            ],
+            "then": [
+              "it renders one programme hierarchy panel with each project under its tranche",
+              "work packages show WBS status, card progress and linked issue phases or no issue"
+            ]
+          },
+          {
+            "key": "PH.3",
+            "name": "the fallback registry publishes closure reasons and linked PR facts",
+            "part": "P3",
+            "given": [
+              "fixture issues and PRs with state reasons and closing references"
+            ],
+            "when": [
+              "`scripts/fetch-issues.sh` transforms them"
+            ],
+            "then": [
+              "each row carries state_reason/stateReason, merged/mergedAt and prs facts",
+              "no PR body, title, branch or author appears in the output"
+            ]
+          },
+          {
+            "key": "PH.4",
+            "name": "premature closures are reopened and hierarchy gaps are reported",
+            "part": "P4",
+            "given": [
+              "a closed unit issue without a linked merged PR/record or an unexplained NOT_PLANNED close"
+            ],
+            "when": [
+              "the issue-integrity gate runs on the closed event"
+            ],
+            "then": [
+              "it posts one idempotent marker comment naming the exact gaps and reopens the issue",
+              "valid merged deliveries and rollups are left untouched"
+            ]
+          },
+          {
+            "key": "PH.5",
+            "name": "the historical reopen pass reopens only closures without delivery evidence",
+            "part": "P5",
+            "given": [
+              "a closed unit issue with no merged closing PR, adoption or recorded completion class"
+            ],
+            "when": [
+              "`--reopen-premature --apply` runs"
+            ],
+            "then": [
+              "the issue receives a marker comment and is reopened",
+              "a delivered contract-incomplete closure is reported but not reopened unless opted in"
+            ]
+          },
+          {
+            "key": "PH.6",
+            "name": "assigning or chartering a project keeps the programme hierarchy record consistent",
+            "part": "P6",
+            "given": [
+              "a project with a programme and tranche"
+            ],
+            "when": [
+              "the tranche is assigned, moved, cleared, seeded or inherited by a development charter"
+            ],
+            "then": [
+              "the project column, active membership and history agree",
+              "contradictory explicit hierarchy values are refused"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "file-disjoint from #3328 (no edits to `issue_contract.py`, `board.py`, `issue-dor.yml`); no blocked-by dependency.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcomes fixed; exact helper names, table markup and wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the owner can see true tranche \u2192 project \u2192 work-package progress and premature closures cannot recur silently.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@f6eaacf` measured; every file and test is named above; 34 changed paths in the local worktree.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one work package, one branch and one PR; the parts are file-disjoint and tested locally.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six scenarios, each with a unique `@verify=PH.N` id and an executable Verify command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PH.1",
+            "evidence": "local 2026-12-22: `python3 -I scripts/ci/tests/test_programme_hierarchy.py` \u2192 OK (6 tests); `--self-test` passed",
+            "evidenced": true,
+            "verify": "python3 -I scripts/ci/tests/test_programme_hierarchy.py"
+          },
+          {
+            "scenario": "PH.2",
+            "evidence": "local 2026-12-22: `node docs/design/scripts/check-v2-portfolio.cjs` \u2192 208 checks, 0 failed; `check-portfolio.cjs` \u2192 OK",
+            "evidenced": true,
+            "verify": "node docs/design/scripts/check-v2-portfolio.cjs"
+          },
+          {
+            "scenario": "PH.3",
+            "evidence": "local 2026-12-22: `bash scripts/ci/tests/fetch_issues_transform.sh` \u2192 3 passed; `issue_registry_fresh.sh` \u2192 11 passed",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/fetch_issues_transform.sh"
+          },
+          {
+            "scenario": "PH.4",
+            "evidence": "local 2026-12-22: `python3 -I scripts/ci/tests/test_issue_integrity.py` \u2192 all passed; `--self-test` passed",
+            "evidenced": true,
+            "verify": "python3 -I scripts/ci/tests/test_issue_integrity.py"
+          },
+          {
+            "scenario": "PH.5",
+            "evidence": "local 2026-12-22: live dry-run 28 premature of 1526; applied 28 reopens (137 contract-incomplete delivered reported, not reopened)",
+            "evidenced": true,
+            "verify": "python3 -I scripts/ci/tests/test_issue_integrity.py"
+          },
+          {
+            "scenario": "PH.6",
+            "evidence": "pending next-session preflight: Rust tests added in `development_project.rs`, `programme_streams.rs`, `write_path.rs`, `portfolio_migration.rs`, `seed_programme.rs`; migration ledger 235/235 passes",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-actions --test development_project"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PH.1",
+            "route": "script"
+          },
+          {
+            "id": "PH.2",
+            "route": "script"
+          },
+          {
+            "id": "PH.3",
+            "route": "harness"
+          },
+          {
+            "id": "PH.4",
+            "route": "script"
+          },
+          {
+            "id": "PH.5",
+            "route": "script"
+          },
+          {
+            "id": "PH.6",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3387,
+      "title": "Portal-admin tenant-services API over the real conveyor service registry",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3387",
+      "updatedAt": "2026-12-22T10:21:15Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a platform administrator, I want the portal router-admin providers page to read and administer conveyor's real tenant service registrations, so that I can inspect and change actual BYO provider endpoints, protocols, models and credentials for a tenant without cross-database access or token exposure.",
+        "scenarios": [
+          {
+            "key": "TSVC.ADMIN.1",
+            "name": "the portal-admin API lists, reads, updates and deletes real registrations without exposing tokens",
+            "part": "P1",
+            "given": [
+              "a tenant with a recorded service registration and a sealed token"
+            ],
+            "when": [
+              "the portal-admin API lists, reads, updates and deletes the service"
+            ],
+            "then": [
+              "the row is stored, returned and removed, and no response or audit event contains the token"
+            ]
+          },
+          {
+            "key": "TSVC.ADMIN.2",
+            "name": "a blank token preserves the stored credential and an unconfigured probe is typed",
+            "part": "P1",
+            "given": [
+              "a registered service with a stored sealed token"
+            ],
+            "when": [
+              "the portal-admin API updates the registration with a blank token and tests an unconfigured service"
+            ],
+            "then": [
+              "the stored token remains present and the unconfigured service probe reports state unconfigured"
+            ]
+          },
+          {
+            "key": "TSVC.ADMIN.3",
+            "name": "the portal-admin service door fails closed without valid service and portal admin tokens",
+            "part": "P1",
+            "given": [
+              "the portal-admin door is configured with an allowlisted secure-apps service azp and portal admin roles"
+            ],
+            "when": [
+              "a request lacks valid service/portal tokens or carries a non-admin or malformed token"
+            ],
+            "then": [
+              "the door refuses it before serving the registry"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "self-contained conveyor auth/api/actions changes; portal-bff and gitops consume the new routes separately.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome is a working portal-admin registry API; route internals follow existing service_endpoint code.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured gap where the portal providers page could not see the real conveyor tenant_service_endpoint registrations.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline main@6a388a627e with measured 63 rows in tenant_service_endpoint; files are the service_endpoint module, new admin route, auth door and tests.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one API surface over existing shared service_endpoint logic; no schema migration.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "three @verify scenarios with database and unit tests; build/lint verdict from preflight.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "TSVC.ADMIN.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/service_endpoint_admin.rs"
+          },
+          {
+            "scenario": "TSVC.ADMIN.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/service_endpoint_admin.rs"
+          },
+          {
+            "scenario": "TSVC.ADMIN.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/auth/src/portal_admin.rs"
+          }
+        ],
+        "routes": [
+          {
+            "id": "TSVC.ADMIN.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "TSVC.ADMIN.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "TSVC.ADMIN.3",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `TSVC.ADMIN.1` has no evidence",
+          "the DoD row for `TSVC.ADMIN.2` has no evidence",
+          "the DoD row for `TSVC.ADMIN.3` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3384,
       "title": "T0 \u2014 definition and tooling (closed archive)",
@@ -381,15 +737,15 @@
       "title": "docs: correct stale code/docs references \u2014 GITHUB_READ_TOKEN comment, queue-heal.yml, SPEC_V2 live facts and ADR-0003 workflow names",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3378",
-      "updatedAt": "2026-12-22T08:25:03Z",
+      "updatedAt": "2026-12-22T10:06:15Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -549,15 +905,15 @@
       "title": "ci: board contract gaps \u2014 18 blocked issues lack Blocker: #N, duplicate live branches #2441/#3352, idle lanes, PR #3358 stuck on pr-contract",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3377",
-      "updatedAt": "2026-12-22T08:25:01Z",
+      "updatedAt": "2026-12-22T10:09:21Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -742,15 +1098,15 @@
       "title": "ci: 8 open unit issues have no status:* label and are invisible to status:ready pickup; board.py does not report label gaps",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3376",
-      "updatedAt": "2026-12-22T08:24:58Z",
+      "updatedAt": "2026-12-22T10:06:12Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -935,15 +1291,15 @@
       "title": "bug: preflight affected-tests times out at 1200s (rc=124) on a 35-crate set and reads as a compile verdict",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3375",
-      "updatedAt": "2026-12-22T08:24:56Z",
+      "updatedAt": "2026-12-22T10:06:10Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -1103,15 +1459,15 @@
       "title": "ci: merge_group runs take 28.7\u201350.2 min (PR #3296 waited 55.6 min) \u2014 cache checks-build and balance the eight shards",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3374",
-      "updatedAt": "2026-12-22T08:24:54Z",
+      "updatedAt": "2026-12-22T10:06:08Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -1371,15 +1727,15 @@
       "title": "bug: public /design/data/issues.json serves a 7h-stale image file \u2014 Ambiguous repository binding swallowed and fallback ignores the design-pack root",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3373",
-      "updatedAt": "2026-12-22T08:24:51Z",
+      "updatedAt": "2026-12-22T10:06:05Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -1564,7 +1920,7 @@
       "title": "ci: a PR whose own commits carry another unit's claim commit is refused",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3372",
-      "updatedAt": "2026-12-22T09:38:21Z",
+      "updatedAt": "2026-12-22T10:25:01Z",
       "labels": [
         {
           "name": "unit",
@@ -1573,10 +1929,6 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
-        },
-        {
-          "name": "status:not-ready",
-          "color": "B60205"
         }
       ],
       "readiness": {
@@ -1662,7 +2014,7 @@
               "the new guard file exists"
             ],
             "when": [
-              "`python3 scripts/check-skills.py` runs"
+              "`python3 scripts/check-skills.py --check` runs"
             ],
             "then": [
               "it exits 0 and the `CLAUDE.md` guard list names the new guard"
@@ -1718,95 +2070,81 @@
         "dod": [
           {
             "scenario": "foreignclaim.1",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.1` exit 0; fixtures 12/12 PASS and the #3357 reconstruction is refused naming #3318 and #3352",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.1"
           },
           {
             "scenario": "foreignclaim.2",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.2` exit 0; fixtures 12/12 PASS and a lane carrying only its own claim is allowed",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.2"
           },
           {
             "scenario": "foreignclaim.3",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.3` exit 0; a lane that merged a main carrying claim #700 is allowed",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.3"
           },
           {
             "scenario": "foreignclaim.4",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.4` exit 0; a lane ahead 1 / behind 2 is allowed on its own claim",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.4"
           },
           {
             "scenario": "foreignclaim.5",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.5` exit 0; the consolidation shape (PR #3266) is allowed",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.5"
           },
           {
             "scenario": "foreignclaim.6",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.6` exit 0; check-skills --check exits 0 and settings.json/CLAUDE.md name the guard",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.6"
           },
           {
             "scenario": "foreignclaim.7",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "`bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.7` exit 0; the catalog row carries the guard's own denial text",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/foreign_claim_refusal.sh foreignclaim.7"
           }
         ],
         "routes": [
           {
             "id": "foreignclaim.1",
-            "route": "refused",
-            "reason": "`python3 .claude/hooks/tests/test-foreign-claim.py` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+            "route": "harness"
           },
           {
             "id": "foreignclaim.2",
-            "route": "refused",
-            "reason": "no `Verify:` command on the scenario"
+            "route": "harness"
           },
           {
             "id": "foreignclaim.3",
-            "route": "refused",
-            "reason": "`python3 .claude/hooks/tests/test-foreign-claim.py` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+            "route": "harness"
           },
           {
             "id": "foreignclaim.4",
-            "route": "refused",
-            "reason": "no `Verify:` command on the scenario"
+            "route": "harness"
           },
           {
             "id": "foreignclaim.5",
-            "route": "refused",
-            "reason": "no `Verify:` command on the scenario"
+            "route": "harness"
           },
           {
             "id": "foreignclaim.6",
-            "route": "script"
+            "route": "harness"
           },
           {
             "id": "foreignclaim.7",
-            "route": "refused",
-            "reason": "no `Verify:` command on the scenario"
+            "route": "harness"
           }
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `foreignclaim.1` has no evidence",
-          "the DoD row for `foreignclaim.2` has no evidence",
-          "the DoD row for `foreignclaim.3` has no evidence",
-          "the DoD row for `foreignclaim.4` has no evidence",
-          "the DoD row for `foreignclaim.5` has no evidence",
-          "the DoD row for `foreignclaim.6` has no evidence",
-          "the DoD row for `foreignclaim.7` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -4016,7 +4354,7 @@
       "title": "Fix bash 3.2 parse failures in three test harnesses",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3352",
-      "updatedAt": "2026-12-22T07:41:18Z",
+      "updatedAt": "2026-12-22T10:23:56Z",
       "labels": []
     },
     {
@@ -4242,15 +4580,15 @@
       "title": "fix: T20 walk-proof harness passes in a full clone after the readiness fold and still refuses a mismatched tree",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3348",
-      "updatedAt": "2026-12-22T06:20:52Z",
+      "updatedAt": "2026-12-22T10:04:03Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "GEMBA-WALK",
@@ -6098,15 +6436,15 @@
       "title": "ci: the local pre-PR gate provisions its own test services and matches CI's debug profile",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3332",
-      "updatedAt": "2026-12-22T05:54:26Z",
+      "updatedAt": "2026-12-22T10:04:00Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -6270,15 +6608,15 @@
       "title": "docs: reconcile the T18 plan status and the signed-in walk evidence with the register and live tenant",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3331",
-      "updatedAt": "2026-12-22T05:54:22Z",
+      "updatedAt": "2026-12-22T10:03:57Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -6399,15 +6737,15 @@
       "title": "fix: refresh the four drifted rework test pins and the P0 output-provenance record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3330",
-      "updatedAt": "2026-12-22T05:54:19Z",
+      "updatedAt": "2026-12-22T10:03:54Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -6593,15 +6931,15 @@
       "title": "fix: a machine-channel refusal names the missing channel grant and action",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3329",
-      "updatedAt": "2026-12-22T05:54:13Z",
+      "updatedAt": "2026-12-22T10:03:51Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -6743,15 +7081,15 @@
       "title": "feat: the issue-content contract resolves Programme | Tranche against authorised, reviewed tranche rows",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3328",
-      "updatedAt": "2026-12-22T05:54:09Z",
+      "updatedAt": "2026-12-22T10:03:48Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -6888,15 +7226,15 @@
       "title": "feat: resolve a development role by name and refuse an unstaffed role with a named missing-role error",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3327",
-      "updatedAt": "2026-12-22T05:54:05Z",
+      "updatedAt": "2026-12-22T10:03:45Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
@@ -7038,15 +7376,15 @@
       "title": "feat: arm the development gate set \u2014 accept the deploy-gate policy and persist the repository gate set",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3326",
-      "updatedAt": "2026-12-22T05:54:01Z",
+      "updatedAt": "2026-12-22T10:03:42Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T6",
@@ -13135,9 +13473,9 @@
     {
       "number": 3255,
       "title": "docs: queue-operations skill points at codeql.yml, a workflow that does not exist",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3255",
-      "updatedAt": "2026-12-22T09:10:12Z",
+      "updatedAt": "2026-12-22T10:05:30Z",
       "labels": [
         {
           "name": "status:claimed",
@@ -15703,9 +16041,9 @@
     {
       "number": 3200,
       "title": "feat(media): media.jeveration_text_to_image external action over the Jeveration model host",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3200",
-      "updatedAt": "2026-12-22T09:41:59Z",
+      "updatedAt": "2026-12-22T10:11:50Z",
       "labels": [
         {
           "name": "unit",
@@ -29253,9 +29591,9 @@
     {
       "number": 3106,
       "title": "fix: issue-registry refresh mints only granted permissions and approves its parked PR run",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3106",
-      "updatedAt": "2026-12-19T13:46:14Z",
+      "updatedAt": "2026-12-22T10:24:32Z",
       "labels": [
         {
           "name": "unit",
@@ -47534,9 +47872,9 @@
     {
       "number": 2945,
       "title": "content: WP5 \u2014 orchestration, roles, UI and end-to-end proof",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2945",
-      "updatedAt": "2026-12-18T12:22:25Z",
+      "updatedAt": "2026-12-22T10:24:29Z",
       "labels": [
         {
           "name": "unit",
@@ -48113,9 +48451,9 @@
     {
       "number": 2943,
       "title": "content: WP2 \u2014 figures, deterministic checks and shared multimedia assets",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2943",
-      "updatedAt": "2026-12-18T12:22:25Z",
+      "updatedAt": "2026-12-22T10:24:26Z",
       "labels": [
         {
           "name": "unit",
@@ -48390,9 +48728,9 @@
     {
       "number": 2942,
       "title": "content: WP3 \u2014 browser QA report/gate and sandboxed build/verify",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2942",
-      "updatedAt": "2026-12-18T12:22:24Z",
+      "updatedAt": "2026-12-22T10:24:23Z",
       "labels": [
         {
           "name": "unit",
@@ -61428,9 +61766,9 @@
     {
       "number": 2828,
       "title": "web: reconcile the plan workspace tabs after #2794 and #2699 (main image and web-gate red)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2828",
-      "updatedAt": "2026-12-18T12:22:12Z",
+      "updatedAt": "2026-12-22T10:24:20Z",
       "labels": [
         {
           "name": "unit",
@@ -61512,9 +61850,9 @@
     {
       "number": 2827,
       "title": "claims: re-record the ledger to the 2026-12-15 published outputs index",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2827",
-      "updatedAt": "2026-12-18T12:22:12Z",
+      "updatedAt": "2026-12-22T10:24:17Z",
       "labels": [
         {
           "name": "unit",
@@ -73493,9 +73831,9 @@
     {
       "number": 2682,
       "title": "record: re-seed the claims and closure ledgers for the live T17/T19F closure reviews",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2682",
-      "updatedAt": "2026-12-18T12:22:01Z",
+      "updatedAt": "2026-12-22T10:24:14Z",
       "labels": [
         {
           "name": "unit",
@@ -81030,9 +81368,9 @@
     {
       "number": 2596,
       "title": "actions: the 213 residual action claims close against their named owners",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2596",
-      "updatedAt": "2026-12-18T12:21:54Z",
+      "updatedAt": "2026-12-22T10:24:12Z",
       "labels": [
         {
           "name": "unit",
@@ -82950,13 +83288,17 @@
     {
       "number": 2575,
       "title": "Merge queue: compile once, fan the test phase across shards",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2575",
-      "updatedAt": "2026-12-18T12:21:52Z",
+      "updatedAt": "2026-12-22T10:24:28Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         }
       ],
       "readiness": {
@@ -96023,9 +96365,9 @@
     {
       "number": 2442,
       "title": "publish: the live YouTube proof \u2014 private upload, verify and retract",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2442",
-      "updatedAt": "2026-12-18T12:21:43Z",
+      "updatedAt": "2026-12-22T10:24:05Z",
       "labels": [
         {
           "name": "unit",
@@ -120400,9 +120742,9 @@
     {
       "number": 2169,
       "title": "measure: the toolkit catalogue, v1 ledger and census divergence are proved (#2092 slice A)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2169",
-      "updatedAt": "2026-12-14T13:03:05Z",
+      "updatedAt": "2026-12-22T10:24:03Z",
       "labels": [
         {
           "name": "unit",
@@ -120934,9 +121276,9 @@
     {
       "number": 2166,
       "title": "benefits: the four benefit-gate tests (LIFE.1\u2013LIFE.4, split of #2090)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2166",
-      "updatedAt": "2026-12-14T13:02:46Z",
+      "updatedAt": "2026-12-22T10:24:00Z",
       "labels": [
         {
           "name": "unit",
@@ -124291,9 +124633,9 @@
     {
       "number": 2125,
       "title": "S2: the capture connector \u2014 a prospect from the website onto the live CRM board, and a Helpdesk ticket",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2125",
-      "updatedAt": "2026-12-18T12:21:22Z",
+      "updatedAt": "2026-12-22T10:23:57Z",
       "labels": [
         {
           "name": "unit",
@@ -126933,9 +127275,9 @@
     {
       "number": 2120,
       "title": "design family: web_design and web_design_v2 prove redesign \u2192 document end to end",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2120",
-      "updatedAt": "2026-12-18T12:21:21Z",
+      "updatedAt": "2026-12-22T10:23:54Z",
       "labels": [
         {
           "name": "unit",
@@ -164194,9 +164536,9 @@
     {
       "number": 1795,
       "title": "conformance: the design-pack data gate on main carries two closed T20 gaps",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1795",
-      "updatedAt": "2026-12-07T14:54:42Z",
+      "updatedAt": "2026-12-22T10:23:51Z",
       "labels": [
         {
           "name": "bug",
@@ -166912,9 +167254,9 @@
     {
       "number": 1750,
       "title": "study: re-measure the programme page at the 2026-12-07 record",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1750",
-      "updatedAt": "2026-12-07T07:37:24Z",
+      "updatedAt": "2026-12-22T10:23:48Z",
       "labels": [
         {
           "name": "unit",
@@ -226508,9 +226850,9 @@
     {
       "number": 1166,
       "title": "programme: reopen GEMBA-WALK on its pending closure and restore the programme meta (R1)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1166",
-      "updatedAt": "2026-12-18T12:20:07Z",
+      "updatedAt": "2026-12-22T10:23:45Z",
       "labels": [
         {
           "name": "unit",
@@ -227069,9 +227411,9 @@
     {
       "number": 1163,
       "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1163",
-      "updatedAt": "2026-12-18T12:20:06Z",
+      "updatedAt": "2026-12-22T10:23:41Z",
       "labels": [
         {
           "name": "unit",
@@ -238028,9 +238370,9 @@
     {
       "number": 1061,
       "title": "programme: record the GEMBA-WALK charter, three baselines and registers live",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1061",
-      "updatedAt": "2026-11-30T06:21:04Z",
+      "updatedAt": "2026-12-22T10:23:38Z",
       "labels": [
         {
           "name": "unit",
@@ -249185,13 +249527,17 @@
     {
       "number": 911,
       "title": "ci: the code-gate suite partitions by the matrix size and runs four shards",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/911",
-      "updatedAt": "2026-12-18T12:19:47Z",
+      "updatedAt": "2026-12-22T10:23:54Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         }
       ],
       "readiness": {
@@ -250690,9 +251036,9 @@
     {
       "number": 878,
       "title": "fix(walk): the registry test must allow a wing's rows",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/878",
-      "updatedAt": "2026-12-18T12:19:45Z",
+      "updatedAt": "2026-12-22T10:23:33Z",
       "labels": [
         {
           "name": "unit",
@@ -295676,9 +296022,9 @@
     {
       "number": 37,
       "title": "design: wipe history, flip conveyor public, republish the site",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/37",
-      "updatedAt": "2026-12-18T12:18:45Z",
+      "updatedAt": "2026-12-22T10:23:29Z",
       "labels": [
         {
           "name": "unit",
@@ -296074,9 +296420,9 @@
     {
       "number": 33,
       "title": "design: live build surface \u2014 programme, snapshot, feedback",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/33",
-      "updatedAt": "2026-12-18T12:18:44Z",
+      "updatedAt": "2026-12-22T10:23:26Z",
       "labels": [
         {
           "name": "unit",
@@ -296226,9 +296572,9 @@
     {
       "number": 32,
       "title": "publish the SPEC_V2 studio design pack at conveyor.nonagentic.ai/design",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/32",
-      "updatedAt": "2026-12-18T12:18:44Z",
+      "updatedAt": "2026-12-22T10:23:23Z",
       "labels": [
         {
           "name": "unit",
@@ -296849,9 +297195,9 @@
     {
       "number": 25,
       "title": "delivery: skills conform to 03-DELIVERY, add the sweep routine and two enforcement guards",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/25",
-      "updatedAt": "2026-12-18T12:18:43Z",
+      "updatedAt": "2026-12-22T10:23:20Z",
       "labels": [
         {
           "name": "unit",
@@ -297129,9 +297475,9 @@
     {
       "number": 23,
       "title": "docs: record the docs-only CI gate and prove it with a documentation PR",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/23",
-      "updatedAt": "2026-12-18T12:18:43Z",
+      "updatedAt": "2026-12-22T10:23:18Z",
       "labels": [
         {
           "name": "unit",
@@ -297532,9 +297878,9 @@
     {
       "number": 18,
       "title": "docs \u2014 reconcile the audit's contradiction table and stale slice statuses",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/18",
-      "updatedAt": "2026-12-18T12:18:42Z",
+      "updatedAt": "2026-12-22T10:23:15Z",
       "labels": [
         {
           "name": "unit",
@@ -300076,9 +300422,9 @@
     {
       "number": 1,
       "title": "delivery: issue-driven work queue + skills (one unit = one issue = one PR)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1",
-      "updatedAt": "2026-12-18T12:18:40Z",
+      "updatedAt": "2026-12-22T10:23:12Z",
       "labels": [
         {
           "name": "unit",
