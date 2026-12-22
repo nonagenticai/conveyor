@@ -107,8 +107,12 @@ def check_carrier(finding):
         if str(row.get("state", "")).strip().upper() != "OPEN":
             error(f"issue 3067 is {row.get('state')!r}, not OPEN")
         labels = {label.get("name") for label in row.get("labels", []) if isinstance(label, dict)}
-        if "T9" not in labels:
-            error(f"issue 3067 is not labelled T9: {sorted(labels)}")
+        if "unit" not in labels:
+            error(f"issue 3067 is not a unit issue: {sorted(labels)}")
+        # Issue #3067 was opened under T9 and moved to tranche T17 with the tranche-17
+        # relabel (measured 2026-12-22); either tranche label keeps it the same open carrier.
+        if not ({"T9", "T17"} & labels):
+            error(f"issue 3067 is labelled neither T9 nor T17: {sorted(labels)}")
 
 
 def require(rel, needles):

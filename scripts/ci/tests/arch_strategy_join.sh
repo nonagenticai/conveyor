@@ -751,7 +751,13 @@ def cu48_errors(lead_src, other_tests):
         if needle not in lead_src:
             errs.append(f"campaign_lead.rs fixture lacks {needle!r}")
     for path, text in other_tests:
-        if "campaign.create" not in text:
+        # Only a call site invokes the action with a json! input (an allowlist or registry test
+        # merely names it); a file that names the action without the call shape is not a call.
+        call_site = any(
+            "json!(" in text[match.end():match.end() + 120]
+            for match in re.finditer(r'"campaign\.create"', text)
+        )
+        if not call_site:
             continue
         if not all(f'"{key}"' in text for key in REQUIRED_CAMPAIGN_KEYS):
             errs.append(f"{path} calls campaign.create without the four anchors")
@@ -1016,14 +1022,15 @@ elif tag == "CU4.7":
             "negative fixture: cu47_errors accepted a qualified count not reading "
             "lead_qualification"
         )
-    latest_without_limit = re.sub(
+    # The campaign store carries more than one latest-qualification subquery (the campaign join
+    # and the diagnostics measure); the fixture strips every one so the refusal is exercised.
+    latest_without_limit, removed_limits = re.subn(
         r"(ORDER BY lq\.created_at DESC, lq\.id DESC.{0,120}?)LIMIT 1",
         r"\1",
         store_src,
-        count=1,
         flags=re.S,
     )
-    if latest_without_limit == store_src:
+    if removed_limits == 0:
         error("negative fixture could not remove LIMIT 1 from the latest-qualification subquery")
     elif not cu47_errors(
         action_src,
