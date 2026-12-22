@@ -12944,6 +12944,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references architecture_waiver(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, waiver_id)"
           ],
@@ -12959,7 +12960,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "references architecture_waiver(id)",
+            "references architecture_waiver(tenant_id, id)",
             "unique (tenant_id, waiver_id)"
           ],
           "definition": "Identifier of the `architecture_waiver` row this review-calendar entry schedules.",
@@ -13324,7 +13325,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Architecture waiver row.",
           "glossary_term": "id",
@@ -13338,7 +13340,8 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "references tenant(id)"
+            "references tenant(id)",
+            "unique (tenant_id, id)"
           ],
           "definition": "Tenant that owns the Architecture waiver row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",

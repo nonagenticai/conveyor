@@ -223,7 +223,7 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 are **computed, never stored** (§10.3, §4.7).
 
 Measured footprint (2026-12-22, `python3 -I scripts/check-data-architecture.py --root . --check` and
-`ls migrations/*.sql | wc -l`): **239 migration files** under `migrations/`; the catalogue
+`ls migrations/*.sql | wc -l`): **240 migration files** under `migrations/`; the catalogue
 `docs/design/architecture/data-entities.json` derives **308 tables in 13 bounded contexts**, 28 core entities, **295 force-RLS tables and 13 globally allowlisted tables** (`app_user`,
 `commercial_price`, `data_classification_class`, `data_retention_class`, `dependency_registry`,
 `gate_kind`, `host_registry`, `master_entity`, `platform_admin`, `signup_approvals`,
@@ -428,7 +428,7 @@ state.
    retention.
 8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at HEAD: every catalogued
    table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
-   (308 tables; 239 migrations).
+   (308 tables; 240 migrations).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value).
 10. V2 route coverage in `apps/web` (the 34 design-pack screens are design evidence, not app

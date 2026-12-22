@@ -995,6 +995,10 @@ mod tests {
                 // rows — business_footprint, functional_decomposition, value_stream_stages
                 // (0243_phase_b_business_artifact_types.sql).
                 (243, "phase b business artifact types".to_owned()),
+                // conveyor#3339 (WFK.1–WFK.2): the architecture review calendar's waiver
+                // reference becomes a tenant-composite FK (0244_waiver_review_calendar_tenant_fk.sql;
+                // renumbered from the issue's planned 0240 at pickup).
+                (244, "waiver review calendar tenant fk".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

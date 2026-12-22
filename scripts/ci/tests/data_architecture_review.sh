@@ -47,7 +47,7 @@ if missing:
     sys.exit(1)
 # The measured full-scope landscape: record DB, external service stores, strata, MinIO, served record, execution.
 for token in [
-    "308 tables", "13 bounded contexts", "239 migration files", "28 of them core",
+    "308 tables", "13 bounded contexts", "240 migration files", "28 of them core",
     "24 migration files", "88 `CREATE TABLE` statements", "strata", "MinIO",
     "record_snapshot", "record_page", "GitHub", "Kubernetes",
     "check-data-architecture.py --check", "ls migrations/*.sql",
@@ -181,7 +181,7 @@ import pathlib, sys
 p = pathlib.Path("docs/plans/architecture/current-state.md")
 text = p.read_text()
 for token in [
-    "239 migration files", "308 tables", "13 bounded contexts", "28 core",
+    "240 migration files", "308 tables", "13 bounded contexts", "28 core",
     "295 force-RLS tables and 13 globally allowlisted tables",
     "data-architecture-review.md", "data-maturity-roadmap.md",
     "strata", "MinIO", "record_snapshot",
@@ -276,7 +276,16 @@ rm -f /tmp/da-doc3-$$.log
 # @verify=DATA-DIA.1
 check_dia1() {
   python3 -I - <<'PY'
-import pathlib, re, sys
+import pathlib, re, subprocess, sys
+# STUD.3: a .mmd edited without re-rendering the SVGs is a stale render and fails DATA-DIA.1.
+render_check = subprocess.run(
+    [sys.executable, "-I", "scripts/check-architecture-diagram-renders.py", "--root", "."],
+    capture_output=True,
+    text=True,
+)
+if render_check.returncode != 0:
+    print((render_check.stdout + render_check.stderr).strip())
+    sys.exit(1)
 keys = ["data-full-scope", "data-lineage-chain", "data-master-metadata", "data-maturity-roadmap"]
 js = pathlib.Path("docs/design/architecture.js").read_text()
 start = js.index("const SOURCES = {")
