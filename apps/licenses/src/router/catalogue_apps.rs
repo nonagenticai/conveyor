@@ -812,7 +812,7 @@ pub async fn update_app(
             );
         }
         let mut unknown: Vec<String> = Vec::new();
-        for owner in &requested {
+        for owner in requested {
             let exists = catalogue_apps::owner_exists(pool, owner)
                 .await
                 .map_err(|error| {
