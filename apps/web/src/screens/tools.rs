@@ -1581,7 +1581,7 @@ fn credentials_panel(data: Data, ctx: AppCtx) -> AnyView {
                     "A missing credential is a refusal, never a silent fallback. Tenant BYO tokens live in the conveyor database; deployment configuration holds service base URLs, not secrets."
                 </p>
                 <p class="muted">
-                    "V1's wired names are strata_ingest.token, strata_rag.token and laya.token; the planned services are listed with disabled controls until their consumers exist."
+                    "V1's wired names are strata_ingest.token, strata_rag.token and decision_model.token; the planned services are listed with disabled controls until their consumers exist."
                 </p>
             </section>
         </div>

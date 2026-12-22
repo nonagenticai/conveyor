@@ -352,7 +352,7 @@ async fn stub_laya(score: Option<f64>) -> (String, Arc<Mutex<usize>>) {
     (base, hits)
 }
 
-/// Seal the tenant's `laya.token`, so `laya.judge` reaches the stub instead of failing closed.
+/// Seal the tenant's `decision_model.token`, so `laya.judge` reaches the stub instead of failing closed.
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
     seal_laya_token_with(pg, seeded, b"test-laya-token").await;
 }
@@ -362,14 +362,20 @@ async fn seal_laya_token_with(pg: &support::Pg, seeded: &support::Seeded, token:
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scoped tx");
-    conveyor_store::secret::create_secret_tx(&mut tx, seeded.tenant, "laya.token", token, "tenant")
-        .await
-        .expect("seal the laya token");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "decision_model.token",
+        token,
+        "tenant",
+    )
+    .await
+    .expect("seal the laya token");
     tx.commit().await.expect("commit the laya token");
 }
 
-/// Seal the inference-router bearer. `inference.token` is the name the inference client resolves
-/// (`crates/actions/src/integrations/inference.rs:37`); sealing only `laya.token` leaves the
+/// Seal the inference-router bearer. `llm_medium.token` is the name the inference client resolves
+/// (`crates/actions/src/integrations/inference.rs:37`); sealing only `decision_model.token` leaves the
 /// model leg unauthenticated.
 async fn seal_inference_token_with(pg: &support::Pg, seeded: &support::Seeded, token: &[u8]) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
@@ -378,7 +384,7 @@ async fn seal_inference_token_with(pg: &support::Pg, seeded: &support::Seeded, t
     conveyor_store::secret::create_secret_tx(
         &mut tx,
         seeded.tenant,
-        "inference.token",
+        "llm_medium.token",
         token,
         "tenant",
     )

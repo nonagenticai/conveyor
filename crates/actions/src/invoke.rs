@@ -4039,12 +4039,14 @@ async fn invoke_external(
     };
 
     // Credential precedence (M5T spec §2): the run's `credential_alias` (the broker's grant),
-    // then the tenant's sealed `<canonical>.token`, then the action's declared `auth` secret. All
-    // are opened under the caller's tenant, never compiled in and never read from the
-    // environment; the first one that exists and carries a bearer wins. A licence JSON envelope
-    // is unwrapped by `bearer_from_secret`, so only the token goes on the wire. A missing
-    // required `auth` is a typed 503 (the caller treats an unreachable/unconfigured destination
-    // as an outage, never as a decision).
+    // then the tenant's sealed `<canonical>.token`, then the action's declared `auth` secret
+    // mapped to its canonical name (a legacy alias name is never read — migration 0239 drops
+    // the `inference.token` / `llm.token` / `laya.token` rows). All are opened under the
+    // caller's tenant, never compiled in and never read from the environment; the first one that
+    // exists and carries a bearer wins. A licence JSON envelope is unwrapped by
+    // `bearer_from_secret`, so only the token goes on the wire. A missing required `auth` is a
+    // typed 503 (the caller treats an unreachable/unconfigured destination as an outage, never
+    // as a decision).
     let mut bearer: Option<String> = None;
     // The envelope provenance of the credential the ALIAS resolved to (conveyor#2359 P8). Only a
     // `licences`-sourced alias is ever re-mint eligible; a fallback to another secret must not
@@ -4064,11 +4066,6 @@ async fn invoke_external(
         }
         candidates.push(&tenant_secret);
         if let Some(name) = canonical_auth.as_deref()
-            && !candidates.contains(&name)
-        {
-            candidates.push(name);
-        }
-        if let Some(name) = auth
             && !candidates.contains(&name)
         {
             candidates.push(name);

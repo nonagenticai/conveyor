@@ -444,7 +444,7 @@ async fn context_manifest_lists_included_and_excluded_entries() {
         .invoke(
             "secrets.create",
             TOKEN,
-            json!({"name": "inference.token", "value": "test-inference-token"}),
+            json!({"name": "llm_medium.token", "value": "test-inference-token"}),
             None,
             None,
             None,

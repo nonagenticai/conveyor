@@ -599,7 +599,9 @@ async fn the_authoring_procedure_runs_brief_script_storyboard() {
 async fn a_qc_fail_verdict_fails_the_run() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
-    fixture.seal("laya.token", b"test-laya-token").await;
+    fixture
+        .seal("decision_model.token", b"test-laya-token")
+        .await;
     let laya = support::LayaStub::start(json!({
         "answers": {"accept": {"choice": "reject", "reason": "the rendered media is below the floor"}}
     }))

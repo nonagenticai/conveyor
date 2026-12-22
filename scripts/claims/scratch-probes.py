@@ -929,10 +929,10 @@ FIXTURES = [
         {"topic": "a scratch probe topic for #2084", "model": "gemma"},
         residual_reason=(
             "the prerequisite the scratch tenant lacks: produce.brief's model leg "
-            "(produce/compose.rs ask) sends the tenant's sealed `inference.token` when present "
+            "(produce/compose.rs ask) sends the tenant's sealed `llm_medium.token` when present "
             "and is anonymous otherwise; the router refuses an anonymous chat call — measured "
             "502 \"inference answered 401\" with an explicit model (without one it answers "
-            "422 on the null model). The scratch tenant holds no inference.token to seal"
+            "422 on the null model). The scratch tenant holds no llm_medium.token to seal"
         ),
     ),
     fixture(
@@ -941,7 +941,7 @@ FIXTURES = [
          "model": "gemma"},
         residual_reason=(
             "the prerequisite the scratch tenant lacks: produce.script's model leg "
-            "(produce/compose.rs ask) needs the tenant's sealed `inference.token`; without it "
+            "(produce/compose.rs ask) needs the tenant's sealed `llm_medium.token`; without it "
             "the router refuses the anonymous call — measured 502 \"inference answered 401\""
         ),
     ),
@@ -951,7 +951,7 @@ FIXTURES = [
          "shots": [{"id": "s1", "description": "a probe frame", "duration_ms": 1000}]},
         residual_reason=(
             "the prerequisite the scratch tenant lacks: produce.storyboard's model leg "
-            "(produce/compose.rs ask) needs the tenant's sealed `inference.token`; without it "
+            "(produce/compose.rs ask) needs the tenant's sealed `llm_medium.token`; without it "
             "the router refuses the anonymous call — measured 502 \"inference answered 401\""
         ),
     ),
@@ -961,7 +961,7 @@ FIXTURES = [
          "brief": "a scratch probe redesign for #2084", "model": "gemma"},
         residual_reason=(
             "the prerequisite the scratch tenant lacks: produce.redesign's model leg "
-            "(produce/compose.rs ask) needs the tenant's sealed `inference.token`; without it "
+            "(produce/compose.rs ask) needs the tenant's sealed `llm_medium.token`; without it "
             "the router refuses the anonymous call — measured 502 \"inference answered 401\""
         ),
     ),

@@ -5,8 +5,8 @@
 //! judge), `inference.chat`/`completions.create` (the router), `produce.speech`, `media.transcribe`,
 //! `retrieval.query`, `lean4.*`, `media.generate_image`, `analyse.vision` and `analyse.ocr`.
 //! There is **no platform token**: each tenant's token is a sealed `secret` row
-//! (`laya.token`, `inference.token`, `tts.token`, `asr.token`, `vlm.token`, `ocr.token`, …),
-//! which the tenant may replace at any time with its own BYO value through
+//! (`llm_medium.token`, `decision_model.token`, `tts.token`, `asr.token`, `vlm.token`,
+//! `ocr.token`, …), which the tenant may replace at any time with its own BYO value through
 //! `secrets.create`/`secrets.rotate`.
 //!
 //! This command fills that row. Two sources:
@@ -23,16 +23,14 @@
 //! * [`TokenSource::Byo`] — the tenant's own token, stored **raw**. The engine accepts both
 //!   shapes; a mint never overwrites a raw row (only this command rewrites a row, explicitly).
 //!
-//! # Canonical and legacy rows
+//! # Canonical rows
 //!
 //! conveyor#3209's v2 service registry resolves the engine's canonical `<service>.token` rows
-//! first (`llm_medium.token`, `decision_model.token`, …), while actions still declare legacy
-//! aliases (`inference.token`, `laya.token`). Migration 0232 copied the aliases to the canonical
-//! rows once at migration time, so the refresh and fill must write **every managed row** of a
-//! service together: a minted canonical row left behind the refreshed alias expires and the
-//! engine answers 403 `token_invalid`. The scheduled refresh is the idempotent reconciliation
-//! path for stale canonical copies; `conveyor admin upstream-token --service inference --mint`
-//! reconciles one tenant immediately.
+//! (`llm_medium.token`, `decision_model.token`, …). The legacy alias secret names
+//! (`inference.token`, `llm.token`, `laya.token`) were dropped by migration 0239, so this
+//! command writes and refreshes only the canonical rows; it never creates or refreshes a legacy
+//! alias. A raw BYO row is left byte-identical by the refresh. `conveyor admin upstream-token
+//! --service inference --mint` reconciles one tenant immediately.
 //!
 //! The value is never printed and never logged; the report names the secrets, their source and
 //! (for a mint) the expiry.
@@ -133,13 +131,12 @@ impl UpstreamService {
         UpstreamService::Ocr,
     ];
 
-    /// The sealed secret's declared name — the key the engine's `auth` (or a binding alias)
-    /// names. This is the legacy alias for `laya` and `inference`; use [`Self::managed_secrets`]
-    /// for the full set of rows a service owns.
+    /// The sealed secret's canonical declared name — the key the engine's `auth` (or a binding
+    /// alias) names. Use [`Self::managed_secrets`] for the full set of rows a service owns.
     pub fn secret(self) -> &'static str {
         match self {
-            Self::Laya => conveyor_actions::process::judge::LAYA_TOKEN_SECRET,
-            Self::Inference => conveyor_actions::integrations::inference::INFERENCE_TOKEN_SECRET,
+            Self::Laya => DECISION_MODEL_TOKEN_SECRET,
+            Self::Inference => LLM_MEDIUM_TOKEN_SECRET,
             Self::Speech => SPEECH_TOKEN_SECRET,
             Self::Strata => STRATA_TOKEN_SECRET,
             Self::Lean4 => conveyor_actions::integrations::lean4::LEAN4_TOKEN_SECRET,
@@ -151,20 +148,14 @@ impl UpstreamService {
         }
     }
 
-    /// Every sealed row this service's credential lives in: the canonical `<service>.token`
-    /// row first (the v2 registry's engine-read credential), then any legacy alias the actions
-    /// still declare. `laya` and `inference` own two rows from migration 0232; every other
-    /// service owns its single declared row.
+    /// Every sealed row this service's credential lives in: its single canonical
+    /// `<service>.token` row (`llm_medium.token`, `decision_model.token`, or the service's own
+    /// declared row). The legacy alias rows (`inference.token`, `llm.token`, `laya.token`) are
+    /// dropped by migration 0239 and are never written or refreshed.
     pub fn managed_secrets(self) -> &'static [&'static str] {
         match self {
-            Self::Laya => &[
-                DECISION_MODEL_TOKEN_SECRET,
-                conveyor_actions::process::judge::LAYA_TOKEN_SECRET,
-            ],
-            Self::Inference => &[
-                LLM_MEDIUM_TOKEN_SECRET,
-                conveyor_actions::integrations::inference::INFERENCE_TOKEN_SECRET,
-            ],
+            Self::Laya => &[DECISION_MODEL_TOKEN_SECRET],
+            Self::Inference => &[LLM_MEDIUM_TOKEN_SECRET],
             Self::Speech => &[SPEECH_TOKEN_SECRET],
             Self::Strata => &[STRATA_TOKEN_SECRET],
             Self::Lean4 => &[conveyor_actions::integrations::lean4::LEAN4_TOKEN_SECRET],
@@ -211,9 +202,9 @@ pub enum TokenSource {
 /// What was written — never the token.
 #[derive(Debug)]
 pub struct Filled {
-    /// The service's declared secret name (the legacy alias for `laya` and `inference`).
+    /// The service's canonical declared secret name.
     pub secret: &'static str,
-    /// Every sealed row written by this fill: the canonical row first, then any legacy alias.
+    /// Every sealed row written by this fill: the service's canonical row.
     pub secrets: Vec<&'static str>,
     /// `byo` (raw) or `licences` (minted).
     pub source: &'static str,
@@ -411,9 +402,9 @@ async fn write_managed_rows(
 /// the backend's credential. A [`TokenSource::Byo`] fill needs no client; a mint without the
 /// one the service needs is refused before any HTTP call and before any row is written.
 ///
-/// Every managed row for `service` — the canonical `<service>.token` and any legacy alias — is
-/// written or rotated in one transaction. A row that already exists is rotated: the old value
-/// does not survive, by design.
+/// Every managed row for `service` — its canonical `<service>.token` row — is written or
+/// rotated in one transaction. A row that already exists is rotated: the old value does not
+/// survive, by design. The legacy alias rows are never written.
 pub async fn fill(
     pool: &PgPool,
     clients: MintClients<'_>,
@@ -459,13 +450,12 @@ pub struct RefreshReport {
 
 /// Refresh every minted upstream secret the tenant already has (#1768).
 ///
-/// Each service's managed rows are refreshed as one credential: a row is refreshed only when it
-/// exists **and** its value is a `source: "licences"` envelope; a BYO/raw row is never rewritten
-/// and a service with no minted row is never minted. When one managed row is minted, the single
-/// mint writes every minted row and creates any absent managed row, so the canonical
-/// `llm_medium.token` / `decision_model.token` copies migration 0232 made are brought back in
-/// step with the refreshed legacy aliases. The mint goes through the service's own licences app,
-/// so rotating lean4 cannot touch inference.
+/// Each service's managed row is refreshed only when it exists **and** its value is a
+/// `source: "licences"` envelope; a BYO/raw row is never rewritten and a service with no minted
+/// row is never minted. Only the canonical `<service>.token` row is managed: the legacy alias
+/// rows (`inference.token`, `llm.token`, `laya.token`) were dropped by migration 0239 and are
+/// never created or refreshed. The mint goes through the service's own licences app, so rotating
+/// lean4 cannot touch inference.
 ///
 /// The bundle-token mint has a hard 60-minute cap (`apps/licenses`' route accepts `ttl_minutes`
 /// 1..=60), so the worker runs this every 15 minutes and re-mints those rows each tick. The
@@ -513,8 +503,7 @@ pub async fn refresh_minted_tokens(
                         raw.push(name);
                     }
                 }
-                // Absent: a service with no row at all is never used; a missing alias beside a
-                // minted row is created by the write below.
+                // Absent: a service with no canonical row at all is never used or minted.
                 Ok(None) => {}
                 Err(error) => {
                     report.failed.push((name, error));
@@ -625,10 +614,10 @@ mod tests {
     #[test]
     fn each_upstream_names_its_secret_and_app() {
         for (service, secret, app, active) in [
-            (UpstreamService::Laya, "laya.token", "laya", false),
+            (UpstreamService::Laya, "decision_model.token", "laya", false),
             (
                 UpstreamService::Inference,
-                "inference.token",
+                "llm_medium.token",
                 "inference-router",
                 false,
             ),
@@ -647,6 +636,7 @@ mod tests {
             (UpstreamService::Ocr, "ocr.token", "conveyor", true),
         ] {
             assert_eq!(service.secret(), secret);
+            assert_eq!(service.managed_secrets(), &[secret][..]);
             assert_eq!(service.licences_app(), app);
             assert_eq!(service.uses_active_licence(), active, "{service:?}");
         }
