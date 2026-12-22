@@ -13,6 +13,10 @@
 # @verify=lean-ci-local
 # @verify=lean-ci-required
 # @verify=lean-ci-reproducible
+# @verify=LEANSW.1 the repository workflow check passes: LEAN_RESULT is read before the
+#                  docs-only short-circuit inside the checks job
+# @verify=LEANSW.2 the self-test refuses a checks job that short-circuits docs-only first
+# @verify=LEANSW.3 an earlier job's docs-only short-circuit no longer trips the check
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
