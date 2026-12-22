@@ -254,7 +254,7 @@ def load_profile(errors: list[str]) -> tuple[dict[str, str], dict[str, str]]:
     return els, rels
 
 
-def check_artefact(art, label, standard, errors):
+def check_artefact(art, label, standard, errors, allow_non_mandatory=False):
     """Validate one prepared artefact against the seeded standard; return its entries."""
     if not isinstance(art, dict):
         errors.append(f"{label}: artefact is not an object")
@@ -267,7 +267,7 @@ def check_artefact(art, label, standard, errors):
     for field, want in (("artifact_kind", kind), ("phase_code", phase), ("plateau", plateau)):
         if art.get(field) != want:
             errors.append(f"{label}: {field} is {art.get(field)!r}, seeded standard says {want!r} for {key}")
-    if not mandatory:
+    if not mandatory and not allow_non_mandatory:
         errors.append(f"{label}: {key} is not mandatory in the seeded standard")
     for field in ("title", "purpose", "scope", "status"):
         if not isinstance(art.get(field), str) or not art[field].strip():
@@ -477,6 +477,69 @@ def main() -> int:
         text = read_text(ROOT / rel, errors, rel)
         if needle not in text:
             errors.append(f"version grounding drift: {rel} does not contain {needle!r}")
+    # ---- Phase D: the three document-backed Phase D artefacts and the CONVEYOR-TECHNOLOGY model ----
+    d_more = phase_d.get("artefacts")
+    if not isinstance(d_more, list):
+        errors.append("phase_d.artefacts must be a list of the three document-backed Phase D artefacts")
+        d_more = []
+    by_d = {a.get("artifact_type_key"): a for a in d_more if isinstance(a, dict)}
+    if sorted(by_d) != ["application_technology_matrix", "system_technology_matrix", "technology_portfolio"]:
+        errors.append(f"phase_d.artefacts must be technology_portfolio, application_technology_matrix and "
+                      f"system_technology_matrix, got {sorted(by_d)}")
+    pf = by_d.get("technology_portfolio")
+    pf_entries = check_artefact(pf, "phase_d.technology_portfolio", seed_standard, errors, allow_non_mandatory=True)
+    want_ids = sorted([i.get("id") for i in baseline if isinstance(i, dict)] + [i.get("id") for i in target if isinstance(i, dict)])
+    if sorted(e.get("axis_a") for e in pf_entries if isinstance(e, dict)) != want_ids:
+        errors.append("phase_d.technology_portfolio entries must cover TECH-B-01..18 and TECH-T-01..12 exactly once")
+    for entry in pf_entries:
+        if not isinstance(entry, dict):
+            continue
+        value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+        for field in ("name", "kind", "set", "description", "model_element", "source"):
+            if not isinstance(value.get(field), str) or not value[field].strip():
+                errors.append(f"phase_d technology_portfolio {entry.get('axis_a')}: missing {field}")
+        if entry.get("axis_b") != "":
+            errors.append(f"phase_d technology_portfolio {entry.get('axis_a')}: catalog axis_b must be empty")
+        if isinstance(value.get("source"), str) and value["source"].strip():
+            check_grounding(value["source"], str(value.get("name", "")), str(value.get("description", "")),
+                            f"phase_d technology_portfolio {entry.get('axis_a')}", errors)
+    for tk in ("application_technology_matrix", "system_technology_matrix"):
+        art = by_d.get(tk)
+        entries = check_artefact(art, f"phase_d.{tk}", seed_standard, errors, allow_non_mandatory=True)
+        if not entries:
+            errors.append(f"phase_d {tk} must carry populated entries")
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+            if not str(entry.get("axis_b", "")).strip():
+                errors.append(f"phase_d {tk} {entry.get('axis_a')}: matrix entry must name its second axis")
+            for field in ("evidence", "source"):
+                if not isinstance(value.get(field), str) or not value[field].strip():
+                    errors.append(f"phase_d {tk} {entry.get('axis_a')}: missing {field}")
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
+            label = str(value.get("system") or value.get("application") or entry.get("axis_a"))
+            if isinstance(value.get("source"), str) and value["source"].strip():
+                check_grounding(value["source"], label, str(value.get("evidence", "")),
+                                f"phase_d {tk} {entry.get('axis_a')}", errors)
+    p_model = phase_d.get("model")
+    if not isinstance(p_model, dict) or p_model.get("project_key") != "CONVEYOR-TECHNOLOGY":
+        errors.append("phase_d.model must name the CONVEYOR-TECHNOLOGY project")
+    else:
+        model_rel = p_model.get("model") or ""
+        if not resolve_source(str(model_rel)):
+            errors.append(f"phase_d.model.model {model_rel!r} does not resolve")
+        else:
+            tm = json.loads(read_text(ROOT / model_rel, errors, model_rel) or "{}")
+            if (p_model.get("elements"), p_model.get("relationships"), p_model.get("views")) != (
+                    len(tm.get("elements", [])), len(tm.get("relationships", [])), len(tm.get("views", []))):
+                errors.append("phase_d.model counts do not match the CONVEYOR-TECHNOLOGY model file")
+            if sorted(v.get("artifact_type_key") for v in tm.get("views", []) if isinstance(v, dict)) != [
+                    "environments_locations", "platform_decomposition", "processing"]:
+                errors.append("the CONVEYOR-TECHNOLOGY model views are not the three Phase D diagram types")
     d_gap_ids = [g.get("id") for g in phase_d.get("gaps", []) if isinstance(g, dict)]
     if not d_gap_ids or any(not re.fullmatch(r"ADM-D-GAP-\d\d", str(g)) for g in d_gap_ids):
         errors.append(f"phase_d gaps must be a populated ADM-D-GAP-NN list, got {d_gap_ids}")

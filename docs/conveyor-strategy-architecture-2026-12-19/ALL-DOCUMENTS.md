@@ -234,7 +234,7 @@ flowchart LR
 | Phase A — Architecture Vision | this `ARCHITECTURE-VISION.md`; `02 §4B` (stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, SoAW); `01-prior/02 §3` inventory; `05-model/ADM-PHASES.md` §4 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157) | Authored (#3157) — Statement of Architecture Work prepared (prepared, live-pending approval — approval is an owner/Board act, not claimed); `stakeholder_map` populated (8 entries, edges explicit GAP — no source states a pair, GAP-01) and `requirements_catalog` populated (RQ-01…RQ-14, CON-01…CON-08; RQ types explicit GAP, GAP-03 constraint edges stay GAP); `driver_goal_objective` and `solution_concept` not authored; live artefact rows and approval pending |
 | Phase B — Business Architecture | `02 §3` C-01…C-22, `§3b` VS/stages; C-U9; `BUSINESS-ARCHITECTURE.md` (decided 2026-12-19) + `docs/architecture/conveyor-strategy/` | DECIDED 2026-12-19 — actors/roles/services/functions/processes/objects, capability×stage matrix, RACI and 5 model views adopted (`P-BA-01…P-BA-08`); extend C-U9/C-U6; model stays offline draft until the DB-created `artifact_type` rows and units land; KPI set, Board charter, compliance/waiver cycle, contract chain, RCDA and Business Model Canvas adopted as follow-ups |
 | Phase C — Data Architecture | `03` §2 as-is, §3 target, §4 migrations, §5 contents, §6 phases, §7 units; `04 §6` | Covered — strongest phase; conceptual/logical/dissemination views beyond the ER diagram not planned — proposed follow-up |
-| Phase D — Technology Architecture | `02 §4B` one row (`technology_standards`); C-02/C-08; `05-model/ADM-PHASES.md` §1 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): 18-item technology baseline, 12-item technology target, populated `technology_standards` catalogue (20 entries) | Authored (#3157) — technology baseline, technology target and populated `technology_standards` catalogue prepared as package content (draft, live-pending); technology portfolio catalog, the two matrices and the three diagrams (`platform_decomposition`, `processing`, `environments_locations`) are seeded `artifact_type` rows by migration 0246 (2026-12-22; `ADM-D-GAP-01/02` closed); Technology-layer model elements (`ADM-D-GAP-03`) and the live artefact row/approval (`ADM-D-GAP-04`) stay open |
+| Phase D — Technology Architecture | `02 §4B` one row (`technology_standards`); C-02/C-08; `05-model/ADM-PHASES.md` §1 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): 18-item technology baseline, 12-item technology target, populated `technology_standards` catalogue (20 entries), `technology_portfolio` catalog (30 entries), `application_technology_matrix` (17 cells) and `system_technology_matrix` (13 cells), and the `CONVEYOR-TECHNOLOGY` model (`docs/architecture/conveyor-technology/`, 37 elements / 17 relationships / 3 views) | Authored (#3157; session 19 2026-12-22) — technology baseline, technology target, `technology_standards` catalogue, the `technology_portfolio` catalog, the two matrices and the three Phase D views (`platform_decomposition`, `processing`, `environments_locations`) prepared as package content (draft, live-pending); the six Phase D `artifact_type` rows are seeded by migration 0246 (2026-12-22; `ADM-D-GAP-01/02` closed); the Technology-layer model is the `CONVEYOR-TECHNOLOGY` project (2026-12-22; `ADM-D-GAP-03` closed); the live artefact rows and approval (`ADM-D-GAP-04`) stay open live-pending |
 | Phase E — Opportunities & Solutions | `02 §4B`; G-01…G-12 `01-prior/02 §5`; COA-01…COA-07 `01-prior/02 §3.11`; prior COA-N1…N6; `05-model/ADM-PHASES.md` §2 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): one COA reconciliation, populated `gap_analysis` (G-01…G-12) and `candidate_solutions` (COA-01…COA-07) | Authored (#3157) — 6 prior COA-N rows reconciled to canonical COA-01…COA-07 or explicit GAP (6 explicit GAP, sources cited), gap analysis and candidate solutions populated; COA-03/04/05/07 realization edges stay GAP-05; `project_context_diagram`/`benefits_diagram` not authored; live artefact rows pending |
 | Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1` | Covered — waves, dependency order and migration plan specified; plateau profile extension decided 2026-12-19 (Table B #7); `implementation_migration_plan` artefact remains a follow-up |
 | Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3 | Partial — compliance categories/waiver cycle adopted 2026-12-19 as follow-up (P-BA-06); G-07's 100 live contracts is parallel track `PT-2` (`06 §3`; `02 §7`) |
@@ -1750,7 +1750,11 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 |---|---:|---|
 | Technology baseline (`phase_d.technology_baseline`, Technology-layer kinds) | 18 items | — |
 | Technology target (`phase_d.technology_target`, Technology-layer kinds) | 12 items | — |
-| `technology_standards` catalogue artefact (`catalog`, phase d, plateau hld) | 20 entries `TS-01…TS-20` | `ADM-D-GAP-01…ADM-D-GAP-04` (portfolio catalog, matrices/diagrams, technology-layer model elements, live row/approval) |
+| `technology_standards` catalogue artefact (`catalog`, phase d, plateau hld) | 20 entries `TS-01…TS-20` | `ADM-D-GAP-04` (live row/approval) |
+| `technology_portfolio` catalog artefact (`catalog`, phase d, plateau hld) | 30 entries `TECH-B-01…18`, `TECH-T-01…12` (§1.5) | — |
+| `application_technology_matrix` (`matrix`, phase d, plateau hld) | 17 cells `AT-01…AT-17` (§1.6) | — |
+| `system_technology_matrix` (`matrix`, phase d, plateau hld) | 13 cells `ST-01…ST-13` (§1.7) | — |
+| `CONVEYOR-TECHNOLOGY` model (`docs/architecture/conveyor-technology/`) | 37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations` (§1.4) | `ADM-D-GAP-03` closed 2026-12-22 (session 19) |
 
 ### (k.2) Phase E — COA-N reconciliation and `gap_analysis` / `candidate_solutions` content
 
@@ -1888,7 +1892,8 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | **Goal/Objective/Service view** | TOGAF Phase B diagram linking goals to the services that serve them; **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §3 and `05-model/VIEWPOINTS.md` (h) as a package derivation: 12 goals `GO-01…GO-12` ↔ 21 active business services, 37 links through `business_service -[realization]-> capability` and capability `meta.goals`; the service metric per goal is GAP. | `GO-NN`; `BS-NN` | `BUSINESS-ARCHITECTURE.md` §12; `DECISION-REGISTER.md` §2a `P-BA-05`; `05-model/KPI-HEATMAP-VIEW.md` §3 | a live `archimate_view` or model edge (models unchanged); a direct `business_service -> goal` edge (none stated; derived only) |
 
 | **ADM phase coverage content** | DRAFT package content (#3157) closing the Phase A/D/E/H gaps of `ARCHITECTURE-VISION.md` §8: technology baseline/target and `technology_standards` catalogue (Phase D); COA-N reconciliation and `gap_analysis`/`candidate_solutions` (Phase E); change triggers, change unit and `request_for_architecture` (Phase H); prepared Statement of Architecture Work, `stakeholder_map` and `requirements_catalog` (Phase A); prepared/live-pending, model unchanged | — | `05-model/ADM-PHASES.md`; `05-model/ADM-PHASE-ARTEFACTS.json` | a live `architecture_artifact` or contract row or an approval (none recorded) |
-| **technology_standards catalogue** | Phase D catalogue artefact (`catalog`, phase d, plateau hld, 20 entries `TS-01…TS-20`) authored in `05-model/ADM-PHASES.md` §1.3 (#3157) and grounded in repository files; prepared package content | `TS-NN` entry `axis_a` | `05-model/ADM-PHASES.md` §1; `crates/store/src/architecture.rs` `seed_standard_tx` | a live artefact row; `technology_portfolio` (not seeded) |
+| **technology_standards catalogue** | Phase D catalogue artefact (`catalog`, phase d, plateau hld, 20 entries `TS-01…TS-20`) authored in `05-model/ADM-PHASES.md` §1.3 (#3157) and grounded in repository files; prepared package content | `TS-NN` entry `axis_a` | `05-model/ADM-PHASES.md` §1; `crates/store/src/architecture.rs` `seed_standard_tx` | a live artefact row |
+| **CONVEYOR-TECHNOLOGY model** | Phase D technology architecture model (`docs/architecture/conveyor-technology/`, project_key `CONVEYOR-TECHNOLOGY`, 37 elements / 17 relationships / 3 views `platform_decomposition`, `processing`, `environments_locations`); DRAFT offline model, `ADM-D-GAP-03` closed 2026-12-22 | `tech-b-01…tech-b-18`, `tech-t-01…tech-t-12`, view keys | `05-model/ADM-PHASES.md` §1.4; `docs/architecture/conveyor-technology/README.md` | a live `models.publish` / `models.render` or artefact row; `ADM-D-GAP-04` |
 | **COA reconciliation** | Mapping of prior `COA-N1…COA-N6` (`01-prior/02 §7`) to canonical `COA-01…COA-07` or explicit GAP, authored in `05-model/ADM-PHASES.md` §2.1 (#3157): 6 rows, 0 mapped, 6 explicit GAP citing prior §7 and the unit crosswalk | `COA-N#` / `COA-NN` | `05-model/ADM-PHASES.md` §2.1; `01-prior/02` §3.11, §7 | the canonical `COA-01…COA-07` set; a unit id (`C-U#`) |
 | **Statement of Architecture Work (SoAW)** | Phase A contract kind (`statement_of_architecture_work`): assignment, scope, responsibilities and acceptance criteria; authored prepared in `05-model/ADM-PHASES.md` §4.1 (#3157), live-pending approval (owner/Board act; no approval claimed) | contract kind `statement_of_architecture_work` | `migrations/0054_architecture.sql`; `00-decisions/02` §4B; `governance-baseline.md` §5; `05-model/ADM-PHASES.md` §4.1 | a live/approved contract (prepared only); the delivery contract; the compliance subject |
 | **Request for Architecture Work** | Phase H contract kind (`request_for_architecture`): business request and Lean Canvas reviewed by the Design Board; authored prepared in `05-model/ADM-PHASES.md` §3.3 (#3157) for the G-07 change unit; Lean Canvas content GAP; live-pending | contract kind `request_for_architecture` | `migrations/0054_architecture.sql`; `governance-baseline.md` §5; Deck 1 Slide 15–16; `05-model/ADM-PHASES.md` §3.3 | a live/approved request; an invented Lean Canvas |
@@ -9107,7 +9112,9 @@ contracts and artefacts. `05-model/check_adm_phases.py` validates both files off
 **Model unchanged.** `05-model/conveyor-target.archimate.json` stays **143 elements / 217
 relationships / 4 views** (DRAFT; no element or edge added by #3157). In particular `sh-01…sh-08`
 and `con-01…con-08` remain edge-less, as `TRACEABILITY.md` GAP-01/GAP-03 and
-`scripts/ci/tests/out_catalogue_edges.sh OUTG.3` require.
+`scripts/ci/tests/out_catalogue_edges.sh OUTG.3` require. The Phase D technology architecture
+model is a separate project (`CONVEYOR-TECHNOLOGY`, `docs/architecture/conveyor-technology/`,
+§1.4, 37 elements / 17 relationships / 3 views, added 2026-12-22 session 19).
 
 **Sources.** `00-decisions/02-capability-catalogue-decision.md` §4B (ADM cycle) and §6 (prior CU
 crosswalk); `00-decisions/03-data-architecture-evolution.md` §3.1, §3.3, §4.1; `01-prior/02-strategy-motivation-analysis.md`
@@ -9122,11 +9129,11 @@ per row; `crates/store/src/architecture.rs` (`seed_standard_tx`, the seeded arte
 
 | Part | Scenario | Authored content | Counts |
 |---|---|---|---|
-| 1 — Phase D, Technology Architecture | `ADMC.1` | Technology baseline (§1.1), technology target (§1.2), populated `technology_standards` catalogue artefact (§1.3) | 18 baseline items; 12 target items; 20 `technology_standards` entries; 4 gaps: `ADM-D-GAP-01…02` closed by migration 0246 (six Phase D types seeded), `ADM-D-GAP-03…04` open |
+| 1 — Phase D, Technology Architecture | `ADMC.1` | Technology baseline (§1.1), technology target (§1.2), populated `technology_standards` catalogue artefact (§1.3), the `CONVEYOR-TECHNOLOGY` model and three views (§1.4), the `technology_portfolio` catalog (§1.5) and the `application_technology_matrix` / `system_technology_matrix` matrices (§1.6–§1.7) | 18 baseline items; 12 target items; 20 `technology_standards` entries; 37 model elements / 17 relationships / 3 views; 30 `technology_portfolio` entries; 17 application and 13 system matrix entries; 4 gaps: `ADM-D-GAP-01…03` closed (`ADM-D-GAP-01/02` by migration 0246, `ADM-D-GAP-03` by the model 2026-12-22), `ADM-D-GAP-04` open (live-pending) |
 | 2 — Phase E, Opportunities and Solutions | `ADMC.2` | COA-N reconciliation (§2.1), populated `gap_analysis` matrix (§2.2) and `candidate_solutions` catalogue (§2.3) | 6 COA-N rows (0 mapped to a canonical COA, 6 explicit GAP); `gap_analysis` 12 entries `G-01…G-12`; `candidate_solutions` 7 entries `COA-01…COA-07`; 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09` |
 | 3 — Phase H and Phase A | `ADMC.3` | Change triggers, change unit `CHG-01` and artefacts, prepared `request_for_architecture` contract (§3); prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog` (§4) | 7 change triggers; 1 change unit `CHG-01`; 2 change artefacts (`architecture_change_request`, `architecture_requirement`); 1 `request_for_architecture` contract (prepared, live-pending); 1 Statement of Architecture Work (prepared, live-pending approval); `stakeholder_map` 8 entries (0 source-stated edges, 8 explicit GAP); `requirements_catalog` 22 entries (14 RQ + 8 CON); 4 Phase H gaps `ADM-H-GAP-01…ADM-H-GAP-04`; 7 Phase A gaps `ADM-A-GAP-01…ADM-A-GAP-07` |
 
-**Remaining gaps:** 22 open explicit GAP rows across the four phases: `ADM-D-GAP-01…ADM-D-GAP-04` (4, of which `ADM-D-GAP-01` and `ADM-D-GAP-02` were closed by migration 0246 on 2026-12-22 — the six Phase D types are seeded, leaving `ADM-D-GAP-03` and `ADM-D-GAP-04` open),
+**Remaining gaps:** 22 explicit GAP rows across the four phases: `ADM-D-GAP-01…ADM-D-GAP-04` (4, of which `ADM-D-GAP-01` and `ADM-D-GAP-02` were closed by migration 0246 on 2026-12-22 — the six Phase D types are seeded — and `ADM-D-GAP-03` was closed by the `CONVEYOR-TECHNOLOGY` model on 2026-12-22; `ADM-D-GAP-04` stays open live-pending),
 `ADM-E-GAP-01…ADM-E-GAP-09` (9), `ADM-H-GAP-01…ADM-H-GAP-04` (4),
 `ADM-A-GAP-01…ADM-A-GAP-07` (7). No target, edge, type, Lean Canvas cell or approval is invented.
 
@@ -9177,7 +9184,7 @@ kind column uses the four Technology-layer kinds of the profile (`node`, `system
 
 The 12 target items are carried as `phase_d.technology_target`. They restate only the decided
 target architecture and the repository standards; where the target needs an artefact or document
-that no source states, the item or §1.4 records GAP.
+that no source states, the item or §1.8 records GAP.
 
 | ID | Kind | Target item | Source-grounded state | Source |
 |---|---|---|---|---|
@@ -9224,14 +9231,108 @@ every entry and the category lives in the entry value.
 | TS-19 | archimate-profile | `conveyor-archimate-3.2-v1` | 61 element kinds / 11 relationship kinds; the ArchiMate 3.2 registry relationship matrix (11,443 allowed triples; ruleset version 2); profile-scoped legality only; constraints in the package model are `requirement` with `meta.type='constraint'`; stages are `value_stream` elements `meta.key='st-xx'` | `crates/domain/src/profile/archimate.rs`; `05-model/check_model.py` |
 | TS-20 | ci-gate | `preflight.yml` compile/lint verdict; no local Rust compilation | GitHub-hosted `.github/workflows/preflight.yml`; local static gate `scripts/ci/early-gate.sh`; CON-08 | `.github/workflows/preflight.yml`; `scripts/ci/early-gate.sh`; `01-prior/02-strategy-motivation-analysis.md` §3.7 |
 
-### 1.4 Phase D gaps
+### 1.4 Technology architecture model `[N]`
+
+**Model binding.** `project_key: CONVEYOR-TECHNOLOGY` · `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`
+· `phase_code: d` · `plateau: hld` · status **DRAFT offline model** (no `models.validate`, `models.publish`
+or `models.render`; no live `content_hash`). Authored 2026-12-22 (session 19) to close `ADM-D-GAP-03`;
+`scripts/model-artefacts.py --check --project CONVEYOR-TECHNOLOGY` exits 0.
+
+The model carries **37 elements / 17 relationships / 3 views**: one element per baseline row
+(`TECH-B-01`…`TECH-B-18`, keys `tech-b-01`…`tech-b-18`) and one per target row (`TECH-T-01`…`TECH-T-12`,
+keys `tech-t-01`…`tech-t-12`) of the kind the row names, plus one `technology_function` (`tf-01`,
+the conveyor-server runtime functions serve | migrate | worker | admin), four `technology_process`
+elements (`tp-01` database migration run, `tp-02` outbox relay publish, `tp-03` publish-time
+Markdown to HTML rendering, `tp-04` deterministic diagram render) and two `location` elements
+(`loc-01` production runtime environment, `loc-02` local docker compose proof environment), each
+derived from the baseline/target text. Every edge is legal under the ArchiMate 3.2 registry
+relationship matrix (`relationship_allowed`).
+
+| View key | Diagram key (`artifact_type_key`) | `meta.viewpoint` | Drawn |
+|---|---|---|---|
+| `view-platform-decomposition` | `platform_decomposition` | Technology | 8 edges: `tech-b-02` composition of `tech-b-03`, `tech-b-04`, `tech-b-05`, `tech-b-10`; `tech-b-01` composition of `tech-b-10`; `tech-b-02` serving `tech-b-09`; `tech-b-10` serving `tech-b-12` and `tech-b-16` |
+| `view-processing` | `processing` | Technology Usage | 7 edges: `tf-01` triggering `tp-01`…`tp-04`; `tech-b-01` and `tech-b-02` assignment of `tp-01`; `tp-01` access `tech-b-18` |
+| `view-environments-locations` | `environments_locations` | Implementation and Deployment | 2 edges: `loc-01` aggregation `tech-b-01`; `loc-02` aggregation `tech-b-02` |
+
+The three bindings are `docs/architecture/conveyor-technology/artefacts/platform_decomposition.json`,
+`artefacts/processing.json` and `artefacts/environments_locations.json` (manifest
+`docs/architecture/conveyor-technology/manifest.json`). The model publishes nothing: prepared
+package content, live-pending. The Motivation/Strategy model `conveyor-target.archimate.json` is
+unchanged (143 elements / 217 relationships / 4 views).
+
+### 1.5 `technology_portfolio` catalogue artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: technology_portfolio` · `artifact_kind: catalog` ·
+`phase_code: d` · `plateau: hld` · status **draft — prepared package content**. Thirty entries:
+the 18 baseline rows `TECH-B-01`…`TECH-B-18` and the 12 target rows `TECH-T-01`…`TECH-T-12`, each
+with its `name`, `kind`, `set` (`baseline` | `target`), `description`, `model_element` key
+(`tech-b-01`…, `tech-t-01`…) in the `CONVEYOR-TECHNOLOGY` model and its cited `source` (the same
+content as the §1.1 and §1.2 tables above); catalog `axis_b` is empty.
+
+### 1.6 `application_technology_matrix` artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: application_technology_matrix` · `artifact_kind: matrix` ·
+`phase_code: d` · `plateau: hld` · status **draft — prepared package content**. Seventeen entries
+`AT-01`…`AT-17` (each entry's `axis_a` is the unique cell id, `axis_b` the technology element);
+the value carries the application element (`TECH-B-10` conveyor-server binary, `TECH-B-13` Leptos
+web UI bundle, `TECH-B-14` Gemba Walk client, `TECH-B-15` auxiliary workspace service binaries), the
+technology, the relationship and its evidence.
+
+| Application | Technology (`axis_b`) | Relationship | Evidence |
+|---|---|---|---|
+| `TECH-B-10` | `TECH-B-01` | runs on | runtime pods serve the single conveyor binary on port 8930 |
+| `TECH-B-10` | `TECH-B-03` | uses | the only system of record; `sqlx::migrate!` embeds migrations/ |
+| `TECH-B-10` | `TECH-B-04` | uses | PgBouncer pool entry; `POOL_MODE transaction`; SCRAM auth |
+| `TECH-B-10` | `TECH-B-05` | publishes to | outbox relay publishes here; Postgres remains the only system of record |
+| `TECH-B-10` | `TECH-B-06` | uses | documents byte-backed in MinIO under tenant prefixes |
+| `TECH-B-10` | `TECH-B-07` | calls | inference-router for text |
+| `TECH-B-10` | `TECH-B-08` | calls | laya on the DGX host for System-1 |
+| `TECH-B-10` | `TECH-B-09` | calls | `strata_rag` / `strata_ingest` for knowledge |
+| `TECH-B-10` | `TECH-B-11` | built with | Rust 1.100.0 on Debian 12 slim; one image serves API + static web + walk wasm |
+| `TECH-B-10` | `TECH-B-12` | exposes | MCP surface `/mcp`; rmcp 3.9.0 streamable HTTP server/client |
+| `TECH-B-10` | `TECH-B-16` | hosts | in-process tool broker; no sidecar, no new port |
+| `TECH-B-10` | `TECH-B-18` | applies | `sqlx::migrate!` embeds migrations/; an applied migration is never edited |
+| `TECH-B-13` | `TECH-B-01` | served by | static site copied to `/out/site`; the static web bundle is served by the same image |
+| `TECH-B-13` | `TECH-B-11` | built with | Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130 |
+| `TECH-B-14` | `TECH-B-01` | served by | `apps/walk` static sub-site at `/walk/`; one image serves API + static web + walk wasm |
+| `TECH-B-14` | `TECH-B-11` | built with | `bevy_ecs =0.20.1` in `crates/walk-world` built to wasm32-unknown-unknown |
+| `TECH-B-15` | `TECH-B-01` | deployed beside | auxiliary workspace service binaries (deployment target GAP) |
+
+Every entry cites its source in `ADM-PHASE-ARTEFACTS.json`; a cell with no source stays GAP.
+
+### 1.7 `system_technology_matrix` artefact content (populated)
+
+**Artefact binding.** `artifact_type_key: system_technology_matrix` · `artifact_kind: matrix` ·
+`phase_code: d` · `plateau: hld` · status **draft — prepared package content**. Thirteen entries
+`ST-01`…`ST-13` (each entry's `axis_a` is the unique cell id, `axis_b` the technology element);
+the value names the system (`SYS-01` conveyor platform, `SYS-02` strata knowledge and memory
+service, `SYS-03` inference-router, `SYS-04` laya System-1 decision service, `SYS-05` MCP surface
+`/mcp`, `SYS-06` in-process tool broker), the technology and its evidence.
+
+| System | Technology (`axis_b`) | Evidence |
+|---|---|---|
+| `SYS-01` | `TECH-B-03` | the only system of record; `sqlx::migrate!` embeds migrations/ |
+| `SYS-01` | `TECH-B-04` | PgBouncer pool entry; `POOL_MODE transaction` |
+| `SYS-01` | `TECH-B-05` | outbox relay publishes here; a nudge only, no persistence |
+| `SYS-01` | `TECH-B-06` | documents byte-backed in MinIO under tenant prefixes |
+| `SYS-01` | `TECH-B-17` | the ArchiMate profile `conveyor-archimate-3.2-v1` (61 element kinds / 11 relationship kinds) |
+| `SYS-01` | `TECH-B-18` | `sqlx::migrate!` embeds migrations/ |
+| `SYS-02` | `TECH-B-02` | `strata-db` and `strata-rag` services in the compose proof environment |
+| `SYS-02` | `TECH-B-01` | deployment target GAP (no source states the cluster placement) |
+| `SYS-03` | `TECH-B-01` | deployment target GAP (no source states the cluster placement) |
+| `SYS-04` | `TECH-B-01` | estate laya behind a Jev-compatible bridge on the DGX host (location GAP) |
+| `SYS-05` | `TECH-B-01` | runtime pods serve the single conveyor binary on port 8930; MCP surface `/mcp` |
+| `SYS-06` | `TECH-B-01` | in-process tool broker; no sidecar, no new port |
+| `SYS-06` | `TECH-B-03` | one `tool_call` ledger row |
+
+### 1.8 Phase D gaps
 
 | Gap | What is missing | Why it stays a gap | Source |
 |---|---|---|---|
 | `ADM-D-GAP-01` | Technology Portfolio catalog | **closed 2026-12-22**: `technology_portfolio` is a seeded `artifact_type` row (migration 0246, catalog/d/hld, non-mandatory); no authored artefact row yet (prepared only) | `docs/SPEC_V2.md` §8.1; `migrations/0246_phase_d_technology_artifact_types.sql`; `crates/store/src/architecture.rs` `seed_standard_tx` |
 | `ADM-D-GAP-02` | Application/Technology and System/Technology matrices; Platform Decomposition, Processing, Environments and Locations diagrams | **closed 2026-12-22**: `application_technology_matrix`, `system_technology_matrix`, `platform_decomposition`, `processing` and `environments_locations` are seeded `artifact_type` rows (migration 0246, d/hld, non-mandatory); no authored artefact row yet (prepared only) | `docs/SPEC_V2.md` §8.1; `migrations/0246_phase_d_technology_artifact_types.sql`; `crates/store/src/architecture.rs` `seed_standard_tx` |
-| `ADM-D-GAP-03` | Technology-layer model elements | the profile admits `node`, `system_software`, `technology_service`, `artifact`, but the DRAFT model stays 143 elements / 217 relationships / 4 views (Motivation and Strategy only) | `05-model/README.md`; `05-model/conveyor-target.archimate.json`; `crates/domain/src/profile/archimate.rs` |
-| `ADM-D-GAP-04` | Live `technology_standards` artefact row and Board approval | prepared package content only; the standard's common metadata is resolved when the row is created through `architecture.artifacts_create` | `migrations/0054_architecture.sql`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
+| `ADM-D-GAP-03` | Technology-layer model elements | **closed 2026-12-22 (session 19)**: the Phase D Technology Architecture model is authored as the `CONVEYOR-TECHNOLOGY` project (`docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; 37 elements — the 18 baseline items `TECH-B-01…TECH-B-18`, the 12 target items `TECH-T-01…TECH-T-12` and the processing/location elements derived from them — 17 matrix-legal relationships and the three Phase D views, §1.4); the DRAFT Motivation/Strategy model stays 143 elements / 217 relationships / 4 views; offline draft, no live publish | `docs/architecture/conveyor-technology/manifest.json`; `docs/architecture/conveyor-technology/models/technology_hld.archimate.json`; `05-model/ADM-PHASES.md`; `crates/domain/src/profile/archimate.rs` |
+| `ADM-D-GAP-04` | Live `technology_standards` artefact row and Board approval | **open — live-pending**: no live `technology_standards` or other Phase D artefact row and no Architecture Board approval are recorded (the same holds for `technology_portfolio`, the two matrices and the three diagram views); prepared package content only, and the DRAFT `CONVEYOR-TECHNOLOGY` model publishes nothing. The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the rows are created through `architecture.artifacts_create` and approved by the Board | `migrations/0054_architecture.sql`; `docs/plans/architecture/preliminary/preliminary-phase-assessment.md` §2 |
 
 ---
 
@@ -9546,7 +9647,7 @@ RQ types explicit GAP; CON typed `constraint`; 0 edges added.**
 
 ## 5. Gap register and verification
 
-**Gap register (24 rows):** `ADM-D-GAP-01…ADM-D-GAP-04` (§1.4), `ADM-E-GAP-01…ADM-E-GAP-09`
+**Gap register (24 rows):** `ADM-D-GAP-01…ADM-D-GAP-04` (§1.8), `ADM-E-GAP-01…ADM-E-GAP-09`
 (§2.4), `ADM-H-GAP-01…ADM-H-GAP-04` (§3.4), `ADM-A-GAP-01…ADM-A-GAP-07` (§4.4). No target,
 COA mapping, edge, type, Lean Canvas cell or approval is invented; every prepared item is
 live-pending.

@@ -503,15 +503,850 @@
       },
       {
         "id": "ADM-D-GAP-03",
-        "text": "No Technology-layer elements are added to the DRAFT programme Motivation/Strategy model: the profile admits node, system_software, technology_service and artifact, but the model stays 143 elements / 217 relationships / 4 views (Motivation and Strategy only).",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json; crates/domain/src/profile/archimate.rs"
+        "text": "closed 2026-12-22 (session 19): the Phase D Technology Architecture model is authored as the CONVEYOR-TECHNOLOGY project (docs/architecture/conveyor-technology/models/technology_hld.archimate.json; 37 elements — the 18 baseline items TECH-B-01…18, the 12 target items TECH-T-01…12 and the processing/location elements derived from them — 17 matrix-legal relationships and three views: platform_decomposition, processing, environments_locations); the DRAFT Motivation/Strategy model conveyor-target.archimate.json stays 143 elements / 217 relationships / 4 views; offline draft, no live publish.",
+        "source": "docs/architecture/conveyor-technology/manifest.json; docs/architecture/conveyor-technology/models/technology_hld.archimate.json; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md; crates/domain/src/profile/archimate.rs"
       },
       {
         "id": "ADM-D-GAP-04",
-        "text": "No live technology_standards architecture_artifact row and no Architecture Board approval are recorded; this is prepared package content. The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the row is created through architecture.artifacts_create.",
+        "text": "No live technology_standards architecture_artifact row and no Architecture Board approval are recorded; the same holds for the technology_portfolio catalog, the two matrices and the three diagram views. This is prepared package content (with the DRAFT CONVEYOR-TECHNOLOGY model). The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the rows are created through architecture.artifacts_create and approved by the Board.",
         "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
       }
-    ]
+    ],
+    "artefacts": [
+      {
+        "artifact_type_key": "technology_portfolio",
+        "artifact_kind": "catalog",
+        "phase_code": "d",
+        "plateau": "hld",
+        "title": "Conveyor — Technology Portfolio Catalog (Phase D, HLD)",
+        "purpose": "The Phase D technology portfolio for conveyor's own architecture practice: the 18 technology baseline items (TECH-B-01…18) and the 12 technology target items (TECH-T-01…12) of ADM-PHASES.md §1.1–§1.2 as one catalogue, each modelled as an element of the CONVEYOR-TECHNOLOGY model.",
+        "stakeholders": [
+          "Architecture Board",
+          "Programme governance seats",
+          "Delivery teams and agent sessions"
+        ],
+        "scope": "Phase D (Technology Architecture), plateau HLD; the technology baseline and target of ADM-PHASES.md §1.1–§1.2 (prepared package content, not a live architecture_artifact; model docs/architecture/conveyor-technology/models/technology_hld.archimate.json)",
+        "status": "draft — prepared package content (no live row, no approval, no content_hash)",
+        "entries": [
+          {
+            "axis_a": "TECH-B-01",
+            "axis_b": "",
+            "position": 0,
+            "value": {
+              "name": "Kubernetes cluster — conveyor namespace",
+              "kind": "node",
+              "set": "baseline",
+              "description": "conveyor namespace, ingress conveyor.nonagentic.ai, PgBouncer pool entry, gitops rust-service.yml CI archetype; runtime pods serve the single conveyor binary on port 8930",
+              "model_element": "tech-b-01",
+              "source": "docs/SPEC.md 5.9 Deployment; docs/design/STUDIO-SPEC.md"
+            }
+          },
+          {
+            "axis_a": "TECH-B-02",
+            "axis_b": "",
+            "position": 1,
+            "value": {
+              "name": "Local docker compose proof environment",
+              "kind": "node",
+              "set": "baseline",
+              "description": "db 5439 (pgvector/pgvector:0.8.7-pg19), pgbouncer 6439, redis 6380, app 8930, worker, strata-db and strata-rag services; the proof environment, not a second deployment target",
+              "model_element": "tech-b-02",
+              "source": "compose.yaml; docs/SPEC.md 5.9 Deployment"
+            }
+          },
+          {
+            "axis_a": "TECH-B-03",
+            "axis_b": "",
+            "position": 2,
+            "value": {
+              "name": "PostgreSQL 19 + pgvector 0.8.7 record database",
+              "kind": "system_software",
+              "set": "baseline",
+              "description": "image pgvector/pgvector:0.8.7-pg19; one record database; sqlx::migrate! embeds migrations/; an applied migration is never edited; expand/contract mandatory",
+              "model_element": "tech-b-03",
+              "source": "compose.yaml; migrations/README.md"
+            }
+          },
+          {
+            "axis_a": "TECH-B-04",
+            "axis_b": "",
+            "position": 3,
+            "value": {
+              "name": "PgBouncer v1.26.1-p0 transaction-mode pooler",
+              "kind": "system_software",
+              "set": "baseline",
+              "description": "image edoburu/pgbouncer:v1.26.1-p0; POOL_MODE transaction; SCRAM auth; server reset query resets row_security, default_transaction_read_only, app.current_tenant, app.current_user",
+              "model_element": "tech-b-04",
+              "source": "compose.yaml; docs/SPEC.md 5.9 Deployment"
+            }
+          },
+          {
+            "axis_a": "TECH-B-05",
+            "axis_b": "",
+            "position": 4,
+            "value": {
+              "name": "Redis 8.10.1-alpine event bus",
+              "kind": "system_software",
+              "set": "baseline",
+              "description": "image library/redis:8.10.1-alpine; a nudge only, no persistence; Postgres remains the only system of record; outbox relay publishes here",
+              "model_element": "tech-b-05",
+              "source": "compose.yaml; docs/SPEC_V2.md §10.6"
+            }
+          },
+          {
+            "axis_a": "TECH-B-06",
+            "axis_b": "",
+            "position": 5,
+            "value": {
+              "name": "MinIO object storage",
+              "kind": "technology_service",
+              "set": "baseline",
+              "description": "S3 API to tenant-prefixed keys, server-side encryption, content hash, size cap; bucket administration is never a job action",
+              "model_element": "tech-b-06",
+              "source": "docs/SPEC_V2.md §10.1, §10.2, §11.10"
+            }
+          },
+          {
+            "axis_a": "TECH-B-07",
+            "axis_b": "",
+            "position": 6,
+            "value": {
+              "name": "inference-router",
+              "kind": "technology_service",
+              "set": "baseline",
+              "description": "OpenAI-compatible inference router: captured contract, provider routing and the inference ledger (conveyor-inference-router)",
+              "model_element": "tech-b-07",
+              "source": "apps/inference-router/Cargo.toml; docs/SPEC_V2.md §10.1"
+            }
+          },
+          {
+            "axis_a": "TECH-B-08",
+            "axis_b": "",
+            "position": 7,
+            "value": {
+              "name": "laya System-1 decision service",
+              "kind": "technology_service",
+              "set": "baseline",
+              "description": "POST /v1/systemone; 1500 ms default / 3 s hard budget; fail policy per decision policy; estate laya behind a Jev-compatible bridge on the DGX host",
+              "model_element": "tech-b-08",
+              "source": "docs/SPEC_V2.md §7.2, §10.2"
+            }
+          },
+          {
+            "axis_a": "TECH-B-09",
+            "axis_b": "",
+            "position": 8,
+            "value": {
+              "name": "strata knowledge and memory service",
+              "kind": "technology_service",
+              "set": "baseline",
+              "description": "strata_rag / strata_ingest via knowledge.query, ingest.* and memory.consolidate; never the system of record",
+              "model_element": "tech-b-09",
+              "source": "docs/SPEC_V2.md §10.1, §10.2; compose.yaml"
+            }
+          },
+          {
+            "axis_a": "TECH-B-10",
+            "axis_b": "",
+            "position": 9,
+            "value": {
+              "name": "conveyor-server binary",
+              "kind": "system_software",
+              "set": "baseline",
+              "description": "conveyor-server crate with binary conveyor: serve | migrate | worker | admin; Axum/Tokio/sqlx composition root; BIND_ADDR 0.0.0.0:8930",
+              "model_element": "tech-b-10",
+              "source": "apps/server/Cargo.toml; compose.yaml; Cargo.toml"
+            }
+          },
+          {
+            "axis_a": "TECH-B-11",
+            "axis_b": "",
+            "position": 10,
+            "value": {
+              "name": "Rust 1.100.0 toolchain on Debian 12 slim",
+              "kind": "system_software",
+              "set": "baseline",
+              "description": "Rust 1.100.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+              "model_element": "tech-b-11",
+              "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
+            }
+          },
+          {
+            "axis_a": "TECH-B-12",
+            "axis_b": "",
+            "position": 11,
+            "value": {
+              "name": "MCP surface /mcp",
+              "kind": "technology_service",
+              "set": "baseline",
+              "description": "rmcp 3.9.0 streamable HTTP server/client; agent platform acts as an MCP consumer; licence bearer; MCP tasks",
+              "model_element": "tech-b-12",
+              "source": "Cargo.toml; docs/SPEC_V2.md §0.3, §10.2"
+            }
+          },
+          {
+            "axis_a": "TECH-B-13",
+            "axis_b": "",
+            "position": 12,
+            "value": {
+              "name": "Leptos web UI bundle (apps/web)",
+              "kind": "artifact",
+              "set": "baseline",
+              "description": "conveyor-web, Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130; binaryen version_123; static site copied to /out/site",
+              "model_element": "tech-b-13",
+              "source": "docs/decisions/0001-ui-stack.md; apps/web/Cargo.toml; Cargo.toml; Dockerfile"
+            }
+          },
+          {
+            "axis_a": "TECH-B-14",
+            "axis_b": "",
+            "position": 13,
+            "value": {
+              "name": "Gemba Walk client and game UI target",
+              "kind": "artifact",
+              "set": "baseline",
+              "description": "apps/walk static sub-site at /walk/; the Bevy-only game UI is decided (ADR 0027); bevy_ecs =0.20.1 in crates/walk-world built to wasm32-unknown-unknown",
+              "model_element": "tech-b-14",
+              "source": "docs/decisions/0021-gemba-walk-client.md; docs/decisions/0027-bevy-game-ui.md; crates/walk-world/Cargo.toml; Dockerfile"
+            }
+          },
+          {
+            "axis_a": "TECH-B-15",
+            "axis_b": "",
+            "position": 14,
+            "value": {
+              "name": "Auxiliary workspace service binaries",
+              "kind": "technology_service",
+              "set": "baseline",
+              "description": "licenses (tenants, licences, apps, tokens); billing-shim (read-only billing rollup); host-agent (fixed-verb status/logs/restart over a forced-command key); media (browser rendering, ffmpeg, thin fan-out); research (webscraper); scientific (evidence tools, statistics, cache)",
+              "model_element": "tech-b-15",
+              "source": "apps/licenses/Cargo.toml; apps/billing-shim/Cargo.toml; apps/host-agent/Cargo.toml; apps/media/Cargo.toml; apps/research/Cargo.toml; apps/scientific/Cargo.toml"
+            }
+          },
+          {
+            "axis_a": "TECH-B-16",
+            "axis_b": "",
+            "position": 15,
+            "value": {
+              "name": "In-process tool broker",
+              "kind": "technology_service",
+              "set": "baseline",
+              "description": "registered destination aliases, sealed credential profiles, closed input schema, effect classes, one tool_call ledger row; no sidecar, no new port",
+              "model_element": "tech-b-16",
+              "source": "docs/SPEC_V2.md §10.2, §10.6, §11.3"
+            }
+          },
+          {
+            "axis_a": "TECH-B-17",
+            "axis_b": "",
+            "position": 16,
+            "value": {
+              "name": "ArchiMate profile conveyor-archimate-3.2-v1",
+              "kind": "artifact",
+              "set": "baseline",
+              "description": "61 element kinds / 11 relationship kinds including plateau and implementation_event and the ArchiMate 3.2 registry relationship matrix; profile-scoped legality only; Technology layer kinds node, system_software, technology_service, artifact, device, technology_collaboration, technology_interface, path, communication_network, technology_function, technology_process, technology_interaction, technology_event",
+              "model_element": "tech-b-17",
+              "source": "crates/domain/src/profile/archimate.rs; docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py"
+            }
+          },
+          {
+            "axis_a": "TECH-B-18",
+            "axis_b": "",
+            "position": 17,
+            "value": {
+              "name": "Embedded Postgres migration set",
+              "kind": "artifact",
+              "set": "baseline",
+              "description": "sqlx::migrate! embeds migrations/; an applied migration is never edited; expand/contract mandatory; ledger check scripts/check-migration-ledger.py --check",
+              "model_element": "tech-b-18",
+              "source": "migrations/README.md; scripts/check-migration-ledger.py; Dockerfile"
+            }
+          },
+          {
+            "axis_a": "TECH-T-01",
+            "axis_b": "",
+            "position": 18,
+            "value": {
+              "name": "One Postgres record database, one schema",
+              "kind": "system_software",
+              "set": "target",
+              "description": "the only system of record; one service = one database = one database user (CON-07); no new table; landed on the lane: C-U1 migration 0240_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql (trace meta column, R-17), both expand-only; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed",
+              "model_element": "tech-t-01",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §1, §4; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §7; migrations/0240_capability_domain_vocabulary.sql; migrations/0233_trace_link_meta.sql; docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §1a"
+            }
+          },
+          {
+            "axis_a": "TECH-T-02",
+            "axis_b": "",
+            "position": 19,
+            "value": {
+              "name": "One models.* Motivation/Strategy graph and architecture_artifact deliverable layer",
+              "kind": "technology_service",
+              "set": "target",
+              "description": "models.publish freezes a revision with content_hash; typed rows authoritative and bound by trace_link; architecture_artifact as the typed ADM deliverable layer; no second store",
+              "model_element": "tech-t-02",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §3.1, §3.2; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §4"
+            }
+          },
+          {
+            "axis_a": "TECH-T-03",
+            "axis_b": "",
+            "position": 20,
+            "value": {
+              "name": "Three interaction surfaces only",
+              "kind": "technology_service",
+              "set": "target",
+              "description": "Leptos web UI (apps/web), Bevy Gemba Walk (apps/walk), MCP (/mcp); the agent platform is an MCP client, not a fourth surface",
+              "model_element": "tech-t-03",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b; docs/SPEC_V2.md §0.3"
+            }
+          },
+          {
+            "axis_a": "TECH-T-04",
+            "axis_b": "",
+            "position": 21,
+            "value": {
+              "name": "Profile conveyor-archimate-3.2-v1 (61 kinds / 11 relationships)",
+              "kind": "artifact",
+              "set": "target",
+              "description": "profile-scoped legality only; no full ArchiMate 3.2 certification claim; Technology layer kinds node, system_software, technology_service, artifact",
+              "model_element": "tech-t-04",
+              "source": "crates/domain/src/profile/archimate.rs; docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md"
+            }
+          },
+          {
+            "axis_a": "TECH-T-05",
+            "axis_b": "",
+            "position": 22,
+            "value": {
+              "name": "Single service image on port 8930",
+              "kind": "technology_service",
+              "set": "target",
+              "description": "same binary (serve | migrate | worker | admin), same Postgres, same namespace, no new port; the static web bundle is served by the same image",
+              "model_element": "tech-t-05",
+              "source": "docs/SPEC_V2.md §10.6; Dockerfile; apps/server/Cargo.toml"
+            }
+          },
+          {
+            "axis_a": "TECH-T-06",
+            "axis_b": "",
+            "position": 23,
+            "value": {
+              "name": "MinIO storage adapter for document bytes",
+              "kind": "system_software",
+              "set": "target",
+              "description": "S3 API to tenant-prefixed keys, server-side encryption, content hash, size cap; bucket administration never a job action",
+              "model_element": "tech-t-06",
+              "source": "docs/SPEC_V2.md §10.2, §11.10"
+            }
+          },
+          {
+            "axis_a": "TECH-T-07",
+            "axis_b": "",
+            "position": 24,
+            "value": {
+              "name": "Redis bus as nudge, never the record",
+              "kind": "system_software",
+              "set": "target",
+              "description": "outbox relay; Postgres remains the only system of record; no additional datastore",
+              "model_element": "tech-t-07",
+              "source": "docs/SPEC_V2.md §10.6"
+            }
+          },
+          {
+            "axis_a": "TECH-T-08",
+            "axis_b": "",
+            "position": 25,
+            "value": {
+              "name": "One governed tool boundary (broker and MCP)",
+              "kind": "technology_service",
+              "set": "target",
+              "description": "every service a versioned toolkit; zero-call toolkits retired or justified; registered destination alias, effect class and tool_call ledger; agent platform via /mcp only",
+              "model_element": "tech-t-08",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3b; docs/SPEC_V2.md §10.2, §11.3"
+            }
+          },
+          {
+            "axis_a": "TECH-T-09",
+            "axis_b": "",
+            "position": 26,
+            "value": {
+              "name": "Inference and knowledge services",
+              "kind": "technology_service",
+              "set": "target",
+              "description": "inference-router for text; laya on the DGX host for System-1; strata_rag/strata_ingest for knowledge; the conveyor hosts no model; every model call is ledgered and budgeted",
+              "model_element": "tech-t-09",
+              "source": "docs/SPEC_V2.md §7.2, §10.1, §10.2"
+            }
+          },
+          {
+            "axis_a": "TECH-T-10",
+            "axis_b": "",
+            "position": 27,
+            "value": {
+              "name": "Deterministic render and publish path",
+              "kind": "artifact",
+              "set": "target",
+              "description": "crates/render deterministic SVG/PNG/PDF; publish-time Markdown to HTML via pulldown-cmark 0.13.6 with raw HTML neutralised; documents byte-backed in MinIO under tenant prefixes",
+              "model_element": "tech-t-10",
+              "source": "Cargo.toml; crates/render/src/lib.rs; docs/SPEC_V2.md §10.1"
+            }
+          },
+          {
+            "axis_a": "TECH-T-11",
+            "axis_b": "",
+            "position": 28,
+            "value": {
+              "name": "In-process agent loop and Executor seam",
+              "kind": "technology_service",
+              "set": "target",
+              "description": "one internal agent loop (agent.run) configured by capability_agent; Executor seam (T0, D61); tools only through the broker; no external runtime dependency",
+              "model_element": "tech-t-11",
+              "source": "docs/SPEC_V2.md §10.6, §10.2"
+            }
+          },
+          {
+            "axis_a": "TECH-T-12",
+            "axis_b": "",
+            "position": 29,
+            "value": {
+              "name": "Technology standards catalogue (Phase D, HLD)",
+              "kind": "artifact",
+              "set": "target",
+              "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.100.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
+              "model_element": "tech-t-12",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1; crates/store/src/architecture.rs seed_standard_tx"
+            }
+          }
+        ]
+      },
+      {
+        "artifact_type_key": "application_technology_matrix",
+        "artifact_kind": "matrix",
+        "phase_code": "d",
+        "plateau": "hld",
+        "title": "Conveyor — Application/Technology Matrix (Phase D, HLD)",
+        "purpose": "The Phase D application/technology matrix: which application of the technology baseline (the conveyor-server binary TECH-B-10, the Leptos web UI bundle TECH-B-13, the Gemba Walk client TECH-B-14 and the auxiliary service binaries TECH-B-15) uses, runs on or exposes which technology of the baseline/target; `axis_a` is the application, `axis_b` the technology.",
+        "stakeholders": [
+          "Architecture Board",
+          "Programme governance seats",
+          "Delivery teams and agent sessions"
+        ],
+        "scope": "Phase D (Technology Architecture), plateau HLD; prepared package content, not a live architecture_artifact; a cell with no source stays GAP (no cell invented)",
+        "status": "draft — prepared package content (no live row, no approval, no content_hash)",
+        "entries": [
+          {
+            "axis_a": "AT-01",
+            "axis_b": "TECH-B-01",
+            "position": 0,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-01",
+              "relationship": "runs on",
+              "evidence": "runtime pods serve the single conveyor binary on port 8930",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-01"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-02",
+            "axis_b": "TECH-B-03",
+            "position": 1,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-03",
+              "relationship": "uses",
+              "evidence": "the only system of record; sqlx::migrate! embeds migrations/; PostgreSQL 19 with pgvector 0.8.7",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-01; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-03"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-03",
+            "axis_b": "TECH-B-04",
+            "position": 2,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-04",
+              "relationship": "uses",
+              "evidence": "PgBouncer pool entry; POOL_MODE transaction; SCRAM auth",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-01; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-04"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-04",
+            "axis_b": "TECH-B-05",
+            "position": 3,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-05",
+              "relationship": "publishes to",
+              "evidence": "outbox relay publishes here; Postgres remains the only system of record",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-05"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-05",
+            "axis_b": "TECH-B-06",
+            "position": 4,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-06",
+              "relationship": "uses",
+              "evidence": "documents byte-backed in MinIO under tenant prefixes",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-10"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-06",
+            "axis_b": "TECH-B-07",
+            "position": 5,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-07",
+              "relationship": "calls",
+              "evidence": "inference-router for text",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-09"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-07",
+            "axis_b": "TECH-B-08",
+            "position": 6,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-08",
+              "relationship": "calls",
+              "evidence": "laya on the DGX host for System-1",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-09"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-08",
+            "axis_b": "TECH-B-09",
+            "position": 7,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-09",
+              "relationship": "calls",
+              "evidence": "strata_rag / strata_ingest for knowledge",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-09"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-09",
+            "axis_b": "TECH-B-11",
+            "position": 8,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-11",
+              "relationship": "built with",
+              "evidence": "Rust 1.100.0 (edition 2024) on Debian 12 slim; one image serves API + static web + walk wasm",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-11; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.3 TS-17"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-10",
+            "axis_b": "TECH-B-12",
+            "position": 9,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-12",
+              "relationship": "exposes",
+              "evidence": "MCP surface /mcp; rmcp 3.9.0 streamable HTTP server/client",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-12"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-11",
+            "axis_b": "TECH-B-16",
+            "position": 10,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-16",
+              "relationship": "hosts",
+              "evidence": "in-process tool broker; no sidecar, no new port",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-16"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-12",
+            "axis_b": "TECH-B-18",
+            "position": 11,
+            "value": {
+              "application": "TECH-B-10",
+              "technology": "TECH-B-18",
+              "relationship": "applies",
+              "evidence": "sqlx::migrate! embeds migrations/; an applied migration is never edited",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-18"
+            },
+            "cell": "TECH-B-10"
+          },
+          {
+            "axis_a": "AT-13",
+            "axis_b": "TECH-B-01",
+            "position": 12,
+            "value": {
+              "application": "TECH-B-13",
+              "technology": "TECH-B-01",
+              "relationship": "served by",
+              "evidence": "static site copied to /out/site; the static web bundle is served by the same image",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-13; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-05"
+            },
+            "cell": "TECH-B-13"
+          },
+          {
+            "axis_a": "AT-14",
+            "axis_b": "TECH-B-11",
+            "position": 13,
+            "value": {
+              "application": "TECH-B-13",
+              "technology": "TECH-B-11",
+              "relationship": "built with",
+              "evidence": "Leptos 0.9.0-rc1 csr/WASM; cargo-leptos 0.3.11; wasm-bindgen 0.2.130",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-13"
+            },
+            "cell": "TECH-B-13"
+          },
+          {
+            "axis_a": "AT-15",
+            "axis_b": "TECH-B-01",
+            "position": 14,
+            "value": {
+              "application": "TECH-B-14",
+              "technology": "TECH-B-01",
+              "relationship": "served by",
+              "evidence": "apps/walk static sub-site at /walk/; one image serves API + static web + walk wasm",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-14; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.3 TS-17"
+            },
+            "cell": "TECH-B-14"
+          },
+          {
+            "axis_a": "AT-16",
+            "axis_b": "TECH-B-11",
+            "position": 15,
+            "value": {
+              "application": "TECH-B-14",
+              "technology": "TECH-B-11",
+              "relationship": "built with",
+              "evidence": "bevy_ecs =0.20.1 in crates/walk-world built to wasm32-unknown-unknown",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-14"
+            },
+            "cell": "TECH-B-14"
+          },
+          {
+            "axis_a": "AT-17",
+            "axis_b": "TECH-B-01",
+            "position": 16,
+            "value": {
+              "application": "TECH-B-15",
+              "technology": "TECH-B-01",
+              "relationship": "deployed beside",
+              "evidence": "Auxiliary workspace service binaries: licenses, billing-shim, host-agent, media, research, scientific — separate workspace binaries (deployment target GAP)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-15"
+            },
+            "cell": "TECH-B-15"
+          }
+        ]
+      },
+      {
+        "artifact_type_key": "system_technology_matrix",
+        "artifact_kind": "matrix",
+        "phase_code": "d",
+        "plateau": "hld",
+        "title": "Conveyor — System/Technology Matrix (Phase D, HLD)",
+        "purpose": "The Phase D system/technology matrix: which system (the conveyor platform, strata knowledge and memory, inference-router, laya, the MCP surface, the in-process tool broker) is supported by which technology of the baseline/target; `axis_a` is the system id, `axis_b` the technology.",
+        "stakeholders": [
+          "Architecture Board",
+          "Programme governance seats",
+          "Delivery teams and agent sessions"
+        ],
+        "scope": "Phase D (Technology Architecture), plateau HLD; prepared package content, not a live architecture_artifact; a cell with no source stays GAP (no cell invented)",
+        "status": "draft — prepared package content (no live row, no approval, no content_hash)",
+        "entries": [
+          {
+            "axis_a": "ST-01",
+            "axis_b": "TECH-B-03",
+            "position": 0,
+            "value": {
+              "system": "conveyor platform (single service image)",
+              "technology": "PostgreSQL 19 + pgvector 0.8.7 record database",
+              "evidence": "the only system of record; sqlx::migrate! embeds migrations/",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-01"
+            },
+            "cell": "SYS-01"
+          },
+          {
+            "axis_a": "ST-02",
+            "axis_b": "TECH-B-04",
+            "position": 1,
+            "value": {
+              "system": "conveyor platform (single service image)",
+              "technology": "PgBouncer v1.26.1-p0 transaction-mode pooler",
+              "evidence": "PgBouncer pool entry; POOL_MODE transaction",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-01; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-04"
+            },
+            "cell": "SYS-01"
+          },
+          {
+            "axis_a": "ST-03",
+            "axis_b": "TECH-B-05",
+            "position": 2,
+            "value": {
+              "system": "conveyor platform (single service image)",
+              "technology": "Redis 8.10.1-alpine event bus",
+              "evidence": "outbox relay publishes here; a nudge only, no persistence",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-05"
+            },
+            "cell": "SYS-01"
+          },
+          {
+            "axis_a": "ST-04",
+            "axis_b": "TECH-B-06",
+            "position": 3,
+            "value": {
+              "system": "conveyor platform (single service image)",
+              "technology": "MinIO object storage",
+              "evidence": "documents byte-backed in MinIO under tenant prefixes",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.2 TECH-T-10"
+            },
+            "cell": "SYS-01"
+          },
+          {
+            "axis_a": "ST-05",
+            "axis_b": "TECH-B-17",
+            "position": 4,
+            "value": {
+              "system": "conveyor platform (single service image)",
+              "technology": "ArchiMate profile conveyor-archimate-3.2-v1",
+              "evidence": "61 element kinds / 11 relationship kinds including plateau and implementation_event",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-17"
+            },
+            "cell": "SYS-01"
+          },
+          {
+            "axis_a": "ST-06",
+            "axis_b": "TECH-B-18",
+            "position": 5,
+            "value": {
+              "system": "conveyor platform (single service image)",
+              "technology": "Embedded Postgres migration set",
+              "evidence": "sqlx::migrate! embeds migrations/",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-18"
+            },
+            "cell": "SYS-01"
+          },
+          {
+            "axis_a": "ST-07",
+            "axis_b": "TECH-B-02",
+            "position": 6,
+            "value": {
+              "system": "strata knowledge and memory service (TECH-B-09)",
+              "technology": "Local docker compose proof environment",
+              "evidence": "strata-db and strata-rag services in the compose proof environment",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-02; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-09"
+            },
+            "cell": "SYS-02"
+          },
+          {
+            "axis_a": "ST-08",
+            "axis_b": "TECH-B-01",
+            "position": 7,
+            "value": {
+              "system": "strata knowledge and memory service (TECH-B-09)",
+              "technology": "Kubernetes cluster — conveyor namespace",
+              "evidence": "strata_rag / strata_ingest via knowledge.query, ingest.* and memory.consolidate (deployment target GAP)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-09"
+            },
+            "cell": "SYS-02"
+          },
+          {
+            "axis_a": "ST-09",
+            "axis_b": "TECH-B-01",
+            "position": 8,
+            "value": {
+              "system": "inference-router (TECH-B-07)",
+              "technology": "Kubernetes cluster — conveyor namespace",
+              "evidence": "OpenAI-compatible inference router: captured contract, provider routing and the inference ledger (deployment target GAP)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-07"
+            },
+            "cell": "SYS-03"
+          },
+          {
+            "axis_a": "ST-10",
+            "axis_b": "TECH-B-01",
+            "position": 9,
+            "value": {
+              "system": "laya System-1 decision service (TECH-B-08)",
+              "technology": "DGX host (estate laya behind a Jev-compatible bridge)",
+              "evidence": "estate laya behind a Jev-compatible bridge on the DGX host (location in this package GAP)",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-08"
+            },
+            "cell": "SYS-04"
+          },
+          {
+            "axis_a": "ST-11",
+            "axis_b": "TECH-B-01",
+            "position": 10,
+            "value": {
+              "system": "MCP surface /mcp (TECH-B-12)",
+              "technology": "Kubernetes cluster — conveyor namespace",
+              "evidence": "runtime pods serve the single conveyor binary on port 8930; MCP surface /mcp",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-01; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-12"
+            },
+            "cell": "SYS-05"
+          },
+          {
+            "axis_a": "ST-12",
+            "axis_b": "TECH-B-01",
+            "position": 11,
+            "value": {
+              "system": "in-process tool broker (TECH-B-16)",
+              "technology": "Kubernetes cluster — conveyor namespace",
+              "evidence": "in-process tool broker; no sidecar, no new port",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-01; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-16"
+            },
+            "cell": "SYS-06"
+          },
+          {
+            "axis_a": "ST-13",
+            "axis_b": "TECH-B-03",
+            "position": 12,
+            "value": {
+              "system": "in-process tool broker (TECH-B-16)",
+              "technology": "PostgreSQL 19 + pgvector 0.8.7 record database",
+              "evidence": "one tool_call ledger row",
+              "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-16"
+            },
+            "cell": "SYS-06"
+          }
+        ]
+      }
+    ],
+    "model": {
+      "project_key": "CONVEYOR-TECHNOLOGY",
+      "model": "docs/architecture/conveyor-technology/models/technology_hld.archimate.json",
+      "manifest": "docs/architecture/conveyor-technology/manifest.json",
+      "elements": 37,
+      "relationships": 17,
+      "views": 3,
+      "bound_views": [
+        "platform_decomposition",
+        "processing",
+        "environments_locations"
+      ],
+      "status": "DRAFT offline model (model-artefacts --check CONVEYOR-TECHNOLOGY ok); no models.validate / models.publish / models.render, no live row",
+      "source": "docs/architecture/conveyor-technology/manifest.json; docs/architecture/conveyor-technology/README.md"
+    }
   },
   "phase_e": {
     "scenario": "ADMC.2",

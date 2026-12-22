@@ -1,0 +1,22 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-TECHNOLOGY",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1 — Phase D technology baseline (TECH-B-01…18), technology target (TECH-T-01…12) and the technology standards catalogue (TS-01…20)",
+    "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_d — the machine-readable Phase D baseline, target and artefact entries",
+    "crates/domain/src/profile/archimate.rs — the conveyor-archimate-3.2-v1 profile (61 element kinds / 11 relationship kinds, ArchiMate 3.2 registry relationship matrix)",
+    ".claude/skills/archimate-modeller/SKILL.md — the Phase D viewpoint keys platform_decomposition, processing, environments_locations and their pinned legal edges",
+    "crates/store/src/architecture.rs seed_standard_tx — the six Phase D artifact_type rows seeded by migrations/0246_phase_d_technology_artifact_types.sql"
+  ],
+  "models": [
+    {
+      "path": "models/technology_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/platform_decomposition.json",
+    "artefacts/processing.json",
+    "artefacts/environments_locations.json"
+  ],
+  "processes": []
+}

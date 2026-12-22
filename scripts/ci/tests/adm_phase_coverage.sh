@@ -345,6 +345,38 @@ if tag == "ADMC.1":
         if isinstance(entry, dict) and entry.get("axis_a"):
             must_contain(doc, entry["axis_a"], "ADM-PHASES.md")
 
+    # session 19 (2026-12-22): the CONVEYOR-TECHNOLOGY model, the three document-backed Phase D
+    # artefacts, and ADM-D-GAP-03 closed.
+    tech_model_rel = "docs/architecture/conveyor-technology/models/technology_hld.archimate.json"
+    tm = load_json(tech_model_rel)
+    if (len(tm.get("elements", [])), len(tm.get("relationships", [])), len(tm.get("views", []))) != (37, 17, 3):
+        error(f"CONVEYOR-TECHNOLOGY model is {len(tm.get('elements', []))}/{len(tm.get('relationships', []))}/{len(tm.get('views', []))}, expected 37/17/3")
+    if sorted(v.get("artifact_type_key") for v in tm.get("views", []) if isinstance(v, dict)) != [
+            "environments_locations", "platform_decomposition", "processing"]:
+        error("CONVEYOR-TECHNOLOGY view types are not the three Phase D diagram types")
+    code, out = run([sys.executable, "-I", "scripts/model-artefacts.py", "--check", "--project", "CONVEYOR-TECHNOLOGY"])
+    if code != 0:
+        error(f"model-artefacts.py --check --project CONVEYOR-TECHNOLOGY exited {code}: {out.strip()[:200]}")
+    d_more = {a.get("artifact_type_key"): a for a in phase_d.get("artefacts", []) if isinstance(a, dict)}
+    if sorted(d_more) != ["application_technology_matrix", "system_technology_matrix", "technology_portfolio"]:
+        error(f"Phase D document-backed artefacts are {sorted(d_more)}")
+    pf = d_more.get("technology_portfolio") or {}
+    if len(pf.get("entries", [])) != 30:
+        error(f"technology_portfolio has {len(pf.get('entries', []))} entries, expected 30")
+    for tk in ("application_technology_matrix", "system_technology_matrix"):
+        art2 = d_more.get(tk) or {}
+        if not art2.get("entries"):
+            error(f"{tk} has no entries")
+    pm = phase_d.get("model") or {}
+    if (pm.get("project_key"), pm.get("elements"), pm.get("relationships"), pm.get("views")) != ("CONVEYOR-TECHNOLOGY", 37, 17, 3):
+        error(f"phase_d.model is {pm.get('project_key')}/{pm.get('elements')}/{pm.get('relationships')}/{pm.get('views')}, expected CONVEYOR-TECHNOLOGY/37/17/3")
+    gap3 = next((g for g in phase_d.get("gaps", []) if isinstance(g, dict) and g.get("id") == "ADM-D-GAP-03"), {})
+    if "closed 2026-12-22" not in str(gap3.get("text", "")):
+        error("ADM-D-GAP-03 text does not record closed 2026-12-22")
+    for needle in ("### 1.4 Technology architecture model", "CONVEYOR-TECHNOLOGY", "ADM-D-GAP-03"):
+        must_contain(doc, needle, "ADM-PHASES.md")
+    must_contain(read("docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md"), "CONVEYOR-TECHNOLOGY", "ARCHITECTURE-VISION.md")
+
     def empty_entries(probe):
         probe["phase_d"]["artefact"]["entries"] = []
 

@@ -430,7 +430,11 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 |---|---:|---|
 | Technology baseline (`phase_d.technology_baseline`, Technology-layer kinds) | 18 items | — |
 | Technology target (`phase_d.technology_target`, Technology-layer kinds) | 12 items | — |
-| `technology_standards` catalogue artefact (`catalog`, phase d, plateau hld) | 20 entries `TS-01…TS-20` | `ADM-D-GAP-01…ADM-D-GAP-04` (portfolio catalog, matrices/diagrams, technology-layer model elements, live row/approval) |
+| `technology_standards` catalogue artefact (`catalog`, phase d, plateau hld) | 20 entries `TS-01…TS-20` | `ADM-D-GAP-04` (live row/approval) |
+| `technology_portfolio` catalog artefact (`catalog`, phase d, plateau hld) | 30 entries `TECH-B-01…18`, `TECH-T-01…12` (§1.5) | — |
+| `application_technology_matrix` (`matrix`, phase d, plateau hld) | 17 cells `AT-01…AT-17` (§1.6) | — |
+| `system_technology_matrix` (`matrix`, phase d, plateau hld) | 13 cells `ST-01…ST-13` (§1.7) | — |
+| `CONVEYOR-TECHNOLOGY` model (`docs/architecture/conveyor-technology/`) | 37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations` (§1.4) | `ADM-D-GAP-03` closed 2026-12-22 (session 19) |
 
 ### (k.2) Phase E — COA-N reconciliation and `gap_analysis` / `candidate_solutions` content
 
