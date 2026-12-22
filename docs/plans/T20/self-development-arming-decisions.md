@@ -18,11 +18,15 @@ changes no live tenant configuration and does **not** assert that the live `nona
 armed. Every row below whose owner decision is `Pending — owner` is an open question that only
 the owner (or the owner's designated SRO/approver) can decide.
 
-Static companion: `scripts/ci/tests/tenant_self_dev_arming.sh` (`ARMP1.1`–`ARMP4.2`) checks
-statically that this sheet exists, the decision register is complete (every required field is
-filled and no decision is fabricated), the evidence files exist, and the code/test paths named
-for the already-implemented gaps are present. It cannot prove live tenant staffing, live policy
-rows or live grants; those remain pending the decisions and operator actions below.
+Static companion: `scripts/ci/tests/tenant_self_dev_arming.sh` (scenario selectors `ARMP1.1`–`ARMP4.2`,
+static plan checks `ARMPPLAN.1.1`–`ARMPPLAN.4.2`) checks statically only that this sheet exists,
+the decision register is complete (every required field is filled and no decision is fabricated),
+the evidence files exist, and the code/test paths named for the already-implemented gaps are
+present. It does **not** drive the live tenant and does not attest the ARMP scenarios: it emits
+static-only `ok: ARMPPLAN.*` lines and `pending-live:` lines and exits 3 because live arming is
+pending the owner decisions (D1–D4) and operator credentials. It cannot prove live tenant
+staffing, live policy rows or live grants; those remain pending the decisions and operator
+actions below.
 
 ## Evidence (read-only, dated)
 
@@ -79,19 +83,24 @@ static harness refuses a row that silently invents one.
 | Scenario | Part | Static evidence checked | Code path / test | Decision | Live state |
 |---|---|---|---|---|---|
 | ARMP1.1 | P1 staffed job set | D1 row complete; `docs/evidence/role-bindings/bindings.json` shows pm/kanban_coach/sre active; `docs/evidence/walk-signed-in-state.md` 36/14/7 counts dated 2026-12-22; `crates/actions/tests/role_resolution.rs` exists | `crates/actions/src/organisation.rs` (`job_bindings.resolve`); `crates/actions/tests/role_resolution.rs` ROLERES.1–3 | D1 | pending — owner decision and operator staffing; not live-armed |
-| ARMP1.2 | P1 unstaffed-role refusal | D1 row names the role set; code path refuses `role_binding_missing` with the role named | `crates/actions/src/organisation.rs` `role_binding_missing`; `crates/actions/tests/role_resolution.rs` `@verify=ROLERES.2` | D1 (no staffing value needed to test the refusal) | code path present and static-checked; Rust DB test deferred to compilation |
+| ARMP1.2 | P1 unstaffed-role refusal | D1 row names the role set; code path refuses `role_binding_missing` with the role named | `crates/actions/src/organisation.rs` `role_binding_missing`; `crates/actions/tests/role_resolution.rs` ROLERES.2 fixture | D1 (no staffing value needed to test the refusal) | code path present and static-checked; Rust DB test deferred to compilation |
 | ARMP2.1 | P2 gates and approver seat | D2 row names review/merge/deploy gates, self-approval forbidden and `conveyor-approver`; `docs/evidence/proof-of-delivery.md` names `conveyor-approver`; `dev_gate_set.rs` DGATE.1–DGATE.2 present | `crates/actions/src/development.rs` review/merge/deploy gates; `crates/actions/src/control/policies.rs` `self_approval`; `crates/actions/tests/dev_gate_set.rs` | D2 | pending — live policies not applied; code path present |
 | ARMP2.2 | P2 repository gate set | D2 row names protected paths, required checks and auto-merge policy; `dev.gate_set.get` and `dev.gate_set.set` and migration exist; DGATE.3–DGATE.4 present | `crates/actions/src/development.rs` `dev.gate_set.get`, `dev.gate_set.set`, `dev_gate_set`; `migrations/0239_dev_gate_set.sql`; `crates/actions/tests/dev_gate_set.rs` | D2 | pending — live gate set not set; code path present |
 | ARMP3.1 | P3 repository registration and programme link | D3 row names tranche, project row, credential alias and installation_ref; evidence shows repository 2 / project_repository 0 | `crates/actions/src/documents/repositories.rs` `repositories.create`, `repositories.link`, `project_repository`; `crates/actions/src/development.rs` `development_projects.charter` | D3 | pending — live registration/link not applied; code path present |
 | ARMP3.2 | P3 authorised tranche check | D3 row names the live tranche states (no tranche 20; 15 authorised review_missing; 16–17 planned review_missing); `docs/plans/PROGRAMME-PROGRESS.md` tranche table present | `scripts/ci/issue_contract.py` `_tranche_gaps`, `TRANCHE_ACCEPTED_STATES`; `scripts/ci/tests/issue_contract_tranche.sh` TRANCHE.1–3 | D3 | code path present; live tranche choice pending owner |
 | ARMP4.1 | P4 session principal and grant coverage | D4 row names principal kind and required action families; `docs/evidence/agent-wiring/wiring-live.json` and 2026-12-22 tool_binding update present | `crates/actions/src/control/channels.rs` `channels.policy_set`; `apps/server/src/admin/machine_principal.rs`; `migrations/0038_s06d_connector_standard.sql` `channel_action_grant` | D4 | pending — principal not issued / grant not widened; code paths present |
-| ARMP4.2 | P4 missing-grant refusal | D4 row names the missing-grant refusal behaviour; CHGRANT test present | `crates/actions/src/invoke.rs` `channel_action_not_granted`, `machine_channel_person_only`; `crates/actions/tests/machine_channel_refusal.rs` `@verify=CHGRANT.1`–`CHGRANT.3` | D4 | code path present and static-checked; Rust DB test deferred to compilation |
+| ARMP4.2 | P4 missing-grant refusal | D4 row names the missing-grant refusal behaviour; CHGRANT test present | `crates/actions/src/invoke.rs` `channel_action_not_granted`, `machine_channel_person_only`; `crates/actions/tests/machine_channel_refusal.rs` CHGRANT.1–CHGRANT.3 fixtures | D4 | code path present and static-checked; Rust DB test deferred to compilation |
 
-## What the static harness proves — and what it does not
+## What the static harness checks — and what it does not
 
-`bash scripts/ci/tests/tenant_self_dev_arming.sh ARMP1.1` (and each id through `ARMP4.2`) exits 0
-when this decision sheet exists, its decision register is complete without a fabricated decision,
-the named evidence files exist, and the named code/test paths and tags are present in the tree.
-It is **not** a claim that the tenant is armed: the live checks in issue #3181 remain pending until
-the owner records D1–D4 and the operator executes the actions above, after which the live
-verification (counts, action calls, approvals and grants) is run against the tenant.
+`bash scripts/ci/tests/tenant_self_dev_arming.sh` (default: all scenario selectors; or one of
+`ARMP1.1`–`ARMP4.2`) runs static-only plan checks under distinct non-attesting ids
+`ARMPPLAN.1.1`–`ARMPPLAN.4.2`. It exits 1 when a static check fails (this decision sheet missing
+or altered to fabricate a decision, an evidence file missing, or a named code/test path or
+fixture tag absent from the tree), and exits 3 when the static checks pass but the live scenarios
+are unmeasured — the default outcome, because live arming is pending owner decisions D1–D4 and
+operator credentials. It never exits 0 today: live mode is not implemented. It does **not** emit
+`ok: ARMP1.1`–`ok: ARMP4.2` lines and does **not** attest the ARMP scenarios or claim that the
+tenant is armed: the live checks in issue #3181 remain pending until the owner records D1–D4 and
+the operator executes the actions above, after which the live verification (counts, action calls,
+approvals and grants) is run against the tenant.

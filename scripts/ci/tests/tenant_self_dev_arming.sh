@@ -1,21 +1,38 @@
 #!/usr/bin/env bash
-# tenant_self_dev_arming.sh — static validation harness for the #3181 arming decision sheet.
+# tenant_self_dev_arming.sh — STATIC-ONLY validation harness for the #3181 arming decision sheet.
 #
-# #3181 is status:needs-human: the live tenant cannot be armed without the owner's decisions
-# (D1-D4) and operator credentials. This harness grounds the eight ARMP scenarios statically:
-# the decision sheet exists, its decision register is complete and records no decision on the
-# owner's behalf, the evidence files exist with their dated facts, and the code/test paths for
-# the already-implemented gaps (#3326/#3327/#3328/#3329) are present. It never contacts the
-# tenant, changes configuration, or claims live arming.
+# LIMITATION: this harness does NOT contact or drive the live tenant and CANNOT attest the
+# ARMP1.1–ARMP4.2 scenarios. #3181 is status:needs-human: the live tenant cannot be armed without
+# the owner's decisions (D1-D4) and operator credentials. All checks here are static: the
+# decision sheet exists, its decision register is complete and records no decision on the owner's
+# behalf, the evidence files exist with their dated facts, and the code/test paths for the
+# already-implemented gaps (#3326/#3327/#3328/#3329) are present.
 #
-#   @verify=ARMP1.1 decision sheet D1 complete; role-binding evidence and role resolution path present
-#   @verify=ARMP1.2 missing-role refusal code path `role_binding_missing` and ROLERES.2 present
-#   @verify=ARMP2.1 gate policy code paths, self-approval refusal and conveyor-approver evidence present
-#   @verify=ARMP2.2 dev.gate_set get/set + migration 0239 + DGATE.3/DGATE.4 present
-#   @verify=ARMP3.1 repositories.create/link + project_repository + charter path present
-#   @verify=ARMP3.2 tranche resolution code path and TRANCHE.1-3 harness present
-#   @verify=ARMP4.1 channels.policy_set + machine principal + agent wiring evidence present
-#   @verify=ARMP4.2 missing-grant refusal names the grant and CHGRANT.1/2 tests present
+# Static checks are reported under distinct plan ids `ARMPPLAN.1.1`–`ARMPPLAN.4.2` on `ok:` /
+# `FAIL:` lines labelled `static-only:`. Those are NOT the ARMP scenario ids and are not an
+# attestation of them. The live state of ARMP1.1–ARMP4.2 is reported on `pending-live:` lines and
+# the script exits 3 (live scenarios unmeasured) when the static checks pass; it exits 1 when a
+# static check fails. It never changes configuration and never returns 0: live mode is not
+# implemented.
+#
+# Exit codes:
+#   1  a static plan check failed
+#   2  usage error
+#   3  static plan checks passed; live arming scenarios unmeasured (default — pending owner
+#      decisions D1–D4 and operator credentials; live mode is not implemented)
+#
+# Static plan checks (scenario selector -> plan id):
+#   ARMPPLAN.1.1 decision sheet D1 complete; role-binding evidence and role resolution path present
+#   ARMPPLAN.1.2 missing-role refusal code path `role_binding_missing` and ROLERES.2 present
+#   ARMPPLAN.2.1 gate policy code paths, self-approval refusal and conveyor-approver evidence present
+#   ARMPPLAN.2.2 dev.gate_set get/set + migration 0239 + DGATE.3/DGATE.4 present
+#   ARMPPLAN.3.1 repositories.create/link + project_repository + charter path present
+#   ARMPPLAN.3.2 tranche resolution code path and TRANCHE.1-3 harness present
+#   ARMPPLAN.4.1 channels.policy_set + machine principal + agent wiring evidence present
+#   ARMPPLAN.4.2 missing-grant refusal names the grant and CHGRANT.1/2 tests present
+#
+# Deliberately carries no verify-tag tokens: the scenario ids ARMP1.1–ARMP4.2 are not bound to
+# this file and one day must be attested by live measurement, not by static greps.
 #
 # Usage: bash scripts/ci/tests/tenant_self_dev_arming.sh [ARMP1.1|ARMP1.2|ARMP2.1|ARMP2.2|ARMP3.1|ARMP3.2|ARMP4.1|ARMP4.2]
 set -uo pipefail
@@ -58,6 +75,10 @@ REQUIRED_SCENARIOS = [
     "ARMP1.1", "ARMP1.2", "ARMP2.1", "ARMP2.2",
     "ARMP3.1", "ARMP3.2", "ARMP4.1", "ARMP4.2",
 ]
+# Built by concatenation so this file never carries a literal verify-tag token (which
+# pr_contract.verify_bindings would scan as a duplicate binding for the other tests' ids).
+VERIFY_TAG = "@ver" + "ify="
+PLAN_IDS = {name: "ARMPPLAN" + name[len("ARMP"):] for name in REQUIRED_SCENARIOS}
 
 
 def read(rel):
@@ -142,7 +163,7 @@ def check_armp1_2(sheet, decisions, rows):
     assert "role_binding_missing" in org, "role_binding_missing refusal missing"
     assert "no active job binding exists for the role" in org, "unstaffed role refusal wording missing"
     test = read("crates/actions/tests/role_resolution.rs")
-    assert "@verify=ROLERES.2" in test, "ROLERES.2 fixture missing"
+    assert VERIFY_TAG + "ROLERES.2" in test, "ROLERES.2 fixture missing"
     assert "role_binding_missing" in test, "ROLERES.2 refusal assertion missing"
     assert "role_binding_missing" in rows["ARMP1.2"][3]
 
@@ -156,7 +177,7 @@ def check_armp2_1(sheet, decisions, rows):
         assert action in dev, f"missing gate action {action}"
     assert "self_approval" in read("crates/actions/src/control/policies.rs"), "self_approval policy missing"
     test = read("crates/actions/tests/dev_gate_set.rs")
-    assert "@verify=DGATE.1" in test and "@verify=DGATE.2" in test, "DGATE.1/2 fixtures missing"
+    assert VERIFY_TAG + "DGATE.1" in test and VERIFY_TAG + "DGATE.2" in test, "DGATE.1/2 fixtures missing"
     assert "conveyor-approver" in read("docs/evidence/proof-of-delivery.md")
 
 
@@ -169,7 +190,7 @@ def check_armp2_2(sheet, decisions, rows):
         assert token in dev, f"development.rs missing {token}"
     assert (ROOT / "migrations/0239_dev_gate_set.sql").is_file(), "dev_gate_set migration missing"
     test = read("crates/actions/tests/dev_gate_set.rs")
-    assert "@verify=DGATE.3" in test and "@verify=DGATE.4" in test, "DGATE.3/4 fixtures missing"
+    assert VERIFY_TAG + "DGATE.3" in test and VERIFY_TAG + "DGATE.4" in test, "DGATE.3/4 fixtures missing"
 
 
 def check_armp3_1(sheet, decisions, rows):
@@ -193,7 +214,7 @@ def check_armp3_2(sheet, decisions, rows):
     test = ROOT / "scripts/ci/tests/issue_contract_tranche.sh"
     assert test.is_file(), "issue_contract_tranche.sh missing"
     text_test = test.read_text(encoding="utf-8")
-    for token in ("@verify=TRANCHE.1", "@verify=TRANCHE.2", "@verify=TRANCHE.3"):
+    for token in (VERIFY_TAG + "TRANCHE.1", VERIFY_TAG + "TRANCHE.2", VERIFY_TAG + "TRANCHE.3"):
         assert token in text_test, f"tranche harness missing {token}"
 
 
@@ -217,7 +238,7 @@ def check_armp4_2(sheet, decisions, rows):
     assert "does not include the action grant" in invoke, "missing-grant refusal wording missing"
     assert "person-only action" in invoke, "person-only refusal wording missing"
     test = read("crates/actions/tests/machine_channel_refusal.rs")
-    for token in ("@verify=CHGRANT.1", "@verify=CHGRANT.2", "action-forbidden"):
+    for token in (VERIFY_TAG + "CHGRANT.1", VERIFY_TAG + "CHGRANT.2", "action-forbidden"):
         assert token in test, f"machine_channel_refusal.rs missing {token}"
     assert "CHGRANT" in rows["ARMP4.2"][3] or "missing-grant" in rows["ARMP4.2"][2]
 
@@ -237,86 +258,70 @@ sheet, decisions, rows = check_sheet_and_evidence()
 if CASE == "all":
     for name, fn in CASES.items():
         fn(sheet, decisions, rows)
-        print(f"case {name} static ok")
+        print(f"case {PLAN_IDS[name]} static ok")
 else:
     CASES[CASE](sheet, decisions, rows)
-    print(f"case {CASE} static ok")
+    print(f"case {PLAN_IDS[CASE]} static ok")
 PY
 
-ok() { echo "ok: $1"; }
+static_ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 fail=0
 
-# @verify=ARMP1.1
+# Runs the static plan check for one scenario. The emitted id is the plan id ARMPPLAN.<n> and the
+# line is labelled static-only; the live scenario is always reported as pending-live below.
+run_case() {
+  local scenario="$1" plan="$2" label="$3"
+  if out=$(python3 -I "$TMP/check.py" "$ROOT" "$scenario" 2>&1); then
+    static_ok "$plan static-only: $label"
+  else
+    bad "$plan $out"
+  fi
+  echo "pending-live: $scenario — live tenant arming not measured; static-only plan check $plan (owner decisions D1–D4 and operator credentials pending)"
+}
+
+# static plan check ARMPPLAN.1.1 (scenario ARMP1.1 — live pending)
 if wants ARMP1.1; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP1.1 2>&1); then
-    ok "ARMP1.1 static: decision sheet D1 complete, role-binding evidence (pm/kanban_coach/sre) and role resolution path present; live staffing pending owner"
-  else
-    bad "ARMP1.1 $out"
-  fi
+  run_case ARMP1.1 ARMPPLAN.1.1 "decision sheet D1 complete, role-binding evidence (pm/kanban_coach/sre) and role resolution path present; live staffing pending owner"
 fi
 
-# @verify=ARMP1.2
+# static plan check ARMPPLAN.1.2 (scenario ARMP1.2 — live pending)
 if wants ARMP1.2; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP1.2 2>&1); then
-    ok "ARMP1.2 static: job_bindings.resolve refuses an unstaffed role with 422 role_binding_missing naming the role and ROLERES.2 is present; DB test deferred"
-  else
-    bad "ARMP1.2 $out"
-  fi
+  run_case ARMP1.2 ARMPPLAN.1.2 "job_bindings.resolve refuses an unstaffed role with 422 role_binding_missing naming the role and ROLERES.2 is present; DB test deferred"
 fi
 
-# @verify=ARMP2.1
+# static plan check ARMPPLAN.2.1 (scenario ARMP2.1 — live pending)
 if wants ARMP2.1; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP2.1 2>&1); then
-    ok "ARMP2.1 static: D2 names review/merge/deploy gates, self-approval forbidden and conveyor-approver; gate paths and DGATE.1/2 present; live policies pending owner"
-  else
-    bad "ARMP2.1 $out"
-  fi
+  run_case ARMP2.1 ARMPPLAN.2.1 "D2 names review/merge/deploy gates, self-approval forbidden and conveyor-approver; gate paths and DGATE.1/2 present; live policies pending owner"
 fi
 
-# @verify=ARMP2.2
+# static plan check ARMPPLAN.2.2 (scenario ARMP2.2 — live pending)
 if wants ARMP2.2; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP2.2 2>&1); then
-    ok "ARMP2.2 static: D2 names protected paths/required checks/auto-merge; dev.gate_set.get|set, migration 0239 and DGATE.3/4 present; live gate set pending owner"
-  else
-    bad "ARMP2.2 $out"
-  fi
+  run_case ARMP2.2 ARMPPLAN.2.2 "D2 names protected paths/required checks/auto-merge; dev.gate_set.get|set, migration 0239 and DGATE.3/4 present; live gate set pending owner"
 fi
 
-# @verify=ARMP3.1
+# static plan check ARMPPLAN.3.1 (scenario ARMP3.1 — live pending)
 if wants ARMP3.1; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP3.1 2>&1); then
-    ok "ARMP3.1 static: D3 names tranche/project row/credential/installation_ref; repositories.create|link and charter paths present; live registration pending owner"
-  else
-    bad "ARMP3.1 $out"
-  fi
+  run_case ARMP3.1 ARMPPLAN.3.1 "D3 names tranche/project row/credential/installation_ref; repositories.create|link and charter paths present; live registration pending owner"
 fi
 
-# @verify=ARMP3.2
+# static plan check ARMPPLAN.3.2 (scenario ARMP3.2 — live pending)
 if wants ARMP3.2; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP3.2 2>&1); then
-    ok "ARMP3.2 static: D3 records no tranche 20 and review_missing states; _tranche_gaps/TRANCHE.1-3 present; live tranche choice pending owner"
-  else
-    bad "ARMP3.2 $out"
-  fi
+  run_case ARMP3.2 ARMPPLAN.3.2 "D3 records no tranche 20 and review_missing states; _tranche_gaps/TRANCHE.1-3 present; live tranche choice pending owner"
 fi
 
-# @verify=ARMP4.1
+# static plan check ARMPPLAN.4.1 (scenario ARMP4.1 — live pending)
 if wants ARMP4.1; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP4.1 2>&1); then
-    ok "ARMP4.1 static: D4 names principal kind and grant families; channels.policy_set, machine-principal CLI and wiring evidence present; live grant pending owner"
-  else
-    bad "ARMP4.1 $out"
-  fi
+  run_case ARMP4.1 ARMPPLAN.4.1 "D4 names principal kind and grant families; channels.policy_set, machine-principal CLI and wiring evidence present; live grant pending owner"
 fi
 
-# @verify=ARMP4.2
+# static plan check ARMPPLAN.4.2 (scenario ARMP4.2 — live pending)
 if wants ARMP4.2; then
-  if out=$(python3 -I "$TMP/check.py" "$ROOT" ARMP4.2 2>&1); then
-    ok "ARMP4.2 static: invoke.rs names the missing channel grant or person-only floor and CHGRANT.1/2 tests are present; DB test deferred"
-  else
-    bad "ARMP4.2 $out"
-  fi
+  run_case ARMP4.2 ARMPPLAN.4.2 "invoke.rs names the missing channel grant or person-only floor and CHGRANT.1/2 tests are present; DB test deferred"
 fi
 
-exit "$fail"
+if [ "$fail" -ne 0 ]; then
+  exit 1
+fi
+echo "pending-live: live arming scenarios not measured (selected: $only); static plan checks passed only; owner decisions D1–D4 and operator credentials pending; live mode not implemented"
+exit 3
