@@ -261,10 +261,10 @@ contract, project status, contract id or approval is invented; no live write is 
 
 **Contract kind by ADM phase (live `adm_profile` `conveyor-software-delivery` v3).**
 `a → statement_of_architecture_work`, `f → delivery_contract`, `g → statement_of_intent`,
-`h → request_for_architecture` (Q13; `governance-baseline.md:184-186`). The Phase-G gate also
+`h → request_for_architecture` (Q13; `governance-baseline.md:188-190`). The Phase-G gate also
 requires a live `delivery_contract`, its one compliance review (and an active waiver when the
 level is `non_conformant`/`irrelevant`), and a live `statement_of_intent`
-(`crates/store/src/architecture.rs:4349-4424, 4463-4487`).
+(`crates/store/src/architecture.rs:4402-4459` — `evaluate_design_gate_g`; `evaluate_phase_gate` follows at `:4466`).
 
 **Prepared split of the 73 projects:**
 
@@ -287,6 +287,13 @@ All 73 rows (status, adm_phase, required contract kinds, prepared reason) are in
 | `BL-P3-2` | Approving a delivery contract requires an approved `architecture_board` decision citing the same `delegation_ref` and an approver distinct from the requester; the distinct approver is open question #1 of #3185. |
 | `BL-P3-3` | Phase-G projects in the gap require both a live `delivery_contract` (and its compliance review) and a live `statement_of_intent` per `evaluate_design_gate_g`; contract body must declare non-empty `enacting_actions`. |
 | `BL-P3-4` | 17 active projects without a live contract have `meta.adm_phase` null (50 projects overall have no `adm_phase`): the phase mapping cannot be applied, so the owner must record the ADM phase or an explicit reason — an absent phase is not evidence no contract is required. |
+
+## Verify (harness)
+
+Static/offline harness: `bash scripts/ci/tests/phase_g_compliance_coverage.sh` (scenarios
+`PT2GOV.1` P1 live measurement, `PT2GOV.2` P2 review/waiver disposition plan, `PT2GOV.3` P3
+project contract-gap plan + negative fixtures). No live write is performed by the harness; the
+prepared live acts remain live-pending.
 
 ## Files
 

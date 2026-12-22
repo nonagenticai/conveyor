@@ -4063,14 +4063,14 @@
       "g": "statement_of_intent",
       "h": "request_for_architecture"
     },
-    "contract_kind_by_phase_source": "live adm_profile key conveyor-software-delivery, status adopted, version 3, contract_kinds (Q13); same mapping recorded in docs/plans/architecture/preliminary/governance-baseline.md:184-186",
+    "contract_kind_by_phase_source": "live adm_profile key conveyor-software-delivery, status adopted, version 3, contract_kinds (Q13); same mapping recorded in docs/plans/architecture/preliminary/governance-baseline.md:188-190",
     "phase_g_gate_requires": [
       "live delivery_contract",
       "one compliance review on that delivery contract",
       "an active unexpired waiver when the review level is non_conformant or irrelevant",
       "live statement_of_intent"
     ],
-    "phase_g_gate_source": "crates/store/src/architecture.rs:4349-4424 (evaluate_design_gate_g), 4463-4487",
+    "phase_g_gate_source": "crates/store/src/architecture.rs:4402-4459 (evaluate_design_gate_g), evaluate_phase_gate at 4466",
     "rules": {
       "request_requires": [
         "project_id",

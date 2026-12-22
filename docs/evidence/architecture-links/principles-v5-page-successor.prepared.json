@@ -263,7 +263,7 @@
       {
         "command": "python3 -I scripts/verify-claims.py --check",
         "exit": 0,
-        "result": "claims: 3592 observations; every verdict has its evidence; 0 source claim(s) await intake (unproven)",
+        "result": "claims: 3631 observations; every verdict has its evidence; 30 source claim(s) await intake (unproven)",
         "date": "2026-12-22"
       },
       {
