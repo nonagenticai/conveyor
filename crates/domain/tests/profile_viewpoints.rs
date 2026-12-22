@@ -72,6 +72,10 @@ struct ParsedEdge {
 fn parse_edges(cell: &str) -> (Vec<ParsedEdge>, Vec<String>) {
     let mut edges = Vec::new();
     let mut problems = Vec::new();
+    // A table cell arrives with a trailing `|` delimiter from `edge_cell`; drop it, and treat
+    // the Markdown-escaped `\|` separators inside the cell as alternative endpoints.
+    let cell = cell.trim();
+    let cell = cell.strip_suffix('|').unwrap_or(cell).trim_end();
     for raw in cell.split(';') {
         let segment = raw.trim().trim_matches('`').trim();
         if segment.is_empty() {
@@ -86,7 +90,8 @@ fn parse_edges(cell: &str) -> (Vec<ParsedEdge>, Vec<String>) {
             continue;
         };
         let split = |side: &str| -> Vec<String> {
-            side.split('|')
+            side.replace("\\|", "|")
+                .split('|')
                 .map(|part| part.trim().to_owned())
                 .filter(|part| !part.is_empty())
                 .collect()
@@ -317,6 +322,10 @@ fn an_illegal_endpoint_is_caught() {
         "`resource -[assignment]-> capability`; `capability -[realization]-> course_of_action`",
     );
     assert!(legal.is_empty(), "{legal:?}");
+    // The skill table writes alternative endpoints with Markdown-escaped pipes and ends the
+    // cell with a table delimiter; both must not leak into an endpoint token.
+    let escaped = endpoint_problems("x", "`stakeholder -[association]-> goal\\|outcome` |");
+    assert!(escaped.is_empty(), "{escaped:?}");
     let same_layer = endpoint_problems(
         "x",
         "`stakeholder|driver -[association]-> goal|outcome`; `capability -[composition]-> capability`",

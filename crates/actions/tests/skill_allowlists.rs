@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 
 /// The playbooks that must declare their action set. The `issue-*` skills act through git and
 /// `gh`, not the action route, and are deliberately not here.
-const ROLE_PLAYBOOKS: [&str; 16] = [
+const ROLE_PLAYBOOKS: [&str; 21] = [
     "benefits-manager",
     "business-analyst",
     "delivery-unit",
@@ -45,6 +45,11 @@ const ROLE_PLAYBOOKS: [&str; 16] = [
     "solution-architect",
     "standards-author",
     "strategy-architect",
+    "architecture-maturity",
+    "architecture-rcda",
+    "architecture-board-operation",
+    "artifact-taxonomy",
+    "principles-author",
 ];
 
 fn skills_root() -> PathBuf {

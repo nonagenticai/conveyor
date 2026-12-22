@@ -97,11 +97,8 @@ The profile has no `diagram_kind`; the viewpoint is `model_view.meta.viewpoint` 
 | Diagram key | Viewpoint |
 |---|---|
 | `principle_derivation`, `principle_realization` | Motivation — the edges carry the semantics; see the pinned edges below, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
-| `stakeholder_map` | Stakeholder Map (Motivation) |
-| `driver_goal_objective` | Goal (Motivation) — drivers, assessments and goals with their outcomes |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
-| `value_stream_map` | Value Stream Map |
 | `conceptual_data`, `logical_data`, `data_dissemination` | Data |
 | `application_communication` | Application Communication |
 | `process_application_realization` | Implementation & Migration / Realization |
@@ -111,6 +108,14 @@ The profile has no `diagram_kind`; the viewpoint is `model_view.meta.viewpoint` 
 | `benefits_diagram` | Benefits |
 
 `business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN subject; hand those keys to their skills rather than drawing them here.
+
+### Viewpoints — strategy-architect keys
+
+| Diagram key | Viewpoint |
+|---|---|
+| `stakeholder_map` | Stakeholder Map (Motivation) |
+| `driver_goal_objective` | Goal (Motivation) — drivers, assessments and goals with their outcomes |
+| `value_stream_map` | Value Stream Map |
 
 The motivation keys draw these edges; kinds are the profile's, direction semantic:
 
@@ -177,13 +182,9 @@ The other 29 of the registry's 61 concepts are out; add one only as a profile da
     standing delegation, named on the operator CLI's `--actor-id`; you never approve your own
     diagram and never forge a human actor.
 
-**Register unit.** Author the key set under `docs/architecture/<project>/` (manifest, models, one
-binding per key; aliases only — a private hostname reds `no-private-refs`) and drive it with
-`scripts/model-artefacts.py --check|--plan|--apply|--verify --project <KEY>` (second apply: `writes=0`).
+**Register unit.** Author the key set under `docs/architecture/<project>/` (manifest, models, one binding per key; aliases only — a private hostname reds `no-private-refs`) and drive it with `scripts/model-artefacts.py --check|--plan|--apply|--verify --project <KEY>` (second apply: `writes=0`).
 
-**Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the
-new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element,
-document and artefact edits carry `If-Match`; a `412` means re-read and retry once.
+**Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element, document and artefact edits carry `If-Match`; a `412` means re-read and retry once.
 
 **Importing.** `models.import_xmi` (≤1 MiB) writes a **draft**, never a publication; compare with
 `models.compare`, validate, and publish only after review. `models.export_xmi` is the interchange

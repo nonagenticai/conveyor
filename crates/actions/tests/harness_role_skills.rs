@@ -9,12 +9,17 @@ use std::fs;
 use std::path::Path;
 
 /// Every role skill the harness table names, exactly once.
-const ROLE_SKILLS: [&str; 24] = [
+const ROLE_SKILLS: [&str; 29] = [
     "programme-manager",
     "pmo-lead",
     "programme-architect",
     "solution-architect",
     "strategy-architect",
+    "architecture-maturity",
+    "architecture-rcda",
+    "architecture-board-operation",
+    "artifact-taxonomy",
+    "principles-author",
     "archimate-modeller",
     "uml-modeller",
     "bpmn-modeller",

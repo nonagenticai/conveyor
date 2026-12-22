@@ -86,6 +86,21 @@ DATA=(
   # #3146: PF-1 v5 (AP-01…AP-33) snapshot ↔ SPEC §3 ↔ P0 model/views equality, evidence-path
   # existence, and the legacy principle-citation lint (crosswalk alias table not exempt elsewhere).
   "bash scripts/ci/tests/check-principles.sh"
+  # #3161 P-U3: the principles derivation/realization refresh, Preliminary phase-gate refusal,
+  # evidence truth and compliance-review citation resolution — one @verify scenario per command.
+  "bash scripts/ci/tests/arch_principles_derivation.sh PU3.1"
+  "bash scripts/ci/tests/arch_principles_derivation.sh PU3.2"
+  "bash scripts/ci/tests/arch_principles_derivation.sh PU3.3"
+  "bash scripts/ci/tests/arch_principles_derivation.sh PU3.4"
+  "bash scripts/ci/tests/arch_principles_derivation.sh PU3.5"
+  "bash scripts/ci/tests/arch_principles_derivation.sh PU3.6"
+  "bash scripts/ci/tests/arch_principles_derivation.sh PU3.7"
+  # #3162 C-U7: the strategy-architect skill, viewpoints and allowlist — one @verify scenario
+  # per command.
+  "bash scripts/ci/tests/arch_strategy_architect.sh CU7.1"
+  "bash scripts/ci/tests/arch_strategy_architect.sh CU7.2"
+  "bash scripts/ci/tests/arch_strategy_architect.sh CU7.3"
+  "bash scripts/ci/tests/arch_strategy_architect.sh CU7.4"
   # #1666: the live tranche-close evidence (the four-decision wording on the live heads); the
   # operator path cannot run in CI, so the committed read-backs are asserted.
   "bash scripts/ci/tests/check-tranche-close-live-evidence.sh"

@@ -41,12 +41,19 @@ chk "no data command is copied into the workflow" \
 # Every listed command's script exists (delegates to the list owner's own check).
 bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
-# #3146 added check-principles.sh to DATA (219 → 220 commands); the contiguous split is
-# 73/73/74 (the design-pack.sh --self-test enforces its own balance rule).
-chk "the three data parts are balanced 73/73/74 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "73/73/74" ] && echo yes || echo "$part_sizes")" "yes"
+# #3146 added check-principles.sh to DATA (219 → 220 commands); #3161/#3162 added the
+# arch_principles_derivation.sh (PU3.1–PU3.7) and arch_strategy_architect.sh (CU7.1–CU7.4)
+# scenario commands (220 → 231 commands); the contiguous split is 77/77/77 (the
+# design-pack.sh --self-test enforces its own balance rule).
+chk "the three data parts are balanced 77/77/77 and partition DATA" \
+  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "77/77/77" ] && echo yes || echo "$part_sizes")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
+# #3161/#3162: every @verify scenario of the two new lane harnesses runs in the one data list.
+chk "the data list names the seven arch_principles_derivation scenarios once each" \
+  "$(dp_list="$(bash scripts/ci/design-pack.sh --list --data)"; hits="$(printf '%s\n' "$dp_list" | grep -E '^bash scripts/ci/tests/arch_principles_derivation\.sh PU3\.[1-7]$' || true)"; printf '%s/%s' "$(printf '%s\n' "$hits" | grep -c . || true)" "$(printf '%s\n' "$hits" | sort -u | grep -c . || true)")" "7/7"
+chk "the data list names the four arch_strategy_architect scenarios once each" \
+  "$(dp_list="$(bash scripts/ci/design-pack.sh --list --data)"; hits="$(printf '%s\n' "$dp_list" | grep -E '^bash scripts/ci/tests/arch_strategy_architect\.sh CU7\.[1-4]$' || true)"; printf '%s/%s' "$(printf '%s\n' "$hits" | grep -c . || true)" "$(printf '%s\n' "$hits" | sort -u | grep -c . || true)")" "4/4"
 chk "the data list names the coverage check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
 # #1242/#1364: the gap ledger is built and verified from the data list, never committed.

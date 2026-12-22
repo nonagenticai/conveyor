@@ -653,16 +653,38 @@ elif TAG == "PU3.3":
         error(msg)
     # Negative fixtures: the same static check refuses a store without the gate call, an action
     # module without the 422 mapping, and a snapshot that skips the shared Preliminary check.
-    bad_store = store_text.replace("validate_preliminary_principles_tx(", "skipped_gate_check(", 1)
-    if bad_store != store_text and not source_errors(bad_store, actions_text, test_text, snapshot_text):
-        error("negative fixture: source_errors accepted a store without the Preliminary gate call")
-    bad_actions = actions_text.replace(
-        '"architecture_principles_catalog_mismatch",', '"wrong_code",', 1
+    gate_call = (
+        "        validate_preliminary_principles_tx(&mut *conn, tenant, &project_text, &mut artifacts)"
     )
-    if bad_actions != actions_text and not source_errors(store_text, bad_actions, test_text, snapshot_text):
-        error("negative fixture: source_errors accepted a non-422 catalogue refusal")
+    bad_store = store_text.replace(
+        gate_call,
+        "        skipped_gate_check(&mut *conn, tenant, &project_text, &mut artifacts)",
+        1,
+    )
+    if bad_store == store_text:
+        error("negative fixture: the Preliminary gate call in advance_phase_tx was not found")
+    else:
+        bad_store_errors = source_errors(bad_store, actions_text, test_text, snapshot_text)
+        if not any(
+            "advance_phase_tx does not call validate_preliminary_principles_tx" in m
+            for m in bad_store_errors
+        ):
+            error("negative fixture: source_errors accepted a store without the Preliminary gate call")
+    bad_actions = actions_text.replace(
+        '                    422,\n                    "architecture_principles_catalog_mismatch",',
+        '                    409,\n                    "architecture_principles_catalog_mismatch",',
+        1,
+    )
+    if bad_actions == actions_text:
+        error("negative fixture: the 422 catalogue refusal mapping was not found")
+    else:
+        bad_actions_errors = source_errors(store_text, bad_actions, test_text, snapshot_text)
+        if not any("catalog mismatch is not mapped to 422" in m for m in bad_actions_errors):
+            error("negative fixture: source_errors accepted a non-422 catalogue refusal")
     bad_snapshot = snapshot_text.replace("preliminary_principles_check(id, &artifacts_rows)", "Ok(())", 1)
-    if bad_snapshot != snapshot_text and not source_errors(store_text, actions_text, test_text, bad_snapshot):
+    if bad_snapshot == snapshot_text:
+        error("negative fixture: the snapshot Preliminary check call was not found")
+    elif not source_errors(store_text, actions_text, test_text, bad_snapshot):
         error("negative fixture: source_errors accepted a snapshot without the shared principles check")
     if not ERRORS:
         print(
@@ -824,7 +846,8 @@ elif TAG == "PU3.5":
         stale = [
             "239 tables", "239 entities", "239-table", "296 tables", "296 entities",
             "183 migration files", "8 allowlist tables", "8 deliberately global",
-            "Eight tables are deliberately global", "231 force", "8 globally allowlisted",
+            "Eight tables are deliberately global", "eight global tables", "231 force",
+            "8 globally allowlisted",
         ]
         for doc_path, text in ((DATA_DOC, design_text), (DATA_REVIEW, review_text)):
             for token in stale:
