@@ -632,3 +632,9 @@ async fn data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table
         "the unit adds no data metric/measure table"
     );
 }
+
+// C2 H3-D1/H3-D2 (WP-S2): the data maturity read model and the C1 baseline link tests live in
+// their own file, mounted here so the merged integration target runs them without an edit to
+// tests/all.rs (outside this slice's file allowlist).
+#[path = "data_maturity.rs"]
+mod data_maturity;
