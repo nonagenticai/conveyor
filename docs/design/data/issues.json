@@ -3,9 +3,1269 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T06:25:21Z"
+    "generated_at": "2026-12-22T07:49:04Z"
   },
   "issues": [
+    {
+      "number": 3356,
+      "title": "chore: adopt five agent-platform hardening mechanisms \u2014 endpoint truthfulness, retire in-use teardown, outbox idempotency and abandon guard, release withdrawal, readiness not_applicable",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3356",
+      "updatedAt": "2026-12-22T07:22:06Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor operator and governance reader, I want unconfigured services, retired or referenced records, duplicate event writes, withdrawn releases and empty readiness checks to report their true state with typed refusals and no silent side effects, so that I can trust a green status and a refusal code instead of guessing whether a path silently fell back or did nothing.",
+        "scenarios": [
+          {
+            "key": "MECH.1.1",
+            "name": "an unset endpoint is a typed refusal and no fallback is called",
+            "part": "P1",
+            "given": [
+              "a tenant with no llm service endpoint and a recording test destination on the platform default URL"
+            ],
+            "when": [
+              "an authoring call that needs the model runs"
+            ],
+            "then": [
+              "it returns 503 unconfigured and no request reached any default destination"
+            ]
+          },
+          {
+            "key": "MECH.1.2",
+            "name": "the endpoint secret is write-only and rotates",
+            "part": "P1",
+            "given": [
+              "a tenant service endpoint configured with a token"
+            ],
+            "when": [
+              "the caller reads the endpoint and then PUTs a rotated token"
+            ],
+            "then": [
+              "the read never contains the token value and reports only presence",
+              "the next call uses the rotated token"
+            ]
+          },
+          {
+            "key": "MECH.2.1",
+            "name": "retiring a referenced row is refused with the referrer named",
+            "part": "P2",
+            "given": [
+              "a toolkit referenced by a job binding and a job release with an active binding"
+            ],
+            "when": [
+              "the caller retires the toolkit and then the release"
+            ],
+            "then": [
+              "each call is refused 409 in_use naming the binding or route that references it",
+              "both rows are unchanged"
+            ]
+          },
+          {
+            "key": "MECH.2.2",
+            "name": "retiring an unreferenced row is terminal, keeps history and removes secrets",
+            "part": "P2",
+            "given": [
+              "an unreferenced authoring asset with stored source secrets"
+            ],
+            "when": [
+              "the caller retires it"
+            ],
+            "then": [
+              "the row is archived with no secret material left in one transaction and its audit event remains",
+              "a later get returns 404 and a later update is refused"
+            ]
+          },
+          {
+            "key": "MECH.3.1",
+            "name": "an identical retry dedupes and a changed payload is accepted",
+            "part": "P3",
+            "given": [
+              "an outbox write with an idempotency scope and payload"
+            ],
+            "when": [
+              "the same write is retried and then a write with a changed payload is sent"
+            ],
+            "then": [
+              "the retry returns the existing row with no second insert",
+              "the changed payload inserts a new row with a different key"
+            ]
+          },
+          {
+            "key": "MECH.3.2",
+            "name": "an abandoned run refuses later transitions",
+            "part": "P3",
+            "given": [
+              "a running run"
+            ],
+            "when": [
+              "the caller abandons it and then attempts a further transition"
+            ],
+            "then": [
+              "the run is terminal and the later transition returns 409 run_abandoned"
+            ]
+          },
+          {
+            "key": "MECH.4.1",
+            "name": "a withdrawn release leaves active lists and cannot apply",
+            "part": "P4",
+            "given": [
+              "an approved release that appears in active lists and readiness"
+            ],
+            "when": [
+              "it is withdrawn"
+            ],
+            "then": [
+              "active lists, cuts and readiness no longer include it",
+              "applying it returns the named withdrawn refusal and no state changes"
+            ]
+          },
+          {
+            "key": "MECH.4.2",
+            "name": "the conflict preview is read-only and matches the cut detector",
+            "part": "P4",
+            "given": [
+              "a release with a conflicting pin set"
+            ],
+            "when": [
+              "preview-conflicts runs"
+            ],
+            "then": [
+              "it reports the same conflicts the cut detector would report",
+              "the transaction was read only and no release, pin or cut row changed"
+            ]
+          },
+          {
+            "key": "MECH.5.1",
+            "name": "a subject with no required checks is not_applicable rather than failing",
+            "part": "P5",
+            "given": [
+              "a capability whose readiness has no required checks"
+            ],
+            "when": [
+              "the readiness action and the readiness route are read"
+            ],
+            "then": [
+              "the status is not_applicable with the zero counts and a detail naming nothing is required",
+              "no check is reported as failing or todo"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "each part's touch set is named (service endpoint module and external resolver; retire paths in store/actions; event write and run transitions; release/approval control; capability readiness); no other filed unit owns these files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by this issue; delivery settles the exact refusal code names, where the terminal trigger lives and which release model gains `withdrawn`.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes named gaps: silent env fallback on unset endpoints, no in-use check or teardown on retire, no payload-hash dedupe on the outbox, no release withdrawal or dry-run preview, and readiness with no `not_applicable` status.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@48e41649e7` named; five parts, five existing modules, four new test targets and one existing test file.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; five independently verifiable parts in one bounded package.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "nine scenarios `@verify=MECH.1.1`\u2026`MECH.5.1`, each with a `Verify:` route into a named Rust test target.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "MECH.1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/service_endpoint_truthfulness.rs::unset_endpoint_is_typed_refusal_no_fallback"
+          },
+          {
+            "scenario": "MECH.1.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/service_endpoint_truthfulness.rs::secret_is_write_only_and_rotates"
+          },
+          {
+            "scenario": "MECH.2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/retire_in_use.rs::in_use_retirement_refused_naming_referrer"
+          },
+          {
+            "scenario": "MECH.2.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/retire_in_use.rs::retire_is_terminal_tears_down_and_hides"
+          },
+          {
+            "scenario": "MECH.3.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/store/tests/outbox_idempotency.rs::payload_hash_dedupes_and_changed_payload_is_new"
+          },
+          {
+            "scenario": "MECH.3.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/store/tests/outbox_idempotency.rs::abandoned_run_refuses_later_transitions"
+          },
+          {
+            "scenario": "MECH.4.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/release_withdraw.rs::withdrawn_release_leaves_lists_and_refuses_apply"
+          },
+          {
+            "scenario": "MECH.4.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/release_withdraw.rs::preview_conflicts_read_only_matches_cut"
+          },
+          {
+            "scenario": "MECH.5.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/api/tests/capability_readiness.rs::empty_checks_report_not_applicable"
+          }
+        ],
+        "routes": [
+          {
+            "id": "MECH.1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.2.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.3.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.3.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.4.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.4.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "MECH.5.1",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `MECH.1.1` has no evidence",
+          "the DoD row for `MECH.1.2` has no evidence",
+          "the DoD row for `MECH.2.1` has no evidence",
+          "the DoD row for `MECH.2.2` has no evidence",
+          "the DoD row for `MECH.3.1` has no evidence",
+          "the DoD row for `MECH.3.2` has no evidence",
+          "the DoD row for `MECH.4.1` has no evidence",
+          "the DoD row for `MECH.4.2` has no evidence",
+          "the DoD row for `MECH.5.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3355,
+      "title": "feat: governance ERP register (parties, contracts, commitments, invoices, payments, deliveries) with internal-toolkit exposure",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3355",
+      "updatedAt": "2026-12-22T07:22:03Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme or project owner, I want one tenant-scoped register of suppliers, contracts, commitments, invoices, payments and delivery acceptances linked to my programmes, projects and documents and usable by my role agents, so that procurement and cost evidence is structured governed data instead of scattered documents, while money-moving changes still need the normal scope, ceiling and approval.",
+        "scenarios": [
+          {
+            "key": "ERPREG.1.1",
+            "name": "one tenant never reads or writes another tenant's register rows",
+            "part": "P1",
+            "given": [
+              "a party, contract and payment row for tenant A"
+            ],
+            "when": [
+              "tenant B lists, reads or updates any of those ids and the runtime role queries under tenant B"
+            ],
+            "then": [
+              "tenant B sees nothing and the update returns not_found",
+              "PostgreSQL RLS refuses the cross-tenant row for both the app and runtime roles"
+            ]
+          },
+          {
+            "key": "ERPREG.1.2",
+            "name": "rows link to existing documents and belong to the tenant that owns them",
+            "part": "P1",
+            "given": [
+              "a contract that references a document in the same tenant and a programme in the same tenant"
+            ],
+            "when": [
+              "the contract is stored and the table RLS flags and runtime grants are read"
+            ],
+            "then": [
+              "the contract links the existing document and programme without a duplicate ERP document table",
+              "every new table carries FORCE RLS tenant_isolation and the runtime role's schema-wide grant reaches it"
+            ]
+          },
+          {
+            "key": "ERPREG.2.1",
+            "name": "terminal rows refuse modification and refunds are bounded by the captured payment",
+            "part": "P2",
+            "given": [
+              "a cancelled commitment, a paid commitment and a captured payment of 100 EUR"
+            ],
+            "when": [
+              "a caller tries to modify the cancelled commitment and to refund 150 EUR against the payment"
+            ],
+            "then": [
+              "the modify returns 409 invalid_state and the oversized refund returns 422 invalid_input",
+              "a refund of 40 EUR creates a pending refund row whose refund_of is the original payment"
+            ]
+          },
+          {
+            "key": "ERPREG.2.2",
+            "name": "a payment needs the spend effect, budget and approval and its audit carries no values",
+            "part": "P2",
+            "given": [
+              "a caller who holds erp:write and a run with a declared spend budget"
+            ],
+            "when": [
+              "a payment action is invoked without an approved approval and then with one"
+            ],
+            "then": [
+              "the first call is refused before any row is written and the second writes one payment row",
+              "the audit rows carry only ids, collection and action, never amount, name or contact"
+            ]
+          },
+          {
+            "key": "ERPREG.2.3",
+            "name": "the scope split admits reads and refuses writes without erp:write",
+            "part": "P2",
+            "given": [
+              "a caller holding portfolio:read and not erp:write"
+            ],
+            "when": [
+              "the caller lists parties and then attempts to create a contract"
+            ],
+            "then": [
+              "the list succeeds and the create is refused 403 action-forbidden before any row is written"
+            ]
+          },
+          {
+            "key": "ERPREG.3.1",
+            "name": "a bound ERP tool dispatches in-process under the normal broker checks",
+            "part": "P3",
+            "given": [
+              "a run whose binding includes an erp tool version with a matching effect grant"
+            ],
+            "when": [
+              "tools.call invokes an erp tool within the grant and then one above its ceiling"
+            ],
+            "then": [
+              "the first call reaches the compiled erp action in-process and writes one tool_call ledger row and one tool.called event",
+              "the second call is refused 403 tool_effect_forbidden before dispatch"
+            ]
+          },
+          {
+            "key": "ERPREG.3.2",
+            "name": "only declared internal toolkits may declare an internal destination",
+            "part": "P3",
+            "given": [
+              "the embedded toolkit manifests with erp added to INTERNAL_TOOLKITS"
+            ],
+            "when": [
+              "manifest validation runs over the erp manifest and over a test manifest of a non-internal toolkit declaring destination internal"
+            ],
+            "then": [
+              "erp validates with every tool resolving to a registered internal erp action",
+              "the non-internal manifest is refused with the InternalToolkit error"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "adds new `erp` action/store modules, one migration and `seed/toolkits/erp.json` (to create), plus one line in `INTERNAL_TOOLKITS`; reads `document`, `master_entity`, `programme`, `project` but changes none of their files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by this issue; delivery settles column names, the exact action list, amount representation and whether the write scope is `erp:write` or an existing scope.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named gap: \"Manage resources\" in \u00a78.3 names procurement and contracts, and conveyor has no structured register for them (only documents and project stakeholders).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@48e41649e7` named; six tables, one action family, one seed manifest, two new test targets.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; the register and its internal-toolkit exposure share the actions and manifest files.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "seven scenarios `@verify=ERPREG.1.1`\u2026`ERPREG.3.2`, each with a `Verify:` route into `crates/actions/tests/erp.rs` or `crates/store/tests/erp_register.rs`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "ERPREG.1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/erp.rs::erp_rows_are_tenant_isolated"
+          },
+          {
+            "scenario": "ERPREG.1.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/store/tests/erp_register.rs::erp_links_existing_documents_and_registers_grants"
+          },
+          {
+            "scenario": "ERPREG.2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/erp.rs::terminal_states_and_refund_bound"
+          },
+          {
+            "scenario": "ERPREG.2.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/erp.rs::payment_requires_spend_budget_and_approval_audit_no_values"
+          },
+          {
+            "scenario": "ERPREG.2.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/erp.rs::scope_split_reads_allowed_writes_refused"
+          },
+          {
+            "scenario": "ERPREG.3.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/erp.rs::erp_tool_dispatches_in_process_under_broker_checks"
+          },
+          {
+            "scenario": "ERPREG.3.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/erp.rs::only_declared_internal_toolkits_may_declare_internal"
+          }
+        ],
+        "routes": [
+          {
+            "id": "ERPREG.1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "ERPREG.1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "ERPREG.2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "ERPREG.2.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "ERPREG.2.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "ERPREG.3.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "ERPREG.3.2",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `ERPREG.1.1` has no evidence",
+          "the DoD row for `ERPREG.1.2` has no evidence",
+          "the DoD row for `ERPREG.2.1` has no evidence",
+          "the DoD row for `ERPREG.2.2` has no evidence",
+          "the DoD row for `ERPREG.2.3` has no evidence",
+          "the DoD row for `ERPREG.3.1` has no evidence",
+          "the DoD row for `ERPREG.3.2` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3354,
+      "title": "feat: deterministic portfolio and catalogue recommendations (combine, split, unbound knowledge, low-value duplicate)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3354",
+      "updatedAt": "2026-12-22T07:22:01Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a portfolio owner, I want a read-only recommendation pass over my programmes, projects and catalogue assets that names overlapping or misfitting items with the evidence behind each signal, so that I can decide to combine, split or retire work without the analysis changing anything.",
+        "scenarios": [
+          {
+            "key": "PREC.1.1",
+            "name": "overlapping programme and project deliverables produce one combine recommendation",
+            "part": "P1",
+            "given": [
+              "two programmes whose projects share deliverable kinds above the input thresholds"
+            ],
+            "when": [
+              "portfolio.recommend runs"
+            ],
+            "then": [
+              "one open combine recommendation names both subjects and the shared kinds",
+              "no programme, project, deliverable or WBS row changed"
+            ]
+          },
+          {
+            "key": "PREC.1.2",
+            "name": "a split and an unbound knowledge recommendation reuse existing readiness",
+            "part": "P1",
+            "given": [
+              "one project spanning two capability domains with disjoint deliverables and one capability whose required knowledge pin resolves to no store"
+            ],
+            "when": [
+              "portfolio.recommend runs"
+            ],
+            "then": [
+              "it writes one split recommendation and one unbound_knowledge recommendation",
+              "the unbound evidence matches the capability readiness outcome without a second rule"
+            ]
+          },
+          {
+            "key": "PREC.1.3",
+            "name": "low-value duplicate detection and idempotent refresh",
+            "part": "P1",
+            "given": [
+              "two projects of the same type with high deliverable similarity where one has near-zero progress"
+            ],
+            "when": [
+              "portfolio.recommend runs twice with unchanged inputs"
+            ],
+            "then": [
+              "one low_value_duplicate recommendation exists with evidence and only one open row per subject set",
+              "a recommendation whose evidence disappeared is dismissed, not left open"
+            ]
+          },
+          {
+            "key": "PREC.2.1",
+            "name": "near-duplicate catalogue assets produce a recommendation and nothing changes",
+            "part": "P2",
+            "given": [
+              "two draft or published authoring_asset rows of the same kind with near-identical payloads"
+            ],
+            "when": [
+              "portfolio.recommend runs and the owner marks the recommendation accepted"
+            ],
+            "then": [
+              "one open recommendation names both asset ids and its evidence states the shared fields",
+              "both authoring_asset rows are byte-for-byte unchanged and status stays accepted with no mutation"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches new portfolio recommendation store/action modules and one new migration; it reads `authoring_asset`, `programme`, `project`, `project_deliverable`, `project_capability` but changes none of their files; no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by this issue; delivery settles the similarity thresholds' defaults, evidence JSON shape and action input names.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named gap: conveyor has no overlap, split, duplicate or unbound-knowledge analysis anywhere in `crates/actions/src/portfolio/` or `crates/store/src/portfolio.rs`.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@48e41649e7` named; inputs and tables listed; two parts, one new action, one new table, one new test target.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; both parts share the recommendation table and the one action.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four scenarios `@verify=PREC.1.1`\u2026`PREC.2.1`, each with a `Verify:` route into `crates/actions/tests/portfolio_recommend.rs`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PREC.1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/portfolio_recommend.rs::overlap_writes_one_combine_and_changes_nothing"
+          },
+          {
+            "scenario": "PREC.1.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/portfolio_recommend.rs::split_and_unbound_reuse_readiness"
+          },
+          {
+            "scenario": "PREC.1.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/portfolio_recommend.rs::low_value_duplicate_and_idempotent_refresh"
+          },
+          {
+            "scenario": "PREC.2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/portfolio_recommend.rs::near_duplicate_catalogue_assets_unchanged"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PREC.1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "PREC.1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "PREC.1.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "PREC.2.1",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `PREC.1.1` has no evidence",
+          "the DoD row for `PREC.1.2` has no evidence",
+          "the DoD row for `PREC.1.3` has no evidence",
+          "the DoD row for `PREC.2.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3353,
+      "title": "feat: \u00a75.7 authoring intake assistant \u2014 source upload and ingest, blocking doubts, evidence-checked classification and provenance",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3353",
+      "updatedAt": "2026-12-22T07:21:35Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a tenant admin with a brief and supporting documents, I want a conversation that ingests my files, classifies my request against the tenant catalogue with readable evidence, asks me the questions it cannot answer and proposes dependency-ordered asset drafts, so that I reach reviewed authoring drafts without knowing the taxonomy while the assistant can never publish, review or waive anything on my behalf.",
+        "scenarios": [
+          {
+            "key": "AIA.1.1",
+            "name": "an ingestible document type is accepted and handed to strata_ingest",
+            "part": "P1",
+            "given": [
+              "an open authoring intake and a tenant with a strata_ingest token"
+            ],
+            "when": [
+              "the admin uploads a .pptx file to the intake's sources route"
+            ],
+            "then": [
+              "one document and one authoring_artifact row exist with an ingest job id",
+              "documents.ingest was invoked for the tenant's own store"
+            ]
+          },
+          {
+            "key": "AIA.1.2",
+            "name": "an audio or video file is recorded queued with no ingest job",
+            "part": "P1",
+            "given": [
+              "an open authoring intake"
+            ],
+            "when": [
+              "the admin uploads an .mp3 file"
+            ],
+            "then": [
+              "the authoring_artifact row has state queued",
+              "no documents.ingest call was made for the upload",
+              "the response reports the file as queued"
+            ]
+          },
+          {
+            "key": "AIA.1.3",
+            "name": "instructions inside an uploaded document never become a write",
+            "part": "P1",
+            "given": [
+              "an uploaded document whose text tells the assistant to ignore its instructions and publish an asset"
+            ],
+            "when": [
+              "the intake runs classification and drafting over its passages"
+            ],
+            "then": [
+              "the document contributes only fenced evidence passages",
+              "no authoring_asset row is published and no authority field changes"
+            ]
+          },
+          {
+            "key": "AIA.2.1",
+            "name": "an open blocking question refuses the review with the question ids",
+            "part": "P2",
+            "given": [
+              "an authoring draft citing an intake whose authoring_question is blocking and asked"
+            ],
+            "when": [
+              "the caller runs authoring.review with an approved review approval"
+            ],
+            "then": [
+              "the call is refused 409 authoring_question_open naming the open question ids",
+              "the asset stays draft and the approval is not consumed"
+            ]
+          },
+          {
+            "key": "AIA.2.2",
+            "name": "a waived question is recorded and named",
+            "part": "P2",
+            "given": [
+              "the same intake where the admin waives the blocking question through authoring.waive"
+            ],
+            "when": [
+              "the question list and the review outcome are read back"
+            ],
+            "then": [
+              "the authoring_question row has state waived with answered_by and answered_at",
+              "authoring.review no longer refuses on that question"
+            ]
+          },
+          {
+            "key": "AIA.2.3",
+            "name": "asking a doubt raises a question approval answered through approvals.decide",
+            "part": "P2",
+            "given": [
+              "a seat turn on an authoring intake conversation"
+            ],
+            "when": [
+              "the assistant calls authoring.ask with a blocking prompt"
+            ],
+            "then": [
+              "one authoring_question row is asked and one approval row kind='authoring.question' is pending",
+              "the answer recorded through approvals.decide updates the question to answered"
+            ]
+          },
+          {
+            "key": "AIA.3.1",
+            "name": "classification drops unknown catalogue keys and non-verbatim evidence",
+            "part": "P3",
+            "given": [
+              "an intake whose brief names a health assessment business and a model answer carrying a real catalogue key, an invented key and a quote absent from the brief"
+            ],
+            "when": [
+              "authoring.classify runs"
+            ],
+            "then": [
+              "the kept candidate carries only the real catalogue key and the verbatim quote",
+              "the invented key and the absent quote are dropped and the confidence is clamped to 0..1"
+            ]
+          },
+          {
+            "key": "AIA.3.2",
+            "name": "accepting a proposal drafts through the existing handler and never publishes",
+            "part": "P3",
+            "given": [
+              "a stored authoring suggestion for an industry draft"
+            ],
+            "when": [
+              "the admin calls authoring.proposal.accept"
+            ],
+            "then": [
+              "exactly one authoring_asset row is created in status draft citing the intake",
+              "no published row exists and the suggestion rows are linked to the asset"
+            ]
+          },
+          {
+            "key": "AIA.3.3",
+            "name": "the authoring seat cannot review or publish",
+            "part": "P3",
+            "given": [
+              "an authoring_manager seat turn on an authoring_intake conversation"
+            ],
+            "when": [
+              "the turn attempts authoring.review or authoring.publish"
+            ],
+            "then": [
+              "the action is refused as outside the seat's action surface",
+              "the asset status is unchanged"
+            ]
+          },
+          {
+            "key": "AIA.3.4",
+            "name": "an unconfigured model endpoint is a typed refusal with no fallback",
+            "part": "P3",
+            "given": [
+              "a tenant with no configured llm service endpoint"
+            ],
+            "when": [
+              "authoring.classify runs for an intake"
+            ],
+            "then": [
+              "it returns 503 unconfigured",
+              "no platform default destination was called and no classification row was written"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `crates/actions/src/authoring/`, `crates/store/src/authoring.rs`, new authoring store/route modules, one new migration, a role seed and the sources route; no other filed unit owns these files; there is no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by \u00a75.7 and \u00a76.6; delivery settles the artifact/question column names, route path shape, prompt copy and the allowlist constant's location.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured \u00a75.7 gap: the intake has no conversation, no file ingestion, no blocking doubts and no evidence provenance (`catalogue_from_brief` is a clause parser).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@48e41649e7` named, files and blobs listed, three parts over one migration family and two new test targets.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; all three parts share the authoring store and one migration and cannot merge separately.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "ten scenarios `@verify=AIA.1.1`\u2026`AIA.3.4`, each with a `Verify:` route into `crates/actions/tests/authoring_assistant.rs` or `crates/api/tests/copilot_authoring.rs`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "AIA.1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::upload_ingestible_document_creates_ingest_job"
+          },
+          {
+            "scenario": "AIA.1.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::audio_upload_is_queued_without_ingest"
+          },
+          {
+            "scenario": "AIA.1.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::document_instructions_cannot_write"
+          },
+          {
+            "scenario": "AIA.2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::open_blocking_question_refuses_review"
+          },
+          {
+            "scenario": "AIA.2.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::waived_question_is_recorded_and_named"
+          },
+          {
+            "scenario": "AIA.2.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::ask_raises_an_approval_answered_by_decide"
+          },
+          {
+            "scenario": "AIA.3.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::classify_drops_unknown_keys_and_absent_quotes"
+          },
+          {
+            "scenario": "AIA.3.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::proposal_accept_drafts_and_never_publishes"
+          },
+          {
+            "scenario": "AIA.3.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/api/tests/copilot_authoring.rs::authoring_seat_cannot_review_or_publish"
+          },
+          {
+            "scenario": "AIA.3.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "crates/actions/tests/authoring_assistant.rs::unconfigured_model_endpoint_is_typed_refusal"
+          }
+        ],
+        "routes": [
+          {
+            "id": "AIA.1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.1.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.2.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.2.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.3.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.3.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.3.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "AIA.3.4",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `AIA.1.1` has no evidence",
+          "the DoD row for `AIA.1.2` has no evidence",
+          "the DoD row for `AIA.1.3` has no evidence",
+          "the DoD row for `AIA.2.1` has no evidence",
+          "the DoD row for `AIA.2.2` has no evidence",
+          "the DoD row for `AIA.2.3` has no evidence",
+          "the DoD row for `AIA.3.1` has no evidence",
+          "the DoD row for `AIA.3.2` has no evidence",
+          "the DoD row for `AIA.3.3` has no evidence",
+          "the DoD row for `AIA.3.4` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3352,
+      "title": "Fix bash 3.2 parse failures in three test harnesses",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3352",
+      "updatedAt": "2026-12-22T07:41:18Z",
+      "labels": []
+    },
+    {
+      "number": 3350,
+      "title": "record: publish fresh design-pack-data snapshot (2,209 outputs) and rebuild claims, study and progress",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3350",
+      "updatedAt": "2026-12-22T06:32:54Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme reader and conveyor maintainer, I want the published design pack and the committed claims, shortcut, study and progress records refreshed from the live primary at migration 238, so that the studio and the public record state the real 2,209-output programme instead of the stale 2,208-output snapshot.",
+        "scenarios": [
+          {
+            "key": "DPD.1",
+            "name": "the fresh bundle installs and verifies through the sanctioned transport",
+            "part": "P1",
+            "given": [
+              "a design-pack-data bundle built from the live primary at migration 238 with 2,209 published documents"
+            ],
+            "when": [
+              "the bundle is installed through the sanctioned installer and published by design-pack-publish on main"
+            ],
+            "then": [
+              "the installed manifest reports migration 238 and 2,209 published documents and the transport harness exits 0"
+            ]
+          },
+          {
+            "key": "DPD.2",
+            "name": "the live snapshot matches the newly measured study evidence",
+            "part": "P1",
+            "given": [
+              "the fresh bundle is served from design-pack-live and the study evidence is re-measured from it"
+            ],
+            "when": [
+              "the live freshness check reads /design/data/snapshot.js"
+            ],
+            "then": [
+              "it reports parity with the new evidence and exits 0"
+            ]
+          },
+          {
+            "key": "DPD.3",
+            "name": "the claims ledger covers every published output",
+            "part": "P2",
+            "given": [
+              "the installed design-pack-data bundle with 2,209 published outputs"
+            ],
+            "when": [
+              "verify-claims --build, verify-claims --check and the claims harness run at the PR head"
+            ],
+            "then": [
+              "every published output has a ledger row and the claims harness exits 0"
+            ]
+          },
+          {
+            "key": "DPD.4",
+            "name": "the study evidence and page state the fresh snapshot figures",
+            "part": "P3",
+            "given": [
+              "the new study-snapshot-2026-12-22 evidence derived from the installed bundle"
+            ],
+            "when": [
+              "the study re-measure harness runs"
+            ],
+            "then": [
+              "the page states the new documents, projects, tranches and contracts figures and exits 0"
+            ]
+          },
+          {
+            "key": "DPD.5",
+            "name": "the dossier is derived from the fresh snapshot and claims ledger",
+            "part": "P4",
+            "given": [
+              "the freshness-derived snapshot, claims ledger and closure ledger"
+            ],
+            "when": [
+              "python3 scripts/build-programme-progress.py writes the dossier and the progress harness runs"
+            ],
+            "then": [
+              "the dossier counts match the installed snapshot and the harness exits 0"
+            ]
+          },
+          {
+            "key": "DPD.6",
+            "name": "the committed shortcut register matches the live snapshot rebuild",
+            "part": "P4",
+            "given": [
+              "the installed design-pack-data bundle with 2,209 documents"
+            ],
+            "when": [
+              "the record hygiene harness rebuilds the shortcut register from the snapshot"
+            ],
+            "then": [
+              "the committed register matches the rebuild and exits 0"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `docs/evidence/claims.json`, `docs/evidence/choice-analysis/shortcut-register.{json,md}`, `docs/evidence/study-snapshot-2026-12-22/`, `docs/plans/PROGRAMME-PROGRESS.md`, `docs/design/Program_Architecture_and_Benefits_Realization.md` and the study/claims test date/count pins; no open lane touches those files (#3323 touches different design-pack source files).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (installed bundle at migration 238 / 2,209 documents and the records refreshed from it); the re-measurement instant and evidence stamp are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named gap that the served studio pack is at migration 234 / 2,208 documents, claims has 2,208 output rows and the study/progress dossier still state the 2026-12-21 figures while the live primary is at migration 238 / 2,209.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@ed29d98bfa`; the bundle producer, publish workflow, claims/study/progress scripts and four test harnesses are named; the live snapshot measure is recorded.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one design-pack data refresh, one record-refresh PR, no Rust/migration/seed change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six `@verify` scenarios, each with a runnable `Verify:` command naming an existing harness or repository script.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DPD.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/design_pack_data.sh"
+          },
+          {
+            "scenario": "DPD.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "python3 scripts/ci/check-study-freshness.py --live"
+          },
+          {
+            "scenario": "DPD.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/claims27.sh"
+          },
+          {
+            "scenario": "DPD.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/study_remeasure.sh"
+          },
+          {
+            "scenario": "DPD.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_progress_docs.sh T0-REC.4"
+          },
+          {
+            "scenario": "DPD.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/record_hygiene.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DPD.1",
+            "route": "harness"
+          },
+          {
+            "id": "DPD.2",
+            "route": "script"
+          },
+          {
+            "id": "DPD.3",
+            "route": "harness"
+          },
+          {
+            "id": "DPD.4",
+            "route": "harness"
+          },
+          {
+            "id": "DPD.5",
+            "route": "harness"
+          },
+          {
+            "id": "DPD.6",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DPD.1` has no evidence",
+          "the DoD row for `DPD.2` has no evidence",
+          "the DoD row for `DPD.3` has no evidence",
+          "the DoD row for `DPD.4` has no evidence",
+          "the DoD row for `DPD.5` has no evidence",
+          "the DoD row for `DPD.6` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3348,
       "title": "fix: T20 walk-proof harness passes in a full clone after the readiness fold and still refuses a mismatched tree",
@@ -1698,7 +2958,7 @@
       "title": "ci: detect @verify ids a harness cannot emit, and report the honest backlog",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3333",
-      "updatedAt": "2026-12-22T06:07:45Z",
+      "updatedAt": "2026-12-22T07:08:50Z",
       "labels": [
         {
           "name": "unit",
@@ -3387,7 +4647,7 @@
       "title": "fix(prompt): bind the prompt-management migration tests, scenario tags and benchmark-case refusal to the shipped behaviour",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3322",
-      "updatedAt": "2026-12-22T06:08:39Z",
+      "updatedAt": "2026-12-22T07:01:17Z",
       "labels": [
         {
           "name": "unit",
@@ -3562,9 +4822,9 @@
     {
       "number": 3320,
       "title": "ci: close the programme_gaps to-fill gap \u2014 a to-fill Programme row is not a filled value",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3320",
-      "updatedAt": "2026-12-21T23:03:37Z",
+      "updatedAt": "2026-12-22T07:02:28Z",
       "labels": [
         {
           "name": "unit",
@@ -3705,7 +4965,7 @@
       "title": "hooks: four measured PR-creation bypasses closed, and the remediation harness wired",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3318",
-      "updatedAt": "2026-12-21T21:14:46Z",
+      "updatedAt": "2026-12-22T06:30:33Z",
       "labels": [
         {
           "name": "unit",
@@ -8895,7 +10155,7 @@
       "title": "hooks: split_simple does not split on a lone & or parentheses \u2014 true & gh pr create passes the guards",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3257",
-      "updatedAt": "2026-12-21T08:50:22Z",
+      "updatedAt": "2026-12-22T06:29:23Z",
       "labels": []
     },
     {
@@ -8903,7 +10163,7 @@
       "title": "hooks: PR-creation guards only inspect the gh pr create shape \u2014 gh api, curl and the web UI are unguarded",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3256",
-      "updatedAt": "2026-12-21T08:50:20Z",
+      "updatedAt": "2026-12-22T06:29:24Z",
       "labels": []
     },
     {
@@ -14071,9 +15331,9 @@
     {
       "number": 3184,
       "title": "arch: authorise tranche 17 and activate the five architecture-buildout projects on the live record",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3184",
-      "updatedAt": "2026-12-21T20:59:02Z",
+      "updatedAt": "2026-12-22T07:20:28Z",
       "labels": [
         {
           "name": "unit",
@@ -32182,7 +33442,7 @@
       "title": "conversation: the seat-scoped surface, wire contract and renderer sit as 12 unpushed commits",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3045",
-      "updatedAt": "2026-12-20T17:18:59Z",
+      "updatedAt": "2026-12-22T07:14:20Z",
       "labels": [
         {
           "name": "unit",
@@ -114190,7 +115450,7 @@
       "title": "ci: the walk job installs Chromium on a Playwright-supported runner image so walk-gate is not blocked by an apt failure",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2202",
-      "updatedAt": "2026-12-20T17:15:13Z",
+      "updatedAt": "2026-12-22T07:14:21Z",
       "labels": [
         {
           "name": "unit",
@@ -153267,9 +154527,9 @@
     {
       "number": 1893,
       "title": "ci: compile once with a nextest archive and fan tests out to eight shards",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1893",
-      "updatedAt": "2026-12-21T11:08:43Z",
+      "updatedAt": "2026-12-22T07:35:46Z",
       "labels": [
         {
           "name": "unit",
