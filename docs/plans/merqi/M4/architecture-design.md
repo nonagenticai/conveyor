@@ -1,0 +1,100 @@
+---
+document: merqi/M4/architecture-design
+version: 1
+status: draft
+project: M4
+category: architecture-design
+owner: solution-architect
+reviewer: programme-architect
+review_date: 2027-01-15
+---
+
+# M4 — marketing capability: architecture design (M4.1)
+
+Status: design and acceptance verify record, authored from existing repository evidence. This
+document claims no live execution and no test pass of its own; every live clause is marked
+live-pending.
+
+## Scenario (M4.1)
+
+From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
+
+> **M4.1 — a target is discovered, enriched and recorded as typed cards.** Given a target profile,
+> when the discovery procedure runs, then the company and contact cards are recorded with their
+> typed fields and sources, and the run and its evidence are visible in both clients.
+
+## Design grounded in the repository
+
+- **Campaigns and leads are programme work and typed cards, not a new CRM.** D5
+  (`docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md`) fixes the operating
+  model: a campaign is an MSP programme/project, a lead is a typed card with linked
+  contact/company context, and the work rides the existing Portfolio & plan destinations. No
+  Marketing/Sales rooms or line-management entities are introduced.
+- **Discovery and enrichment reuse the registered read actions.** The repository registers the
+  web capture actions `webscraper.scrape_url` and `webscraper.scrape_bulk` in
+  `crates/actions/src/integrations/research.rs`, the eight `research.*` evidence actions in
+  `crates/actions/src/integrations/research_evidence.rs`, and the analysis family
+  (`analyse.site`, `analyse.content`, `analyse.brand`, `analyse.brand_extract`, `analyse.icp`,
+  `analyse.assess`, `analyse.report`) under `crates/actions/src/analysis/`. The M2 architecture
+  design (`docs/plans/merqi/M2/architecture-design.md`) names these same actions as the analysis
+  supply for the content programme. The discovery procedure therefore assembles existing tool
+  calls rather than adding a second scraping or analysis service.
+- **Recording a target as typed cards already has a code path.**
+  `crates/actions/src/lead.rs` registers `lead.capture`: one inbound request writes one `lead`
+  card and one `lead_capture` row in the same transaction, with a 10-minute same-address dedupe
+  and rolling-day caps (3 per address, 20 per source). Schema migration
+  `migrations/0192_lead_capture.sql` creates that record. `crates/actions/src/campaign.rs`
+  registers `campaign.create` and `lead.intake`, writing a typed `crm_lead` card with ensured
+  custom fields, a consent state and an accountable seat; migration
+  `migrations/0208_campaign_lead_sales.sql` creates the `campaign`, `lead` and
+  `sales_transition` tables with tenant-isolation RLS. The later qualification/handover records
+  live in `migrations/0212_lead_qualification_handover.sql` and
+  `crates/actions/src/lead_handover.rs` (see `docs/plans/merqi/M4/acceptance/handover.md`).
+- **Evidence and outcome stay on the existing records.** A run is the existing process run and
+  action-invocation ledger, a card carries its typed fields and sources, and `lead.qualification`
+  snapshots criteria, evidence and band on `lead_qualification` rows. Suppression is server-side
+  in `crates/actions/src/email.rs` against `email_suppression`
+  (`migrations/0194_email_suppression.sql`), centralised for the outreach boundary.
+- **Boundary:** the discovery/enrichment procedure is an orchestration over these existing actions
+  and records; it introduces no new store, queue, client or external publishing path (D7's
+  documents-only boundary).
+
+## Sources
+
+- `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`
+- `docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md`
+- `docs/plans/merqi/M0/decisions/D7-content-capability-scope.md`
+- `docs/plans/merqi/M2/architecture-design.md`
+- `docs/plans/merqi/M2/client-surface-map.md`
+- `crates/actions/src/lead.rs`
+- `crates/actions/src/campaign.rs`
+- `crates/actions/src/lead_handover.rs`
+- `crates/actions/src/email.rs`
+- `crates/actions/src/integrations/research.rs`
+- `crates/actions/src/integrations/research_evidence.rs`
+- `crates/actions/src/analysis/`
+- `crates/actions/tests/lead_capture.rs`
+- `crates/actions/tests/campaign_lead.rs`
+- `crates/actions/tests/campaign_join.rs`
+- `crates/actions/tests/lead_qualification_handover.rs`
+- `crates/actions/tests/m4.rs`
+- `migrations/0192_lead_capture.sql`
+- `migrations/0194_email_suppression.sql`
+- `migrations/0208_campaign_lead_sales.sql`
+- `migrations/0212_lead_qualification_handover.sql`
+- `docs/plans/merqi/M4/acceptance/handover.md`
+
+## Evidence status
+
+The cited source modules, migrations, tests and decisions exist in the repository at this
+revision. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is
+not claimed by this document. The end-to-end discovery procedure and its live read-back are not
+executed here.
+
+## Live clauses
+
+| Clause | State |
+|---|---|
+| A live target-profile discovery run records company and contact cards with typed fields and sources in a deployed tenant | live-pending |
+| The run and its evidence are visible in both deployed clients (operator app and walk Portfolio & plan destinations) | live-pending |
+| Enrichment proceeds only within the recorded consent, suppression and licence/budget gates on a live deployment | live-pending |

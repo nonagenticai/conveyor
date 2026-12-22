@@ -1,0 +1,83 @@
+---
+document: merqi/M4/acceptance/destinations
+version: 1
+status: draft
+project: M4
+category: acceptance
+owner: solution-architect
+reviewer: programme-architect
+review_date: 2027-01-15
+---
+
+# M4 acceptance — marketing work on the existing destinations (M4.4)
+
+Status: acceptance verify record authored from existing repository evidence. No deployed UI is
+claimed; every live clause is marked live-pending.
+
+## Scenario (M4.4)
+
+From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
+
+> **M4.4 — the marketing work is reachable on the existing destinations.** Given M2's
+> client-surface reuse map, when the capability is delivered, then the operator app renders it on
+> the existing Portfolio & plan routes, and no new walk room is required.
+
+## Design grounded in the repository
+
+- **The reuse map is the authority.** `docs/plans/merqi/M2/client-surface-map.md` maps every
+  content capability screen onto an existing destination and states that no new walk room,
+  department or GEMBA spec amendment is proposed. `docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md`
+  fixes the same boundary for Marketing and Sales: campaign, lead and pipeline work rides
+  `/portfolio`, `/portfolio/:programme_id`, `/programme`, `/plan`, `/validation`, `/execution`,
+  `/boards`, `/board/:board_id` and `/card/:card_id`; no Marketing/Sales room is built.
+- **The operator-app routes exist.** `apps/web/src/app.rs` registers the Portfolio and plan
+  routes (`/portfolio`, `/portfolio/:programme_id`, `/programme`, `/plan`) and mounts
+  `PortfolioScreen`, `ProgrammeScreen` and `PlanScreen`; the portfolio screen lives in
+  `apps/web/src/screens/v2.rs`, the plan screen in `apps/web/src/screens/plan.rs`, and the board
+  and project screens in `apps/web/src/screens/boards.rs` and `apps/web/src/screens/projects.rs`.
+  `apps/web/src/status.rs` enumerates the same destination rooms.
+- **The read surfaces have executable browser coverage in the repository.**
+  `apps/web/e2e/portfolio.spec.ts`, `apps/web/e2e/portfolio-read.spec.ts`,
+  `apps/web/e2e/programme.spec.ts` and `apps/web/e2e/plan.spec.ts` exercise the existing
+  portfolio, programme and plan reads through the real API actions (`portfolios.list`,
+  `portfolio.in_flight`, `programmes.*`, WBS/baseline actions).
+- **Marketing records render through those reads.** Campaign, lead and typed card records are the
+  existing programme/project/board/card records (`docs/plans/merqi/M2/architecture-design.md`,
+  `crates/actions/src/campaign.rs`, `crates/actions/src/lead.rs`), so no new route or walk room is
+  required to make the marketing work reachable; no new client destination is added by this
+  project.
+
+## Sources
+
+- `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`
+- `docs/plans/merqi/M0/decisions/D1-gemba-marketing-sales-placement.md`
+- `docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md`
+- `docs/plans/merqi/M2/architecture-design.md`
+- `docs/plans/merqi/M2/client-surface-map.md`
+- `apps/web/src/app.rs`
+- `apps/web/src/status.rs`
+- `apps/web/src/screens/v2.rs`
+- `apps/web/src/screens/plan.rs`
+- `apps/web/src/screens/projects.rs`
+- `apps/web/src/screens/boards.rs`
+- `apps/web/e2e/portfolio.spec.ts`
+- `apps/web/e2e/portfolio-read.spec.ts`
+- `apps/web/e2e/programme.spec.ts`
+- `apps/web/e2e/plan.spec.ts`
+- `crates/actions/src/campaign.rs`
+- `crates/actions/src/lead.rs`
+- `crates/actions/src/lead_handover.rs`
+
+## Evidence status
+
+The routes, screens, e2e specs and design decisions exist in the repository. The browser e2e
+runtime verdict needs the browser lease and a served studio and is not claimed here; no live
+deployment was inspected.
+
+## Live clauses
+
+| Clause | State |
+|---|---|
+| The deployed operator app renders campaign, lead and pipeline work on the existing Portfolio & plan routes | live-pending |
+| The deployed walk renders the same work through its existing Portfolio & plan destinations with no new room | live-pending |
+| The browser e2e specs pass against the deployed build | live-pending |
