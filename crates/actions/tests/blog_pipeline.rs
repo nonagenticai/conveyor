@@ -3526,8 +3526,8 @@ async fn full_run_reaches_the_validated_publish_plan() {
         .expect("the register entry");
     assert_eq!(
         register["register_edit"]["rqs"],
-        json!(["RQ-1:context", "RQ-2:context"]),
-        "the plan carries one register edit per effective manifest RQ; repo_path-only evidence is hypothesis and downgrades supports to context"
+        json!(["RQ-1:context, RQ-2:context"]),
+        "the plan carries the effective contract RQs; RegisterEditIn splits the contract's comma-separated string inside its array schema"
     );
     assert_eq!(register["register_edit"]["article_slug"], json!(slug));
 
