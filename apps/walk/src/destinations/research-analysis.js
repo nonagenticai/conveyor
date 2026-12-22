@@ -67,8 +67,8 @@ export async function render(ctx) {
         body.append(
           table(
             "Snapshot verification",
-            ["Run", "Verified"],
-            [[text(first, "run_id"), text(verify, "verified")]],
+            ["Run", "Intact"],
+            [[text(first, "run_id"), text(verify, "intact")]],
             "walk-research-analysis-verify",
           ),
         );

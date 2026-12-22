@@ -43,7 +43,7 @@ use conveyor_store::seed_organisation::{
     LEGAL_RESEARCH_PROFILE_KEY, legal_research_profile_definition, seed_legal_research_profile,
     seed_research_organisation,
 };
-use serde_json::{Value, json};
+use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -609,7 +609,9 @@ async fn a_terminology_mapping_is_proposed_accepted_and_immutable() {
     assert_eq!(view.reviewer_user_id, None);
     assert_eq!(view.claim_statement, "C1 maps to S1");
 
-    // One mapping per mapping claim: the unique (tenant_id, claim_id) refuses a second row.
+    // One mapping per mapping claim: the unique (tenant_id, claim_id) refuses a second row. A
+    // unique violation aborts its transaction, so the probe runs in its own scoped transaction.
+    let mut dup_tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let duplicate: Result<Uuid, sqlx::Error> = sqlx::query_scalar(
         "INSERT INTO research_terminology_mapping
              (tenant_id, project_id, claim_id, from_vocabulary, from_code, to_vocabulary, to_code,
@@ -620,9 +622,10 @@ async fn a_terminology_mapping_is_proposed_accepted_and_immutable() {
     .bind(seeded.tenant)
     .bind(seeded.project)
     .bind(claim.id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut *dup_tx)
     .await;
     assert!(duplicate.is_err(), "one mapping per mapping claim");
+    drop(dup_tx);
 
     // Accept through the claim's human-only gate: the reviewer is the accepting human.
     let pending = seed_pending_approval(&db, seeded.tenant, "research.claim.accept").await;
@@ -667,24 +670,29 @@ async fn a_terminology_mapping_is_proposed_accepted_and_immutable() {
             .is_empty()
     );
 
-    // The mapping row is immutable at the database too (runtime role: trigger refuses).
+    // The mapping row is immutable at the database too (runtime role: trigger refuses). Each
+    // refused statement aborts its transaction, so each runs in its own scoped transaction.
+    let mut probe = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let updated =
         sqlx::query("UPDATE research_terminology_mapping SET relation = 'broader' WHERE id = $1")
             .bind(row.id)
-            .execute(&mut *tx)
+            .execute(&mut *probe)
             .await;
     assert!(
         updated.is_err(),
         "an append-only mapping cannot be rewritten: {updated:?}"
     );
+    drop(probe);
+    let mut probe = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let deleted = sqlx::query("DELETE FROM research_terminology_mapping WHERE id = $1")
         .bind(row.id)
-        .execute(&mut *tx)
+        .execute(&mut *probe)
         .await;
     assert!(
         deleted.is_err(),
         "an append-only mapping cannot be deleted: {deleted:?}"
     );
+    drop(probe);
 
     // RLS: another tenant cannot read the mapping.
     let mut other_tx = begin_scoped(&db.runtime, other_tenant)

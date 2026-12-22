@@ -140,6 +140,8 @@ mod research_compat;
 mod research_consumers;
 #[path = "research_evidence.rs"]
 mod research_evidence;
+#[path = "research_governance.rs"]
+mod research_governance;
 #[path = "research_legal.rs"]
 mod research_legal;
 #[path = "research_output.rs"]

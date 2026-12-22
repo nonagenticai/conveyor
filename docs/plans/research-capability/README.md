@@ -179,7 +179,9 @@ installable into any tenant):
   departments (strategy/marketing/sales) using the same jobs/procedures; legal research in a
   `legal` department/profile; CS research in the software tenant's R&D/engineering departments.
 - **Positions and RACI.** The research governance board is a `governance_body` with a standing
-  `meeting_type`; RACI assigns exactly one `A` per protocol/project. The `legal_governance_owner` is
+  `meeting_type`; RACI assigns exactly one `A` per protocol/project. (R11 seeds the board, its
+  forum type and the `A` over the research governance department, and `research.protocol_lock`
+  accepts only the project's seated accountable holder.) The `legal_governance_owner` is
   a `position` whose `position_authority` holds `research.interpretation_accept` (and the ADR
   acceptance) — **vacant by default**, which enforces the vacancy default mechanically
   (`409 position_vacant`).

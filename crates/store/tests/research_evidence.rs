@@ -503,7 +503,7 @@ async fn an_interpretation_above_machine_proposed_needs_a_seated_authority_holde
     let counts = seed_research_organisation(&db.super_pool, "research-interpretation")
         .await
         .expect("install the research organisation");
-    assert_eq!(counts.authority_created, 2);
+    assert_eq!(counts.authority_created, 3);
     let seat_id: Uuid = sqlx::query_scalar(
         "SELECT p.id FROM position p
            JOIN job_catalogue j ON j.id = p.job_id AND j.tenant_id = p.tenant_id

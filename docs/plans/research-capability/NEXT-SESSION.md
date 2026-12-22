@@ -35,7 +35,41 @@ needs a catalogue entry (table + every column: definition, glossary term, owner,
 retention class) and a `CONTEXT_RULES` match; `--write` regenerates the catalogue JSON, the
 Markdown section, the ERD and `docs/design/architecture.js` once the authored fields are set.
 
-## Where things stand (2026-12-22, after R10)
+## Where things stand (2026-12-22, after R11)
+
+- **R7–R10 audit (owner decision 2026-12-22: audit before R11):** three read-only static audits
+  of R7/R8, R9 and R10; the confirmed defects were fixed in the same commit set —
+  - R9: `research_import_record.ordinal` (migration 0248) for deterministic submission order;
+    a non-object submitted record is quarantined wrapped in `{"value": ...}` (never a CHECK
+    500); a NULL `project_id` on the protocol version's protocol is a typed
+    `invalid_value`; `meta.<key>: null` falls back to the nested identifier; export create is
+    idempotent under a concurrent duplicate (`ON CONFLICT DO NOTHING` + read-back) and
+    pre-checks the JSON document; `cite_research_tx` pre-checks the strategy claim;
+    `strategy.claim_add` declares `research:read`/`research:write`; the SCIENTIFIC-COMPAT map
+    gains the `stages` family; `research_consumers.rs` / `research_legal.rs` append-only probes
+    run in their own transactions (a refused statement aborts its tx).
+  - R8: `source_resolve` NotFound returns the requested identifier; `valid_hash` is lowercase
+    hex only; `mapping_propose_tx` ties the protocol version to the project; `appraise_draft`
+    `generate=true` includes the observation/claim body (and 404s first); `source_resolve`
+    validates rights/origin before dedupe and stamps the discovery origin only on the discovery
+    branch; `PMID:` parses case-insensitively; the R8.2 test restores the discovery env var.
+  - R10: dedupe resolution reads the nested `current_resolution.resolution`; the walk analysis
+    destination reads `intact` (not `verified`); `research.protocol_get` is a read in the walk
+    catalog and in the web console (which now has a protocol detail panel); web empty states
+    name an absent read (`research.X is not in this role's manifest`) instead of claiming no
+    data; `research.protocol_get` literal restored for the walk-read parity.
+  - Catalogue: `research_import_record.ordinal` (+ glossary term), `data-entities.json` and
+    generated architecture artefacts regenerated.
+- **R11 research governance implemented and committed locally (2026-12-22):** the research
+  governance board (`governance_body` `research_governance_board`, draft), its standing
+  `meeting_type` (`research_governance_review`), the `research_lead` /
+  `research_governance_owner` seats (the legal seat stays vacant), RACI `A` over the research
+  governance department, `accountable_holder_tx`, and the RACI accountable enforcement on
+  `research.protocol_lock` (request: `research_accountable_missing` / `position_vacant` /
+  `research_accountable_is_requester`; decide effect: only the accountable holder,
+  `research_accountable_required`). No migration. Tests
+  `crates/store/tests/research_governance.rs` (`@verify=R11.1`, `R11.2`) and
+  `crates/actions/tests/research_governance.rs` (`@verify=R11.3`).
 
 - R0 (design + plan) committed on the lane, baseline `origin/main@e14904175c`.
 - **R1–R8** implemented and committed locally (see git log and the sections below; unchanged from
@@ -122,7 +156,16 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
     `apps/walk/e2e/research/research.spec.ts`; `docs/evidence/ui-parity.{json,md}` regenerated.
   - Static gates green: the walk set above (`--check --game` 0 gaps; grounding 88 routes/0
     unmapped; `--self-test` 0 failing; `ui-parity --check`; `apps/walk` node tests 85 pass).
-- **Not yet validated (deferred to the deep-validation step, needs a compile):**
+- **Compile status (targeted check, owner-approved this session 2026-12-22):**
+  `cargo-guard.py clippy -p conveyor-store -p conveyor-actions --all-targets -- -D warnings` is
+  clean; `cargo-guard.py check -p conveyor-web -p walk-game -p walk-world -p conveyor-server`
+  is clean. The first compile fixes made: three untyped `query_as` sites (`research_corpus.rs`,
+  `research_dedupe.rs`), `research_denylist.rs` unit test (`expect_err`), a moved `String` in
+  `research_compat.rs` export create, and clippy lints (`too_many_arguments` allows, boxed
+  `SourceOut` in `SourceResolveOut::Resolved`, `then_some`). Tests were type-checked, not run.
+  Note: the shared `target/claude` directory can hand back stale proc-macro/crate artifacts
+  from another worktree; `touch` the source when a macro error looks impossible.
+- **Not yet validated (deferred to the deep-validation step, needs a database and a browser):**
   - `served-spec.lock.json` is **stale** — 71 new research/strategy actions since R1 (63 through
     R8 + 2 in R9-A + 6 in R9-B) change the served OpenAPI (regenerate with the server's `--print-openapi
     --write-lock` flags before any PR). Then add the `walk-action-map.json` grants for the six

@@ -232,16 +232,23 @@ pub async fn mapping_propose_tx(
     if project_exists.is_none() {
         return Err(ResearchMappingStoreError::NotFound("project"));
     }
-    let version_exists: Option<i32> = sqlx::query_scalar(
-        "SELECT 1 FROM research_protocol_version WHERE tenant_id = $1 AND id = $2",
+    // The protocol version must be the project's own: a version whose protocol is anchored to
+    // another project (or to none) is not this project's protocol version.
+    let version_of_project: Option<i32> = sqlx::query_scalar(
+        "SELECT 1
+           FROM research_protocol_version v
+           JOIN research_protocol p
+             ON p.tenant_id = v.tenant_id AND p.id = v.protocol_id
+          WHERE v.tenant_id = $1 AND v.id = $2 AND p.project_id = $3",
     )
     .bind(tenant.as_uuid())
     .bind(input.protocol_version_id)
+    .bind(input.project_id)
     .fetch_optional(&mut *conn)
     .await?;
-    if version_exists.is_none() {
+    if version_of_project.is_none() {
         return Err(ResearchMappingStoreError::NotFound(
-            "research protocol version",
+            "research protocol version of the project",
         ));
     }
     let claim = claim_propose_tx(

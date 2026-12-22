@@ -44,14 +44,6 @@ async fn member(db: &support::TestDb, tenant: Uuid, user: Uuid) {
     .expect("seed membership");
 }
 
-async fn seed_user(db: &support::TestDb, name: &str) -> Uuid {
-    sqlx::query_scalar("INSERT INTO app_user (display_name) VALUES ($1) RETURNING id")
-        .bind(name)
-        .fetch_one(&db.super_pool)
-        .await
-        .expect("seed app_user")
-}
-
 async fn seed_seat(
     db: &support::TestDb,
     tenant: Uuid,
@@ -159,6 +151,7 @@ async fn seed_assignment(
     .expect("seed assignment")
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn seed_decision(
     db: &support::TestDb,
     tenant: Uuid,
@@ -354,7 +347,7 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
     .await;
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
-    let projection = screening_queue_tx(&mut *tx, tenant, version_id, None, None, Some(user1))
+    let projection = screening_queue_tx(&mut tx, tenant, version_id, None, None, Some(user1))
         .await
         .expect("queue projection");
     assert!(!projection.completed);
@@ -383,7 +376,7 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
     assert_eq!(projection.stages[0].pending, 1);
 
     // The seat holder sees its own decision.
-    let own = screening_queue_tx(&mut *tx, tenant, version_id, None, None, Some(user2))
+    let own = screening_queue_tx(&mut tx, tenant, version_id, None, None, Some(user2))
         .await
         .expect("queue projection for the deciding seat");
     let own_row = own
@@ -395,7 +388,7 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
 
     // Stage narrowing and seat narrowing filter the projection.
     let full_text = screening_queue_tx(
-        &mut *tx,
+        &mut tx,
         tenant,
         version_id,
         Some("full_text"),
@@ -406,21 +399,14 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
     .expect("stage filter");
     assert!(full_text.assignments.is_empty());
     let seat_filtered =
-        screening_queue_tx(&mut *tx, tenant, version_id, None, Some(seat1), Some(user1))
+        screening_queue_tx(&mut tx, tenant, version_id, None, Some(seat1), Some(user1))
             .await
             .expect("seat filter");
     assert_eq!(seat_filtered.assignments.len(), 1);
     assert_eq!(seat_filtered.assignments[0].reviewer_position_id, seat1);
 
-    let bad_stage = screening_queue_tx(
-        &mut *tx,
-        tenant,
-        version_id,
-        Some("chat"),
-        None,
-        Some(user1),
-    )
-    .await;
+    let bad_stage =
+        screening_queue_tx(&mut tx, tenant, version_id, Some("chat"), None, Some(user1)).await;
     assert!(matches!(
         bad_stage,
         Err(ResearchCompatStoreError::Invalid(_))
@@ -433,7 +419,7 @@ async fn the_screening_queue_projects_stages_and_blinds_other_seats() {
         .await
         .expect("scope other");
     let cross = screening_queue_tx(
-        &mut *other_tx,
+        &mut other_tx,
         other_tenant,
         version_id,
         None,
@@ -473,11 +459,13 @@ async fn an_import_batch_imports_valid_records_and_quarantines_invalid_ones() {
             "title": "Denied token",
             "meta": {"doi": "10.1000/denied", "note": "research_recommendation"}
         }),
+        // A submitted non-object is quarantined as invalid_record, never a CHECK failure.
+        json!(42),
     ];
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let outcome = import_batch_create_tx(
-        &mut *tx,
+        &mut tx,
         tenant,
         seeded.project,
         version_id,
@@ -488,22 +476,22 @@ async fn an_import_batch_imports_valid_records_and_quarantines_invalid_ones() {
     )
     .await
     .expect("import batch");
-    assert_eq!(outcome.batch.record_count, 5);
+    assert_eq!(outcome.batch.record_count, 6);
     assert_eq!(outcome.batch.imported_count, 1);
-    assert_eq!(outcome.batch.quarantined_count, 4);
+    assert_eq!(outcome.batch.quarantined_count, 5);
     assert_eq!(outcome.imported_record_ids.len(), 1);
-    assert_eq!(outcome.quarantined_record_ids.len(), 4);
+    assert_eq!(outcome.quarantined_record_ids.len(), 5);
 
-    let imported = import_batch_get_tx(&mut *tx, tenant, outcome.batch.id)
+    let imported = import_batch_get_tx(&mut tx, tenant, outcome.batch.id)
         .await
         .expect("batch read");
     assert_eq!(imported.source_system, "pubmed");
     assert_eq!(imported.created_by_kind, "agent");
 
-    let records_out = import_records_tx(&mut *tx, tenant, outcome.batch.id)
+    let records_out = import_records_tx(&mut tx, tenant, outcome.batch.id)
         .await
         .expect("records read");
-    assert_eq!(records_out.len(), 5);
+    assert_eq!(records_out.len(), 6);
     let imported_record = records_out
         .iter()
         .find(|row| row.status == "imported")
@@ -531,18 +519,19 @@ async fn an_import_batch_imports_valid_records_and_quarantines_invalid_ones() {
             "missing_title",
             "missing_identifier",
             "duplicate_in_batch",
-            "denied_identifier"
+            "denied_identifier",
+            "invalid_record"
         ]
     );
-    let quarantined = quarantine_list_tx(&mut *tx, tenant, Some(outcome.batch.id), None, 50)
+    let quarantined = quarantine_list_tx(&mut tx, tenant, Some(outcome.batch.id), None, 50)
         .await
         .expect("quarantine list");
-    assert_eq!(quarantined.len(), 4);
-    let by_protocol = quarantine_list_tx(&mut *tx, tenant, None, Some(version_id), 50)
+    assert_eq!(quarantined.len(), 5);
+    let by_protocol = quarantine_list_tx(&mut tx, tenant, None, Some(version_id), 50)
         .await
         .expect("quarantine list by protocol");
-    assert_eq!(by_protocol.len(), 4);
-    let batches = import_list_tx(&mut *tx, tenant, Some(seeded.project), 20)
+    assert_eq!(by_protocol.len(), 5);
+    let batches = import_list_tx(&mut tx, tenant, Some(seeded.project), 20)
         .await
         .expect("list batches");
     assert_eq!(batches.len(), 1);
@@ -560,7 +549,7 @@ async fn an_import_batch_imports_valid_records_and_quarantines_invalid_ones() {
     let other_version =
         seed_protocol_version(&db, seeded.tenant, other_project, user, "compat-import-2").await;
     let mismatch = import_batch_create_tx(
-        &mut *tx,
+        &mut tx,
         tenant,
         seeded.project,
         other_version,
@@ -591,7 +580,7 @@ async fn an_import_batch_imports_valid_records_and_quarantines_invalid_ones() {
     let mut other_tx = begin_scoped(&db.runtime, other_tenant)
         .await
         .expect("scope other");
-    let hidden = import_batch_get_tx(&mut *other_tx, other_tenant, outcome.batch.id).await;
+    let hidden = import_batch_get_tx(&mut other_tx, other_tenant, outcome.batch.id).await;
     assert!(matches!(hidden, Err(ResearchCompatStoreError::NotFound(_))));
     let count: i64 =
         sqlx::query_scalar("SELECT count(*) FROM research_import_batch WHERE tenant_id = $1")
@@ -640,7 +629,7 @@ async fn an_export_bundle_pins_a_published_output_and_reports_drift() {
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
 
     // Export of a published output pins the bundle manifest and its hash.
-    let export = export_create_tx(&mut *tx, tenant, published.output_id, "user", Some(user))
+    let export = export_create_tx(&mut tx, tenant, published.output_id, "user", Some(user))
         .await
         .expect("export the published output");
     assert_eq!(export.output_id, published.output_id);
@@ -652,12 +641,12 @@ async fn an_export_bundle_pins_a_published_output_and_reports_drift() {
         json!("conveyor.research.export_bundle/1")
     );
     // The content-addressed export resolves to the same row on repeat.
-    let again = export_create_tx(&mut *tx, tenant, published.output_id, "user", Some(user))
+    let again = export_create_tx(&mut tx, tenant, published.output_id, "user", Some(user))
         .await
         .expect("repeat export");
     assert_eq!(again.id, export.id);
 
-    let verified = export_verify_tx(&mut *tx, tenant, export.id)
+    let verified = export_verify_tx(&mut tx, tenant, export.id)
         .await
         .expect("verify the export");
     assert_eq!(verified.verdict, "verified");
@@ -669,16 +658,16 @@ async fn an_export_bundle_pins_a_published_output_and_reports_drift() {
     assert_eq!(verified.output_status.as_deref(), Some("published"));
 
     // A drifted output (manifest body no longer matches its recorded manifest hash) drifts.
-    let drifted_export = export_create_tx(&mut *tx, tenant, drifted.output_id, "user", Some(user))
+    let drifted_export = export_create_tx(&mut tx, tenant, drifted.output_id, "user", Some(user))
         .await
         .expect("export the inconsistent published output");
-    let drift = export_verify_tx(&mut *tx, tenant, drifted_export.id)
+    let drift = export_verify_tx(&mut tx, tenant, drifted_export.id)
         .await
         .expect("verify the drifted export");
     assert_eq!(drift.verdict, "drifted");
 
     // An unpublished output is refused, with no export row written.
-    let refused = export_create_tx(&mut *tx, tenant, prepared, "user", Some(user)).await;
+    let refused = export_create_tx(&mut tx, tenant, prepared, "user", Some(user)).await;
     assert!(
         matches!(refused, Err(ResearchCompatStoreError::OutputNotPublished(ref state)) if state == "prepared"),
         "an unpublished output is refused: {refused:?}"
@@ -714,6 +703,6 @@ async fn an_export_bundle_pins_a_published_output_and_reports_drift() {
     let mut other_tx = begin_scoped(&db.runtime, other_tenant)
         .await
         .expect("scope other");
-    let hidden = export_verify_tx(&mut *other_tx, other_tenant, export.id).await;
+    let hidden = export_verify_tx(&mut other_tx, other_tenant, export.id).await;
     assert!(matches!(hidden, Err(ResearchCompatStoreError::NotFound(_))));
 }

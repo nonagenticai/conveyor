@@ -11,7 +11,6 @@ const ACTIONS = [
   ["research.profile_get", "Profile detail"],
   ["research.profile_pin", "Pin profile to project"],
   ["research.protocol_create", "New protocol"],
-  ["research.protocol_get", "Protocol detail"],
   ["research.protocol_version", "Protocol version"],
   ["research.protocol_lock", "Lock protocol version"],
 ];

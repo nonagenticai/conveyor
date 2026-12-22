@@ -2247,6 +2247,22 @@
   ],
   "positions": [
     {
+      "title": "Research lead",
+      "industry": "research",
+      "department": "research governance",
+      "job": "research_lead",
+      "authority": [
+        {"action": "research.protocol.lock", "decision_class": "approve", "allowed": true}
+      ]
+    },
+    {
+      "title": "Research governance owner",
+      "industry": "research",
+      "department": "research governance",
+      "job": "research_governance_owner",
+      "authority": []
+    },
+    {
       "title": "Legal governance owner",
       "industry": "research",
       "department": "research governance",

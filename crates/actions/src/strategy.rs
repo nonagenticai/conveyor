@@ -1055,7 +1055,7 @@ async fn strategy_set_get(
     name = "strategy.claim_add",
     version = 1,
     kind = "internal",
-    scopes = ["documents:write"],
+    scopes = ["documents:write", "research:read", "research:write"],
     idempotent = false,
     timeout_ms = 30000,
     effect = "write",

@@ -3629,7 +3629,7 @@
     {
       "path": "/platform",
       "title": "Platform",
-      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments \u2014 and the action console, where every manifest action is describable and invocable.",
+      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments — and the action console, where every manifest action is describable and invocable.",
       "level": 6,
       "reads": [
         {
@@ -4790,7 +4790,7 @@
     {
       "path": "/proofs",
       "title": "Proofs",
-      "lede": "The tenant's proof catalogue \u2014 certificates and named gaps kept separate from proofs.",
+      "lede": "The tenant's proof catalogue — certificates and named gaps kept separate from proofs.",
       "level": 3,
       "reads": [
         {
@@ -5288,6 +5288,27 @@
               "key": "updated_at"
             }
           ]
+        },
+        {
+          "action": "research.protocol_get",
+          "input": {
+            "protocol_id": "@0:/protocols/0/id"
+          },
+          "title": "Protocol",
+          "columns": [
+            {
+              "label": "Protocol",
+              "key": "protocol.title"
+            },
+            {
+              "label": "Locked version",
+              "key": "locked_version.version_no"
+            },
+            {
+              "label": "Status",
+              "key": "locked_version.status"
+            }
+          ]
         }
       ],
       "actions": [
@@ -5319,11 +5340,6 @@
         {
           "action": "research.protocol_create",
           "label": "New protocol",
-          "input": {}
-        },
-        {
-          "action": "research.protocol_get",
-          "label": "Protocol detail",
           "input": {}
         },
         {
@@ -5485,7 +5501,7 @@
     {
       "path": "/research/screening",
       "title": "Research screening",
-      "lede": "The PRISMA screening queue, stage counts, conflicts and the screening policy \u2014 the blinded decision view, never another reviewer's content.",
+      "lede": "The PRISMA screening queue, stage counts, conflicts and the screening policy — the blinded decision view, never another reviewer's content.",
       "level": 3,
       "reads": [
         {
@@ -5712,7 +5728,7 @@
     {
       "path": "/research/evidence",
       "title": "Research evidence",
-      "lede": "The evidence \u2192 observation \u2192 claim spine, the terminology mappings and the claim trace: claim \u2192 evidence \u2192 source \u2192 document hash.",
+      "lede": "The evidence → observation → claim spine, the terminology mappings and the claim trace: claim → evidence → source → document hash.",
       "level": 3,
       "reads": [
         {

@@ -115,7 +115,7 @@ use store::research_profile::{
     ResearchProfileVersionSummary,
 };
 use store::research_protocol::{
-    NewResearchProtocol, NewResearchProtocolVersion, ResearchProtocolRow,
+    NewResearchProtocol, NewResearchProtocolVersion, ProtocolAccountable, ResearchProtocolRow,
     ResearchProtocolStoreError, ResearchProtocolVersionRow, ResearchProtocolVersionSummary,
 };
 use store::research_source::{NewResearchSource, ResearchSourceRow, ResearchSourceStoreError};
@@ -1171,6 +1171,38 @@ fn source_error(error: ResearchSourceStoreError, action: &str) -> ActionError {
     }
 }
 
+/// The RACI accountable holder of a protocol's project, or the typed refusal (design §4.2).
+///
+/// `409 research_accountable_missing` — the protocol has no project or the project has no RACI
+/// `A` row; `409 position_vacant` — the `A` seat is closed or vacant.
+async fn protocol_accountable_holder_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+) -> Result<Uuid, ActionError> {
+    match store::research_protocol::accountable_holder_tx(conn, tenant, project_id)
+        .await
+        .map_err(|error| protocol_error(error, "research.protocol_lock"))?
+    {
+        ProtocolAccountable::NotAnchored => Err(ActionError::new(
+            409,
+            "research_accountable_missing",
+            "the protocol is not anchored to a project, so it has no RACI accountable seat",
+        )),
+        ProtocolAccountable::Missing => Err(ActionError::new(
+            409,
+            "research_accountable_missing",
+            "the protocol's project has no RACI accountable (A) seat",
+        )),
+        ProtocolAccountable::Vacant => Err(ActionError::new(
+            409,
+            "position_vacant",
+            "the RACI accountable seat is closed or has no holder",
+        )),
+        ProtocolAccountable::Held(holder) => Ok(holder),
+    }
+}
+
 fn protocol_error(error: ResearchProtocolStoreError, action: &str) -> ActionError {
     match error {
         ResearchProtocolStoreError::Database(error) => store_error(error, action),
@@ -1570,6 +1602,18 @@ async fn research_protocol_lock(
         store::research_protocol::protocol_get_tx(&mut *tx, ctx.tenant, version.protocol_id)
             .await
             .map_err(|error| protocol_error(error, action))?;
+    // The project's RACI accountable seat must exist and be seated, and the accountable holder
+    // cannot be the requester: the accountable is the decider of the lock.
+    let accountable =
+        protocol_accountable_holder_tx(&mut *tx, ctx.tenant, protocol.project_id).await?;
+    if accountable == ctx.actor_id {
+        return Err(ActionError::new(
+            409,
+            "research_accountable_is_requester",
+            "the accountable holder cannot request the lock of their own protocol; \
+             another accountable holder must",
+        ));
+    }
     let target = format!("{PROTOCOL_VERSION_TARGET_PREFIX}{}", version.id);
     // One pending lock gate per version: a repeated request returns the gate already open.
     let pending: Option<Uuid> = sqlx::query_scalar(
@@ -1985,6 +2029,23 @@ pub(crate) async fn apply_research_gate_effect_tx(
                         "approvals.decide: research protocol version {version_id} changed after \
                          the approval was requested"
                     ),
+                ));
+            }
+            // Re-check the RACI accountable rule at decide time: the seat or its holder may
+            // have changed since the gate was requested, and only the accountable holder may
+            // approve the lock.
+            let protocol =
+                store::research_protocol::protocol_get_tx(&mut *tx, tenant, version.protocol_id)
+                    .await
+                    .map_err(|error| protocol_error(error, "approvals.decide"))?;
+            let holder =
+                protocol_accountable_holder_tx(&mut *tx, tenant, protocol.project_id).await?;
+            if holder != approver {
+                return Err(ActionError::new(
+                    409,
+                    "research_accountable_required",
+                    "only the holder of the protocol project's RACI accountable (A) seat may \
+                     approve the protocol lock",
                 ));
             }
             store::research_protocol::apply_protocol_lock_tx(
@@ -4553,11 +4614,15 @@ fn blinded_decision_view(
         round_number: row.round_number,
         reviewer_position_id: row.reviewer_position_id,
         blinded: !visible,
-        decision: visible.then(|| row.decision.clone()),
-        reason_code: visible.then(|| row.reason_code.clone()),
-        rationale: visible.then(|| row.rationale.clone()),
-        decided_by_user_id: visible.then(|| row.decided_by_user_id).flatten(),
-        decided_by_kind: visible.then(|| row.decided_by_kind.clone()),
+        decision: visible.then_some(row.decision.clone()),
+        reason_code: visible.then_some(row.reason_code.clone()),
+        rationale: visible.then_some(row.rationale.clone()),
+        decided_by_user_id: if visible {
+            row.decided_by_user_id
+        } else {
+            None
+        },
+        decided_by_kind: visible.then_some(row.decided_by_kind.clone()),
         created_at: row.created_at,
     }
 }
@@ -7525,7 +7590,7 @@ fn parse_research_identifier(raw: &str) -> Option<ParsedIdentifier> {
         });
     }
     for prefix in ["pmid:", "pmid :"] {
-        if let Some(value) = trimmed.strip_prefix(prefix) {
+        if let Some(value) = lower.strip_prefix(prefix).map(|_| &trimmed[prefix.len()..]) {
             let value = value.trim();
             if !value.is_empty() && value.chars().all(|ch| ch.is_ascii_digit()) {
                 return Some(ParsedIdentifier {
@@ -7756,7 +7821,7 @@ pub enum SourceResolveOut {
     /// The identifier resolved to a research source (newly registered or deduplicated).
     Resolved {
         /// The research source record.
-        source: SourceOut,
+        source: Box<SourceOut>,
         /// True when an existing record matched the identifier and was returned unchanged.
         deduped: bool,
     },
@@ -7798,20 +7863,6 @@ async fn research_source_resolve(
             "identifier is a DOI, PMID (pmid:<id>), arXiv id (arxiv:<id>) or URL",
         ));
     };
-    if let Some(existing) = store::research_source::source_find_by_identifier_tx(
-        &mut *tx,
-        ctx.tenant,
-        parsed.kind,
-        &parsed.value,
-    )
-    .await
-    .map_err(|error| source_error(error, action))?
-    {
-        return Ok(SourceResolveOut::Resolved {
-            source: source_view(&existing),
-            deduped: true,
-        });
-    }
     let rights = match input.rights {
         Some(value) if value.is_object() => value,
         Some(_) => {
@@ -7834,6 +7885,20 @@ async fn research_source_resolve(
         }
         None => json!({}),
     };
+    if let Some(existing) = store::research_source::source_find_by_identifier_tx(
+        &mut *tx,
+        ctx.tenant,
+        parsed.kind,
+        &parsed.value,
+    )
+    .await
+    .map_err(|error| source_error(error, action))?
+    {
+        return Ok(SourceResolveOut::Resolved {
+            source: Box::new(source_view(&existing)),
+            deduped: true,
+        });
+    }
     let (title, authors, year, kind, meta) = if parsed.kind == "url" {
         (
             parsed.value.clone(),
@@ -7855,8 +7920,10 @@ async fn research_source_resolve(
             ToolInvoke::Unavailable(reason) => {
                 return Ok(SourceResolveOut::Unavailable { reason });
             }
-            ToolInvoke::NotFound(reason) => {
-                return Ok(SourceResolveOut::NotFound { identifier: reason });
+            ToolInvoke::NotFound(_) => {
+                return Ok(SourceResolveOut::NotFound {
+                    identifier: input.identifier.trim().to_owned(),
+                });
             }
             ToolInvoke::Failed(reason) => {
                 return Ok(SourceResolveOut::Unavailable { reason });
@@ -7882,7 +7949,10 @@ async fn research_source_resolve(
             Value::Object(meta),
         )
     };
-    if let Some(map) = origin.as_object_mut() {
+    // The discovery stamps belong to the discovery branch; a plain URL capture never called it.
+    if parsed.kind != "url"
+        && let Some(map) = origin.as_object_mut()
+    {
         map.insert("via".to_owned(), json!("discovery.paper"));
         map.insert("identifier".to_owned(), json!(parsed.lookup_id));
         map.insert("retrieved_at".to_owned(), json!(Utc::now().to_rfc3339()));
@@ -7907,7 +7977,7 @@ async fn research_source_resolve(
     .await
     .map_err(|error| source_error(error, action))?;
     Ok(SourceResolveOut::Resolved {
-        source: source_view(&created),
+        source: Box::new(source_view(&created)),
         deduped: false,
     })
 }
@@ -7972,7 +8042,6 @@ async fn research_source_capture(
     ctx: HandlerCtx,
     input: SourceCaptureIn,
 ) -> Result<SourceCaptureOut, ActionError> {
-    let action = "research.source_capture";
     let url = input.url.trim();
     if url.is_empty() {
         return Err(invalid("url", "required", "url must not be empty"));
@@ -8808,8 +8877,8 @@ async fn research_appraise_draft(
     }
     let generated = input.generate.unwrap_or(false);
     let (judgements, rationale, method, model, prompt_version) = if generated {
-        let target_body = if target_kind == "document" {
-            store::document::get_document_tx(&mut *tx, ctx.tenant, input.target_id)
+        let target_body = match target_kind.as_str() {
+            "document" => store::document::get_document_tx(&mut *tx, ctx.tenant, input.target_id)
                 .await
                 .map_err(|error| {
                     tracing::error!(%error, "research.appraise_draft: read the document");
@@ -8817,9 +8886,39 @@ async fn research_appraise_draft(
                 })?
                 .ok_or_else(|| ActionError::resource_not_found("such document"))?
                 .body
+                .unwrap_or_default(),
+            "observation" => {
+                let row = store::research_observation::observation_get_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    input.target_id,
+                )
+                .await
+                .map_err(|error| observation_error(error, action))?;
+                serde_json::to_string(&json!({
+                    "subject": row.subject,
+                    "field": row.field,
+                    "value": row.value,
+                    "state": row.state,
+                }))
                 .unwrap_or_default()
-        } else {
-            String::new()
+            }
+            "claim" => {
+                let row =
+                    store::research_claim::claim_get_tx(&mut *tx, ctx.tenant, input.target_id)
+                        .await
+                        .map_err(|error| claim_error(error, action))?;
+                serde_json::to_string(&json!({
+                    "kind": row.kind,
+                    "statement": row.statement,
+                    "assertion_basis": row.assertion_basis,
+                    "basis_text": row.basis_text,
+                    "interpretation_state": row.interpretation_state,
+                    "state": row.state,
+                }))
+                .unwrap_or_default()
+            }
+            _ => String::new(),
         };
         let instruction = input.instruction.as_deref().unwrap_or("").trim();
         let system = "You draft a research appraisal for a human to review. Answer with one \

@@ -227,7 +227,7 @@ pub async fn corpus_create_tx(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
          RETURNING {CORPUS_COLUMNS}"
     );
-    let corpus = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+    let corpus: ResearchCorpusRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(&input.key)
         .bind(&input.title)
@@ -516,7 +516,7 @@ async fn open_next_version_tx(
          VALUES ($1, $2, $3, $4)
          RETURNING {VERSION_COLUMNS}"
     );
-    let version = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+    let version: ResearchCorpusVersionRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(corpus_id)
         .bind(next_no)
@@ -687,7 +687,7 @@ pub async fn corpus_seal_tx(
           WHERE tenant_id = $1 AND id = $2
          RETURNING {VERSION_COLUMNS}"
     );
-    let sealed = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+    let sealed: ResearchCorpusVersionRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(version.id)
         .bind(&member_hashes)

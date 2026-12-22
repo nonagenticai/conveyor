@@ -174,11 +174,11 @@ mod tests {
         let clean = json!({"statement": "regulation 2024/1 applies", "meta": {"x": 1}});
         assert!(ensure_no_denied_identifier(&clean).is_ok());
         let in_key = json!({"meta": {"research_mapping": {}}});
-        let denied = ensure_no_denied_identifier(&in_key).expect("denied");
+        let denied = ensure_no_denied_identifier(&in_key).expect_err("denied");
         assert_eq!(denied.token, "research_mapping");
         assert_eq!(denied.path, "$.meta.research_mapping");
         let in_array = json!({"items": ["ok", "a research_regulatory_effect row"]});
-        let denied = ensure_no_denied_identifier(&in_array).expect("denied");
+        let denied = ensure_no_denied_identifier(&in_array).expect_err("denied");
         assert_eq!(denied.token, "research_regulatory_effect");
         assert_eq!(denied.path, "$.items[1]");
     }

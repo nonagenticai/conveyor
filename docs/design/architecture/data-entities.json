@@ -10185,6 +10185,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "research_import_record_ordinal",
+      "definition": "The record's 0-based position in the submitted batch (submission order).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
       "term": "research_import_record_research_source_id",
       "definition": "The research_source row created for an imported record.",
       "owner": "conveyor-knowledge-data-owner",
@@ -58605,6 +58611,20 @@
           ],
           "definition": "The import batch the record belongs to.",
           "glossary_term": "research_import_record_import_batch_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "ordinal",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (ordinal >= 0)"
+          ],
+          "definition": "The record's 0-based position in the submitted batch (submission order).",
+          "glossary_term": "research_import_record_ordinal",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

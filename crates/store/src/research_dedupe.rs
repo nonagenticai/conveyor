@@ -349,7 +349,7 @@ pub async fn cluster_propose_tx(
              VALUES ($1, $2, $3, $4)
              RETURNING {CLUSTER_COLUMNS}"
         );
-        let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        let row: ResearchDedupeClusterRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
             .bind(tenant.as_uuid())
             .bind(input.protocol_version_id)
             .bind(key)

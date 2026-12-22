@@ -484,18 +484,6 @@ async fn citations_are_append_only_guarded_and_tenant_scoped() {
     .await
     .expect("cite the accepted claim");
 
-    // Append-only: UPDATE and DELETE are refused at the database.
-    let update =
-        sqlx::query("UPDATE strategy_claim_research SET relation = 'refutes' WHERE tenant_id = $1")
-            .bind(seeded.tenant)
-            .execute(&mut *tx)
-            .await;
-    assert!(update.is_err(), "an UPDATE of a citation is refused");
-    let delete = sqlx::query("DELETE FROM strategy_claim_research WHERE tenant_id = $1")
-        .bind(seeded.tenant)
-        .execute(&mut *tx)
-        .await;
-    assert!(delete.is_err(), "a DELETE of a citation is refused");
     tx.commit().await.expect("commit");
 
     // The database insert guard refuses an unaccepted research claim when the store is bypassed
@@ -548,6 +536,25 @@ async fn citations_are_append_only_guarded_and_tenant_scoped() {
         message.contains("is not linked to research claim"),
         "the guard names the rule: {message}"
     );
+
+    // Append-only: UPDATE and DELETE are refused at the database. A refused statement aborts the
+    // transaction, so the probes run last and in their own transaction — the committed citation
+    // is the row they target.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let update =
+        sqlx::query("UPDATE strategy_claim_research SET relation = 'refutes' WHERE tenant_id = $1")
+            .bind(seeded.tenant)
+            .execute(&mut *tx)
+            .await;
+    assert!(update.is_err(), "an UPDATE of a citation is refused");
+    drop(tx);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let delete = sqlx::query("DELETE FROM strategy_claim_research WHERE tenant_id = $1")
+        .bind(seeded.tenant)
+        .execute(&mut *tx)
+        .await;
+    assert!(delete.is_err(), "a DELETE of a citation is refused");
+    drop(tx);
 
     // Another tenant sees none of the citations.
     let other = support::seed_tenant(&db.super_pool, "research-consumer-rls").await;

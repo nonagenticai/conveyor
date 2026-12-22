@@ -222,6 +222,16 @@ pub async fn cite_research_tx(
     created_by: Option<Uuid>,
     cites: &[NewStrategyResearchCite],
 ) -> Result<(), StrategyResearchStoreError> {
+    let claim_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM strategy_claim WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(strategy_claim_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !claim_exists {
+        return Err(StrategyResearchStoreError::NotFound("strategy claim"));
+    }
     let validated = validate_research_cites_tx(&mut *conn, tenant, cites).await?;
     insert_research_cites_tx(
         &mut *conn,

@@ -135,6 +135,7 @@ async fn pin_profile(
 
 /// Create a protocol + version, one accepted evidence-linked claim and return the protocol
 /// version id and the accepted claim id.
+#[allow(clippy::too_many_arguments)]
 async fn accepted_claim_for_project(
     db: &support::TestDb,
     tx: &mut PgConnection,

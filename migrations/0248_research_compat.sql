@@ -64,6 +64,7 @@ CREATE TABLE research_import_record (
     id                  uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id           uuid NOT NULL DEFAULT app_current_tenant(),
     import_batch_id     uuid NOT NULL,
+    ordinal             integer NOT NULL CHECK (ordinal >= 0),
     research_source_id  uuid,
     status              text NOT NULL CHECK (status IN ('imported', 'quarantined')),
     quarantine_reason   text CHECK (quarantine_reason IS NULL OR quarantine_reason IN (
@@ -89,7 +90,7 @@ CREATE TABLE research_import_record (
         CHECK (status <> 'imported' OR quarantine_reason IS NULL)
 );
 CREATE INDEX research_import_record_batch_idx
-    ON research_import_record (tenant_id, import_batch_id, created_at ASC, id ASC);
+    ON research_import_record (tenant_id, import_batch_id, ordinal ASC);
 CREATE INDEX research_import_record_source_idx
     ON research_import_record (tenant_id, research_source_id)
     WHERE research_source_id IS NOT NULL;

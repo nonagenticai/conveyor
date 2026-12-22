@@ -337,6 +337,8 @@ pub struct ResearchImportRecordRow {
     pub id: Uuid,
     /// The batch it belongs to.
     pub import_batch_id: Uuid,
+    /// The record's 0-based position in the submitted batch (submission order).
+    pub ordinal: i32,
     /// The created `research_source` row when imported, else `None`.
     pub research_source_id: Option<Uuid>,
     /// `imported | quarantined`.
@@ -351,7 +353,7 @@ pub struct ResearchImportRecordRow {
     pub created_at: DateTime<Utc>,
 }
 
-const IMPORT_RECORD_COLUMNS: &str = "id, import_batch_id, research_source_id, status, \
+const IMPORT_RECORD_COLUMNS: &str = "id, import_batch_id, ordinal, research_source_id, status, \
                                      quarantine_reason, raw_payload, record_hash, created_at";
 
 /// The outcome of one import batch write.
@@ -384,7 +386,7 @@ fn import_identifiers(meta: &Value) -> Result<Vec<(String, String)>, &'static st
         return Err("invalid_record");
     }
     for key in IDENTIFIER_KEYS {
-        let candidate = meta.get(key).or_else(|| {
+        let candidate = meta.get(key).filter(|value| !value.is_null()).or_else(|| {
             nested
                 .and_then(|identifiers| identifiers.get(key))
                 .filter(|value| !value.is_null())
@@ -503,6 +505,7 @@ fn validate_import_record(
 /// Every valid record becomes a `research_source` row and an `imported` record; every invalid
 /// record becomes a `quarantined` record carrying its closed-set reason. The batch row records
 /// the counts. `created_by` is stamped on the sources it creates.
+#[allow(clippy::too_many_arguments)]
 pub async fn import_batch_create_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -543,7 +546,9 @@ pub async fn import_batch_create_tx(
     if project_exists.is_none() {
         return Err(ResearchCompatStoreError::NotFound("project"));
     }
-    let version_project: Option<Uuid> = sqlx::query_scalar(
+    // `research_protocol.project_id` is nullable: a protocol not anchored to a project reads as
+    // `Some(None)` (found, unanchored) and is refused as not belonging to this project.
+    let version_project: Option<Option<Uuid>> = sqlx::query_scalar(
         "SELECT p.project_id \
            FROM research_protocol_version v \
            JOIN research_protocol p \
@@ -559,7 +564,7 @@ pub async fn import_batch_create_tx(
             "research protocol version",
         ));
     };
-    if version_project != project_id {
+    if version_project != Some(project_id) {
         return Err(ResearchCompatStoreError::Invalid(
             "the protocol version does not belong to the project",
         ));
@@ -614,7 +619,15 @@ pub async fn import_batch_create_tx(
 
     let mut imported_record_ids = Vec::new();
     let mut quarantined_record_ids = Vec::new();
-    for entry in validated {
+    for (ordinal, entry) in validated.into_iter().enumerate() {
+        // `raw_payload` is a jsonb object column: a submitted non-object (a number, a string, an
+        // array, null) is kept wrapped rather than failing the CHECK; the hash is over the
+        // submitted value as received.
+        let raw_payload = if entry.raw.is_object() {
+            entry.raw.clone()
+        } else {
+            json!({"value": entry.raw.clone()})
+        };
         let source_id = match &entry.source {
             Some(source) => {
                 let row = source_register_tx(&mut *conn, tenant, source)
@@ -640,18 +653,19 @@ pub async fn import_batch_create_tx(
         };
         let record_sql = format!(
             "INSERT INTO research_import_record \
-                 (tenant_id, import_batch_id, research_source_id, status, quarantine_reason, \
-                  raw_payload, record_hash) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7) \
+                 (tenant_id, import_batch_id, ordinal, research_source_id, status, \
+                  quarantine_reason, raw_payload, record_hash) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
              RETURNING {IMPORT_RECORD_COLUMNS}"
         );
         let row: ResearchImportRecordRow = sqlx::query_as(sqlx::AssertSqlSafe(record_sql))
             .bind(tenant.as_uuid())
             .bind(batch.id)
+            .bind(ordinal as i32)
             .bind(source_id)
             .bind(status)
             .bind(reason)
-            .bind(&entry.raw)
+            .bind(&raw_payload)
             .bind(&entry.hash)
             .fetch_one(&mut *conn)
             .await?;
@@ -717,7 +731,7 @@ pub async fn import_records_tx(
     let sql = format!(
         "SELECT {IMPORT_RECORD_COLUMNS} FROM research_import_record \
           WHERE tenant_id = $1 AND import_batch_id = $2 \
-          ORDER BY created_at ASC, id ASC"
+          ORDER BY ordinal ASC"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -734,8 +748,7 @@ pub async fn quarantine_list_tx(
     protocol_version_id: Option<Uuid>,
     limit: i64,
 ) -> Result<Vec<ResearchImportRecordRow>, ResearchCompatStoreError> {
-    let sql = format!(
-        "SELECT r.id, r.import_batch_id, r.research_source_id, r.status, \
+    let sql = "SELECT r.id, r.import_batch_id, r.ordinal, r.research_source_id, r.status, \
                 r.quarantine_reason, r.raw_payload, r.record_hash, r.created_at \
            FROM research_import_record r \
            JOIN research_import_batch b \
@@ -743,8 +756,7 @@ pub async fn quarantine_list_tx(
           WHERE r.tenant_id = $1 AND r.status = 'quarantined' \
             AND ($2::uuid IS NULL OR r.import_batch_id = $2) \
             AND ($3::uuid IS NULL OR b.protocol_version_id = $3) \
-          ORDER BY r.created_at DESC, r.id DESC LIMIT $4"
-    );
+          ORDER BY r.created_at DESC, r.id DESC LIMIT $4";
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(batch_id)
@@ -877,6 +889,18 @@ pub async fn export_create_tx(
         .ok_or(ResearchCompatStoreError::Invalid(
             "the published output carries no JSON document",
         ))?;
+    let document_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(document_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !document_exists {
+        return Err(ResearchCompatStoreError::Invalid(
+            "the published output's JSON document does not exist in this tenant",
+        ));
+    }
     let manifest = export_bundle_manifest(&row);
     let bundle_hash = export_bundle_hash(&manifest);
 
@@ -885,7 +909,7 @@ pub async fn export_create_tx(
           WHERE tenant_id = $1 AND output_id = $2 AND bundle_hash = $3"
     );
     if let Some(existing) =
-        sqlx::query_as::<_, ResearchExportRow>(sqlx::AssertSqlSafe(existing_sql))
+        sqlx::query_as::<_, ResearchExportRow>(sqlx::AssertSqlSafe(existing_sql.clone()))
             .bind(tenant.as_uuid())
             .bind(output_id)
             .bind(&bundle_hash)
@@ -895,14 +919,17 @@ pub async fn export_create_tx(
         return Ok(existing);
     }
 
+    // Idempotent under a concurrent duplicate: the content key is unique, so a losing insert
+    // inserts nothing and the existing row is read back.
     let insert_sql = format!(
         "INSERT INTO research_export \
              (tenant_id, output_id, document_id, bundle_manifest, bundle_hash, \
               created_by_kind, created_by) \
          VALUES ($1, $2, $3, $4, $5, $6, $7) \
+         ON CONFLICT (tenant_id, output_id, bundle_hash) DO NOTHING \
          RETURNING {EXPORT_COLUMNS}"
     );
-    let export: ResearchExportRow = sqlx::query_as(sqlx::AssertSqlSafe(insert_sql))
+    let inserted: Option<ResearchExportRow> = sqlx::query_as(sqlx::AssertSqlSafe(insert_sql))
         .bind(tenant.as_uuid())
         .bind(output_id)
         .bind(document_id)
@@ -910,9 +937,19 @@ pub async fn export_create_tx(
         .bind(&bundle_hash)
         .bind(created_by_kind)
         .bind(created_by)
-        .fetch_one(&mut *conn)
+        .fetch_optional(&mut *conn)
         .await?;
-    Ok(export)
+    if let Some(export) = inserted {
+        return Ok(export);
+    }
+    let existing: ResearchExportRow =
+        sqlx::query_as::<_, ResearchExportRow>(sqlx::AssertSqlSafe(existing_sql))
+            .bind(tenant.as_uuid())
+            .bind(output_id)
+            .bind(&bundle_hash)
+            .fetch_one(&mut *conn)
+            .await?;
+    Ok(existing)
 }
 
 /// The re-derived state of one sealed export bundle.

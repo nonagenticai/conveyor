@@ -708,6 +708,8 @@ mod repository_scope;
 mod research_compat;
 #[path = "research_evidence.rs"]
 mod research_evidence;
+#[path = "research_governance.rs"]
+mod research_governance;
 #[path = "research_tools.rs"]
 mod research_tools;
 #[path = "response_vocabulary.rs"]

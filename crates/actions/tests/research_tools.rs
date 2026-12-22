@@ -318,6 +318,9 @@ fn research_toolkit_declares_closed_schemas_and_effect_classes() {
 async fn an_unavailable_lookup_backend_is_a_typed_unavailable() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
+    // The discovery URL is process-global: save the previous value and restore it so another
+    // suite (discovery_tools) never observes this test's empty value.
+    let previous = std::env::var("CONVEYOR_EXTERNAL_DISCOVERY_URL").ok();
     support::set_env("CONVEYOR_EXTERNAL_DISCOVERY_URL", "");
 
     let (status, body) = fixture
@@ -347,4 +350,8 @@ async fn an_unavailable_lookup_backend_is_a_typed_unavailable() {
         body["output"]["status"], "unavailable",
         "an unconfigured discovery service is a typed unavailable, not unresolved: {body}"
     );
+    match previous {
+        Some(value) => support::set_env("CONVEYOR_EXTERNAL_DISCOVERY_URL", &value),
+        None => support::unset_env("CONVEYOR_EXTERNAL_DISCOVERY_URL"),
+    }
 }

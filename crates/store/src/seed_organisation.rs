@@ -539,8 +539,110 @@ async fn apply_rows(
         }
     }
 
+    // R11 (design §4.2): installing the research industry template also seeds the research
+    // governance board's standing forum and its RACI accountable row. Both are idempotent and
+    // the board starts `draft` — a seed never writes an approval or activates a board.
+    if rows
+        .industries
+        .iter()
+        .any(|row| row.key == RESEARCH_INDUSTRY)
+    {
+        seed_research_governance(&mut tx, tenant_id, &department_ids, &job_ids).await?;
+    }
+
     tx.commit().await?;
     Ok(counts)
+}
+
+/// The research governance board's stable key (a `governance_body` row).
+pub const RESEARCH_GOVERNANCE_BOARD_KEY: &str = "research_governance_board";
+
+/// The standing forum type of the research governance board (a `meeting_type` row).
+pub const RESEARCH_GOVERNANCE_MEETING_TYPE_KEY: &str = "research_governance_review";
+
+/// The research department whose seat is accountable for the department's subjects.
+const RESEARCH_GOVERNANCE_DEPARTMENT: &str = "research governance";
+
+/// Seed the research governance board, its standing forum type and the RACI `A` over the
+/// research governance department (R11, design §4.2).
+///
+/// Idempotent: each statement converges on the existing row. The board is created `draft`
+/// (the table's default); activating it is the board's own approval, which no seed writes.
+/// The RACI row names the department-scoped `research_lead` seat when the template created it
+/// — the seat is vacant by construction, so an accountable exists with no holder until a tenant
+/// seats one.
+async fn seed_research_governance(
+    conn: &mut PgConnection,
+    tenant_id: Uuid,
+    department_ids: &[(String, Uuid)],
+    job_ids: &[(String, Uuid)],
+) -> Result<(), SeedError> {
+    let Some(department_id) = department_ids
+        .iter()
+        .find(|(name, _)| name == RESEARCH_GOVERNANCE_DEPARTMENT)
+        .map(|(_, id)| *id)
+    else {
+        return Ok(());
+    };
+    sqlx::query(
+        "INSERT INTO meeting_type
+             (tenant_id, key, name, purpose, quorum, decision_rule, status, version)
+         VALUES ($1, $2, 'Research governance review',
+                 'Standing forum of the research governance board: protocol lock and research gates',
+                 1, 'chair', 'active', 1)
+         ON CONFLICT (tenant_id, key, version) DO NOTHING",
+    )
+    .bind(tenant_id)
+    .bind(RESEARCH_GOVERNANCE_MEETING_TYPE_KEY)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "INSERT INTO governance_body
+             (tenant_id, kind, key, name, charter, commissioning_authority, meeting_type_key)
+         VALUES ($1, 'other', $2, 'Research governance board', $3, $4, $5)
+         ON CONFLICT (tenant_id, key) DO NOTHING",
+    )
+    .bind(tenant_id)
+    .bind(RESEARCH_GOVERNANCE_BOARD_KEY)
+    .bind(
+        "Owns the research protocol, its lock, the methods/ethics gate and the \
+         legal-governance seat; one accountable (RACI A) seat per research project.",
+    )
+    .bind("the research industry template")
+    .bind(RESEARCH_GOVERNANCE_MEETING_TYPE_KEY)
+    .execute(&mut *conn)
+    .await?;
+    let Some(lead_job_id) = job_ids
+        .iter()
+        .find(|(key, _)| key == "research_lead")
+        .map(|(_, id)| *id)
+    else {
+        return Ok(());
+    };
+    let seat: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM position
+          WHERE tenant_id = $1 AND chain = 'line' AND scope_kind = 'department'
+            AND department_id = $2 AND job_id = $3 AND parent_position_id IS NULL",
+    )
+    .bind(tenant_id)
+    .bind(department_id)
+    .bind(lead_job_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(position_id) = seat else {
+        return Ok(());
+    };
+    sqlx::query(
+        "INSERT INTO raci_assignment (tenant_id, subject_kind, subject_id, letter, position_id)
+         VALUES ($1, 'department', $2, 'A', $3)
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(tenant_id)
+    .bind(department_id)
+    .bind(position_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// The tenant's earliest member — the `updated_by` actor a seeded authority row records.

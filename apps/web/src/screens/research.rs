@@ -31,6 +31,17 @@ async fn call(ctx: AppCtx, action: &str, input: Value) -> Result<Value, ApiError
     Ok(invocation.output)
 }
 
+/// The message an empty panel shows: the ordinary empty text when the role's manifest carries
+/// the read, and the named gap when it does not (a read absent from the manifest is never
+/// rendered as "there is no data").
+fn empty_or_gap(ctx: AppCtx, read: &str, empty: &'static str) -> String {
+    if ctx.has_action(read) {
+        empty.to_owned()
+    } else {
+        format!("{read} is not in this role's manifest.")
+    }
+}
+
 fn array_field(value: &Value, key: &str) -> Vec<Value> {
     value
         .get(key)
@@ -94,13 +105,12 @@ fn action_buttons(
 
 // ── protocols and profiles ───────────────────────────────────────────────────────────────────
 
-const PROTOCOL_ACTIONS: [(&str, &str); 8] = [
+const PROTOCOL_ACTIONS: [(&str, &str); 7] = [
     ("research.profile_create", "New profile"),
     ("research.profile_version", "Profile version"),
     ("research.profile_activate", "Activate profile"),
     ("research.profile_pin", "Pin profile to project"),
     ("research.protocol_create", "New protocol"),
-    ("research.protocol_get", "Protocol detail"),
     ("research.protocol_version", "Protocol version"),
     ("research.protocol_lock", "Lock protocol version"),
 ];
@@ -121,7 +131,18 @@ pub fn ResearchProtocolsScreen() -> impl IntoView {
             } else {
                 call(ctx, "research.profile_get", json!({ "key": key.trim() })).await?
             };
-            Ok::<_, ApiError>((list, profile))
+            // The first listed protocol's detail — the read the walk catalog chains from the list.
+            let detail = match array_field(&list, "protocols")
+                .first()
+                .and_then(|row| row.get("id"))
+                .and_then(Value::as_str)
+            {
+                Some(id) => {
+                    call(ctx, "research.protocol_get", json!({ "protocol_id": id })).await?
+                }
+                None => Value::Null,
+            };
+            Ok::<_, ApiError>((list, profile, detail))
         }
     });
     let retry = Callback::new(move |_| data.refetch());
@@ -164,8 +185,8 @@ pub fn ResearchProtocolsScreen() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok((list, profile))) => {
-                    view! { <ProtocolsBody list=list profile=profile/> }.into_any()
+                Some(Ok((list, profile, detail))) => {
+                    view! { <ProtocolsBody list=list profile=profile detail=detail/> }.into_any()
                 }
             }}
             {move || sheet.get().map(|name| {
@@ -190,8 +211,13 @@ pub fn ResearchProtocolsScreen() -> impl IntoView {
 }
 
 #[component]
-fn ProtocolsBody(list: Value, profile: Value) -> impl IntoView {
+fn ProtocolsBody(list: Value, profile: Value, detail: Value) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let protocols = array_field(&list, "protocols");
+    let detail_has = !detail.is_null();
+    let detail_protocol = detail.get("protocol").cloned().unwrap_or(Value::Null);
+    let detail_locked = detail.get("locked_version").cloned().unwrap_or(Value::Null);
+    let detail_versions = array_field(&detail, "versions");
     let profile_has = !profile.is_null();
     let profile_row = profile.get("profile").cloned().unwrap_or(Value::Null);
     let profile_versions = array_field(&profile, "versions");
@@ -204,8 +230,11 @@ fn ProtocolsBody(list: Value, profile: Value) -> impl IntoView {
             <div class="ph"><span>"Protocols"</span></div>
             {if protocols.is_empty() {
                 view! {
-                    <Empty message="No research protocols are registered in this tenant."
-                        .to_owned()/>
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.protocol_list",
+                        "No research protocols are registered in this tenant.",
+                    )/>
                 }
                 .into_any()
             } else {
@@ -246,6 +275,79 @@ fn ProtocolsBody(list: Value, profile: Value) -> impl IntoView {
                                                 </td>
                                                 <td>
                                                     <small class="mono">{updated}</small>
+                                                </td>
+                                            </tr>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+        <section class="panel" data-testid="research-protocol-detail">
+            <div class="ph"><span>"Protocol detail"</span></div>
+            {if !detail_has {
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.protocol_get",
+                        "No protocol is registered yet.",
+                    )/>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <p data-testid="research-protocol-detail-title">
+                        <strong>{text(&detail_protocol, "title")}</strong>
+                        <span class="muted mono">
+                            {format!(
+                                " · {} · {}",
+                                text(&detail_protocol, "key"),
+                                text(&detail_protocol, "status"),
+                            )}
+                        </span>
+                    </p>
+                    <p class="muted">
+                        {format!(
+                            "Locked version: {} · content {}",
+                            first_text(&detail_locked, &["version_no", "id"]),
+                            text(&detail_locked, "content_hash"),
+                        )}
+                    </p>
+                    <div class="tablewrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>"Version"</th>
+                                    <th>"Status"</th>
+                                    <th>"Content hash"</th>
+                                    <th>"Created"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {detail_versions
+                                    .into_iter()
+                                    .map(|row| {
+                                        let version_no = first_text(&row, &["version_no"]);
+                                        let status = text(&row, "status");
+                                        let hash = text(&row, "content_hash");
+                                        let created = text(&row, "created_at");
+                                        view! {
+                                            <tr data-testid="research-protocol-version-row">
+                                                <td>
+                                                    <span class="mono">{version_no}</span>
+                                                </td>
+                                                <td>
+                                                    <span class="pill">{status}</span>
+                                                </td>
+                                                <td>
+                                                    <small class="mono">{hash}</small>
+                                                </td>
+                                                <td>
+                                                    <small class="mono">{created}</small>
                                                 </td>
                                             </tr>
                                         }
@@ -638,10 +740,12 @@ fn CorpusBody(corpus: Value, source: Value, clusters: Value) -> impl IntoView {
                                     .map(|row| {
                                         let key = text(&row, "cluster_key");
                                         let count = array_field(&row, "members").len().to_string();
-                                        let resolution = first_text(
-                                            &row,
-                                            &["current_resolution.resolution", "current_resolution"],
-                                        );
+                                        let resolution = match row.get("current_resolution") {
+                                            Some(value) if value.is_object() => {
+                                                first_text(value, &["resolution"])
+                                            }
+                                            _ => text(&row, "current_resolution"),
+                                        };
                                         let created = text(&row, "created_at");
                                         view! {
                                             <tr data-testid="research-dedupe-row">
@@ -773,13 +877,20 @@ pub fn ResearchScreeningScreen() -> impl IntoView {
 
 #[component]
 fn ScreeningBody(policy: Value, loaded: Option<(Value, Value, Value, Value)>) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let policy_row = policy.get("policy").cloned().unwrap_or(Value::Null);
     let policy_has = !policy_row.is_null();
     view! {
         <section class="panel" data-testid="research-screening-policy">
             <div class="ph"><span>"Screening policy"</span></div>
             {if !policy_has {
-                view! { <Empty message="No screening policy is set for this tenant.".to_owned()/> }
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.screen_policy_get",
+                        "No screening policy is set for this tenant.",
+                    )/>
+                }
                     .into_any()
             } else {
                 view! {
@@ -1197,6 +1308,7 @@ fn EvidenceBody(
     evidence_row: Value,
     trace: Value,
 ) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let claim_rows = array_field(&claims, "claims");
     let evidence_rows = array_field(&evidence, "evidence");
     let observation_rows = array_field(&observations, "observations");
@@ -1212,8 +1324,12 @@ fn EvidenceBody(
             <div class="ph"><span>"Claim trace"</span></div>
             {if !trace_has {
                 view! {
-                    <Empty message="No claim is selected: open a claim or pass ?claim=<id> in the route."
-                        .to_owned()/>
+                    <Empty message=if ctx.has_action("research.claim_trace") {
+                        "No claim is selected: open a claim or pass ?claim=<id> in the route."
+                            .to_owned()
+                    } else {
+                        empty_or_gap(ctx, "research.claim_trace", "")
+                    }/>
                 }
                 .into_any()
             } else {
@@ -1318,7 +1434,13 @@ fn EvidenceBody(
         <section class="panel" data-testid="research-claims-table">
             <div class="ph"><span>"Claims"</span></div>
             {if claim_rows.is_empty() {
-                view! { <Empty message="No research claims are recorded.".to_owned()/> }
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.claim_list",
+                        "No research claims are recorded.",
+                    )/>
+                }
                     .into_any()
             } else {
                 view! {
@@ -1362,7 +1484,14 @@ fn EvidenceBody(
         <section class="panel" data-testid="research-evidence-table">
             <div class="ph"><span>"Evidence"</span></div>
             {if evidence_rows.is_empty() {
-                view! { <Empty message="No evidence is captured.".to_owned()/> }.into_any()
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.evidence_list",
+                        "No evidence is captured.",
+                    )/>
+                }
+                .into_any()
             } else {
                 view! {
                     <div class="tablewrap">
@@ -1433,7 +1562,13 @@ fn EvidenceBody(
         <section class="panel" data-testid="research-observations-table">
             <div class="ph"><span>"Observations"</span></div>
             {if observation_rows.is_empty() {
-                view! { <Empty message="No observations are recorded.".to_owned()/> }
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.observation_list",
+                        "No observations are recorded.",
+                    )/>
+                }
                     .into_any()
             } else {
                 view! {
@@ -1645,6 +1780,7 @@ pub fn ResearchAnalysisScreen() -> impl IntoView {
 
 #[component]
 fn AnalysisBody(list: Value, manifest: Value, verify: Value) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let runs = array_field(&list, "runs");
     let manifest_has = !manifest.is_null();
     let verify_has = !verify.is_null();
@@ -1652,7 +1788,13 @@ fn AnalysisBody(list: Value, manifest: Value, verify: Value) -> impl IntoView {
         <section class="panel" data-testid="research-analysis-runs">
             <div class="ph"><span>"Analysis runs"</span></div>
             {if runs.is_empty() {
-                view! { <Empty message="No research analysis runs are recorded.".to_owned()/> }
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.analysis_get",
+                        "No research analysis runs are recorded.",
+                    )/>
+                }
                     .into_any()
             } else {
                 view! {
@@ -1899,6 +2041,7 @@ fn OutputsBody(
     quarantine: Value,
     export_row: Value,
 ) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let output_rows = array_field(&outputs, "outputs");
     let batch_rows = array_field(&imports, "batches");
     let quarantine_rows = array_field(&quarantine, "records");
@@ -1909,7 +2052,13 @@ fn OutputsBody(
         <section class="panel" data-testid="research-outputs-table">
             <div class="ph"><span>"Outputs"</span></div>
             {if output_rows.is_empty() {
-                view! { <Empty message="No research outputs are recorded.".to_owned()/> }
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.output_get",
+                        "No research outputs are recorded.",
+                    )/>
+                }
                     .into_any()
             } else {
                 view! {
@@ -1961,7 +2110,13 @@ fn OutputsBody(
         <section class="panel" data-testid="research-imports-table">
             <div class="ph"><span>"Import batches"</span></div>
             {if batch_rows.is_empty() {
-                view! { <Empty message="No import batches are recorded.".to_owned()/> }
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.import_get",
+                        "No import batches are recorded.",
+                    )/>
+                }
                     .into_any()
             } else {
                 view! {
@@ -2015,7 +2170,13 @@ fn OutputsBody(
                 }
                 .into_any()
             } else if quarantine_rows.is_empty() {
-                view! { <Empty message="No records are quarantined for this scope.".to_owned()/> }
+                view! {
+                    <Empty message=empty_or_gap(
+                        ctx,
+                        "research.quarantine_list",
+                        "No records are quarantined for this scope.",
+                    )/>
+                }
                     .into_any()
             } else {
                 view! {

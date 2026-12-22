@@ -526,6 +526,50 @@ existing contract; no new building level.
 
 ---
 
+## R11 — Research governance (board, standing forum, RACI accountable on protocol acceptance)
+
+**Status (2026-12-22): implemented on `lane/research-capability`, committed locally; static gates
+green; `conveyor-store` / `conveyor-actions` / `conveyor-actions-derive` compile under
+`clippy --all-targets -D warnings`; the new tests are compiled but not run (see
+`NEXT-SESSION.md`).** Owner decision at pickup: seed AND enforce the RACI `A` on protocol
+acceptance — a vacant or unassigned accountable blocks with a typed error. `research:*` scopes
+were already added in R2 (`Scope::ResearchRead | ResearchWrite`), so no scope work remains.
+
+- `seed/organisation.json` — the research governance department gains the `research_lead` seat
+  (authority `research.protocol.lock`, decision class `approve`) and the
+  `research_governance_owner` seat; the legal-governance seat stays vacant.
+- `crates/store/src/seed_organisation.rs` — `seed_research_governance` (idempotent, runs when the
+  research industry template is installed): standing `meeting_type` `research_governance_review`
+  (decision rule `chair`, quorum 1), `governance_body` `research_governance_board` (kind
+  `other`, created `draft` — a seed never activates a board or writes an approval — bound to the
+  forum type through `meeting_type_key`), and the RACI `A` over the research governance
+  department naming the `research_lead` seat.
+- `crates/store/src/research_protocol.rs` — `accountable_holder_tx` / `ProtocolAccountable`
+  (`NotAnchored | Missing | Vacant | Held(Uuid)`): a protocol with no project anchor, a project
+  with no RACI `A`, a closed or vacant `A` seat, and a seated holder.
+- `crates/actions/src/research.rs` — `research.protocol_lock` refuses `409
+  research_accountable_missing` (protocol unanchored or project without an `A`), `409
+  position_vacant`, `409 research_accountable_is_requester` (the accountable holder cannot
+  request their own protocol's lock); the `research.protocol.lock` gate effect re-checks at
+  decide time and admits only the accountable holder's approval (`409
+  research_accountable_required`), so a seat that moved after the request refuses the old
+  holder.
+
+**Acceptance.**
+- `@verify=R11.1` seeding the research industry template installs the board (draft, bound forum
+  type), the active standing meeting type and the RACI `A` over the research governance
+  department (the research lead seat, holding `research.protocol.lock`) idempotently; the legal
+  seat stays vacant — `crates/store/tests/research_governance.rs`
+  (`the_research_governance_board_seeds_once_and_idempotently`).
+- `@verify=R11.2` the accountable lookup reports `NotAnchored`, `Missing`, `Vacant` (vacant or
+  closed seat) and `Held(user)` — `the_protocol_accountable_lookup_reports_missing_vacant_and_held`.
+- `@verify=R11.3` a `research.protocol_lock` request without a seated accountable is refused
+  with its typed 409, and only the seated accountable holder's `approvals.decide` locks the
+  version — `crates/actions/tests/research_governance.rs`
+  (`a_protocol_lock_needs_a_seated_accountable_who_is_not_the_requester`).
+
+---
+
 ## Open questions (defaults recorded at capture)
 
 1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the

@@ -433,3 +433,61 @@ pub async fn apply_protocol_lock_tx(
         .await?;
     Ok(row)
 }
+
+/// Who is accountable (RACI `A`) for the project a protocol belongs to — the seat a protocol
+/// lock needs (design §4.2: RACI assigns exactly one `A` per protocol/project; the requester
+/// never approves their own protocol).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProtocolAccountable {
+    /// The protocol is not anchored to a project, so there is no subject to carry an `A`.
+    NotAnchored,
+    /// The project has no RACI `A` row.
+    Missing,
+    /// The `A` seat is closed or vacant.
+    Vacant,
+    /// The `A` seat is open or active with a holder.
+    Held(Uuid),
+}
+
+/// Resolve the RACI `A` seat of a protocol's project and its holder.
+///
+/// The row is read through [`crate::raci::raci_accountable_tx`] (the D72 sole-accountable
+/// index is the writer's rule); the seat through [`crate::positions::position_get_tx`], where
+/// a closed seat holds no authority and `holder_user_id` is NULL for a vacancy.
+pub async fn accountable_holder_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+) -> Result<ProtocolAccountable, ResearchProtocolStoreError> {
+    let Some(project_id) = project_id else {
+        return Ok(ProtocolAccountable::NotAnchored);
+    };
+    let row = crate::raci::raci_accountable_tx(&mut *conn, tenant, "project", project_id)
+        .await
+        .map_err(|error| match error {
+            crate::raci::RaciStoreError::Database(error) => {
+                ResearchProtocolStoreError::Database(error)
+            }
+            _ => ResearchProtocolStoreError::Invalid(
+                "the project's RACI accountable seat could not be read",
+            ),
+        })?;
+    let Some(row) = row else {
+        return Ok(ProtocolAccountable::Missing);
+    };
+    let seat = match crate::positions::position_get_tx(&mut *conn, tenant, row.position_id).await {
+        Ok(seat) => seat,
+        Err(crate::positions::PositionStoreError::Database(error)) => {
+            return Err(ResearchProtocolStoreError::Database(error));
+        }
+        // The seat row cannot be read (deleted or outside the tenant): it holds no accountable.
+        Err(_) => return Ok(ProtocolAccountable::Vacant),
+    };
+    if seat.status == "closed" {
+        return Ok(ProtocolAccountable::Vacant);
+    }
+    match seat.holder_user_id {
+        Some(holder) => Ok(ProtocolAccountable::Held(holder)),
+        None => Ok(ProtocolAccountable::Vacant),
+    }
+}
