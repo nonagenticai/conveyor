@@ -34,7 +34,8 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   `analyse.content`, `analyse.app`, `analyse.brand`, `analyse.icp`, `analyse.assess`,
   `analyse.report`, `analyse.fixes_rank`), `produce.*` (22), `decks.render`, `blog.*` (38),
   `site.plan`, `site.publish`, `site.publish_page`, `site.verify`, `site.inventory_list` (5),
-  `lead.*` (7), `campaign.create`, `campaign.get`, `campaign.list` (3), `email.send`,
+  `lead.*` (7), `campaign.create`, `campaign.get`, `campaign.list`, `campaign.diagnose`,
+  `campaign.diagnostics_get`, `campaign.diagnostics_list` (6), `email.send`,
   `conversations.*` (2), `webdesign.redesign`, `webdesign.refine` (2).
 - Orchestration primitives at HEAD (`docs/design/data/actions.json`): `procedures.*` (13 actions,
   including `procedures.create`, `procedures.publish`, `procedures.validate`,
@@ -80,7 +81,8 @@ Still absent or designed after the local build-out below:
   read the approved strategy (`strategy.set_get`), research and reconnaissance (`research.*`,
   `webscraper.*`, `analyse.*`), content plan (`produce.*`, `blog.*`), placement (`site.*`,
   `blog.*`), demand generation (`lead.*`, `campaign.*`, `email.send`) and diagnostics
-  (`analyse.*`) — with each step an `action_invocation` row; it stops at qualification + handover
+  (`analyse.*`, `campaign.diagnose`) — with each step an `action_invocation` row; it stops at
+  qualification + handover
   (ruling 26).
 
 **Landed locally in this worktree (not shipped; preflight pending):** migration

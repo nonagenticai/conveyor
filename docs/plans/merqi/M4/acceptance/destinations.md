@@ -43,9 +43,9 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   `portfolio.in_flight`, `programmes.*`, WBS/baseline actions).
 - **Marketing records render through those reads.** Campaign, lead and typed card records are the
   existing programme/project/board/card records (`docs/plans/merqi/M2/architecture-design.md`,
-  `crates/actions/src/campaign.rs`, `crates/actions/src/lead.rs`), so no new route or walk room is
-  required to make the marketing work reachable; no new client destination is added by this
-  project.
+  `crates/actions/src/campaign.rs`, `crates/actions/src/lead.rs`); the local C3 screen adds the
+  `/marketing` operator route below, and no new walk room is required to make the marketing
+  work reachable.
 - **Local C3 marketing screen (WP-M8, 2026-12-22; live-pending).** `apps/web` now registers
   `/marketing` (`apps/web/src/screens/marketing.rs`, `apps/web/e2e/marketing.spec.ts`
   @verify=C3UI.2) reading `campaign.list`/`campaign.get`, `gtm.plan_list`/`gtm.cadence_list`/

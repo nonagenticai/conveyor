@@ -56,8 +56,9 @@ pipeline exists.
   `d89a876a4b`: the module declaration in `crates/actions/src/lib.rs` and
   `crates/store/src/lib.rs`, the `(247, "sales pipeline")` migration ledger entry in
   `crates/store/src/migrate.rs`, the test module in `crates/actions/tests/all.rs`, and the 16
-  actions in `docs/design/data/actions.json` and the compiled registry (1243 actions with the
-  parity samples). The destinations acceptance record is
+  actions in `docs/design/data/actions.json` and the compiled registry (1273 actions / 219
+  families at HEAD after the session 21 integration; 1243 with the parity samples when that
+  wiring landed). The destinations acceptance record is
   `docs/plans/merqi/M3/acceptance/destinations.md`.
 - Step ledger behaviour: a document-bearing step moves `active` -> `pending_approval` when
   `opportunity.step_document` attaches its document and approval gate, and records `completed`
@@ -213,9 +214,10 @@ ruling 26 / owner approval, #3164, #3337 and the M2 contract.
 - No live typed contact/company card link, no live published M3 procedure set and no live sales
   step exist or are claimed (the `crm_lead`/`crm_contact`/`crm_company` seed types and the
   `crm_lead` seed procedure exist as seed data only).
-- No proposal/pricing/contract action beyond the local `opportunity.step_document` governed
-  document write is claimed here (see
-  [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md)); no external CRM (D4).
+- The dedicated `pricing.*`/`proposal.*`/`contract.*` family is defined and registered locally
+  in [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md) and remains
+  live-pending; beyond the local `opportunity.step_document` governed document write no live
+  proposal/pricing/contract action is claimed here; no external CRM (D4).
 - Compile and runtime verdicts belong to the repository preflight/CI gate and are not claimed by
   this record; no local Rust compilation was run.
 
@@ -232,7 +234,7 @@ pending.
 | Actions | `crates/actions/src/sales_pipeline.rs` — `pipeline.create`, `pipeline.get`, `company.create`, `company.get`, `contact.create`, `contact.get`, `contact.link_company`, `contact.links`, `opportunity.create`, `opportunity.get`, `opportunity.advance`, `opportunity.step_document`, `opportunity.paid_step`, `deal.open`, `deal.close`, `deal.get` (all internal, tenant-scoped) |
 | Tests | `crates/actions/tests/sales_pipeline.rs` — WVE.2.1–WVE.2.8 acceptance tests (source-complete; runtime pending preflight) |
 | Harness | `scripts/ci/tests/merqi_wave_e_sales_pipeline.sh` — offline static checks and negative fixtures, prints `ok: WVE.2.x` |
-| Shared wiring (landed in `d89a876a4b`) | `pub mod sales_pipeline;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(247, "sales pipeline".to_owned())` in `crates/store/src/migrate.rs`; test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` regenerated with the 16 actions; compiled registry at 1243 actions with parity samples |
+| Shared wiring (landed in `d89a876a4b`) | `pub mod sales_pipeline;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(247, "sales pipeline".to_owned())` in `crates/store/src/migrate.rs`; test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` regenerated with the 16 actions; compiled registry at 1243 actions with parity samples at that landing (1273 actions / 219 families at HEAD after the session 21 integration) |
 | Step ledger and deal readiness | Document-bearing steps move `active` -> `pending_approval` -> `completed` when the approval gate is approved and the stage is left or a won deal closes (`approved` and `refused` stay valid recorded states); `deal.open` only at the `contract` stage with the contract document and approval gate in place, refusing earlier stages, `onboarding`, `won` and `lost` |
 | Bound-job self-approval guard | `opportunity.step_document` and `deal.close` compare the card's `job_binding_id` with the caller-supplied `job_binding_id` (and treat an unnamed non-user caller as the card's own bound job), refusing `409 sales_self_approval`; tests cover both paths against an active binding. Limitation: the engine's `HandlerCtx` carries no verified caller job binding, so a bound caller that supplies a different binding id or claims `actor_kind = "user"` is not cryptographically tied to the card's binding; the approval store's requester/decider separation remains the authoritative gate |
 
@@ -255,7 +257,7 @@ a lead can be sold through conveyor without leaving the auditable record.
 
 | Criterion | Question | Evidence |
 |---|---|---|
-| Independent | Lands without another unit's files? | Self-contained: migration `0247`, `crates/store/src/sales_pipeline.rs`, `crates/actions/src/sales_pipeline.rs`, `crates/actions/tests/sales_pipeline.rs`, the harness and this doc. Shared wiring (`lib.rs`, `migrate.rs`, `actions.json`, registry, parity) is reported to the main thread, not edited. |
+| Independent | Lands without another unit's files? | Self-contained: migration `0247`, `crates/store/src/sales_pipeline.rs`, `crates/actions/src/sales_pipeline.rs`, `crates/actions/tests/sales_pipeline.rs`, the harness and this doc. Shared wiring (`lib.rs`, `migrate.rs`, `actions.json`, registry, parity) landed in `d89a876a4b`. |
 | Negotiable | Outcome fixed, implementation settled at delivery? | The observable outcome is the M3 brief's lead-to-deal flow and the Gherkin scenarios; table/action names are documented in `## Local implementation status`. |
 | Valuable | Does `so that` name a benefit or gap? | Closes M3 gaps G2 (sales capability) and G5 (typed contact/company card link) over the existing record, with no external CRM (D4) or new walk room (D5). |
 | Estimable | Baseline, files and acceptance command named? | Baseline is the #2719 surface (`sales.advance`, `sales.approve`, `lead.*`, `campaign.*`); files are listed above; commands are the harness and `merqi_wave_e_definitions.sh WVE.2`. |

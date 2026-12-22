@@ -12,8 +12,9 @@ review_date: 2027-01-15
 # M5B acceptance — campaign performance from recorded facts (M5B.3)
 
 Status: local campaign-scoped diagnostics are built from the repository's recorded facts with a
-required `analyse.*` invocation provenance (source only; compile/runtime verdict and live state
-are pending). No live performance analysis is claimed; every live clause is marked live-pending.
+required `analyse.*` invocation provenance (local source and registry wiring; compile/runtime
+verdict and live state are pending). No live performance analysis is claimed; every live clause
+is marked live-pending.
 
 ## User story
 
@@ -80,7 +81,8 @@ Feature: Campaign performance is analysed from recorded facts
   before-update/delete trigger, and `ON DELETE SET NULL (analyse_action_invocation_id)` so
   `action_invocation.prune` detaches provenance without erasing the row).
   `crates/actions/src/campaign.rs` extends the `campaign.*` family with `campaign.diagnose`,
-  `campaign.diagnostics_get` and `campaign.diagnostics_list`; `crates/store/src/campaign.rs`
+  `campaign.diagnostics_get` and `campaign.diagnostics_list` (registered in
+  `docs/design/data/actions.json`); `crates/store/src/campaign.rs`
   holds `measure_campaign_tx` and the diagnostic insert/read queries.
 - **Measured figures, never invented.** `campaign.diagnose` requires
   `analyse_action_invocation_id` pointing to an existing, successful `analyse.*` invocation in
@@ -104,11 +106,11 @@ Feature: Campaign performance is analysed from recorded facts
   documents. `crates/actions/tests/campaign_diagnostics.rs` pins the campaign-scoped measures as
   read-time counts over the source rows and refuses any caller metric (`CDIAG.1`–`CDIAG.3`).
 - **Gap stated honestly.** The campaign-scoped diagnostic actions, migration, store and
-  integration tests exist as local source only; their compile/runtime verdict belongs to
-  preflight/CI, shared registry wiring (`actions.json`, parity samples, migration ledger) is
-  pending peer integration, and no dedicated campaign-performance document generator or live
-  performance run is claimed. The clause that a live performance document names its sources and
-  window is live-pending.
+  integration tests exist as local source and are wired into `docs/design/data/actions.json`
+  (1273 actions / 219 families), the compiled registry, parity samples, migration ledger and
+  `crates/actions/tests/all.rs`; their compile/runtime verdict belongs to preflight/CI, and no
+  dedicated campaign-performance document generator or live performance run is claimed. The
+  clause that a live performance document names its sources and window is live-pending.
 
 ## Sources
 

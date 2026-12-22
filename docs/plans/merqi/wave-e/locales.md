@@ -58,7 +58,8 @@ Baseline at the start of WP-M3 (HEAD `1de64312a5`; all paths and actions below r
   no translated page in the seven remaining locales authored or published through conveyor; no
   `dir` / `rtl` attribute emitted by `site.publish` (`<html lang>` only); no per-locale
   re-author status for merqi.nl beyond the inventory counts.
-- Built locally in this work package (source only; shared wiring and live state pending):
+- Built locally in this work package (source and registry wiring landed locally; live state
+  pending):
   migration `migrations/0257_locale_catalog.sql` with `i18n_locale`, `i18n_catalogue` and
   `i18n_catalogue_entry`; `crates/store/src/i18n.rs`; `crates/actions/src/i18n.rs` with
   `i18n.catalog_set`, `i18n.catalog_get`, `i18n.catalog_list` and `i18n.locale_list`;
@@ -158,18 +159,19 @@ source exists locally only; published pages and the external `websites` reposito
 - No localized page is authored or published live by this build-out; no locale is live through
   conveyor; no merqi.nl locale is re-homed; published pages and the external `websites`
   repository remain `live-pending`.
-- The i18n locale catalogue tables and actions exist as local source only (`migrations/0257_locale_catalog.sql`,
-  `crates/store/src/i18n.rs`, `crates/actions/src/i18n.rs`) and are not claimed wired into
-  `lib.rs`, `actions.json` or the compiled registry until peer integration; no live catalogue
-  row or live action invocation is claimed.
+- The i18n locale catalogue tables and actions exist as local source
+  (`migrations/0257_locale_catalog.sql`, `crates/store/src/i18n.rs`,
+  `crates/actions/src/i18n.rs`) and are wired into `lib.rs`, `actions.json` (1273 actions / 219
+  families) and the compiled registry at HEAD; no live catalogue row or live action invocation
+  is claimed.
 - No locale is deleted; book editions are not Wave E locales; no live publish is claimed; no
   local Rust compilation or runtime verdict is claimed (preflight pending).
 
 ## Local implementation (landed locally; preflight pending)
 
-Landed locally in the shared worktree (branch `lane/architecture-buildout`) — local source only,
-per owner lifting ruling 26 on 2026-12-22. Shared wiring and live clauses stay pending: no live
-write and no live state claimed.
+Landed locally in the shared worktree (branch `lane/architecture-buildout`) — local source and
+shared wiring landed locally, per owner lifting ruling 26 on 2026-12-22. Live clauses stay
+pending: no live write and no live state claimed.
 
 | Surface | Local source |
 |---|---|
@@ -180,19 +182,19 @@ write and no live state claimed.
 | Publish rtl emission | `crates/actions/src/site/publish.rs` — `<html lang="<locale>">` plus `dir="rtl"` for `ar` and `he`; ltr locales carry only `lang` |
 | Tests | `crates/actions/tests/locales_i18n.rs` — WVE.5.1 declared locale rows, WVE.5.2 key-complete catalog gating, WVE.5.3 `lang` + `dir="rtl"` emission, WVE.5.4 unknown/upper-case locale refusal (source-complete; runtime pending preflight) |
 | Harness | `scripts/ci/tests/merqi_wave_e_locales.sh` — offline static checks + negative fixtures, `ok: WVE.5.1`–`WVE.5.4` |
-| Shared wiring (pending peer integration) | `pub mod i18n;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(257, "locale catalog".to_owned())` in `crates/store/src/migrate.rs`; `locales_i18n.rs` module in `crates/actions/tests/all.rs`; the four `i18n.*` actions in `docs/design/data/actions.json` and parity samples; registry mirrors/count pins |
+| Shared wiring (landed in the integration pass) | `pub mod i18n;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; `(257, "locale catalog".to_owned())` in `crates/store/src/migrate.rs`; `locales_i18n.rs` module in `crates/actions/tests/all.rs`; the four `i18n.*` actions in `docs/design/data/actions.json` (1273 actions / 219 families) and parity samples; registry mirrors/count pins |
 
 Runtime/preflight status: **pending** — no Rust compilation was run locally (owner direction
-2026-11-20); the action/store modules are not yet wired into `lib.rs` by this work package, so
-the tests are compiled and executed by the repository preflight after peer integration, whose
-verdict is pending. The offline harness and `rustfmt --check` are the only local checks run.
+2026-11-20); the action/store modules are wired into `lib.rs` at HEAD, so the tests are
+compiled and executed by the repository preflight, whose verdict is pending. The offline
+harness and `rustfmt --check` are the only local checks run.
 
 ## Pending owner/peer coordination
 
-- **Peer integration:** add `pub mod i18n;` to both `crates/actions/src/lib.rs` and
-  `crates/store/src/lib.rs`; add migration ledger row `(257, "locale catalog".to_owned())` to
-  `crates/store/src/migrate.rs`; declare `locales_i18n.rs` in `crates/actions/tests/all.rs`;
-  mirror `i18n.catalog_set`, `i18n.catalog_get`, `i18n.catalog_list` and `i18n.locale_list` in
+- **Peer integration (landed):** `pub mod i18n;` in both `crates/actions/src/lib.rs` and
+  `crates/store/src/lib.rs`; migration ledger row `(257, "locale catalog".to_owned())` in
+  `crates/store/src/migrate.rs`; `locales_i18n.rs` declared in `crates/actions/tests/all.rs`;
+  `i18n.catalog_set`, `i18n.catalog_get`, `i18n.catalog_list` and `i18n.locale_list` in
   `docs/design/data/actions.json` with parity samples and count pins.
 - **Live publication:** published localized pages and the shared `websites` repository
   (`sites/merqi`) remain `live-pending`; no live write is made here.
@@ -211,7 +213,7 @@ without any locale being deleted and while live publication stays pending.
 
 | Criterion | Evidence |
 |---|---|
-| Independent | Self-contained: migration `0257_locale_catalog.sql`, `crates/store/src/i18n.rs`, `crates/actions/src/i18n.rs`, `crates/actions/src/site/locale.rs`, the `site.plan`/`site.publish` edits, `crates/actions/tests/locales_i18n.rs`, `scripts/ci/tests/merqi_wave_e_locales.sh` and this document; shared wiring (`lib.rs`, `migrate.rs`, `actions.json`, parity) is reported as pending peer integration |
+| Independent | Self-contained: migration `0257_locale_catalog.sql`, `crates/store/src/i18n.rs`, `crates/actions/src/i18n.rs`, `crates/actions/src/site/locale.rs`, the `site.plan`/`site.publish` edits, `crates/actions/tests/locales_i18n.rs`, `scripts/ci/tests/merqi_wave_e_locales.sh` and this document; shared wiring (`lib.rs`, `migrate.rs`, `all.rs`, `actions.json`, parity) landed in the integration pass |
 | Negotiable | Outcome fixed by WVE.5.1–WVE.5.4; implementation settled as a closed eight-locale set, a tenant-scoped catalogue store with `catalogue_incomplete` gating and `dir="rtl"` for `ar`/`he` |
 | Valuable | Enables all eight merqi.nl locales (English first, no locale deleted) to be planned, catalogued and rendered consistently with correct RTL direction, while live publication remains explicitly pending |
 | Estimable | Baseline is the shipped `site.plan`/`site.publish`/`site.verify` seam and the signup locale set; files, tables, actions and local acceptance commands are named in Local implementation |

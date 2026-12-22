@@ -64,11 +64,20 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   ledger under the widened `sales_paid_step` kind, and refuses with `sales_licence_refused` /
   `403 licence_required` before any spend; `crates/actions/tests/sales_pipeline.rs` (WVE.2.3)
   covers the licence gate and the metered row. The earlier statement that no sales paid step was
-  built is corrected: the step is locally built source, runtime/preflight pending and not live.
+  built is corrected: the step is locally built source, wired into
+  `docs/design/data/actions.json` (1273 actions / 219 families) and the compiled registry by the
+  integration pass, runtime/preflight pending and not live.
   The repository still does not evidence a per-programme spend-budget field, programme usage
   roll-up or a "crossing needs a person's approval" path — the M3 brief marks paid asset
   generation `acceptance-blocked-by M5A` for that reason. The M3 paid step remains **designed to
   call an existing capturing action, not a live shipped sales capability**.
+- **Deck collateral is gated by the local D3 approval policy.** `produce.deck` and
+  `decks.render` (`crates/actions/src/deck.rs`) declare `approval_target`
+  (`target_produce_deck` / `target_decks_render`); `approval_policies.get` returns the tenant
+  policy or the strict human-only default and `approval_policies.set` records it. The handler
+  requires an approved approval for the computed `deck/<format>/<sha256>` target or an in-force
+  earned waiver, otherwise it refuses `403 approval_required`. This gate is locally built
+  source at HEAD; live-pending and preflight pending.
 
 ## Design and verify plan (prepared)
 
@@ -106,6 +115,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 - `crates/actions/tests/speech_transcribe.rs`
 - `migrations/0247_sales_pipeline.sql`
 - `crates/actions/src/sales_pipeline.rs`
+- `crates/actions/src/deck.rs`
 - `crates/actions/tests/sales_pipeline.rs`
 - `docs/plans/merqi/wave-e/sales-pipeline.md`
 
@@ -113,7 +123,8 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 
 The invoke-boundary licence/spend gates, the capturing action declarations, the usage read
 surfaces and the budget tests exist in the repository. The sales paid step (`opportunity.paid_step`,
-migration 0247) is locally built source (WP-E1): it checks the tenant licence before writing and
+migration 0247) is locally built source (WP-E1), registered in `docs/design/data/actions.json`:
+it checks the tenant licence before writing and
 meters the unit as `sales_paid_step`. Its runtime verdict belongs to preflight/CI and is not
 claimed here. No live spend, refusal or usage ledger row was produced for this record, and the
 paid step is not claimed shipped or live.

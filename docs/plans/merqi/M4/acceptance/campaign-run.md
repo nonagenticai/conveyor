@@ -40,8 +40,9 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   `crates/store/src/sequence.rs` and `migrations/0254_demand_sequences.sql`
   (`demand_sequence`, `demand_sequence_step`, `demand_sequence_enrollment`,
   `demand_sequence_step_execution`, each with ENABLE + FORCE RLS and tenant-composite FKs).
-  The build-out is local only: the source is complete, and its compile/runtime verdict belongs
-  to preflight/CI (`crates/actions/tests/sequences.rs`), not to this record.
+  The family is registered in `docs/design/data/actions.json` (1273 actions / 219 families) and
+  wired into the compiled registry locally; the source is complete, and its compile/runtime
+  verdict belongs to preflight/CI (`crates/actions/tests/sequences.rs`), not to this record.
 - **Every engagement step is the existing run/action record.** A sequence step is dispatched
   through the existing action invocation seam (`invoke_with_build`, one depth deeper):
   an `email` step dispatches `email.send` and an `action` step dispatches its named registered
@@ -75,11 +76,14 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   `migrations/0212_lead_qualification_handover.sql`) append qualification and handover records
   that sales starts from (see `docs/plans/merqi/M4/acceptance/handover.md`).
 - **Boundary:** engagement output is recorded work, documents and cards; external publishing is
-  out of v1 (`D7`), and no conversational SDR, pricing, proposal or CRM sync is claimed.
+  out of v1 (`D7`), and no conversational SDR, pricing, proposal or CRM sync is claimed live
+  (the Wave E.1 `sdr.*` and Wave E.3 `pricing.*`/`proposal.*`/`contract.*` families are
+  registered locally and live-pending).
 
 ## Local implementation — demand sequences (WP-M4)
 
-Status: local build-out only. Runtime/preflight pending — no compile or test run is claimed
+Status: local build-out only, registered in `docs/design/data/actions.json` and wired into the
+compiled registry locally. Runtime/preflight pending — no compile or test run is claimed
 here, no live run is claimed and no live writes were made.
 
 - **Action family** (`crates/actions/src/sequence.rs`), all `kind = "internal"`,
@@ -236,9 +240,10 @@ Feature: demand-generation sequences engage consented leads through governed ste
 
 The cited existing actions, migrations, store modules and tests exist in the repository. The
 local WP-M4 demand-sequence migration, store module, action module, test module, harness and
-local build note are source-complete in this worktree; their compile and runtime results are the
-preflight/CI gate's and are not claimed here. A live multi-step engagement sequence has not been
-executed for this record.
+local build note are source-complete in this worktree and wired into
+`docs/design/data/actions.json` and the compiled registry locally; their compile and runtime
+results are the preflight/CI gate's and are not claimed here. A live multi-step engagement
+sequence has not been executed for this record.
 
 ## Live clauses
 

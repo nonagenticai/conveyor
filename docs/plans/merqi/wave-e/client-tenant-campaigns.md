@@ -55,8 +55,8 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   (scenarios `WVE.4.1`–`WVE.4.4`, static offline checks with negative fixtures) and
   `crates/actions/tests/merqi_tenant_bc.rs` (source-complete Postgres-backed test file for the
   runtime-testable anchors, RLS isolation, strategy action reuse and no live claim; compile and
-  runtime pending preflight, module line in `crates/actions/tests/all.rs` pending, not edited in
-  this local definition).
+  runtime pending preflight; module line in `crates/actions/tests/all.rs` landed in the
+  integration pass).
 
 ## What is absent or designed
 

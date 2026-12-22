@@ -71,9 +71,9 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   strategy claims through the `strategy.claim_use` contract, a pricing basis requires an approved,
   published governed document + version, and a contract submission opens an `approvals.*` gate
   decided by a distinct human; sending uses `email.send` and honours `email_suppression`; no
-  electronic signature is claimed. The family is not yet wired into `docs/design/data/actions.json`
-  or the compiled registry and every live clause stays `live-pending`; runtime/preflight verdict
-  is pending.
+  electronic signature is claimed. The family is wired into `docs/design/data/actions.json`
+  (13 actions; 1273 actions / 219 families) and the compiled registry by the integration pass,
+  and every live clause stays `live-pending`; runtime/preflight verdict is pending.
 - **What is built locally and what is still not built.** The earlier statement that no
   proposal/contract document-generation step existed is corrected: `opportunity.step_document`
   (WP-E1, migration `0247_sales_pipeline.sql` / `crates/actions/src/sales_pipeline.rs`) stores
@@ -84,7 +84,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   built: no proposal/contract document template bound into `seed/processes/types/crm_lead.yaml`
   (the READY procedure records comments, a gate and a lane move); no signature or acceptance
   flow; no live deployment of either family. The M3 brief's proposal and contract steps are
-  locally built as source only, **not claimed as shipped or delivered live**.
+  locally built and registered as source, **not claimed as shipped or delivered live**.
 
 ## Design and verify plan (prepared)
 
@@ -137,7 +137,7 @@ The document store, revision history, approval store, publication gate and the e
 approval path exist in the repository, and the local `opportunity.step_document` governed
 document step (migration 0247) plus the local dedicated proposals/pricing/contracts source
 (migration 0253, WP-M1) are built as source under the owner ruling of 2026-12-22. The WP-M1
-family is not yet wired into the action catalog or registry; the seed-process templates,
+family is wired into the action catalog and registry; the seed-process templates,
 signature flow, live execution and compile/runtime verdict remain pending and are not claimed
 here.
 

@@ -59,8 +59,8 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   (`apps/web/src/screens/sales.rs`, `apps/web/e2e/sales.spec.ts` @verify=C3UI.1) reading the
   served `pipeline.get`, `company.get`, `contact.get`/`contact.links`, `opportunity.get`,
   `deal.get`, `sdr.policy_get` and `lead.handover_list` actions with four states and no fixture
-  data. **What is still not claimed:** the walk census/rooms are re-frozen by the peer Stream D
-  pass, the browser e2e verdict and deployed rendering are not measured here (preflight pending),
+  data. **What is still not claimed:** the walk census/rooms await the peer Stream D re-freeze,
+  the browser e2e verdict and deployed rendering are not measured here (preflight pending),
   and the "run is visible in the manifest and both clients" clause of M3.1 remains live-pending.
 
 ## Sources
@@ -92,9 +92,10 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 
 ## Evidence status
 
-The routes, screens, walk destination, e2e specs and design decisions exist in the repository.
-The browser e2e runtime verdict needs the browser lease and a served studio and is not claimed
-here; no live deployment was inspected and no sales-specific screen is claimed.
+The routes, screens, walk destination, e2e specs and design decisions exist in the repository,
+including the local `/sales` screen; the browser e2e runtime verdict needs the browser lease
+and a served studio and is not claimed here; no live deployment was inspected and no live
+sales-specific screen is claimed.
 
 ## Live clauses
 

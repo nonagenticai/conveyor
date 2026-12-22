@@ -86,19 +86,21 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   typed CRM link relations — `contact_company_link` (migration 0247, `contact.link_company` /
   `contact.links`) and the local `lead_link` relation (migration 0256, `contact.link_lead` /
   `contact.lead_links`). Designed and not built or not measured here: the "run visible in the
-  manifest and both clients" clause (the run ledger and `/runs/:id` exist, but no sales-specific
-  client screen exists — see `docs/plans/merqi/M3/acceptance/destinations.md`); a live tenant
-  end-to-end run. The earlier statement that no typed contact/company link relation existed is
-  corrected: the typed relation is built locally (migrations 0247 and 0256), runtime/preflight
-  verdict pending.
+  manifest and both clients" clause (the run ledger and `/runs/:id` exist, and the local `/sales`
+  screen exists at `apps/web/src/screens/sales.rs` — see
+  `docs/plans/merqi/M3/acceptance/destinations.md`); a live tenant end-to-end run. The earlier statement that no typed contact/company link relation existed is
+  corrected: the typed relation is built locally and registered in
+  `docs/design/data/actions.json` (migrations 0247 and 0256), runtime/preflight verdict
+  pending.
 - **Local WP-M1 build-out (owner ruling 2026-12-22).** Besides the documents-only design, the
   owner ruling of 2026-12-22 authorised a dedicated local sales proposals/pricing/contracts
   family: migration `migrations/0253_proposals_pricing_contracts.sql`, store
   `crates/store/src/proposals.rs`, actions `crates/actions/src/proposals.rs`, tests
   `crates/actions/tests/proposals_pricing_contracts.rs` and offline harness
   `scripts/ci/tests/merqi_wave_e_proposals.sh` (definition:
-  `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`). It is locally built source only —
-  not yet wired into the action catalog or registry, no live writes, every live clause
+  `docs/plans/merqi/wave-e/proposals-pricing-contracts.md`). It is locally built source,
+  wired into `docs/design/data/actions.json` (13 actions; 1273 actions / 219 families at HEAD)
+  and the compiled registry by the integration pass, no live writes, every live clause
   `live-pending`, runtime/preflight verdict pending.
 - **Local WP-M6 build-out (C2 typed CRM links, owner ruling 2026-12-22).** `migrations/0256_crm_typed_links.sql`
   adds the tenant-scoped `lead_link` table (ENABLE + FORCE RLS with `tenant_isolation`;
@@ -112,9 +114,10 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
   the contact/company pair (`contact_company_link_missing`). Tests are
   `crates/actions/tests/crm_typed_links.rs` (CRML.1–CRML.2) and the updated
   `crates/actions/tests/sales_pipeline.rs`; the offline harness is
-  `scripts/ci/tests/merqi_crm_links_d3.sh`. This is locally built source only — the new actions
-  are not yet wired into `docs/design/data/actions.json`, the compiled registry or `tests/all.rs`;
-  no live writes, every live clause stays `live-pending`, runtime/preflight verdict pending.
+  `scripts/ci/tests/merqi_crm_links_d3.sh`. This is locally built source wired into
+  `docs/design/data/actions.json` (`contact.link_lead`, `contact.lead_links`), the compiled
+  registry and `tests/all.rs` by the integration pass; no live writes, every live clause stays
+  `live-pending`, runtime/preflight verdict pending.
 
 ## Sources
 
@@ -139,6 +142,7 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
 - `crates/store/src/campaign.rs`
 - `crates/actions/src/board/custom_fields.rs`
 - `crates/actions/src/governance/trace.rs`
+- `apps/web/src/screens/sales.rs`
 - `crates/actions/tests/m3.rs`
 - `crates/actions/tests/sales_lead_order.rs`
 - `crates/actions/tests/crm_write_path.rs`
@@ -157,8 +161,8 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md` (also `docs/plans/incep
 ## Evidence status
 
 The schema, seed rows, actions, procedure file and tests exist in the repository at this
-revision, including the local WP-M6 `lead_link` relation (migration 0256) and its actions and
-tests. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is
+revision, including the local WP-M6 `lead_link` relation (migration 0256) and its registered
+actions and tests. Their compile and runtime verdict belongs to the repository's preflight/CI gate and is
 not claimed by this document; no local Rust compilation is run (owner direction 2026-11-20). No
 live tenant executed the sales procedure for this record.
 

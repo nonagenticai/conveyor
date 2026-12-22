@@ -18,9 +18,8 @@ Deferred by ruling 26; the owner lifted ruling 26 on 2026-12-22 for **local Wave
 only**, and by the owner ruling of 2026-12-22 WP-M1 adds the dedicated sales proposal, pricing
 and contract action family locally (migration 0253, store, actions, tests and offline harness).
 This is local build-out only: **no live writes**, no live state claimed; status `live-pending`.
-No shared wiring is edited by WP-M1; the module lines, migration ledger entry, test module,
-action catalog dump, compiled registry and parity samples are reported to the integrator for the
-next wiring pass.
+WP-M1 did not edit shared wiring; the integration pass wired the module lines, migration ledger
+entry, test module, action catalog dump, compiled registry and parity samples.
 
 ## What exists at HEAD
 
@@ -48,21 +47,24 @@ next wiring pass.
   `architecture.contracts_supersede` are architecture contracts; `blog.contract_build`,
   `blog.contract_check`, `tools.contract_check` are content/spec contracts. None is a sales
   contract and none is reused.
-- WP-M1 local source in this shared worktree (not yet wired into the implemented registry):
+- WP-M1 local source in this shared worktree (wired into the implemented registry):
   `migrations/0253_proposals_pricing_contracts.sql`, `crates/store/src/proposals.rs`,
   `crates/actions/src/proposals.rs`, `crates/actions/tests/proposals_pricing_contracts.rs` and
   `scripts/ci/tests/merqi_wave_e_proposals.sh`; see `## Local implementation status`.
-- Local catalog facts: the registered action catalog in `docs/design/data/actions.json` still
-  has 0 sales pricing, proposal or contract names at this head; the WP-M1 action declarations
-  are source-complete and await the integration wiring pass.
+- Local catalog facts: the registered action catalog in `docs/design/data/actions.json` carries
+  the 13 sales pricing, proposal and contract actions (1273 actions / 219 families at HEAD),
+  with the compiled-registry wiring (module lines, migration ledger entry, test module and
+  parity samples) landed by the integration pass.
 
 ## What is absent or designed
 
-- Absent from the registered catalog and as live capability: the WP-M1 local family
+- Absent as live capability: the WP-M1 family
   (`pricing.basis_create|basis_get|basis_list`, `proposal.create|get|list|submit|send`,
-  `contract.create|get|list|submit|send`) is not yet in `docs/design/data/actions.json` or the
-  compiled registry, and no live invocation, tenant row, published template or live send exists.
-- Locally built in WP-M1 (source complete, runtime pending preflight): migration 0253 with the
+  `contract.create|get|list|submit|send`) is registered in `docs/design/data/actions.json` and
+  the compiled registry, but no live invocation, tenant row, published template or live send
+  exists.
+- Locally built in WP-M1 (source and registry wiring complete locally, runtime pending
+  preflight): migration 0253 with the
   typed `pricing_basis`, `sales_proposal`, `sales_proposal_claim`, `sales_proposal_line` and
   `sales_contract` tables (ENABLE + FORCE RLS, tenant-composite FKs, `e_signature_claimed`
   pinned false); the store and action module; the acceptance tests and the offline harness. The
@@ -83,7 +85,8 @@ next wiring pass.
 - **Boundary:** proposals, pricing bases and contracts are document-backed sales steps behind
   the same approval gate as the rest of conveyor, backed locally by the dedicated migration 0253
   tables and the WP-M1 action family. The dedicated `pricing.*`, `proposal.*` and `contract.*`
-  families now exist locally (owner ruling 2026-12-22) and await the integration wiring pass.
+  families now exist locally (owner ruling 2026-12-22) and are registered in
+  `docs/design/data/actions.json` at HEAD.
   There is no pricing engine, no e-signature integration, no second document or approval store,
   and no live run claimed. The sales pipeline that advances the steps is M3
   ([`sales-pipeline.md`](sales-pipeline.md)); the handover that starts it is Wave D D4.
@@ -113,7 +116,7 @@ Feature: sales proposals, pricing and contracts are governed documents behind pe
     Then pricing.basis_create accepts only the approved document and pins its id and version
     And the priced proposal lines reference that basis and governed document version
     And an unapproved or stale pricing basis is refused
-    And the pricing.* family exists locally while the live catalog remains pending
+    And the pricing.* family is registered locally while the live capability remains pending
 
   @verify=WVE.3.3
   Scenario: a contract step is a governed document behind a person approval
@@ -140,8 +143,8 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.3`
 - **Ruling 26 / owner ruling 2026-12-22:** local build-out only; live activation needs **owner
   approval**.
 - **Live blockers:** **#3164** (C-U6 published-model bindings), **#3337** (tenant A package),
-  owner approval; integration wiring of the WP-M1 modules, migration ledger, catalog and parity
-  samples is pending the next wiring pass.
+  owner approval; the WP-M1 modules, migration ledger, catalog and parity samples are wired
+  locally, while live activation remains pending.
 
 ## Live-pending
 
@@ -151,9 +154,9 @@ owner approval, #3164 and #3337.
 
 ## Non-claims
 
-- No sales pricing, proposal or contract action is registered in
-  `docs/design/data/actions.json` or the compiled registry at this head and none is shipped or
-  live; the WP-M1 local source is not a deployed capability.
+- The 13 sales pricing, proposal and contract actions are registered in
+  `docs/design/data/actions.json` and the compiled-registry wiring at this head, but none is
+  shipped or live; the WP-M1 local source is not a deployed capability.
 - `studio.proposal_decide` is the video-editor timeline decision, not a sales proposal;
   architecture, blog and tools contracts are not sales contracts.
 - No electronic signature, automated pricing engine, signature/acceptance flow or live document
@@ -174,7 +177,7 @@ ruling of 2026-12-22 adding the dedicated action family; live clauses above and 
 | Harness | `scripts/ci/tests/merqi_wave_e_proposals.sh` — offline static checks and negative fixtures, prints `ok: WVE.3.x` |
 | Approval rules | claims enforce the `strategy.claim_use` person-approval contract (`strategy.claim.approve` gate, target `strategy_claim/<id>`, refusal `claim_unapproved`); a pricing basis requires an active, published governed document at its pinned version with a human-approved `documents.publish` gate (`pricing_basis_unapproved` otherwise); `proposal.submit` opens `proposal.approve` for `proposal/<id>` and `contract.submit` opens `contract.approve` for `contract/<id>` through the approval store, decided by a distinct human (requester and machine decisions refused); `e_signature_claimed` stays false |
 | Sending rule | `proposal.send` and `contract.send` require a human-approved gate for the current governed document, normalise the recipient, check `email_suppression` and refuse `422 recipient_suppressed` before dispatching the existing `email.send` action; no new transport is added |
-| Integration wiring (pending, not edited by WP-M1) | `pub mod proposals;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; the `(253, ...)` migration ledger entry in `crates/store/src/migrate.rs`; the `proposals_pricing_contracts` test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json`, compiled registry and parity samples for the 13 actions |
+| Integration wiring (landed in the integration pass) | `pub mod proposals;` in `crates/actions/src/lib.rs` and `crates/store/src/lib.rs`; the `(253, ...)` migration ledger entry in `crates/store/src/migrate.rs`; the `proposals_pricing_contracts` test module in `crates/actions/tests/all.rs`; `docs/design/data/actions.json` (1273 actions / 219 families), compiled registry and parity samples for the 13 actions |
 | M3 docs updated | `docs/plans/merqi/M3/acceptance/proposal-contract.md`, `docs/plans/merqi/M3/architecture-design.md` |
 
 Runtime/preflight status: **pending** — no Rust compilation was run locally (owner direction
@@ -194,7 +197,7 @@ contract is approved or sent without a person's decision.
 
 | Criterion | Question | Evidence |
 |---|---|---|
-| Independent | Lands without another unit's files? | Self-contained: migration `0253`, `crates/store/src/proposals.rs`, `crates/actions/src/proposals.rs`, `crates/actions/tests/proposals_pricing_contracts.rs`, the harness, the Wave E doc and the M3 docs. Shared wiring (`lib.rs`, `migrate.rs`, `all.rs`, `actions.json`, registry, parity) is reported for integration, not edited. |
+| Independent | Lands without another unit's files? | Self-contained: migration `0253`, `crates/store/src/proposals.rs`, `crates/actions/src/proposals.rs`, `crates/actions/tests/proposals_pricing_contracts.rs`, the harness, the Wave E doc and the M3 docs. Shared wiring (`lib.rs`, `migrate.rs`, `all.rs`, `actions.json`, registry, parity) landed in the integration pass. |
 | Negotiable | Outcome fixed, implementation settled at delivery? | The observable outcome is the Gherkin scenarios and the owner ruling of 2026-12-22; table/action names are documented in `## Local implementation status`. |
 | Valuable | Does `so that` name a benefit or gap? | Closes the Wave E.3 sales pricing/proposal/contract gap over existing governed documents, approvals, approved claims and email suppression, with no e-signature claim and no live write. |
 | Estimable | Baseline, files and acceptance command named? | Baseline is the existing documents/approvals/strategy/email surfaces at HEAD; files are listed above; commands are `merqi_wave_e_proposals.sh WVE.3` and `merqi_wave_e_definitions.sh WVE.3`. |

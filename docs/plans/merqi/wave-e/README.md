@@ -60,17 +60,20 @@ build-out only; every live clause remains `live-pending`):
   shipped #2719 `sales.advance`/`sales.approve`/`campaign.*`/`lead.*`.
 - **E.3 proposals / pricing / contracts** — the `pricing.*`, `proposal.*` and `contract.*` (13
   actions) family built locally as source (`migrations/0253_proposals_pricing_contracts.sql`,
-  `crates/actions/src/proposals.rs`, tests and harness); not yet wired into
-  `docs/design/data/actions.json` or the compiled registry.
+  `crates/actions/src/proposals.rs`, tests and harness) and registered in
+  `docs/design/data/actions.json` (1273 actions / 219 families) with the compiled-registry
+  wiring landed locally.
 - **E.4 client-tenant (B/C) campaigns** — local tenant B and tenant C strategy + brand content
   packages, cross-tenant tests and offline harness (local packages only).
 - **E.5 remaining seven locales** — i18n catalogue and locale/RTL source built locally
-  (`migrations/0257_locale_catalog.sql`, `crates/actions/src/i18n.rs`, tests and harness);
-  `i18n.*` action wiring is pending.
+  (`migrations/0257_locale_catalog.sql`, `crates/actions/src/i18n.rs`, tests and harness), with
+  the four `i18n.*` actions registered in `docs/design/data/actions.json` and wired into the
+  compiled registry locally.
 - **E.6 merqi-site retirement (U7)** — local parity checklist
   `docs/plans/merqi/wave-e/u7-retirement-parity.json`, guard
   `scripts/check-merqi-site-retirement.py` and offline harness
-  `scripts/ci/tests/merqi_u7_retirement.sh` built locally; retirement is refused until all eight
+  `scripts/ci/tests/merqi_u7_retirement.sh` built locally (the guard adds no action to
+  `docs/design/data/actions.json`); retirement is refused until all eight
   locales are re-authored and replacement-path live verify and release-receipt evidence exist.
 - **E.7 GTM engine (U8)** — `gtm.*` (14 actions), migration `migrations/0249_gtm_engine.sql`,
   store/action modules, tests and harness built locally and registered in
@@ -116,11 +119,11 @@ claimed; no live writes were made.
 - No Wave E item is shipped, delivered, live or verified by a live run.
 - The local source families exist locally at HEAD but remain live-pending: E.1 `sdr.*` (5
   actions, registered in `docs/design/data/actions.json`), E.2 M3 sales pipeline (16 actions,
-  registered), E.3 `pricing.*`/`proposal.*`/`contract.*` (13 actions, source built locally and
-  not yet in `docs/design/data/actions.json`), E.5 `i18n.*`/locale source (wiring pending) and
-  E.7 `gtm.*` (14 actions, registered); E.4 client-tenant packages, E.6 retirement guard and
-  parity checklist are local only; no `website.*` action exists at HEAD; no book plan or book
-  GTM is authored here.
+  registered), E.3 `pricing.*`/`proposal.*`/`contract.*` (13 actions, registered) and E.5
+  `i18n.*`/locale source (4 `i18n.*` actions registered) — all wired into the compiled registry
+  locally at 1273 actions / 219 families — plus E.7 `gtm.*` (14 actions, registered); E.4
+  client-tenant packages, E.6 retirement guard and parity checklist are local only; no
+  `website.*` action exists at HEAD; no book plan or book GTM is authored here.
 - No M7, Wave D, `docs/plans/merqi/V2-ROADMAP.md` or `docs/plans/merqi/00-INDEX.md` file is
   edited; no live state is claimed.
 
