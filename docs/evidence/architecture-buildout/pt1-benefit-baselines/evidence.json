@@ -94,7 +94,7 @@
      "kind": "protocol-row",
      "path": "docs/plans/merqi/M1/benefit-baselines.md",
      "line": 28,
-     "quote_contains": "| BL-02 | Campaign-to-lead conversion | unavailable"
+     "quote_contains": "| BL-02 | Campaign-to-lead conversion | unmeasured"
     },
     {
      "kind": "measurement",

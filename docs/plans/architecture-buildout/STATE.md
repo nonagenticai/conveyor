@@ -1972,3 +1972,49 @@ Current counts supersede the row above: **261 migrations** through `0266_campaig
   preflight/live-pending; the 4 sweep reds above resolve only after push (gate-evidence run) and live seed/publish.
 - **NEXT (this lane):** owner approval to push -> preflight compile/clippy/test loop -> `gate-evidence.yml --run`
   for T16/T2/T4/GEMBA -> `gate-affected.sh` + one non-draft lane PR.
+
+#### Session 23 bug-hunt round 2 addendum (2026-12-22, fresh agents; local only)
+
+- **Rust compile:** guarded workspace no-run compile at Rust HEAD `e1f6890459` exit 0, 0 errors
+  (`/tmp/compile-final.log`), covering `e42412be8b` + peer `a0dd727bf7` + `e1f6890459`; crate roots
+  touched first to clear the shared-target stale rlibs.
+- **Runtime fixes:** `e42412be8b` — applied campaign budget increase is consumed once via
+  `campaign_budget_applied_at` on approval.meta (status+flag-guarded UPDATE), `assess_budget_tx`
+  ignores applied links, re-apply refused 409 `budget_approval_already_applied`, distinct 409
+  `budget_approval_already_linked`, test extended (lowering after apply takes effect; reuse refused);
+  `pr-arch-03` comment and `s07_schema` reserved-gaps name corrected. `3202b87210` — Marketing screen
+  empty-budget state matches the real 404 detail `"no such campaign budget in this tenant"` (stub
+  updated).
+- **Red fixes:** `5f75f58b5b` — M1 capability-inventory (CI-A51–A90, 90 family rows), disposition
+  register (147), benefit baselines (BL-02 `unmeasured`, counts 1327/90/143/38), duplication map;
+  `RESID.2` scoped to the pre-sweep 1,140-action corpus (`scripts/claims/pre-sweep-actions.json`
+  from `2abc09d919`; full-set exactness stays in `action-residuals.py --check`); RUP-RECORD.2 pin
+  57->61 active rows; `proof/classification.json` tree digest recomputed from the genuine
+  `svc-31.2` probe record; `merqi/M5T` coverage snapshot refreshed. `2d003638af` — slice-plan
+  statuses aligned to the measured register (S03/S09/S10/S20 built->unproven, T18
+  proposed->planned). `62877cca05` — stale merqi/evidence action names, paths and line pins. Peer
+  `860b94dc3e` — `record-freshness.py --check-seeds` applies the acceptance-manifest pin rule
+  (39 reopened projects), FRESH.5 fixtures.
+- **Gate evidence (honest local `--run`):** `9d0a9754e5` — T16/T2/T4 evidence regenerated
+  (16/16, 19/19, 12/12 named tests) with a lane-unique cargo profile config against a local
+  `postgres:19` container; GEMBA evidence (peer commit `e1f6890459`) regenerated via `--run`
+  under the browser lease (351 non-deployed Playwright tests, node and shell checks; local walk
+  stack used the published image, which is older than this branch — CI `gate-evidence.yml`
+  rebuilds from source). `shortcut_rollup.sh all` = 14/14; all four `check-*-gate.py --check` = 0.
+- **Docs:** final `build-docs.py` + `--check` 0 failures (2429 sources); `check-docs.cjs` 13/13.
+- **Verified green:** `early-gate.sh`; `m1_content_inventory.sh`; `proof_bridge.sh`;
+  `record_rollup.sh`; `claims_residuals.sh RESID.1|RESID.2`; `test_record_truth.sh`;
+  `merqi_console_screens.sh`; `merqi_web_strategy_reads.sh`; `merqi_verify_docs.sh`;
+  `phase_g_compliance_coverage.sh`; `arch_procedure_acceptance.sh`; 27/28 `merqi_*.sh` (the 28th,
+  `merqi_m0_registration.sh`, timed out at its build-docs step before the final rebuild).
+- **Residual reds (live/snapshot-only, not local source):** `register_review.sh`,
+  `seed_adr_register.sh`, `record_hygiene.sh`, `standards_artefact_claims.sh` — ADR-0041
+  `governed_asset(kind='adr')` row missing from the manifest-pinned live snapshot (live seed +
+  pack publish pending; `d100_live_register.sh` asserts this prepared state);
+  `architecture_record_invariants.sh` default pack — superseded contract
+  `01a25035-037d-7e7c-a58a-9317d5faa1df` without successor/terminal reason in the live snapshot;
+  `check-standards-coverage.py --check` (307 s) — 51 categories missing published docs/subjects in
+  the gitignored local snapshot; `governance_rollup.sh` S18 transport needs `CONVEYOR_SSH_KEY`;
+  `gate_remediation` needs GitHub; `studio_roadmap` live 401.
+- **NEXT (this lane):** owner approval for live seed/publish (ADR-0041 + snapshot refresh) and
+  push; preflight compile/clippy/test; then the live/snapshot reds above clear from their source.
