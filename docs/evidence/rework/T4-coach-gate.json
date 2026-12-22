@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T4",
   "gate": "coach",
-  "commit": "3b4b3f46300893d189127336f15e283f9af83e4b",
+  "commit": "dbf5f30734c79eb8fb65399964624c862fb4b559",
   "commands": [
     [
       "cargo",
@@ -57,19 +57,19 @@
     "a_transient_class_opens_no_kata"
   ],
   "test_files": {
-    "crates/actions/tests/coach.rs": "sha256:c85f62ca5aeae03fe611a5ca388b608d113324b5ca0257a39802317aaf9aa5ed",
-    "crates/actions/tests/support/mod.rs": "sha256:03b438ce4bf89e2d3700af7b8aef06ce62fd94635eb4215bfe97a088e56b6a01"
+    "crates/actions/tests/coach.rs": "sha256:387d54e7d4ede0fb5b6183b3e3a79e99f139a8f5b3d8d658090e9db24ec21514",
+    "crates/actions/tests/support/mod.rs": "sha256:b212f876c0a99f0ef60c22c41913b6b8d5402305a867c12db62a4e80b797e3e4"
   },
   "source_files": {
-    "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
-    "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
+    "crates/actions/src/coach.rs": "sha256:14c0e00333066fd18794568e68ba26ad3fbd4a666767882422b9eba64c5564e1",
+    "crates/actions/src/kata.rs": "sha256:314bb2c6858d57e7462c966510b69faf85cf4dced0dc9bd268fa468bd6572112",
     "crates/actions/src/board/pull.rs": "sha256:452dfaceb06f28fa3541fc985acf90d027afa765f2c5900eca037c87003845dc",
-    "crates/actions/src/process/step.rs": "sha256:47be7240be57e2fae12277a226206574004feca38ca57050bfe78fcc262cef07",
-    "crates/actions/src/invoke.rs": "sha256:96cfa6207bda99bf6d647929f571221f83f41383d9a6af36b1d46c923238fbc9",
+    "crates/actions/src/process/step.rs": "sha256:abc56bee81eb10e2bd3eb67ddeb753f4e04460f116bea6a8b2d706f64dc78f1c",
+    "crates/actions/src/invoke.rs": "sha256:23dbe65d3a5d64da8902dc0db4af222013f76bf429e18e1791dc2663407d2b87",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
     "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
   },
-  "output_digest": "sha256:05c185d200c1ab8132a97b1a46580f72a59ab4199ab295328f150463dafe18bb",
-  "ran_at": "2026-12-22T21:21:38.967681+00:00"
+  "output_digest": "sha256:f1be8c818749ccf9f985bfbe54b4f82a5e6ed6fb33b428ba9fde190ae6b601bc",
+  "ran_at": "2026-12-22T21:34:44.495383+00:00"
 }
