@@ -365,3 +365,12 @@ Modelling capability, diagram-development procedures and alignment; local only, 
   fixture, `studio_roadmap.sh` REM.2 scope.js drift, `architecture_record_invariants.sh` default-pack
   supersession row `01a25035-037d-7e7c-a58a-9317d5faa1df`; 21 live-pending ADM gap rows unchanged; no
   push/PR/GitHub/live writes.
+- **Re-pin after peer commit `f316a34613`** — `2052a24f46`: migration 0266 (campaign budget FK and
+  role check) and honest lifecycle classes move the pins to **261 migrations** (highest
+  `0266_campaign_budget_fk_and_role_check.sql`, vector pin 266, next free 0267), **866 FK
+  relationships on 319 entities**, lifecycle **240 mutable / 108 append-only / 9 configuration**;
+  tables 357, columns 4438, glossary 1704, force-RLS 344, contexts work 86 / knowledge 46,
+  classification 232-112-12-1, retention 246-99-10-2, 1327 actions / 220 prefixes and the 53-row
+  gap register (32 closed / 21 live-pending) are unchanged. `check_adm_phases.py` additionally
+  rejects a stale highest-migration ending or a stale 0258-range and validates the ADM-PHASES.md
+  §9.2/§9.5 context tables; `adm_phase_coverage.sh` mandatory-coverage rule aligned to the checker.
