@@ -1013,7 +1013,7 @@
       "scenario": "a brief becomes one campaign and one typed lead",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "source_sha256": "19d880ddba1774b00b077194571635b82a138e3cf1b1b3f408708bf726dae259",
       "steps": [
         {
           "kind": "Given",
@@ -1040,7 +1040,7 @@
       "scenario": "a lead without a recorded consent or owner is refused",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "source_sha256": "19d880ddba1774b00b077194571635b82a138e3cf1b1b3f408708bf726dae259",
       "steps": [
         {
           "kind": "Given",
@@ -1067,7 +1067,7 @@
       "scenario": "a campaign with no contract fails closed",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "source_sha256": "19d880ddba1774b00b077194571635b82a138e3cf1b1b3f408708bf726dae259",
       "steps": [
         {
           "kind": "Given",
@@ -1094,7 +1094,7 @@
       "scenario": "intake is pull-based",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "source_sha256": "19d880ddba1774b00b077194571635b82a138e3cf1b1b3f408708bf726dae259",
       "steps": [
         {
           "kind": "Given",
@@ -1121,7 +1121,7 @@
       "scenario": "a qualified lead advances to an order",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "source_sha256": "27abf5e5b47f4901e7e84f404bc0c8b15db80997ddc7db6a0532d43ff368428f",
       "steps": [
         {
           "kind": "Given",
@@ -1152,7 +1152,7 @@
       "scenario": "an unqualified lead cannot become an order",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "source_sha256": "27abf5e5b47f4901e7e84f404bc0c8b15db80997ddc7db6a0532d43ff368428f",
       "steps": [
         {
           "kind": "Given",
@@ -1179,7 +1179,7 @@
       "scenario": "the executor cannot approve its own sale",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "source_sha256": "27abf5e5b47f4901e7e84f404bc0c8b15db80997ddc7db6a0532d43ff368428f",
       "steps": [
         {
           "kind": "Given",
@@ -1206,7 +1206,7 @@
       "scenario": "a missing sales procedure fails closed",
       "service": "AS-33",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "source_sha256": "27abf5e5b47f4901e7e84f404bc0c8b15db80997ddc7db6a0532d43ff368428f",
       "steps": [
         {
           "kind": "Given",
@@ -1604,12 +1604,12 @@
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "scenarios": 4,
-      "sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5"
+      "sha256": "19d880ddba1774b00b077194571635b82a138e3cf1b1b3f408708bf726dae259"
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "scenarios": 4,
-      "sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97"
+      "sha256": "27abf5e5b47f4901e7e84f404bc0c8b15db80997ddc7db6a0532d43ff368428f"
     },
     {
       "path": "docs/plans/architecture/services/AS-40-publication-seam.md",

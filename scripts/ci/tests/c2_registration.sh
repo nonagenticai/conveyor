@@ -144,12 +144,19 @@ for stale in ("30/72", "49/72"):
 assert "Gap closure matrix" in fut
 assert len(re.findall(r"^\| \*\*G-", fut, re.M)) >= 13
 plat = (A / "plateau-plan.md").read_text()
-assert "the 4 projects" in plat
+assert "the 5 projects" in plat
+assert "75 project rows" in plat
+assert "81 rows" in plat
 assert any(l.startswith("| C2 | maturity | 15 |") for l in plat.splitlines())
+for stale in ("71 project rows", "72 rows", "66 of 72", "49 rows are", "the 4 projects"):
+    assert stale not in plat, stale
 sbt = (A / "state-by-tranche.md").read_text()
 assert any(l.startswith("| C2 |") for l in sbt.splitlines())
-assert "72 rows" in sbt
+assert "75 rows" in sbt
+assert "23 rows" in sbt
 assert len(re.findall(r"^### 3\.", sbt, re.M)) == 17
+for stale in ("72 rows", "71 project rows", "19 rows", "Fifty-eight earlier rows", "S08/S10 are the only"):
+    assert stale not in sbt, stale
 cap = (A / "capability-model.md").read_text()
 assert "T5, T11, S17–S21, C1, C2" in cap
 assert len(re.findall(r"^\| \*\*C-", cap, re.M)) >= 17

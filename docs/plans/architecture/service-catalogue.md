@@ -18,7 +18,7 @@ application and technology services, the rules that compose them, the contract e
 honours, and the delivery project that builds it. It is a derivation of that model and
 [`programme-architecture.md`](programme-architecture.md), not a second model: the capabilities are
 `C-01`–`C-17` (§2 of the capability model), the resources are `R-A*`/`R-T*` (§3), and the action
-families are those in [`docs/design/data/actions.json`](../../design/data/actions.json) (1002
+families are those in [`docs/design/data/actions.json`](../../design/data/actions.json) (1204
 actions, version 1) or §10.4/§12 of `docs/SPEC_V2.md`.
 
 **Status is not here.** A service's built state is `docs/design/data/coverage.json`, never this
@@ -44,7 +44,9 @@ first delivery, stated, not a silent omission.
 
 A row is **exposed** when its action family is in `actions.json`; it is **`ABSENT`** when the
 spec names an intent the registry does not serve. An ABSENT row is a design target with an
-observable BDD, never a callable service.
+observable BDD, never a callable service. At HEAD every listed application service has a family
+(`capability-model.md` §5); AS-31 and AS-33 have served families while their delivery projects
+M3/M4 remain unmeasured (§7.2).
 
 ## 2. Business layer — business service catalogue
 
@@ -62,8 +64,8 @@ one or more application services; it never calls a technology service directly (
 | **BS-07** | Measurement and improvement | C-07 | AS-20–AS-24 | AS-23, AS-08 | every metric recomputes from rows; adoption needs an instrument — `crates/actions/tests/metrics.rs` |
 | **BS-08** | Tool governance | C-08 | AS-25–AS-28 | AS-29, AS-30 | every call is one `tool_call` row; schema-invalid input refused before the backend — `crates/actions/tests/tool_platform.rs` |
 | **BS-09** | Software delivery | C-09 | AS-29, AS-30 | AS-13, AS-08 | lane → PR → CI → merge → deploy → verify; rollback tested — `crates/actions/tests/dev_family.rs` |
-| **BS-10** | Marketing | C-10 | AS-31 (**ABSENT**), AS-32 | AS-33 | **ABSENT** — no campaign/lead family; a lead is a typed card in the interim (§7.2) |
-| **BS-11** | Sales | C-11 | AS-33 (**ABSENT**) | AS-10 | **ABSENT** — no sales family; typed-card substitution to be decided (§7.2) |
+| **BS-10** | Marketing | C-10 | AS-31, AS-32 | AS-33 | `campaign.*` (3), `lead.*` (7) served; M4 `planned` — 0 actions / 0 modules / 0 tables measured; typed-card contract and BDD acceptance pending (§7.2) |
+| **BS-11** | Sales | C-11 | AS-33 | AS-10 | `sales.*` (2: `sales.advance`, `sales.approve`) served; C-11 `DEFERRED`; M3 `unproven` — 0 actions / 0 modules / 0 tables measured (§7.2) |
 | **BS-12** | Content production | C-12 | AS-34–AS-37 | AS-40, AS-13 | produced artefact + content hash; QC evidence — `crates/produce/tests/qc.rs` |
 | **BS-13** | Content analysis | C-13 | AS-38 | AS-34, AS-10 gate | an analysis result is evidence for a gate, not a score of our process — `crates/analysis/tests/content.rs` |
 | **BS-14** | Website review and redesign | C-14 | AS-39 | AS-40 | redesign is produced, the runtime stays external — `crates/actions/tests/webdesign.rs` |
@@ -89,8 +91,8 @@ BDD file in `docs/plans/architecture/services/`.
 | **AS-20** | Metrics and metering | C-07 | R-A01, R-A05 | `metrics.*`, `billing.*` | AS-21, AS-23, AS-24 | every figure recomputes from rows; reconciliation exact or incident | [`AS-20`](services/AS-20-metrics-and-metering.md) |
 | **AS-25** | Tool estate and broker | C-08 | R-A01, R-A05 | `tools.*`, `toolkits.*`, `tool_bindings.*`, `tool_calls.*` | AS-26, AS-29, AS-30 | one `tool_call` row per call; invalid input refused pre-backend | [`AS-25`](services/AS-25-tool-estate-and-broker.md) |
 | **AS-29** | Development execution | C-09 | R-A01, R-A05 | `dev.*` | AS-30, AS-13, AS-08 | lane → PR → CI → merge → deploy → verify; rollback | [`AS-29`](services/AS-29-development-execution.md) |
-| **AS-31** | Marketing campaign and lead intake | C-10 | R-A01, R-A05 | **`ABSENT`** — target `campaign.*`/`lead.*` | AS-32, AS-33 | **ABSENT** — typed-card interim; no family in `actions.json` | [`AS-31`](services/AS-31-marketing-campaign-and-lead-intake.md) |
-| **AS-33** | Sales lead-to-order | C-11 | R-A01, R-A05 | **`ABSENT`** — target `sales.*` | AS-10, AS-31 | **ABSENT** — a lead is a typed card until the substitution is decided | [`AS-33`](services/AS-33-sales-lead-to-order.md) |
+| **AS-31** | Marketing campaign and lead intake | C-10 | R-A01, R-A05 | `campaign.*` (3), `lead.*` (7) | AS-32, AS-33 | families served in `actions.json`; BDD Verify lines `to create` until M4 builds them (M4 `planned`, 0/0/0) | [`AS-31`](services/AS-31-marketing-campaign-and-lead-intake.md) |
+| **AS-33** | Sales lead-to-order | C-11 | R-A01, R-A05 | `sales.*` (2: `sales.advance`, `sales.approve`) | AS-10, AS-31 | family served in `actions.json`; C-11 `DEFERRED`; BDD Verify lines `to create` until M3 builds them (M3 `unproven`, 0/0/0) | [`AS-33`](services/AS-33-sales-lead-to-order.md) |
 | **AS-40** | Publication seam | C-15 | R-A01, R-A05 | `publish.start`, `publish.status` | AS-32, AS-36, AS-39 | versioned, gated publish; harness external (R-E02) | [`AS-40`](services/AS-40-publication-seam.md) |
 | **AS-41** | Knowledge query | C-16 | R-A01, R-A05 | `knowledge.query`, `retrieval.query` | AS-34, AS-38, AS-28 | a hit carries `pack` and `layer`; conveyor owns the binding, strata the bytes | [`AS-41`](services/AS-41-knowledge-query.md) |
 | **AS-43** | MCP task surface | C-17 | R-A01, R-A05 | `projects.execute` | external agent platform, AS-44 | task-level contract; approvals as task input requests; no fourth surface | [`AS-43`](services/AS-43-mcp-task-surface.md) |
@@ -202,28 +204,32 @@ a reason only if its BDD names it and a test asserts it.
 | AS-20 Metrics and metering | T11 | the run/approval ledger |
 | AS-25 Tool estate and broker | T13, T14, T15 | T2 |
 | AS-29 Development execution | T6, T13, T16 | T5, T13 |
-| AS-31 Marketing campaign and lead intake | M1–M4 (definition M0) | **ABSENT family** — see §7.2 |
-| AS-33 Sales lead-to-order | M3, M6 | **ABSENT family** — see §7.2 |
+| AS-31 Marketing campaign and lead intake | M1–M4 (definition M0) | families exist (`campaign.*` 3, `lead.*` 7); contract and BDD acceptance pending — see §7.2 |
+| AS-33 Sales lead-to-order | M3, M6 | family exists (`sales.*` 2); C-11 `DEFERRED`; acceptance pending — see §7.2 |
 | AS-40 Publication seam | W1 (unit #2457) | T17, M1/M2 definition increment; external harness R-E02 |
 | AS-41 Knowledge query | T8, T16 | T2, T13; strata R-T06 |
 | AS-43 MCP task surface | A1 | T0, T19; Keycloak R-T07 |
 
-### 7.2 ABSENT services are prerequisites, not deliverables
+### 7.2 Marketing and sales services: families exist, acceptance pending
 
-- **AS-31 Marketing campaign and lead intake.** No `campaign.*` or `lead.*` family exists in
-  `actions.json`. The target is a pull-based campaign service whose leads are typed rows. Until
-  the family is designed (M4/M6, after the M0 definition), the interim contract is a typed card:
-  `cards.create` plus `custom_fields.set_value`, with no outbound message. The BDD in
+- **AS-31 Marketing campaign and lead intake.** `campaign.*` (3: `campaign.create`,
+  `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `actions.json` (1204 actions,
+  version 1). The target is a pull-based campaign service whose leads are typed rows. The
+  delivery project M4 still measures 0 actions / 0 modules / 0 tables (`planned`), so the BDD in
   `services/AS-31-marketing-campaign-and-lead-intake.md` describes the intended service and its
-  Verify lines are `to create`.
-- **AS-33 Sales lead-to-order.** No `sales.*` family exists. The target is a governed
-  lead-to-order service that moves a qualified lead through a published sales procedure. The
-  typed-card substitution (`cards.*` + `custom_fields.*` + a card type) must be decided before the
-  family is designed (M3/M6). The BDD describes the intended observable behaviour and its Verify
-  lines are `to create`.
-- Both are prerequisites for BS-10/BS-11: a marketing or sales delivery unit cannot claim an
-  action family it does not have, and a BDD that pretends the family exists would be the exact
-  forged-capability failure the model §6 exists to prevent.
+  Verify lines remain `to create` until M4 builds them. The interim contract is a typed card:
+  `cards.create` plus `custom_fields.set_value`, with no outbound message.
+- **AS-33 Sales lead-to-order.** `sales.*` (2: `sales.advance`, `sales.approve`) exists in
+  `actions.json`. The target is a governed lead-to-order service that moves a qualified lead
+  through a published sales procedure. C-11 is `DEFERRED` and the delivery project M3 still
+  measures 0 actions / 0 modules / 0 tables (`unproven`); the BDD describes the intended
+  observable behaviour and its Verify lines remain `to create` until M3 builds them. The
+  typed-card substitution (`cards.*` + `custom_fields.*` + a card type) is still to be decided
+  (M3/M6).
+- Both remain prerequisites for BS-10/BS-11 acceptance: the action families exist in the census,
+  but M3 and M4 have not delivered a measured service (`future-state.md` §3.4), so no delivery
+  unit can claim a proven service until the BDD acceptance and the M3/M4 measured triple are
+  non-zero.
 
 ### 7.3 Deferred BDD split
 

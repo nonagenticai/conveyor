@@ -15,15 +15,18 @@ Layer: application · Capability: **C-10** Marketing · Business service: **BS-1
 `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 [`capability-model.md`](../capability-model.md) §5, §6.
 
-> **ABSENT — design target.** No `campaign.*` or `lead.*` family exists in
-> `docs/design/data/actions.json`. The BDD below describes the intended observable behaviour; its
-> `Verify:` lines are `to create`. Until the family is designed, the interim contract is a typed
-> card: `cards.create` and `custom_fields.set_value`, with no outbound message.
+> **Design target — action families served.** `campaign.*` (3: `campaign.create`,
+> `campaign.get`, `campaign.list`) and `lead.*` (7) exist in `docs/design/data/actions.json`
+> (1204 actions, version 1). The delivery project M4 measures 0 actions / 0 modules / 0 tables
+> (`planned`) and the BDD's `Verify:` lines remain `to create` until M4 builds them. A lead can
+> also be carried as a typed card: `cards.create` and `custom_fields.set_value`, with no outbound
+> message.
 
 ## Action family
 
-**`ABSENT`** — target `campaign.*` and `lead.*`. Interim rows that exist today:
-`cards.create`, `cards.update`, `custom_fields.set_value`, `cards.list`.
+**Served families** — `campaign.*` (3: `campaign.create`, `campaign.get`, `campaign.list`) and
+`lead.*` (7). Adjacent typed-card rows: `cards.create`, `cards.update`,
+`custom_fields.set_value`, `cards.list`.
 
 ## User story
 
@@ -35,7 +38,7 @@ governed leads without a parallel CRM or an unconsented outbound message**.
 
 ```gherkin
 Feature: Marketing campaign and lead intake
-  # source: capability-model.md §5 (AS-31, ABSENT); target family campaign.*, lead.*
+  # source: capability-model.md §5.3 (AS-31: action families campaign.*, lead.*)
 
   @verify=svc-31.1
   Scenario: a brief becomes one campaign and one typed lead
@@ -81,10 +84,10 @@ Feature: Marketing campaign and lead intake
 |---|---|
 | **Independent** | the campaign and lead rows are new; the interim card path reuses `cards.*` without editing AS-10's files |
 | **Negotiable** | the outcome (one campaign, typed leads) is fixed; the family names and fields are the design decision this unit records |
-| **Valuable** | realises C-10 and removes the named gap: marketing has no governed service today |
-| **Estimable** | the capability and project mapping exist (M0/M1–M4); the family is marked ABSENT, so the design precedes the build |
+| **Valuable** | realises C-10; the delivery project M4 is `planned` with 0 actions / 0 modules / 0 tables measured |
+| **Estimable** | the capability and project mapping exist (M0/M1–M4); the action families are in the census and M4 measures 0/0/0, so the acceptance precedes the build |
 | **Small** | one service, one issue for the design, one follow-on issue for the build |
-| **Testable** | four scenarios; all four Verify lines are `to create`, since the family does not exist |
+| **Testable** | four scenarios; all four Verify lines are `to create`, since M4 has not built them (0/0/0 measured) |
 
 ## Definition of done
 
@@ -96,5 +99,6 @@ Feature: Marketing campaign and lead intake
 | `svc-31.4` | outbound refusal, no message | to create at `crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused` |
 
 Invariant proved: **INV-SVC-4** (fail closed) and **INV-SVC-1** (one record per lead).
-**Prerequisite:** design the `campaign.*`/`lead.*` family (M4/M6) before this BDD can be
-delivered against real rows; the typed-card substitution is the declared interim.
+**Prerequisite:** close M4's acceptance for the `campaign.*`/`lead.*` families (M4 `planned`,
+0/0/0 measured) before this BDD's `to create` lines can pass; the typed-card path is the declared
+interim.

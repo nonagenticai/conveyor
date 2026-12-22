@@ -48,12 +48,12 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "sha256": "19d880ddba1774b00b077194571635b82a138e3cf1b1b3f408708bf726dae259",
       "scenarios": 4
     },
     {
       "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
-      "sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "sha256": "27abf5e5b47f4901e7e84f404bc0c8b15db80997ddc7db6a0532d43ff368428f",
       "scenarios": 4
     },
     {
