@@ -198,6 +198,50 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
     );
 }
 
+/// @verify=TOKEN-CANONICAL.P1.2 — an explicit fill writes the minted envelope to both
+/// llm_medium.token and inference.token in one transaction and reports both without the token.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fill_writes_every_managed_secret_row_for_inference() {
+    init_env();
+    let db = common::TestDb::fresh().await;
+    let tenant = tenant(&db, "tok-fill-canonical").await;
+    let (base, seen) = licences_stub().await;
+    let client = LicenceSyncClient::new(&base).expect("licences client");
+
+    let filled = fill(
+        &db.super_pool,
+        mint_clients(Some(&client), None),
+        "tok-fill-canonical",
+        UpstreamService::Inference,
+        TokenSource::Mint,
+    )
+    .await
+    .expect("mint inference");
+    assert_eq!(filled.secret, "inference.token");
+    assert_eq!(filled.secrets, vec!["llm_medium.token", "inference.token"]);
+    assert_eq!(filled.source, "licences");
+    for name in ["llm_medium.token", "inference.token"] {
+        let bytes = open(&db, tenant, name).await;
+        let envelope: Value = serde_json::from_slice(&bytes).expect("the envelope is JSON");
+        assert_eq!(envelope["token"], "minted-token-abc", "{name}");
+        assert_eq!(envelope["source"], "licences", "{name}");
+        assert_eq!(versions(&db, tenant, name).await, 1, "{name}");
+    }
+    assert_eq!(
+        open(&db, tenant, "llm_medium.token").await,
+        open(&db, tenant, "inference.token").await,
+        "the canonical row carries the same fresh envelope"
+    );
+    let calls = seen.lock().expect("lock").clone();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].contains("/bundle-token") && calls[0].contains("app=inference-router"),
+        "one mint feeds both rows: {calls:?}"
+    );
+    let report = format!("{filled:?}");
+    assert!(!report.contains("minted-token-abc"), "{report}");
+}
+
 /// @verify=IMG.P1.1 — the image_gen mint reads the tenant's active conveyor licence and mints on
 /// it through the session client, never through bundle-token.
 /// @verify=IMG.P4.1 — the mint seals the bearer `media.generate_image` sends through its row;
@@ -510,6 +554,57 @@ async fn an_unknown_tenant_is_refused_and_writes_nothing() {
     .await
     .expect_err("an unknown tenant is refused");
     assert!(error.contains("no tenant"), "{error}");
+}
+
+/// @verify=TOKEN-CANONICAL.P1.1 — inference and laya manage the canonical v2 credential row
+/// alongside their declared legacy alias; every other service manages its single declared row.
+#[test]
+fn canonical_and_legacy_secret_names_are_managed() {
+    use conveyor_actions::service_endpoint::service;
+
+    assert_eq!(
+        service::credential_name(service::INFERENCE),
+        "llm_medium.token",
+        "the engine's canonical llm_medium credential name"
+    );
+    assert_eq!(
+        service::credential_name(service::DECISION_MODEL),
+        "decision_model.token",
+        "the engine's canonical decision_model credential name"
+    );
+    assert_eq!(
+        UpstreamService::Inference.managed_secrets(),
+        &["llm_medium.token", "inference.token"][..]
+    );
+    assert_eq!(
+        UpstreamService::Laya.managed_secrets(),
+        &["decision_model.token", "laya.token"][..]
+    );
+    for service in [
+        UpstreamService::Speech,
+        UpstreamService::Strata,
+        UpstreamService::Lean4,
+        UpstreamService::ImageGen,
+        UpstreamService::Tts,
+        UpstreamService::Asr,
+        UpstreamService::Vlm,
+        UpstreamService::Ocr,
+    ] {
+        assert_eq!(
+            service.managed_secrets(),
+            &[service.secret()][..],
+            "{service:?} owns one sealed row"
+        );
+    }
+    // The canonical names are the engine's `<canonical service>.token` mapping.
+    assert_eq!(
+        UpstreamService::Inference.managed_secrets()[0],
+        service::credential_name(service::INFERENCE)
+    );
+    assert_eq!(
+        UpstreamService::Laya.managed_secrets()[0],
+        service::credential_name(service::DECISION_MODEL)
+    );
 }
 
 /// @verify=UPSTREAM-REFRESH.P1.1 — the service vocabulary names each sealed secret, app and
