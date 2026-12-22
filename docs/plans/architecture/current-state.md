@@ -86,6 +86,9 @@ Open-unit position: **34** rows with open units, **47** without. By track: `v1` 
 `merqi` 13, `programme` 9, `architecture` 5, `maturity` 2, `agent` 1, `web` 1, `content` 1,
 untracked 1.
 
+The coverage record's measured project lifecycle (`summary.projects.by_project_status`) counts
+**61 of 81 rows active** (the other 20: `closed` 10, `draft` 7, `paused` 2, `archived` 1).
+
 The seed's own lifecycle `status` field measures a different axis and is reported separately so the
 two are not conflated: `closed` 49, `active` 21, `draft` 2, `paused` 2, `archived` 1.
 

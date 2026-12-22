@@ -531,6 +531,56 @@ fn an_xmi_view_without_the_metadata_comment_imports_with_no_view_meta() {
     assert_eq!(imported.views[0].objects.len(), 1);
 }
 
+/// A control byte in the carrier comment is refused (no `\u0000` in a JSONB meta value), and a
+/// space is percent-encoded so edge spaces survive the read-back trim.
+#[test]
+fn view_metadata_comment_refuses_control_bytes_and_preserves_spaces() {
+    let model_with = |viewpoint: &str| ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7400),
+            language: "archimate".to_owned(),
+            language_version: "3.2".to_owned(),
+            title: "Carrier edges".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: Vec::new(),
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: Uuid::from_u128(0x7401),
+            kind: "archimate_view".to_owned(),
+            name: "View".to_owned(),
+            meta: json!({"viewpoint": viewpoint}),
+            objects: Vec::new(),
+            connections: Vec::new(),
+        }],
+    };
+
+    let spaced = export_xmi(&model_with(" Capability Map ")).expect("export spaced viewpoint");
+    assert!(
+        spaced.xml.contains("viewpoint=%20Capability%20Map%20"),
+        "spaces are percent-encoded: {}",
+        spaced.xml
+    );
+    let imported = import_xmi(&spaced.xml).expect("import spaced viewpoint");
+    assert_eq!(
+        imported.views[0].viewpoint.as_deref(),
+        Some(" Capability Map ")
+    );
+
+    let control = export_xmi(&model_with("Bad\u{0}Name")).expect("export control byte");
+    assert!(
+        control.xml.contains("viewpoint=Bad%00Name"),
+        "{}",
+        control.xml
+    );
+    let imported = import_xmi(&control.xml).expect("import refuses just the field");
+    assert_eq!(
+        imported.views[0].viewpoint, None,
+        "a control byte is refused, never carried into JSONB"
+    );
+}
+
 /// The comment carrier encodes quotes, ampersands, newlines and delimiters so the document
 /// stays well-formed and the exact values survive export → import → export for both dialects.
 #[test]

@@ -285,11 +285,13 @@ elements. A provenance question is answered by joining those ledgers, never by a
 history.
 
 **Full-scope lineage review.** The end-to-end chain, the bounded `trace_links.view` (rooted at a
-requirement or run and excluding most ledgers) and the missing links (record page → document,
-output page → source rows, loose ledger references, fetched-not-persisted `leaf_ids`) are measured
-in [`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
-(`DA-R02`, `DA-R09`); the lineage read model is planned in
-[`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
+requirement or run and excluding most ledgers) and the recorded lineage gaps (record page →
+document, output page → source rows, loose ledger references, fetched leaf ids) are measured in
+[`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
+(`DA-R02`, `DA-R09`). All four gaps are closed in `docs/design/architecture/data-lineage-gaps.json`:
+migration `0251_lineage_gap_closure.sql` adds the tenant-composite FKs and the
+`knowledge_retrieval_leaf` table, and the lineage read model is served as `data.lineage_query`; the
+roadmap is [`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
 
 ## 9. The canonical ERD
 

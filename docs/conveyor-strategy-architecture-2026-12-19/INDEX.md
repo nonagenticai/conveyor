@@ -64,8 +64,8 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `BUSINESS-ARCHITECTURE.md` | 95212 | `cbcb496320a23968…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 54036 | `e3b15c1ea7ec0102…` |
-| `GLOSSARY.md` | 50223 | `9963e616d4130583…` |
+| `TRACEABILITY.md` | 54036 | `1be6ed0df8bd9465…` |
+| `GLOSSARY.md` | 50223 | `219486778d8b932d…` |
 | `CHANGELOG.md` | 22071 | `61397af42819d3f5…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
@@ -84,11 +84,11 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 201972 | `2c2e7c297360ac71…` |
+| `05-model/ADM-PHASES.md` | 201972 | `762d96d12b2c8369…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `3550e9399e314b06…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 41617 | `63522ff598c26201…` |
+| `05-model/README.md` | 41617 | `b62bfa55c9472a93…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 27619 | `99bd5c24d15f8cdc…` |
 | `05-model/VIEWPOINTS.md` | 38608 | `a790fe1fc7299e57…` |
 | `05-model/ADM-PHASE-ARTEFACTS.json` | 572583 | `4a5f72ba3e0c6db8…` |

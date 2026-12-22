@@ -225,6 +225,16 @@ def require_test_body(scenario_id, function_name, needles, forbidden=()):
         )
 
 
+def registered_actions():
+    """The closed action registry (`docs/design/data/actions.json`); source strings are not proof."""
+    try:
+        doc = json.loads(read("docs/design/data/actions.json"))
+        return set(doc.get("actions") or [])
+    except (OSError, json.JSONDecodeError) as exc:
+        error(f"docs/design/data/actions.json is unreadable: {exc}")
+        return set()
+
+
 def mirror_manifest():
     try:
         return json.loads((Path(ROOT) / MANIFEST).read_text(encoding="utf-8"))
@@ -248,15 +258,17 @@ if tag == "CU6.1":
             error(f"{MODEL} is {len(raw)} bytes, over the 256 KiB revision.content cap")
         if manifest.get("model_sha256") != hashlib.sha256(raw).hexdigest():
             error("manifest model_sha256 does not equal the committed model's sha256")
+    actions = registered_actions()
     for needle in ("models.validate", "models.create", "model_elements.create",
                    "model_relationships.create", "model_views.create", "models.publish"):
         source = (
             read("crates/actions/src/model/models.rs") + read("crates/actions/src/model/elements.rs")
-            + read("crates/actions/src/model/relationships.rs")
-            + read("crates/actions/src/model/model_views.rs")
+            + read("crates/actions/src/model/relationships.rs") + read("crates/actions/src/model/model_views.rs")
         )
         if f'name = "{needle}"' not in source:
             error(f"action {needle} is not declared in crates/actions/src/model/")
+        if needle not in actions:
+            error(f"action {needle} is not registered in docs/design/data/actions.json")
     code, out = run(["python3", "-I", MIRROR])
     if code != 0:
         error(f"{MIRROR} failed on the committed manifest: {out.strip()[:300]}")
@@ -426,10 +438,21 @@ elif tag == "CU6.7":
 
 elif tag == "CU6.8":
     require_test("CU6.8", "cu6_model_backed_phase_a_b_artefacts_advance")
-    for needle in ("driver_goal_objective", "stakeholder_map", "requirements_catalog",
-                   "business_capability_map", "architecture\"", "advance"):
-        if needle not in test_source:
-            error(f"{TEST} CU6.8 does not exercise {needle!r}")
+    require_test_body(
+        "CU6.8",
+        "cu6_model_backed_phase_a_b_artefacts_advance",
+        (
+            "driver_goal_objective",
+            "stakeholder_map",
+            "requirements_catalog",
+            "business_capability_map",
+            'advance(&f, &project, "preliminary")',
+            'advance(&f, &project, "a")',
+            'advance(&f, &project, "b")',
+        ),
+    )
+    if "architecture.phases_advance" not in registered_actions():
+        error("architecture.phases_advance is not registered in docs/design/data/actions.json")
     architecture = read("crates/actions/src/architecture.rs")
     if '"architecture.phases_advance"' not in architecture:
         error("architecture.phases_advance action is missing")
@@ -438,8 +461,21 @@ elif tag == "CU6.8":
 
 elif tag == "CU6.9":
     require_test("CU6.9", "cu6_benefits_trace_over_published_model_and_b1_b12")
-    if SEED not in test_source:
+    require_test_body(
+        "CU6.9",
+        "cu6_benefits_trace_over_published_model_and_b1_b12",
+        (
+            '"seed/programme-definition.json"',
+            '"benefits.trace"',
+            '"B1"',
+            '"unlinked"',
+            '"linked"',
+        ),
+    )
+    if SEED not in test_function_body(test_source, "cu6_benefits_trace_over_published_model_and_b1_b12"):
         error(f"{TEST} CU6.9 does not read {SEED}")
+    if "benefits.trace" not in registered_actions():
+        error("benefits.trace is not registered in docs/design/data/actions.json")
     if "benefits.trace" not in read(BENEFIT_TRACE):
         error(f"{BENEFIT_TRACE} does not declare benefits.trace")
     if "unlinked" not in read(BENEFIT_TRACE):
@@ -536,6 +572,10 @@ elif tag == "CU6.11":
             error(f"{MODELS} lacks {needle!r}")
     if "fn assert_absent(" not in test_source:
         error(f"{TEST} lacks the assert_absent helper for omitted anchors")
+    actions = registered_actions()
+    for needle in ("models.get", "models.list"):
+        if needle not in actions:
+            error(f"action {needle} is not registered in docs/design/data/actions.json")
     require_test_body(
         "CU6.11",
         "cu6_models_surface_create_and_output_carry_anchors",
@@ -613,7 +653,9 @@ if ERRORS:
     sys.exit(1)
 if tag == "CU6.1":
     print(f"NOTE: {live_pending_note}")
-print(f"ok: {tag} programme model bindings scenario passed")
+    print("ok (static only): CU6.1 mirror checks passed; live clause LIVE-PENDING — not accepted")
+else:
+    print(f"ok: {tag} programme model bindings scenario passed")
 PY
   then
     fail=1

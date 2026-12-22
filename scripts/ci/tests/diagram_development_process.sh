@@ -29,7 +29,8 @@
 #                 no missing or extra key, phase/plateau and mandatory flag agree with the seed.
 # @verify=DIAG.2 every matrix row has a non-empty When trigger, a lead role that exists in
 #                 seed/organisation.json jobs, a PR-DIAG procedure and a skill; PR-DIAG-01
-#                 names the 11 ordered lifecycle actions (all declared actions) and the gates
+#                 names its 11 ordered lifecycle steps with every lifecycle action registered
+#                 in docs/design/data/actions.json, and the gates
 #                 architecture.phases_advance, architecture_artifact_model_stale and
 #                 architecture.artifacts_approve.
 # @verify=DIAG.3 PR-DIAG-02 names the 4 seeded UML keys (business_use_case,
@@ -72,6 +73,7 @@ ORG_REL = "seed/organisation.json"
 UML_PROFILE_REL = "crates/domain/src/profile/uml.rs"
 ACTIONS_SRC = ROOT / "crates" / "actions" / "src"
 ACTIONS_MODEL = ACTIONS_SRC / "model"
+ACTIONS_JSON = ROOT / "docs" / "design" / "data" / "actions.json"
 
 ARCHIMATE_FAMILY = "ArchiMate 3.2"
 UML_FAMILY = "UML 2.5.1"
@@ -238,25 +240,30 @@ def extract_numbered(text):
 
 
 def declared_actions():
+    """The closed action set is the registry `docs/design/data/actions.json`; source strings are
+    not proof of registration. `model_names` stays the source-declared model action names."""
     names = set()
     model_names = set()
     problems = []
-    if not ACTIONS_SRC.is_dir():
-        return names, model_names, [f"{ACTIONS_SRC} is missing"]
+    try:
+        registry = json.loads(ACTIONS_JSON.read_text(encoding="utf-8"))
+        names = set(registry.get("actions") or [])
+    except (OSError, json.JSONDecodeError) as exc:
+        problems.append(f"docs/design/data/actions.json is unreadable: {exc}")
+    if not names:
+        problems.append("docs/design/data/actions.json declares no actions")
     if not ACTIONS_MODEL.is_dir():
         problems.append(f"{ACTIONS_MODEL} is missing")
-    for path in ACTIONS_SRC.rglob("*.rs"):
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError as exc:
-            problems.append(f"{path} is unreadable: {exc}")
-            continue
-        found = set(re.findall(r'name\s*=\s*"([a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*)"', text))
-        names.update(found)
-        if ACTIONS_MODEL in path.parents:
-            model_names.update(found)
-    if not names:
-        problems.append("no declared action names parsed from crates/actions/src")
+    else:
+        for path in ACTIONS_MODEL.rglob("*.rs"):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError as exc:
+                problems.append(f"{path} is unreadable: {exc}")
+                continue
+            model_names.update(
+                re.findall(r'name\s*=\s*"([a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*)"', text)
+            )
     if not model_names:
         problems.append("no declared action names parsed from crates/actions/src/model/*.rs")
     return names, model_names, problems
@@ -432,7 +439,7 @@ def check_matrix_rows(doc_text):
 
 
 def check_pragmatic_lifecycle(doc_text):
-    """DIAG.2 (PR-DIAG-01 part): 11 ordered lifecycle actions and gates."""
+    """DIAG.2 (PR-DIAG-01 part): 11 ordered lifecycle steps, their actions and gates."""
     problems = []
     section = parse_section(doc_text, "### PR-DIAG-01")
     if not section:
@@ -786,6 +793,54 @@ elif tag == "DIAG.6":
                     error("negative fixture accepted: an unknown modeller skill")
                 elif not any("unknown skill" in message for message in problems):
                     error(f"negative fixture error did not name the unknown skill: {problems[:2]}")
+
+            # 6. PR-DIAG-01 step loses its model_views.generate action (check_pragmatic_lifecycle).
+            renamed_view = doc.replace("`model_views.generate`", "`model_views.regenerate`")
+            if renamed_view == doc:
+                error("negative fixture could not rename model_views.generate")
+            else:
+                fixture = tampered("pragmatic_missing_action.md", renamed_view)
+                problems = check_pragmatic_lifecycle(fixture)
+                if not problems:
+                    error("negative fixture accepted: PR-DIAG-01 lost model_views.generate")
+                elif not any("model_views.generate" in message for message in problems):
+                    error(f"negative fixture error did not name model_views.generate: {problems[:2]}")
+
+            # 7. PR-DIAG-02 loses a seeded UML key (check_uml_procedure).
+            renamed_uml = doc.replace("`class_diagram`", "`klass_diagram`")
+            if renamed_uml == doc:
+                error("negative fixture could not rename class_diagram")
+            else:
+                fixture = tampered("uml_missing_key.md", renamed_uml)
+                problems = check_uml_procedure(fixture)
+                if not problems:
+                    error("negative fixture accepted: PR-DIAG-02 lost class_diagram")
+                elif not any("class_diagram" in message for message in problems):
+                    error(f"negative fixture error did not name class_diagram: {problems[:2]}")
+
+            # 8. PR-DIAG-03 loses the human review gate phrase (check_bpmn_procedure).
+            lowered_review = re.sub(r"human review gate", "review gate", doc, flags=re.IGNORECASE)
+            if lowered_review == doc:
+                error("negative fixture could not remove the human review gate phrase")
+            else:
+                fixture = tampered("bpmn_missing_gate.md", lowered_review)
+                problems = check_bpmn_procedure(fixture)
+                if not problems:
+                    error("negative fixture accepted: PR-DIAG-03 lost the human review gate")
+                elif not any("human review gate" in message for message in problems):
+                    error(f"negative fixture error did not name the human review gate: {problems[:2]}")
+
+            # 9. PR-DIAG-04 loses a BDD refusal code (check_bdd_procedure).
+            renamed_code = doc.replace("work_package_dor_unmet", "work_package_dor_missing")
+            if renamed_code == doc:
+                error("negative fixture could not rename work_package_dor_unmet")
+            else:
+                fixture = tampered("bdd_missing_code.md", renamed_code)
+                problems = check_bdd_procedure(fixture)
+                if not problems:
+                    error("negative fixture accepted: PR-DIAG-04 lost work_package_dor_unmet")
+                elif not any("work_package_dor_unmet" in message for message in problems):
+                    error(f"negative fixture error did not name work_package_dor_unmet: {problems[:2]}")
 
 else:
     print(f"FAIL: {tag} unknown scenario")

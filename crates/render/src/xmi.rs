@@ -453,14 +453,15 @@ fn end(writer: &mut Writer<Vec<u8>>, name: &str) -> Result<(), RenderError> {
 
 /// Encode a view-metadata value for the comment carrier.
 ///
-/// Only ASCII alphanumerics and ` ._/:` stay literal. Everything else is percent-encoded, so
-/// the comment can never contain `--` (which XML 1.0 forbids inside a comment), never end on
-/// `-`, and never lets a quote, ampersand, newline or delimiter (`;`, `=`) escape its field.
+/// Only ASCII alphanumerics and `._/:` stay literal. Everything else — including a space, which
+/// is `%20` so edge spaces survive the read-back trim — is percent-encoded, so the comment can
+/// never contain `--` (which XML 1.0 forbids inside a comment), never end on `-`, and never
+/// lets a quote, ampersand, newline or delimiter (`;`, `=`) escape its field.
 fn encode_comment_value(value: &str) -> String {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     let mut encoded = String::with_capacity(value.len());
     for byte in value.bytes() {
-        if byte.is_ascii_alphanumeric() || matches!(byte, b' ' | b'.' | b'_' | b'/' | b':') {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'/' | b':') {
             encoded.push(char::from(byte));
         } else {
             encoded.push('%');
@@ -481,7 +482,9 @@ fn hex_digit(byte: u8) -> Option<u8> {
     }
 }
 
-/// Decode a value written by [`encode_comment_value`]. A malformed escape is `None`.
+/// Decode a value written by [`encode_comment_value`]. A malformed escape, a control byte
+/// (U+0000–U+001F or U+007F — JSONB refuses U+0000 and the carrier has no use for controls) or
+/// invalid UTF-8 is `None`.
 fn decode_comment_value(raw: &str) -> Option<String> {
     let bytes = raw.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
@@ -496,6 +499,9 @@ fn decode_comment_value(raw: &str) -> Option<String> {
             decoded.push(bytes[index]);
             index += 1;
         }
+    }
+    if decoded.iter().any(|byte| *byte < 0x20 || *byte == 0x7F) {
+        return None;
     }
     String::from_utf8(decoded).ok()
 }

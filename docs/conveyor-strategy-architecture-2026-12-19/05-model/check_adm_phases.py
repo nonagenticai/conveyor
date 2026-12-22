@@ -2298,7 +2298,7 @@ def main() -> int:
         for stale_head in ("b6d109b07c", "71a57e4380"):
             if stale_head in doc_text:
                 errors.append(f"ADM-PHASES.md: stale HEAD {stale_head} remains")
-        for stale_end in ("ending `0257_locale_catalog.sql`", "ending 0257_locale_catalog.sql"):
+        for stale_end in ("ending `0257_locale_catalog.sql`", "ending 0257_locale_catalog.sql", "ending 0256", "ending 0265", "ending `0265", "vector pin 265", "migrate.rs pin 265", "next free 0266", "next free committed id `0266`"):
             if stale_end in doc_text:
                 errors.append(f"ADM-PHASES.md: stale highest-migration ending {stale_end!r}")
         for stale_range in ("0258–0265", "`0258`–`0265`", "0258–265", "0258–0266", "`0258`–`0266`"):

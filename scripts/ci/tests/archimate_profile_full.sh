@@ -35,6 +35,7 @@ run_check() {
   local tag="$1"
   if ! python3 -I - "$tag" <<'PY'
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -141,9 +142,19 @@ elif tag == "ARCHPROF.2":
         error(f"RELATIONSHIP_KINDS has {len(rels)} kinds, expected 11")
     if any(rule != "Matrix" for _, rule in rels):
         error(f"every relationship must carry RelationshipRule::Matrix: {rels}")
+    kinds = [k for k, _ in elements(text)]
     targets, rows = matrix(text)
+    if len(kinds) != 61 or len(set(kinds)) != 61:
+        error(f"ELEMENT_KINDS has {len(kinds)} kinds ({len(set(kinds))} distinct), expected 61 distinct")
     if len(targets) != 61:
         error(f"MATRIX_TARGETS has {len(targets)} kinds, expected 61")
+    if len(set(targets)) != len(targets):
+        error("MATRIX_TARGETS lists a kind twice")
+    if set(targets) != set(kinds):
+        error(
+            "MATRIX_TARGETS differs from ELEMENT_KINDS: "
+            f"missing={sorted(set(kinds) - set(targets))} extra={sorted(set(targets) - set(kinds))}"
+        )
     if len(rows) != 671:
         error(f"RELATIONSHIP_MATRIX has {len(rows)} rows, expected 671 (61 sources x 11 relationships)")
     triples = sum(mask.bit_count() for mask in rows.values())
@@ -184,6 +195,23 @@ elif tag == "ARCHPROF.2":
     mod = read("crates/domain/src/profile/mod.rs")
     if "Matrix," not in mod:
         error("profile/mod.rs declares no RelationshipRule::Matrix variant")
+    # The canonical registry-vs-profile replay check (scripts/ci/check-archimate-matrix.py) must
+    # pass on the committed profile, not a harness-local reimplementation of its verdict.
+    checker = ROOT / "scripts/ci/check-archimate-matrix.py"
+    if not checker.is_file():
+        error("scripts/ci/check-archimate-matrix.py is missing")
+    else:
+        done = subprocess.run(
+            [sys.executable, "-I", str(checker)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode != 0:
+            error(
+                "check-archimate-matrix.py refused the committed profile: "
+                f"{(done.stdout + done.stderr).strip()[:400]}"
+            )
 
 elif tag == "ARCHPROF.3":
     text = read("crates/domain/src/profile/archimate.rs")

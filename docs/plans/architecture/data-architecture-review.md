@@ -99,10 +99,11 @@ The record DB stores the **pins and ledgers**, never the strata rows:
 | `capability_knowledge` | `0020_capability.sql:62-75` | `pack_key`, `pack_version`, `min_score`, `required` |
 | `procedure.knowledge_pack_ref`, `process.knowledge_pack_ref` | `0060_procedure_ingestion.sql:22-28,38-39` | `<store_id>/<job_id>` of the paired pack |
 | `document.external_ref` | `0013_documents.sql:80` | strata ingest job id or `<store_id>/<job_id>` |
-| `knowledge_retrieval` | `0104_knowledge_retrieval_ledger.sql:11-24` | capability, packs count, hits, degraded, run id — a metric row, no ids by design |
+| `knowledge_retrieval` | `0104_knowledge_retrieval_ledger.sql:11-24` | capability, packs count, hits, degraded, run id — the metric row |
+| `knowledge_retrieval_leaf` | `0251_lineage_gap_closure.sql:42-70` | one row per fetched leaf: retrieval_id, pack_key, pack_version, leaf_id (tenant-scoped, FORCE RLS) |
 | `work_package_memory` | `0020_capability.sql:89-111` | hot memory rows and the digest row (`meta` row ids, consolidated_at); strata source id `conveyor:work:<card_id>` is deterministic |
 
-`leaf_ids` are not persisted: they are fetched live per pack version and cached in-process for 300 s (`crates/actions/src/knowledge/retrieval.rs`). Strata's own rows — documents, chunks, stores, packs, embeddings — appear in no catalogue in this repository; `data-architecture.md` §11 names only the four `apps/*` databases.
+`leaf_ids` are persisted: strata leaves are still fetched live per pack version (cached in-process for 300 s, `crates/actions/src/knowledge/retrieval.rs`), and each query writes one `knowledge_retrieval_leaf` row per fetched leaf in the retrieval transaction (`crates/store/src/knowledge.rs::record_knowledge_retrieval_with_leaves_tx`, migration `0251_lineage_gap_closure.sql`). Strata's own rows — documents, chunks, stores, packs, embeddings — appear in no catalogue in this repository; `data-architecture.md` §11 names only the four `apps/*` databases.
 
 ### 2.4 Object storage (MinIO)
 
@@ -154,7 +155,7 @@ The record holds **pinned references**, never copies (SPEC_V2 §10.1; D38, D41):
 | `schedule` | `0001_platform.sql:146` | mutable; kind, cron, payload, next run | `crates/store/src/schedule.rs` |
 | `idempotency_key` | `0001_platform.sql:207` | mutable; scope, key, request hash, response | `crates/store/src/idempotency.rs` |
 
-References are mixed: `decision`, `tool_call`, `runner_*`, `approval_decision`, `card_ledger` carry typed foreign keys; `event.aggregate_id`, `audit_event.resource_id`, `action_invocation.trace_id`, `inference_call.run_id`, `eval_trace.eval_run_id`, `trace_link` and `revision` entity refs, `runner_artefact.object_key`, `document.external_ref`, `knowledge_retrieval.capability_id`/`run_id` and `development_*` evidence are loose UUID/text/JSON references with no FK. Any provenance join across these tables is hand-written.
+References are mixed, and migration `0251_lineage_gap_closure.sql` closed the recorded gap (`loose_ledger_references` in `docs/design/architecture/data-lineage-gaps.json`): `decision`, `tool_call`, `runner_*`, `approval_decision`, `card_ledger`, `eval_trace.eval_run_id` (`eval_trace_eval_run_fk`) and `knowledge_retrieval.run_id` (`knowledge_retrieval_run_fk`) carry typed tenant-composite foreign keys; typed check constraints validate `event.aggregate_type`, `audit_event.resource_type`/`resource_id` pairing, `action_invocation.trace_id`, `runner_artefact.object_key`, `document.external_ref` and `development_closure`'s pinned reference columns. The remaining polymorphic or externally owned references — `event.aggregate_id`, `audit_event.resource_id`, `action_invocation.trace_id`, `inference_call.run_id`, `trace_link` and `revision` entity refs, `runner_artefact.object_key`, `document.external_ref`, `knowledge_retrieval.capability_id` and `development_*` evidence — carry no foreign key by design and are validated and resolved at read time by the typed reference registry in `crates/store/src/lineage.rs`; the served `data.lineage_query` (`crates/actions/src/data/mod.rs`) reads them, so provenance joins are not hand-written.
 
 ## 3. Target full-scope data architecture
 
@@ -216,7 +217,7 @@ Six layers, one owner (the data catalogue) and one drift gate:
 
 **Edges:** *recorded* edges come from ledgers and stored references (ids, hashes, versions, object keys, pack refs, PR/commit/CI fields); *declared* edges come from the catalogue's foreign keys and the models/contracts (models' traceability, architecture artefact links). A lineage query returns the path between a subject (row id, document id, output page, strata pack) and its ancestors/descendants with the edge evidence (table, column, value) and names any gap where the chain breaks.
 
-**Known gaps the lineage read model must close or name:** the bounded `trace_links.view` (rooted at a requirement or run; excludes `inference_call`, `audit_event`, `action_invocation`, `card_ledger`, `knowledge_retrieval`, `decision`, `revision`); indirect record-page → document/row link (§2.5); loose refs without FKs (§2.7, §2.6); fetched-not-persisted `leaf_ids`. Lineage does not claim value-level or column-level lineage across arbitrary transforms until the recorded edges carry the columns.
+**Recorded lineage gaps (`docs/design/architecture/data-lineage-gaps.json`, all four closed 2026-12-22):** record page → document and output page → source rows resolve through recorded JSON pointers and document content hashes (§2.5); loose ledger references are closed by the tenant-composite FKs (`eval_trace_eval_run_fk`, `knowledge_retrieval_run_fk`) and the typed reference registry in `crates/store/src/lineage.rs` (§2.7, §2.6); fetched `leaf_ids` persist in `knowledge_retrieval_leaf`. `data.lineage_query` is served (`crates/actions/src/data/mod.rs`) over those recorded references and hashes and names any gap where the chain breaks; the bounded `trace_links.view` remains a narrower model-level read (rooted at a requirement or run; excludes `inference_call`, `audit_event`, `action_invocation`, `card_ledger`, `knowledge_retrieval`, `decision`, `revision`). Lineage does not claim value-level or column-level lineage across arbitrary transforms until the recorded edges carry the columns.
 
 ### 3.6 Master data architecture
 

@@ -54,22 +54,24 @@ procedure records the compile/test verdict.
 
 | id | Procedure | Capability | Trigger | Owner seat | Steps | Gates | Outputs |
 |---|---|---|---|---|---|---|---|
-| **PR-ARCH-01** | Capability modelling | C-02 | a capability is proposed, challenged, or a tranche needs it defined | programme architect (R-H04) | 8 | model validation; artefact approval by a distinct approver | capability rows, model revision, typed artefact, approval |
-| **PR-ARCH-02** | Resource-gap analysis | C-02 | a capability has no resource, a service is ABSENT, or a project cannot build | programme architect (R-H04) | 7 | Board decision on severity; artefact approval | gap matrix, severity rows, escalation |
-| **PR-ARCH-03** | Current-state architecture | C-02 | a baseline or review needs the measured as-is | programme architect (R-H04) | 6 | artefact approval; baseline acceptance | as-is artefact + entries, published document |
-| **PR-ARCH-04** | Future-state and gap closure | C-02 | a tranche needs the target and its gap closure | programme architect (R-H04) | 7 | contract approval; Board decision; artefact approval | target artefact, gap-closure matrix, contract |
-| **PR-ARCH-05** | State per tranche/project | C-01 | a tranche review is due, or a project state is challenged | programme manager (R-H03) | 7 | sponsoring-group decision (continue/pause/stop) | state table, review record, minutes |
-| **PR-ARCH-06** | Plateau planning | C-01, C-02 | a tranche boundary or programme grouping is due | programme manager + programme architect (R-H03/R-H04) | 7 | Board ratification; programme baseline approval | plateau artefact, roadmap, programme baseline |
-| **PR-ARCH-07** | Service catalogue and service BDD | C-02, C-04 | a capability has no service contract, or a service needs a BDD | programme architect (R-H04) | 7 | Definition of Ready; contract approval; artefact approval | catalogue artefact, service spec, delivery card, contract |
-| **PR-ARCH-08** | Studio publication and verification | C-02, C-15 | an approved artefact or procedure must be published and served | programme architect (R-H04) | 7 | publication approval; live read-back by a fresh verifier | published documents, publish status, proof id |
-| **PR-ARCH-09** | RCDA decision cycle | C-02, C-19 | an architectural concern is raised or prioritised from delivery, an incident, a review, risk or cost | programme architect (R-H04) / solution architect | 6 | risk-and-cost priority order; researched options and evidence; Board decision when the decision changes a contract, a principle or a deviation; compliance review where a deviation is accepted | architectural-concerns backlog item, options analysis, architectural decision (ADR), typed artefact, trace_link, Board decision where required |
-| **PR-ARCH-10** | Architecture runway | C-02, C-19 | a concern needs a runway improvement delivered beside user features | programme architect (R-H04) / solution architect | 6 | enabler feature accepted into the product/sprint backlog; NFR measurable (ISO/IEC 25010 attribute, non-blank target and measurement, one scope); trace_link to the architecture_artifact; distinct approver where the artefact is approved | enabler `feature` row (`enabler_kind` set), `nonfunctional_requirement` row, `trace_link` to the `architecture_artifact`, read-back, card |
-| **PR-ARCH-11** | Compliance review | C-19 | a project with a live delivery contract reaches its Phase-G design gate, or a deviation from the architecture specification is found | programme architect (R-H04) | 7 | one compliance level; distinct reviewer (not the contract requester); Phase-G live delivery contract, review, live statement_of_intent and waiver | compliance review row, waiver where applicable, finding/CAPA, Phase-G gate result |
-| **PR-ARCH-12** | Waiver and PDCA review calendar | C-19 | a compliance review records a deviation, a waiver reaches `reassessment_at`, or the review calendar is due | programme architect (R-H04) | 7 | accepting owner, reason, cost/risk and reassessment date; owner distinct from the reviewer; the waiving actor is not the requester; high/unknown risk Board decision; owner-only renew/close | waiver row, reassessment calendar dates, Board decision where required, renew/close receipt |
-| **PR-ARCH-13** | Phase advance | C-19, C-02 | a project is ready to close its open ADM phase and open the next | programme architect (R-H04) | 7 | adopted profile; open phase order; one plateau's mandatory approved artefacts; live contract; Phase-G live statement_of_intent, review and waiver; Phase-H one outcome | accepted phase node with evidence, next phase open, phase/plateau recorded |
-| **PR-ARCH-14** | Board lifecycle | C-19 | a governance body must be chartered/opened, convened, seated in a sitting, or retired; a draft board is claimed to govern | programme architect (R-H04) | 7 | draft cannot govern; own approved board decision convenes; non-empty charter, authority and members; active-body edit refusal; delegation_ref input | governance_body row (draft/active/retired), approval and decision rows, sitting decisions |
+| **PR-ARCH-01** | Capability modelling | C-02 | a capability is proposed, challenged, or a tranche needs it defined | enterprise architect | 8 | model validation; artefact approval by a distinct approver | capability rows, model revision, typed artefact, approval |
+| **PR-ARCH-02** | Resource-gap analysis | C-02 | a capability has no resource, a service is ABSENT, or a project cannot build | enterprise architect | 7 | Board decision on severity; artefact approval | gap matrix, severity rows, escalation |
+| **PR-ARCH-03** | Current-state architecture | C-02 | a baseline or review needs the measured as-is | enterprise architect | 6 | artefact approval; baseline acceptance | as-is artefact + entries, published document |
+| **PR-ARCH-04** | Future-state and gap closure | C-02 | a tranche needs the target and its gap closure | enterprise architect | 7 | contract approval; Board decision; artefact approval | target artefact, gap-closure matrix, contract |
+| **PR-ARCH-05** | State per tranche/project | C-01 | a tranche review is due, or a project state is challenged | programme manager (with programme/solution architect) | 7 | sponsoring-group decision (continue/pause/stop) | state table, review record, minutes |
+| **PR-ARCH-06** | Plateau planning | C-01, C-02 | a tranche boundary or programme grouping is due | enterprise architect (with programme manager) | 7 | Board ratification; programme baseline approval | plateau artefact, roadmap, programme baseline |
+| **PR-ARCH-07** | Service catalogue and service BDD | C-02, C-04 | a capability has no service contract, or a service needs a BDD | enterprise architect | 7 | Definition of Ready; contract approval; artefact approval | catalogue artefact, service spec, delivery card, contract |
+| **PR-ARCH-08** | Studio publication and verification | C-02, C-15 | an approved artefact or procedure must be published and served | enterprise architect | 7 | publication approval; live read-back by a fresh verifier | published documents, publish status, proof id |
+| **PR-ARCH-09** | RCDA decision cycle | C-02, C-19 | an architectural concern is raised or prioritised from delivery, an incident, a review, risk or cost | solution architect (with programme architect) | 6 | risk-and-cost priority order; researched options and evidence; Board decision when the decision changes a contract, a principle or a deviation; compliance review where a deviation is accepted | architectural-concerns backlog item, options analysis, architectural decision (ADR), typed artefact, trace_link, Board decision where required |
+| **PR-ARCH-10** | Architecture runway | C-02, C-19 | a concern needs a runway improvement delivered beside user features | solution architect (with programme architect) | 6 | enabler feature accepted into the product/sprint backlog; NFR measurable (ISO/IEC 25010 attribute, non-blank target and measurement, one scope); trace_link to the architecture_artifact; distinct approver where the artefact is approved | enabler `feature` row (`enabler_kind` set), `nonfunctional_requirement` row, `trace_link` to the `architecture_artifact`, read-back, card |
+| **PR-ARCH-11** | Compliance review | C-19 | a project with a live delivery contract reaches its Phase-G design gate, or a deviation from the architecture specification is found | programme architect | 7 | one compliance level; distinct reviewer (not the contract requester); Phase-G live delivery contract, review, live statement_of_intent and waiver | compliance review row, waiver where applicable, finding/CAPA, Phase-G gate result |
+| **PR-ARCH-12** | Waiver and PDCA review calendar | C-19 | a compliance review records a deviation, a waiver reaches `reassessment_at`, or the review calendar is due | programme architect | 7 | accepting owner, reason, cost/risk and reassessment date; owner distinct from the reviewer; the waiving actor is not the requester; high/unknown risk Board decision; owner-only renew/close | waiver row, reassessment calendar dates, Board decision where required, renew/close receipt |
+| **PR-ARCH-13** | Phase advance | C-19, C-02 | a project is ready to close its open ADM phase and open the next | programme architect | 7 | adopted profile; open phase order; one plateau's mandatory approved artefacts; live contract; Phase-G live statement_of_intent, review and waiver; Phase-H one outcome | accepted phase node with evidence, next phase open, phase/plateau recorded |
+| **PR-ARCH-14** | Board lifecycle | C-19 | a governance body must be chartered/opened, convened, seated in a sitting, or retired; a draft board is claimed to govern | enterprise architect | 7 | draft cannot govern; own approved board decision convenes; non-empty charter, authority and members; active-body edit refusal; delegation_ref input | governance_body row (draft/active/retired), approval and decision rows, sitting decisions |
 
 Total: 14 procedures, 96 steps, 55 scenarios.
+
+**Owner seats** follow the role split in `docs/plans/architecture/architecture-roles-and-capabilities.md` §2–§3 and the two capability packs: PR-ARCH-01/02/03/04/06/07/08/14 lead under `enterprise_architect` (line-management, `line-management-architecture-procedures.md`); PR-ARCH-05/09/10/11/12/13 under `programme manager`/`solution architect`/`programme architect` (change-management, `change-management-architecture-procedures.md`). The `R-H03`/`R-H04` seat references are the same roles by their earlier responsibility ids.
 
 **Separation of duties applies to every procedure.** The seat that drafts is never the seat that
 approves. The code enforces distinct approvers on the approvals path and on contract approval:
@@ -256,8 +258,11 @@ repository.
 4. Write the as-is elements and the as-is gaps as artefact entries —
    `architecture.artifacts_create`, `architecture.artifacts_entries`.
 5. Validate the artefact and record the baseline — `architecture.profile_get`, `models.validate`.
-6. Approve the baseline and publish its bytes — `architecture.artifacts_approve`,
-   `documents.request_publish`, `documents.publish`.
+6. Approve the baseline and publish its bytes — `architecture.artifacts_approve`;
+   `documents.request_publish` (the author's flag) and the `documents.publish` approval gate on
+   `document/<id>` — `approvals.request`, `approvals.decide` by an approver who is not the
+   requester; `documents.publish` under an admin or `kata_executor` role (a non-publishing role
+   is 403 `publish_forbidden`, a missing completed approving gate is 409 `approval_required`).
 
 **Gates and approvals.** Step 5 validates; step 6 approves and publishes. The approver is distinct
 from the author. A baseline that cannot cite a measured source is labelled `to measure`, never
@@ -294,8 +299,8 @@ Feature: PR-ARCH-03 current-state architecture
 
   @verify=proc-PR-ARCH-03-3
   Scenario: the baseline validates, is approved and is published
-    Given the artefact names only profile kinds and the author is not the approver
-    When validation runs, the artefact is approved and its bytes are published
+    Given the artefact names only profile kinds and the approver is not the requester
+    When validation runs, the artefact is approved and its bytes are published under the approved `documents.publish` gate
     Then validation is clean, one approval exists and the published hash matches the artefact
 ```
 
@@ -468,7 +473,10 @@ re-cut.
 5. Ratify the grouping and baseline the programme plateau — `architecture.board_open`,
    `architecture.board_decide`, `programmes.baseline`.
 6. Link each project to its plateau and acceptance — `architecture.artifacts_link`, `projects.get`.
-7. Publish the plateau roadmap — `documents.request_publish`, `documents.publish`.
+7. Publish the plateau roadmap — `documents.request_publish` and the `documents.publish`
+   approval gate on `document/<id>` (`approvals.request`, `approvals.decide` by an approver who
+   is not the requester), then `documents.publish` under an admin or `kata_executor` role (403
+   `publish_forbidden` otherwise, 409 `approval_required` without the gate).
 
 **Gates and approvals.** The Architecture Board ratifies the grouping at step 5;
 `programmes.baseline_approve` is signed by the sponsoring group; a distinct approver signs the
@@ -608,8 +616,12 @@ publication seam.
 1. Open the publication card — `cards.create`.
 2. Assemble the approved artefact set and render each diagram — `architecture.artifacts_list`,
    `models.render`.
-3. Store the rendered bytes and publish the documents — `documents.create`,
-   `documents.request_publish`, `documents.publish`.
+3. Store the rendered bytes — `documents.create`; request publication — `documents.request_publish`
+   (the author's signal flag) and the `documents.publish` approval gate on `document/<id>` —
+   `approvals.request`, `approvals.decide` by an approver who is not the requester; publish under
+   an admin or `kata_executor` role — `documents.publish` (any other role is 403
+   `publish_forbidden`; without a completed approving `documents.publish` decision on
+   `document/<id>` it refuses 409 `approval_required`).
 4. Start the publication job through the publication seam — `publish.start` (returns the job id);
    read the job state and any PR URL — `publish.status` (it reports the job id, state and PR URL,
    not a served-version string; the served bytes are evidenced by the hash read-back in step 5).
@@ -618,9 +630,11 @@ publication seam.
 6. Record the proof and attach it to the artefact — `proofs.record`, `proofs.attest`.
 7. Close the card only when the live read-back matches — `proofs.reverify`, `cards.move`.
 
-**Gates and approvals.** Step 3's publication is approved by a distinct holder; step 5 is run by a
-**fresh verifier**, not the publisher. The card may not move to a done list before step 7's
-read-back matches.
+**Gates and approvals.** Step 3's publication gate is decided by an approver who is not the
+requester (`approvals.decide`; the requester cannot decide the gate that judges their own work)
+and `documents.publish` runs under an admin or `kata_executor` role (`can_publish`). Step 5 is
+run by a **fresh verifier**, not the publisher. The card may not move to a done list before
+step 7's read-back matches.
 
 **Outputs and evidence.** Published documents, the publication job (`publish.start` job id;
 `publish.status` reports the job id, state and PR URL), the served hash read-back, one proof id,
@@ -637,6 +651,9 @@ the closure row.
   read-back and proof, not by `publish.status`; republishing is a new version, not an edit of the
   published one.
 - The publisher is the verifier: separation of duties fails; a fresh verifier re-runs step 5.
+- `documents.publish` runs under a role other than admin or `kata_executor`: refused 403
+  `publish_forbidden`; without a completed approving `documents.publish` gate on `document/<id>`:
+  refused 409 `approval_required`. The requester cannot decide the gate's approving decision.
 
 ```gherkin
 Feature: PR-ARCH-08 studio publication and verification
@@ -650,8 +667,8 @@ Feature: PR-ARCH-08 studio publication and verification
 
   @verify=proc-PR-ARCH-08-2
   Scenario: the documents and the page are published behind the gate
-    Given the renders exist and the approver is not the publisher
-    When the documents are stored and published and the page is published
+    Given the renders exist and the approver is not the requester
+    When the documents are stored, the publish gate is approved by the approver and the documents are published by an admin
     Then one approved publish exists and `publish.status` reports the job id, state and PR URL (no served-version string; the served bytes are verified in scenario 3)
 
   @verify=proc-PR-ARCH-08-3

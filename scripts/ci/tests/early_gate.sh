@@ -80,15 +80,23 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check; do
+  for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "ok: fixture stub"
 SH
   done
+  cat >"$dir/scripts/ci/tests/check-principles.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "ok: fixture stub"
+SH
   mkdir -p "$dir/.claude/hooks/tests"
   cat >"$dir/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
+print("ok")
+PY
+  cat >"$dir/.claude/hooks/tests/test-foreign-claim.py" <<'PY'
 print("ok")
 PY
   cat >"$dir/.github/workflows/ok.yml" <<'YML'
@@ -179,6 +187,11 @@ printf '%s\n' "$*" > "$PWD/shared-push-ran"
 exit 0
 SH
 chmod +x "$prepush_repo/.git/hooks/pre-push"
+# The installer refuses a partial shared-hook install: a shared pre-push hook needs the secret
+# scan library beside it in the common hooks directory.
+cat >"$prepush_repo/.git/hooks/lib-secret-scan.sh" <<'SH'
+# fixture stub
+SH
 pre_rc=0
 ( cd "$prepush_repo" && bash scripts/install-hooks.sh ) >"$tmp/prepush-install.out" 2>&1 || pre_rc=$?
 push_rc=0

@@ -38,6 +38,7 @@ run_check() {
   if ! python3 -I - "$tag" <<'PY'
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -420,9 +421,13 @@ if tag == "ARCHVP.1":
                 f"missing={sorted(set(EXPECTED_VIEWPOINTS) - set(got_pairs))} "
                 f"extra={sorted(set(got_pairs) - set(EXPECTED_VIEWPOINTS))}"
             )
-        if MATRIX_SNAPSHOT.is_file():
+        if not MATRIX_SNAPSHOT.is_file():
+            error(f"{MATRIX_SNAPSHOT.relative_to(ROOT)} is missing; the matrix cross-check cannot be skipped")
+        else:
             matrix = read_json(MATRIX_SNAPSHOT)
-            if matrix is not None:
+            if matrix is None:
+                error(f"{MATRIX_SNAPSHOT.relative_to(ROOT)} is unreadable; the matrix cross-check cannot be skipped")
+            else:
                 if matrix.get("source_sha256") != snap.get("source_sha256"):
                     error("viewpoint snapshot and matrix snapshot source_sha256 differ")
                 if matrix.get("license_notice") != snap.get("license_notice"):
@@ -468,6 +473,28 @@ elif tag == "ARCHVP.2":
         error(f"archimate.rs RELATIONSHIP_KINDS has {len(relationships)} kinds, expected 11")
     if len(targets) != 61:
         error(f"archimate.rs MATRIX_TARGETS has {len(targets)} kinds, expected 61")
+    if len(set(targets)) != len(targets):
+        error("archimate.rs MATRIX_TARGETS lists a kind twice")
+    if set(targets) != set(elements):
+        error(
+            "archimate.rs MATRIX_TARGETS differs from ELEMENT_KINDS: "
+            f"missing={sorted(set(elements) - set(targets))} extra={sorted(set(targets) - set(elements))}"
+        )
+    checker = ROOT / "scripts/ci/check-archimate-matrix.py"
+    if not checker.is_file():
+        error("scripts/ci/check-archimate-matrix.py is missing")
+    else:
+        done = subprocess.run(
+            [sys.executable, "-I", str(checker)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode != 0:
+            error(
+                "check-archimate-matrix.py refused the committed profile: "
+                f"{(done.stdout + done.stderr).strip()[:400]}"
+            )
     if len(rows) != 671:
         error(f"archimate.rs RELATIONSHIP_MATRIX has {len(rows)} rows, expected 671")
     triples = sum(mask.bit_count() for mask in rows.values())
@@ -636,6 +663,7 @@ elif tag == "ARCHVP.3":
     ]
     for path in stale_files:
         if not path.is_file():
+            error(f"stale-count sweep target {path.relative_to(ROOT)} is missing")
             continue
         text = read(path)
         for pattern in stale_patterns:

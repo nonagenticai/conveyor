@@ -324,8 +324,12 @@ def scenario_one():
     missing_fn = first_file_text.replace(
         "async fn request_and_baseline()", "async fn renamed_request()", 1
     )
-    if not check_test_file("01", doc_map["01"], missing_fn):
-        fail("PRARCH.1", "negative fixture: a missing Verify-named function was accepted")
+    missing_errors = check_test_file("01", doc_map["01"], missing_fn)
+    if not any("is missing #[tokio::test] async fn" in e for e in missing_errors):
+        fail(
+            "PRARCH.1",
+            f"negative fixture: a missing Verify-named function was not refused for that reason: {missing_errors[:2]}",
+        )
     empty_body = re.sub(
         r"(#\[tokio::test[^\n]*\]\s*\nasync fn request_and_baseline\(\)\s*\{)(.*?)(\n\})",
         r"\1\3",
@@ -333,8 +337,12 @@ def scenario_one():
         count=1,
         flags=re.S,
     )
-    if empty_body == first_file_text or not check_test_file("01", doc_map["01"], empty_body):
-        fail("PRARCH.1", "negative fixture: an empty test body was accepted")
+    empty_errors = check_test_file("01", doc_map["01"], empty_body)
+    if empty_body == first_file_text or not any("has an empty body" in e for e in empty_errors):
+        fail(
+            "PRARCH.1",
+            f"negative fixture: an empty test body was not refused for that reason: {empty_errors[:2]}",
+        )
 
     print(
         "ok: PRARCH.1 all 14 PR-ARCH procedures have Verify-named real tokio tests with "
@@ -498,10 +506,14 @@ def scenario_two():
         rel: text.replace('"cards.create"', '"prarch.fake_action"', 1)
         for rel, text in list(files_text.items())[:1]
     }
-    if not check_closed_actions_and_fields(
+    fake_action_errors = check_closed_actions_and_fields(
         fake_action, actions, action_to_type, struct_fields
-    ):
-        fail("PRARCH.2", "negative fixture: a fake action name was accepted")
+    )
+    if not any("prarch.fake_action" in e and "closed action set" in e for e in fake_action_errors):
+        fail(
+            "PRARCH.2",
+            f"negative fixture: a fake action name was not refused for that reason: {fake_action_errors[:2]}",
+        )
 
     # Pick a direct json call with a known input struct for a fake-field fixture.
     fake_field_errors = []
@@ -513,15 +525,22 @@ def scenario_two():
             )
             if fake_field_errors:
                 break
-    if not fake_field_errors:
-        fail("PRARCH.2", "negative fixture: a fake input field name was accepted")
+    if not any("prarch_fake_field" in e and "input names field(s)" in e for e in fake_field_errors):
+        fail(
+            "PRARCH.2",
+            f"negative fixture: a fake input field name was not refused for that reason: {fake_field_errors[:2]}",
+        )
 
     doc = read_text(PROC, errors)
     doc_map = EXPECTED_PAIRS
     first_rel, first_text = next(iter(files_text.items()))
     nn = first_rel.split("pr-arch-")[1].split(".")[0]
-    if not check_test_file(nn, doc_map[nn], first_text.replace("async fn request_and_baseline()", "async fn renamed_request()", 1) if nn == "01" else first_text.replace("async fn capability_and_register()", "async fn renamed_request()", 1)):
-        fail("PRARCH.2", "negative fixture: a missing function was accepted")
+    missing_errors = check_test_file(nn, doc_map[nn], first_text.replace("async fn request_and_baseline()", "async fn renamed_request()", 1) if nn == "01" else first_text.replace("async fn capability_and_register()", "async fn renamed_request()", 1))
+    if not any("is missing #[tokio::test] async fn" in e for e in missing_errors):
+        fail(
+            "PRARCH.2",
+            f"negative fixture: a missing function was not refused for that reason: {missing_errors[:2]}",
+        )
     empty_body = re.sub(
         r"(#\[tokio::test[^\n]*\]\s*\nasync fn [a-z0-9_]+\(\)\s*\{)(.*?)(\n\})",
         r"\1\3",
@@ -529,8 +548,12 @@ def scenario_two():
         count=1,
         flags=re.S,
     )
-    if empty_body == first_text or not check_test_file(nn, doc_map[nn], empty_body):
-        fail("PRARCH.2", "negative fixture: an empty test body was accepted")
+    empty_errors = check_test_file(nn, doc_map[nn], empty_body)
+    if empty_body == first_text or not any("has an empty body" in e for e in empty_errors):
+        fail(
+            "PRARCH.2",
+            f"negative fixture: an empty test body was not refused for that reason: {empty_errors[:2]}",
+        )
 
     print(
         "ok: PRARCH.2 every PR-ARCH test references only actions in actions.json with real "
@@ -603,16 +626,19 @@ def scenario_three():
             "dropped honesty phrase",
             note.replace("preflight pending", "compile not yet checked"),
             doc,
+            "honesty phrase 'preflight pending'",
         ),
         (
             "upgraded live claim",
             note.replace("live-pending", "live-verified"),
             doc,
+            "unearned claim: 'live-verified'",
         ),
         (
             "dropped procedure mapping",
             note.replace("crates/actions/tests/pr-arch-01.rs", "crates/actions/tests/elsewhere.rs"),
             doc,
+            "note does not map PR-ARCH-01 to crates/actions/tests/pr-arch-01.rs",
         ),
         (
             "edited-procedure-doc claim",
@@ -621,6 +647,7 @@ def scenario_three():
                 "procedure document docs/plans/procedures/architecture-and-pm-procedures.md is edited",
             ),
             doc,
+            "note does not state the procedure document is not edited",
         ),
         (
             "broken Verify line",
@@ -629,11 +656,16 @@ def scenario_three():
                 "`Verify: to create at tests/pr-arch-01.rs::request_and_baseline`",
                 "`Verify: at tests/pr-arch-01.rs::request_and_baseline`",
             ),
+            "Verify line is not the source draft",
         ),
     ]
-    for label, mutated_note, mutated_doc in mutations:
-        if not check_note(mutated_note, mutated_doc, doc_map):
-            fail("PRARCH.3", f"negative fixture: {label} was accepted")
+    for label, mutated_note, mutated_doc, needle in mutations:
+        fixture_errors = check_note(mutated_note, mutated_doc, doc_map)
+        if not any(needle in e for e in fixture_errors):
+            fail(
+                "PRARCH.3",
+                f"negative fixture: {label} was not refused for {needle!r}: {fixture_errors[:2]}",
+            )
 
     print(
         "ok: PRARCH.3 evidence note is honest (locally authored source, preflight pending, "

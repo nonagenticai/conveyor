@@ -109,7 +109,7 @@ Exactly five families exist:
 
 | Family | What it draws |
 |---|---|
-| `class` | classes, interfaces, enumerations, datatypes and their relationships |
+| `class` | classes, interfaces, enumerations, datatypes, components (a Component is a Class in UML 2.5.1) and their relationships |
 | `package` | packages and their dependencies |
 | `component` | components, interfaces and realizations |
 | `use_case` | actors, use cases, include/extend |

@@ -286,7 +286,8 @@ Capability depth, prepared live-act payloads and the Stream D refresh after the 
 - **ArchiMate 3.2 standard viewpoints** — commit `6856039df9`: all **25 registry viewpoints**
   catalogued (snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/`, ruleset
   `archimate-3.2/archi-5.10.0`, source sha256 `8f4494b0…`): allowed concepts per viewpoint, 12 mapped
-  to seeded diagram keys, 13 explicit GAP (no seeded key), edge kinds governed by the profile matrix
+  to existing conveyor rows (10 seeded diagram keys; 2 non-diagram rows: `stakeholder_map` matrix,
+  `driver_goal_objective` catalog), 13 explicit GAP (8 no seeded key, 5 exact-name/partial GAP), edge kinds governed by the profile matrix
   (registry `allowed_relationships: []`, none invented); `profile_viewpoints.rs` 25-viewpoint test;
   harness `archimate_viewpoints.sh` ARCHVP.1–3 with tampered-edge negative fixtures.
 - **Prepared live-act payloads** — `3ee910e32e`: 18 re-author payloads
@@ -311,7 +312,7 @@ Capability depth, prepared live-act payloads and the Stream D refresh after the 
   Board re-assessment; ADR-0041 live seed (3 design-pack reds: register_review, seed_adr_register,
   record_hygiene); RUP-SHORTCUT.6 T16/T2/T4 gate evidence stale after session-21 code changes
   (gate-evidence.yml `--run` on GitHub at ship time); Rust compile/tests via preflight; migrations
-  0247–0265 not executed; procedures/agent rows/live artefacts not published.
+  0247–0266 not executed; procedures/agent rows/live artefacts not published.
 
 ## 8. Session 23 update (2026-12-22)
 

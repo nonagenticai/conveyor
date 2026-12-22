@@ -138,7 +138,7 @@ for stale in ("72 project rows", "49 of 72 rows"):
     assert stale not in cur, stale
 assert "Data domain (as-is)" in cur
 fut = (A / "future-state.md").read_text()
-assert "G-04" in fut and "36/81" in fut and "47 zero actions" in fut and "61/81" in fut
+assert "G-04" in fut and "36/81" in fut and "47 zero actions" in fut and "59/81" in fut
 for stale in ("30/72", "49/72"):
     assert stale not in fut, stale
 assert "Gap closure matrix" in fut
@@ -167,7 +167,7 @@ expect = {
     "capability-envelope": ["Measurement and improvement C1, C2"],
     "programme-capability-map": ["C1 · C2"],
     "plateau-roadmap": ['P_C2["C2"]', "PT15 --> P_C2"],
-    "future-state-transition": ["C2 data governance", "61/81"],
+    "future-state-transition": ["C2 data governance", "59/81"],
 }
 for key, needles in expect.items():
     mmd = (D / f"{key}.mmd").read_text()

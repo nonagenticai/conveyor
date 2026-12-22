@@ -364,21 +364,27 @@ fn check_relationships(
         let source = by_id.get(&relationship.source_id).copied();
         let target = by_id.get(&relationship.target_id).copied();
         if source.is_none() || target.is_none() {
-            let missing = if source.is_none() {
-                relationship.source_id
+            let (missing, field) = if source.is_none() {
+                (relationship.source_id, "source_id")
             } else {
-                relationship.target_id
+                (relationship.target_id, "target_id")
             };
-            findings.push(Finding {
-                code: FindingCode::DanglingRelationship,
-                severity: Severity::Error,
-                element_id: None,
-                relationship_id: Some(relationship.id),
-                pointer: format!("/relationships/{}/source_id", relationship.id),
-                message: format!(
-                    "element {missing} named by this relationship is not in the model"
-                ),
-            });
+            // A BPMN sequence or message flow with a missing end is `unresolved_endpoint`'s
+            // finding (one per bad end, naming the same field); do not report it twice.
+            let bpmn_flow = profile.language == Language::Bpmn
+                && matches!(relationship.kind.as_str(), "sequence_flow" | "message_flow");
+            if !bpmn_flow {
+                findings.push(Finding {
+                    code: FindingCode::DanglingRelationship,
+                    severity: Severity::Error,
+                    element_id: None,
+                    relationship_id: Some(relationship.id),
+                    pointer: format!("/relationships/{}/{field}", relationship.id),
+                    message: format!(
+                        "element {missing} named by this relationship is not in the model"
+                    ),
+                });
+            }
             continue;
         }
         let (source, target) = (source.expect("checked"), target.expect("checked"));
@@ -430,11 +436,13 @@ fn check_relationships(
 /// The documented drawn-element subjects of the five UML diagram families
 /// (`uml-modeller` SKILL `### Diagram families`), or `None` for an unknown family.
 ///
-/// The package family's documented subject is "packages and their dependencies": it carries no
-/// extra element kind beyond `package`, so classes are deliberately not admitted there.
+/// A UML `component` is a `Class` in the UML 2.5.1 metamodel, so a class diagram may draw
+/// components. The package family's documented subject is "packages and their dependencies":
+/// it carries no extra element kind beyond `package`, so classes are deliberately not admitted
+/// there.
 fn uml_family_element_kinds(diagram_kind: &str) -> Option<&'static [&'static str]> {
     match diagram_kind {
-        "class" => Some(&["class", "interface", "enumeration", "datatype"]),
+        "class" => Some(&["class", "interface", "enumeration", "datatype", "component"]),
         "package" => Some(&["package"]),
         "component" => Some(&["component", "interface"]),
         "use_case" => Some(&["actor", "use_case"]),
@@ -674,9 +682,11 @@ fn check_bpmn_flows(
     check_duplicate_outcome_names(snapshot, by_id, findings);
 }
 
-/// A sequence or message flow must start and end at flow nodes: a pool or lane is a container,
-/// not a flow endpoint. An end that names no element at all is `unresolved_endpoint`'s finding,
-/// so it is skipped here; one finding per bad end names the offending relationship end.
+/// A sequence flow starts and ends at flow nodes; a message flow likewise, except that in a
+/// BPMN 2.0 collaboration a message flow may join a `pool` (a participant, which may be a
+/// black box with no flow nodes inside). A lane is never an endpoint of either flow. An end
+/// that names no element at all is `unresolved_endpoint`'s finding, so it is skipped here; one
+/// finding per bad end names the offending relationship end.
 fn check_flow_endpoint_kinds(
     snapshot: &ModelSnapshot,
     by_id: &BTreeMap<Uuid, &SnapshotElement>,
@@ -694,6 +704,9 @@ fn check_flow_endpoint_kinds(
                 continue;
             };
             if is_flow_node(&element.kind) {
+                continue;
+            }
+            if relationship.kind == "message_flow" && element.kind == "pool" {
                 continue;
             }
             findings.push(Finding {
@@ -1397,8 +1410,8 @@ mod tests {
         let families: [(&str, &[&str], &str); 5] = [
             (
                 "class",
-                &["class", "interface", "enumeration", "datatype"],
-                "component",
+                &["class", "interface", "enumeration", "datatype", "component"],
+                "package",
             ),
             ("package", &["package"], "class"),
             ("component", &["component", "interface"], "use_case"),

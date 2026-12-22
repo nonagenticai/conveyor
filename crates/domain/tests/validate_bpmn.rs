@@ -124,6 +124,11 @@ fn an_illegal_flow_graph_is_refused_by_rule_name() {
             format!("/relationships/{broken}/target_id")
         );
         assert!(finding.message.contains(&missing.to_string()));
+        assert_eq!(
+            codes(&findings),
+            vec!["unresolved_endpoint"],
+            "a missing flow end is reported once, as unresolved_endpoint"
+        );
     }
 
     // dead_end_event: an end event with no incoming sequence flow.
@@ -264,8 +269,9 @@ fn an_illegal_flow_graph_is_refused_by_rule_name() {
     }
 }
 
-/// A sequence or message flow whose end is a pool or lane (not a flow node) is a finding,
-/// while an ordinary task-to-task sequence flow control is legal.
+/// Flow endpoints: a sequence flow starts and ends at flow nodes (a pool or lane is a container
+/// and is a finding), a message flow may also join a pool (a BPMN 2.0 participant) but never a
+/// lane, while an ordinary task-to-task sequence flow control is legal.
 #[test]
 fn a_flow_endpoint_that_is_not_a_flow_node_is_a_finding() {
     // Legal control: start -> task A -> task B -> end.
@@ -368,8 +374,8 @@ fn a_flow_endpoint_that_is_not_a_flow_node_is_a_finding() {
         assert!(findings[0].message.contains("flow node"), "{findings:?}");
     }
 
-    // A message flow starting at a pool is not a flow node either: pools are containers in this
-    // profile; a message flow across pools joins flow nodes in different pools.
+    // A message flow may join a pool (a BPMN 2.0 participant, which may be a black box) to a
+    // flow node or to another pool; the pool is a legal message_flow end in either direction.
     {
         let (start, pool, task, end) = (
             Uuid::now_v7(),
@@ -377,7 +383,6 @@ fn a_flow_endpoint_that_is_not_a_flow_node_is_a_finding() {
             Uuid::now_v7(),
             Uuid::now_v7(),
         );
-        let bad_message = Uuid::now_v7();
         let snapshot = snapshot(
             vec![
                 element("start_event", start, "Start"),
@@ -389,7 +394,14 @@ fn a_flow_endpoint_that_is_not_a_flow_node_is_a_finding() {
                 flow(Uuid::now_v7(), start, task),
                 flow(Uuid::now_v7(), task, end),
                 SnapshotRelationship {
-                    id: bad_message,
+                    id: Uuid::now_v7(),
+                    kind: "message_flow".to_owned(),
+                    source_id: task,
+                    target_id: pool,
+                    meta: json!({}),
+                },
+                SnapshotRelationship {
+                    id: Uuid::now_v7(),
                     kind: "message_flow".to_owned(),
                     source_id: pool,
                     target_id: task,
@@ -398,14 +410,10 @@ fn a_flow_endpoint_that_is_not_a_flow_node_is_a_finding() {
             ],
         );
         let findings = check_bpmn(&snapshot);
-        assert_eq!(codes(&findings), vec!["flow_endpoint_not_flow_node"]);
-        assert_eq!(findings[0].relationship_id, Some(bad_message));
-        assert_eq!(
-            findings[0].pointer,
-            format!("/relationships/{bad_message}/source_id")
+        assert!(
+            findings.is_empty(),
+            "a message flow may join a pool: {findings:?}"
         );
-        assert!(findings[0].message.contains("pool"), "{findings:?}");
-        assert!(findings[0].message.contains("flow node"), "{findings:?}");
     }
 }
 

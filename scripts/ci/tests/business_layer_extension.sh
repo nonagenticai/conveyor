@@ -10,8 +10,8 @@
 # artifact_type rows via migration 0243 + the 4 remaining view bindings, 5 bound total) landed
 # locally in WP-14 (#3164).
 # BA1.1 asserts the destination: docs/architecture/programme/models/programme_strategy.archimate.json
-# meta.business_layer.model must resolve to the Business-layer model; if that reference has not
-# landed yet the scenario fails with a clear message (expected from WP-8, #3151 C-U9).
+# meta.business_layer.model must resolve to the Business-layer model; a missing or wrong reference
+# fails with a clear message (the reference landed in WP-8, #3151 C-U9).
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
 # @verify=BA1.1 BUSINESS-ARCHITECTURE.md §3–§9 catalogues and §5 capability × stage matrix match
@@ -602,6 +602,14 @@ def ba11_errors(root):
     return errs
 
 
+def negative_reason(errs, errors, needle, accepted_message):
+    """A negative fixture must fail for the stated reason, not any error at all."""
+    if not errors:
+        errs.append(accepted_message)
+    elif not any(needle in message for message in errors):
+        errs.append(f"{accepted_message} for an unrelated reason: {errors[:2]}")
+
+
 def ba11_negative_fixtures():
     errs = []
     with tempfile.TemporaryDirectory(prefix="ba11-fixtures.") as td:
@@ -635,8 +643,7 @@ def ba11_negative_fixtures():
             errs.append("negative fixture could not seed a C-11 matrix row")
         else:
             doc_dst.write_text(mutated, encoding="utf-8")
-            if not ba11_errors(td):
-                errs.append("negative fixture: ba11_errors accepted a §5 matrix C-11 row")
+            negative_reason(errs, ba11_errors(td), "C-11", "negative fixture: ba11_errors accepted a §5 matrix C-11 row")
 
         # 2. an ST-14 realization mark in the §5 matrix
         reset()
@@ -657,8 +664,7 @@ def ba11_negative_fixtures():
             errs.append("negative fixture could not seed an ST-14 matrix mark")
         else:
             doc_dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            if not ba11_errors(td):
-                errs.append("negative fixture: ba11_errors accepted an ST-14 realization mark")
+            negative_reason(errs, ba11_errors(td), "ST-14 realization mark", "negative fixture: ba11_errors accepted an ST-14 realization mark")
 
         # 3. model carries deferred c-11
         reset()
@@ -668,24 +674,21 @@ def ba11_negative_fixtures():
             "meta": {"key": "c-11", "id": "C-11", "source": "fixture"},
         })
         model_dst.write_text(json.dumps(model), encoding="utf-8")
-        if not ba11_errors(td):
-            errs.append("negative fixture: ba11_errors accepted c-11 in the business model")
+        negative_reason(errs, ba11_errors(td), "carries deferred c-11", "negative fixture: ba11_errors accepted c-11 in the business model")
 
         # 4. model loses a required element (bo-21)
         reset()
         model = json.loads(model_dst.read_text(encoding="utf-8"))
         model["elements"] = [e for e in model["elements"] if e.get("key") != "bo-21"]
         model_dst.write_text(json.dumps(model), encoding="utf-8")
-        if not ba11_errors(td):
-            errs.append("negative fixture: ba11_errors accepted a business model missing bo-21")
+        negative_reason(errs, ba11_errors(td), "bo-21", "negative fixture: ba11_errors accepted a business model missing bo-21")
 
         # 5. model loses the new role br-39
         reset()
         model = json.loads(model_dst.read_text(encoding="utf-8"))
         model["elements"] = [e for e in model["elements"] if e.get("key") != "br-39"]
         model_dst.write_text(json.dumps(model), encoding="utf-8")
-        if not ba11_errors(td):
-            errs.append("negative fixture: ba11_errors accepted a business model missing br-39")
+        negative_reason(errs, ba11_errors(td), "br-39", "negative fixture: ba11_errors accepted a business model missing br-39")
 
         # 6. §13 loses the BA1.3 / WP-14 (#3164) deferral
         reset()
@@ -695,8 +698,7 @@ def ba11_negative_fixtures():
             errs.append("negative fixture could not alter the §13 WP-14 (#3164) deferral")
         else:
             doc_dst.write_text(mutated, encoding="utf-8")
-            if not ba11_errors(td):
-                errs.append("negative fixture: ba11_errors accepted §13 without the WP-14 #3164 deferral")
+            negative_reason(errs, ba11_errors(td), "#3164", "negative fixture: ba11_errors accepted §13 without the WP-14 #3164 deferral")
 
         # 7. a removed BF row
         reset()
@@ -706,8 +708,7 @@ def ba11_negative_fixtures():
             errs.append("negative fixture could not remove BF-14 from §7")
         else:
             doc_dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            if not ba11_errors(td):
-                errs.append("negative fixture: ba11_errors accepted a §7 BF catalogue missing BF-14")
+            negative_reason(errs, ba11_errors(td), "BF-14", "negative fixture: ba11_errors accepted a §7 BF catalogue missing BF-14")
 
         # 8. capability_stage_matrix disagrees with §5
         reset()
@@ -716,8 +717,7 @@ def ba11_negative_fixtures():
             if row["capability"] == "C-01":
                 row["stages"] = ["ST-14"]
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba11_errors(td):
-            errs.append("negative fixture: ba11_errors accepted a capability_stage_matrix marking ST-14/mismatching §5")
+        negative_reason(errs, ba11_errors(td), "ST-14", "negative fixture: ba11_errors accepted a capability_stage_matrix marking ST-14/mismatching §5")
 
         # 9. programme strategy model meta reference missing/wrong
         reset()
@@ -726,8 +726,7 @@ def ba11_negative_fixtures():
             pgm["meta"] = {}
         pgm["meta"]["business_layer"] = {"model": "docs/architecture/wrong_model.json"}
         pgm_dst.write_text(json.dumps(pgm), encoding="utf-8")
-        if not ba11_errors(td):
-            errs.append("negative fixture: ba11_errors accepted a programme meta.business_layer.model pointing elsewhere")
+        negative_reason(errs, ba11_errors(td), "does not resolve to an existing file", "negative fixture: ba11_errors accepted a programme meta.business_layer.model pointing elsewhere")
 
         # 10. doc/model id drift: §3.2 BR-39 row renamed to BR-41
         reset()
@@ -737,8 +736,7 @@ def ba11_negative_fixtures():
             errs.append("negative fixture could not drift the BR-39 doc id")
         else:
             doc_dst.write_text(mutated, encoding="utf-8")
-            if not ba11_errors(td):
-                errs.append("negative fixture: ba11_errors accepted §3.2/model id drift")
+            negative_reason(errs, ba11_errors(td), "BR-39", "negative fixture: ba11_errors accepted §3.2/model id drift")
     return errs
 
 
@@ -1017,8 +1015,7 @@ def ba12_negative_fixtures():
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["raci"][0]["a"] = ["BR-01", "BR-02"]
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted two A seats on C-01")
+        negative_reason(errs, ba12_errors(td), "C-01: a must be", "negative fixture: ba12_errors accepted two A seats on C-01")
 
         # 2. R equals A
         reset()
@@ -1027,8 +1024,7 @@ def ba12_negative_fixtures():
             if row["capability"] == "C-02":
                 row["r"] = [row["a"]]
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted R == A on C-02")
+        negative_reason(errs, ba12_errors(td), "C-02: R equals A", "negative fixture: ba12_errors accepted R == A on C-02")
 
         # 3. C-11 row in the RACI
         reset()
@@ -1038,8 +1034,7 @@ def ba12_negative_fixtures():
             "basis": "fixture",
         })
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted a C-11 RACI row")
+        negative_reason(errs, ba12_errors(td), "deferred C-11 must be absent", "negative fixture: ba12_errors accepted a C-11 RACI row")
 
         # 4. unresolved role id
         reset()
@@ -1048,24 +1043,21 @@ def ba12_negative_fixtures():
             if row["capability"] == "C-01":
                 row["r"] = ["BR-99"]
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted an unresolved role BR-99")
+        negative_reason(errs, ba12_errors(td), "BR-99", "negative fixture: ba12_errors accepted an unresolved role BR-99")
 
         # 5. new role without a source
         reset()
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["new_roles"][0]["source"] = ""
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted a new role with no source")
+        negative_reason(errs, ba12_errors(td), "has no source", "negative fixture: ba12_errors accepted a new role with no source")
 
         # 6. new role source cites a missing file / missing id
         reset()
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["new_roles"][0]["source"] = "docs/does-not-exist.md §3.2 C-16"
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted a new role source citing a missing file")
+        negative_reason(errs, ba12_errors(td), "does not exist", "negative fixture: ba12_errors accepted a new role source citing a missing file")
 
         # 7. doc §3.3 disagrees with JSON (A seat changed)
         reset()
@@ -1076,8 +1068,7 @@ def ba12_negative_fixtures():
             errs.append("negative fixture could not alter the §3.3 C-01 A cell")
         else:
             doc_dst.write_text(mutated, encoding="utf-8")
-            if not ba12_errors(td):
-                errs.append("negative fixture: ba12_errors accepted a §3.3 A cell disagreeing with JSON")
+            negative_reason(errs, ba12_errors(td), "!= JSON A", "negative fixture: ba12_errors accepted a §3.3 A cell disagreeing with JSON")
 
         # 8. doc §3.3 restores a GAP cell
         reset()
@@ -1088,8 +1079,7 @@ def ba12_negative_fixtures():
             errs.append("negative fixture could not restore a §3.3 GAP cell")
         else:
             doc_dst.write_text(mutated, encoding="utf-8")
-            if not ba12_errors(td):
-                errs.append("negative fixture: ba12_errors accepted a §3.3 GAP cell")
+            negative_reason(errs, ba12_errors(td), "GAP (not stated)", "negative fixture: ba12_errors accepted a §3.3 GAP cell")
 
         # 9. JSON drops the live-pending statement
         reset()
@@ -1097,24 +1087,21 @@ def ba12_negative_fixtures():
         raci["status"] = "prepared locally; rows written"
         raci["live"] = {"raci_assignment_rows": "written", "claim": "written to the database"}
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted a JSON claiming live rows written")
+        negative_reason(errs, ba12_errors(td), "live-pending", "negative fixture: ba12_errors accepted a JSON claiming live rows written")
 
         # 10. JSON names a user key
         reset()
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["raci"][0]["user"] = "fixture"
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted a user key in the RACI JSON")
+        negative_reason(errs, ba12_errors(td), "user/person-like key", "negative fixture: ba12_errors accepted a user key in the RACI JSON")
 
         # 11. missing C-18 A seat
         reset()
         raci = json.loads(raci_dst.read_text(encoding="utf-8"))
         raci["raci"] = [r for r in raci["raci"] if r.get("capability") != "C-18"]
         raci_dst.write_text(json.dumps(raci), encoding="utf-8")
-        if not ba12_errors(td):
-            errs.append("negative fixture: ba12_errors accepted a RACI missing C-18")
+        negative_reason(errs, ba12_errors(td), "C-18", "negative fixture: ba12_errors accepted a RACI missing C-18")
     return errs
 
 
