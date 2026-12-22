@@ -1,0 +1,143 @@
+{
+  "schema": "claimed-branch-reconciliation/v1",
+  "issue": 3442,
+  "generated_at": "2026-12-22",
+  "baseline": {
+    "origin_main": "e14904175c6b60e0b57a8ec14f2e4ea776ad6239",
+    "measured_at": "2026-12-22",
+    "fact_source": "Session 10 in-flight audit 2026-12-22 21:37-21:43 CET, verified fresh with git cat-file -e and git rev-list --count e14904175c..<head>"
+  },
+  "policy": {
+    "dispositions": [
+      "reopened-superseded",
+      "lane-contained-no-pr",
+      "duplicate-canonical-other-lane",
+      "local-only"
+    ],
+    "states": [
+      "squash-merged",
+      "lane-contained",
+      "duplicate",
+      "local-only"
+    ]
+  },
+  "rows": [
+    {
+      "issue": 3281,
+      "branch": "issue/3281-ci-latency-fast-paths",
+      "head": "88d2e4db6e91fa7b2033505cd8975494a7585b88",
+      "ahead_of_main": 9,
+      "state": "squash-merged",
+      "disposition": "reopened-superseded",
+      "disposition_detail": "Issue reopened by #3410 verify-key disposition for unbound CI-LATENCY.4; branch superseded by main.",
+      "evidence": [
+        {
+          "kind": "pr_merge",
+          "pr": 3284,
+          "commit": "cd9f136e8f3529b031ca356b83683ec82f950ef6",
+          "note": "Squash-merged PR #3284 merge commit cd9f136e8f3529b031ca356b83683ec82f950ef6; branch head 88d2e4db6e91fa7b2033505cd8975494a7585b88 is superseded by main."
+        },
+        {
+          "kind": "disposition_record",
+          "issue": 3410,
+          "key": "CI-LATENCY.4",
+          "path": "docs/evidence/verify-key-dispositions.json",
+          "note": "Strict verify-key disposition reopened #3281 because CI-LATENCY.4 was unbound on a closed test/harness."
+        }
+      ]
+    },
+    {
+      "issue": 3146,
+      "branch": "issue/3146-pf1-v5-principles",
+      "head": "48166cff21c16b1421aa82616d09950dbce9f1ec",
+      "ahead_of_main": 29,
+      "state": "lane-contained",
+      "disposition": "lane-contained-no-pr",
+      "disposition_detail": "No PR yet (architecture lane local); merged into lane/architecture-buildout at 15b4b1c1c7 with registry fix 4415f1e382.",
+      "evidence": [
+        {
+          "kind": "merge_commit",
+          "branch": "lane/architecture-buildout",
+          "commit": "15b4b1c1c7ae06322a5fe90960f16fde5d8dcecc",
+          "note": "Merge issue/3146-pf1-v5-principles into lane/architecture-buildout (adopt wave 1 into the shared worktree, local-only)."
+        },
+        {
+          "kind": "commit",
+          "commit": "4415f1e382d0176b57d386338a0167f791c2d8af",
+          "note": "fix(arch): refresh the registry internal count after merging C-U1 capabilities.portfolio (#3147) into the lane."
+        }
+      ]
+    },
+    {
+      "issue": 3147,
+      "branch": "issue/3147-capability-domains",
+      "head": "adffdbe1daf7708f6b4d1d4b8ec54347dce8fdd9",
+      "ahead_of_main": 38,
+      "state": "lane-contained",
+      "disposition": "lane-contained-no-pr",
+      "disposition_detail": "No PR yet (architecture lane local); merged into lane/architecture-buildout at 17305e66a3 with registry fix 4415f1e382.",
+      "evidence": [
+        {
+          "kind": "merge_commit",
+          "branch": "lane/architecture-buildout",
+          "commit": "17305e66a30fb07f0900813dc1792e8d49674adf",
+          "note": "Merge issue/3147-capability-domains into lane/architecture-buildout (adopt wave 1 into the shared worktree, local-only)."
+        },
+        {
+          "kind": "commit",
+          "commit": "4415f1e382d0176b57d386338a0167f791c2d8af",
+          "note": "fix(arch): refresh the registry internal count after merging C-U1 capabilities.portfolio (#3147) into the lane."
+        }
+      ]
+    },
+    {
+      "issue": 3411,
+      "issues": [
+        3411,
+        3412,
+        3413,
+        3414,
+        3415,
+        3416,
+        3417,
+        3418,
+        3419,
+        3420,
+        3422
+      ],
+      "branch": "lane/self-development",
+      "head": "935685beb4d28f29867bce8c715a32ec0c6a67b5",
+      "head_range": {
+        "from": "1ad8ab6e32e98f0bbe97b8cd4df550c4cf239169",
+        "to": "935685beb4d28f29867bce8c715a32ec0c6a67b5"
+      },
+      "canonical_branch": "lane/prompt-management-followup",
+      "canonical_head": "df09161f457a8455f9abb0dc3cf20b10665b290d",
+      "ahead_of_main": 100,
+      "canonical_ahead_of_main": 117,
+      "state": "duplicate",
+      "disposition": "duplicate-canonical-other-lane",
+      "disposition_detail": "Duplicate of canonical lane/prompt-management-followup (df09161f45; peer decision 2026-12-22 kept the prompt lane canonical; adoption candidates #3411/#3412/#3414/#3419 pending owner; declined PRV.P3 absence tests, readiness-cause-recorded negative binding, SESSRETRY.1 tag collision).",
+      "evidence": [
+        {
+          "kind": "commit_range",
+          "branch": "lane/self-development",
+          "from": "1ad8ab6e32e98f0bbe97b8cd4df550c4cf239169",
+          "to": "935685beb4d28f29867bce8c715a32ec0c6a67b5",
+          "note": "Session-7 Rust gap-unit work binding #3411-#3420 and #3422 keys in dedicated Rust tests (1ad8ab6e32..935685beb4)."
+        },
+        {
+          "kind": "commit",
+          "branch": "lane/prompt-management-followup",
+          "commit": "df09161f457a8455f9abb0dc3cf20b10665b290d",
+          "note": "Canonical prompt lane head (df09161f45); the prompt lane carries the canonical gap-unit bindings and the peer decision kept it canonical."
+        },
+        {
+          "kind": "decision",
+          "date": "2026-12-22",
+          "note": "Peer decision kept lane/prompt-management-followup canonical; adoption candidates #3411/#3412/#3414/#3419 pending owner; declined PRV.P3 absence tests, readiness-cause-recorded negative binding, SESSRETRY.1 tag collision."
+        }
+      ]
+    }
+  ]
+}
