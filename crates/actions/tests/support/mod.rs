@@ -1671,6 +1671,9 @@ pub struct GitHubStub {
     pub base: String,
     runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>,
     pulls: Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>>,
+    /// Every `/pulls/{number}` the stub was asked for, in call order (#3369): a test can pin
+    /// that the lookup used the recorded PR number rather than any default.
+    requested_pulls: Arc<std::sync::Mutex<Vec<u64>>>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -1682,6 +1685,7 @@ impl GitHubStub {
             Arc::default();
         let pulls: Arc<std::sync::Mutex<std::collections::BTreeMap<u64, (bool, Option<String>)>>> =
             Arc::default();
+        let requested_pulls: Arc<std::sync::Mutex<Vec<u64>>> = Arc::default();
         let compare = compare_status.to_owned();
         let app = Router::new()
             .route(
@@ -1712,10 +1716,16 @@ impl GitHubStub {
                 get({
                     let pulls = pulls.clone();
                     let runs = runs.clone();
+                    let requested_pulls = requested_pulls.clone();
                     move |Path((owner, repo, number)): Path<(String, String, u64)>| {
                         let pulls = pulls.clone();
                         let runs = runs.clone();
+                        let requested_pulls = requested_pulls.clone();
                         async move {
+                            requested_pulls
+                                .lock()
+                                .expect("github pull requests")
+                                .push(number);
                             let configured =
                                 pulls.lock().expect("github pulls").get(&number).cloned();
                             let fallback_head = runs
@@ -1773,6 +1783,7 @@ impl GitHubStub {
             base: format!("http://{addr}"),
             runs,
             pulls,
+            requested_pulls,
             task,
         }
     }
@@ -1783,6 +1794,14 @@ impl GitHubStub {
             run_id.to_owned(),
             (conclusion.to_owned(), head_sha.to_owned()),
         );
+    }
+
+    /// The `/pulls/{number}` paths this stub was asked for, in call order (#3369).
+    pub fn requested_pulls(&self) -> Vec<u64> {
+        self.requested_pulls
+            .lock()
+            .expect("github pull requests")
+            .clone()
     }
 
     /// Register a pull request answer for `number`: whether it is merged and its merge commit.

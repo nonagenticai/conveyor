@@ -413,6 +413,12 @@ async fn a_merge_sha_that_is_not_the_pr_merge_commit_is_refused() {
         json!(MERGE_SHA),
         "the observed PR merge commit: {resolution}"
     );
+    // #3369: the GitHub pull lookup asked for the recorded PR number, never a default.
+    let requested = p.github.requested_pulls();
+    assert!(
+        !requested.is_empty() && requested.iter().all(|number| *number == PR_NUMBER),
+        "the close looks up the recorded PR number {PR_NUMBER}: {requested:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
