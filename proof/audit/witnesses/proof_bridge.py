@@ -60,10 +60,10 @@ def main(argv: list[str]) -> int:
         "-p",
         "conveyor-actions",
         "--test",
-        "proof_bridge_witnesses",
+        "integration",
         "--",
         "--exact",
-        test,
+        f"proof_bridge_witnesses::{test}",
         "--ignored",
         "--nocapture",
     ]

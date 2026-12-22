@@ -1,0 +1,9 @@
+//! Merged integration-test binary: every direct tests/*.rs file is a module (issue #1893).
+
+#[path = "issue_registry.rs"]
+mod issue_registry;
+#[path = "proofs_family.rs"]
+mod proofs_family;
+
+#[path = "../../../apps/server/tests/common/mod.rs"]
+mod common;

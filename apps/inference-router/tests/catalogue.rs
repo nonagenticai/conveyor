@@ -4,7 +4,7 @@
 //! sees only `customer_eligible` providers; a proven platform tenant sees the whole catalogue.
 //! An asserted `X-Tenant-Id` is never proof.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

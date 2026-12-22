@@ -6,7 +6,7 @@
 //! until the parent wires `pub mod dependencies;` into `db/mod.rs`; compiling it a second time in
 //! the test crate is deliberate and harmless.
 
-mod common;
+use crate::common;
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;

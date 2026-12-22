@@ -5,7 +5,7 @@
 //! maintenance sweep and the gated step's `on_result` is applied in the same transaction, instead
 //! of the generic "cancel the run" path a non-process gate takes.
 
-mod common;
+use crate::common;
 
 use conveyor_api::Config;
 use conveyor_server::worker;

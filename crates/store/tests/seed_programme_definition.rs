@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-store --test seed_programme_definition`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::seed_programme::seed_programme;
 

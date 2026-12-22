@@ -6,7 +6,7 @@
 //! completion `analysis_scan_run.rs` and `jobs_get.rs` perform. The PDF is stored through the
 //! public `documents.create` path and downloaded back.
 
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

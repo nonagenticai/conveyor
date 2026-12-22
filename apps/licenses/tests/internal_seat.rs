@@ -4,7 +4,7 @@
 //! the seat predicate is exercised against the captured schema rather than a mock. The tests pin
 //! the number billing reads (`seats`) and the human/service/unresolved partition of `subjects`.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

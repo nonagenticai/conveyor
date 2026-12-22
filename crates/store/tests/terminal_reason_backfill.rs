@@ -15,8 +15,7 @@
 //!
 //! `cargo test -p conveyor-store --test terminal_reason_backfill`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use sqlx::PgPool;
 use uuid::Uuid;

@@ -8,7 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test procedure_bpmn`.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

@@ -4,7 +4,7 @@
 //! ceiling before the turn cap, so raising turns alone could not move coverage. The run now
 //! declares `max_tool_calls` (1–50); the producer passes it to the step input.
 
-mod support;
+use crate::support;
 
 use conveyor_store as store;
 use serde_json::{Value, json};

@@ -3,7 +3,7 @@
 //! `strata_rag.token` or the cached minted licence bundle token, and the `X-Tenant-Id`,
 //! `X-App-Id` and `X-Actor-Id` headers the strata client sends.
 
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};

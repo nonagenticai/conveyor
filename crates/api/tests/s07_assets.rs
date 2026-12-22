@@ -18,8 +18,7 @@
 //! - a conflict verdict is dismissed once, and a second dismissal is a `409`;
 //! - a second tenant reads none of the first tenant's assets.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;

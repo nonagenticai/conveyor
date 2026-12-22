@@ -7,10 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_artifacts_retire`.
 
-mod support;
-
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use conveyor_store::architecture::{NewArtifact, NewEntry};
 use serde_json::{Value, json};

@@ -3,8 +3,7 @@
 //!
 //! `cargo test -p conveyor-store --test rework_reading`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;

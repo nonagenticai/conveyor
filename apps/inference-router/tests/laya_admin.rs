@@ -1,7 +1,7 @@
 //! The Laya policy admin API (conveyor#3199): authenticated role matrix, optimistic versioning,
 //! actor audit, cache invalidation through `policy_epoch`, and bounded aggregate summaries.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

@@ -15,8 +15,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test benchmark_arm`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

@@ -11,7 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test studio_render -- --nocapture`.
 
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

@@ -3,8 +3,7 @@
 //! tenant as published SOPs and matching published processes, so a workflow procedure node can
 //! resolve a seeded procedure key and start its process.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 use std::fs;

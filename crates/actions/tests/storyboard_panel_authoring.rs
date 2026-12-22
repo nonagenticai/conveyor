@@ -2,7 +2,7 @@
 //!
 //! `cargo test -p conveyor-actions --test storyboard_panel_authoring`.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

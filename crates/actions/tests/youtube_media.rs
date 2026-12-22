@@ -17,7 +17,7 @@
 //!   current snippet, merges the supplied fields over it, sends the complete snippet on PUT and
 //!   returns the effective values; an absent video is refused before any write.
 
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Once, OnceLock};

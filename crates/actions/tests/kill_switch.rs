@@ -10,7 +10,7 @@
 //! (`authority.halted`, `authority.released`) carrying the reason, and release removes the
 //! `tenant_halt` row.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::ActionError;
 use conveyor_auth::Role;

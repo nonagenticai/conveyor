@@ -6,7 +6,7 @@
 //! destructive and requires an approved gate for its exact `prompt/{key}/{version}` target. The
 //! second activation of a version refuses, so two racing activations cannot both win.
 
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

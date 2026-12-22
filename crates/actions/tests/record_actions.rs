@@ -8,7 +8,7 @@
 //!   baseline row and baseline approval), and refuses an unauthorised caller and a baseline
 //!   replacement without an approved change request.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

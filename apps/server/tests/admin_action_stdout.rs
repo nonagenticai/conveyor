@@ -2,7 +2,7 @@
 //!
 //! `cargo test -p conveyor-server --test admin_action_stdout`.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

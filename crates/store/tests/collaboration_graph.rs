@@ -11,8 +11,7 @@
 //! `conveyor_runtime` in a scoped transaction; the seed rows are written as the superuser (the
 //! positive control), following `position_graph.rs`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

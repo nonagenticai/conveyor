@@ -1,7 +1,7 @@
 //! BYO tenant LLM providers: sealing, ownership/revocation, 1–3 policy tiers, OpenAI and
 //! Anthropic dispatch (buffered, streaming, failover), the admin API and ledger/metering fields.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

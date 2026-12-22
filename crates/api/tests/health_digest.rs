@@ -5,8 +5,7 @@
 //! answers unauthenticated `200` with `{"status":"ok","digest":"…"}`; an unstamped process
 //! answers `200` with `{"status":"ok"}` and no digest (never a guessed value).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

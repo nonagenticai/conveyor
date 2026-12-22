@@ -8,10 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_artifacts`.
 
-mod support;
-
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use serde_json::{Value, json};
 

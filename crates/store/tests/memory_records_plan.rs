@@ -19,8 +19,7 @@
 //!
 //! `cargo test -p conveyor-store --test memory_records_plan`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{DateTime, Duration, Utc};
 use conveyor_domain::TenantId;

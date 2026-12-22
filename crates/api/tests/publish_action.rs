@@ -3,8 +3,7 @@
 //!
 //! `cargo test -p conveyor-api --test publish_action`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

@@ -6,7 +6,7 @@
 //! happen before the destination, so the stub router's hit counter and the `tool_call` ledger are
 //! the instruments: a refused call moves neither.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

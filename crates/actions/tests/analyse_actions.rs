@@ -10,7 +10,7 @@
 //! licence token. The stub answers the inference path with an OpenAI-shaped redesign document and
 //! every other path with the passthrough `{"stub": true, "path": ...}` body.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
