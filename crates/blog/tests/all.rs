@@ -1,9 +1,9 @@
 //! Merged integration-test binary: every direct tests/*.rs file is a module (issue #1893).
 
-#[path = "b023_integrity.rs"]
-mod b023_integrity;
 #[path = "acceptance.rs"]
 mod acceptance;
+#[path = "b023_integrity.rs"]
+mod b023_integrity;
 #[path = "checker_parity.rs"]
 mod checker_parity;
 #[path = "claim_marker.rs"]
