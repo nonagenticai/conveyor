@@ -52,6 +52,26 @@ from typing import NoReturn
 REPO = "nonagenticai/conveyor"
 HEAD_RE = re.compile(r"^issue/[0-9]+-.+")
 CLOSES_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#\d+\b")
+# Every issue the body CLOSES, captured. A consolidation lane closes several issues legitimately
+# (measured: PR #3266 closes six), so the declared unit is a SET, not the first match.
+CLOSES_NUM_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#(\d+)\b")
+
+# A lane's claim commit, written by `claim-before-branch.py`'s protocol:
+# `claim: conveyor#<n> <slug> (nonce <uuid>)`. It is the one artifact in a branch's history that
+# DECLARES a unit, which is what makes it the signal for "this branch carries another unit".
+#
+# Measured 2026-12-22: PR #3357 (head `issue/3352-bash32-test-fixes`, body `Closes #3352`) carried
+# unit #3318's three commits — 381 insertions across 10 files, including its claim commit — and
+# every guard passed it, because this hook and the global `block-duplicate-pr.py` both read the
+# PR's DECLARED identity (head shape, the closing line, file overlap) and neither ran `git log`
+# over the commits the branch actually carries.
+#
+# Why the claim and not "any commit mentioning #<n>": measured on `origin/main`, 643 of 767 merged
+# subjects (83.8%) name a DIFFERENT `#N` than their own PR, because the issue number and the PR
+# number differ on almost every commit and cross-references are normal. A mention rule would
+# refuse nearly every legitimate PR. The claim is precise and machine-written; a second, different
+# claim is proof of a second unit.
+CLAIM_RE = re.compile(r"^claim:\s*conveyor#(\d+)\b", re.IGNORECASE)
 
 # The body sections `scripts/ci/pr_contract.py` reads, with the spellings it looks for. The
 # heading is canonicalised exactly as `scripts/ci/issue_contract.py:canonical_heading` does
@@ -364,6 +384,65 @@ def _section_denial(body: str) -> str | None:
     )
 
 
+def declared_issues(body: str) -> set[str]:
+    """Every issue number the body closes. A consolidation lane closes several legitimately."""
+    return {match.group(1) for match in CLOSES_NUM_RE.finditer(body or "")}
+
+
+def own_commit_subjects(cwd: str | None, head: str) -> list[str] | None:
+    """Subjects of the commits `head` adds to `origin/main`, or None when the range is unbounded.
+
+    The basis is `origin/main..<head>`, which excludes every commit reachable from main. That is
+    what keeps a lane that legitimately merged main from firing: measured, a lane that merges a
+    main carrying `claim: conveyor#700 …` shows only its OWN claim, because #700's commits are
+    reachable from main and so leave the range. A lane *behind* main is judged on the commits it
+    is ahead by — the #3357 shape was ahead 4 / behind 4, and the range returned exactly those 4.
+
+    None means the hook cannot bound the branch's own work, and the caller must allow.
+    """
+    if not cwd:
+        return None
+    if _git(["rev-parse", "--verify", "--quiet", "origin/main"], cwd) is None:
+        return None
+    return _git(["log", "--format=%s", f"origin/main..{head}"], cwd)
+
+
+def foreign_claims(cwd: str | None, head: str, body: str) -> list[tuple[str, str]]:
+    """(issue, subject) for each claim the branch carries that its body does not close.
+
+    Empty when the range cannot be resolved, when the branch carries no claim, or when every claim
+    it carries is one the body closes — a single-unit lane and a multi-issue consolidation lane are
+    both clean under this rule, and only a claim for an issue the PR does not declare is foreign.
+    """
+    subjects = own_commit_subjects(cwd, head)
+    if subjects is None:
+        return []
+    declared = declared_issues(body)
+    found: list[tuple[str, str]] = []
+    for subject in subjects:
+        match = CLAIM_RE.match(subject.strip())
+        if match and match.group(1) not in declared:
+            found.append((match.group(1), subject.strip()))
+    return found
+
+
+def _foreign_claim_denial(foreign: list[tuple[str, str]], head: str, declared) -> str:
+    numbers = ", ".join(f"#{number}" for number, _ in foreign)
+    closes = ", ".join(f"#{number}" for number in sorted(declared)) or "no issue"
+    subject = foreign[0][1]
+    return (
+        f"PR denied: branch `{head}` closes {closes} but its own commits carry a claim commit "
+        f"for {numbers}.\n"
+        f"The branch is carrying another unit's work — `{subject}` — so merging it lands that "
+        "unit's commits under this PR and turns that unit's own open PR into a duplicate.\n"
+        "Rebuild the branch off `origin/main` and carry only this unit's commits. If the lane "
+        "legitimately closes several issues, declare every one of them with its own "
+        "`Closes #<n>` line — that is what makes a consolidation lane's claims legitimate.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
 def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
     """(allow, reason). Pure enough to test; no stdin, no process exit."""
     if os.environ.get("CONVEYOR_PR_GATE", "").strip().lower() == "off":
@@ -475,6 +554,13 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         denial = _section_denial(body or "")
         if denial is not None:
             return False, denial
+
+        # The commits, not the declaration: a branch may name the right issue and still carry
+        # another unit's work. Measured 2026-12-22 on PR #3357.
+        foreign = foreign_claims(current or cwd, head, body or "")
+        if foreign:
+            return False, _foreign_claim_denial(foreign, head, declared_issues(body or ""))
+
         return True, "issue PR with a closing reference and the four delivery sections"
     return True, "no gh pr create found"
 
