@@ -8,6 +8,14 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
+> **State 2026-12-22 (measured; `docs/plans/architecture-buildout/STATE.md` is the source of truth):**
+> `origin/main` moved to `ed29d98bfa`; **WP-1…WP-9 are done** on `lane/architecture-buildout` (pushed;
+> preflight `50981686367` green for `6e66ade798`); **WP-10 (#3160) is committed** on the lane
+> (`86d71e4ee2`, `da94beca2e`; preflight `50985463575` queued for `da94beca2e`); session-9 follow-up
+> fixes are `61bd59295e`. **Next: WP-11 — #3161 P-U3.** The wave-1 "in flight" rows and the PR #3123
+> statement below are historical: PR #3123 was **MERGED** 2026-12-20T08:45:43Z and wave 1
+> (#3146–#3149) merged into the lane on 2026-12-21.
+
 ## Scope boundary — the standard's own evolution
 
 conveyor implements the ADM, Architecture Board and governance for the enterprise's own
@@ -38,7 +46,7 @@ record `lane/architecture-buildout` in the issue's `## Claim` block, and at ship
 
 ## Where things stand (measured 2026-12-20)
 
-**Wave 1 — claimed, in flight; do not touch their worktrees/branches:**
+**Wave 1 — historical (merged into the lane 2026-12-21); do not touch other worktrees/branches:**
 
 | Issue | Unit | Branch (HEAD at capture) | Notes |
 |---|---|---|---|
@@ -47,8 +55,9 @@ record `lane/architecture-buildout` in the issue's `## Claim` block, and at ship
 | #3148 | C-U2 | `issue/3148-trace-ends-meta` (`bad2137bb0`) | migration **`0233_trace_link_meta.sql`**; `trace_link` END_TYPES 10→18 **and trace meta column** |
 | #3149 | C-U3 | `issue/3149-model-artefacts` (`962a0d638d`) | model-backed ADM artefacts, phase-gate staleness, Board `subject_kind='model'` |
 
-- **PR #3123** (`Closes #3100`, head `issue/3100-archimate-architecture-docs` `f5acc36508`) is open: the
-  package docs (`docs/conveyor-strategy-architecture-2026-12-19/…`) are **not on main until it merges**.
+- **PR #3123** (`Closes #3100`, head `issue/3100-archimate-architecture-docs` `f5acc36508`) is
+  **MERGED** (2026-12-20T08:45:43Z, historical note above): the package docs
+  (`docs/conveyor-strategy-architecture-2026-12-19/…`) are on main.
 - **Merged preliminary deliverables on main:** #3112, #3113, #3114, #3118 closed; docs at
   `docs/plans/architecture/preliminary/`.
 - No wave-1 PR is open yet. Other sessions' work not to touch: #3122, #3130, #3044, #3171, #3105,
@@ -77,7 +86,7 @@ do not branch on it; re-scope/close after #3146 merges.
 |---|---|---|---|---|---|
 | 7 | WP-7 | #3150 | C-U0 | #3146 | Capability reconciliation docs, SPEC §8.2/D79, framework map re-point. Shares SPEC/architecture docs with #3146/#3117. |
 | 8 | WP-8 | #3151 (+ #3111) | C-U9 | #3147, #3148, #3149, #3146 + #3119 content first | Publish programme Motivation/Strategy model core. **Read `AP-01…AP-20` as `AP-01…AP-33`**. #3111 BA1.1–BA1.2 slices (Business layer, roles/RACI, 3 `artifact_type` rows via new migration, views) span WP-8/WP-14; no live publish before C-U9/C-U6. |
-| 9 | WP-9 | #3159 | C-U4 | #3148, #3147, #3151 | Join-anchor migration **renumber** (body says `0226`; next free ≥ `0234`); strict `campaign.create`, `campaign.get|list`; file-sequenced with C-U1 on `migrate.rs`, `data-entities.json`, `data-architecture.md`. |
+| 9 | WP-9 | #3159 | C-U4 | #3148, #3147, #3151 | Join-anchor migration renumbered to `0239` (body said `0226`); next free migration is now `0240`; strict `campaign.create`, `campaign.get|list`; file-sequenced with C-U1 on `migrate.rs`, `data-entities.json`, `data-architecture.md`. |
 | 10 | WP-10 | #3160 | C-U5 | #3148, #3159 | `benefits.trace` read + `benefit_link` text-ref resolution; no schema. |
 | 11 | WP-11 | #3161 | P-U3 | #3146 (via absorbed #3158) | Derivation/realization refresh, phase-gate refusal, evidence truth. **Read `AP-01…AP-20` as `AP-01…AP-33`**. |
 | 12 | WP-12 | #3162 | C-U7 | #3148, #3159, #3160 | `strategy-architect` skill, viewpoints, allowlist tests; coordinate `.claude/skills/` + role arrays + `CLAUDE.md` row (owner-applied) with #3156, profile kinds with #3115. |
@@ -104,7 +113,7 @@ do not branch on it; re-scope/close after #3146 merges.
 | WP-13 | #3163 |
 | WP-14 | #3164, #3111 (remaining) |
 | WP-15 | #3165 |
-| — | #3067 (separate closure unit); #3158 (absorbed by #3146); #3146–#3149 (wave 1, in flight) |
+| — | #3067 (separate closure unit); #3158 (absorbed by #3146); #3146–#3149 (wave 1, merged into lane 2026-12-21) |
 
 ## Verify / gate commands per issue
 
@@ -160,8 +169,8 @@ bash scripts/ci/design-pack.sh           # when actions/entities change (actions
 3. **#3158 absorbed by #3146** — do not claim; re-scope/close after #3146 merges.
 4. **Stale `AP-01…AP-20`**: #3151/#3161 predate the 2026-12-20 full redo; #3146 publishes
    **`AP-01…AP-33`** (20 core + 13 data, DP folded, old ids crosswalked).
-5. **Stale migration ids**: main ends `0231`; wave 1 takes `0232` (#3147), `0233` (#3148); next free
-   ≥ `0234`. Bodies naming `0226` (#3159), `0227` (#3147 old body), `0228` (#3165/#3117) renumber at
+5. **Stale migration ids** (historical at capture; updated 2026-12-22: `0239` is on the lane, next
+   free is `0240`): main ended `0231`; wave 1 took `0232` (#3147), `0233` (#3148). Bodies naming `0226` (#3159), `0227` (#3147 old body), `0228` (#3165/#3117) renumber at
    pickup; check `migrations/README.md`, `crates/store/src/migrate.rs`, `scripts/check-migration-ledger.py`.
 6. **#3117 overlaps wave 1 + #3165**: DBT.1 → #3147; DBT.3 → #3148; DBT.4 → #3146/#3147; DBT.2 →
    #3165. Re-scope #3117; do not run parallel with #3165.

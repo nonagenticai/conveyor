@@ -194,7 +194,9 @@ pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.r
 | WP-7 | #3150 | **done locally** (`37bc6cce63`, `6654702889`) | see log above; Rust compile/runtime pending preflight |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
 | WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **done locally** (session 6, `3d04145e01`, `8221cfb4fd`, `97c6977cbd`) | audit round 2 PASS-WITH-FINDINGS; live validate/publish/traceability/RACI live-pending; BA1.3 → WP-14 |
-| WP-9…WP-15 | #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
+| WP-9 | #3159 | **done locally + pushed** (`55e8c4f817`, `8654d233c7`, `9d006b6263`, `6e66ade798`) | audit round 2 PASS-WITH-FINDINGS; preflight `50981686367` green for `6e66ade798`; served-spec/walk census/live acts pending |
+| WP-10 | #3160 | **committed on lane, pushed** (`86d71e4ee2`, `da94beca2e` — another session) | `da94beca2e` closes the `86d71e4ee2` preflight clippy red + validator-deep findings; preflight `50985463575` queued for `da94beca2e`; live acts pending |
+| WP-11…WP-15 | #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md`; **next: WP-11 #3161** |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
 | M-B | acceptance receipts M8/M4/W1/BLOG/M5A–C/M5V/C1; missing M4 verify docs | pending | evidence only; mark live-pending truthfully |
@@ -418,8 +420,56 @@ audit by `validator-deep` (read-only).
 - **DONE (local commits only on `lane/architecture-buildout`, 6 ahead of origin/lane, not pushed):
   `15557e2f08`→`9d006b6263`** — origin/main merge (`62dfb4b408`), WP-9 #3159 C-U4
   (`55e8c4f817`, `8654d233c7`, `9d006b6263`).
+  *(Superseded 2026-12-22: the lane was pushed; `origin/lane/architecture-buildout` is at
+  `da94beca2e` — see session 9 below.)*
 - **NEXT (this lane)**: WP-10 — #3160 C-U5 `benefits.trace` + `benefit_link` resolution.
 - **NOT THIS LANE**: blog fixes; #2441/#2417; #3184 PR (its own worktree).
 - **OPEN / BLOCKED**: push + preflight compile/runtime tests; `served-spec.lock.json` refresh;
   PR creation (one lane PR per owner direction); all live acts (migration execution, approvals,
   tenant-A authoring).
+
+### Session 9 (2026-12-22) — measured state and follow-up fixes
+
+Measured at session start (read-only; no push, no live write):
+
+| Item | Measured |
+|---|---|
+| Lane HEAD at session start | `86d71e4ee2` — WP-10 #3160 initial commit (another active session; not reviewed here) |
+| `origin/main` | `ed29d98bfa` (`#3293 prompt management follow-up: context manifests, destructive discard gate and SPEC 7.7 alignment (#3294)`) |
+| `origin/lane/architecture-buildout` | `da94beca2e` — **the lane is pushed** (session-8 handoff "not pushed" is stale); the other session committed `da94beca2e` (WP-10 preflight clippy + validator-deep audit findings) on top of `86d71e4ee2` and pushed it |
+| Preflight `50981686367` for `6e66ade798` | **success** (confirmed with `gh run view`) |
+| Preflight `50983663674` for `86d71e4ee2` | **failure** — `cargo clippy --all-targets -D warnings` in `conveyor-actions`: `crates/actions/src/benefit_trace.rs` collapsible `if` ×5 and `contains_key`/`insert` on `BTreeMap`; closed by `da94beca2e` |
+| Preflight for `da94beca2e` | run `50985463575` **queued** at measurement |
+| PR #3317 (#3184 activation) | OPEN; `checks-shard (4)` pending at 2026-12-22 check (session-6 handoff recorded it failing) |
+
+Follow-up fixes committed by this session (signed local commit, not pushed):
+
+| Commit | Summary |
+|---|---|
+| `61bd59295e` | H1 `maturity_skills_hardening.sh` MSH.1 derives the API registry count from `docs/design/data/actions.json` (1201) instead of the stale `1198` literal; H2 `architecture-and-pm-procedures.md` declares `(1201 actions, version 1)`; H6 `t9_adm_phase_gate.sh` ADMP2.2 needle updated to `matches!(&self_refused, Err(ArchitectureStoreError::Conflict { .. }))`; F1/F2 `proof/classification/probe-results.json` svc-31.2 digests refreshed with `probe-record.py` and `proof/classification.json` rewritten; F5 `er-canonical.light.svg` / `er-canonical.dark.svg` re-rendered with `mmdc` from WP-9's `.mmd`, `docs/design/scope.js` `measured_at` `2026-12-22` and capability text `C-01…C-22 (21 active; C-11 deferred)`; minor `capability_domain.rs` comment migration `0237`, T9 doc five tabs, walk `modes.js` / `screens.json` seven domains |
+
+Verification at `61bd59295e` (local static only):
+
+- `maturity_skills_hardening.sh` MSH.1 = 0; MSH.2 = 0
+- `governance_followup.sh` GOVP.1/2/3 = 0/0/0
+- `rcda_procedure_publication.sh` RCDAP.1/2 = 0/0
+- `t9_adm_phase_gate.sh` ADMP1.1/1.2/1.3/2.1/2.2/2.3/3.1/3.2 = 0 each
+- `arch_strategy_join.sh` CU4.1–CU4.8 = 0 each
+- `python3 scripts/proof/bridge-report.py --check` = 0
+- `data_architecture_review.sh` all scenarios = 0 (including DATA-DIA.1); `python3 scripts/check-data-architecture.py --root . --check` = 0
+- `node docs/design/scripts/check-data.cjs` = 0; `check-vocabulary.cjs` = 0
+- `node docs/design/scripts/check-architecture.cjs` = 1 — pre-existing checkout limitation: `docs/design/data/snapshot.js` is absent (no embedded design pack), so the Model record renders the "published pack is not embedded" placeholder and the "model record names BDD" assertion fails; not caused by this commit
+- `bash scripts/ci/early-gate.sh` = 0; `cargo fmt --all -- --check` = 0; `git diff --check` = 0
+
+Remaining open follow-ups:
+
+- `served-spec.lock.json` refresh needs the built binary / CI artifact (covers WP-1 `views.rs` description, WP-2 new action and output fields, WP-9/WP-10 changes); `ci-public.yml` served-spec-lock stays red until committed.
+- Walk census/exemptions freeze after the served-spec refresh.
+- Model anchors `model.programme_id` / `portfolio_id` reader/writer = **C-U6 (#3164, WP-14)**.
+- Live acts: migration execution, approvals, tenant-A authoring/publication (owner/Board acts).
+- **Next: WP-11 — #3161 P-U3** (`arch_principles_derivation.sh` PU3.1–PU3.7).
+
+Note: `crates/actions/src/benefit_trace.rs`, `crates/actions/tests/benefits_trace.rs`,
+`crates/store/src/benefit_trace.rs` and `scripts/ci/tests/arch_benefits_trace.sh` held the other
+active session's uncommitted follow-up WIP at this ledger commit; they were not touched or staged
+here.

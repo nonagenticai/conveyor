@@ -1,5 +1,13 @@
 # Architecture buildout — verified programme record
 
+> **Snapshot note (2026-12-22):** this file is a read-only live snapshot taken 2026-12-21 recording
+> tranche 17 `planned` and the five projects `draft`. The **#3184 activation ran 2026-12-21** — see
+> `STATE.md` session 6 and `docs/evidence/architecture-buildout/t17-activation/`: tranche 17 is now
+> `authorised` v2, the five ARCH projects are `active` v3, PR #3317 is open (`checks-shard (4)`
+> pending at the 2026-12-22 check; earlier handoff recorded it failing). The live record is
+> therefore authorised/active now; the values below are historical as of the snapshot and
+> `STATE.md` is the source of truth.
+
 Verified 2026-12-21 against the live `conveyor` DB (read-only SELECTs on strato) and GitHub (read-only). `[Qn]` tags are defined below. No live record was modified.
 
 ## 1. Programme and Tranche 17
