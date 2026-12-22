@@ -74,9 +74,19 @@ impl Host {
             calls: calls.clone(),
             refusal,
         });
+        let health_hits = hits.clone();
         let app = axum::Router::new()
             .route("/v1/text-to-image", axum::routing::post(text_to_image))
-            .route("/health", axum::routing::get(|| async { "ok" }))
+            .route(
+                "/health",
+                axum::routing::get(move || {
+                    let health_hits = health_hits.clone();
+                    async move {
+                        health_hits.fetch_add(1, Ordering::SeqCst);
+                        "ok"
+                    }
+                }),
+            )
             .with_state(state);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
