@@ -868,7 +868,8 @@ async fn an_over_budget_prompt_compacts_a_part_with_the_agent_and_records_the_ca
     );
     let router = compaction_router(json!([
         {"id": "knowledge:hit-1", "text": "brief"}
-    ]));
+    ]))
+    .await;
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
 
     let created = create_recipe(
@@ -971,7 +972,8 @@ async fn a_compaction_answer_with_an_invented_id_is_refused_and_the_prompt_still
     );
     let router = compaction_router(json!([
         {"id": "knowledge:invented", "text": "brief"}
-    ]));
+    ]))
+    .await;
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
 
     let _created = create_recipe(

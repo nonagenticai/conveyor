@@ -1513,6 +1513,7 @@ async fn eval_climbs_round(
     // target before any run row exists.
     let prompt_target = prompt_climb_target(input.lever.as_deref(), input.target.as_deref())?;
     let mut baseline_prompt: Option<String> = None;
+    let mut baseline_key: Option<String> = None;
     if prompt_target.is_some() {
         // The runner honours `environment.prompt` only for a `prompt` subject; on any other
         // subject the bound recipe would be silently ignored and the round would measure the
@@ -1550,19 +1551,7 @@ async fn eval_climbs_round(
                     ),
                 )
             })?;
-        if let Some(target) = &prompt_target
-            && target.key.as_str() != baseline.name.as_str()
-        {
-            return Err(invalid(
-                "target",
-                "prompt_key_mismatch",
-                format!(
-                    "{}: a `prompt_climb` target must be a version of the eval's own prompt key \
-                     `{}`, not `{}`",
-                    ctx.action, baseline.name, target.key
-                ),
-            ));
-        }
+        baseline_key = Some(baseline.name.clone());
         baseline_prompt = Some(baseline.as_string());
     }
 
@@ -1665,6 +1654,22 @@ async fn eval_climbs_round(
                 ),
             ));
         };
+        // The round's target is a candidate version of the eval's own prompt key: comparing
+        // versions of the same recipe is what makes a round attributable to its baseline.
+        // Checked after resolution so an absent pin is named as unresolved first.
+        if let Some(baseline_key) = baseline_key.as_deref()
+            && target.key.as_str() != baseline_key
+        {
+            return Err(invalid(
+                "target",
+                "prompt_key_mismatch",
+                format!(
+                    "{}: a `prompt_climb` target must be a version of the eval's own prompt key \
+                     `{}`, not `{}`",
+                    ctx.action, baseline_key, target.key
+                ),
+            ));
+        }
         if record.status != "active" && record.status != "draft" {
             return Err(invalid(
                 "target",

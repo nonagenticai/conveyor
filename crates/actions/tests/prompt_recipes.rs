@@ -1601,7 +1601,7 @@ async fn activation_refuses_an_over_cap_deprecation_note_without_creating_an_act
     assert_eq!(status, 200, "{body}");
     create(&running, budget_recipe(key, None)).await;
 
-    // One character past the cap is a typed 422 invalid_input on `deprecation_note`.
+    // One character past the cap is a typed 422 action-invalid-input on `deprecation_note`.
     let (status, body) = running
         .invoke(
             "prompt_recipes.activate",
@@ -1621,7 +1621,7 @@ async fn activation_refuses_an_over_cap_deprecation_note_without_creating_an_act
         body["type"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("invalid_input"),
+            .ends_with("invalid-input"),
         "{body}"
     );
     assert!(

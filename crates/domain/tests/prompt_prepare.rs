@@ -200,6 +200,11 @@ fn prepare_policy_empty_object_is_the_default_auto_policy() {
             "context_budget_chars": null,
         })
     );
+    // to_json echoes unset budgets as explicit nulls; that shape parses back to the same policy.
+    assert_eq!(
+        PreparePolicy::parse(&policy.to_json()).expect("the default policy to_json re-parses"),
+        policy
+    );
 }
 
 #[test]

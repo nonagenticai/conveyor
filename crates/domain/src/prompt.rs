@@ -1304,7 +1304,9 @@ impl PreparePolicy {
         };
         let budget = |key: &str| -> Result<Option<u32>, SelectorError> {
             match object.get(key) {
-                None => Ok(None),
+                // `to_json` echoes an unset budget as an explicit null; a persisted or copied
+                // policy round-trips through the same parser, so null is absent, not invalid.
+                None | Some(Value::Null) => Ok(None),
                 Some(value) => value
                     .as_u64()
                     .filter(|limit| *limit >= 1 && *limit <= u64::from(u32::MAX))
