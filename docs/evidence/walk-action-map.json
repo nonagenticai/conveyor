@@ -202,6 +202,7 @@
       "actions": [
         "job_bindings.create",
         "job_bindings.list",
+        "job_bindings.resolve",
         "job_catalogue.list",
         "job_releases.list",
         "job_releases.publish",

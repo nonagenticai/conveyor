@@ -546,6 +546,7 @@
     "job_bindings.create",
     "job_bindings.get",
     "job_bindings.list",
+    "job_bindings.resolve",
     "job_bindings.retire",
     "job_catalogue.create",
     "job_catalogue.get",

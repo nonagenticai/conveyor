@@ -5739,6 +5739,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 Box::new(|ctx: &Ctx| json!({"id": ctx.pop("job_bindings.retire"), "version": 1}));
             sample
         },
+        {
+            // #3327: the parity anchor's active `parity_job` binding resolves by role name.
+            let mut sample = plain("job_bindings.resolve", json!({}), None);
+            sample.input = Box::new(|_ctx: &Ctx| json!({"role": "parity_job"}));
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
         // SPEC_V2 §6.7's authority matrix is tenant data. The read names one of the five
         // roles; the write stores the compiled default's value (`delivery` may already create
         // a card), so no later sample's effective authority changes.

@@ -720,6 +720,8 @@ mod rework_reading;
 mod risk_dashboard;
 #[path = "risk_register.rs"]
 mod risk_register;
+#[path = "role_resolution.rs"]
+mod role_resolution;
 #[path = "run_capability.rs"]
 mod run_capability;
 #[path = "run_overdue.rs"]

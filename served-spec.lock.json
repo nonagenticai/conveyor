@@ -580,6 +580,7 @@
     "POST /api/actions/job_bindings.create/invocations": "975e51b736a3d290e77559a2108ff0ef7040a99a12d59ff4b4f85262e0a67aff",
     "POST /api/actions/job_bindings.get/invocations": "17a5f15765df413f58398615f358b81fcfd03fffd4c3c08fecc11c8f84f559fc",
     "POST /api/actions/job_bindings.list/invocations": "0f335d35a0ec172fd9ef8de03db35e79c3d65488f91999b3488974716e847ac8",
+    "POST /api/actions/job_bindings.resolve/invocations": "73cd827abdb716b42739767d57e6d98d609bb9d2cc0038e39d949fec75c26b65",
     "POST /api/actions/job_bindings.retire/invocations": "ef2f95b3ee1b86d252125ba4c178140fe39d43da24641b72672a105776cbe46d",
     "POST /api/actions/job_catalogue.create/invocations": "5b142ecaefc503467f3e325070016077cf1f2c83bcd9aa2d594e38164598bbdd",
     "POST /api/actions/job_catalogue.get/invocations": "cee1e581df761df283cf91dcfaf38868e979d7d0c5cf169d0b2d61241460b19f",
