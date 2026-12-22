@@ -1,0 +1,437 @@
+//! Sales pipeline & SDR — the served M3 sales records and the conversational SDR surface.
+//!
+//! Every panel reads a real registry action through the one action client: `sdr.policy_get` and
+//! `lead.handover_list` render the tenant's rows directly, and the record lookup invokes the
+//! served get reads `pipeline.get`, `company.get`, `contact.get`, `contact.links`,
+//! `opportunity.get` and `deal.get` by id (the M3 action family has no list action at HEAD, so
+//! the screen offers honest id lookups rather than inventing a list). Each read is gated by the
+//! caller's manifest: an absent action names itself, an empty result is the empty state, a 5xx
+//! is the shared error panel with a retry, and a 4xx refusal is the server's own sentence
+//! verbatim. No fixture row is rendered.
+
+use leptos::prelude::*;
+use serde_json::{Value, json};
+
+use crate::api::{ApiError, InvokeOptions};
+use crate::components::{Empty, Planned};
+use crate::screens::merqi_reads::{
+    detail_table, field_text, input_value, read_error, refusal_text, select_value,
+};
+use crate::screens::v2_data::rows;
+use crate::state::AppCtx;
+
+/// The served get/read actions the record lookup can invoke, with the input field each names.
+const SALES_LOOKUPS: [(&str, &str, &str); 6] = [
+    ("pipeline.get", "Pipeline", "pipeline_id"),
+    ("company.get", "Company", "company_id"),
+    ("contact.get", "Contact", "contact_id"),
+    ("contact.links", "Contact links", "contact_card_id"),
+    ("opportunity.get", "Opportunity", "opportunity_id"),
+    ("deal.get", "Deal", "deal_id"),
+];
+
+fn lookup_field(action: &str) -> &'static str {
+    SALES_LOOKUPS
+        .iter()
+        .find(|(name, _, _)| *name == action)
+        .map(|(_, _, field)| *field)
+        .unwrap_or("pipeline_id")
+}
+
+async fn load_sdr_policy(ctx: AppCtx) -> Result<Value, ApiError> {
+    if !ctx.has_action("sdr.policy_get") {
+        return Ok(Value::Null);
+    }
+    let client = ctx.client();
+    let invocation = client
+        .invoke("sdr.policy_get", json!({}), InvokeOptions::default())
+        .await?;
+    Ok(invocation.output)
+}
+
+async fn load_handovers(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {
+    if !ctx.has_action("lead.handover_list") {
+        return Ok(Vec::new());
+    }
+    let client = ctx.client();
+    let invocation = client
+        .invoke(
+            "lead.handover_list",
+            json!({ "limit": 50 }),
+            InvokeOptions::default(),
+        )
+        .await?;
+    Ok(rows(&invocation.output))
+}
+
+#[component]
+pub fn SalesScreen() -> impl IntoView {
+    view! {
+        <section class="screen" data-testid="sales-screen" aria-labelledby="sales-title">
+            <header class="screen-head">
+                <div>
+                    <h1 id="sales-title">"Sales pipeline & SDR"</h1>
+                    <p class="muted">
+                        "The M3 sales records (pipelines, companies, contacts, opportunities and deals) and the conversational SDR policy and handovers, read through the served sales actions. Each read is a real action gated by the manifest; no fixture row is rendered."
+                    </p>
+                </div>
+            </header>
+            <SdrPolicyPanel/>
+            <SalesHandoversPanel/>
+            <SalesLookupPanel/>
+        </section>
+    }
+}
+
+#[component]
+fn SdrPolicyPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let policy = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        async move { load_sdr_policy(ctx).await }
+    });
+    let retry = Callback::new(move |_| refresh.update(|count| *count += 1));
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="sales-sdr-policy">
+            <div class="ph">
+                <span>"SDR conversation policy"</span>
+                <span class="muted">"sdr.policy_get"</span>
+            </div>
+            {move || {
+                if !ctx.has_action("sdr.policy_get") {
+                    return view! {
+                        <Planned
+                            title="SDR policy read is not in this role's manifest".to_owned()
+                            detail="sdr.policy_get is required to read the tenant's SDR conversation policy; no policy is invented here.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                match policy.get() {
+                    None => view! {
+                        <p class="muted" data-testid="sales-sdr-policy-loading">"Reading the SDR policy…"</p>
+                    }
+                    .into_any(),
+                    Some(Err(error)) => read_error(error, retry, "sales-sdr-policy-error"),
+                    Some(Ok(output)) if output.is_null() => view! {
+                        <div data-testid="sales-sdr-policy-empty">
+                            <Empty message="No SDR policy row was returned for this tenant.".to_owned()/>
+                        </div>
+                    }
+                    .into_any(),
+                    Some(Ok(output)) => view! {
+                        <dl class="kv" data-testid="sales-sdr-policy-result">
+                            <dt>"Policy key"</dt>
+                            <dd class="mono" data-testid="sales-sdr-policy-key">
+                                {field_text(&output, "policy_key")}
+                            </dd>
+                            <dt>"Threshold"</dt>
+                            <dd data-testid="sales-sdr-policy-threshold">
+                                {field_text(&output, "qualification_threshold")}
+                            </dd>
+                            <dt>"Allowed channels"</dt>
+                            <dd data-testid="sales-sdr-policy-channels">
+                                {field_text(&output, "allowed_channels")}
+                            </dd>
+                            <dt>"Required criteria"</dt>
+                            <dd data-testid="sales-sdr-policy-required">
+                                {field_text(&output, "required_criteria")}
+                            </dd>
+                            <dt>"No outbound send"</dt>
+                            <dd data-testid="sales-sdr-policy-no-outbound">
+                                {field_text(&output, "no_outbound_send")}
+                            </dd>
+                            <dt>"Version"</dt>
+                            <dd class="mono">{field_text(&output, "version")}</dd>
+                        </dl>
+                    }
+                    .into_any(),
+                }
+            }}
+        </section>
+    }
+}
+
+#[component]
+fn SalesHandoversPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let handovers = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        async move { load_handovers(ctx).await }
+    });
+    let retry = Callback::new(move |_| refresh.update(|count| *count += 1));
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="sales-handovers">
+            <div class="ph">
+                <span>"Lead handovers"</span>
+                <span class="muted">"lead.handover_list"</span>
+            </div>
+            {move || {
+                if !ctx.has_action("lead.handover_list") {
+                    return view! {
+                        <Planned
+                            title="Lead handovers are not in this role's manifest".to_owned()
+                            detail="lead.handover_list is required to read the tenant's handover rows; no handover is invented here.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                match handovers.get() {
+                    None => view! {
+                        <p class="muted" data-testid="sales-handovers-loading">"Reading the lead handovers…"</p>
+                    }
+                    .into_any(),
+                    Some(Err(error)) => read_error(error, retry, "sales-handovers-error"),
+                    Some(Ok(items)) if items.is_empty() => view! {
+                        <div data-testid="sales-handovers-empty">
+                            <Empty message="No lead handover row in this tenant.".to_owned()/>
+                        </div>
+                    }
+                    .into_any(),
+                    Some(Ok(items)) => view! {
+                        <div class="tablewrap">
+                            <table class="table" data-testid="sales-handovers-table">
+                                <thead>
+                                    <tr>
+                                        <th>"Handover"</th>
+                                        <th>"Card"</th>
+                                        <th class="num">"Score"</th>
+                                        <th>"Band"</th>
+                                        <th>"Address"</th>
+                                        <th>"Owner"</th>
+                                        <th>"Created"</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {items.iter().map(|row| view! {
+                                        <tr>
+                                            <td class="mono">{field_text(row, "handover_id")}</td>
+                                            <td class="mono">{field_text(row, "card_id")}</td>
+                                            <td class="num">{field_text(row, "score")}</td>
+                                            <td>{field_text(row, "band")}</td>
+                                            <td>{field_text(row, "address")}</td>
+                                            <td class="mono">{field_text(row, "owner_id")}</td>
+                                            <td class="muted mono">{field_text(row, "created_at")}</td>
+                                        </tr>
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    .into_any(),
+                }
+            }}
+        </section>
+    }
+}
+
+#[component]
+fn SalesLookupPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let mut initial = String::new();
+    for (action, _, _) in SALES_LOOKUPS {
+        if ctx.has_action(action) {
+            initial = action.to_owned();
+            break;
+        }
+    }
+    let selected = RwSignal::new(initial);
+    let id_input = RwSignal::new(String::new());
+    let busy = RwSignal::new(false);
+    let result = RwSignal::new(Option::<(String, Value)>::None);
+    let refusal = RwSignal::new(Option::<String>::None);
+    let error = RwSignal::new(Option::<ApiError>::None);
+    let last = RwSignal::new(Option::<(String, Value)>::None);
+
+    let run = Callback::new(move |(action, input): (String, Value)| {
+        busy.set(true);
+        refusal.set(None);
+        error.set(None);
+        result.set(None);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(&action, input, InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    result.set(Some((action.clone(), invocation.output)));
+                }
+                Err(failure) => {
+                    if crate::screens::merqi_reads::is_refusal(&failure) {
+                        refusal.set(Some(format!(
+                            "{action} refused: {}",
+                            refusal_text(&failure)
+                        )));
+                    } else {
+                        error.set(Some(failure));
+                    }
+                }
+            }
+            busy.set(false);
+        });
+    });
+
+    let submit = move |_| {
+        let action = selected.get();
+        if action.is_empty() {
+            return;
+        }
+        let raw = id_input.get().trim().to_owned();
+        if raw.is_empty() {
+            busy.set(false);
+            result.set(None);
+            error.set(None);
+            refusal.set(Some("Enter the record id to read.".to_owned()));
+            return;
+        }
+        let input = if action == "contact.links" {
+            json!({ "contact_card_id": raw, "limit": 50 })
+        } else {
+            let mut body = serde_json::Map::new();
+            body.insert(lookup_field(&action).to_owned(), json!(raw));
+            Value::Object(body)
+        };
+        last.set(Some((action.clone(), input.clone())));
+        run.run((action, input));
+    };
+
+    let retry = Callback::new(move |_| {
+        if let Some((action, input)) = last.get() {
+            run.run((action, input));
+        }
+    });
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="sales-lookup">
+            <div class="ph">
+                <span>"Sales record lookup"</span>
+                <span class="muted">"pipeline.get · company.get · contact.get · contact.links · opportunity.get · deal.get"</span>
+            </div>
+            {move || {
+                let mut permitted: Vec<(String, String)> = Vec::new();
+                for (action, label, _) in SALES_LOOKUPS {
+                    if ctx.has_action(action) {
+                        permitted.push((action.to_owned(), label.to_owned()));
+                    }
+                }
+                if permitted.is_empty() {
+                    return view! {
+                        <Planned
+                            title="Sales record reads are not in this role's manifest".to_owned()
+                            detail="No pipeline, company, contact, opportunity or deal read is granted to this role; no record is invented here.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                view! {
+                    <div>
+                        <div class="filterbar">
+                            <label class="field">
+                                <span>"Record action"</span>
+                                <select
+                                    aria-label="Sales record action"
+                                    prop:value=move || selected.get()
+                                    on:change=move |event| selected.set(select_value(&event))
+                                >
+                                    {permitted.iter().map(|(action, label)| view! {
+                                        <option value=action.clone()>{label.clone()}</option>
+                                    }).collect_view()}
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span>"Record id"</span>
+                                <input
+                                    class="inp mono"
+                                    aria-label="Sales record id"
+                                    placeholder="uuid"
+                                    prop:value=move || id_input.get()
+                                    on:input=move |event| id_input.set(input_value(&event))
+                                />
+                            </label>
+                            <button
+                                class="btn primary"
+                                data-testid="sales-lookup-read"
+                                on:click=submit
+                            >
+                                "Read record"
+                            </button>
+                        </div>
+                        {move || {
+                            if busy.get() {
+                                return view! {
+                                    <p class="muted" data-testid="sales-lookup-loading">"Reading the record…"</p>
+                                }
+                                .into_any();
+                            }
+                            if let Some(failure) = error.get() {
+                                return read_error(failure, retry, "sales-lookup-error");
+                            }
+                            if let Some(message) = refusal.get() {
+                                return view! {
+                                    <p class="notice" role="alert" data-testid="sales-lookup-refusal">{message}</p>
+                                }
+                                .into_any();
+                            }
+                            match result.get() {
+                                None => view! {
+                                    <p class="muted" data-testid="sales-lookup-idle">
+                                        "Choose a sales record action, enter its id and read it."
+                                    </p>
+                                }
+                                .into_any(),
+                                Some((action, output)) if action == "contact.links" => {
+                                    let links = rows(&output);
+                                    if links.is_empty() {
+                                        view! {
+                                            <div data-testid="sales-lookup-empty">
+                                                <Empty message="No contact link returned for this card.".to_owned()/>
+                                            </div>
+                                        }
+                                        .into_any()
+                                    } else {
+                                        view! {
+                                            <div class="tablewrap">
+                                                <table class="table" data-testid="sales-lookup-links">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>"Contact card"</th>
+                                                            <th>"Company card"</th>
+                                                            <th>"Relation"</th>
+                                                            <th>"Role"</th>
+                                                            <th>"Primary"</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {links.iter().map(|row| view! {
+                                                            <tr>
+                                                                <td class="mono">{field_text(row, "contact_card_id")}</td>
+                                                                <td class="mono">{field_text(row, "company_card_id")}</td>
+                                                                <td>{field_text(row, "relation")}</td>
+                                                                <td>{field_text(row, "role_title")}</td>
+                                                                <td>{field_text(row, "is_primary")}</td>
+                                                            </tr>
+                                                        }).collect_view()}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        }
+                                        .into_any()
+                                    }
+                                }
+                                Some((_, output)) => detail_table(&output, "sales-lookup-detail"),
+                            }
+                        }}
+                    </div>
+                }
+                .into_any()
+            }}
+        </section>
+    }
+}
