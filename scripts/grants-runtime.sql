@@ -151,3 +151,18 @@ BEGIN
         END IF;
     END LOOP;
 END $$;
+
+-- R1 of the research capability (0239): a research profile version is an immutable definition.
+-- The only in-place transition is the lifecycle columns (`status`, the activation stamps, the
+-- optimistic `version` and `updated_at`), so the runtime role keeps UPDATE on those columns only
+-- and no DELETE — an application bug cannot rewrite a definition a project pinned. Guarded by
+-- to_regclass because this file is re-applied after every migration, including partial
+-- migrations that stop before 0239.
+DO $$
+BEGIN
+    IF to_regclass('public.research_profile_version') IS NOT NULL THEN
+        REVOKE UPDATE, DELETE ON TABLE public.research_profile_version FROM conveyor_runtime;
+        GRANT UPDATE (status, activated_by, activated_at, version, updated_at)
+            ON TABLE public.research_profile_version TO conveyor_runtime;
+    END IF;
+END $$;

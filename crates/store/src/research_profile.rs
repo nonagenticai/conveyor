@@ -1,0 +1,468 @@
+//! R1 of the research capability (`docs/plans/research-capability/README.md` §4.3 item 9;
+//! tracking issue #3423): the tenant research profile — the field-neutral kernel's versioned
+//! solution profile and the project pin.
+//!
+//! A profile is a tenant-scoped identity (`research_profile`) whose content is its versions
+//! (`research_profile_version`). A version is written once: its `definition` and `content_hash`
+//! (canonical JSON, [`conveyor_domain::compare::content_hash`]) never change. The only in-place
+//! transition is the lifecycle — `draft -> active -> superseded` — and `scripts/grants-runtime.sql`
+//! withdraws UPDATE on the content columns from the runtime role so the database upholds that.
+//!
+//! Activating a version supersedes the profile's prior active version in the same transaction,
+//! so the partial unique index (`research_profile_version_one_active`) admits exactly one active
+//! row per profile. A superseded version is immutable history and cannot be re-activated; a
+//! change is a new version. A project pins one activated version (`research_profile_pin`); the
+//! pin names the version row, never a copy, so a newer activation leaves the pin — and the
+//! definition and hash it resolves to — untouched.
+
+use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
+use conveyor_domain::compare::content_hash;
+use serde_json::Value;
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+/// Why a research profile read or write failed.
+#[derive(Debug, thiserror::Error)]
+pub enum ResearchProfileStoreError {
+    /// The database refused the statement.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// No such row in this tenant.
+    #[error("the {0} does not exist in this tenant")]
+    NotFound(&'static str),
+    /// The caller named a value the profile model refuses (`profile_invalid`).
+    #[error("profile_invalid: {0}")]
+    Invalid(&'static str),
+    /// A superseded version is immutable history; a change is a new version.
+    #[error("profile_version_superseded: a superseded version cannot be re-activated")]
+    VersionSuperseded,
+    /// A project pins an activated profile version, never a draft.
+    #[error("profile_version_not_activated: a project pins an activated profile version")]
+    VersionNotActivated,
+}
+
+/// One `research_profile` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchProfileRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The tenant-scoped profile key (e.g. `ahtapol-hta`).
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// One-line description.
+    pub description: String,
+    /// `active | retired`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One `research_profile_version` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchProfileVersionRow {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning profile.
+    pub profile_id: Uuid,
+    /// 1-based version number within the profile.
+    pub version_no: i32,
+    /// The solution profile document (vocabulary, schemas, gates, policies).
+    pub definition: Value,
+    /// SHA-256 of the canonical `definition` JSON.
+    pub content_hash: String,
+    /// `draft | active | superseded`.
+    pub status: String,
+    /// Who activated the version.
+    pub activated_by: Option<Uuid>,
+    /// When the version was activated.
+    pub activated_at: Option<DateTime<Utc>>,
+    /// Who created the version.
+    pub created_by: Option<Uuid>,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// The list view of a version — no `definition` body.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchProfileVersionSummary {
+    /// Row id.
+    pub id: Uuid,
+    /// The owning profile.
+    pub profile_id: Uuid,
+    /// 1-based version number within the profile.
+    pub version_no: i32,
+    /// `draft | active | superseded`.
+    pub status: String,
+    /// SHA-256 of the canonical `definition` JSON.
+    pub content_hash: String,
+    /// Who activated the version.
+    pub activated_by: Option<Uuid>,
+    /// When the version was activated.
+    pub activated_at: Option<DateTime<Utc>>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One pinned project's profile version, joined to the version row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ResearchProfilePinRow {
+    /// Pin row id.
+    pub id: Uuid,
+    /// The project the pin belongs to.
+    pub project_id: Uuid,
+    /// The profile of the pinned version.
+    pub profile_id: Uuid,
+    /// The pinned version.
+    pub profile_version_id: Uuid,
+    /// The pinned version's number.
+    pub version_no: i32,
+    /// The pinned version's lifecycle state (`active | superseded`).
+    pub version_status: String,
+    /// The pinned version's content hash.
+    pub content_hash: String,
+    /// Who pinned it.
+    pub pinned_by: Option<Uuid>,
+    /// When it was pinned.
+    pub pinned_at: DateTime<Utc>,
+    /// Optimistic-concurrency version.
+    pub version: i64,
+}
+
+/// One profile to create.
+#[derive(Clone, Debug)]
+pub struct NewResearchProfile {
+    /// The tenant-scoped profile key.
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// One-line description.
+    pub description: String,
+    /// Free metadata (a JSON object).
+    pub meta: Value,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+}
+
+/// One profile version to create.
+#[derive(Clone, Debug)]
+pub struct NewResearchProfileVersion {
+    /// The owning profile.
+    pub profile_id: Uuid,
+    /// The solution profile document (a JSON object).
+    pub definition: Value,
+    /// The creating actor.
+    pub created_by: Option<Uuid>,
+}
+
+/// One pin to set (or replace).
+#[derive(Clone, Debug)]
+pub struct NewResearchProfilePin {
+    /// The project the pin belongs to.
+    pub project_id: Uuid,
+    /// The profile version to pin.
+    pub profile_version_id: Uuid,
+    /// The pinning actor.
+    pub pinned_by: Option<Uuid>,
+}
+
+const PROFILE_COLUMNS: &str = "id, key, name, description, status, meta, version, created_at, \
+                               updated_at";
+
+const VERSION_COLUMNS: &str = "id, profile_id, version_no, definition, content_hash, status, \
+                               activated_by, activated_at, created_by, version, created_at, \
+                               updated_at";
+
+const SUMMARY_COLUMNS: &str = "id, profile_id, version_no, status, content_hash, activated_by, \
+                               activated_at, created_at";
+
+/// Create one profile identity in the caller's tenant.
+///
+/// The unique `(tenant_id, key)` constraint is the duplicate guard; a second create with the
+/// same key is a unique violation the action layer maps to `409 conflict`.
+pub async fn profile_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewResearchProfile,
+) -> Result<ResearchProfileRow, ResearchProfileStoreError> {
+    let sql = format!(
+        "INSERT INTO research_profile
+             (tenant_id, key, name, description, meta, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $6)
+         RETURNING {PROFILE_COLUMNS}"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(&input.key)
+        .bind(&input.name)
+        .bind(&input.description)
+        .bind(&input.meta)
+        .bind(input.created_by)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Read one profile by id, in the caller's tenant.
+pub async fn profile_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    profile_id: Uuid,
+) -> Result<ResearchProfileRow, ResearchProfileStoreError> {
+    let sql = format!(
+        "SELECT {PROFILE_COLUMNS} FROM research_profile
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(profile_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchProfileStoreError::NotFound("research profile"))
+}
+
+/// Read one profile by its tenant-scoped key.
+pub async fn profile_get_by_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<ResearchProfileRow, ResearchProfileStoreError> {
+    let sql = format!(
+        "SELECT {PROFILE_COLUMNS} FROM research_profile
+          WHERE tenant_id = $1 AND key = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchProfileStoreError::NotFound("research profile"))
+}
+
+/// Read one version by id, in the caller's tenant.
+pub async fn profile_version_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    version_id: Uuid,
+) -> Result<ResearchProfileVersionRow, ResearchProfileStoreError> {
+    let sql = format!(
+        "SELECT {VERSION_COLUMNS} FROM research_profile_version
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(version_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(ResearchProfileStoreError::NotFound(
+            "research profile version",
+        ))
+}
+
+/// Every version of one profile, newest first, without the `definition` body.
+pub async fn profile_version_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    profile_id: Uuid,
+) -> Result<Vec<ResearchProfileVersionSummary>, ResearchProfileStoreError> {
+    let sql = format!(
+        "SELECT {SUMMARY_COLUMNS} FROM research_profile_version
+          WHERE tenant_id = $1 AND profile_id = $2
+          ORDER BY version_no DESC, id DESC"
+    );
+    let rows = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(profile_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// The profile's active version, when one is activated.
+pub async fn profile_active_version_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    profile_id: Uuid,
+) -> Result<Option<ResearchProfileVersionRow>, ResearchProfileStoreError> {
+    let sql = format!(
+        "SELECT {VERSION_COLUMNS} FROM research_profile_version
+          WHERE tenant_id = $1 AND profile_id = $2 AND status = 'active'"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(profile_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Write one new draft version of a profile.
+///
+/// The version number is the profile's next integer and the content hash is the canonical
+/// SHA-256 of the definition. A concurrent create on the same number is a unique violation on
+/// `research_profile_version_number` (`409 conflict` at the action layer).
+pub async fn profile_version_create_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewResearchProfileVersion,
+) -> Result<ResearchProfileVersionRow, ResearchProfileStoreError> {
+    let profile = profile_get_tx(&mut *conn, tenant, input.profile_id).await?;
+    if profile.status != "active" {
+        return Err(ResearchProfileStoreError::Invalid(
+            "a retired profile takes no new version",
+        ));
+    }
+    let next: i32 = sqlx::query_scalar(
+        "SELECT COALESCE(MAX(version_no), 0) + 1 FROM research_profile_version
+          WHERE tenant_id = $1 AND profile_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(input.profile_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let hash = content_hash(&input.definition);
+    let sql = format!(
+        "INSERT INTO research_profile_version
+             (tenant_id, profile_id, version_no, definition, content_hash, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING {VERSION_COLUMNS}"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(input.profile_id)
+        .bind(next)
+        .bind(&input.definition)
+        .bind(&hash)
+        .bind(input.created_by)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Activate one version: the profile's prior active version is superseded in the same
+/// transaction and the target becomes the one active version.
+///
+/// Activating the already-active version is a no-op that returns the row. A superseded version
+/// is refused — it is immutable history; a change is a new version.
+pub async fn profile_activate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    version_id: Uuid,
+    actor: Option<Uuid>,
+) -> Result<ResearchProfileVersionRow, ResearchProfileStoreError> {
+    let target = profile_version_get_tx(&mut *conn, tenant, version_id).await?;
+    // Serialise activations per profile on the profile row, so two concurrent activations
+    // cannot both supersede the same prior row and collide on the one-active index.
+    sqlx::query("SELECT id FROM research_profile WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+        .bind(tenant.as_uuid())
+        .bind(target.profile_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    let target = profile_version_get_tx(&mut *conn, tenant, version_id).await?;
+    match target.status.as_str() {
+        "active" => return Ok(target),
+        "superseded" => return Err(ResearchProfileStoreError::VersionSuperseded),
+        _ => {}
+    }
+    sqlx::query(
+        "UPDATE research_profile_version
+            SET status = 'superseded',
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND profile_id = $2 AND status = 'active'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(target.profile_id)
+    .execute(&mut *conn)
+    .await?;
+    let sql = format!(
+        "UPDATE research_profile_version
+            SET status = 'active',
+                activated_by = $3,
+                activated_at = now(),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+         RETURNING {VERSION_COLUMNS}"
+    );
+    let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(version_id)
+        .bind(actor)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Pin one project to one activated profile version (replacing its prior pin).
+///
+/// The project must exist in this tenant and the version must be activated (active or
+/// superseded), never a draft.
+pub async fn profile_pin_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewResearchProfilePin,
+) -> Result<ResearchProfilePinRow, ResearchProfileStoreError> {
+    if crate::project::get_project_tx(&mut *conn, tenant, input.project_id)
+        .await?
+        .is_none()
+    {
+        return Err(ResearchProfileStoreError::NotFound("project"));
+    }
+    let version = profile_version_get_tx(&mut *conn, tenant, input.profile_version_id).await?;
+    if version.status == "draft" {
+        return Err(ResearchProfileStoreError::VersionNotActivated);
+    }
+    sqlx::query(
+        "INSERT INTO research_profile_pin
+             (tenant_id, project_id, profile_version_id, pinned_by)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, project_id) DO UPDATE
+            SET profile_version_id = EXCLUDED.profile_version_id,
+                pinned_by = EXCLUDED.pinned_by,
+                pinned_at = now(),
+                version = research_profile_pin.version + 1,
+                updated_at = now()",
+    )
+    .bind(tenant.as_uuid())
+    .bind(input.project_id)
+    .bind(input.profile_version_id)
+    .bind(input.pinned_by)
+    .execute(&mut *conn)
+    .await?;
+    profile_pin_get_tx(&mut *conn, tenant, input.project_id)
+        .await?
+        .ok_or(ResearchProfileStoreError::NotFound("research profile pin"))
+}
+
+/// The project's pinned profile version, joined to the version row; `None` when unpinned.
+pub async fn profile_pin_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<ResearchProfilePinRow>, ResearchProfileStoreError> {
+    let row = sqlx::query_as(
+        "SELECT p.id, p.project_id, v.profile_id, p.profile_version_id, v.version_no,
+                v.status AS version_status, v.content_hash, p.pinned_by, p.pinned_at, p.version
+           FROM research_profile_pin p
+           JOIN research_profile_version v
+             ON v.tenant_id = p.tenant_id AND v.id = p.profile_version_id
+          WHERE p.tenant_id = $1 AND p.project_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row)
+}

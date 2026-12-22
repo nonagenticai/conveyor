@@ -232,6 +232,9 @@ pub mod prune;
 pub mod quality;
 pub mod rbac;
 pub mod repository;
+// R1 of the research capability (conveyor#3423): the tenant research profile, its immutable
+// versioned definitions and the project pin.
+pub mod research_profile;
 pub mod retire;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

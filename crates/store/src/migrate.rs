@@ -974,6 +974,10 @@ mod tests {
                 // anchor FKs and per-case eval slot attribution on the call rows
                 // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
                 (238, "context manifest anchors".to_owned()),
+                // R1 of the research capability (conveyor#3423): the tenant research profile,
+                // its immutable versioned definitions and the project pin
+                // (0239_research_profile.sql).
+                (239, "research profile".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
