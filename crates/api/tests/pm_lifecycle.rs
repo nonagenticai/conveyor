@@ -11,8 +11,7 @@
 //! binding — the circularity the T0 seed documents — so they are seeded directly inside the
 //! tenant's RLS scope, exactly as `approval_dual` seeds its gates.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store as store;
 use serde_json::{Value, json};

@@ -6,8 +6,7 @@
 //! router, so the race is between two real transactions and the version guard in `UPDATE
 //! card … WHERE version = $expected` is what decides it.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 

@@ -8,8 +8,7 @@
 //!
 //! `cargo test -p conveyor-store --test refinement`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

@@ -5,7 +5,7 @@
 //! delete cascade's blast-radius gate and side effects. The wire documents are the
 //! absorbed service's published shapes, not a rendering of the queries.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

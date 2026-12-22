@@ -11,8 +11,7 @@
 //! binding) have no action a task could call without first having a binding, so they are seeded
 //! directly inside the tenant's RLS scope — exactly as `pm_lifecycle` seeds them.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store as store;
 use serde_json::{Value, json};

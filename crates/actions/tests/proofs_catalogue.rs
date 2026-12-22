@@ -11,7 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test proofs_catalogue`.
 
-mod support;
+use crate::support;
 
 use std::path::Path;
 

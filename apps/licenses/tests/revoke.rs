@@ -5,7 +5,7 @@
 //! exercise the handler's authorization and the revoke write — the auth middleware has its own
 //! battery in `tests/introspect.rs`.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

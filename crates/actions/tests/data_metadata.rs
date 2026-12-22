@@ -2,7 +2,7 @@
 //! `data.glossary_list|get` serve the embedded `data-entities/v2` catalogue, filter it and
 //! refuse an unknown table or term by name.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

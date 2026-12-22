@@ -11,7 +11,7 @@
 //! Invocations go through `conveyor_actions::invoke` with `Authority::Internal`, the detached
 //! arm's only door.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

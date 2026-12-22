@@ -8,7 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test tranche_review_exit`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

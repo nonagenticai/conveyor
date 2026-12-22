@@ -10,7 +10,7 @@
 //! manifest-load detection and the shared typed 422; the ingest test proves both webscraper
 //! actions reach their declared paths without one repeating another's fetch.
 
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -19,7 +19,7 @@ if [ ! -f "$RECEIPT" ]; then
   cat >&2 <<'EOF'
 NEEDS-LIVE: no S07 acceptance receipt recorded (docs/evidence/rel5-s07-acceptance.json).
 Produce it on a clean conveyor-e2e environment at the S07 baseline:
-  * cargo test -p conveyor-api --test search_eval -- --ignored --nocapture   (three invocations)
+  * cargo test -p conveyor-api --test integration search_eval:: -- --ignored --nocapture   (three invocations)
   * the S07 acceptance run over acceptance/programme (properties a–g)
   * write the §5.6 search-and-eval decision and correct the §10.3 reference
 Then record docs/evidence/rel5-s07-acceptance.json with properties a–g, the decision and the

@@ -9,7 +9,7 @@
 //! path/body is what production sends; a 500 from the stub proves a billing failure cannot
 //! change the update's 200 and is repaired through `metering_verified_at`.
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

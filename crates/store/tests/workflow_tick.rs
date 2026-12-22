@@ -8,8 +8,7 @@
 //! succeeded `workflow.node` job, nothing pending). The ordinal in the key is the number of
 //! `run_step` rows, so the successor is always a new key.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

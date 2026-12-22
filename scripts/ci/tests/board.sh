@@ -73,6 +73,18 @@ case "$out" in
   *) bad "PROGVAL.3 the forward-only placeholder fixture did not run" ;;
 esac
 
+# @verify=PROGVAL.4
+case "$out" in
+  *"contract — a to-fill programme row is not a filled value"*) ok "PROGVAL.4 the to-fill strict fixture ran" ;;
+  *) bad "PROGVAL.4 the to-fill strict fixture did not run" ;;
+esac
+
+# @verify=PROGVAL.5
+case "$out" in
+  *"contract — a unit created before the rule date keeps a to-fill row"*) ok "PROGVAL.5 the to-fill forward-only fixture ran" ;;
+  *) bad "PROGVAL.5 the to-fill forward-only fixture did not run" ;;
+esac
+
 # @verify=CLAIM.1
 if [[ "$out" == *"claim block — every value cell is cleared"* && "$out" == *"release fix clears the claim block before removing blocked and adding ready"* ]]; then
   ok "a released issue leaves no claim block"

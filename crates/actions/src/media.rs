@@ -237,6 +237,11 @@ pub const GENERATE_SVG: &str = "media.generate_svg";
 /// row, and it spends the tenant's money.
 pub const GENERATE_VIDEO: &str = "media.generate_video";
 
+/// `media.jeveration_text_to_image` — the Jeveration model host's text-to-image capability,
+/// served directly like the image host's. No executor envelope, no job row: the engine calls the
+/// tenant-registered host and stores the PNG.
+pub const JEVERATION_TEXT_TO_IMAGE: &str = "media.jeveration_text_to_image";
+
 /// The capability kinds [`KINDS`] does not cover: declared here so the probe's test can name them.
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
@@ -244,13 +249,14 @@ pub const GENERATE_VIDEO: &str = "media.generate_video";
 /// store alone (#173). `media.generate_svg` is the third (#1746). `media.captions` is the fourth
 /// (#1819): the engine calls the ASR host, maps its segments onto the shot windows and stores the
 /// export — again no executor envelope and no job row. `media.generate_video` is the fifth
-/// (#1725 S10).
-pub const DIRECT_KINDS: [&str; 5] = [
+/// (#1725 S10). `media.jeveration_text_to_image` is the sixth.
+pub const DIRECT_KINDS: [&str; 6] = [
     GENERATE_IMAGE,
     "media.transcribe",
     GENERATE_SVG,
     crate::captions::ACTION,
     GENERATE_VIDEO,
+    JEVERATION_TEXT_TO_IMAGE,
 ];
 
 /// The kinds that produce an artefact. The other four only measure.

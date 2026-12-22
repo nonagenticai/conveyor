@@ -11,7 +11,7 @@
 //!
 //! `rbuild -- test -p conveyor-server --test benchmark_worker`.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

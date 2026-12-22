@@ -9,7 +9,7 @@
 //! Every external endpoint is an axum stub on an ephemeral localhost port; each database test
 //! gets a fresh migrated Postgres database from `common`.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;

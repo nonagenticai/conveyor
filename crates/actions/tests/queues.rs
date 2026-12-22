@@ -9,7 +9,7 @@
 //! through `include_vacant`. The store suite proves the view membership; this file proves the
 //! wire reads.
 
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use serde_json::{Value, json};

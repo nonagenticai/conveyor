@@ -7,8 +7,7 @@
 //! no body, a malformed id is a live `404`, an unset tenant is a `404`, and a closed pool is a
 //! `503`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_domain::TenantId;

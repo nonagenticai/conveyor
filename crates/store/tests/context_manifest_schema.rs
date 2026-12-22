@@ -5,8 +5,7 @@
 //!
 //! `cargo test -p conveyor-store --test context_manifest_schema -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
@@ -174,17 +173,18 @@ async fn insert_call(
     .await
 }
 
+// @verify=PMC.1
 #[tokio::test]
-async fn migration_237_applies_and_rls_is_forced_on_both_manifest_tables() {
+async fn migration_238_applies_and_rls_is_forced_on_both_manifest_tables() {
     let db = support::TestDb::fresh().await;
     let applied: Option<(i64, bool)> =
-        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 237")
+        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 238")
             .fetch_optional(&db.super_pool)
             .await
             .expect("read _sqlx_migrations");
     assert_eq!(
         applied,
-        Some((237, true)),
+        Some((238, true)),
         "0238 must be applied and successful"
     );
 

@@ -1,7 +1,7 @@
 //! Unit tests for the pure `blog.render` core (R01). The action-level acceptance tests carrying
 //! the `@verify=R01.x` tags arrive in the next slice.
 
-mod common;
+use crate::common;
 
 use conveyor_blog::render::{SplicedFigure, render_with_figures};
 use conveyor_blog::{
@@ -262,6 +262,40 @@ fn render_strips_claim_markers() {
         !html.contains("c111111111111"),
         "the claim id is not published"
     );
+}
+
+/// `@verify=B023INT.6` — stripping a claim marker never leaves a stray space before punctuation
+/// or a doubled space between words.
+#[test]
+fn claim_marker_stripping_leaves_no_stray_spaces_before_punctuation() {
+    let mut draft = draft();
+    draft.beats[2].prose =
+        "It eliminates stale state in favour of real-time projection {{claim:cbecad1fb5089}}, and that choice is sound."
+            .to_string();
+    draft.beats[3].prose =
+        "It keeps a single source of truth for presence {{claim:c60140be27d0c}} and still finds that operators do not act faster."
+            .to_string();
+    draft.beats[4].prose = "A crashed writer leaves a ghost {{claim:ca8a90d863c4b}}.".to_string();
+    draft.beats[5].prose =
+        "The stream publishes in the same transaction that appends the run's own event {{claim:c60140be27d0c}}."
+            .to_string();
+    let html = render(&contract(), &draft).expect("a valid render");
+    assert!(html.contains("real-time projection, and"), "{html}");
+    assert!(html.contains("presence and still"), "{html}");
+    assert!(html.contains("leaves a ghost."), "{html}");
+    assert!(html.contains("own event."), "{html}");
+    for broken in [
+        "projection ,",
+        "presence  and",
+        "ghost .",
+        "own event .",
+        "{{claim:",
+    ] {
+        assert!(
+            !html.contains(broken),
+            "the rendered html carries {broken:?}"
+        );
+    }
 }
 
 #[test]

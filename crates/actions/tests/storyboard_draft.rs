@@ -3,7 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test storyboard_draft`.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test s07_seed -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::seed::{SeedError, capability_export, catalogue_export, seed_catalogue};
 use uuid::Uuid;

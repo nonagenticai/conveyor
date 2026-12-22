@@ -5,7 +5,7 @@
 //! `If-Match` and refuses a stale one with `412` plus the current representation, so a client
 //! sends the version it actually read instead of a guess.
 
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;
