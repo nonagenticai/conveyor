@@ -1,6 +1,6 @@
 ---
 document: merqi/M4/acceptance/campaign-run
-version: 2
+version: 3
 status: draft
 project: M4
 category: acceptance
@@ -252,3 +252,108 @@ sequence has not been executed for this record.
 | A live campaign sequence runs its engagement steps as recorded action invocations with outcomes on a deployed build | live-pending |
 | A live refusal (unconsented lead, missing contract, budget gate) or suppression is recorded as a typed outcome and never silently skipped | live-pending |
 | Sequence outcomes and suppression records are visible on the deployed campaign/card records | live-pending |
+
+
+## Campaign management lifecycle (WP-IGC, local build-out)
+
+Status: local source only — **preflight pending**; **live-pending**. No live campaign transition,
+schedule window, target or member assignment is written or claimed. The existing
+`campaign.create`, `campaign.get`, `campaign.list`, `lead.intake` and diagnostics actions are
+unchanged.
+
+- **Actions** (`crates/actions/src/campaign.rs`), all `kind = "internal"`,
+  `tenancy = "tenant"`: `campaign.update`, `campaign.pause`, `campaign.resume`, `campaign.close`,
+  `campaign.archive`, `campaign.schedule_set`, `campaign.target_add`, `campaign.target_list`,
+  `campaign.member_add`, `campaign.member_list`, `campaign.transition_list` and
+  `campaign.lifecycle_get`. The lifecycle is a closed state machine in
+  `campaign.lifecycle_status` (`draft | active | paused | closed | archived`):
+  pause `active -> paused`; resume `paused -> active`; close `active|paused -> closed`; archive
+  any non-archived state `-> archived` (terminal); every other transition is refused 409
+  `campaign_status_transition_refused` and any edit or transition on an archived campaign is
+  refused 409 `campaign_archived` (closed refuses edits 409 `campaign_closed`). `campaign.update`
+  changes name, reviewed brief, accountable seat, the forward-compatible `budget_id` reference
+  and the tenant-scoped `icp_profile_id`; `campaign.schedule_set` sets or clears the schedule
+  window with `ends_at >= starts_at`; targets are a closed typed vocabulary
+  (`icp_profile | persona | segment | company | contact | lead | card | custom`) with exactly
+  one of a tenant-validated `target_id` or `target_ref`, and members must be active members of
+  the tenant; duplicates refuse 409 `campaign_target_exists` / `campaign_member_exists`.
+- **Store** (`crates/store/src/campaign.rs`): `get_campaign_management_tx`,
+  `update_campaign_management_tx`, `set_campaign_lifecycle_tx`, `set_campaign_schedule_tx`,
+  `insert_campaign_transition_tx`, `list_campaign_transitions_tx`,
+  `insert_campaign_target_tx`, `list_campaign_targets_tx`, `insert_campaign_member_tx`,
+  `list_campaign_members_tx` and `campaign_target_exists_tx`, with typed
+  `CampaignManagementStoreError`; every query binds `tenant_id`.
+- **Migration** `migrations/0259_icp_gtm_campaign_management.sql`: additive `campaign` columns
+  (`lifecycle_status` with CHECK, default `active`, backfilled from the legacy `status`;
+  `schedule_start_at`/`schedule_end_at` with window CHECK; `budget_id` as a nullable
+  forward-compatible reference for the campaign budget work package — no second budget table is
+  created; `icp_profile_id` tenant-composite FK; `lifecycle_updated_at`), plus the tenant-scoped
+  ENABLE + FORCE RLS tables `campaign_transition` (append-only trigger refusing UPDATE/DELETE),
+  `campaign_target` and `campaign_member`, all with tenant-composite FKs. Campaigns are programme
+  work; this extends the existing campaign row and does not introduce a second CRM or store.
+- **Tests** `crates/actions/tests/campaign_management.rs` (CAMGMT.1–CAMGMT.3; source-complete,
+  runtime verdict belongs to preflight/CI).
+- **Harness** `scripts/ci/tests/merqi_campaign_management.sh` (CAMGMT.1–CAMGMT.3 + fail-closed
+  negative fixtures; offline, no network/clock/database).
+
+### BDD delivery item (WP-IGC campaign management)
+
+As a campaign operator, I want to update, pause, resume, close and archive a campaign, set its
+schedule window, and assign typed targets and tenant members with a recorded transition log, so
+that campaign management runs as a governed, tenant-isolated lifecycle over the existing campaign
+row without silent state skips or an invented budget store.
+
+```gherkin
+Feature: campaign management runs a governed lifecycle over the existing campaign row
+
+  @verify=CAMGMT.1
+  Scenario: lifecycle transitions are valid, recorded append-only and tenant-scoped
+    Given an active campaign
+    When campaign.pause, campaign.resume, campaign.close and campaign.archive run
+    Then each valid transition records from_status, to_status, action and reason in campaign_transition
+    And invalid transitions refuse 409 campaign_status_transition_refused or campaign_archived
+    And UPDATE/DELETE on campaign_transition is refused 23514 and another tenant's campaign is 404
+
+  @verify=CAMGMT.2
+  Scenario: campaign metadata, schedule, targets and members are managed tenant-scoped
+    Given an active campaign and an ICP profile in the tenant
+    When campaign.update, campaign.schedule_set, campaign.target_add/list and campaign.member_add/list run
+    Then the reviewed brief, seat, budget reference and ICP link update with a bumping version
+    And an inverted schedule window is refused 422 and a valid window can be set and cleared
+    And duplicate targets and members refuse 409 and archived campaigns refuse edits 409 campaign_archived
+
+  @verify=CAMGMT.3
+  Scenario: campaign management inputs are closed and the database constraints fail closed
+    Given the campaign management action schemas and migration 0259
+    When a caller supplies an unknown field or the database receives an invalid status, window or shape
+    Then the actions refuse 422 unknown_field
+    And the database refuses invalid lifecycle, window, shape and cross-tenant rows with 23514 or 23503
+    And campaign_transition, campaign_target and campaign_member carry ENABLE + FORCE RLS
+```
+
+#### INVEST Definition of Ready
+
+| Criterion | Evidence |
+|---|---|
+| Independent | Lands as migration 0259 campaign-management additions, `crates/store/src/campaign.rs` additions, `crates/actions/src/campaign.rs` additions, `crates/actions/tests/campaign_management.rs` and the harness; existing campaign actions are untouched. |
+| Negotiable | The outcomes are fixed by CAMGMT.1–CAMGMT.3; the lifecycle vocabulary, action names and table shapes are settled here and may be revisited at review. |
+| Valuable | Completes campaign management in the M4.2 acceptance record: lifecycle, schedule, targets and members over the existing campaign row, forward-compatible with the campaign budget work package and with no second CRM. |
+| Estimable | One migration section (four additive columns + three tables), eleven store functions, twelve actions, one test module and one offline harness; bounded by the existing campaign row and board/ICP primitives. |
+| Small | One work package on the lane; no new service, no second budget table, no change to `campaign.create`/`campaign.get`/`campaign.list`/`lead.intake`. |
+| Testable | `scripts/ci/tests/merqi_campaign_management.sh` checks migration, actions, store, tests and docs offline with negative fixtures; `crates/actions/tests/campaign_management.rs` binds CAMGMT.1–CAMGMT.3 (preflight pending). |
+
+#### Definition of Done (per scenario)
+
+| Scenario | Command | Result |
+|---|---|---|
+| CAMGMT.1 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.1` | pass locally; `crates/actions/tests/campaign_management.rs` runtime/preflight pending |
+| CAMGMT.2 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.2` | pass locally; `crates/actions/tests/campaign_management.rs` runtime/preflight pending |
+| CAMGMT.3 | `bash scripts/ci/tests/merqi_campaign_management.sh CAMGMT.3` | pass locally; negative fixtures refused; live clauses live-pending |
+
+## Live clauses — campaign management (WP-IGC, local source only)
+
+| Clause | State |
+|---|---|
+| A live campaign transitions through pause, resume, close and archive on a deployed build with its transition log visible | live-pending |
+| A live campaign schedule, typed target and member assignment are recorded and visible on the deployed campaign record | live-pending |
+| The campaign budget work package binds the forward-compatible `campaign.budget_id` reference on a deployed build | live-pending |

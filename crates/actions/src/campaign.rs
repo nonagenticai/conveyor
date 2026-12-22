@@ -1250,3 +1250,1003 @@ async fn campaign_diagnostics_list(
         next_cursor,
     })
 }
+
+// ── WP-IGC: campaign management lifecycle, schedule, targets and members (migration 0259) ─
+//
+// These actions extend the campaign family without changing `campaign.create`, `campaign.get`,
+// `campaign.list`, `lead.intake` or the diagnostics family. The management lifecycle
+// (`draft | active | paused | closed | archived`) lives in `campaign.lifecycle_status` beside
+// the legacy `status` column. `campaign.update`, `campaign.pause`, `campaign.resume`,
+// `campaign.close`, `campaign.archive` and `campaign.schedule_set` append a `campaign_transition`
+// row in the same transaction; `campaign.target_add/list` and `campaign.member_add/list` record
+// typed target and member assignments; `campaign.lifecycle_get` and `campaign.transition_list`
+// read the management state back. `budget_id` is a forward-compatible reference for the
+// campaign budget work package and no second budget table is created here.
+
+/// The closed vocabulary of campaign target kinds.
+pub const CAMPAIGN_TARGET_KINDS: [&str; 8] = [
+    "icp_profile",
+    "persona",
+    "segment",
+    "company",
+    "contact",
+    "lead",
+    "card",
+    "custom",
+];
+
+/// The management state of one campaign as the management actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignManagementOut {
+    /// The campaign id.
+    pub id: Uuid,
+    /// The campaign name.
+    pub name: String,
+    /// The reviewed brief.
+    pub brief: Value,
+    /// The accountable marketing seat.
+    pub accountable_seat: Uuid,
+    /// The legacy creation status (`draft | active | archived`).
+    pub status: String,
+    /// The management lifecycle (`draft | active | paused | closed | archived`).
+    pub lifecycle_status: String,
+    /// The schedule window start, when set.
+    pub schedule_start_at: Option<DateTime<Utc>>,
+    /// The schedule window end, when set.
+    pub schedule_end_at: Option<DateTime<Utc>>,
+    /// The forward-compatible budget reference, when set.
+    pub budget_id: Option<Uuid>,
+    /// The linked ICP profile, when set.
+    pub icp_profile_id: Option<Uuid>,
+    /// When the management lifecycle last moved.
+    pub lifecycle_updated_at: Option<DateTime<Utc>>,
+    /// The campaign row version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `campaign.update` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CampaignUpdateIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The new campaign name.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// The new reviewed brief (a JSON object with `reviewed: true`).
+    #[serde(default)]
+    pub brief: Option<Value>,
+    /// The new accountable seat: an active member of this tenant.
+    #[serde(default)]
+    pub accountable_seat: Option<Uuid>,
+    /// The forward-compatible budget reference.
+    #[serde(default)]
+    pub budget_id: Option<Uuid>,
+    /// The linked ICP profile of this tenant.
+    #[serde(default)]
+    pub icp_profile_id: Option<Uuid>,
+}
+
+/// `campaign.pause`, `campaign.resume`, `campaign.close` and `campaign.archive` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CampaignLifecycleIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// An optional reason recorded on the transition row.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `campaign.schedule_set` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CampaignScheduleSetIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The schedule window start; absent clears the stored start.
+    #[serde(default)]
+    pub starts_at: Option<DateTime<Utc>>,
+    /// The schedule window end; absent clears the stored end.
+    #[serde(default)]
+    pub ends_at: Option<DateTime<Utc>>,
+}
+
+/// `campaign.target_add` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CampaignTargetAddIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The closed target kind.
+    pub target_kind: String,
+    /// The typed target id: exactly one of `target_id` and `target_ref` is required.
+    #[serde(default)]
+    pub target_id: Option<Uuid>,
+    /// The target reference: exactly one of `target_id` and `target_ref` is required.
+    #[serde(default)]
+    pub target_ref: Option<String>,
+    /// An optional display label.
+    #[serde(default)]
+    pub label: Option<String>,
+    /// The assignment provenance; `manual` when absent.
+    #[serde(default)]
+    pub source: Option<String>,
+}
+
+/// `campaign.target_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignTargetListIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// One target assignment as the target actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignTargetOut {
+    /// The assignment id.
+    pub id: Uuid,
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The target kind.
+    pub target_kind: String,
+    /// The typed target id, when the target is a tenant row.
+    pub target_id: Option<Uuid>,
+    /// The target reference, when the target is a reference.
+    pub target_ref: Option<String>,
+    /// The display label.
+    pub label: String,
+    /// The assignment provenance.
+    pub source: String,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `campaign.member_add` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CampaignMemberAddIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The member user id: an active member of this tenant.
+    pub user_id: Uuid,
+    /// The role on the campaign; `member` when absent.
+    #[serde(default)]
+    pub role: Option<String>,
+}
+
+/// `campaign.member_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignMemberListIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// One member assignment as the member actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignMemberOut {
+    /// The assignment id.
+    pub id: Uuid,
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The member user id.
+    pub user_id: Uuid,
+    /// The role on the campaign.
+    pub role: String,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `campaign.transition_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignTransitionListIn {
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// One lifecycle transition as `campaign.transition_list` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignTransitionOut {
+    /// The transition row id.
+    pub id: Uuid,
+    /// The campaign id.
+    pub campaign_id: Uuid,
+    /// The lifecycle status before the write.
+    pub from_status: String,
+    /// The lifecycle status after the write.
+    pub to_status: String,
+    /// The transition action (`update | pause | resume | close | archive`).
+    pub action: String,
+    /// The recording actor, when known.
+    pub actor_id: Option<Uuid>,
+    /// The optional reason.
+    pub reason: Option<String>,
+    /// Extra structured facts.
+    pub meta: Value,
+    /// When the transition was appended.
+    pub created_at: DateTime<Utc>,
+}
+
+fn campaign_management_error(
+    error: store::campaign::CampaignManagementStoreError,
+    action: &str,
+) -> ActionError {
+    use store::campaign::CampaignManagementStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::TargetExists => ActionError::new(
+            409,
+            "campaign_target_exists",
+            "this target is already assigned to the campaign",
+        ),
+        E::MemberExists => ActionError::new(
+            409,
+            "campaign_member_exists",
+            "this member is already assigned to the campaign with this role",
+        ),
+    }
+}
+
+fn management_out(row: store::campaign::CampaignManagementRecord) -> CampaignManagementOut {
+    CampaignManagementOut {
+        id: row.id,
+        name: row.name,
+        brief: row.brief,
+        accountable_seat: row.accountable_seat,
+        status: row.status,
+        lifecycle_status: row.lifecycle_status,
+        schedule_start_at: row.schedule_start_at,
+        schedule_end_at: row.schedule_end_at,
+        budget_id: row.budget_id,
+        icp_profile_id: row.icp_profile_id,
+        lifecycle_updated_at: row.lifecycle_updated_at,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn target_out(row: store::campaign::CampaignTargetRecord) -> CampaignTargetOut {
+    CampaignTargetOut {
+        id: row.id,
+        campaign_id: row.campaign_id,
+        target_kind: row.target_kind,
+        target_id: row.target_id,
+        target_ref: row.target_ref,
+        label: row.label,
+        source: row.source,
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn member_out(row: store::campaign::CampaignMemberRecord) -> CampaignMemberOut {
+    CampaignMemberOut {
+        id: row.id,
+        campaign_id: row.campaign_id,
+        user_id: row.user_id,
+        role: row.role,
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn transition_out(row: store::campaign::CampaignTransitionRecord) -> CampaignTransitionOut {
+    CampaignTransitionOut {
+        id: row.id,
+        campaign_id: row.campaign_id,
+        from_status: row.from_status,
+        to_status: row.to_status,
+        action: row.action,
+        actor_id: row.actor_id,
+        reason: row.reason,
+        meta: row.meta,
+        created_at: row.created_at,
+    }
+}
+
+fn management_trimmed(raw: Option<String>) -> Option<String> {
+    raw.and_then(|value| {
+        let trimmed = value.trim();
+        (!trimmed.is_empty()).then(|| trimmed.to_owned())
+    })
+}
+
+async fn load_campaign_management_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    campaign_id: Uuid,
+) -> Result<store::campaign::CampaignManagementRecord, ActionError> {
+    store::campaign::get_campaign_management_tx(&mut *conn, ctx.tenant, campaign_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such campaign"))
+}
+
+fn ensure_campaign_editable(
+    row: &store::campaign::CampaignManagementRecord,
+) -> Result<(), ActionError> {
+    if row.lifecycle_status == "archived" {
+        return Err(ActionError::new(
+            409,
+            "campaign_archived",
+            format!("campaign {} is archived; this change is refused", row.id),
+        ));
+    }
+    if row.lifecycle_status == "closed" {
+        return Err(ActionError::new(
+            409,
+            "campaign_closed",
+            format!("campaign {} is closed; this change is refused", row.id),
+        ));
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn append_campaign_transition_tx(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    campaign_id: Uuid,
+    from_status: &str,
+    to_status: &str,
+    action_kind: &str,
+    reason: Option<&str>,
+    meta: &Value,
+) -> Result<Uuid, ActionError> {
+    let row = store::campaign::insert_campaign_transition_tx(
+        &mut *conn,
+        ctx.tenant,
+        &store::campaign::NewCampaignTransition {
+            campaign_id,
+            from_status,
+            to_status,
+            action: action_kind,
+            actor_id: recorded_actor(ctx.actor_id),
+            reason,
+            meta,
+        },
+    )
+    .await
+    .map_err(|error| store_error(error, ctx.action))?;
+    Ok(row.id)
+}
+
+/// Update the editable metadata of one campaign and record the transition.
+#[crate::action(
+    name = "campaign.update",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_update(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignUpdateIn,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    let action = ctx.action;
+    let current = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    ensure_campaign_editable(&current)?;
+    if input.name.is_none()
+        && input.brief.is_none()
+        && input.accountable_seat.is_none()
+        && input.budget_id.is_none()
+        && input.icp_profile_id.is_none()
+    {
+        return Err(invalid(
+            "update",
+            "no_change",
+            "at least one of name, brief, accountable_seat, budget_id or icp_profile_id is required",
+        ));
+    }
+    let mut changed: Vec<&str> = Vec::new();
+    let name = match input.name {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Err(invalid("name", "required", "must not be empty"));
+            }
+            changed.push("name");
+            Some(trimmed.to_owned())
+        }
+        None => None,
+    };
+    if let Some(brief) = input.brief.as_ref() {
+        if !brief.is_object() || brief.get("reviewed").and_then(Value::as_bool) != Some(true) {
+            return Err(invalid(
+                "brief",
+                "not_reviewed",
+                "a campaign brief must be a JSON object with `reviewed: true`",
+            ));
+        }
+        changed.push("brief");
+    }
+    if let Some(accountable_seat) = input.accountable_seat {
+        if !store::campaign::is_tenant_member_tx(&mut *tx, ctx.tenant, accountable_seat)
+            .await
+            .map_err(|error| store_error(error, action))?
+        {
+            return Err(invalid(
+                "accountable_seat",
+                "invalid_value",
+                "the accountable seat must be an active member of this tenant",
+            ));
+        }
+        changed.push("accountable_seat");
+    }
+    if let Some(budget_id) = input.budget_id {
+        if budget_id.is_nil() {
+            return Err(invalid(
+                "budget_id",
+                "invalid_value",
+                "the budget reference must not be the nil uuid",
+            ));
+        }
+        changed.push("budget_id");
+    }
+    if let Some(icp_profile_id) = input.icp_profile_id {
+        if store::icp::get_profile_tx(&mut *tx, ctx.tenant, icp_profile_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .is_none()
+        {
+            return Err(ActionError::resource_not_found("such ICP profile"));
+        }
+        changed.push("icp_profile_id");
+    }
+    let update = store::campaign::CampaignManagementUpdate {
+        name: name.as_deref(),
+        brief: input.brief.as_ref(),
+        accountable_seat: input.accountable_seat,
+        budget_id: input.budget_id,
+        icp_profile_id: input.icp_profile_id,
+    };
+    let updated =
+        store::campaign::update_campaign_management_tx(&mut *tx, ctx.tenant, current.id, &update)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("such campaign"))?;
+    let from_status = current.lifecycle_status.as_str();
+    let to_status = updated.lifecycle_status.as_str();
+    append_campaign_transition_tx(
+        &mut *tx,
+        &ctx,
+        updated.id,
+        from_status,
+        to_status,
+        "update",
+        None,
+        &json!({"changed": changed}),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(management_out(updated)))
+}
+
+/// `campaign.pause` — move an active campaign to `paused`.
+#[crate::action(
+    name = "campaign.pause",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_pause(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignLifecycleIn,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    campaign_lifecycle_transition(&mut *tx, ctx, input, "pause").await
+}
+
+/// `campaign.resume` — move a paused campaign back to `active`.
+#[crate::action(
+    name = "campaign.resume",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_resume(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignLifecycleIn,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    campaign_lifecycle_transition(&mut *tx, ctx, input, "resume").await
+}
+
+/// `campaign.close` — move an active or paused campaign to `closed`.
+#[crate::action(
+    name = "campaign.close",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_close(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignLifecycleIn,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    campaign_lifecycle_transition(&mut *tx, ctx, input, "close").await
+}
+
+/// `campaign.archive` — move any non-archived campaign to `archived` (terminal).
+#[crate::action(
+    name = "campaign.archive",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_archive(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignLifecycleIn,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    campaign_lifecycle_transition(&mut *tx, ctx, input, "archive").await
+}
+
+async fn campaign_lifecycle_transition(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignLifecycleIn,
+    action_kind: &str,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    let action = ctx.action;
+    let current = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    let from = current.lifecycle_status.as_str();
+    if from == "archived" {
+        return Err(ActionError::new(
+            409,
+            "campaign_archived",
+            format!(
+                "campaign {} is archived; no lifecycle transition is allowed",
+                current.id
+            ),
+        ));
+    }
+    let to = match (action_kind, from) {
+        ("pause", "active") => "paused",
+        ("resume", "paused") => "active",
+        ("close", "active" | "paused") => "closed",
+        ("archive", _) => "archived",
+        _ => {
+            return Err(ActionError::new(
+                409,
+                "campaign_status_transition_refused",
+                format!(
+                    "campaign {} is {from}; {action_kind} is not an allowed transition",
+                    current.id
+                ),
+            ));
+        }
+    };
+    let reason = management_trimmed(input.reason);
+    let updated =
+        store::campaign::set_campaign_lifecycle_tx(&mut *tx, ctx.tenant, current.id, from, to)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "campaign_status_transition_refused",
+                    "the campaign lifecycle changed concurrently; re-read and retry",
+                )
+            })?;
+    append_campaign_transition_tx(
+        &mut *tx,
+        &ctx,
+        updated.id,
+        from,
+        to,
+        action_kind,
+        reason.as_deref(),
+        &json!({}),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(management_out(updated)))
+}
+
+/// `campaign.schedule_set` — set or clear the campaign's schedule window.
+#[crate::action(
+    name = "campaign.schedule_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_schedule_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignScheduleSetIn,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    let action = ctx.action;
+    let current = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    ensure_campaign_editable(&current)?;
+    if let (Some(starts_at), Some(ends_at)) = (input.starts_at, input.ends_at)
+        && ends_at < starts_at
+    {
+        return Err(invalid(
+            "ends_at",
+            "invalid_value",
+            "ends_at must not precede starts_at",
+        ));
+    }
+    let updated = store::campaign::set_campaign_schedule_tx(
+        &mut *tx,
+        ctx.tenant,
+        current.id,
+        input.starts_at,
+        input.ends_at,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?
+    .ok_or_else(|| ActionError::resource_not_found("such campaign"))?;
+    let from_status = current.lifecycle_status.as_str();
+    let to_status = updated.lifecycle_status.as_str();
+    append_campaign_transition_tx(
+        &mut *tx,
+        &ctx,
+        updated.id,
+        from_status,
+        to_status,
+        "update",
+        Some("schedule"),
+        &json!({
+            "schedule_start_at": input.starts_at,
+            "schedule_end_at": input.ends_at,
+        }),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(management_out(updated)))
+}
+
+/// `campaign.lifecycle_get` — read one campaign's management state.
+#[crate::action(
+    name = "campaign.lifecycle_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_lifecycle_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignGetIn,
+) -> Result<HandlerOutput<CampaignManagementOut>, ActionError> {
+    let current = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    Ok(HandlerOutput::ok(management_out(current)))
+}
+
+/// `campaign.target_add` — assign one typed or referenced target to a campaign.
+#[crate::action(
+    name = "campaign.target_add",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_target_add(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignTargetAddIn,
+) -> Result<HandlerOutput<CampaignTargetOut>, ActionError> {
+    let action = ctx.action;
+    let kind = input.target_kind.trim().to_owned();
+    if !CAMPAIGN_TARGET_KINDS.contains(&kind.as_str()) {
+        return Err(invalid(
+            "target_kind",
+            "invalid_value",
+            format!(
+                "target_kind must be one of: {}",
+                CAMPAIGN_TARGET_KINDS.join(", ")
+            ),
+        ));
+    }
+    let current = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    ensure_campaign_editable(&current)?;
+    let target_ref = management_trimmed(input.target_ref);
+    let (target_id, target_ref) = match (input.target_id, target_ref) {
+        (Some(_), Some(_)) | (None, None) => {
+            return Err(invalid(
+                "target_id",
+                "invalid_value",
+                "exactly one of target_id and target_ref is required",
+            ));
+        }
+        (Some(target_id), None) => {
+            if kind == "custom" {
+                return Err(invalid(
+                    "target_id",
+                    "invalid_value",
+                    "a custom target needs target_ref, not target_id",
+                ));
+            }
+            if !store::campaign::campaign_target_exists_tx(&mut *tx, ctx.tenant, &kind, target_id)
+                .await
+                .map_err(|error| store_error(error, action))?
+            {
+                return Err(invalid(
+                    "target_id",
+                    "target_missing",
+                    format!("{kind} {target_id} does not exist in this tenant"),
+                ));
+            }
+            (Some(target_id), None)
+        }
+        (None, Some(target_ref)) => (None, Some(target_ref)),
+    };
+    let label = input
+        .label
+        .map(|value| value.trim().to_owned())
+        .unwrap_or_default();
+    let source = management_trimmed(input.source).unwrap_or_else(|| "manual".to_owned());
+    let row = store::campaign::insert_campaign_target_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::campaign::NewCampaignTarget {
+            campaign_id: current.id,
+            target_kind: kind.as_str(),
+            target_id,
+            target_ref: target_ref.as_deref(),
+            label: label.as_str(),
+            source: source.as_str(),
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| campaign_management_error(error, action))?;
+    Ok(HandlerOutput::created(target_out(row)))
+}
+
+/// `campaign.target_list` — one page of a campaign's target assignments, newest first.
+#[crate::action(
+    name = "campaign.target_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_target_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignTargetListIn,
+) -> Result<Page<CampaignTargetOut>, ActionError> {
+    let action = ctx.action;
+    let _campaign = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::campaign::list_campaign_targets_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.campaign_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(target_out).collect(),
+        next_cursor,
+    })
+}
+
+/// `campaign.member_add` — assign one active tenant member to a campaign with a role.
+#[crate::action(
+    name = "campaign.member_add",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_member_add(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignMemberAddIn,
+) -> Result<HandlerOutput<CampaignMemberOut>, ActionError> {
+    let action = ctx.action;
+    let current = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    ensure_campaign_editable(&current)?;
+    if !store::campaign::is_tenant_member_tx(&mut *tx, ctx.tenant, input.user_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Err(invalid(
+            "user_id",
+            "invalid_value",
+            "the member must be an active member of this tenant",
+        ));
+    }
+    let role = management_trimmed(input.role).unwrap_or_else(|| "member".to_owned());
+    let row = store::campaign::insert_campaign_member_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::campaign::NewCampaignMember {
+            campaign_id: current.id,
+            user_id: input.user_id,
+            role: role.as_str(),
+            created_by: recorded_actor(ctx.actor_id),
+        },
+    )
+    .await
+    .map_err(|error| campaign_management_error(error, action))?;
+    Ok(HandlerOutput::created(member_out(row)))
+}
+
+/// `campaign.member_list` — one page of a campaign's member assignments, newest first.
+#[crate::action(
+    name = "campaign.member_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_member_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignMemberListIn,
+) -> Result<Page<CampaignMemberOut>, ActionError> {
+    let action = ctx.action;
+    let _campaign = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::campaign::list_campaign_members_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.campaign_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(member_out).collect(),
+        next_cursor,
+    })
+}
+
+/// `campaign.transition_list` — one page of a campaign's lifecycle transitions, newest first.
+#[crate::action(
+    name = "campaign.transition_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_transition_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignTransitionListIn,
+) -> Result<Page<CampaignTransitionOut>, ActionError> {
+    let action = ctx.action;
+    let _campaign = load_campaign_management_tx(&mut *tx, &ctx, input.campaign_id).await?;
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::campaign::list_campaign_transitions_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.campaign_id,
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(transition_out).collect(),
+        next_cursor,
+    })
+}

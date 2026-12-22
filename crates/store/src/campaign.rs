@@ -1045,3 +1045,492 @@ pub async fn list_campaign_diagnostics_tx(
         .fetch_all(&mut *conn)
         .await
 }
+
+// ── WP-IGC: campaign management lifecycle, targets, members and schedule (migration 0259) ─
+//
+// The management state lives beside the existing campaign row: `lifecycle_status` is the
+// management lifecycle (`draft | active | paused | closed | archived`), separate from the
+// legacy `status` column; the schedule window, the forward-compatible `budget_id` reference
+// (no second budget table) and the optional `icp_profile_id` anchor are additive columns.
+// Every lifecycle transition is appended to the append-only `campaign_transition` log.
+
+/// Failures that are more than a database error for campaign management writes.
+#[derive(Debug, thiserror::Error)]
+pub enum CampaignManagementStoreError {
+    /// The database refused the statement.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    /// The target is already assigned to the campaign (`campaign_target_id_key` /
+    /// `campaign_target_ref_key`).
+    #[error("this target is already assigned to the campaign")]
+    TargetExists,
+    /// The member is already assigned to the campaign with this role (`campaign_member_slot_key`).
+    #[error("this member is already assigned to the campaign with this role")]
+    MemberExists,
+}
+
+/// The management state of one campaign row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CampaignManagementRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// Campaign name.
+    pub name: String,
+    /// The reviewed brief.
+    pub brief: Value,
+    /// The accountable marketing seat (`app_user.id`).
+    pub accountable_seat: Uuid,
+    /// The legacy creation status (`draft | active | archived`).
+    pub status: String,
+    /// The management lifecycle (`draft | active | paused | closed | archived`).
+    pub lifecycle_status: String,
+    /// Schedule window start, when set.
+    pub schedule_start_at: Option<DateTime<Utc>>,
+    /// Schedule window end, when set.
+    pub schedule_end_at: Option<DateTime<Utc>>,
+    /// Forward-compatible budget reference (the campaign budget work package owns the table).
+    pub budget_id: Option<Uuid>,
+    /// The ICP profile the campaign targets, when linked.
+    pub icp_profile_id: Option<Uuid>,
+    /// When the lifecycle last moved.
+    pub lifecycle_updated_at: Option<DateTime<Utc>>,
+    /// Row version.
+    pub version: i64,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+    /// Updated at.
+    pub updated_at: DateTime<Utc>,
+}
+
+const MANAGEMENT_COLUMNS: &str = "id, name, brief, accountable_seat, status, lifecycle_status, \
+                                  schedule_start_at, schedule_end_at, budget_id, icp_profile_id, \
+                                  lifecycle_updated_at, version, created_at, updated_at";
+
+/// Read one campaign's management state in the caller's tenant.
+pub async fn get_campaign_management_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<CampaignManagementRecord>, sqlx::Error> {
+    let sql = format!("SELECT {MANAGEMENT_COLUMNS} FROM campaign WHERE tenant_id = $1 AND id = $2");
+    sqlx::query_as::<_, CampaignManagementRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// The nullable metadata fields `campaign.update` may change. A `None` field leaves the stored
+/// value unchanged; `budget_id` and `icp_profile_id` are optional references.
+#[derive(Clone, Debug, Default)]
+pub struct CampaignManagementUpdate<'a> {
+    /// New name, when supplied.
+    pub name: Option<&'a str>,
+    /// New reviewed brief, when supplied.
+    pub brief: Option<&'a Value>,
+    /// New accountable seat, when supplied.
+    pub accountable_seat: Option<Uuid>,
+    /// New forward-compatible budget reference, when supplied.
+    pub budget_id: Option<Uuid>,
+    /// New ICP profile link, when supplied.
+    pub icp_profile_id: Option<Uuid>,
+}
+
+/// Update one campaign's metadata in the caller's tenant and bump its version.
+pub async fn update_campaign_management_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    update: &CampaignManagementUpdate<'_>,
+) -> Result<Option<CampaignManagementRecord>, sqlx::Error> {
+    let sql = format!(
+        "UPDATE campaign
+            SET name = COALESCE($3, name),
+                brief = COALESCE($4, brief),
+                accountable_seat = COALESCE($5, accountable_seat),
+                budget_id = COALESCE($6, budget_id),
+                icp_profile_id = COALESCE($7, icp_profile_id),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {MANAGEMENT_COLUMNS}"
+    );
+    sqlx::query_as::<_, CampaignManagementRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(update.name)
+        .bind(update.brief)
+        .bind(update.accountable_seat)
+        .bind(update.budget_id)
+        .bind(update.icp_profile_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Move one campaign's lifecycle status from `from_status` to `to_status` (compare-and-set on
+/// the current status) and bump its version. Returns `None` when the row is absent or its
+/// lifecycle no longer equals `from_status`.
+pub async fn set_campaign_lifecycle_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    from_status: &str,
+    to_status: &str,
+) -> Result<Option<CampaignManagementRecord>, sqlx::Error> {
+    let sql = format!(
+        "UPDATE campaign
+            SET lifecycle_status = $4, lifecycle_updated_at = now(),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND lifecycle_status = $3
+          RETURNING {MANAGEMENT_COLUMNS}"
+    );
+    sqlx::query_as::<_, CampaignManagementRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(from_status)
+        .bind(to_status)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Set (or clear) one campaign's schedule window and bump its version.
+pub async fn set_campaign_schedule_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    schedule_start_at: Option<DateTime<Utc>>,
+    schedule_end_at: Option<DateTime<Utc>>,
+) -> Result<Option<CampaignManagementRecord>, sqlx::Error> {
+    let sql = format!(
+        "UPDATE campaign
+            SET schedule_start_at = $3, schedule_end_at = $4,
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {MANAGEMENT_COLUMNS}"
+    );
+    sqlx::query_as::<_, CampaignManagementRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(schedule_start_at)
+        .bind(schedule_end_at)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// One `campaign_transition` row (append-only).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CampaignTransitionRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The campaign whose lifecycle moved.
+    pub campaign_id: Uuid,
+    /// The lifecycle status before the write.
+    pub from_status: String,
+    /// The lifecycle status after the write.
+    pub to_status: String,
+    /// `update | pause | resume | close | archive`.
+    pub action: String,
+    /// The recording actor, when known.
+    pub actor_id: Option<Uuid>,
+    /// The optional reason supplied by the caller.
+    pub reason: Option<String>,
+    /// Extra structured facts (e.g. the changed fields of an update).
+    pub meta: Value,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+}
+
+/// A transition to append.
+#[derive(Clone, Debug)]
+pub struct NewCampaignTransition<'a> {
+    /// The campaign.
+    pub campaign_id: Uuid,
+    /// The lifecycle status before the write.
+    pub from_status: &'a str,
+    /// The lifecycle status after the write.
+    pub to_status: &'a str,
+    /// `update | pause | resume | close | archive`.
+    pub action: &'a str,
+    /// The recording actor, when known.
+    pub actor_id: Option<Uuid>,
+    /// The optional reason.
+    pub reason: Option<&'a str>,
+    /// Extra structured facts.
+    pub meta: &'a Value,
+}
+
+const TRANSITION_COLUMNS: &str =
+    "id, campaign_id, from_status, to_status, action, actor_id, reason, meta, created_at";
+
+/// Append one lifecycle transition row.
+pub async fn insert_campaign_transition_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewCampaignTransition<'_>,
+) -> Result<CampaignTransitionRecord, sqlx::Error> {
+    let sql = format!(
+        "INSERT INTO campaign_transition
+             (tenant_id, campaign_id, from_status, to_status, action, actor_id, reason, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING {TRANSITION_COLUMNS}"
+    );
+    sqlx::query_as::<_, CampaignTransitionRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.campaign_id)
+        .bind(new.from_status)
+        .bind(new.to_status)
+        .bind(new.action)
+        .bind(new.actor_id)
+        .bind(new.reason)
+        .bind(new.meta)
+        .fetch_one(&mut *conn)
+        .await
+}
+
+/// One page of a campaign's transitions in the caller's tenant, newest first.
+pub async fn list_campaign_transitions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CampaignTransitionRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {TRANSITION_COLUMNS} FROM campaign_transition
+          WHERE tenant_id = $1
+            AND campaign_id = $2
+            AND ($3::timestamptz IS NULL OR (created_at, id) < ($3::timestamptz, $4::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    sqlx::query_as::<_, CampaignTransitionRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(campaign_id)
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
+/// One `campaign_target` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CampaignTargetRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The campaign.
+    pub campaign_id: Uuid,
+    /// `icp_profile | persona | segment | company | contact | lead | card | custom`.
+    pub target_kind: String,
+    /// The typed target id, when the target is a tenant row.
+    pub target_id: Option<Uuid>,
+    /// The target reference, when the target is not a tenant row.
+    pub target_ref: Option<String>,
+    /// Optional display label.
+    pub label: String,
+    /// Provenance of the assignment (`manual`, `icp`, ...).
+    pub source: String,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+}
+
+/// A target assignment to insert.
+#[derive(Clone, Debug)]
+pub struct NewCampaignTarget<'a> {
+    /// The campaign.
+    pub campaign_id: Uuid,
+    /// The target kind.
+    pub target_kind: &'a str,
+    /// The typed target id.
+    pub target_id: Option<Uuid>,
+    /// The target reference.
+    pub target_ref: Option<&'a str>,
+    /// Display label.
+    pub label: &'a str,
+    /// Assignment provenance.
+    pub source: &'a str,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+}
+
+const TARGET_COLUMNS: &str = "id, campaign_id, target_kind, target_id, target_ref, label, \
+                              source, created_by, created_at";
+
+/// Insert one campaign target; a duplicate target slot refuses.
+pub async fn insert_campaign_target_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewCampaignTarget<'_>,
+) -> Result<CampaignTargetRecord, CampaignManagementStoreError> {
+    let sql = format!(
+        "INSERT INTO campaign_target
+             (tenant_id, campaign_id, target_kind, target_id, target_ref, label, source,
+              created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING {TARGET_COLUMNS}"
+    );
+    sqlx::query_as::<_, CampaignTargetRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.campaign_id)
+        .bind(new.target_kind)
+        .bind(new.target_id)
+        .bind(new.target_ref)
+        .bind(new.label)
+        .bind(new.source)
+        .bind(new.created_by)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|error| {
+            if constraint_is(&error, "campaign_target_id_key")
+                || constraint_is(&error, "campaign_target_ref_key")
+            {
+                CampaignManagementStoreError::TargetExists
+            } else {
+                CampaignManagementStoreError::Database(error)
+            }
+        })
+}
+
+/// One page of a campaign's targets in the caller's tenant, newest first.
+pub async fn list_campaign_targets_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CampaignTargetRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {TARGET_COLUMNS} FROM campaign_target
+          WHERE tenant_id = $1
+            AND campaign_id = $2
+            AND ($3::timestamptz IS NULL OR (created_at, id) < ($3::timestamptz, $4::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    sqlx::query_as::<_, CampaignTargetRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(campaign_id)
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
+/// One `campaign_member` row.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CampaignMemberRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The campaign.
+    pub campaign_id: Uuid,
+    /// The assigned tenant member.
+    pub user_id: Uuid,
+    /// The role on the campaign.
+    pub role: String,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+}
+
+/// A member assignment to insert.
+#[derive(Clone, Debug)]
+pub struct NewCampaignMember<'a> {
+    /// The campaign.
+    pub campaign_id: Uuid,
+    /// The assigned tenant member.
+    pub user_id: Uuid,
+    /// The role on the campaign.
+    pub role: &'a str,
+    /// The recording user, when known.
+    pub created_by: Option<Uuid>,
+}
+
+const MEMBER_COLUMNS: &str = "id, campaign_id, user_id, role, created_by, created_at";
+
+/// Insert one campaign member; a duplicate (campaign, user, role) refuses.
+pub async fn insert_campaign_member_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewCampaignMember<'_>,
+) -> Result<CampaignMemberRecord, CampaignManagementStoreError> {
+    let sql = format!(
+        "INSERT INTO campaign_member
+             (tenant_id, campaign_id, user_id, role, created_by)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING {MEMBER_COLUMNS}"
+    );
+    sqlx::query_as::<_, CampaignMemberRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.campaign_id)
+        .bind(new.user_id)
+        .bind(new.role)
+        .bind(new.created_by)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|error| {
+            if constraint_is(&error, "campaign_member_slot_key") {
+                CampaignManagementStoreError::MemberExists
+            } else {
+                CampaignManagementStoreError::Database(error)
+            }
+        })
+}
+
+/// One page of a campaign's members in the caller's tenant, newest first.
+pub async fn list_campaign_members_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CampaignMemberRecord>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {MEMBER_COLUMNS} FROM campaign_member
+          WHERE tenant_id = $1
+            AND campaign_id = $2
+            AND ($3::timestamptz IS NULL OR (created_at, id) < ($3::timestamptz, $4::uuid))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    sqlx::query_as::<_, CampaignMemberRecord>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(campaign_id)
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await
+}
+
+/// Whether a typed target id exists in the caller's tenant for `target_kind`.
+///
+/// Unknown kinds return `false`; the action layer validates the closed kind vocabulary before
+/// calling this. A `custom` target is a reference, not a row, and is handled there.
+pub async fn campaign_target_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    target_kind: &str,
+    target_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let sql = match target_kind {
+        "icp_profile" => {
+            "SELECT EXISTS (SELECT 1 FROM icp_profile WHERE tenant_id = $1 AND id = $2)"
+        }
+        "persona" => "SELECT EXISTS (SELECT 1 FROM icp_persona WHERE tenant_id = $1 AND id = $2)",
+        "segment" => "SELECT EXISTS (SELECT 1 FROM icp_segment WHERE tenant_id = $1 AND id = $2)",
+        "company" => "SELECT EXISTS (SELECT 1 FROM company WHERE tenant_id = $1 AND id = $2)",
+        "contact" => "SELECT EXISTS (SELECT 1 FROM contact WHERE tenant_id = $1 AND id = $2)",
+        "lead" => "SELECT EXISTS (SELECT 1 FROM lead WHERE tenant_id = $1 AND id = $2)",
+        "card" => "SELECT EXISTS (SELECT 1 FROM card WHERE tenant_id = $1 AND id = $2)",
+        _ => return Ok(false),
+    };
+    sqlx::query_scalar(AssertSqlSafe(sql.to_owned()))
+        .bind(tenant.as_uuid())
+        .bind(target_id)
+        .fetch_one(&mut *conn)
+        .await
+}
