@@ -1,28 +1,31 @@
-//! `GET /api/issues` — the live issue registry (U1, conveyor#998).
+//! `GET /api/issues` — the live issue registry (U1, conveyor#998; tenant repository scope #3180).
 //!
 //! The pack's `/design/data/issues.json` is a commit-time copy: a GitHub change reaches it only
 //! after the registry PR merges and the image rebuilds (measured 2026-11-29: GitHub 29 open /
 //! 416 closed while the served file carried 29 / 411, and its provenance had no timestamp). This
-//! module reads GitHub directly with a **separate read-only token**, caches the answer for
-//! [`TTL`], and answers both doors from one snapshot:
+//! module reads GitHub for the caller tenant's registered repository — never a hardcoded
+//! `nonagenticai/conveyor` or a platform token — with the repository's sealed credential, caches
+//! each repository's answer for [`TTL`], and answers both doors:
 //!
-//! - `GET /api/issues` (signed in) returns the registry with its provenance, `stale` and its age;
-//! - `/design/data/issues.json` (signed out) is served from the same cache, so the public page
-//!   still makes no `/api/` request and no GitHub call of its own.
+//! - `GET /api/issues` (signed in) resolves the caller tenant's repository binding (optionally a
+//!   project's linked repository via `?project_id=`) and returns that repository's registry; an
+//!   unregistered repository or missing sealed credential is a named
+//!   `issue-registry-unconfigured` refusal, never the conveyor repository's issues;
+//! - `/design/data/issues.json` (signed out) is served from the public tenant's binding when one
+//!   is configured, and otherwise from the committed file marked stale.
 //!
-//! Failure is explicit, never invented. No token, or a GitHub error with no warm snapshot,
-//! serves the committed file and says so (`source: "file"`, `stale: true`, `age_seconds` from
-//! the file's mtime). Every issue row carries `prs` — the pull requests that name it, with their
-//! state and merge fact; an issue with no linked PR carries an empty list, never a claim that it
-//! was not delivered.
+//! Failure is explicit, never invented. Every issue row carries `prs` — the pull requests that
+//! name it, with their state and merge fact; an issue with no linked PR carries an empty list,
+//! never a claim that it was not delivered.
 //!
 //! A refresh that cannot finish is an **error**: the sweep counts its pages, and a budget that
-//! runs out while the last page was full serves the previous snapshot marked stale rather than a
-//! silently short map (#1045).
+//! runs out while the last page was full refuses (`issue-registry-unavailable`) rather than
+//! serving a silently short map (#1045).
 //!
 //! The signed-in body adds `queue`: every open pull request with its merge state, draft flag,
 //! auto-merge armed flag and check rollup, fetched in one GraphQL call on demand — the public
-//! `/design/data/issues.json` never pays for it.
+//! `/design/data/issues.json` never pays for it. Cache entries are keyed by
+//! `(tenant, repository id, repository slug)`.
 //!
 //! Bounded: at most [`MAX_CALLS`] REST calls per registry refresh, a page-1 ETag that turns an
 //! unchanged registry into one conditional request, and one paginated pull list — never one
@@ -34,12 +37,17 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::{StatusCode, header};
 use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
+use uuid::Uuid;
 
+use crate::error::ApiError;
 use crate::extract::Caller;
 use crate::state::AppState;
 
@@ -55,9 +63,6 @@ pub const MAX_CALLS: usize = 24;
 /// One page of GitHub's list endpoints.
 const PER_PAGE: usize = 100;
 
-const OWNER: &str = "nonagenticai";
-const REPO: &str = "conveyor";
-
 /// `Closes|Fixes|Resolves #n`, case-insensitive (GitHub's own linking grammar).
 static CLOSES: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*#(\d+)")
@@ -69,22 +74,40 @@ static BRANCH: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r"^issue/(\d+)-").expect("the lane-branch pattern is a constant")
 });
 
-/// The live issue registry, one slot per process, refreshed at most once per [`TTL`].
+/// One cache key per tenant repository: two tenants or two repositories never share a snapshot.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct ScopeKey {
+    tenant: TenantId,
+    repository_id: Uuid,
+    slug: String,
+}
+
+/// The resolved scope of one registry read: the repository, the tenant identity for provenance,
+/// and the OPENED credential bearer. `Debug` is deliberately not derived: `token` is a secret.
+#[derive(Clone)]
+struct Scope {
+    key: ScopeKey,
+    tenant_slug: String,
+    slug: String,
+    token: String,
+}
+
+/// The live issue registry, one slot per repository, refreshed at most once per [`TTL`].
 #[derive(Default)]
 pub struct IssuesCache {
-    inner: Mutex<Option<Cached>>,
-    /// The signed-in open-PR queue; fetched on demand, never by the public route.
-    queue: Mutex<Option<QueueCached>>,
+    inner: Mutex<HashMap<ScopeKey, Cached>>,
+    /// The signed-in open-PR queue per repository; fetched on demand, never by the public route.
+    queue: Mutex<HashMap<ScopeKey, QueueCached>>,
     client: Option<reqwest::Client>,
 }
 
 impl IssuesCache {
     /// A cache with no snapshot. The client is built once; a build failure leaves it absent and
-    /// the refresh falls back to the committed file (the route still answers).
+    /// the refresh returns an error (the route answers explicitly).
     pub fn new() -> Self {
         Self {
-            inner: Mutex::new(None),
-            queue: Mutex::new(None),
+            inner: Mutex::new(HashMap::new()),
+            queue: Mutex::new(HashMap::new()),
             client: reqwest::Client::builder()
                 .timeout(Duration::from_secs(10))
                 .build()
@@ -108,6 +131,10 @@ struct Cached {
     /// `"github"` or `"file"`.
     source: &'static str,
     stale: bool,
+    /// The tenant slug the snapshot was read for (provenance).
+    tenant: String,
+    /// The repository slug `owner/name` the snapshot was read from (`""` for a file fallback).
+    repo: String,
     /// When GitHub was last consulted. Gates the TTL independently of `built`: a failed refresh
     /// backs off for one TTL without resetting the snapshot's age.
     last_attempt: Instant,
@@ -128,11 +155,16 @@ impl Cached {
     }
 
     fn body(&self) -> Value {
+        let source = if self.source == "github" {
+            format!("github:{}", self.repo)
+        } else {
+            "committed-file".to_owned()
+        };
         json!({
             "schema": "issue-registry/v1",
             "provenance": {
-                "tenant": "nonagentic",
-                "source": if self.source == "github" { "github:nonagenticai/conveyor" } else { "committed-file" },
+                "tenant": self.tenant,
+                "source": source,
                 "generated_at": self.generated_at.to_rfc3339(),
             },
             "issues": self.rows.as_ref(),
@@ -175,56 +207,179 @@ impl QueueCached {
 /// pushed `issue/` branches (so a claim with no PR is visible).
 const QUEUE_QUERY: &str = r#"query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:50,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number title url isDraft state createdAt updatedAt headRefName mergeStateStatus mergeable autoMergeRequest{enabledAt} statusCheckRollup{state} closingIssuesReferences(first:5){nodes{number}}}} refs(refPrefix:"refs/heads/issue/",first:100){nodes{name target{... on Commit{committedDate}}}}}}"#;
 
-/// The registry body, its `stale` flag and its age in seconds.
+/// Why a tenant's repository scope could not be resolved.
+enum ScopeError {
+    /// The tenant has no registered repository.
+    NoRepository,
+    /// The tenant has several repositories and no project/default selects one.
+    Ambiguous { count: usize },
+    /// The repository exists but its credential or URL is unusable.
+    Unconfigured(String),
+    /// The database read failed.
+    Database(sqlx::Error),
+}
+
+fn store_scope_error(error: store::repository::RepositoryStoreError) -> ScopeError {
+    use store::repository::RepositoryStoreError as E;
+    match error {
+        E::Database(error) => ScopeError::Database(error),
+        E::Ambiguous { count } => ScopeError::Ambiguous { count },
+        other => ScopeError::Unconfigured(other.to_string()),
+    }
+}
+
+fn scope_error_to_api(error: ScopeError, tenant_slug: &str) -> ApiError {
+    match error {
+        ScopeError::NoRepository => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "issue-registry-unconfigured",
+            format!(
+                "tenant {tenant_slug} has no registered repository; register one with \
+                 repositories.create and bind a sealed credential"
+            ),
+        ),
+        ScopeError::Ambiguous { count } => ApiError::new(
+            StatusCode::CONFLICT,
+            "issue-registry-repository-ambiguous",
+            format!(
+                "tenant {tenant_slug} has {count} registered repositories; pass \
+                 ?project_id=<id> or link one repository to the project as primary"
+            ),
+        ),
+        ScopeError::Unconfigured(detail) => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "issue-registry-unconfigured",
+            format!("tenant {tenant_slug} has no usable repository binding: {detail}"),
+        ),
+        ScopeError::Database(error) => {
+            tracing::error!(%error, "issue registry: repository binding read failed");
+            ApiError::internal("the request could not be completed")
+        }
+    }
+}
+
+/// Resolve the caller tenant's repository binding and its sealed credential.
+async fn resolve_scope(
+    state: &AppState,
+    tenant: TenantId,
+    tenant_slug: &str,
+    project_id: Option<Uuid>,
+) -> Result<Option<Scope>, ScopeError> {
+    let mut tx = store::begin_scoped_read_only(&state.pool, tenant)
+        .await
+        .map_err(ScopeError::Database)?;
+    let binding =
+        store::repository::resolve_repository_binding_tx(&mut tx, tenant, project_id, None)
+            .await
+            .map_err(store_scope_error)?;
+    let Some(binding) = binding else {
+        return Ok(None);
+    };
+    let Some(slug) = binding.repository.github_slug() else {
+        return Err(ScopeError::Unconfigured(format!(
+            "the registered repository {:?} is not a GitHub repository URL",
+            binding.repository.url
+        )));
+    };
+    let (alias, bytes) =
+        store::repository::open_repository_credential_tx(&mut tx, tenant, &binding)
+            .await
+            .map_err(store_scope_error)?;
+    let Some(token) = store::repository::credential_token(&bytes) else {
+        return Err(ScopeError::Unconfigured(format!(
+            "the sealed credential {alias:?} for repository {slug} holds no usable token"
+        )));
+    };
+    Ok(Some(Scope {
+        key: ScopeKey {
+            tenant,
+            repository_id: binding.repository.id,
+            slug: slug.clone(),
+        },
+        tenant_slug: tenant_slug.to_owned(),
+        slug,
+        token,
+    }))
+}
+
+/// The registry body, its `stale` flag and its age in seconds — public design door.
+///
+/// The public tenant's registered repository supplies it when configured; an unregistered public
+/// tenant falls back to the committed file marked stale (never another tenant's repository).
+pub async fn registry(state: &AppState) -> (Value, bool, u64) {
+    let slug = state.config.public_tenant.clone().unwrap_or_default();
+    let scope = match store::tenants::id_by_slug(&state.pool, &slug).await {
+        Ok(Some(tenant)) => resolve_scope(state, tenant, &slug, None)
+            .await
+            .ok()
+            .flatten(),
+        Ok(None) => None,
+        Err(error) => {
+            tracing::warn!(%error, "the public issue registry could not read its tenant");
+            None
+        }
+    };
+    let Some(scope) = scope else {
+        let cached = file_cached(state, &slug);
+        return (cached.body(), true, cached.age_seconds());
+    };
+    match registry_for_scope(state, &scope).await {
+        Ok(out) => out,
+        Err(error) => {
+            tracing::warn!(repo = %scope.slug, %error, "the public issue registry could not be refreshed");
+            let cached = file_cached(state, &slug);
+            (cached.body(), true, cached.age_seconds())
+        }
+    }
+}
+
+/// One repository's registry, its `stale` flag and its age in seconds.
 ///
 /// One lock, one refresh: a caller that finds a fresh snapshot returns it; a stale one refreshes
 /// under the same lock, so concurrent readers never fan out to GitHub.
-pub async fn registry(state: &AppState) -> (Value, bool, u64) {
+async fn registry_for_scope(state: &AppState, scope: &Scope) -> Result<(Value, bool, u64), String> {
     // The registry lock is released before the queue is read: the queue has its own cache and
     // its own GitHub call, and holding the registry lock across it would serialise both (#1110).
     let (mut body, stale, age) = {
         let mut guard = state.issues.inner.lock().await;
-        if let Some(cached) = guard.as_ref()
-            && cached.last_attempt.elapsed() < TTL
-        {
+        let fresh = guard
+            .get(&scope.key)
+            .filter(|cached| cached.last_attempt.elapsed() < TTL)
+            .cloned();
+        if let Some(cached) = fresh {
             (cached.body(), cached.stale, cached.age_seconds())
         } else {
-            let previous = guard.clone();
-            let refreshed = refresh(state, previous.as_ref()).await;
-            *guard = Some(refreshed.clone());
+            let previous = guard.get(&scope.key).cloned();
+            let refreshed = refresh(state, scope, previous.as_ref()).await?;
+            guard.insert(scope.key.clone(), refreshed.clone());
             (refreshed.body(), refreshed.stale, refreshed.age_seconds())
         }
     };
-    body["queue"] = queue(state).await;
-    (body, stale, age)
+    body["queue"] = queue_for_scope(state, scope).await;
+    Ok((body, stale, age))
 }
 
-async fn refresh(state: &AppState, previous: Option<&Cached>) -> Cached {
-    let token = state
-        .config
-        .github_read_token
-        .as_ref()
-        .map(|secret| secret.expose().trim().to_owned())
-        .filter(|token| !token.is_empty());
-    let Some(token) = token else {
-        return file_cached(state);
-    };
-    match fetch_github(state, &token, previous).await {
+async fn refresh(
+    state: &AppState,
+    scope: &Scope,
+    previous: Option<&Cached>,
+) -> Result<Cached, String> {
+    match fetch_github(state, scope, previous).await {
         Ok(mut cached) => {
             cached.built = Instant::now();
             cached.stale = false;
-            cached
+            Ok(cached)
         }
         Err(error) => {
-            tracing::warn!(%error, "the live issue registry could not be refreshed");
+            tracing::warn!(repo = %scope.slug, %error, "the live issue registry could not be refreshed");
             match previous {
                 Some(previous) => {
                     let mut stale = previous.clone();
                     stale.stale = true;
                     stale.last_attempt = Instant::now();
-                    stale
+                    Ok(stale)
                 }
-                None => file_cached(state),
+                None => Err(error),
             }
         }
     }
@@ -232,13 +387,13 @@ async fn refresh(state: &AppState, previous: Option<&Cached>) -> Cached {
 
 const PAGE_BATCH: usize = 8;
 
-fn issue_url(base: &str, page: usize) -> String {
-    format!("{base}/repos/{OWNER}/{REPO}/issues?state=all&per_page={PER_PAGE}&page={page}")
+fn issue_url(base: &str, slug: &str, page: usize) -> String {
+    format!("{base}/repos/{slug}/issues?state=all&per_page={PER_PAGE}&page={page}")
 }
 
-fn pull_url(base: &str, page: usize) -> String {
+fn pull_url(base: &str, slug: &str, page: usize) -> String {
     format!(
-        "{base}/repos/{OWNER}/{REPO}/pulls?state=all&per_page={PER_PAGE}&sort=updated&direction=desc&page={page}"
+        "{base}/repos/{slug}/pulls?state=all&per_page={PER_PAGE}&sort=updated&direction=desc&page={page}"
     )
 }
 
@@ -262,6 +417,7 @@ fn last_page(link: Option<&axum::http::HeaderValue>) -> Option<usize> {
 async fn fetch_issue_page(
     client: &reqwest::Client,
     base: &str,
+    slug: &str,
     token: &str,
     page: usize,
     calls: &AtomicUsize,
@@ -270,7 +426,7 @@ async fn fetch_issue_page(
         return Err(format!("issues truncated at {MAX_CALLS} calls"));
     }
     let response = client
-        .get(issue_url(base, page))
+        .get(issue_url(base, slug, page))
         .bearer_auth(token)
         .header(header::ACCEPT, "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
@@ -292,6 +448,7 @@ async fn fetch_issue_page(
 async fn fetch_pull_page(
     client: &reqwest::Client,
     base: &str,
+    slug: &str,
     token: &str,
     page: usize,
     calls: &AtomicUsize,
@@ -300,7 +457,7 @@ async fn fetch_pull_page(
         return Err(format!("pulls truncated at {MAX_CALLS} calls"));
     }
     let response = client
-        .get(pull_url(base, page))
+        .get(pull_url(base, slug, page))
         .bearer_auth(token)
         .header(header::ACCEPT, "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
@@ -325,6 +482,7 @@ async fn fetch_pull_page(
 async fn issue_rest(
     client: &reqwest::Client,
     base: &str,
+    slug: &str,
     token: &str,
     last: Option<usize>,
     first_full: bool,
@@ -340,11 +498,12 @@ async fn issue_rest(
             for &page in chunk {
                 let client = client.clone();
                 let base = base.to_owned();
+                let slug = slug.to_owned();
                 let token = token.to_owned();
                 let calls = Arc::clone(&calls);
-                set.spawn(
-                    async move { fetch_issue_page(&client, &base, &token, page, &calls).await },
-                );
+                set.spawn(async move {
+                    fetch_issue_page(&client, &base, &slug, &token, page, &calls).await
+                });
             }
             while let Some(result) = set.join_next().await {
                 let (batch, _) = result.map_err(|error| format!("issues page: {error}"))??;
@@ -355,7 +514,7 @@ async fn issue_rest(
     }
     let mut page = 2usize;
     loop {
-        let (batch, _) = fetch_issue_page(client, base, token, page, &calls).await?;
+        let (batch, _) = fetch_issue_page(client, base, slug, token, page, &calls).await?;
         let done = batch.len() < PER_PAGE;
         out.extend(batch);
         if done {
@@ -370,10 +529,11 @@ async fn issue_rest(
 async fn pulls_all(
     client: &reqwest::Client,
     base: &str,
+    slug: &str,
     token: &str,
     calls: Arc<AtomicUsize>,
 ) -> Result<Vec<Value>, String> {
-    let (first, last) = fetch_pull_page(client, base, token, 1, &calls).await?;
+    let (first, last) = fetch_pull_page(client, base, slug, token, 1, &calls).await?;
     let mut out: Vec<Value> = first;
     if let Some(last) = last.filter(|last| *last >= 2) {
         for chunk in (2..=last).collect::<Vec<_>>().chunks(PAGE_BATCH) {
@@ -381,11 +541,12 @@ async fn pulls_all(
             for &page in chunk {
                 let client = client.clone();
                 let base = base.to_owned();
+                let slug = slug.to_owned();
                 let token = token.to_owned();
                 let calls = Arc::clone(&calls);
-                set.spawn(
-                    async move { fetch_pull_page(&client, &base, &token, page, &calls).await },
-                );
+                set.spawn(async move {
+                    fetch_pull_page(&client, &base, &slug, &token, page, &calls).await
+                });
             }
             while let Some(result) = set.join_next().await {
                 let (batch, _) = result.map_err(|error| format!("pulls page: {error}"))??;
@@ -396,7 +557,7 @@ async fn pulls_all(
     }
     let mut page = 2usize;
     loop {
-        let (batch, _) = fetch_pull_page(client, base, token, page, &calls).await?;
+        let (batch, _) = fetch_pull_page(client, base, slug, token, page, &calls).await?;
         let done = batch.len() < PER_PAGE;
         out.extend(batch);
         if done {
@@ -409,7 +570,7 @@ async fn pulls_all(
 
 async fn fetch_github(
     state: &AppState,
-    token: &str,
+    scope: &Scope,
     previous: Option<&Cached>,
 ) -> Result<Cached, String> {
     let Some(client) = state.issues.client.as_ref() else {
@@ -417,11 +578,13 @@ async fn fetch_github(
     };
     let base = state.config.github_api_base.trim_end_matches('/');
     let calls = Arc::new(AtomicUsize::new(0));
+    let token = scope.token.as_str();
+    let slug = scope.slug.as_str();
 
     // The issues list, newest first. Page 1 alone carries the ETag fast path: an unchanged
     // registry is one request, and the pull sweep never starts (#1135).
     let mut issues: Vec<Value> = Vec::new();
-    let url = format!("{base}/repos/{OWNER}/{REPO}/issues?state=all&per_page={PER_PAGE}&page=1");
+    let url = issue_url(base, slug, 1);
     let mut request = client
         .get(url)
         .bearer_auth(token)
@@ -470,12 +633,13 @@ async fn fetch_github(
         issue_rest(
             client,
             base,
+            slug,
             token,
             issue_last,
             first_count == PER_PAGE,
             Arc::clone(&calls),
         ),
-        pulls_all(client, base, token, Arc::clone(&calls)),
+        pulls_all(client, base, slug, token, Arc::clone(&calls)),
     );
     issues.extend(issue_rest?);
     let pulls = pulls?;
@@ -583,6 +747,8 @@ async fn fetch_github(
         generated_at: Utc::now(),
         source: "github",
         stale: false,
+        tenant: scope.tenant_slug.clone(),
+        repo: scope.slug.clone(),
         built: Instant::now(),
         last_attempt: Instant::now(),
         file_mtime: None,
@@ -611,7 +777,7 @@ fn referenced_issues(pull: &Value) -> Vec<u64> {
 }
 
 /// The committed registry beside the pack, stamped `file` and `stale` with its age.
-fn file_cached(state: &AppState) -> Cached {
+fn file_cached(state: &AppState, tenant_slug: &str) -> Cached {
     let path = committed_path(state);
     let (rows, generated_at) = match path
         .as_ref()
@@ -636,6 +802,8 @@ fn file_cached(state: &AppState) -> Cached {
         generated_at,
         source: "file",
         stale: true,
+        tenant: tenant_slug.to_owned(),
+        repo: String::new(),
         built: Instant::now(),
         last_attempt: Instant::now(),
         file_mtime,
@@ -677,24 +845,26 @@ fn redact_title(title: &str) -> String {
     IPV6.replace_all(&text, "[redacted-ip]").into_owned()
 }
 
-/// The open-PR queue body, refreshed at most once per [`TTL`].
+/// The open-PR queue body for one repository, refreshed at most once per [`TTL`].
 ///
 /// The public registry body carries it (`design/data/issues.json`) and the signed-in
 /// `/api/issues` returns the same shape: one GraphQL call per TTL, never per reader. A failed
 /// refresh keeps the previous rows marked stale, or answers `error` — never an empty list that
 /// reads as "no open PRs".
-pub async fn queue(state: &AppState) -> Value {
+async fn queue_for_scope(state: &AppState, scope: &Scope) -> Value {
     let mut guard = state.issues.queue.lock().await;
-    if let Some(cached) = guard.as_ref()
-        && cached.last_attempt.elapsed() < TTL
-    {
+    let fresh = guard
+        .get(&scope.key)
+        .filter(|cached| cached.last_attempt.elapsed() < TTL)
+        .cloned();
+    if let Some(cached) = fresh {
         return cached.body();
     }
-    let previous = guard.clone();
-    let fresh = match refresh_queue(state, previous.as_ref()).await {
+    let previous = guard.get(&scope.key).cloned();
+    let fresh = match refresh_queue(state, scope, previous.as_ref()).await {
         Ok(cached) => cached,
         Err(error) => {
-            tracing::warn!(%error, "the open-PR queue could not be refreshed");
+            tracing::warn!(repo = %scope.slug, %error, "the open-PR queue could not be refreshed");
             match previous {
                 Some(mut stale) => {
                     stale.stale = true;
@@ -714,35 +884,37 @@ pub async fn queue(state: &AppState) -> Value {
         }
     };
     let body = fresh.body();
-    *guard = Some(fresh);
+    guard.insert(scope.key.clone(), fresh);
     body
 }
 
 async fn refresh_queue(
     state: &AppState,
+    scope: &Scope,
     _previous: Option<&QueueCached>,
 ) -> Result<QueueCached, String> {
-    let token = state
-        .config
-        .github_read_token
-        .as_ref()
-        .map(|secret| secret.expose().trim().to_owned())
-        .filter(|token| !token.is_empty())
-        .ok_or_else(|| "no read token".to_owned())?;
+    let token = scope.token.trim();
+    if token.is_empty() {
+        return Err("no read token".to_owned());
+    }
     let client = state
         .issues
         .client
         .as_ref()
         .ok_or_else(|| "no HTTP client".to_owned())?;
     let base = state.config.github_api_base.trim_end_matches('/');
+    let (owner, name) = scope
+        .slug
+        .split_once('/')
+        .ok_or_else(|| format!("repository {:?} is not owner/name", scope.slug))?;
     let response = client
         .post(format!("{base}/graphql"))
-        .bearer_auth(&token)
+        .bearer_auth(token)
         .header(header::ACCEPT, "application/vnd.github+json")
         .header(header::USER_AGENT, "conveyor")
         .json(&json!({
             "query": QUEUE_QUERY,
-            "variables": { "owner": OWNER, "name": REPO },
+            "variables": { "owner": owner, "name": name },
         }))
         .send()
         .await
@@ -817,10 +989,10 @@ async fn refresh_queue(
         }));
     }
     // #1110 P3: a `status:claimed` issue with no branch and no open pull is still a claim —
-    // today it is invisible in every queue view. It is read from the registry cache; the lock is
-    // taken here, after the registry's own lock was released by `registry()`.
+    // today it is invisible in every queue view. It is read from this repository's registry cache;
+    // the lock is taken here, after the registry's own lock was released by `registry_for_scope()`.
     {
-        let cached = state.issues.inner.lock().await.clone();
+        let cached = state.issues.inner.lock().await.get(&scope.key).cloned();
         if let Some(cached) = cached {
             let mut linked: Vec<u64> = claims
                 .iter()
@@ -879,18 +1051,59 @@ async fn refresh_queue(
     })
 }
 
+/// `?project_id=<uuid>` — select the repository linked to that project instead of the tenant
+/// default.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct IssuesQuery {
+    /// Project whose linked repository supplies the registry; absent uses the tenant default.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+}
+
 /// The live registry, signed in.
 #[utoipa::path(
     get,
     path = "/api/issues",
     tag = "issues",
+    params(
+        ("project_id" = Option<Uuid>, Query, description = "Project whose linked repository is read; absent uses the tenant's default repository")
+    ),
     responses(
         (status = 200, description = "The live issue registry: rows, provenance, `stale` and its age"),
-        (status = 401, description = "No credential, or one that is refused", body = crate::error::ProblemDetail)
+        (status = 401, description = "No credential, or one that is refused", body = crate::error::ProblemDetail),
+        (status = 503, description = "The tenant has no usable repository binding", body = crate::error::ProblemDetail)
     )
 )]
-pub async fn issues(State(state): State<AppState>, _caller: Caller) -> Json<Value> {
-    Json(registry(&state).await.0)
+pub async fn issues(
+    State(state): State<AppState>,
+    caller: Caller,
+    Query(query): Query<IssuesQuery>,
+) -> Result<Json<Value>, ApiError> {
+    let scope =
+        match resolve_scope(&state, caller.tenant, &caller.tenant_slug, query.project_id).await {
+            Ok(Some(scope)) => scope,
+            Ok(None) => {
+                return Err(scope_error_to_api(
+                    ScopeError::NoRepository,
+                    &caller.tenant_slug,
+                ));
+            }
+            Err(error) => return Err(scope_error_to_api(error, &caller.tenant_slug)),
+        };
+    match registry_for_scope(&state, &scope).await {
+        Ok((body, _, _)) => Ok(Json(body)),
+        Err(error) => {
+            tracing::warn!(repo = %scope.slug, %error, "the issue registry could not be refreshed");
+            Err(ApiError::new(
+                StatusCode::BAD_GATEWAY,
+                "issue-registry-unavailable",
+                format!(
+                    "the issue registry for {} could not be refreshed: {error}",
+                    scope.slug
+                ),
+            ))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -909,6 +1122,8 @@ mod tests {
             generated_at: Utc::now() - ChronoDuration::seconds(120),
             source: "github",
             stale: true,
+            tenant: "tenant".to_owned(),
+            repo: "owner/name".to_owned(),
             last_attempt: Instant::now(),
             built,
             file_mtime: None,

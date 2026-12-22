@@ -3,15 +3,3534 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T14:07:03Z"
+    "generated_at": "2026-12-22T05:24:50Z"
   },
   "issues": [
     {
+      "number": 3320,
+      "title": "ci: close the programme_gaps to-fill gap \u2014 a to-fill Programme row is not a filled value",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3320",
+      "updatedAt": "2026-12-21T23:03:37Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the `programme_gaps` check to refuse a `to fill` Programme-row value under the strict reading by reusing the `UNDONE_DOD_CELLS` vocabulary the DoD-evidence door already uses, so that the issue-content contract's two doors agree on what a blank is and a dressed-up placeholder cannot pass a Programme row.",
+        "scenarios": [
+          {
+            "key": "PROGVAL.4",
+            "name": "a to-fill programme row is not a filled value",
+            "part": "P1",
+            "given": [
+              "the tightened rule applies to the unit (created on/after 2026-12-22)"
+            ],
+            "when": [
+              "a Programme row carries `to fill`"
+            ],
+            "then": [
+              "`programme_gaps` names the field as empty",
+              "the empty-value vocabulary is `UNDONE_DOD_CELLS`, reused and not duplicated"
+            ]
+          },
+          {
+            "key": "PROGVAL.5",
+            "name": "a unit created before the rule is never reddened",
+            "part": "P1",
+            "given": [
+              "a unit created before 2026-12-22"
+            ],
+            "when": [
+              "the validator reads a body whose Programme row carries `to fill`"
+            ],
+            "then": [
+              "`programme_gaps` reports no gap for the field (forward-only exemption)",
+              "the #3267 body \u2014 fetched live from GitHub \u2014 passes the validator"
+            ]
+          },
+          {
+            "key": "PROGVAL.6",
+            "name": "the new-unit preview refuses a to-fill programme row",
+            "part": "P1",
+            "given": [
+              "the `--contract-body` preview of the shape a new unit must carry"
+            ],
+            "when": [
+              "a Programme row carries `to fill`"
+            ],
+            "then": [
+              "the preview exits 1 and names the field"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; it lands without another unit's files. Its surface is `scripts/ci/issue_contract.py` and its test fixtures (`scripts/ci/tests/board.sh`, `scripts/ci/tests/issue_dor.sh`, the `board.py` self-test); the parallel lane owns `.claude/hooks/*`, `.claude/hooks/tests/test-guards.py`, `scripts/ci/early-gate.sh`, `scripts/ci/tests/gate_remediation.sh` and `scripts/install-hooks.sh` \u2014 disjoint, and the merge queue serialises.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed: a `to fill` Programme row is not a filled value under the strict reading, the empty-value vocabulary is `UNDONE_DOD_CELLS` reused not duplicated, forward-only from 2026-12-22; delivery settles the fixture placement and the exact switch shape.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "it closes the named gap: the programme door and the DoD-evidence door disagree on what a blank is (`programme_gaps` counts `to fill` as filled; `UNDONE_DOD_CELLS` counts it empty), measured at `scripts/ci/issue_contract.py:programme_gaps` @ main@15557e2f08; the open units carrying the lenient shape are all protected by the forward-only date.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@15557e2f08`, measured 2026-12-21; the files are `scripts/ci/issue_contract.py`, `scripts/ci/board.py` (self-test), `scripts/ci/tests/board.sh`, `scripts/ci/tests/issue_dor.sh`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: four named files and one rule date already set.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries `@verify` and its `Verify:` (`bash scripts/ci/tests/board.sh`, `bash scripts/ci/tests/issue_dor.sh`), and the new fixtures are red-before proven.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PROGVAL.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh"
+          },
+          {
+            "scenario": "PROGVAL.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh"
+          },
+          {
+            "scenario": "PROGVAL.6",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/issue_dor.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PROGVAL.4",
+            "route": "harness"
+          },
+          {
+            "id": "PROGVAL.5",
+            "route": "harness"
+          },
+          {
+            "id": "PROGVAL.6",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `PROGVAL.4` has no evidence",
+          "the DoD row for `PROGVAL.5` has no evidence",
+          "the DoD row for `PROGVAL.6` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3318,
+      "title": "hooks: four measured PR-creation bypasses closed, and the remediation harness wired",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3318",
+      "updatedAt": "2026-12-21T21:14:46Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the PR-creation guards to identify the real command word behind a lone `&`, behind parentheses, behind a `GATE_OVERRIDE` mention that lives only inside a heredoc, and behind a `gh api`/`curl` call that creates a pull request, so that no pull request can be opened without the gate stamp and the issue/branch contract.",
+        "scenarios": [
+          {
+            "key": "sepsplit.1",
+            "name": "a lone ampersand no longer presents a harmless command word",
+            "part": "P1",
+            "given": [
+              "a command of the form `true & gh pr create \u2026`"
+            ],
+            "when": [
+              "any of the seven guards splits it into simple commands"
+            ],
+            "then": [
+              "the `gh pr create` segment is its own part whose command word is `gh`",
+              "the PR guards no longer fall through to \"no gh pr create found\""
+            ]
+          },
+          {
+            "key": "sepsplit.2",
+            "name": "parentheses no longer hide the command word",
+            "part": "P1",
+            "given": [
+              "a command of the form `(gh pr create \u2026)`"
+            ],
+            "when": [
+              "any of the seven guards splits it into simple commands"
+            ],
+            "then": [
+              "the segment inside the parentheses is its own part whose command word is `gh`"
+            ]
+          },
+          {
+            "key": "sepsplit.3",
+            "name": "the seven copies stay behaviourally identical",
+            "part": "P1",
+            "given": [
+              "a corpus of commands exercising `&&`, `||`, `;`, `|`, newline, a lone `&` and parentheses"
+            ],
+            "when": [
+              "each of the seven guards' `split_simple` is called on that corpus"
+            ],
+            "then": [
+              "all seven return the same parts for every command in the corpus"
+            ]
+          },
+          {
+            "key": "gateoverride.1",
+            "name": "a heredoc body that mentions the override does not admit a PR",
+            "part": "P2",
+            "given": [
+              "a command whose heredoc body contains `GATE_OVERRIDE=\"a reason long enough\"`",
+              "a working tree with no gate stamp at HEAD"
+            ],
+            "when": [
+              "`block-ungated-pr.decide` reads that command"
+            ],
+            "then": [
+              "the PR is denied for the missing stamp, not admitted by the mention"
+            ]
+          },
+          {
+            "key": "gateoverride.2",
+            "name": "an override on the command itself still admits and is audited",
+            "part": "P2",
+            "given": [
+              "a command carrying `GATE_OVERRIDE=\"<reason>\"` as a leading assignment"
+            ],
+            "when": [
+              "`block-ungated-pr.decide` reads that command"
+            ],
+            "then": [
+              "the command is allowed with the audited-override reason",
+              "the reason is appended to the override audit log"
+            ]
+          },
+          {
+            "key": "apipr.1",
+            "name": "an explicit POST to the pulls endpoint is recognised",
+            "part": "P3",
+            "given": [
+              "a command of the form `gh api -X POST repos/OWNER/REPO/pulls \u2026` or its `curl` equivalent"
+            ],
+            "when": [
+              "a PR-creation guard reads that command"
+            ],
+            "then": [
+              "the command is treated as PR creation and is not allowed by \"no gh pr create found\""
+            ]
+          },
+          {
+            "key": "apipr.2",
+            "name": "the scope stops at PR creation",
+            "part": "P3",
+            "given": [
+              "a command that reads from the API, or posts to an endpoint that is not `\u2026/pulls`"
+            ],
+            "when": [
+              "a PR-creation guard reads that command"
+            ],
+            "then": [
+              "the command is still allowed, and no general interpreter is introduced"
+            ]
+          },
+          {
+            "key": "remedwire.1",
+            "name": "the harness is present, parses and keeps its nine scenarios",
+            "part": "P4",
+            "given": [
+              "`scripts/ci/tests/gate_remediation.sh` at its declared path"
+            ],
+            "when": [
+              "the wiring fixture reads it"
+            ],
+            "then": [
+              "`bash -n` accepts it and all nine `@verify=remediation.*` ids are present and match the nine the umbrella issue #3267 declares"
+            ]
+          },
+          {
+            "key": "remedwire.2",
+            "name": "the fixture goes red when the wiring breaks",
+            "part": "P4",
+            "given": [
+              "a copy of the tree with the harness renamed, or with one `@verify=remediation.*` id removed"
+            ],
+            "when": [
+              "the wiring fixture runs against that copy"
+            ],
+            "then": [
+              "the fixture exits non-zero and names the missing harness or the missing id"
+            ]
+          },
+          {
+            "key": "remedwire.3",
+            "name": "the commit-time gate runs the fixture",
+            "part": "P4",
+            "given": [
+              "`scripts/ci/early-gate.sh`"
+            ],
+            "when": [
+              "the commit-time gate runs"
+            ],
+            "then": [
+              "it wires `gate_remediation_wiring` in the same `check_fixture` style as its neighbours, and the gate still exits 0"
+            ]
+          },
+          {
+            "key": "interp.1",
+            "name": "no python3 invocation of a bash script remains",
+            "part": "P5",
+            "given": [
+              "`scripts/install-hooks.sh` is a bash script (`#!/usr/bin/env bash`)"
+            ],
+            "when": [
+              "the tree is searched for `python3 scripts/install-hooks.sh`"
+            ],
+            "then": [
+              "no occurrence remains, and the installer suites still pass"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`. It lands without another unit's files: `.claude/hooks/*.py`, `.claude/hooks/tests/test-guards.py`, `scripts/ci/early-gate.sh`, the new `scripts/ci/tests/gate_remediation_wiring.sh` and `scripts/install-hooks.sh`. Verified file-disjoint from every open PR by `gh pr view --json files` over all 12 open PRs at this baseline: only #3284, #3266 and #3268 touch `.github/workflows/` or `.claude/skills/`, and this unit touches neither.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (the four bypass shapes are closed, the harness is wired, the installer names its interpreter); delivery settles only whether the seven copies get one shared helper or seven identical edits, and this unit records the decision rather than assuming it.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "it closes three measured guard loopholes. A lone `&` in front of `gh pr create` currently makes all three PR guards return allow (measured at this baseline, table above), which defeats the gate stamp, the issue-head rule and the draft/squash flag rule at once.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@15557e2f08`, blobs recorded above, measured 2026-12-21; every file is named in References and every defect is measured with the command that shows it.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: seven near-identical guard edits, one test-suite addition, one new fixture, one comment line.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify` id and a `Verify:` command; the ids were checked against all 1638 distinct `@verify` tokens already in the tree (`sepsplit.*`, `gateoverride.*`, `apipr.*`, `remedwire.*`, `interp.*` are each free).",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "sepsplit.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/guard_bypasses.sh"
+          },
+          {
+            "scenario": "sepsplit.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/guard_bypasses.sh"
+          },
+          {
+            "scenario": "sepsplit.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/guard_bypasses.sh"
+          },
+          {
+            "scenario": "gateoverride.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/guard_bypasses.sh"
+          },
+          {
+            "scenario": "gateoverride.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/guard_bypasses.sh"
+          },
+          {
+            "scenario": "apipr.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/guard_bypasses.sh"
+          },
+          {
+            "scenario": "apipr.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/guard_bypasses.sh"
+          },
+          {
+            "scenario": "remedwire.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/gate_remediation_wiring.sh"
+          },
+          {
+            "scenario": "remedwire.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/gate_remediation_wiring.sh"
+          },
+          {
+            "scenario": "remedwire.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/early-gate.sh"
+          },
+          {
+            "scenario": "interp.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/install_hooks.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "sepsplit.1",
+            "route": "harness"
+          },
+          {
+            "id": "sepsplit.2",
+            "route": "harness"
+          },
+          {
+            "id": "sepsplit.3",
+            "route": "harness"
+          },
+          {
+            "id": "gateoverride.1",
+            "route": "harness"
+          },
+          {
+            "id": "gateoverride.2",
+            "route": "harness"
+          },
+          {
+            "id": "apipr.1",
+            "route": "harness"
+          },
+          {
+            "id": "apipr.2",
+            "route": "harness"
+          },
+          {
+            "id": "remedwire.1",
+            "route": "harness"
+          },
+          {
+            "id": "remedwire.2",
+            "route": "harness"
+          },
+          {
+            "id": "remedwire.3",
+            "route": "script"
+          },
+          {
+            "id": "interp.1",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `sepsplit.1` has no evidence",
+          "the DoD row for `sepsplit.2` has no evidence",
+          "the DoD row for `sepsplit.3` has no evidence",
+          "the DoD row for `gateoverride.1` has no evidence",
+          "the DoD row for `gateoverride.2` has no evidence",
+          "the DoD row for `apipr.1` has no evidence",
+          "the DoD row for `apipr.2` has no evidence",
+          "the DoD row for `remedwire.1` has no evidence",
+          "the DoD row for `remedwire.2` has no evidence",
+          "the DoD row for `remedwire.3` has no evidence",
+          "the DoD row for `interp.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3316,
+      "title": "[ARCH] Refactor compliance review 01a27f9a-1dc3-731e-92c6-80d66cab5992 (T19F) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3316",
+      "updatedAt": "2026-12-21T20:51:25Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3315,
+      "title": "[ARCH] Refactor compliance review 01a27ff0-0626-75c1-8f65-ff0e4f7f2e81 (T19) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3315",
+      "updatedAt": "2026-12-21T20:51:26Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3314,
+      "title": "[ARCH] Refactor compliance review 01a2800f-5d59-7270-a3e5-9e7d2a7f4767 (T17) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3314",
+      "updatedAt": "2026-12-21T20:51:00Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3313,
+      "title": "[ARCH] Refactor compliance review 01a27ffa-71b2-7d90-9a99-d340e596b89c (T12) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3313",
+      "updatedAt": "2026-12-21T20:50:58Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3312,
+      "title": "[ARCH] Refactor compliance review 01a28012-6ec9-7b35-afcf-2e0b177a0ae8 (T0) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3312",
+      "updatedAt": "2026-12-21T20:50:41Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3311,
+      "title": "[ARCH] Refactor compliance review 01a2800e-a419-704e-9ba9-1425db10df30 (SPEC-V2) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3311",
+      "updatedAt": "2026-12-21T20:50:35Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3310,
+      "title": "[ARCH] Refactor compliance review 01a28011-55c9-71a6-8c01-ad254058f119 (S19) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3310",
+      "updatedAt": "2026-12-21T20:50:50Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3309,
+      "title": "[ARCH] Refactor compliance review 01a28012-05b2-7dc5-91ac-5349167d176a (S17) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3309",
+      "updatedAt": "2026-12-21T20:50:36Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3308,
+      "title": "[ARCH] Refactor compliance review 01a28011-bb3c-7dd5-8065-00aa0ea47dc9 (S16) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3308",
+      "updatedAt": "2026-12-21T20:50:27Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3307,
+      "title": "[ARCH] Refactor compliance review 01a28011-738c-7acf-a5e1-29e4c3342c8f (S15) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3307",
+      "updatedAt": "2026-12-21T20:50:30Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3306,
+      "title": "[ARCH] Refactor compliance review 01a28010-de4f-7b72-b805-cf93cbca2e43 (S13) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3306",
+      "updatedAt": "2026-12-21T20:50:22Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3305,
+      "title": "[ARCH] Refactor compliance review 01a28000-7dbd-7699-b8cf-6001bea1e0df (S11) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3305",
+      "updatedAt": "2026-12-21T20:50:44Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3304,
+      "title": "[ARCH] Refactor compliance review 01a28000-2863-7e89-8956-a4e08338f387 (S10) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3304",
+      "updatedAt": "2026-12-21T20:50:18Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3303,
+      "title": "[ARCH] Refactor compliance review 01a27fff-96f0-75f1-bc50-cb6de547745e (S08) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3303",
+      "updatedAt": "2026-12-21T20:50:18Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3302,
+      "title": "[ARCH] Refactor compliance review 01a27fff-1046-725c-a97d-add625de8fdd (S06d) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3302",
+      "updatedAt": "2026-12-21T20:50:16Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3301,
+      "title": "[ARCH] Refactor compliance review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (S06c) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3301",
+      "updatedAt": "2026-12-21T20:50:17Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3300,
+      "title": "[ARCH] Refactor compliance review 01a27fff-e454-72c7-8e3c-1177dc7e4860 (S06b) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3300",
+      "updatedAt": "2026-12-21T20:50:13Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3299,
+      "title": "[ARCH] Refactor compliance review 01a27fff-8de5-7280-99d4-598c4ac39d60 (S06) \u2014 retired principle citations to AP-01\u2026AP-33",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3299",
+      "updatedAt": "2026-12-21T20:50:13Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3298,
+      "title": "[ARCH] Adopt the full capability catalogue C-01\u2026C-22 (22 defined, 21 active, C-11 DEFERRED until M3) \u2014 R-04",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3298",
+      "updatedAt": "2026-12-21T20:50:18Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "",
+        "scenarios": [],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [],
+        "routes": []
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`User story` section",
+          "`Parts and acceptance criteria` section",
+          "`Dependencies` section",
+          "`Definition of ready` section",
+          "`Definition of done` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "`User story` section"
+        ]
+      }
+    },
+    {
+      "number": 3293,
+      "title": "prompt management follow-up: context manifests, destructive discard gate and SPEC 7.7 alignment",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3293",
+      "updatedAt": "2026-12-22T05:12:34Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "S16",
+          "color": "6E7781"
+        },
+        {
+          "name": "S21",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a platform operator, I want every compiled prompt call to record a tenant-scoped context manifest and unsafe recipe changes to require dual-control approval while the spec and progress record match the code, so that prompt spend is auditable and no destructive prompt change happens without an independent approver.",
+        "scenarios": [
+          {
+            "key": "PMF.1",
+            "name": "all compiled callers record anchored manifests",
+            "part": "P1",
+            "given": [
+              "the migrations 0236 manifest anchors are applied"
+            ],
+            "when": [
+              "a copilot turn, prompt-audit run or eval prompt subject compiles a prompt"
+            ],
+            "then": [
+              "one run_context_manifest and its call row are recorded for that anchor",
+              "the manifest reads back through the context manifest read action"
+            ]
+          },
+          {
+            "key": "PMF.2",
+            "name": "concurrent eval-slot delivery is idempotent",
+            "part": "P1",
+            "given": [
+              "an eval prompt subject manifest already exists for the same slot and prompt identity"
+            ],
+            "when": [
+              "the same slot is delivered concurrently"
+            ],
+            "then": [
+              "it recomputes the same manifest without a duplicate row",
+              "a different prompt identity in that slot is refused"
+            ]
+          },
+          {
+            "key": "PMF.3",
+            "name": "manifest reads enforce anchor ownership and scope",
+            "part": "P1",
+            "given": [
+              "a manifest belonging to another tenant or another anchor"
+            ],
+            "when": [
+              "context.manifest_get is called for it"
+            ],
+            "then": [
+              "the read is refused with the typed scope or ownership refusal"
+            ]
+          },
+          {
+            "key": "PMF.4",
+            "name": "the prompt-ref CHECK admits pinned, NULL and legacy rows and refuses malformed values",
+            "part": "P2",
+            "given": [
+              "the expand-safe migration 0235 is applied"
+            ],
+            "when": [
+              "an inference_call row is written with a pinned ref, NULL, a legacy label or a malformed ref"
+            ],
+            "then": [
+              "the pinned, NULL and legacy rows are accepted",
+              "the malformed ref is refused"
+            ]
+          },
+          {
+            "key": "PMF.5",
+            "name": "agent.run refuses an invalid prompt ref or benchmark case before manifest write",
+            "part": "P2",
+            "given": [
+              "a run request naming a malformed prompt_ref or unknown benchmark_case_id"
+            ],
+            "when": [
+              "agent.run validates the request"
+            ],
+            "then": [
+              "it refuses with the typed validation error before writing a context manifest"
+            ]
+          },
+          {
+            "key": "PMF.6",
+            "name": "discard is refused without an approved request and binds the target version",
+            "part": "P3",
+            "given": [
+              "an active or draft prompt recipe version"
+            ],
+            "when": [
+              "prompt_recipes.discard is invoked without an approval or against a different version"
+            ],
+            "then": [
+              "it is refused and the recipe is unchanged",
+              "an approved request bound to the target version discards only that version"
+            ]
+          },
+          {
+            "key": "PMF.7",
+            "name": "requester and executor cannot approve their own destructive gate",
+            "part": "P3",
+            "given": [
+              "a destructive discard approval requested by one member"
+            ],
+            "when": [
+              "the requester or the executor attempts to decide it"
+            ],
+            "then": [
+              "the decision is refused with the approver-cannot-execute or self-approval refusal"
+            ]
+          },
+          {
+            "key": "PMF.8",
+            "name": "the console routes discard through the destructive evidence flow",
+            "part": "P3",
+            "given": [
+              "the recipes screen shows a selected recipe version"
+            ],
+            "when": [
+              "the operator chooses discard"
+            ],
+            "then": [
+              "the destructive evidence dialog explains the action and carries the approval flow"
+            ]
+          },
+          {
+            "key": "PMF.9",
+            "name": "SPEC_V2 \u00a77.7 matches the implementation and its digest pin",
+            "part": "P4",
+            "given": [
+              "the updated SPEC_V2 7.7 text"
+            ],
+            "when": [
+              "the digest and contract checks run"
+            ],
+            "then": [
+              "SPEC_V2_SHA256 equals the file digest and the prompt and TOGAF checks pass"
+            ]
+          },
+          {
+            "key": "PMF.10",
+            "name": "the published claims feed is current against the ledger",
+            "part": "P4",
+            "given": [
+              "the 3585-row claims ledger"
+            ],
+            "when": [
+              "the claims feed check runs"
+            ],
+            "then": [
+              "the feed matches the ledger and every non-PROVEN row names an open owner"
+            ]
+          },
+          {
+            "key": "PMF.11",
+            "name": "scratch-probe fixtures cover all destructive actions",
+            "part": "P4",
+            "given": [
+              "the served action registry's 46 destructive actions"
+            ],
+            "when": [
+              "the scratch-probe self-test runs"
+            ],
+            "then": [
+              "every destructive action has one honest fixture or named residual"
+            ]
+          },
+          {
+            "key": "PMF.12",
+            "name": "GEMBA-WALK gate evidence is current after the census freeze",
+            "part": "P4",
+            "given": [
+              "the branch walk census digest"
+            ],
+            "when": [
+              "the GEMBA-WALK gate check runs"
+            ],
+            "then": [
+              "the receipt covers all 55 named checks and tests with exit 0"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; this unit's files are the prompt/context/evidence paths named above; it lands on the existing follow-up lane without another unit's files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (anchored manifests, shape CHECK, dual-control discard, aligned spec/evidence); implementation details were settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap that prompt calls outside `agent.run` had no reconstructable manifest and destructive recipe discard had no dual-control gate at main@368a1b6dac.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@368a1b6dac`, measured 2026-12-21; files are the migrations 0235/0236, prompt/store/action/server/web paths and the listed evidence scripts.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one follow-up lane, one PR covering the four linked parts.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario has an `@verify` id and a `Verify:` command or test target; the static checks and Playwright specs are named per scenario.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PMF.1",
+            "evidence": "passed in PR CI run 50872726114 checks-shard (2) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (context_manifest_schema 5 passed)",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-store --test context_manifest_schema"
+          },
+          {
+            "scenario": "PMF.2",
+            "evidence": "passed in PR CI run 50872726114 checks-shard (2) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (context_manifest_race 5 passed)",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-store --test context_manifest_race"
+          },
+          {
+            "scenario": "PMF.3",
+            "evidence": "passed in PR CI run 50872726114 checks-shard (3) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (prompt_audit_executed 7 passed)",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-actions --test prompt_audit_executed"
+          },
+          {
+            "scenario": "PMF.4",
+            "evidence": "passed in PR CI run 50872726114 checks-shard (2) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (s16_schema 3 passed)",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-store --test s16_schema"
+          },
+          {
+            "scenario": "PMF.5",
+            "evidence": "passed in PR CI run 50872726114 checks-shard (1) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (prompt_knowledge 11 passed)",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-actions --test prompt_knowledge"
+          },
+          {
+            "scenario": "PMF.6",
+            "evidence": "passed in PR CI run 50872726114 checks-shard (2) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (prompt_recipes 30 passed)",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-actions --test prompt_recipes"
+          },
+          {
+            "scenario": "PMF.7",
+            "evidence": "passed in PR CI run 50872726114 checks-shard (3) at 4f4b33b08f; scenario attestation ok at 924ca4cacf (destructive_gate 15 passed)",
+            "evidenced": true,
+            "verify": "cargo test -p conveyor-actions --test destructive_gate"
+          },
+          {
+            "scenario": "PMF.8",
+            "evidence": "passed in PR CI web run 50924515883 at 924ca4cacf (web-gate success; JUnit web-junit-924ca4cacf); scenario attestation ok on rerun",
+            "evidenced": true,
+            "verify": "apps/web/e2e/recipes.spec.ts::discard_a_draft_through_the_destructive_gate_removes_the_row"
+          },
+          {
+            "scenario": "PMF.9",
+            "evidence": "exit 0 at 924ca4cacf (scenario attestation ok; rescue_checkout_edits ok)",
+            "evidenced": true,
+            "verify": "bash scripts/tests/test_rescue_checkout_edits.sh"
+          },
+          {
+            "scenario": "PMF.10",
+            "evidence": "exit 0 at 924ca4cacf (scenario attestation ok; build-coverage.py + check-claims-feed: 3587 ledger rows, 497 gaps, 3090 proven; every non-PROVEN row names an OPEN unit)",
+            "evidenced": true,
+            "verify": "python3 scripts/build-coverage.py >/dev/null && python3 -I scripts/ci/check-claims-feed.py"
+          },
+          {
+            "scenario": "PMF.11",
+            "evidence": "SELF-TEST PASSED (exit 0) at 924ca4cacf (scenario attestation ok)",
+            "evidenced": true,
+            "verify": "python3 -I scripts/claims/scratch-probes.py --self-test"
+          },
+          {
+            "scenario": "PMF.12",
+            "evidence": "exit 0 at 924ca4cacf (scenario attestation ok; gemba-walk-gate covers all 55 named checks/tests)",
+            "evidenced": true,
+            "verify": "python3 scripts/check-gemba-walk-gate.py --check"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PMF.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "PMF.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "PMF.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "PMF.4",
+            "route": "test:rust"
+          },
+          {
+            "id": "PMF.5",
+            "route": "test:rust"
+          },
+          {
+            "id": "PMF.6",
+            "route": "test:rust"
+          },
+          {
+            "id": "PMF.7",
+            "route": "test:rust"
+          },
+          {
+            "id": "PMF.8",
+            "route": "test:web"
+          },
+          {
+            "id": "PMF.9",
+            "route": "script"
+          },
+          {
+            "id": "PMF.10",
+            "route": "script"
+          },
+          {
+            "id": "PMF.11",
+            "route": "script"
+          },
+          {
+            "id": "PMF.12",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3286,
+      "title": "media: publish the media_production toolkit and prove the demo-film chain on the deployed conveyor",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3286",
+      "updatedAt": "2026-12-21T22:42:06Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a production operator, I want the `media_production` toolkit published with its serve-route receipt and a dated end-to-end demo-film run recorded from the deployed conveyor, so that the demo-film path is proven ready for use and the last documented deviation is closed.",
+        "scenarios": [
+          {
+            "key": "DFLIVE-1.1",
+            "name": "the published media_production toolkit answers one serve-route tools.call",
+            "part": "P1",
+            "given": [
+              "the seeded media_production manifest is published and the embedded manifests are imported"
+            ],
+            "when": [
+              "a run is bound to media_production and tools.call invokes a read production tool through the served router"
+            ],
+            "then": [
+              "the call succeeds and leaves one tool_call ledger row, and the serve-route receipt pair is written when a receipt directory is named"
+            ]
+          },
+          {
+            "key": "DFLIVE-1.2",
+            "name": "a pending_live grant is allowed only while its published toolkit carries a dated serve-route receipt",
+            "part": "P1",
+            "given": [
+              "the media_production manifest is published and the media_producer grant is pending_live"
+            ],
+            "when": [
+              "the agent-wiring check runs with the dated receipt present and then with the receipt absent"
+            ],
+            "then": [
+              "the check is green with the receipt and refuses the pending_live grant on the published toolkit without it"
+            ]
+          },
+          {
+            "key": "DFLIVE-1.3",
+            "name": "the committed serve-route receipt is accepted for the published media_production toolkit",
+            "part": "P1",
+            "given": [
+              "the committed dated receipt pair under docs/evidence/t14/live"
+            ],
+            "when": [
+              "the committed receipt is checked against the published toolkit manifest and the T14 internal-toolkit receipt contract"
+            ],
+            "then": [
+              "it carries route serve, action tools.call, an engine request id, a duration and a non-empty output for a tool in the toolkit"
+            ]
+          },
+          {
+            "key": "DFLIVE-2.1",
+            "name": "the deployed conveyor composes a demo film and verification passes the acceptance shape",
+            "part": "P2",
+            "given": [
+              "a live fixture of slide images and supplied narration WAV documents on the deployed tenant"
+            ],
+            "when": [
+              "the demo-film chain runs through the deployed action surface and media.verify_recording checks the stored film"
+            ],
+            "then": [
+              "the committed evidence bundle records the stored film document, a passing verification report with zero findings, and 1920x1080 16:9 30 fps H.264 High yuv420p AAC 48 kHz stereo mov_text within one frame of the expected duration"
+            ]
+          },
+          {
+            "key": "DFLIVE-2.2",
+            "name": "the live timeline carries the resolved narration documents, marks and captions",
+            "part": "P2",
+            "given": [
+              "the stored voice-over pack and timeline from the live run"
+            ],
+            "when": [
+              "the committed evidence bundle is inspected"
+            ],
+            "then": [
+              "each chapter names its stored narration audio document and the marks and captions are recorded on the matching chapters"
+            ]
+          },
+          {
+            "key": "DFLIVE-2.3",
+            "name": "the live chain stores a rendered deck document",
+            "part": "P2",
+            "given": [
+              "the live deck request alongside the film"
+            ],
+            "when": [
+              "the deck render action runs on the deployed conveyor"
+            ],
+            "then": [
+              "the committed evidence bundle records the stored deck document with its content hash and size"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; lands on `origin/main` with files disjoint from #3187/#3178 (`seed/toolkits/media_production.json`, `crates/actions/src/toolkits/manifest.rs`, `scripts/check-agent-wiring.py`, `crates/actions/tests/agent_tool_grant.rs`, new `crates/actions/tests/media_production_toolkit.rs`, new `crates/actions/tests/demo_film_live_evidence.rs`, new `scripts/ci/tests/demo_film_live_proof.py`, `docs/evidence/t14/live/2026-12-21/*`, `docs/evidence/demo-film/2026-12-21/*`, `docs/plans/demo-film/STATUS.md`).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome is fixed by the scenarios (published toolkit + receipt + live evidence); test layout, fixture bytes and harness flags are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the documented deviation at `docs/plans/demo-film/STATUS.md:58-60` and proves the deployed demo-film path end to end instead of only in local tests.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@ee05811807b40ef9027efca875a8b5cca87983a2` (2026-12-21) and every file named in References; receipt pattern exists in `crates/actions/tests/ops_toolkit.rs`; live harness pattern exists in `scripts/ci/tests/coding_live_proof.py`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-production-toolkit-live-proof`, one PR; P1 and P2 are commits on the same branch.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six `@verify=DFLIVE-*` scenarios, each with a `Verify:` line naming a new repository test or the existing `scripts/ci/tests/agent_wiring_check.sh` harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DFLIVE-1.1",
+            "evidence": "PASS \u2014 `cargo-guard.py test -p conveyor-actions --test media_production_toolkit` \u2192 `published_media_production_toolkit_serves_the_tools_call_route ... ok` (7 passed) @ `b5fd14f744`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/media_production_toolkit.rs::published_media_production_toolkit_serves_the_tools_call_route"
+          },
+          {
+            "scenario": "DFLIVE-1.2",
+            "evidence": "PASS \u2014 `bash scripts/ci/tests/agent_wiring_check.sh` exit 0 (`--self-test` 16 forbidden fixtures red, the tree green) @ `b5fd14f744`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/agent_wiring_check.sh"
+          },
+          {
+            "scenario": "DFLIVE-1.3",
+            "evidence": "PASS \u2014 `cargo-guard.py test -p conveyor-actions --test media_production_toolkit` \u2192 `committed_serve_route_receipt_is_accepted_for_the_published_toolkit ... ok` (7 passed) @ `b5fd14f744`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/media_production_toolkit.rs::committed_serve_route_receipt_is_accepted_for_the_published_toolkit"
+          },
+          {
+            "scenario": "DFLIVE-2.1",
+            "evidence": "PASS \u2014 `cargo test -p conveyor-actions --test demo_film_live_evidence` \u2192 `live_demo_film_evidence_records_a_verified_film ... ok` (3 passed) @ `b5fd14f744`; live bundle `docs/evidence/demo-film/2026-12-21/live-proof.json`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/demo_film_live_evidence.rs::live_demo_film_evidence_records_a_verified_film"
+          },
+          {
+            "scenario": "DFLIVE-2.2",
+            "evidence": "PASS \u2014 `cargo test -p conveyor-actions --test demo_film_live_evidence` \u2192 `live_demo_film_evidence_threads_narration_marks_and_captions ... ok` (3 passed) @ `b5fd14f744`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/demo_film_live_evidence.rs::live_demo_film_evidence_threads_narration_marks_and_captions"
+          },
+          {
+            "scenario": "DFLIVE-2.3",
+            "evidence": "PASS \u2014 `cargo test -p conveyor-actions --test demo_film_live_evidence` \u2192 `live_demo_film_evidence_records_the_rendered_deck ... ok` (3 passed) @ `b5fd14f744`",
+            "evidenced": true,
+            "verify": "crates/actions/tests/demo_film_live_evidence.rs::live_demo_film_evidence_records_the_rendered_deck"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DFLIVE-1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "DFLIVE-1.2",
+            "route": "harness"
+          },
+          {
+            "id": "DFLIVE-1.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "DFLIVE-2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "DFLIVE-2.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "DFLIVE-2.3",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3285,
+      "title": "ci: close the programme_gaps loophole \u2014 an annotated placeholder dash is not a filled value",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3285",
+      "updatedAt": "2026-12-21T20:45:36Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the `programme_gaps` check to refuse a placeholder em-dash value carrying a trailing annotation while the honest `none (reason)` declaration keeps passing, so that the issue-content contract cannot be passed with a dressed-up blank.",
+        "scenarios": [
+          {
+            "key": "PROGVAL.1",
+            "name": "an annotated placeholder dash is not a filled value",
+            "part": "P1",
+            "given": [
+              "the tightened rule applies to the unit (created on/after 2026-12-22)"
+            ],
+            "when": [
+              "a Programme row carries `\u2014 (no architecture change)` or any other `\u2014 (annotation)` value"
+            ],
+            "then": [
+              "`programme_gaps` names the field as empty",
+              "the bare placeholder `\u2014` is still named empty"
+            ]
+          },
+          {
+            "key": "PROGVAL.2",
+            "name": "an honest none declaration still passes",
+            "part": "P1",
+            "given": [
+              "the tightened rule applies to the unit"
+            ],
+            "when": [
+              "a Programme row declares `none` or `none (no architecture change)`"
+            ],
+            "then": [
+              "`programme_gaps` reports no gap for the field",
+              "the issue template and form teach `none (reason)` as the sanctioned none form"
+            ]
+          },
+          {
+            "key": "PROGVAL.3",
+            "name": "a unit created before the rule is never reddened",
+            "part": "P1",
+            "given": [
+              "a unit created before 2026-12-22"
+            ],
+            "when": [
+              "the tightened validator reads a body whose Programme row carries `\u2014 (no architecture change)`"
+            ],
+            "then": [
+              "`programme_gaps` reports no gap for the field (forward-only exemption)",
+              "the #3267 body \u2014 fetched live from GitHub \u2014 passes the tightened validator"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; it lands without another unit's files. The one overlap with an open PR is `docs/plans/03-DELIVERY.md` with #3281 (PR #3284): its hunks sit in the PR/queue mechanics section (~L564\u2013670), this unit's in \u00a7 \"Issue content contract\" (~L99\u2013160) \u2014 disjoint, below the duplicate-PR threshold, and the merge queue serialises; `block-duplicate-pr.py` re-checks at PR time.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed: an annotated placeholder is not a filled value, the honest `none (reason)` passes, forward-only from 2026-12-22; delivery settles the switch name and the fixture placement.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "it removes the named gap: the contract loophole where `\u2014 (anything)` passes a Programme row as filled, measured at `scripts/ci/issue_contract.py:programme_gaps` @ main@ee05811807; 30 open unit issues already carry the template-taught shape (measured 2026-12-21), all protected by the forward-only date.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@ee05811807b4`, measured 2026-12-21; the files are `scripts/ci/issue_contract.py`, `scripts/ci/board.py`, `scripts/ci/pr_contract.py`, `scripts/ci/tests/board.sh`, `scripts/ci/tests/issue_dor.sh`, `.github/ISSUE_TEMPLATE/unit.md`, `.github/ISSUE_TEMPLATE/unit.yml`, `docs/plans/03-DELIVERY.md`, `.claude/skills/issue-create/SKILL.md`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: nine named files and one rule date.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries `@verify` and its `Verify:` (`bash scripts/ci/tests/board.sh`, a `scripts/ci/tests/*.sh` harness that prints `ok: <id>`).",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "PROGVAL.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh"
+          },
+          {
+            "scenario": "PROGVAL.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh"
+          },
+          {
+            "scenario": "PROGVAL.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/board.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "PROGVAL.1",
+            "route": "harness"
+          },
+          {
+            "id": "PROGVAL.2",
+            "route": "harness"
+          },
+          {
+            "id": "PROGVAL.3",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `PROGVAL.1` has no evidence",
+          "the DoD row for `PROGVAL.2` has no evidence",
+          "the DoD row for `PROGVAL.3` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3282,
+      "title": "ci: the guard suite is hermetic \u2014 inherited override env is scrubbed before any guard loads",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3282",
+      "updatedAt": "2026-12-21T18:04:47Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery session, I want the guard suite to scrub the inherited override environment before any guard is loaded, so that its verdicts pin the nine guards' denies regardless of the developer's shell.",
+        "scenarios": [
+          {
+            "key": "HERMENV.1",
+            "name": "an inherited CONVEYOR_PR_GATE=off no longer flips the PR-gate deny pins",
+            "part": "P1",
+            "given": [
+              "the ambient shell exports CONVEYOR_PR_GATE=off and the sibling override variables"
+            ],
+            "when": [
+              "the suite starts, scrubs them before any guard loads, and runs the case set"
+            ],
+            "then": [
+              "every PR-gate deny case still denies and the suite exits 0"
+            ]
+          },
+          {
+            "key": "HERMENV.2",
+            "name": "the guards' audit paths are suite-owned temp paths, never the home directory",
+            "part": "P2",
+            "given": [
+              "the suite scrubs the audit and state path variables at start"
+            ],
+            "when": [
+              "the ungated and thrash guard modules load and read their audit paths"
+            ],
+            "then": [
+              "both modules' AUDIT_LOG values resolve under the suite's temp root and never under [redacted-path]"
+            ]
+          },
+          {
+            "key": "HERMENV.3",
+            "name": "the scrub empties every override variable the guards honour",
+            "part": "P3",
+            "given": [
+              "the ambient env carries all nine override, state and audit variables"
+            ],
+            "when": [
+              "the suite's hermeticity case runs the scrub"
+            ],
+            "then": [
+              "none of the nine variables remains in os.environ, and the case fails if any does"
+            ]
+          },
+          {
+            "key": "HERMENV.4",
+            "name": "the pollution is real \u2014 an unscrubbed guard flips its deny",
+            "part": "P3",
+            "given": [
+              "CONVEYOR_PR_GATE=off is honoured by the PR-gate guard"
+            ],
+            "when": [
+              "the hermeticity case asks the guard before scrubbing"
+            ],
+            "then": [
+              "the PR-gate deny flips to allow, proving the pin would be red without the scrub"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `.claude/hooks/tests/test-guards.py` and adds `scripts/ci/tests/guard_env_hermetic.sh`; both files are touched by no other open unit, no `blocked-by`; lands with or without #3252.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (hermetic verdicts under a polluted env); the implementation (scrub list, placement, case shape) is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap: the suite is the guards' verification layer, and an ambient `CONVEYOR_PR_GATE=off` currently turns 11 deny pins vacuous (measured 2026-12-21).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@a82d9f0dbb`, suite blob `224a0037e1`, two files (the suite + the acceptance harness), four new pins, measured red-before exit 1 / green-after exit 0.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR, two files (the suite and its harness).",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four scenarios carry `@verify=HERMENV.1-4`, each verified by the `scripts/ci/tests/guard_env_hermetic.sh` harness that runs the suite under the polluted env and prints `ok: <id>`; the tags live in the suite this PR changes.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "HERMENV.1",
+            "evidence": "measured 2026-12-21 at `f8e4727c2e`: `bash scripts/ci/tests/guard_env_hermetic.sh` \u2192 `ok: HERMENV.1`, exit 0; the suite passes 157/157 with `CONVEYOR_PR_GATE=off` and the eight sibling vars exported (pre-fix suite at the same HEAD: exit 1, 14 of 153 flipped)",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/guard_env_hermetic.sh"
+          },
+          {
+            "scenario": "HERMENV.2",
+            "evidence": "measured 2026-12-21 at `f8e4727c2e`: harness \u2192 `ok: HERMENV.2`, exit 0; the suite's own `HERMENV.2` case asserts both guards' `AUDIT_LOG` outside `[redacted-path] and under the temp root; the harness's polluted audit/state paths stay empty",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/guard_env_hermetic.sh"
+          },
+          {
+            "scenario": "HERMENV.3",
+            "evidence": "measured 2026-12-21 at `f8e4727c2e`: harness \u2192 `ok: HERMENV.3`, exit 0; after the scrub none of the nine honoured variables remains in `os.environ`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/guard_env_hermetic.sh"
+          },
+          {
+            "scenario": "HERMENV.4",
+            "evidence": "measured 2026-12-21 at `f8e4727c2e`: harness \u2192 `ok: HERMENV.4`, exit 0; the same `gh pr create --head lane/x` command flips deny\u2192allow under `CONVEYOR_PR_GATE=off` before the scrub and denies again after \u2014 the pin is red if the scrub is removed",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/guard_env_hermetic.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "HERMENV.1",
+            "route": "harness"
+          },
+          {
+            "id": "HERMENV.2",
+            "route": "harness"
+          },
+          {
+            "id": "HERMENV.3",
+            "route": "harness"
+          },
+          {
+            "id": "HERMENV.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3281,
+      "title": "ci: latency fast paths \u2014 docs-only merge_group, parallel design-pack, balanced shards, preflight-affected",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3281",
+      "updatedAt": "2026-12-21T22:49:32Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor delivery engineer, I want docs-only queue entries, design-pack work, runtime-balanced test shards and non-required workflows to stop paying the expensive paths they do not need, so that a PR's and the merge queue's wall clock and hosted-runner consumption drop while every required context still reports and no check is weakened.",
+        "scenarios": [
+          {
+            "key": "CI-LATENCY.1",
+            "name": "a docs-only queue entry skips the shards but every required context reports",
+            "part": "P1",
+            "given": [
+              "a merge_group diff from origin/main's merge-base whose every path is docs, .claude or a markdown file"
+            ],
+            "when": [
+              "classify runs for the queue"
+            ],
+            "then": [
+              "docs_only=true and the shard plan is docs-only with shard-plan (docs-only) skipped",
+              "checks-early, checks-fast and checks-shard skip while checks-merge and checks report success",
+              "verdict.py and merge_proven.py accept the skip only with the valid docs-only marker",
+              "unreadable, unowned or CI-path diffs keep the full plan and are red when shards are missing"
+            ]
+          },
+          {
+            "key": "CI-LATENCY.2",
+            "name": "the design-pack aggregator waits for data groups and surfaces",
+            "part": "P2",
+            "given": [
+              "a design change selecting design_needed=true and surfaces_needed=true"
+            ],
+            "when": [
+              "the ci-public workflow runs"
+            ],
+            "then": [
+              "design-pack needs design-data and design-surfaces and fails if either fails",
+              "the DATA list is partitioned into balanced groups covering every command exactly once",
+              "design-data runs the data groups and design-surfaces runs the SURFACES list",
+              "design-precheck retains its design_needed gate on the shard need"
+            ]
+          },
+          {
+            "key": "CI-LATENCY.3",
+            "name": "data-only changes skip surfaces while design checks remain selected",
+            "part": "P3",
+            "given": [
+              "a change only to docs/design/data/claims.json or docs/decisions or seed"
+            ],
+            "when": [
+              "classify_paths.py evaluates design and surfaces"
+            ],
+            "then": [
+              "design is true and surfaces is false",
+              "a docs/design docs or surface source change selects both",
+              "empty or unreadable input fails closed true for both"
+            ]
+          },
+          {
+            "key": "CI-LATENCY.4",
+            "name": "the four shards balance by measured runtime and cover the workspace",
+            "part": "P4",
+            "given": [
+              "the recorded measured runtime weights for every workspace package and conveyor-actions target"
+            ],
+            "when": [
+              "shard_packages.py assigns the full workspace to four shards"
+            ],
+            "then": [
+              "the shard runtime weights are within the 1.5x bound and far flatter than the target-count split",
+              "every workspace test target and lib is covered exactly once",
+              "affected selection still uses its smallest safe leg count"
+            ]
+          },
+          {
+            "key": "CI-LATENCY.5",
+            "name": "doctests run separately and gate the aggregate",
+            "part": "P5",
+            "given": [
+              "a code pull_request or merge_group"
+            ],
+            "when": [
+              "checks-doc runs"
+            ],
+            "then": [
+              "the doctest command runs with Postgres and Redis services",
+              "checks-shard has no doctest step",
+              "checks-merge and checks red when checks-doc fails and accept its path-gated skip"
+            ]
+          },
+          {
+            "key": "CI-LATENCY.6",
+            "name": "the gate jobs own classification and required workflows stay unfiltered",
+            "part": "P6",
+            "given": [
+              "the web and walk workflows"
+            ],
+            "when": [
+              "the workflows are inspected and the gate decision scripts run"
+            ],
+            "then": [
+              "web-gate and walk-gate run the classifier and preserve the required context names and outputs",
+              "non-required workflows board, delivery and queue-alarm carry safe path filters",
+              "no workflow owning a required context carries a top-level paths filter"
+            ]
+          },
+          {
+            "key": "CI-LATENCY.7",
+            "name": "same-repo PR saves are scoped, forks never save and main's key is distinct",
+            "part": "P7",
+            "given": [
+              "the rust-cache steps in checks-fast and checks-shard"
+            ],
+            "when": [
+              "the workflow save-if and key expressions are inspected and evaluated"
+            ],
+            "then": [
+              "a same-repo PR saves under a key scoped to that PR",
+              "a fork PR never saves",
+              "main/merge_group keep their own key and cannot be overwritten by a PR save"
+            ]
+          },
+          {
+            "key": "CI-LATENCY.8",
+            "name": "the skill contract and fixtures match the workflow",
+            "part": "P8",
+            "given": [
+              "the updated ci-public, web and walk workflows"
+            ],
+            "when": [
+              "the skill contract check and offline fixtures run"
+            ],
+            "then": [
+              "conveyor-ci-flow names docs-only merge_group, parallel design-pack, balanced shards, checks-doc and cache scoping",
+              "the fixtures refuse a regression to the old shapes"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only conveyor CI workflows, `scripts/ci/*.py|sh`, `scripts/ci/tests/*`, `.claude/skills/conveyor-ci-flow/SKILL.md` and `.claude/skills/queue-operations/SKILL.md`; no blocked-by dependency and no other unit's files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes (docs-only queue fast path, parallel design-pack behind design-pack, runtime-balanced shards + separate doctests, folded classify + safe non-required path filters, PR-scoped cache saves) are fixed; exact group partitions and helper structure settle at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes measured shard-1 skew (46m31s vs 24\u201329m in run 50806429469), the ~15m serial design-pack critical path, duplicate classify jobs in web/walk, and cold PR rust-cache restores while keeping every required context reporting.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@a82d9f0dbb`; files and test harnesses are named in References; measured job durations and the ~90-entry DATA list are counted.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-ci-latency-fast-paths`, one PR; all changes are CI static/shell/Python fixtures with no local Rust compile.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify=CI-LATENCY.*` id and a `Verify:` command in a changed offline harness.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CI-LATENCY.1",
+            "evidence": "`bash scripts/ci/tests/ci_shard_contract.sh` exit 0 (ok: CI-LATENCY.1); `bash scripts/ci/tests/merge_proven.sh` exit 0; docs-only marker is the only shard waiver and the aggregate reports success at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_shard_contract.sh"
+          },
+          {
+            "scenario": "CI-LATENCY.2",
+            "evidence": "`bash scripts/ci/tests/design_pack.sh` exit 0: passed=43 failed=0 (ok: CI-LATENCY.2); `design_pack_cap.sh` 20/20; `design_pack_teardown.sh` 18/18 at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/design_pack.sh"
+          },
+          {
+            "scenario": "CI-LATENCY.3",
+            "evidence": "`bash scripts/ci/tests/classify_paths_contract.sh` exit 0 (ok: CI-LATENCY.3) at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/classify_paths_contract.sh"
+          },
+          {
+            "scenario": "CI-LATENCY.4",
+            "evidence": "`bash scripts/ci/tests/shard_package_split.sh` exit 0: weights [3238, 3238, 3295, 3237], max/min 1.02 (ok: CI-LATENCY.4) at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/shard_package_split.sh"
+          },
+          {
+            "scenario": "CI-LATENCY.5",
+            "evidence": "`bash scripts/ci/tests/ci_shard_contract.sh` exit 0 (ok: CI-LATENCY.5); checks-shard has no doctest step and checks-doc is required at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_shard_contract.sh"
+          },
+          {
+            "scenario": "CI-LATENCY.6",
+            "evidence": "`bash scripts/ci/tests/ci_wiring.sh` exit 0 (ok: CI-LATENCY.6); actionlint all workflows exit 0; `bash scripts/ci/early-gate.sh` exit 0 at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_wiring.sh"
+          },
+          {
+            "scenario": "CI-LATENCY.7",
+            "evidence": "`bash scripts/ci/tests/ci_wiring.sh` exit 0 (ok: CI-LATENCY.7); PR-scoped key checks-pr-<n>, forks never save, main key distinct at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_wiring.sh"
+          },
+          {
+            "scenario": "CI-LATENCY.8",
+            "evidence": "`bash scripts/ci/tests/ci_wiring.sh` exit 0 (ok: CI-LATENCY.8); `python3 -I scripts/check-skills.py --check` exit 0; early-gate exit 0 at `88d2e4db6e91fa7b2033505cd8975494a7585b88`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_wiring.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CI-LATENCY.1",
+            "route": "harness"
+          },
+          {
+            "id": "CI-LATENCY.2",
+            "route": "harness"
+          },
+          {
+            "id": "CI-LATENCY.3",
+            "route": "harness"
+          },
+          {
+            "id": "CI-LATENCY.4",
+            "route": "harness"
+          },
+          {
+            "id": "CI-LATENCY.5",
+            "route": "harness"
+          },
+          {
+            "id": "CI-LATENCY.6",
+            "route": "harness"
+          },
+          {
+            "id": "CI-LATENCY.7",
+            "route": "harness"
+          },
+          {
+            "id": "CI-LATENCY.8",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3280,
+      "title": "fix(inference-router): shorten Laya classifier rubric criteria to remove example bias",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3280",
+      "updatedAt": "2026-12-21T17:21:05Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As an inference-router operator preparing Laya route-small go-live, I want the tool-free and tool-bearing classifier rubrics to use concise criteria that score obvious simple prompts as small-safe and hard reasoning, live-data and multi-step prompts as not-small, so that the production gate routes simple traffic to the small tier without misrouting code, maths, planning or live-data work.",
+        "scenarios": [
+          {
+            "key": "layarub.toolfree",
+            "name": "Tool-free request bodies carry the shortened v2 criteria and preserve the binary contract",
+            "part": "P1",
+            "given": [
+              "the tool-free rubric constants and request_body_for for ToolFreeShort and ToolFreeLong"
+            ],
+            "when": [
+              "a classifier request body is built"
+            ],
+            "then": [
+              "the small_safe and task_fit questions keep their two binary choice keys and ids",
+              "the small and not_small criteria are concise and free of the long e.g. example lists",
+              "the criteria state that small is safe only for simple tasks without external data, tools or multi-step reasoning"
+            ]
+          },
+          {
+            "key": "layarub.toolbearing",
+            "name": "Tool-bearing request bodies carry the shortened v2 criteria and preserve the binary contract",
+            "part": "P2",
+            "given": [
+              "the tool-bearing rubric constants and request_body_for for ToolBearing"
+            ],
+            "when": [
+              "a classifier request body is built"
+            ],
+            "then": [
+              "the small_safe and task_fit questions keep their two binary choice keys and ids",
+              "the criteria are concise and free of the long e.g. example lists",
+              "the criteria state that small is safe only for one simple declared tool call or a direct answer without planning or multi-step reasoning",
+              "multi-step dependent tool calls, code execution and undeclared tools are not small"
+            ]
+          },
+          {
+            "key": "layarub.versions",
+            "name": "New rubric versions are stamped and calibration sweeps keep versions separate",
+            "part": "P3",
+            "given": [
+              "the rubric version functions and the calibration report SQL"
+            ],
+            "when": [
+              "rubric_version is called for ToolFreeShort, ToolFreeLong and ToolBearing"
+            ],
+            "then": [
+              "tool-free returns small_safe_corroborated_v2 and tool-bearing returns small_safe_corroborated_tools_v2",
+              "PROMPT_VERSION remains laya_state_v3",
+              "the calibration report groups threshold sweeps by rubric_version without hardcoding one version"
+            ]
+          },
+          {
+            "key": "layarub.fixtures",
+            "name": "Labelled fixtures pass simple and reject hard at the production thresholds",
+            "part": "P3",
+            "given": [
+              "the labelled tool-free and tool-bearing fixtures with their measured v2 Laya answers"
+            ],
+            "when": [
+              "the production thresholds 0.58/0.58/0.06 and 0.60/0.60/0.06 are applied through the pure gate decision"
+            ],
+            "then": [
+              "all 8 simple tool-free fixtures route small and all 6 hard tool-free fixtures stay normal",
+              "all 4 simple tool-bearing fixtures route small and all 4 hard tool-bearing fixtures stay normal"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; touches only `apps/inference-router/src/laya.rs`, `apps/inference-router/scripts/laya-calibration-report.sql` and the new `apps/inference-router/tests/laya_rubric.rs`; file-disjoint from open #3279.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (concise v2 rubric wording that passes simple and rejects hard at existing production thresholds) is fixed; the exact final wording is settled against the live measurement recorded at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured go-live residual where only 1/8 simple tool-free and 0/4 simple tool-bearing fixtures passed the existing thresholds with the long example-laden rubric.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@a82d9f0dbb8`, every touched file named, and the live probe measured both before and after probabilities on 14 tool-free and 8 tool-bearing labelled fixtures.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; no migration, API, policy threshold or state-format change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify` id and a `Verify:` targeting a test in `apps/inference-router/tests/laya_rubric.rs` executed by the nextest checks shards; the live measurement is recorded as PR evidence without requiring network in unit tests.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "layarub.toolfree",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_rubric.rs::tool_free_rubric_uses_short_v2_criteria"
+          },
+          {
+            "scenario": "layarub.toolbearing",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_rubric.rs::tool_bearing_rubric_uses_short_v2_criteria"
+          },
+          {
+            "scenario": "layarub.versions",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_rubric.rs::rubric_versions_bumped_and_calibration_report_keeps_versions_separate"
+          },
+          {
+            "scenario": "layarub.fixtures",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_rubric.rs::labelled_fixtures_pass_simple_and_reject_hard_at_production_thresholds"
+          }
+        ],
+        "routes": [
+          {
+            "id": "layarub.toolfree",
+            "route": "test:rust"
+          },
+          {
+            "id": "layarub.toolbearing",
+            "route": "test:rust"
+          },
+          {
+            "id": "layarub.versions",
+            "route": "test:rust"
+          },
+          {
+            "id": "layarub.fixtures",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `layarub.toolfree` has no evidence",
+          "the DoD row for `layarub.toolbearing` has no evidence",
+          "the DoD row for `layarub.versions` has no evidence",
+          "the DoD row for `layarub.fixtures` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3279,
+      "title": "fix(inference-router): Laya go-live residuals \u2014 quality floor, default policy backoff, threshold preservation and small-route timeout",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3279",
+      "updatedAt": "2026-12-21T21:51:29Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As an inference-router operator, I want Laya's quality floor, default-policy backoff, threshold preservation and small-route timeout to behave safely for every tenant, so that a go-live default policy backs off on poor judged quality, an admin's calibrated thresholds are never zeroed by an automatic sweep, and cold small-tier dispatches have enough budget without losing the 5-second Laya classification timeout.",
+        "scenarios": [
+          {
+            "key": "LAYAGR-1.1",
+            "name": "Absolute floor breaches with 20 judged candidate samples even without a control arm",
+            "part": "P1",
+            "given": [
+              "a quality summary with 20 judged candidate samples and no control samples"
+            ],
+            "when": [
+              "the floor is evaluated with a configured 0.80 floor"
+            ],
+            "then": [
+              "a candidate average of 0.79 is a quality_floor_breach and 0.82 is floor_ok",
+              "19 candidate samples are insufficient_candidate_samples with no breach"
+            ]
+          },
+          {
+            "key": "LAYAGR-1.2",
+            "name": "Relative control delta is evaluated and recorded beside the absolute floor",
+            "part": "P1",
+            "given": [
+              "20 judged candidate samples above the absolute floor and 20 control samples"
+            ],
+            "when": [
+              "the candidate average is more than 0.05 below the control average"
+            ],
+            "then": [
+              "the outcome is quality_floor_breach even though the absolute floor passed",
+              "the evidence records the floor, epsilon, outcome and which comparison breached"
+            ]
+          },
+          {
+            "key": "LAYAGR-2.1",
+            "name": "An enabled enforce default policy backs off on aggregate poor candidate quality",
+            "part": "P2",
+            "given": [
+              "an enabled enforce default policy at version 1 for a traffic class",
+              "20 judged candidate samples and 20 judged control samples across tenants without overrides"
+            ],
+            "when": [
+              "the policy updater runs with candidate quality below the floor"
+            ],
+            "then": [
+              "a new default policy version 2 is stored with mode off, enabled false and backoff evidence",
+              "the default history records actor_kind policy_updater with a null actor_ref_hash",
+              "policy_epoch bumps once, the cache serves version 2 and the breach metric increments",
+              "a second updater pass churns no further version"
+            ]
+          },
+          {
+            "key": "LAYAGR-2.2",
+            "name": "Overridden tenants are excluded and floor_ok or insufficient samples do not churn",
+            "part": "P2",
+            "given": [
+              "an enabled enforce default policy, a tenant with a per-class override scoring poorly, and a non-overridden tenant with fewer than 20 judged candidate samples"
+            ],
+            "when": [
+              "the updater runs and then runs again after the non-overridden tenant has 20 floor_ok candidate samples"
+            ],
+            "then": [
+              "the overridden tenant's samples are excluded from the default summary",
+              "neither pass stores a default version, changes the policy, history or epoch, or increments the breach metric"
+            ]
+          },
+          {
+            "key": "LAYAGR-3.1",
+            "name": "Deriving a policy preserves calibrated thresholds without qualifying judged evidence",
+            "part": "P3",
+            "given": [
+              "an enabled enforce policy calibrated to thresholds 0.70/0.70/0.10"
+            ],
+            "when": [
+              "derive_policy runs over agreeing high-probability shadow samples with no or insufficient judged samples"
+            ],
+            "then": [
+              "the derived policy is identical to the previous policy with thresholds unchanged"
+            ]
+          },
+          {
+            "key": "LAYAGR-3.2",
+            "name": "The updater leaves a calibrated tenant override's thresholds untouched",
+            "part": "P3",
+            "given": [
+              "a stored tenant override calibrated to thresholds 0.72/0.68/0.12 and agreeing shadow observations"
+            ],
+            "when": [
+              "the policy updater runs first without judged samples and then with 20 floor_ok judged candidate/control samples"
+            ],
+            "then": [
+              "no new policy version is stored and the loaded thresholds remain 0.72/0.68/0.12, not zeroed"
+            ]
+          },
+          {
+            "key": "LAYAGR-4.1",
+            "name": "Small timeout config defaults, validates and stays independent of the classify timeout",
+            "part": "P4",
+            "given": [
+              "config lookup without the small timeout variable"
+            ],
+            "when": [
+              "the config is parsed"
+            ],
+            "then": [
+              "laya_small_timeout_ms is 15000 and laya_timeout_ms is 5000",
+              "an explicit small timeout parses and a value of 0 or non-number is a boot error"
+            ]
+          },
+          {
+            "key": "LAYAGR-4.2",
+            "name": "Buffered and streaming small-route dispatch time out on the small budget and fall back",
+            "part": "P4",
+            "given": [
+              "an enforce policy, a fast Laya stub, a slow small provider and a normal provider",
+              "a small timeout shorter than the small provider delay and the classify timeout"
+            ],
+            "when": [
+              "a buffered completion and a streaming completion are routed small"
+            ],
+            "then": [
+              "each small attempt times out on the small budget and the normal provider serves the response"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only `apps/inference-router/src/{laya_policy,laya_worker,config}.rs`, `router/completions.rs` and their Laya test files; no other open unit or lane owns these files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (floor evaluation, default backoff, threshold preservation, timeout config) is fixed; exact helper names and test decomposition are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the four remaining Laya go-live code defects: unapplied quality floor, unprotected defaults, zeroed calibrated thresholds and a too-short small-route budget.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@a82d9f0dbb8`, four source files and four test files are named with existing symbols and measured current state.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR in the inference-router app; no migration and no admin API change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "eight `@verify` scenarios each bind to a Rust integration test in a changed test file via the listed `Verify:` commands.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "LAYAGR-1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_policy.rs::quality_floor_evaluates_absolute_floor_without_control_samples"
+          },
+          {
+            "scenario": "LAYAGR-1.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_policy.rs::quality_floor_evaluates_relative_control_delta_with_evidence"
+          },
+          {
+            "scenario": "LAYAGR-2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_residual.rs::default_policy_updater_backs_off_on_quality_floor_breach"
+          },
+          {
+            "scenario": "LAYAGR-2.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_residual.rs::default_policy_updater_excludes_overrides_and_does_not_churn"
+          },
+          {
+            "scenario": "LAYAGR-3.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_policy.rs::derive_policy_preserves_calibrated_thresholds_without_judged_evidence"
+          },
+          {
+            "scenario": "LAYAGR-3.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime_defects.rs::updater_preserves_calibrated_tenant_thresholds_without_judged_evidence"
+          },
+          {
+            "scenario": "LAYAGR-4.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_policy.rs::config_laya_small_timeout_defaults_and_validation"
+          },
+          {
+            "scenario": "LAYAGR-4.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::laya_small_route_uses_small_timeout_for_buffered_and_streaming_dispatch"
+          }
+        ],
+        "routes": [
+          {
+            "id": "LAYAGR-1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAGR-1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAGR-2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAGR-2.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAGR-3.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAGR-3.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAGR-4.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAGR-4.2",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `LAYAGR-1.1` has no evidence",
+          "the DoD row for `LAYAGR-1.2` has no evidence",
+          "the DoD row for `LAYAGR-2.1` has no evidence",
+          "the DoD row for `LAYAGR-2.2` has no evidence",
+          "the DoD row for `LAYAGR-3.1` has no evidence",
+          "the DoD row for `LAYAGR-3.2` has no evidence",
+          "the DoD row for `LAYAGR-4.1` has no evidence",
+          "the DoD row for `LAYAGR-4.2` has no evidence"
+        ]
+      }
+    },
+    {
       "number": 3275,
       "title": "fix: blog publish moves RQ status only on demonstrated or measured evidence",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3275",
-      "updatedAt": "2026-12-21T12:17:24Z",
+      "updatedAt": "2026-12-21T19:12:07Z",
       "labels": [
         {
           "name": "unit",
@@ -151,9 +3670,9 @@
     {
       "number": 3274,
       "title": "fix: B-023 source identity, capture preservation and artefact integrity",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3274",
-      "updatedAt": "2026-12-21T11:50:14Z",
+      "updatedAt": "2026-12-21T22:50:38Z",
       "labels": [
         {
           "name": "unit",
@@ -240,10 +3759,10 @@
             "name": "A retired book source needs a claim from its captured secondary source and accepts one",
             "part": "P2",
             "given": [
-              "vocabulary metadata marking imai-gemba-kaizen kind secondary"
+              "the pinned vocabulary with imai-gemba-kaizen unmodified as a book source"
             ],
             "when": [
-              "a research reference carries only a conveyor repo-path claim and matching artefact",
+              "a research reference carries only a conveyor repo-path claim and matching artefact, with or without the vocabulary",
               "a reference carries a lean.org captured secondary source with a section-heading claim and a repo_path claim with matching artefact and date"
             ],
             "then": [
@@ -302,7 +3821,7 @@
             "name": "Repository-document captures and post-published dates are refused",
             "part": "P3",
             "given": [
-              "a plan carrying a capture with a GitHub blob URL",
+              "a plan carrying a capture with a GitHub blob, raw, tree or repository-path URL",
               "an article manifest with published 2026-12-18 and a dossier artefact dated 2026-12-19 or a capture fetched 2026-12-21"
             ],
             "when": [
@@ -312,6 +3831,7 @@
             "then": [
               "it refuses with code source_capture_invalid before any transport call",
               "it refuses with code date_after_published before any transport call",
+              "an article without a build manifest or with an unparseable published or capture date refuses before any transport call",
               "a merged dossier's artefact rows carry the claim stable id, a typed kind, a non-empty ref and a valid date"
             ]
           }
@@ -463,7 +3983,7 @@
       "title": "fix: B-023 publication integrity \u2014 design/status grounding, process leaks and marker-strip spacing",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3273",
-      "updatedAt": "2026-12-21T13:04:04Z",
+      "updatedAt": "2026-12-21T21:10:21Z",
       "labels": [
         {
           "name": "unit",
@@ -640,49 +4160,49 @@
         "dod": [
           {
             "scenario": "B023INT.1",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-blog b023_integrity 4 passed, incl. capture metadata; targeted `cargo-guard.py test -p conveyor-blog --test b023_integrity` 4 passed exit 0 at 1c96ab8f1b); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/blog/tests/b023_integrity.rs::capture_metadata_is_extracted_from_the_design_document"
           },
           {
             "scenario": "B023INT.2",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-blog b023_integrity 4 passed; targeted `cargo-guard.py test -p conveyor-blog --test b023_integrity` 4 passed exit 0 at 1c96ab8f1b); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/blog/tests/b023_integrity.rs::design_status_claims_fail_as_unbuilt_and_date_mismatched"
           },
           {
             "scenario": "B023INT.3",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-workflow blog_integrity_prompts 3 passed; targeted `cargo-guard.py test -p conveyor-workflow --test blog_integrity_prompts --test blog_review --test blog_fanout --test blog_divergent --test blog_divergent_identity --test blog_authoring_contract --test blog_research --test blog_handoff --test blog_review_ceiling --test definition_validate --test blog_optional_slices` 90 passed exit 0 at 328cd92124); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_integrity_prompts.rs::prompts_require_status_date_fidelity_and_seed_matches"
           },
           {
             "scenario": "B023INT.4",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-blog b023_integrity 4 passed; targeted `cargo-guard.py test -p conveyor-blog --test b023_integrity` 4 passed exit 0 at 1c96ab8f1b); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/blog/tests/b023_integrity.rs::process_leak_sentences_fail_in_claim_map"
           },
           {
             "scenario": "B023INT.5",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-workflow blog_integrity_prompts 3 passed and conveyor-actions blog_review 12 passed incl. review_rows_include_status_and_process_leak; targeted `cargo-guard.py test -p conveyor-actions --test blog_review --test schema_contract` 12 + 8 passed exit 0 at 328cd92124); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_integrity_prompts.rs::prompts_forbid_process_leaks_and_review_rows_map_to_beats"
           },
           {
             "scenario": "B023INT.6",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-blog render 39 passed incl. claim-marker stripping; targeted `cargo-guard.py test -p conveyor-blog --test render` 39 passed exit 0 at 1c96ab8f1b); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/blog/tests/render.rs::claim_marker_stripping_leaves_no_stray_spaces_before_punctuation"
           },
           {
             "scenario": "B023INT.7",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-blog b023_integrity 4 passed; targeted `cargo-guard.py test -p conveyor-blog --test b023_integrity` 4 passed exit 0 at 1c96ab8f1b); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/blog/tests/b023_integrity.rs::live_pilot_patterns_render_without_stray_spaces"
           },
           {
             "scenario": "B023INT.8",
-            "evidence": "pending",
+            "evidence": "`bash scripts/ci/gate-affected.sh --no-fetch` exit 0 (check 2b: conveyor-workflow blog_integrity_prompts 3 passed; targeted `cargo-guard.py test -p conveyor-workflow --test blog_integrity_prompts --test blog_research` passed exit 0 at 328cd92124); sha `0f3b81f6ce78e70f74f2741389f5126c0d723af6`",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_integrity_prompts.rs::outline_prompt_requires_evidence_rq_coherence"
           }
@@ -924,9 +4444,9 @@
     {
       "number": 3267,
       "title": "conveyor gate/drift remediation: hook contract, push-range refusal, DoR audit, docs accuracy, worktree gating",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3267",
-      "updatedAt": "2026-12-21T11:57:57Z",
+      "updatedAt": "2026-12-21T14:55:43Z",
       "labels": []
     },
     {
@@ -934,7 +4454,7 @@
       "title": "ci: three different jobs are named classify \u2014 required-check configuration is ambiguous",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3262",
-      "updatedAt": "2026-12-21T08:50:28Z",
+      "updatedAt": "2026-12-21T20:53:38Z",
       "labels": []
     },
     {
@@ -942,7 +4462,7 @@
       "title": "ci: preflight.yml delegates the compile verdict to one SHA of an external archetype, no currency check",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3261",
-      "updatedAt": "2026-12-21T08:50:27Z",
+      "updatedAt": "2026-12-21T20:53:40Z",
       "labels": []
     },
     {
@@ -950,15 +4470,15 @@
       "title": "security: queue-alarm.yml carries the repo's broadest write token on a self-hosted runner \u2014 suspected heal\u2192ci\u2192alarm loop",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3260",
-      "updatedAt": "2026-12-21T08:50:25Z",
+      "updatedAt": "2026-12-21T20:53:39Z",
       "labels": []
     },
     {
       "number": 3259,
       "title": "scripts: push-check.sh passes vacuously when no push range resolves",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3259",
-      "updatedAt": "2026-12-21T11:01:34Z",
+      "updatedAt": "2026-12-21T14:54:28Z",
       "labels": []
     },
     {
@@ -990,7 +4510,7 @@
       "title": "docs: queue-operations skill points at codeql.yml, a workflow that does not exist",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3255",
-      "updatedAt": "2026-12-21T08:50:19Z",
+      "updatedAt": "2026-12-21T20:53:42Z",
       "labels": []
     },
     {
@@ -998,23 +4518,23 @@
       "title": "ci: checks aggregator tolerates a cancelled policy run and a skipped/cancelled pr-contract run",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3254",
-      "updatedAt": "2026-12-21T08:50:18Z",
+      "updatedAt": "2026-12-21T20:53:37Z",
       "labels": []
     },
     {
       "number": 3253,
       "title": "hooks: gate-stamp TTL mismatch \u2014 refusals skill says 60 minutes, block-ungated-pr.py enforces 30",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3253",
-      "updatedAt": "2026-12-21T11:01:34Z",
+      "updatedAt": "2026-12-21T14:54:27Z",
       "labels": []
     },
     {
       "number": 3252,
       "title": "hooks: DOR_VERDICT_JSON replaces the DoR verdict from the environment, unaudited",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3252",
-      "updatedAt": "2026-12-21T11:01:34Z",
+      "updatedAt": "2026-12-21T14:54:27Z",
       "labels": []
     },
     {
@@ -1022,7 +4542,7 @@
       "title": "ci: 19 of 22 workflows gate nothing \u2014 not required, not on the checks aggregator",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3251",
-      "updatedAt": "2026-12-21T08:50:15Z",
+      "updatedAt": "2026-12-21T20:53:44Z",
       "labels": []
     },
     {
@@ -1030,7 +4550,7 @@
       "title": "fix: B-023 review cites a listed book source and repairs citation findings",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3250",
-      "updatedAt": "2026-12-21T13:57:15Z",
+      "updatedAt": "2026-12-21T21:17:28Z",
       "labels": [
         {
           "name": "unit",
@@ -1148,7 +4668,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "no `blocked-by`; touches `crates/workflow/src/blog_review.rs` (prompts and `certify_finalN` graph), `crates/workflow/src/blog.rs` (prompts), `crates/blog/tests/b023_source_citation.rs`, `crates/workflow/tests/blog_review.rs`, `crates/workflow/tests/blog_authoring_contract.rs`, `crates/workflow/tests/blog_handoff.rs`, `crates/actions/tests/blog_seam_variable.rs`, `seed/processes/workflows/catalogue.yaml` (only `blog.review`/`blog.divergent_authoring`), and `docs/plans/blog/B05-divergent-authoring.md`/`B06-review-and-validation.md`; shares only `catalogue.yaml` with open #3248 in a different workflow key.",
+            "evidence": "no `blocked-by`; touches `crates/workflow/src/blog_review.rs` (prompts and `certify_finalN` graph), `crates/workflow/src/blog.rs` (prompts), `crates/blog/tests/b023_source_citation.rs`, `crates/workflow/tests/blog_review.rs`, `crates/workflow/tests/blog_authoring_contract.rs`, `crates/workflow/tests/blog_handoff.rs`, `crates/workflow/tests/blog_optional_slices.rs`, `crates/workflow/tests/blog_divergent_identity.rs`, `crates/actions/tests/blog_seam_variable.rs`, `seed/processes/workflows/catalogue.yaml` (only `blog.review`/`blog.divergent_authoring`), and `docs/plans/blog/B05-divergent-authoring.md`/`B06-review-and-validation.md`; shares only `catalogue.yaml` with open #3248 in a different workflow key.",
             "met": true
           },
           {
@@ -1180,37 +4700,37 @@
         "dod": [
           {
             "scenario": "B023CIT.1",
-            "evidence": "`python3 [redacted-path] test -p conveyor-blog --test b023_source_citation --locked` \u2192 1 passed, 0 failed, exit 0 at `a459feaf4dbe7dd2beeec36e23e8eefb7db26104`",
+            "evidence": "`python3 [redacted-path] test -p conveyor-blog --test b023_source_citation --locked` \u2192 1 passed, 0 failed, exit 0 at `d9a234305af4f949b9a30e3ffb6738191ba4224b`",
             "evidenced": true,
             "verify": "crates/blog/tests/b023_source_citation.rs::listed_book_source_citation_parity"
           },
           {
             "scenario": "B023CIT.2",
-            "evidence": "`python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_authoring_contract --test blog_review_ceiling --test blog_fanout --test blog_handoff --test blog_optional_slices --locked` \u2192 blog_review 10 passed, 0 failed; exit 0 at `a459feaf4dbe7dd2beeec36e23e8eefb7db26104`",
+            "evidence": "`python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_authoring_contract --test blog_review_ceiling --test blog_fanout --test blog_handoff --test blog_optional_slices --test blog_divergent_identity --locked` \u2192 blog_review 10 passed, 0 failed; exit 0 at `d9a234305af4f949b9a30e3ffb6738191ba4224b`",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_review.rs::review_prompts_require_declared_source_citation_and_fixer_repair"
           },
           {
             "scenario": "B023CIT.3",
-            "evidence": "`python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_authoring_contract --test blog_review_ceiling --test blog_fanout --test blog_handoff --test blog_optional_slices --locked` \u2192 blog_authoring_contract 2 passed, 0 failed; exit 0 at `a459feaf4dbe7dd2beeec36e23e8eefb7db26104`",
+            "evidence": "`python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_authoring_contract --test blog_review_ceiling --test blog_fanout --test blog_handoff --test blog_optional_slices --test blog_divergent_identity --locked` \u2192 blog_authoring_contract 2 passed, 0 failed; exit 0 at `d9a234305af4f949b9a30e3ffb6738191ba4224b`",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_authoring_contract.rs::authoring_prompts_require_every_listed_source_cited"
           },
           {
             "scenario": "B023CIT.4",
-            "evidence": "`python3 [redacted-path] test -p conveyor-actions --test blog_review --test blog_review_fix --test blog_review_converge --test blog_pipeline --test blog_seam_variable --locked` \u2192 blog_seam_variable 21 passed, 0 failed; exit 0 at `a459feaf4dbe7dd2beeec36e23e8eefb7db26104`",
+            "evidence": "`python3 [redacted-path] test -p conveyor-actions --test inspection_action --test blog_review --test blog_review_fix --test blog_review_converge --test blog_seam_variable --locked` \u2192 blog_seam_variable 21 passed, 0 failed; exit 0 at `d9a234305af4f949b9a30e3ffb6738191ba4224b`",
             "evidenced": true,
             "verify": "crates/actions/tests/blog_seam_variable.rs::seeded_review_live_citation_fix_resolves_the_declared_source_check"
           },
           {
             "scenario": "B023CIT.5",
-            "evidence": "`python3 [redacted-path] test -p conveyor-actions --test blog_review --test blog_review_fix --test blog_review_converge --test blog_pipeline --test blog_seam_variable --locked` \u2192 blog_seam_variable 21 passed, 0 failed; exit 0 at `a459feaf4dbe7dd2beeec36e23e8eefb7db26104`",
+            "evidence": "`python3 [redacted-path] test -p conveyor-actions --test inspection_action --test blog_review --test blog_review_fix --test blog_review_converge --test blog_seam_variable --locked` \u2192 blog_seam_variable 21 passed, 0 failed; exit 0 at `d9a234305af4f949b9a30e3ffb6738191ba4224b`",
             "evidenced": true,
             "verify": "crates/actions/tests/blog_seam_variable.rs::seeded_review_live_citation_omission_terminates_review_terminal_pass"
           },
           {
             "scenario": "B023CIT.6",
-            "evidence": "`python3 [redacted-path] test -p conveyor-actions --test blog_review --test blog_review_fix --test blog_review_converge --test blog_pipeline --test blog_seam_variable --locked` \u2192 blog_seam_variable 21 passed, 0 failed; exit 0 at `a459feaf4dbe7dd2beeec36e23e8eefb7db26104`",
+            "evidence": "`python3 [redacted-path] test -p conveyor-actions --test inspection_action --test blog_review --test blog_review_fix --test blog_review_converge --test blog_seam_variable --locked` \u2192 blog_seam_variable 21 passed, 0 failed; exit 0 at `d9a234305af4f949b9a30e3ffb6738191ba4224b`",
             "evidenced": true,
             "verify": "crates/actions/tests/blog_seam_variable.rs::seeded_review_editor_row_citation_finding_repairs_and_passes"
           }
@@ -1250,9 +4770,9 @@
     {
       "number": 3248,
       "title": "fix: B-023 research_compose maps a comma-joined candidate source_id and prompts JSON-only",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3248",
-      "updatedAt": "2026-12-21T09:00:17Z",
+      "updatedAt": "2026-12-21T14:54:26Z",
       "labels": [
         {
           "name": "unit",
@@ -2748,9 +6268,9 @@
     {
       "number": 3209,
       "title": "feat: BYO tenant service registration and retirement of byo_mode",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3209",
-      "updatedAt": "2026-12-21T10:27:30Z",
+      "updatedAt": "2026-12-21T18:04:47Z",
       "labels": [
         {
           "name": "unit",
@@ -3553,7 +7073,7 @@
       "title": "feat(media): media.jeveration_text_to_image external action over the Jeveration model host",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3200",
-      "updatedAt": "2026-12-21T05:17:51Z",
+      "updatedAt": "2026-12-21T17:05:06Z",
       "labels": [
         {
           "name": "unit",
@@ -3713,43 +7233,43 @@
         "dod": [
           {
             "scenario": "JEVT2I.P1.1",
-            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::jeveration_is_registrable_and_byo_only` (Rust sources unchanged since `1a26bf5cf`)",
+            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::jeveration_is_registrable_and_byo_only` (at `32e0d31aa`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::jeveration_is_registrable_and_byo_only"
           },
           {
             "scenario": "JEVT2I.P2.1",
-            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::a_tenant_endpoint_and_token_produce_one_stored_document` (Rust sources unchanged since `1a26bf5cf`)",
+            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::a_tenant_endpoint_and_token_produce_one_stored_document` (at `32e0d31aa`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_tenant_endpoint_and_token_produce_one_stored_document"
           },
           {
             "scenario": "JEVT2I.P2.2",
-            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::a_missing_tenant_row_or_token_is_refused` (Rust sources unchanged since `1a26bf5cf`)",
+            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::a_missing_tenant_row_or_token_is_refused` (at `32e0d31aa`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_missing_tenant_row_or_token_is_refused"
           },
           {
             "scenario": "JEVT2I.P2.3",
-            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::prompt_seed_and_unknown_fields_are_refused_before_the_call` (Rust sources unchanged since `1a26bf5cf`)",
+            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::prompt_seed_and_unknown_fields_are_refused_before_the_call` (at `32e0d31aa`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::prompt_seed_and_unknown_fields_are_refused_before_the_call"
           },
           {
             "scenario": "JEVT2I.P2.4",
-            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::a_host_429_maps_to_a_throttled_refusal_without_retry` (Rust sources unchanged since `1a26bf5cf`)",
+            "evidence": "PASS \u2014 run `50845230809` shard 2: `jeveration_text_to_image::a_host_429_maps_to_a_throttled_refusal_without_retry` (at `32e0d31aa`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_host_429_maps_to_a_throttled_refusal_without_retry"
           },
           {
             "scenario": "JEVT2I.P3.1",
-            "evidence": "PASS \u2014 run `50729172902` shard 1: `estate_toolkits::a_draft_jeveration_toolkit_is_embedded` (Rust sources unchanged since `1a26bf5cf`)",
+            "evidence": "PASS \u2014 run `50845230809` shard 2: `estate_toolkits::a_draft_jeveration_toolkit_is_embedded` (at `32e0d31aa`)",
             "evidenced": true,
             "verify": "crates/actions/tests/estate_toolkits.rs::a_draft_jeveration_toolkit_is_embedded"
           },
           {
             "scenario": "JEVT2I.P3.2",
-            "evidence": "PASS \u2014 run `50729172902` shard 1: `conveyor-api::externals_declared::every_external_action_declares_its_services_path_prefix`; registry invariants + walk coverage re-run at `ae129e8b1` (Rust sources unchanged since `1a26bf5cf`)",
+            "evidence": "PASS \u2014 run `50845230809` shard 1: `conveyor-api::externals_declared::every_external_action_declares_its_services_path_prefix`; registry invariants + walk coverage re-run at `32e0d31aa` (at `32e0d31aa`)",
             "evidenced": true,
             "verify": "crates/api/tests/externals_declared.rs::every_external_action_declares_its_services_path_prefix"
           }
@@ -4713,9 +8233,9 @@
     {
       "number": 3192,
       "title": "T20: reconcile the plan, seed and manifest record with the delivered units \u2014 plan \u00a78/\u00a712 and migration line, seed meta.issues, the T20\u2192B7 link and stale model-manifest wording",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3192",
-      "updatedAt": "2026-12-21T08:18:49Z",
+      "updatedAt": "2026-12-21T22:50:42Z",
       "labels": [
         {
           "name": "unit",
@@ -4876,9 +8396,9 @@
     {
       "number": 3191,
       "title": "T20: prove the apps/walk Organisation destinations and the view-preset rule \u2014 the three walk specs, the missing view-preset assertion and the recorded result",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3191",
-      "updatedAt": "2026-12-21T08:20:31Z",
+      "updatedAt": "2026-12-21T22:50:42Z",
       "labels": [
         {
           "name": "unit",
@@ -5039,9 +8559,9 @@
     {
       "number": 3190,
       "title": "T18: reconcile the T18 project record \u2014 seed row, closure-review open items and closure open-items ledger",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3190",
-      "updatedAt": "2026-12-21T08:48:38Z",
+      "updatedAt": "2026-12-21T22:50:41Z",
       "labels": [
         {
           "name": "unit",
@@ -5202,9 +8722,9 @@
     {
       "number": 3189,
       "title": "T18: the L2 programme delivery view \u2014 projects grouped by tranche with benefit and capability rails",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3189",
-      "updatedAt": "2026-12-21T09:13:33Z",
+      "updatedAt": "2026-12-21T22:50:41Z",
       "labels": [
         {
           "name": "unit",
@@ -5413,9 +8933,9 @@
     {
       "number": 3188,
       "title": "T18: the destination registry and capability check cover Execution, the development surfaces and the new T18 harnesses",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3188",
-      "updatedAt": "2026-12-21T07:57:06Z",
+      "updatedAt": "2026-12-21T22:50:40Z",
       "labels": [
         {
           "name": "unit",
@@ -5624,17 +9144,17 @@
     {
       "number": 3187,
       "title": "T14: reconcile the estate toolkit catalogue and make the toolkit gate content-verify its receipts",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3187",
-      "updatedAt": "2026-12-20T09:34:05Z",
+      "updatedAt": "2026-12-21T22:50:39Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T13",
@@ -5799,49 +9319,49 @@
         "dod": [
           {
             "scenario": "T14CAT.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CAT.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CAT.1` \u2192 exit 0 (ok: 18 SPEC subjects and 15 manifests catalogued; missing subject refused) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CAT.1"
           },
           {
             "scenario": "T14CAT.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CAT.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CAT.2` \u2192 exit 0 (draft record matches github/media_production/youtube; stale/removed/unclassified refused) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CAT.2"
           },
           {
             "scenario": "T14ZERO.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14ZERO.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14ZERO.1` \u2192 exit 0 (150 rows over all 12 published toolkits, window_days=30, 37 zero_use; gate self-test exit 0) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14ZERO.1"
           },
           {
             "scenario": "T14ZERO.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14ZERO.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14ZERO.2` \u2192 exit 0 (gate exits 1 naming webscraper/tool, owner, inconsistent zero_use, window_days; Rust fixtures present) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14ZERO.2"
           },
           {
             "scenario": "T14CALL.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CALL.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CALL.1` \u2192 exit 0 (11 published external toolkits content-verified through 2026-12-21) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CALL.1"
           },
           {
             "scenario": "T14CALL.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CALL.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CALL.2` \u2192 exit 0 (gate exits 1 naming coding/retrieval/speech/webscraper/lean4 for hollow, error, wrong-tool, mismatched input) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14CALL.2"
           },
           {
             "scenario": "T14OUT.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14OUT.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14OUT.1` \u2192 exit 0 (structured 409 scientific.meta_analysis refusal tied to probe unreachable scientific; gate self-test exit 0) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14OUT.1"
           },
           {
             "scenario": "T14OUT.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14OUT.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14OUT.2` \u2192 exit 0 (gate exits 1 naming clause-4 evidence for missing/empty/plain/wrong-tool/no-409; Rust fixtures present) at `3252688e51`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/t14_estate_toolkit_truth.sh T14OUT.2"
           }
@@ -6152,15 +9672,15 @@
       "title": "arch: authorise tranche 17 and activate the five architecture-buildout projects on the live record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3184",
-      "updatedAt": "2026-12-20T13:03:44Z",
+      "updatedAt": "2026-12-21T20:59:02Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:needs-human",
-          "color": "5319E7"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -6249,20 +9769,20 @@
         "dod": [
           {
             "scenario": "T17ACT.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "Tranche 17 `authorised` v2, `authorised_at` 2026-12-21T20:42:25Z, `authorisation_review_id` `01a29a57-6339-7860-bf80-284235ea0fd9`; tranche 16 `closed`; review document `01a29a56-7c1e-765f-a5d1-26d1741f3d59` published; gate `tranches.review` target `tranche/01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6/review` approved by `conveyor-approver` (distinct from the requester) \u2014 `bash scripts/ci/tests/tranche17_activation.sh T17ACT.1` exit 0 ok \u2014 SHA `1eb17b210f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/tranche17_activation.sh T17ACT.1"
           },
           {
             "scenario": "T17ACT.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "ARCH-PRELIM, ARCH-PRINCIPLES, ARCH-DATA, ARCH-MODEL, ARCH-BIZ all `active` v3, `start_state: started`, no `project_not_active`; pre-authorisation `tranche_not_authorised` refusal in source and tests; review `2026-12-21T20:42:25Z` precedes the activation read-back `2026-12-21T21:43:31+01:00` \u2014 `bash scripts/ci/tests/tranche17_activation.sh T17ACT.2` exit 0 ok \u2014 SHA `1eb17b210f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/tranche17_activation.sh T17ACT.2"
           },
           {
             "scenario": "T17ACT.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "Tranche 17 carries the same five active projects; 11 milestones, 28 work packages, 0 unparented; per project milestones/work packages 2/6, 2/3, 2/5, 3/7, 2/7 \u2014 `bash scripts/ci/tests/tranche17_activation.sh T17ACT.3` exit 0 ok \u2014 SHA `1eb17b210f`",
+            "evidenced": true,
             "verify": "bash scripts/ci/tests/tranche17_activation.sh T17ACT.3"
           }
         ],
@@ -6282,12 +9802,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `T17ACT.1` has no evidence",
-          "the DoD row for `T17ACT.2` has no evidence",
-          "the DoD row for `T17ACT.3` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -6821,9 +10337,9 @@
     {
       "number": 3180,
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-21T13:46:14Z",
+      "updatedAt": "2026-12-21T17:15:25Z",
       "labels": [
         {
           "name": "unit",
@@ -7040,9 +10556,9 @@
     {
       "number": 3179,
       "title": "T18: the development surfaces \u2014 repository connect, development-project charter and gates, and the issue backlog",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3179",
-      "updatedAt": "2026-12-21T10:51:05Z",
+      "updatedAt": "2026-12-21T22:50:39Z",
       "labels": [
         {
           "name": "unit",
@@ -7251,9 +10767,9 @@
     {
       "number": 3178,
       "title": "T14/T13: publish and bind the GitHub gateway and coding toolkits for the conveyor tenant",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3178",
-      "updatedAt": "2026-12-21T13:45:13Z",
+      "updatedAt": "2026-12-21T18:54:57Z",
       "labels": [
         {
           "name": "unit",
@@ -7418,9 +10934,9 @@
     {
       "number": 3177,
       "title": "T6: the GitHub channel \u2014 sync issue, branch, PR, check and merge facts into conveyor rows",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3177",
-      "updatedAt": "2026-12-21T07:13:12Z",
+      "updatedAt": "2026-12-21T22:50:38Z",
       "labels": [
         {
           "name": "unit",
@@ -7607,7 +11123,7 @@
       "title": "Architecture buildout \u2014 long-lift lane and next-session plan (preliminary follow-ups \u2192 model core)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3176",
-      "updatedAt": "2026-12-20T21:27:08Z",
+      "updatedAt": "2026-12-21T20:18:18Z",
       "labels": [
         {
           "name": "T9",
@@ -12450,7 +15966,7 @@
       "title": "T20: record the closure evidence \u2014 web proof, live-Postgres read-back, the 17 outputs and the Phase-G review",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3142",
-      "updatedAt": "2026-12-21T10:52:55Z",
+      "updatedAt": "2026-12-21T20:40:39Z",
       "labels": [
         {
           "name": "unit",
@@ -12685,7 +16201,7 @@
       "title": "T18: the L1\u2013L4 delivery view \u2014 Gantt, work-package route, architecture artefacts, work.progress",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3141",
-      "updatedAt": "2026-12-21T10:52:52Z",
+      "updatedAt": "2026-12-21T20:40:35Z",
       "labels": [
         {
           "name": "unit",
@@ -13016,7 +16532,7 @@
       "title": "T1/T2: enforce the declared rules \u2014 shared_config inheritance, full trace chain, rule-based app-side INVEST DoR, mandatory laya and seeded decision policies",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3140",
-      "updatedAt": "2026-12-21T10:52:48Z",
+      "updatedAt": "2026-12-21T20:40:32Z",
       "labels": [
         {
           "name": "unit",
@@ -14013,7 +17529,7 @@
       "title": "T6/T7/T14: live delivery and operations proofs \u2014 deploy/rollback, pod-failure receipt and ops metrics, real scale receipts, delivery units",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3136",
-      "updatedAt": "2026-12-21T10:52:58Z",
+      "updatedAt": "2026-12-21T20:40:42Z",
       "labels": [
         {
           "name": "unit",
@@ -14281,7 +17797,7 @@
       "title": "T10: operate SAFe and MSP on the live record \u2014 PI cadence, artefacts, tranche review evidence, benefits and transitions",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3134",
-      "updatedAt": "2026-12-21T10:53:01Z",
+      "updatedAt": "2026-12-21T20:40:45Z",
       "labels": [
         {
           "name": "unit",
@@ -14588,7 +18104,7 @@
       "title": "T13: prove the tool platform \u2014 real S3 round trip, broker-only coding path, sealed credentials, per-tool metrics",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3133",
-      "updatedAt": "2026-12-21T10:53:25Z",
+      "updatedAt": "2026-12-21T20:40:30Z",
       "labels": [
         {
           "name": "unit",
@@ -15851,7 +19367,7 @@
       "title": "arch: refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3120",
-      "updatedAt": "2026-12-20T13:02:45Z",
+      "updatedAt": "2026-12-21T20:51:13Z",
       "labels": [
         {
           "name": "unit",
@@ -16268,7 +19784,7 @@
       "title": "arch: database-is-the-truth remainder \u2014 R-04 catalogue adoption issue, archive the retired seed script and the business_capability drop (R-04/R-15/R-16)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3117",
-      "updatedAt": "2026-12-20T13:02:41Z",
+      "updatedAt": "2026-12-21T20:51:15Z",
       "labels": [
         {
           "name": "unit",

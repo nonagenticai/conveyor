@@ -15,10 +15,11 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 use serde_json::{Map, Value, json};
 
-use crate::api::{ApiError, Invocation, InvokeOptions, Page};
+use crate::api::{ApiError, Invocation, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int, short_id};
 use crate::models::{ProgrammeOut, ProjectOut};
 use crate::screens::v2::load_projects;
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 /// Invoke one action and keep the server's machine code beside its sentence, naming the action
@@ -248,18 +249,12 @@ async fn load_scope_options(ctx: AppCtx) -> Result<ScopeOptions, ApiError> {
     let client = ctx.client();
     let projects = load_projects(&client).await?;
     let mut programmes = Vec::new();
-    if ctx.has_action("programmes.list") {
-        if let Ok(invocation) = client
-            .invoke(
-                "programmes.list",
-                json!({ "limit": 200 }),
-                InvokeOptions::default(),
-            )
-            .await
-            && let Ok(page) = serde_json::from_value::<Page<ProgrammeOut>>(invocation.output)
-        {
-            programmes = page.items;
-        }
+    if ctx.has_action("programmes.list")
+        && let Ok(rows) =
+            read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
+                .await
+    {
+        programmes = rows;
     }
     Ok(ScopeOptions {
         programmes,

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::api::ApiError;
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{count, int, read_rows, text};
+use crate::screens::v2_data::{count, int, read_all_rows, text};
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Default)]
@@ -17,19 +17,14 @@ struct AgentsData {
 async fn load(ctx: AppCtx) -> Result<AgentsData, ApiError> {
     let client = ctx.client();
     let agents = if ctx.has_action("capability_agents.list") {
-        read_rows(
-            &client,
-            "capability_agents.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?
+        read_all_rows(&client, "capability_agents.list", json!({ "limit": 50 })).await?
     } else {
         Vec::new()
     };
     // #1921 P5: the operator sees the use, not only the configuration. The usage report is the
     // same action the capability surface already serves; no new action is added.
     let usage = if ctx.has_action("capability_agents.usage") {
-        read_rows(
+        read_all_rows(
             &client,
             "capability_agents.usage",
             json!({ "window_days": 30 }),

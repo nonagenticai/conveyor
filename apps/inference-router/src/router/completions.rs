@@ -237,7 +237,7 @@ pub async fn create_chat_completion(
     let laya_route = laya_eval.as_ref().and_then(|eval| {
         eval.decision.route_small.then(|| LayaSmallRoute {
             provider: state.config().laya_small_provider.clone(),
-            timeout: Duration::from_millis(state.config().laya_timeout_ms),
+            timeout: Duration::from_millis(state.config().laya_small_timeout_ms),
         })
     });
     // The guarded deterministic-hint enforce canary (see `route_hint::canary_selected`). This
@@ -1227,7 +1227,7 @@ async fn stream_completion(
     let laya_route = laya_eval.as_ref().and_then(|eval| {
         eval.decision.route_small.then(|| LayaSmallRoute {
             provider: state.config().laya_small_provider.clone(),
-            timeout: Duration::from_millis(state.config().laya_timeout_ms),
+            timeout: Duration::from_millis(state.config().laya_small_timeout_ms),
         })
     });
     // The sample context rides the stream to its finaliser; a detached insert is spawned there.

@@ -145,12 +145,6 @@ class IgnoredMappedTests(unittest.TestCase):
                     "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix",
                 ),
             ),
-            "S16": (
-                ROOT / "scripts" / "check-s16-ledger-gate.py",
-                (
-                    "crates/actions/tests/inference_live.rs::one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model",
-                ),
-            ),
             "S17": (
                 ROOT / "scripts" / "check-s17-benchmark-gate.py",
                 (
@@ -171,6 +165,15 @@ class IgnoredMappedTests(unittest.TestCase):
                 file_part, name = ref.split("::", 1)
                 self.assertIn(file_part, output, f"{key} refusal must name {file_part}")
                 self.assertIn(name, output, f"{key} refusal must name {name}")
+
+        # S16 no longer maps an #[ignore]d live test; its hermetic mapping passes.
+        s16 = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "scripts" / "check-s16-ledger-gate.py"), "--self-test"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(s16.returncode, 0, s16.stdout + s16.stderr)
 
 
 class ReceiptBinding(unittest.TestCase):

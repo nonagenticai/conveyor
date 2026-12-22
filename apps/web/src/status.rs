@@ -140,6 +140,9 @@ pub const BUILDING: &[Floor] = &[
             room("Documents", "/documents"),
             room("Review", "/review"),
             room("Projects", "/projects"),
+            room("Repositories", "/repositories"),
+            room("Development", "/development"),
+            room("Issue backlog", "/issues"),
             room("Outputs", "/outputs"),
             room("Measure", "/measure"),
             room("Metering", "/metering"),
@@ -287,6 +290,17 @@ pub const NAV: &[Group] = &[
             open("Portfolio", "/portfolio"),
             gated("Programme", "/programme", Gate::Action("programmes.list")),
             open("Projects", "/projects"),
+            gated(
+                "Repositories",
+                "/repositories",
+                Gate::Action("repositories.list"),
+            ),
+            gated(
+                "Development",
+                "/development",
+                Gate::Action("development_projects.list"),
+            ),
+            open("Issue backlog", "/issues"),
             gated(
                 "Outputs",
                 "/outputs",

@@ -32,7 +32,7 @@ ${level} Programme
 |---|---|
 | Tranche | 1 |
 | Brief | project-brief-p0 |
-| ADM phase/plateau | — (no architecture change) |
+| ADM phase/plateau | none (no architecture change) |
 | Benefits | enabling — no direct benefit |
 
 ${level} References
@@ -132,6 +132,18 @@ if [ "$rc" -eq 1 ] && [[ "$out" == *"Tranche"* ]]; then
   ok "an empty Programme row exits 1 and names the field"
 else
   bad "an empty Programme row exited $rc: $out"
+fi
+
+# 3b. An annotated placeholder dash is not the shape a new unit must carry (#3285): the preview
+#     refuses it and names the field. The template's own honest-none form is `none (reason)`.
+body="$tmp/annotated-programme.md"
+write_body "###" "$body" && sed -i.bak 's#| ADM phase/plateau | none (no architecture change) |#| ADM phase/plateau | — (no architecture change) |#' "$body"
+rc=0
+out=$($B --contract-body "$body" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"ADM phase/plateau"* ]]; then
+  ok "an annotated placeholder dash exits 1 and names the field"
+else
+  bad "an annotated placeholder dash exited $rc: $out"
 fi
 
 # 4. A missing section is refused and names it.

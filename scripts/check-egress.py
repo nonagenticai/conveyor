@@ -35,7 +35,6 @@ ALLOW: dict[str, str] = {
     # The engine: the one action path that calls an external engine, with timeout, breaker,
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
-    "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
     "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
     # M5V W3 (#1749): `studio.media_generate`'s image and narration legs and the URL-ingest fetch.
     # The selector and the bin link are local legs beside the remote one, which no passthrough
@@ -71,7 +70,6 @@ ALLOW: dict[str, str] = {
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
-    "crates/actions/src/integrations/convert.rs": "declared transport: integration",
     "crates/actions/src/integrations/external.rs": "declared transport: integration",
     "crates/actions/src/artifact_store.rs": "declared transport: verified coding job artifact fetch for documents.store_artifact",
     "crates/actions/src/integrations/github.rs": "declared transport: integration",
@@ -143,7 +141,6 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
     "apps/inference-router/src/laya_worker.rs": "declared transport: async Laya quality judge client to pgx vLLM",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
-    "apps/inference-router/src/provider/mod.rs": "service client: inference-router BYO provider HTTP client",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
     # conveyor#2711 U7/F7: the media browser's HTTP-poll step (`poll_http`) is the media

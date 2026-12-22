@@ -403,6 +403,33 @@ async fn the_tier3_auditor_reviews_every_case_and_joins_the_ledger() {
             "the row joins the run the audit names: {tier3_rows:?}"
         );
     }
+
+    // Audit-role calls are not prompt executions: the prompt-audit cadence excludes every
+    // `call_role = 'audit'` row (migration 0219's partial index predicate). With the auditor's
+    // rows excluded, the counter must equal the ledger's non-audit rows only.
+    let mut tx = begin_scoped(&db.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    let since = store::prompt_audit::calls_since_last_audit_tx(&mut tx, fixture.tenant)
+        .await
+        .expect("cadence count");
+    let non_audit: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inference_call
+          WHERE tenant_id = $1 AND call_role IS DISTINCT FROM 'audit'",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count non-audit calls");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        since, non_audit,
+        "the tier-3 audit rows must not count toward the prompt-audit cadence"
+    );
+    assert!(
+        non_audit > 0,
+        "the judge probe calls remain countable executions: {since}"
+    );
 }
 
 /// P6.1 — a case set larger than the review cap is reported as truncated, not silently cut.

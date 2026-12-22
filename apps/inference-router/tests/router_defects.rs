@@ -1,5 +1,5 @@
 //! Regression tests for the inference-router defects in issue #3074: refusal frame null errors,
-//! policy alias alignment, BYO validation conflicts, target DNS guarding, secret-shaped params,
+//! policy alias alignment, legacy mode stripping, target DNS guarding, secret-shaped params,
 //! keyless credentials and per-attempt failover attribution.
 
 use std::sync::Arc;
@@ -119,24 +119,32 @@ fn known_catalog_aliases_resolve_under_policy() {
 
 /// @verify=IRDEF.5
 #[test]
-fn owner_commercial_with_byo_required_is_rejected() {
+fn owner_commercial_is_rejected_and_legacy_byo_mode_is_stripped() {
     let document = json!({
         "schema": 1,
         "setup": "owner_commercial",
-        "byo_mode": "byo_required",
+        "byo_mode": "legacy",
         "tiers": {"medium": [{
             "target": {"kind": "platform", "provider": "pgx-local"},
             "model": "local-llm"
         }]}
     });
-    let (_, violations) =
+    let (parsed, violations) =
         validate_with(&document, &["pgx-local".to_owned()], &CredentialMap::new());
     assert!(
         violations
             .iter()
-            .any(|violation| violation.path == "byo_mode" && violation.code == "byo_mode_conflict"),
+            .any(|violation| violation.path == "setup" && violation.code == "setup2_disabled"),
         "{violations:?}"
     );
+    assert!(
+        violations
+            .iter()
+            .all(|violation| violation.path != "byo_mode"),
+        "the retired key is not a validation surface: {violations:?}"
+    );
+    let canonical = parsed.expect("parsed").canonical();
+    assert!(!canonical.contains("byo_mode"), "{canonical}");
 }
 
 /// @verify=IRDEF.6
