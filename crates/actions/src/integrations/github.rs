@@ -898,6 +898,23 @@ impl GitHub {
         })
     }
 
+    /// The merge commit SHA of the merged pull request `number` (#3369).
+    ///
+    /// `None` when the PR is not merged or GitHub reports no merge commit — an open PR's
+    /// `merge_commit_sha` is a test-merge commit, not a merge, so it is never returned. A PR
+    /// that does not exist is [`GitHubError::NotFound`].
+    pub async fn merged_pull_commit(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Option<String>, GitHubError> {
+        let pull = self.get_pull(repo, number).await?;
+        if !pull.merged {
+            return Ok(None);
+        }
+        Ok(pull.merge_commit_sha.filter(|sha| !sha.trim().is_empty()))
+    }
+
     /// Every check run on `sha`.
     ///
     /// B07 reads them to prove the merge commit is green before it records the publication.

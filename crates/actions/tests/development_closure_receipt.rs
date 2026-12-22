@@ -3,6 +3,7 @@
 //! #1480: the CI run and the merge ancestry resolve against GitHub.
 //! CR.1 `a_fabricated_run_id_is_refused`
 //! CR.2 `a_merge_sha_outside_main_is_refused`
+//! CF-1480.1 `a_merge_sha_that_is_not_the_pr_merge_commit_is_refused` (#3369)
 //! guard `a_resolved_run_and_merge_close`
 //!
 //! #2310 Design A: the serving service reports its deployment-injected digest on the public
@@ -27,6 +28,10 @@ const REVIEWER: &str = support::REVIEWER;
 const RUN_ID: &str = "run-1480";
 const HEAD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const MERGE_SHA: &str = HEAD;
+/// A different merge commit the PR could carry: `MERGE_SHA` is then only a main ancestor.
+const OTHER_MERGE_COMMIT: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+/// The PR number the `prepared` fixture records.
+const PR_NUMBER: u64 = 1764;
 /// The digest the deploy and the live check record; the public route serves it unless a
 /// scenario deliberately makes it disagree.
 const DIGEST: &str = "sha256:serving";
@@ -144,7 +149,7 @@ async fn prepared_with_probe(compare: &str, probe: support::ProbeStub) -> Prepar
         &dev,
         "pull_request",
         json!({
-            "number": 1764,
+            "number": PR_NUMBER,
             "url": "https://github.com/nonagenticai/conveyor/pull/1764",
             "head_sha": HEAD,
         }),
@@ -327,6 +332,87 @@ async fn a_merge_sha_outside_main_is_refused() {
         "the refusal names the merge sha: {body}"
     );
     assert_eq!(closure_count(&p).await, 0, "no closure is written");
+}
+
+/// @verify=CF-1480.1 — a merge_sha that is an ancestor of main but not the merged PR's merge
+/// commit is refused with a named 409, and a merge_sha equal to the PR's merge commit closes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merge_sha_that_is_not_the_pr_merge_commit_is_refused() {
+    let p = prepared("ahead").await;
+    p.github.add_run(RUN_ID, "success", HEAD);
+    // The PR is merged, but at another commit: MERGE_SHA is only an ancestor of main.
+    p.github.add_pull(PR_NUMBER, true, Some(OTHER_MERGE_COMMIT));
+    let (status, body) = refused(
+        &p.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": p.dev}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(
+        body["type"],
+        json!("merge_sha_not_pr_merge_commit"),
+        "{body}"
+    );
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(MERGE_SHA),
+        "the refusal names the recorded merge sha: {body}"
+    );
+    assert!(
+        detail.contains(OTHER_MERGE_COMMIT),
+        "the refusal names the PR's merge commit: {body}"
+    );
+    assert_eq!(closure_count(&p).await, 0, "no closure is written");
+
+    // An unmerged PR is refused even when GitHub reports a same-sha merge_commit_sha (it fills
+    // one with a test-merge commit on an open PR): the merge must actually have happened.
+    p.github.add_pull(PR_NUMBER, false, Some(MERGE_SHA));
+    let (status, body) = refused(
+        &p.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": p.dev}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(
+        body["type"],
+        json!("merge_sha_not_pr_merge_commit"),
+        "{body}"
+    );
+    assert_eq!(closure_count(&p).await, 0, "no closure is written");
+
+    // A merge_sha equal to the merged PR's merge commit is accepted.
+    p.github.add_pull(PR_NUMBER, true, Some(MERGE_SHA));
+    let closure = ok(
+        &p.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": p.dev}),
+    )
+    .await;
+    assert_eq!(closure["merge_sha"], json!(MERGE_SHA), "{closure}");
+    let resolution: Value = sqlx::query_scalar(
+        "SELECT closure->'receipt_resolution' FROM development_closure
+          WHERE tenant_id = $1 AND development_project_id = $2",
+    )
+    .bind(p.seeded.tenant_id)
+    .bind(Uuid::parse_str(&p.dev).expect("a development project uuid"))
+    .fetch_one(&p.pg.super_pool)
+    .await
+    .expect("the closure row");
+    assert_eq!(
+        resolution["pull_request"]["number"],
+        json!(PR_NUMBER),
+        "the observed pull request: {resolution}"
+    );
+    assert_eq!(
+        resolution["pull_request"]["merge_commit_sha"],
+        json!(MERGE_SHA),
+        "the observed PR merge commit: {resolution}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

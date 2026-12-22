@@ -21,7 +21,8 @@
 //!   release); a plan that declares the deploy's migrations non-additive must name the restore
 //!   path, and an application-only rollback is then refused (issue #669);
 //! - [`development_projects.close`] writes the closure record linking the lane, PR, CI run,
-//!   reviewer, merge SHA, deployed digest, applied migration generation and live check;
+//!   reviewer, merge SHA, deployed digest, applied migration generation and live check, and
+//!   refuses a `merge_sha` that is not the merged PR's merge commit (#3369);
 //! - [`development_projects.rollback`] drives a failed live probe's rollback through
 //!   `ops.rollback`, restoring the previous revision and recording the failed revision on the
 //!   deploy step plus the exercised rollback (both digests and the schema generation);
@@ -2627,6 +2628,69 @@ async fn development_projects_close(
             ),
         ));
     }
+    // #3369 (CF-1480.1): ancestry alone accepts any ancestor of main. The merge receipt must
+    // equal the merged PR's own merge commit; an unmerged PR or one with no merge commit fails
+    // closed. The PR number comes from the recorded pull_request step, never the caller.
+    let pr_number = pr
+        .evidence
+        .get("number")
+        .and_then(Value::as_i64)
+        .filter(|number| *number > 0)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "pull_request_unresolved",
+                "the closure receipt is refused: the pull_request evidence carries no PR number",
+            )
+        })? as u64;
+    let pull_merge_commit = github
+        .merged_pull_commit(&repo, pr_number)
+        .await
+        .map_err(|error| match error {
+            GitHubError::NotFound { .. } => ActionError::new(
+                409,
+                "pull_request_unresolved",
+                format!(
+                    "the closure receipt is refused: pull request #{pr_number} names no GitHub \
+                     pull request"
+                ),
+            ),
+            other => {
+                tracing::error!(
+                    %other,
+                    pr_number,
+                    "resolve the closure's pull request merge commit"
+                );
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: GitHub is unavailable for pull \
+                         request #{pr_number}"
+                    ),
+                )
+            }
+        })?;
+    let Some(pr_merge_commit) = pull_merge_commit.as_deref() else {
+        return Err(ActionError::new(
+            409,
+            "merge_sha_not_pr_merge_commit",
+            format!(
+                "the closure receipt is refused: pull request #{pr_number} is not merged (no \
+                 merge commit), so merge_sha {merge_sha:?} is not its merge commit"
+            ),
+        ));
+    };
+    if !merge_sha.eq_ignore_ascii_case(pr_merge_commit) {
+        return Err(ActionError::new(
+            409,
+            "merge_sha_not_pr_merge_commit",
+            format!(
+                "the closure receipt is refused: merge_sha {merge_sha:?} is not the merge commit \
+                 {pr_merge_commit:?} of pull request #{pr_number}"
+            ),
+        ));
+    }
     // #2310 Design A: the serving service itself is the live source. The recorded check_url is
     // re-observed unauthenticated; a 200 whose JSON `digest` equals the recorded deployed digest
     // confirms the closure. No registry manifest or project.meta.receipt_sources is consulted:
@@ -2704,6 +2768,11 @@ async fn development_projects_close(
                 "status": run.status,
             },
             "ancestry": {"main": ancestry},
+            "pull_request": {
+                "number": pr_number,
+                "merged": true,
+                "merge_commit_sha": pr_merge_commit,
+            },
         },
         "rollback_plan": plan.evidence,
         "deploy": {
