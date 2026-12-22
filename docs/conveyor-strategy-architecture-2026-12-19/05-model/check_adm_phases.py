@@ -33,7 +33,7 @@ Checks the authored Phase D / E / F / G / H / A package content in
     catalog/f/hld) with 26 entries: evolution phases 0–4 (`IMP-00..IMP-04`), waves 1–4
     (`WAVE-1..WAVE-4`), measured migration files (`MIG-01..MIG-08`) and plateau roadmap entries
     (`PL-01..PL-09`), each entry grounded in its cited source; the measured migration state
-    (highest committed migration file at HEAD b6d109b07c, migrate.rs vector pin, renumbered landed
+    (highest committed migration file at HEAD d89a876a4b, migrate.rs vector pin, renumbered landed
     ids) and the phase-F delivery_contract gate.
   * Phase G (ADMC.4): a prepared `compliance_review` catalogue (seeded type catalog/g/hld) with 13
     entries: the six COMPLIANCE_LEVELS (CR-01..CR-06), the compliance review record (CR-07), the
@@ -53,10 +53,10 @@ Checks the authored Phase D / E / F / G / H / A package content in
     (5 ARCH projects, 11 milestones MS-01..MS-11, 28 work packages WP-01..WP-28, 6 roles, 2
     capabilities and 6 foundations grounded in PROGRAMME.md, the preliminary-phase assessment and
     the roles document); served from the snapshot, no live row claimed.
-  * Phase C (ADMC.5): the measured committed-HEAD state (307 tables, 13 contexts, 3799 columns,
-    28 core entities, 1526 glossary terms, 13 tenancy_allowlist, 294 force-RLS, 650 FK
-    relationships on 268 entities, lifecycle 215/83/9, 242 committed migration files ending 0246,
-    migrate.rs pin 246, HEAD 71a57e4380) and three prepared diagram artefacts under the seeded
+  * Phase C (ADMC.5): the measured committed-HEAD state (324 tables, 13 contexts, 4031 columns,
+    28 core entities, 1585 glossary terms, 13 tenancy_allowlist, 311 force-RLS, 730 FK
+    relationships on 285 entities, lifecycle 225/90/9, 246 committed migration files ending 0250,
+    migrate.rs pin 250, HEAD d89a876a4b) and three prepared diagram artefacts under the seeded
     c/hld types `conceptual_data` (10 entries CD-01..CD-10), `logical_data` (12 entries
     LD-01..LD-12) and `data_dissemination` (10 entries DD-01..DD-10: 7 external stores + 3
     rules), each entry source-grounded; no live artefact row, count or approval is invented.
@@ -141,17 +141,17 @@ C_ENTRY_COUNTS = {"conceptual_data": 10, "logical_data": 12, "data_dissemination
 C_PREFIX = {"conceptual_data": "CD", "logical_data": "LD", "data_dissemination": "DD"}
 C_GAP_IDS = [f"ADM-C-GAP-{i:02d}" for i in range(1, 8)]
 C_MEASURED = {
-    "tables": 307, "contexts": 13, "columns": 3799, "core_entities": 28, "glossary_terms": 1526,
-    "tenancy_allowlist": 13, "force_rls_tables": 294, "fk_relationships": 650,
-    "entities_with_fk": 268, "external_stores": 7, "committed_migration_files": 242,
-    "highest_version": 246, "migrate_rs_pin": 246,
+    "tables": 324, "contexts": 13, "columns": 4031, "core_entities": 28, "glossary_terms": 1585,
+    "tenancy_allowlist": 13, "force_rls_tables": 311, "fk_relationships": 730,
+    "entities_with_fk": 285, "external_stores": 7, "committed_migration_files": 246,
+    "highest_version": 250, "migrate_rs_pin": 250,
 }
-C_CONTEXT_COUNTS = {"delivery": 49, "spine": 46, "work": 43, "knowledge": 40, "architecture": 39,
-                    "inference": 28, "organisation": 21, "eval": 12, "operations": 9, "kata": 7,
+C_CONTEXT_COUNTS = {"delivery": 49, "spine": 46, "work": 59, "knowledge": 40, "architecture": 39,
+                    "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
                     "benefits": 6, "benchmark": 4, "licensing": 3}
-C_LIFECYCLE = {"mutable": 215, "append_only": 83, "configuration": 9}
-C_CLASSIFICATION = {"internal": 220, "confidential": 74, "restricted": 12, "public": 1}
-C_RETENTION = {"tenant_lifetime": 221, "permanent": 74, "operational": 10, "snapshot_window": 2}
+C_LIFECYCLE = {"mutable": 225, "append_only": 90, "configuration": 9}
+C_CLASSIFICATION = {"internal": 237, "confidential": 74, "restricted": 12, "public": 1}
+C_RETENTION = {"tenant_lifetime": 231, "permanent": 81, "operational": 10, "snapshot_window": 2}
 C_EXTERNAL_STORE_NAMES = ["apps/research", "apps/licenses", "apps/inference-router",
                           "apps/scientific", "strata", "minio", "served-record"]
 C_REVIEW_REL = "docs/plans/architecture/data-architecture-review.md"
@@ -1569,15 +1569,15 @@ def main() -> int:
         for key, want in C_MEASURED.items():
             if c_ms.get(key) != want:
                 errors.append(f"phase_c.measured_state.{key} is {c_ms.get(key)!r}, expected {want!r}")
-        if c_ms.get("measured_head") != "71a57e4380":
-            errors.append(f"phase_c.measured_state.measured_head is {c_ms.get('measured_head')!r}, expected '71a57e4380'")
+        if c_ms.get("measured_head") != "d89a876a4b":
+            errors.append(f"phase_c.measured_state.measured_head is {c_ms.get('measured_head')!r}, expected 'd89a876a4b'")
         for field in ("measured_at", "measurement", "highest_committed_migration", "next_free_committed_id", "note", "source"):
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
-        if c_ms.get("highest_committed_migration") != "migrations/0246_phase_d_technology_artifact_types.sql":
-            errors.append("phase_c.measured_state.highest_committed_migration must be 0246_phase_d_technology_artifact_types.sql")
-        if c_ms.get("next_free_committed_id") != "0247":
-            errors.append("phase_c.measured_state.next_free_committed_id must be 0247")
+        if c_ms.get("highest_committed_migration") != "migrations/0250_improvement_baseline.sql":
+            errors.append("phase_c.measured_state.highest_committed_migration must be 0250_improvement_baseline.sql")
+        if c_ms.get("next_free_committed_id") != "0251":
+            errors.append("phase_c.measured_state.next_free_committed_id must be 0251")
         if c_ms.get("lifecycle") != C_LIFECYCLE:
             errors.append(f"phase_c.measured_state.lifecycle is {c_ms.get('lifecycle')!r}, expected {C_LIFECYCLE}")
         if c_ms.get("classification_counts") != C_CLASSIFICATION:
@@ -1588,19 +1588,19 @@ def main() -> int:
             errors.append("phase_c.measured_state.context_table_counts mismatch")
         if sum(C_CONTEXT_COUNTS.values()) != C_MEASURED["tables"]:
             errors.append("phase_c constant context counts do not sum to the table count")
-        if not (ROOT / "migrations/0246_phase_d_technology_artifact_types.sql").is_file():
-            errors.append("committed migration 0246_phase_d_technology_artifact_types.sql is missing")
+        if not (ROOT / "migrations/0250_improvement_baseline.sql").is_file():
+            errors.append("committed migration 0250_improvement_baseline.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
-        if '(246, "phase d technology artifact types"' not in c_migrate_text:
-            errors.append(f"{MIGRATE_REL}: migration 246 pin is missing")
+        if '(250, "improvement baseline"' not in c_migrate_text:
+            errors.append(f"{MIGRATE_REL}: migration 250 pin is missing")
         review_text = read_text(ROOT / C_REVIEW_REL, errors, C_REVIEW_REL)
         review_norm = " ".join(review_text.split())
         for needle in (
-            "307 tables in 13 bounded contexts", "3799 columns and 28 core entities",
-            "1526 glossary terms", "650 foreign-key relationships on 268 entities",
-            "215 mutable / 83 append-only / 9 configuration lifecycle classes",
-            "13 `tenancy_allowlist` tables (294 force-RLS, 13 none)",
-            "242 migration files", "0246_phase_d_technology_artifact_types.sql",
+            "324 tables in 13 bounded contexts", "4031 columns and 28 core entities",
+            "1585 glossary terms", "730 foreign-key relationships on 285 entities",
+            "225 mutable / 90 append-only / 9 configuration lifecycle classes",
+            "13 `tenancy_allowlist` tables (311 force-RLS, 13 none)",
+            "246 migration files", "0250_improvement_baseline.sql",
         ):
             if needle not in review_norm:
                 errors.append(f"{C_REVIEW_REL}: missing the committed measurement statement {needle!r}")
@@ -1759,7 +1759,7 @@ def main() -> int:
             "architecture_soi_missing",
             "architecture_review_missing",
             "architecture_artifact_model_stale",
-            "0246_phase_d_technology_artifact_types.sql",
+            "0250_improvement_baseline.sql",
             "P-tranche-16",
             "plan | do | check | act",
             "100 of 153",
@@ -1772,8 +1772,8 @@ def main() -> int:
             "`conceptual_data`",
             "`logical_data`",
             "`data_dissemination`",
-            "307 tables",
-            "3799 columns",
+            "324 tables",
+            "4031 columns",
             "ADM-P-GAP-01",
             "ADM-C-GAP-01",
         ):
@@ -1841,11 +1841,11 @@ def main() -> int:
         f"{len(cs_entries)} candidate_solutions entries; Phase H {len(triggers)} change triggers, CHG-01, prepared "
         "request_for_architecture; Phase A prepared Statement of Architecture Work, "
         f"{len(sh_entries)} stakeholder_map entries (11 authored edges), {len(rq_entries)} requirements_catalog entries; "
-        f"Phase F {len(f_entries)} implementation_migration_plan entries (migration 0246 measured, 4 gaps); "
+        f"Phase F {len(f_entries)} implementation_migration_plan entries (migration 0250 measured, 4 gaps); "
         f"Phase G {len(g_entries)} compliance_review entries (6 compliance levels, PT-2 prepared acts, 7 gaps); "
         "Preliminary live-adopted adm_profile conveyor-software-delivery v3 cited, 34 terminology terms, "
         "architecture capability project plan 5 projects / 11 milestones / 28 work packages (7 gaps); "
-        "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries (307 tables measured, 7 gaps); "
+        "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries (324 tables measured, 7 gaps); "
         "49 gap rows (30 closed, 19 live-pending); model 143/263/4; prepared/live-pending, no approval claimed"
     )
     return 0

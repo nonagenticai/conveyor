@@ -230,7 +230,7 @@ cited by its committed path, not as a probe run here.
   `architecture.artifacts_create|get|update|list|entries|links|link|approve|supersede|retire|delete`,
   `architecture.types_create` and `architecture.repository_search` are declared within the 45
   `architecture.*` actions (`crates/actions/src/architecture.rs`;
-  `docs/design/data/actions.json` 45 `architecture.*` actions of 1205).
+  `docs/design/data/actions.json` 45 `architecture.*` actions of 1243).
 - **Shared artefacts.** The architecture documents and package are maintained and regenerated
   (`docs/plans/architecture/current-state.md`, `future-state.md`, `plateau-plan.md`,
   `programme-architecture.md`; `docs/conveyor-strategy-architecture-2026-12-19/` package,
@@ -379,6 +379,6 @@ input; the Board/authorised caller decides and records; the assessor never signs
 | `docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md` §1 | recorded 2026-12-22 read-only measurement: 153 contracts, 175 reviews, 53 covered, 100 uncovered, 0 waivers |
 | `docs/evidence/architecture-buildout/live-reads-2026-12-22/journal.md` §1–§2 | recorded 2026-12-22 read-only reads: 941 live artefacts, 33 principles entries, tranche 17 and ARCH projects |
 | `docs/evidence/architecture-buildout/pt1-benefit-baselines/README.md` §1; `docs/evidence/architecture-preliminary/rcda-runway-backlog-prepared.md` | benefit baselines prepared-live-pending; runway backlog prepared |
-| `docs/plans/architecture/current-state.md` §4.1 and the `to measure` register item 3 | 307 tables in 13 bounded contexts, 3799 columns, 28 core entities, 242 committed migrations |
+| `docs/plans/architecture/current-state.md` §4.1 and the `to measure` register item 3 | 324 tables in 13 bounded contexts, 4031 columns, 28 core entities, 246 committed migrations |
 | `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` | separate prepared target-plan template (pending; not adopted) |
 | `scripts/ci/tests/arch_maturity_reassessment.sh` `MATR.1` | static check of this pack and the current-state register items 3/9/10 |

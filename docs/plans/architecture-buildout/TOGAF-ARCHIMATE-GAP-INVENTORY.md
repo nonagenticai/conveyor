@@ -113,9 +113,10 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - `architecture.*` actions: **45** declared in `crates/actions/src/architecture.rs` (artefacts,
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
-- Registry census: **1205 served actions** (`check-registry-invariants.py --check`, after the
-  origin/main merge), **307 tables / 3799 columns** (`check-data-architecture.py --check`, 242
-  migrations after DU4 0245 and Phase D 0246).
+- Registry census: **1243 served actions** across 214 distinct family prefixes
+  (`check-registry-invariants.py --check`, at HEAD `d89a876a4b`), **324 tables / 4031 columns**
+  (`check-data-architecture.py --check`, 246 committed migrations through
+  `0250_improvement_baseline.sql`).
 - `artifact_type` rows: **47** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
   (18 mandatory across Preliminary…H; 29 optional across phases B/C/D).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
@@ -226,3 +227,45 @@ Owner decision 2026-12-22 lifted the 2026-12-19 deferral; session 18 built all t
 
 Remaining live-pending: publish the architecture procedures and the live ADM phase artefacts
 (owner/Board acts, not this session); `ADM-D-GAP-04` and the A/E/H live rows.
+
+
+## 6. Session 20 update (2026-12-22)
+
+Re-measured at committed HEAD `d89a876a4b` (the catalogue/registry mirrors were regenerated when
+migrations `0247`–`0250` landed):
+
+- **ADM Phase F and Phase G content** — commit `71a57e4380` authors the prepared
+  `implementation_migration_plan` catalogue (§6, 26 entries) and the `compliance_review` catalogue
+  (§7, 13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals,
+  adopted governance baseline, prepared #3185 acts and contract chain) under `ADMC.4`; no live
+  artefact row, contract, approval, review or waiver is claimed.
+- **Preliminary and Phase C content** — in `0dbe772032`: Preliminary adds the tailored
+  `adm_profile` content (live adopted `conveyor-software-delivery` v3 cited from the 2026-12-10
+  receipt), the 34-term terminology register and the architecture capability project plan;
+  Phase C adds the prepared `conceptual_data` (10), `logical_data` (12) and
+  `data_dissemination` (10) diagram views under the seeded c/hld types and the measured
+  committed-HEAD state; checked by `ADMC.5`.
+- **Gap register now 49 rows — 30 closed, 19 live-pending**: the prior 24 rows (17 closed, 7
+  live-pending) plus Phase F 4 (`ADM-F-GAP-01/02` closed, `03/04` live-pending), Phase G 7
+  (`ADM-G-GAP-01…04` closed, `05…07` live-pending), Preliminary 7 (`ADM-P-GAP-01…03` closed,
+  `04…07` live-pending) and Phase C 7 (`ADM-C-GAP-01…04` closed, `05…07` live-pending). The two
+  harnesses are `scripts/ci/tests/adm_phase_coverage.sh ADMC.4` and `ADMC.5`, with
+  `05-model/check_adm_phases.py`.
+- **ArchiMate matrix cross-check** — commit `4e7f26ad97`: independent cross-check of the
+  transcribed registry matrix against the local registry source found **0 mismatches over 61
+  kinds / 11 relationships / 671 rows / 11,443 triples**; the snapshot and report are in
+  `docs/evidence/architecture-buildout/archimate-matrix-crosscheck-2026-12-22/`, checked by
+  `scripts/ci/tests/archimate_matrix_crosscheck.sh ARCHMTX.1` and `ARCHMTX.2`.
+- **Prepared Board-pending maturity re-assessment** — commit `96641cac87`:
+  `docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md` records nine
+  dimensions with proposed scores, the recorded 2026-11-19 baseline and a prepared,
+  Board-pending status (no approval, adoption or live `architecture_maturity` row claimed),
+  checked by `scripts/ci/tests/arch_maturity_reassessment.sh MATR.1`.
+- **Measured counts at HEAD `d89a876a4b`**: **1243 served actions** across **214 distinct family
+  prefixes** (`docs/design/data/actions.json`); **324 tables in 13 bounded contexts**, 4031
+  columns, 28 core entities, 1585 glossary terms, 13 `tenancy_allowlist` tables (311 force-RLS,
+  13 none), 730 foreign-key relationships on 285 entities, lifecycle 225 mutable / 90
+  append-only / 9 configuration; 246 committed migration files ending
+  `0250_improvement_baseline.sql` (`migrate.rs` vector pin 250, next free 0251). Coverage sums:
+  151 table sightings across 32 projects, 441 action declarations across 34 projects and 57
+  module sightings across 34 projects.

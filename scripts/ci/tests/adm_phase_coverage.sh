@@ -912,15 +912,15 @@ elif tag == "ADMC.4":
             error(f"implementation_migration_plan {eid} has unknown category {cat!r}")
     ms = phase_f.get("migration_state") or {}
     highest = str(ms.get("highest_committed_migration", ""))
-    if highest != "migrations/0246_phase_d_technology_artifact_types.sql":
-        error(f"highest committed migration is {highest!r}, expected migrations/0246_phase_d_technology_artifact_types.sql")
+    if highest != "migrations/0250_improvement_baseline.sql":
+        error(f"highest committed migration is {highest!r}, expected migrations/0250_improvement_baseline.sql")
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
-    if ms.get("highest_version") != 246 or ms.get("next_free_id") != "0247":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 246/0247")
+    if ms.get("highest_version") != 250 or ms.get("next_free_id") != "0251":
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 250/0251")
     migrate_text = read("crates/store/src/migrate.rs")
-    if '(246, "phase d technology artifact types"' not in migrate_text:
-        error("crates/store/src/migrate.rs vector does not pin migration 246")
+    if '(250, "improvement baseline"' not in migrate_text:
+        error("crates/store/src/migrate.rs vector does not pin migration 250")
     renumbered = ms.get("renumbered_landed") or {}
     for key, want in (("planned_0226", "migrations/0242_strategy_architecture_join.sql"),
                       ("planned_0227", "migrations/0240_capability_domain_vocabulary.sql"),
@@ -932,7 +932,8 @@ elif tag == "ADMC.4":
                  "migrations/0243_phase_b_business_artifact_types.sql",
                  "migrations/0244_waiver_review_calendar_tenant_fk.sql",
                  "migrations/0245_drop_business_capability.sql",
-                 "migrations/0246_phase_d_technology_artifact_types.sql"):
+                 "migrations/0246_phase_d_technology_artifact_types.sql",
+                 "migrations/0250_improvement_baseline.sql"):
         if not (ROOT / path).is_file():
             error(f"real migration file {path} is missing")
     gate = phase_f.get("gate") or {}
@@ -1064,7 +1065,7 @@ elif tag == "ADMC.4":
         "## 7. Phase G — Implementation Governance",
         "`implementation_migration_plan`",
         "`compliance_review`",
-        "0246_phase_d_technology_artifact_types.sql",
+        "0250_improvement_baseline.sql",
         "P-tranche-16",
         "plan | do | check | act",
         "architecture_soi_missing",
@@ -1260,22 +1261,22 @@ elif tag == "ADMC.5":
                  "conveyor-software-delivery", "architecture-reads-20261210T194140Z.json")
     # ---- Phase C measured state and seeded views ----
     ms = pc.get("measured_state") or {}
-    for key, want in (("tables", 307), ("contexts", 13), ("columns", 3799), ("core_entities", 28),
-                      ("glossary_terms", 1526), ("tenancy_allowlist", 13), ("force_rls_tables", 294),
-                      ("fk_relationships", 650), ("entities_with_fk", 268), ("external_stores", 7),
-                      ("committed_migration_files", 242), ("highest_version", 246), ("migrate_rs_pin", 246)):
+    for key, want in (("tables", 324), ("contexts", 13), ("columns", 4031), ("core_entities", 28),
+                      ("glossary_terms", 1585), ("tenancy_allowlist", 13), ("force_rls_tables", 311),
+                      ("fk_relationships", 730), ("entities_with_fk", 285), ("external_stores", 7),
+                      ("committed_migration_files", 246), ("highest_version", 250), ("migrate_rs_pin", 250)):
         if ms.get(key) != want:
             error(f"Phase C measured_state.{key} is {ms.get(key)!r}, expected {want!r}")
-    if ms.get("measured_head") != "71a57e4380":
-        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected 71a57e4380")
-    if ms.get("highest_committed_migration") != "migrations/0246_phase_d_technology_artifact_types.sql":
+    if ms.get("measured_head") != "d89a876a4b":
+        error(f"Phase C measured_head is {ms.get('measured_head')!r}, expected d89a876a4b")
+    if ms.get("highest_committed_migration") != "migrations/0250_improvement_baseline.sql":
         error(f"Phase C highest_committed_migration is {ms.get('highest_committed_migration')!r}")
-    want_contexts = {"delivery": 49, "spine": 46, "work": 43, "knowledge": 40, "architecture": 39,
-                     "inference": 28, "organisation": 21, "eval": 12, "operations": 9, "kata": 7,
+    want_contexts = {"delivery": 49, "spine": 46, "work": 59, "knowledge": 40, "architecture": 39,
+                     "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
                      "benefits": 6, "benchmark": 4, "licensing": 3}
     if ms.get("context_table_counts") != want_contexts:
         error(f"Phase C context_table_counts are {ms.get('context_table_counts')}")
-    if ms.get("lifecycle") != {"mutable": 215, "append_only": 83, "configuration": 9}:
+    if ms.get("lifecycle") != {"mutable": 225, "append_only": 90, "configuration": 9}:
         error(f"Phase C lifecycle counts are {ms.get('lifecycle')}")
     c_arts = {a.get("artifact_type_key"): a for a in pc.get("artefacts", []) if isinstance(a, dict)}
     if sorted(c_arts) != ["conceptual_data", "data_dissemination", "logical_data"]:
@@ -1310,11 +1311,11 @@ elif tag == "ADMC.5":
                           for c in ((e.get("value") or {}).get("contexts") or [])}:
         error("conceptual_data must not invent an organisation-context entry (ADM-C-GAP-06)")
     for path, needle in (
-        ("docs/plans/architecture/data-architecture-review.md", "307 tables in 13 bounded contexts"),
-        ("docs/plans/architecture/data-architecture-review.md", "242 migration files"),
-        ("docs/plans/architecture/data-architecture-review.md", "1526 glossary terms"),
+        ("docs/plans/architecture/data-architecture-review.md", "324 tables in 13 bounded contexts"),
+        ("docs/plans/architecture/data-architecture-review.md", "246 migration files"),
+        ("docs/plans/architecture/data-architecture-review.md", "1585 glossary terms"),
         ("docs/design/architecture/data-entities.json", "external_stores"),
-        ("crates/store/src/migrate.rs", '"phase d technology artifact types"'),
+        ("crates/store/src/migrate.rs", '"improvement baseline"'),
     ):
         must_contain(read(path), needle, path)
     # ---- gaps ----
@@ -1362,10 +1363,10 @@ elif tag == "ADMC.5":
         "`conceptual_data`",
         "`logical_data`",
         "`data_dissemination`",
-        "307 tables",
-        "3799 columns",
-        "0246_phase_d_technology_artifact_types.sql",
-        "71a57e4380",
+        "324 tables",
+        "4031 columns",
+        "0250_improvement_baseline.sql",
+        "d89a876a4b",
         "closed 2026-12-22",
         "open — live-pending",
     ):
@@ -1417,7 +1418,7 @@ elif tag == "ADMC.5":
         probe["phase_preliminary"]["adm_profile"]["live_adopted"]["approved_by"] = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 
     def tampered_count(probe):
-        probe["phase_c"]["measured_state"]["tables"] = 308
+        probe["phase_c"]["measured_state"]["tables"] = 325
 
     def wrong_kind(probe):
         probe["phase_c"]["artefacts"][1]["artifact_kind"] = "catalog"
@@ -1485,7 +1486,7 @@ elif tag == "ADMC.4":
     print(
         "ok: ADMC.4 Phase F carries a prepared implementation_migration_plan catalogue (26 "
         "entries: evolution phases 0-4, waves 1-4, measured migration files and the plateau "
-        "roadmap) with highest committed migration 0246 measured at HEAD; Phase G carries a "
+        "roadmap) with highest committed migration 0250 measured at HEAD d89a876a4b; Phase G carries a "
         "prepared compliance_review catalogue (13 entries: six compliance levels, review/waiver/"
         "PDCA calendar, Phase-G gate refusals, adopted governance baseline, prepared #3185 live "
         "acts and contract chain); gaps are closed or live-pending with no approval or live "
@@ -1498,8 +1499,8 @@ else:
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (307 tables, 13 contexts, 3799 columns, 1526 glossary terms, 242 "
-        "migration files ending 0246); gaps are closed or live-pending with no live row, profile "
+        "committed-HEAD state (324 tables, 13 contexts, 4031 columns, 1585 glossary terms, 246 "
+        "migration files ending 0250); gaps are closed or live-pending with no live row, profile "
         "row or approval claimed"
     )
 PY
