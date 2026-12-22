@@ -1,0 +1,182 @@
+{
+  "schema": "merqi/tenant-a-strategy-evidence/v1",
+  "version": 1,
+  "package": "docs/plans/merqi/M8/tenant-a",
+  "subject": {
+    "tenant_role": "A",
+    "tenant_slug": "nonagentic",
+    "subject": "conveyor"
+  },
+  "status": "prepared-live-pending",
+  "live_authoring": [
+    {
+      "id": "LA-01",
+      "action": "documents.compose",
+      "scope": "Compose the strategy set document and the cited source/evidence documents in tenant nonagentic through the existing documents.* path.",
+      "status": "live-pending",
+      "owner_act": true,
+      "claimed_at": null
+    },
+    {
+      "id": "LA-02",
+      "action": "documents.request_publish",
+      "scope": "Request publication of each source/evidence document and the strategy and brand identity documents after review.",
+      "status": "live-pending",
+      "owner_act": true,
+      "claimed_at": null
+    },
+    {
+      "id": "LA-03",
+      "action": "documents.publish",
+      "scope": "Publish each cited source document so strategy.claim_add can cite an active, published tenant document; publish the strategy set and brand identity documents only after person approval of every claim and the identity.",
+      "status": "live-pending",
+      "owner_act": true,
+      "claimed_at": null
+    },
+    {
+      "id": "LA-04",
+      "action": "strategy.set_create",
+      "scope": "Create the conveyor strategy set in tenant nonagentic with the positioning, ICP, personas and messaging from strategy-set.json.",
+      "status": "live-pending",
+      "owner_act": true,
+      "claimed_at": null
+    },
+    {
+      "id": "LA-05",
+      "action": "strategy.claim_add",
+      "scope": "Add every claim C-01..C-28 with source_id (the tenant-published document that supports the cited repository path and section) and source_ref.",
+      "status": "live-pending",
+      "owner_act": true,
+      "claim_ids": [
+        "C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07",
+        "C-08", "C-09", "C-10", "C-11", "C-12", "C-13", "C-14",
+        "C-15", "C-16", "C-17", "C-18", "C-19", "C-20", "C-21",
+        "C-22", "C-23", "C-24", "C-25", "C-26", "C-27", "C-28"
+      ],
+      "claimed_at": null
+    },
+    {
+      "id": "LA-06",
+      "action": "strategy.brand_identity_set",
+      "scope": "Set the conveyor brand identity (name, voice, visuals, narrative and Perceived Value Index candidate identity) with caller-recorded brand_facts and provenance from brand-facts.json.",
+      "status": "live-pending",
+      "owner_act": true,
+      "claimed_at": null
+    },
+    {
+      "id": "LA-07",
+      "action": "strategy.claim_use",
+      "scope": "Consume a claim only after its person approval holds for the current version; an unapproved claim or brand identity is refused.",
+      "status": "live-pending",
+      "owner_act": true,
+      "claimed_at": null
+    }
+  ],
+  "person_approvals": {
+    "requirement": "A person (human principal) approves every claim and the brand identity; the approver must be a human principal distinct from the requester; an agent principal is refused as approver (M8 Person approval).",
+    "approver_kind": "human",
+    "requester_differs_from_approver": true,
+    "claims": [
+      {"claim_id": "C-01", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-01>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-02", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-02>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-03", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-03>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-04", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-04>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-05", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-05>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-06", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-06>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-07", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-07>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-08", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-08>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-09", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-09>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-10", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-10>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-11", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-11>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-12", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-12>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-13", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-13>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-14", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-14>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-15", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-15>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-16", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-16>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-17", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-17>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-18", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-18>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-19", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-19>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-20", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-20>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-21", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-21>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-22", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-22>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-23", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-23>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-24", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-24>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-25", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-25>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-26", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-26>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-27", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-27>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null},
+      {"claim_id": "C-28", "gate": "strategy.claim.approve", "target": "strategy_claim/<claim-id of C-28>", "approver_requirement": "human principal, distinct from requester", "status": "live-pending", "approval_id": null, "approved_by": null, "approved_at": null}
+    ],
+    "brand_identity": {
+      "gate": "strategy.brand_identity.approve",
+      "target": "strategy_brand_identity/<identity-id of conveyor brand identity>",
+      "approver_requirement": "human principal, distinct from requester",
+      "status": "live-pending",
+      "approval_id": null,
+      "approved_by": null,
+      "approved_at": null
+    }
+  },
+  "no_agent_self_approval": {
+    "claimed": false,
+    "approver_kind": "human",
+    "requester_differs_from_approver": true,
+    "statement": "No agent self-approval is claimed: M8 Person approval requires a human principal approver distinct from the requester and refuses an agent principal as approver (docs/plans/merqi/M8/strategy-capability.md § Person approval)."
+  },
+  "not_claimed": [
+    "No live documents.compose, documents.request_publish, documents.publish, strategy.set_create, strategy.claim_add, strategy.brand_identity_set or strategy.claim_use invocation occurred.",
+    "No tenant document id, strategy set id, claim id, brand identity id, brand fact id or strategy_brand_fact row is claimed.",
+    "No approval row, approval_id, approved_by, approved_at or approved status is claimed for any claim or the brand identity.",
+    "No agent self-approval is claimed.",
+    "No live database row, migration, GitHub write or live tenant read was performed by this package."
+  ],
+  "live_pending_decisions": [
+    {
+      "id": "PD-01",
+      "decision": "Canonical tagline, wordmark casing and brand mark selection",
+      "status": "live-pending",
+      "detail": "Recorded variants: app shell 'the work, not the workflow' (apps/web/src/app.rs); design pack 'THE OPERATING SYSTEM FOR WORK' (docs/design/v2.js, docs/design/enterprise.js); studio mock 'WORK, WITH INTENT' (docs/design/studio.js); legacy 'FROM INTENT TO EVIDENCE' (docs/design/legacy/workspace.js); app shell letter 'C' versus design pack 'layers' icon. No published source selects one; the owner selects."
+    },
+    {
+      "id": "PD-02",
+      "decision": "Perceived Value Index definition, dimensions, formula and score",
+      "status": "live-pending",
+      "detail": "No published Perceived Value Index definition, dimensions, formula or score exists in the repository; perceived_value_index is recorded as a candidate identity with scoring left live-pending."
+    },
+    {
+      "id": "PD-03",
+      "decision": "External ICP firmographics, market sizing and buyer titles",
+      "status": "live-pending",
+      "detail": "Published sources name the current tenants and programme roles only; external market sizing and buyer titles are not recorded in a published document."
+    },
+    {
+      "id": "PD-04",
+      "decision": "Commercial model (price, revenue, unit cost) and offers",
+      "status": "live-pending",
+      "detail": "BUSINESS-ARCHITECTURE.md § 2 records the commercial model as GAP; no price, offer, CTA or revenue claim is authored."
+    },
+    {
+      "id": "PD-05",
+      "decision": "Tenant source documents and source_ids for every claim",
+      "status": "live-pending",
+      "detail": "Repository citations must be composed and published as tenant documents (or an evidence record) in tenant nonagentic before strategy.claim_add can cite them as active, published tenant documents; no such row exists."
+    },
+    {
+      "id": "PD-06",
+      "decision": "Person approval of every claim and the brand identity",
+      "status": "live-pending",
+      "detail": "Every claim (C-01..C-28) and the brand identity require an approvals.request then approvals.decide by a human principal distinct from the requester; no approval row exists and no agent self-approval is claimed."
+    }
+  ],
+  "local_checks": [
+    {
+      "scenario": "MA.1",
+      "command": "bash scripts/ci/tests/merqi_tenant_a_content.sh MA.1",
+      "kind": "local-static"
+    },
+    {
+      "scenario": "MA.2",
+      "command": "bash scripts/ci/tests/merqi_tenant_a_content.sh MA.2",
+      "kind": "local-static"
+    }
+  ]
+}
