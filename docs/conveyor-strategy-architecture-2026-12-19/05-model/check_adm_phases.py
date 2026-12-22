@@ -87,6 +87,7 @@ MIGRATION_REL = "migrations/0054_architecture.sql"
 PROFILE_REL = "crates/domain/src/profile/archimate.rs"
 ANALYSIS_REL = "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md"
 MIGRATE_REL = "crates/store/src/migrate.rs"
+DATA_ENTITIES_REL = "docs/design/architecture/data-entities.json"
 DOMAIN_ARCH_REL = "crates/domain/src/architecture.rs"
 ACT_ARCH_REL = "crates/actions/src/architecture.rs"
 SNAPSHOT_REL = "crates/store/src/snapshot.rs"
@@ -150,7 +151,7 @@ C_CONTEXT_COUNTS = {"delivery": 49, "spine": 46, "work": 59, "knowledge": 40, "a
                     "inference": 28, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
                     "benefits": 6, "benchmark": 4, "licensing": 3}
 C_LIFECYCLE = {"mutable": 225, "append_only": 90, "configuration": 9}
-C_CLASSIFICATION = {"internal": 237, "confidential": 74, "restricted": 12, "public": 1}
+C_CLASSIFICATION = {"internal": 228, "confidential": 83, "restricted": 12, "public": 1}
 C_RETENTION = {"tenant_lifetime": 231, "permanent": 81, "operational": 10, "snapshot_window": 2}
 C_EXTERNAL_STORE_NAMES = ["apps/research", "apps/licenses", "apps/inference-router",
                           "apps/scientific", "strata", "minio", "served-record"]
@@ -525,6 +526,77 @@ def coa_model_edges(model, errors):
     return caps, goals
 
 
+def load_catalogue_measurements(errors: list[str]) -> dict | None:
+    """Recompute the measured data-architecture state from the committed catalogue."""
+    text = read_text(ROOT / DATA_ENTITIES_REL, errors, DATA_ENTITIES_REL)
+    if not text:
+        return None
+    try:
+        cat = json.loads(text)
+    except json.JSONDecodeError as exc:
+        errors.append(f"{DATA_ENTITIES_REL}: invalid JSON: {exc}")
+        return None
+    entities = cat.get("entities")
+    if not isinstance(entities, list) or not entities:
+        errors.append(f"{DATA_ENTITIES_REL}: missing entities list")
+        return None
+    context_counts: dict[str, int] = {str(c): 0 for c in (cat.get("contexts") or {})}
+    lifecycle = {"mutable": 0, "append_only": 0, "configuration": 0}
+    classifications = {"internal": 0, "confidential": 0, "restricted": 0, "public": 0}
+    retentions = {"tenant_lifetime": 0, "permanent": 0, "operational": 0, "snapshot_window": 0}
+    columns = core = fk = with_fk = force = 0
+    for entity in entities:
+        if not isinstance(entity, dict):
+            errors.append(f"{DATA_ENTITIES_REL}: non-object entity")
+            continue
+        ctx = str(entity.get("context"))
+        context_counts[ctx] = context_counts.get(ctx, 0) + 1
+        cols = entity.get("columns") or []
+        columns += len(cols) if isinstance(cols, list) else 0
+        if entity.get("core"):
+            core += 1
+        rels = entity.get("relationships") or []
+        if isinstance(rels, list) and rels:
+            with_fk += 1
+            fk += len(rels)
+        tenancy = entity.get("tenancy")
+        if tenancy == "force":
+            force += 1
+        elif tenancy != "none":
+            errors.append(f"{DATA_ENTITIES_REL}: entity {entity.get('table')!r} tenancy {tenancy!r} is not force/none")
+        lc = str(entity.get("lifecycle_class", "")).replace("-", "_")
+        if lc in lifecycle:
+            lifecycle[lc] += 1
+        else:
+            errors.append(f"{DATA_ENTITIES_REL}: entity {entity.get('table')!r} unknown lifecycle_class {entity.get('lifecycle_class')!r}")
+        cl = str(entity.get("classification", ""))
+        if cl in classifications:
+            classifications[cl] += 1
+        else:
+            errors.append(f"{DATA_ENTITIES_REL}: entity {entity.get('table')!r} unknown classification {cl!r}")
+        rt = str(entity.get("retention_class", "")).replace("-", "_")
+        if rt in retentions:
+            retentions[rt] += 1
+        else:
+            errors.append(f"{DATA_ENTITIES_REL}: entity {entity.get('table')!r} unknown retention_class {entity.get('retention_class')!r}")
+    return {
+        "tables": len(entities),
+        "contexts": len(cat.get("contexts") or {}),
+        "columns": columns,
+        "core_entities": core,
+        "glossary_terms": len(cat.get("glossary") or {}),
+        "tenancy_allowlist": len(cat.get("tenancy_allowlist") or {}),
+        "force_rls_tables": force,
+        "fk_relationships": fk,
+        "entities_with_fk": with_fk,
+        "external_stores": len(cat.get("external_stores") or []),
+        "context_table_counts": context_counts,
+        "lifecycle": lifecycle,
+        "classification_counts": classifications,
+        "retention_counts": retentions,
+    }
+
+
 def main() -> int:
     errors: list[str] = []
     payload_path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT_JSON
@@ -543,6 +615,7 @@ def main() -> int:
     contract_kinds = load_contract_kinds(errors)
     elem_kinds, rel_kinds = load_profile(errors)
     analysis = read_text(ROOT / ANALYSIS_REL, errors, ANALYSIS_REL)
+    catalogue = load_catalogue_measurements(errors)
 
     # ---- header and model unchanged ----
     if data.get("schema") != "adm-phase-artefacts/v1":
@@ -557,6 +630,8 @@ def main() -> int:
             f"{len(model.get('elements', []))}/{len(model.get('relationships', []))}/{len(model.get('views', []))}"
         )
     check_sources(data, errors)
+    if "b6d109b07c" in json.dumps(data):
+        errors.append("payload: stale HEAD b6d109b07c remains in ADM-PHASE-ARTEFACTS.json")
     if isinstance(data.get("sources"), list):
         for i, source in enumerate(data["sources"]):
             if not isinstance(source, str) or not resolve_source(source):
@@ -1139,6 +1214,12 @@ def main() -> int:
                 errors.append(f"phase_f gap {gap.get('id')}: missing {field}")
         if gap.get("scenario") != "ADMC.4":
             errors.append(f"phase_f gap {gap.get('id')}: scenario must be ADMC.4")
+    f_gap2 = next((g for g in f_gaps if isinstance(g, dict) and g.get("id") == "ADM-F-GAP-02"), None)
+    if f_gap2 is not None:
+        ft = str(f_gap2.get("text", ""))
+        for needle in ("d89a876a4b", "0250_improvement_baseline.sql", "(250, improvement baseline)", "0251"):
+            if needle not in ft:
+                errors.append(f"phase_f ADM-F-GAP-02 text lacks the current ledger fact {needle!r}")
     forbidden_live_keys(phase_f, "phase_f", errors)
 
     # ---- Phase G (ADMC.4) ----
@@ -1588,6 +1669,30 @@ def main() -> int:
             errors.append("phase_c.measured_state.context_table_counts mismatch")
         if sum(C_CONTEXT_COUNTS.values()) != C_MEASURED["tables"]:
             errors.append("phase_c constant context counts do not sum to the table count")
+        if catalogue is not None:
+            for key, want in C_MEASURED.items():
+                if key not in catalogue:
+                    continue
+                if catalogue.get(key) != want:
+                    errors.append(f"{DATA_ENTITIES_REL}: measured {key} is {catalogue.get(key)!r}, expected pinned {want!r}")
+            for label, want in (("context_table_counts", C_CONTEXT_COUNTS), ("lifecycle", C_LIFECYCLE),
+                                ("classification_counts", C_CLASSIFICATION), ("retention_counts", C_RETENTION)):
+                if catalogue.get(label) != want:
+                    errors.append(f"{DATA_ENTITIES_REL}: measured {label} is {catalogue.get(label)!r}, expected pinned {want!r}")
+    if "71a57e4380" in json.dumps(phase_c):
+        errors.append("phase_c: stale HEAD 71a57e4380 remains in the Phase C payload")
+    for art in phase_c.get("artefacts") or []:
+        if not isinstance(art, dict):
+            continue
+        ckey = art.get("artifact_type_key")
+        blob = f"{art.get('purpose', '')} {art.get('scope', '')}"
+        for hit in re.findall(r"HEAD\s+`?([0-9a-f]{10})`?", blob):
+            if hit != "d89a876a4b":
+                errors.append(f"phase_c {ckey}: purpose/scope cites stale HEAD {hit}")
+        if "untracked" in blob.lower():
+            errors.append(f"phase_c {ckey}: purpose/scope still calls migrations untracked")
+        if ckey in ("conceptual_data", "logical_data") and "d89a876a4b" not in blob:
+            errors.append(f"phase_c {ckey}: purpose/scope does not state committed HEAD d89a876a4b")
         if not (ROOT / "migrations/0250_improvement_baseline.sql").is_file():
             errors.append("committed migration 0250_improvement_baseline.sql is missing")
         c_migrate_text = read_text(ROOT / MIGRATE_REL, errors, MIGRATE_REL)
@@ -1667,6 +1772,74 @@ def main() -> int:
                             errors.append(f"phase_c data_dissemination {eid}: missing {field}")
                 elif value.get("category") != "dissemination_rule":
                     errors.append(f"phase_c data_dissemination {eid}: category must be dissemination_rule")
+            if catalogue is not None:
+                counts = value.get("counts") if isinstance(value.get("counts"), dict) else {}
+                description = str(value.get("description", ""))
+                if key == "logical_data":
+                    if eid == "LD-03":
+                        want = {"core_entities": catalogue["core_entities"]}
+                        if counts != want:
+                            errors.append(f"phase_c logical_data LD-03: counts {counts!r} != measured catalogue {want!r}")
+                    elif eid == "LD-04":
+                        want = {"contexts": catalogue["contexts"], "context_table_counts": catalogue["context_table_counts"]}
+                        if counts != want:
+                            errors.append(f"phase_c logical_data LD-04: counts {counts!r} != measured catalogue {want!r}")
+                        for ctx, n in catalogue["context_table_counts"].items():
+                            if f"{ctx} {n}" not in description:
+                                errors.append(f"phase_c logical_data LD-04: description lacks measured '{ctx} {n}'")
+                    elif eid == "LD-05":
+                        want = {"force_rls_tables": catalogue["force_rls_tables"], "tenancy_allowlist": catalogue["tenancy_allowlist"]}
+                        if counts != want:
+                            errors.append(f"phase_c logical_data LD-05: counts {counts!r} != measured catalogue {want!r}")
+                        for needle in (f"{catalogue['force_rls_tables']} force-RLS", f"{catalogue['tenancy_allowlist']} none"):
+                            if needle not in description:
+                                errors.append(f"phase_c logical_data LD-05: description lacks measured '{needle}'")
+                    elif eid == "LD-06":
+                        want = {"lifecycle": catalogue["lifecycle"], "retention_counts": catalogue["retention_counts"],
+                                "classifications": catalogue["classification_counts"]}
+                        if counts != want:
+                            errors.append(f"phase_c logical_data LD-06: counts {counts!r} != measured catalogue {want!r}")
+                        lc = catalogue["lifecycle"]
+                        needle = f"mutable {lc['mutable']}, append-only {lc['append_only']}, configuration {lc['configuration']}"
+                        if needle not in description:
+                            errors.append(f"phase_c logical_data LD-06: description lacks measured '{needle}'")
+                    elif eid == "LD-10":
+                        want = {k: catalogue[k] for k in ("tables", "contexts", "columns", "core_entities",
+                                                          "glossary_terms", "fk_relationships", "entities_with_fk")}
+                        if counts != want:
+                            errors.append(f"phase_c logical_data LD-10: counts {counts!r} != measured catalogue {want!r}")
+                        for needle in (
+                            f"{catalogue['tables']} tables in {catalogue['contexts']} bounded contexts",
+                            f"{catalogue['columns']} columns",
+                            f"{catalogue['core_entities']} core entities",
+                            f"{catalogue['glossary_terms']} glossary terms",
+                            f"{catalogue['fk_relationships']} foreign-key relationships on {catalogue['entities_with_fk']} entities",
+                            f"{catalogue['force_rls_tables']} force-RLS, {catalogue['tenancy_allowlist']} none",
+                        ):
+                            if needle not in description:
+                                errors.append(f"phase_c logical_data LD-10: description lacks measured '{needle}'")
+                    elif eid == "LD-11":
+                        want = {"external_stores": catalogue["external_stores"]}
+                        if counts != want:
+                            errors.append(f"phase_c logical_data LD-11: counts {counts!r} != measured catalogue {want!r}")
+                elif key == "data_dissemination" and eid == "DD-09":
+                    want = {"classification_counts": catalogue["classification_counts"],
+                            "retention_counts": catalogue["retention_counts"]}
+                    got = {k: counts.get(k) for k in ("classification_counts", "retention_counts")}
+                    if got != want or set(counts) - {"classification_counts", "retention_counts", "rule"}:
+                        errors.append(f"phase_c data_dissemination DD-09: counts {counts!r} != measured catalogue {want!r}")
+                    cl = catalogue["classification_counts"]
+                    rt = catalogue["retention_counts"]
+                    rule_text = str(counts.get("rule", ""))
+                    for needle in (
+                        f"public {cl['public']}, internal {cl['internal']}, confidential {cl['confidential']}, restricted {cl['restricted']}",
+                        f"tenant-lifetime {rt['tenant_lifetime']}, permanent {rt['permanent']}, operational {rt['operational']}, snapshot-window {rt['snapshot_window']}",
+                        "committed HEAD d89a876a4b",
+                    ):
+                        if needle not in rule_text:
+                            errors.append(f"phase_c data_dissemination DD-09: rule text lacks measured '{needle}'")
+                    if "71a57e4380" in rule_text:
+                        errors.append("phase_c data_dissemination DD-09: rule text cites stale HEAD 71a57e4380")
     covered_contexts = set()
     for entry in conceptual_entries:
         value = entry.get("value") if isinstance(entry.get("value"), dict) else {}
@@ -1724,8 +1897,8 @@ def main() -> int:
             if gid in LIVE_PENDING:
                 if "closed 2026-12-22" in text:
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must not claim closed")
-                if "live" not in text.lower():
-                    errors.append(f"{phase_name} gap {gid}: a live-pending row must state it is live-pending")
+                if "live-pending" not in text.lower():
+                    errors.append(f"{phase_name} gap {gid}: a live-pending row must state the literal 'live-pending'")
     if len(all_gap_ids) != 49 or len(set(all_gap_ids)) != 49:
         errors.append(f"gap register must hold 49 unique rows, got {len(all_gap_ids)} ({len(set(all_gap_ids))} unique)")
     if len(CLOSED) != 30 or len(LIVE_PENDING) != 19:
@@ -1735,6 +1908,9 @@ def main() -> int:
 
     # ---- markdown doc checks ----
     if doc_text:
+        for stale_head in ("b6d109b07c", "71a57e4380"):
+            if stale_head in doc_text:
+                errors.append(f"ADM-PHASES.md: stale HEAD {stale_head} remains")
         for marker in DOC_SECTIONS:
             if marker not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing section {marker!r}")

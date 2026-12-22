@@ -1,5 +1,5 @@
 # ArchiMate matrix cross-check — verification results (2026-12-22)
-# worktree: /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout branch=lane/architecture-buildout head=b6d109b07cbd7079b3db031d6a3b8d6ec8d340da
+# worktree: /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout branch=lane/architecture-buildout tree_at=b6d109b07cbd7079b3db031d6a3b8d6ec8d340da (results committed in 4e7f26ad97, whose parent is b6d109b07cbd7079b3db031d6a3b8d6ec8d340da)
 
 $ python3 -I scripts/ci/check-archimate-matrix.py
 ok: archimate-matrix concepts=61 relationships=11 rows=671 allowed_triples=11443 mismatches=0 ruleset=archimate-3.2/archi-5.10.0

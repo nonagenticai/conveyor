@@ -1438,6 +1438,16 @@ elif tag == "ADMC.5":
     def wrong_context_count(probe):
         probe["phase_c"]["measured_state"]["context_table_counts"]["delivery"] = 50
 
+    def tamper_ld10_tables(probe):
+        for entry in probe["phase_c"]["artefacts"][1]["entries"]:
+            if entry.get("axis_a") == "LD-10":
+                entry["value"]["counts"]["tables"] = 9999
+
+    def tamper_ld05_force_rls(probe):
+        for entry in probe["phase_c"]["artefacts"][1]["entries"]:
+            if entry.get("axis_a") == "LD-05":
+                entry["value"]["counts"]["force_rls_tables"] = 0
+
     negative_fixture(tamper_closed_gap_p, "ADMC.5 Preliminary closed gap row without closed 2026-12-22")
     negative_fixture(false_closed_live_gap_p, "ADMC.5 Preliminary live-pending gap falsely closed")
     negative_fixture(false_closed_live_gap_c, "ADMC.5 Phase C live-pending gap falsely closed")
@@ -1452,6 +1462,8 @@ elif tag == "ADMC.5":
     negative_fixture(drop_wp, "ADMC.5 dropped work package from project plan")
     negative_fixture(bogus_wp_title, "ADMC.5 invented work package title")
     negative_fixture(wrong_context_count, "ADMC.5 tampered context table count")
+    negative_fixture(tamper_ld10_tables, "ADMC.5 tampered LD-10 structured tables count")
+    negative_fixture(tamper_ld05_force_rls, "ADMC.5 tampered LD-05 structured force_rls_tables count")
 
 else:
     print(f"FAIL: {tag} unknown scenario")

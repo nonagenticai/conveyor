@@ -30,7 +30,7 @@ classification is one of:
 | TOGAF ADM phases Preliminary…H | phase gate, `architecture.phases_advance`, phase artefacts, tailored profile (`architecture.profile_tailor`) | `built` |
 | TOGAF governance | Architecture Board, 4 contract kinds, 6 compliance levels, waivers + PDCA review calendar, iterations, maturity (9 dims), skills framework (7 cats), repository search | `built` |
 | TOGAF artefact standard | 47 seeded `artifact_type` rows (`crates/store/src/architecture.rs`, `seed_standard_tx`; six Phase D types added by migration 0246 on 2026-12-22), mandatory metadata standard + taxonomy | `built` |
-| ADM phase content (A/D/E/H) | authored (#3157): phase D/E/H/A artefacts with 24 recorded GAP rows — **15 closed by authored content 2026-12-22 (session 19: D-03, E-01…08, H-03, A-02…05, A-07) and 7 live-pending** (A-01, A-06, D-04, E-09, H-01, H-02, H-04) | `built` content / `live-pending` rows |
+| ADM phase content (A/C/D/E/F/G/H/Preliminary) | authored (#3157): phase D/E/H/A artefacts (2026-12-22 session 19) and F/G/Preliminary/C artefacts (2026-12-22 session 20) with **49 recorded GAP rows — 30 closed (2 by migration 0246; 28 by authored content 2026-12-22) and 19 live-pending** (D-04, E-09, H-01, H-02, H-04, A-01, A-06, F-03, F-04, G-05, G-06, G-07, ADM-P-GAP-04…07, C-05…07) | `built` content / `live-pending` rows |
 | Architecture procedures | 14 procedure drafts `PR-ARCH-01…14` (96 steps, 55 scenarios) in `docs/plans/procedures/architecture-and-pm-procedures.md` | authored drafts / `live-pending` publication |
 | ArchiMate model content | 143-element programme target model; 156-element programme strategy model; 164-element business model; 37-element CONVEYOR-TECHNOLOGY Phase D model (17 relationships, 3 bound Phase D views, 2026-12-22); 5 bound views | `built` / model publish `live-pending` |
 | **Architecture role split & capabilities** | six active bound architecture roles — `strategic_architect`, `enterprise_architect`, `domain_architect`, `programme_architect`, `system_architect`, `solution_architect`; line-management and change-management capability packs with their own procedures and artefact standards (LMA-AS-1 / CMA-AS-1) | **`built`** — role split `e7dcfc43d1`, runtime activation session 18 (§4) |
@@ -136,17 +136,17 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 
 | Phase | Authored content | Gaps recorded |
 |---|---|---|
-| Preliminary | principles catalogue AP-01…AP-33, profile, tailored ADM profile — built | live board/SoI receipts pending |
+| Preliminary | principles catalogue AP-01…AP-33, profile, tailored ADM profile, 34-term terminology register, architecture capability project plan (§8) | `ADM-P-GAP-01…03` closed 2026-12-22; `ADM-P-GAP-04…07` open live-pending |
 | A Architecture Vision | Statement of Architecture Work (prepared), `stakeholder_map` (8 entries, 11 authored influence edges), `requirements_catalog` (22 entries, RQ types assigned), `driver_goal_objective` (12 entries), `solution_concept` (8 entries) | `ADM-A-GAP-02…05, 07` closed 2026-12-22; `ADM-A-GAP-01, 06` open live-pending |
 | B Business Architecture | capability model, value streams, 47-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22) | — |
-| C Data & Application Architecture | data entity catalogue, application matrices | — |
+| C Data & Application Architecture | data entity catalogue, application matrices; prepared `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) views with the committed-HEAD `d89a876a4b` measured state (§9) | `ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` open live-pending |
 | D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20), `technology_portfolio` (30), `application_technology_matrix` (17 cells), `system_technology_matrix` (13 cells); six Phase D `artifact_type` rows seeded by migration 0246 (2026-12-22); `CONVEYOR-TECHNOLOGY` model `docs/architecture/conveyor-technology/` (37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations`; session 19 2026-12-22) | `ADM-D-GAP-01`/`02` closed (types seeded); `ADM-D-GAP-03` closed 2026-12-22 (technology model authored); `ADM-D-GAP-04` (live artefact row/approval pending) open |
 | E Opportunities & Solutions | COA reconciliation (6 closed dispositions), `gap_analysis` (12), `candidate_solutions` (7, 24 realization edges), `project_context_diagram` (14 entries), `benefits_diagram` (14 entries) | `ADM-E-GAP-01…08` closed 2026-12-22; `ADM-E-GAP-09` open live-pending |
-| F Migration Planning | `implementation_migration_plan` artifact_type; plateau roadmap | — |
-| G Implementation Governance | compliance review, waiver, Phase-G gate (`architecture_soi_missing`, `architecture_review_missing`, `architecture_artifact_model_stale`) | G-07 live coverage (`#3185`, live, held) |
+| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger at HEAD `d89a876a4b` ends `0250_improvement_baseline.sql` (§6) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
+| G Implementation Governance | prepared `compliance_review` catalogue (13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain) (§7) | `ADM-G-GAP-01…04` closed 2026-12-22; `ADM-G-GAP-05…07` open live-pending (incl. G-07 live coverage 100 of 153) |
 | H Architecture Change Management | 7 change triggers, `CHG-01`, `request_for_architecture` prepared, Lean Canvas (9 blocks, 7 sourced) | `ADM-H-GAP-03` closed 2026-12-22; `ADM-H-GAP-01, 02, 04` open live-pending |
 
-7 live-pending GAP rows remain open across A/D/E/H (24 recorded; 17 closed by authored content — D-01/02 by migration 0246, D-03 by the `CONVEYOR-TECHNOLOGY` model, E-01…08, H-03, A-02…05 and A-07 on 2026-12-22 session 19; the 7 open — A-01, A-06, D-04, E-09, H-01, H-02, H-04 — are owner/Board live acts).
+**49 GAP rows are recorded across the eight ADM phases — 30 closed and 19 live-pending** (2 closed by migration 0246: D-01/02; 28 closed by authored content 2026-12-22: D-03, E-01…08, H-03, A-02…05, A-07, F-01/02, G-01…04, ADM-P-GAP-01…03, C-01…04; the 19 open — A-01, A-06, C-05…07, D-04, E-09, F-03/04, G-05…07, H-01, H-02, H-04, ADM-P-GAP-04…07 — are owner/Board live acts; §6).
 
 ### 3.3 Procedures
 
@@ -225,8 +225,9 @@ Owner decision 2026-12-22 lifted the 2026-12-19 deferral; session 18 built all t
 3. **Phase D artefact types** — migration `0246_phase_d_technology_artifact_types.sql` and
    `seed_standard_tx` add the six types (41→47; `916ead0796`); ADM-D-GAP-01/02 closed.
 
-Remaining live-pending: publish the architecture procedures and the live ADM phase artefacts
-(owner/Board acts, not this session); `ADM-D-GAP-04` and the A/E/H live rows.
+Remaining live-pending at session 18 (superseded by the session-20 gap register in §6): publish
+the architecture procedures and the live ADM phase artefacts (owner/Board acts, not this
+session); `ADM-D-GAP-04` and the A/E/H live rows.
 
 
 ## 6. Session 20 update (2026-12-22)

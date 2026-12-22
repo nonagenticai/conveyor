@@ -160,7 +160,7 @@ or compared in this package.
   source of `relationship_allowed` and its decoded predicate at every grid cell; it does not
   compile or execute Rust (Rust tests/preflight own the runtime/validator wiring).
 
-## 7. Commands run and results (2026-12-22, worktree `lane/architecture-buildout` at `b6d109b07c`)
+## 7. Commands run and results (2026-12-22, worktree `lane/architecture-buildout` on the tree at `b6d109b07c`; these evidence files were committed in `4e7f26ad97`, whose parent is `b6d109b07c`)
 
 | Command | Exit code | Result |
 |---|---:|---|

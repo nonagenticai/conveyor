@@ -535,7 +535,7 @@
       },
       {
         "id": "ADM-D-GAP-04",
-        "text": "No live technology_standards architecture_artifact row and no Architecture Board approval are recorded; the same holds for the technology_portfolio catalog, the two matrices and the three diagram views. This is prepared package content (with the DRAFT CONVEYOR-TECHNOLOGY model). The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the rows are created through architecture.artifacts_create and approved by the Board.",
+        "text": "open — live-pending. No live technology_standards architecture_artifact row and no Architecture Board approval are recorded; the same holds for the technology_portfolio catalog, the two matrices and the three diagram views. This is prepared package content (with the DRAFT CONVEYOR-TECHNOLOGY model). The standard's common metadata (owner, reviewer, review date, version, published document) is resolved only when the rows are created through architecture.artifacts_create and approved by the Board.",
         "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
       }
     ],
@@ -2436,7 +2436,7 @@
       },
       {
         "id": "ADM-E-GAP-09",
-        "text": "No live gap_analysis / candidate_solutions architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
+        "text": "open — live-pending. No live gap_analysis / candidate_solutions architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
         "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
       }
     ]
@@ -2595,7 +2595,7 @@
     "gaps": [
       {
         "id": "ADM-H-GAP-01",
-        "text": "No live Phase-H change outcome is recorded: the review verdict, project_register_item(kind='change') row or kata candidate is an owner/Board act; CHG-01 is prepared only.",
+        "text": "open — live-pending. No live Phase-H change outcome is recorded: the review verdict, project_register_item(kind='change') row or kata candidate is an owner/Board act; CHG-01 is prepared only.",
         "source": "docs/plans/T9-architecture-capability.md §4.4; docs/plans/architecture/preliminary/governance-baseline.md §1"
       },
       {
@@ -2610,7 +2610,7 @@
       },
       {
         "id": "ADM-H-GAP-04",
-        "text": "No live architecture_change_request / architecture_requirement architecture_artifact row and no approval are recorded; prepared package content only.",
+        "text": "open — live-pending. No live architecture_change_request / architecture_requirement architecture_artifact row and no approval are recorded; prepared package content only.",
         "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
       }
     ],
@@ -3718,7 +3718,7 @@
       },
       {
         "id": "ADM-A-GAP-06",
-        "text": "No live stakeholder_map / requirements_catalog architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
+        "text": "open — live-pending. No live stakeholder_map / requirements_catalog architecture_artifact row and no Architecture Board approval are recorded; prepared package content only.",
         "source": "migrations/0054_architecture.sql; docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
       },
       {
@@ -4030,8 +4030,8 @@
             "file": "migrations/0246_phase_d_technology_artifact_types.sql",
             "unit": "#3157 follow-up (session 18)",
             "name": "phase d technology artifact types",
-            "description": "Migration migrations/0246_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (246, phase d technology artifact types); highest committed migration at HEAD b6d109b07c",
-            "state": "present in migrations/ and pinned in the migrate.rs vector as (246, phase d technology artifact types); highest committed migration at HEAD b6d109b07c",
+            "description": "Migration migrations/0246_phase_d_technology_artifact_types.sql (#3157 follow-up (session 18)): present in migrations/ and pinned in the migrate.rs vector as (246, phase d technology artifact types); Phase D artifact_type seeding migration, superseded as highest committed migration by 0250_improvement_baseline.sql (246 committed migration files at HEAD d89a876a4b)",
+            "state": "present in migrations/ and pinned in the migrate.rs vector as (246, phase d technology artifact types); Phase D artifact_type seeding migration, superseded as highest committed migration by 0250_improvement_baseline.sql (246 committed migration files at HEAD d89a876a4b)",
             "source": "migrations/0246_phase_d_technology_artifact_types.sql; crates/store/src/migrate.rs; migrations/README.md",
             "status": "present in migrations/ and pinned in crates/store/src/migrate.rs; not executed by this package"
           }
@@ -4222,8 +4222,8 @@
       {
         "id": "ADM-F-GAP-02",
         "scenario": "ADMC.4",
-        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0242_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0240_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0245_drop_business_capability.sql; the committed ledger at HEAD b6d109b07c is pinned in crates/store/src/migrate.rs ending (246, phase d technology artifact types), highest committed file migrations/0246_phase_d_technology_artifact_types.sql; next free id 0247 at authoring; peer-session untracked migrations above 0246 are excluded and re-checked at pickup.",
-        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0246_phase_d_technology_artifact_types.sql"
+        "text": "Migration id mapping and highest migration measurement: closed 2026-12-22 — the decisions' planned ids map to the real landed files: planned 0226 (C-U4) landed as migrations/0242_strategy_architecture_join.sql, planned 0227 (C-U1) as migrations/0240_capability_domain_vocabulary.sql, planned 0228 (DU4) as migrations/0245_drop_business_capability.sql; the committed ledger at HEAD d89a876a4b is pinned in crates/store/src/migrate.rs ending (250, improvement baseline), highest committed file migrations/0250_improvement_baseline.sql (246 committed migration files); next free id 0251; migrations 0247–0250 are committed and included.",
+        "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md §6; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md §6; migrations/README.md; crates/store/src/migrate.rs; migrations/0250_improvement_baseline.sql"
       },
       {
         "id": "ADM-F-GAP-03",
@@ -5761,8 +5761,8 @@
         "configuration": 9
       },
       "classification_counts": {
-        "internal": 237,
-        "confidential": 74,
+        "internal": 228,
+        "confidential": 83,
         "restricted": 12,
         "public": 1
       },
@@ -5803,7 +5803,7 @@
         "phase_code": "c",
         "plateau": "hld",
         "title": "Conveyor — Conceptual Data Diagram (Phase C, HLD)",
-        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD 71a57e4380.",
+        "purpose": "A Phase C conceptual data view over the record DB's conceptual model: the ten conceptual-model sections of docs/design/architecture/data-architecture.md §3 with their bounded contexts, concepts and measured table counts at committed HEAD d89a876a4b (246 committed migration files ending 0250_improvement_baseline.sql; migrations 0247–0250 committed and included).",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
@@ -6133,13 +6133,13 @@
         "phase_code": "c",
         "plateau": "hld",
         "title": "Conveyor — Logical Data Diagram (Phase C, HLD)",
-        "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD 71a57e4380.",
+        "purpose": "A Phase C logical data view over the record DB's logical model: keys/scope/versioning, enforced cardinalities, the core ERD, bounded-context ownership, tenancy and RLS boundary, lifecycle/retention, invariants, lineage and the generated physical catalogue at committed HEAD d89a876a4b.",
         "stakeholders": [
           "Architecture Board",
           "Programme governance seats",
           "Data owners and stewards"
         ],
-        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json, peer untracked migrations 0247–0250 excluded",
+        "scope": "Phase C (Data Architecture), plateau HLD; seeded diagram type logical_data (non-mandatory at c/hld); prepared package content, not a live architecture_artifact; counts measured from committed data-entities.json at committed HEAD d89a876a4b, committed migrations 0247–0250 included",
         "status": "draft — prepared package content (no live row, no approval, no content_hash)",
         "entries": [
           {
@@ -6206,13 +6206,13 @@
                 "context_table_counts": {
                   "delivery": 49,
                   "spine": 46,
-                  "work": 43,
+                  "work": 59,
                   "knowledge": 40,
                   "architecture": 39,
                   "inference": 28,
                   "organisation": 21,
                   "eval": 12,
-                  "operations": 9,
+                  "operations": 10,
                   "kata": 7,
                   "benefits": 6,
                   "benchmark": 4,
@@ -6233,7 +6233,7 @@
               "name": "Tenancy and the RLS boundary",
               "section": "§5",
               "counts": {
-                "force_rls_tables": 294,
+                "force_rls_tables": 311,
                 "tenancy_allowlist": 13
               },
               "description": "Every tenant-scoped table enables and forces RLS with one tenant_isolation policy; 13 tables are deliberately global and named in tenancy_allowlist: app_user, commercial_price, data_classification_class, data_retention_class, dependency_registry, gate_kind, host_registry, master_entity, platform_admin, signup_approvals, source_of_truth_matrix, tenant, worker_heartbeat (311 force-RLS, 13 none at committed HEAD).",
@@ -6251,19 +6251,19 @@
               "section": "§6",
               "counts": {
                 "lifecycle": {
-                  "mutable": 215,
-                  "append_only": 83,
+                  "mutable": 225,
+                  "append_only": 90,
                   "configuration": 9
                 },
                 "retention_counts": {
-                  "tenant_lifetime": 221,
-                  "permanent": 74,
+                  "tenant_lifetime": 231,
+                  "permanent": 81,
                   "operational": 10,
                   "snapshot_window": 2
                 },
                 "classifications": {
-                  "internal": 220,
-                  "confidential": 74,
+                  "internal": 228,
+                  "confidential": 83,
                   "restricted": 12,
                   "public": 1
                 }
@@ -6341,13 +6341,13 @@
               "name": "Physical catalogue (generated)",
               "section": "§10",
               "counts": {
-                "tables": 307,
+                "tables": 324,
                 "contexts": 13,
-                "columns": 3799,
+                "columns": 4031,
                 "core_entities": 28,
-                "glossary_terms": 1526,
-                "fk_relationships": 650,
-                "entities_with_fk": 268
+                "glossary_terms": 1585,
+                "fk_relationships": 730,
+                "entities_with_fk": 285
               },
               "description": "The generated physical catalogue: 324 tables in 13 bounded contexts, 4031 columns, 28 core entities, 1585 glossary terms, 730 foreign-key relationships on 285 entities, 13 tenancy_allowlist tables (311 force-RLS, 13 none), 246 committed migration files ending 0250_improvement_baseline.sql at HEAD d89a876a4b.",
               "source": "docs/design/architecture/data-architecture.md §10",
@@ -6540,20 +6540,20 @@
               "section": "§3.3",
               "counts": {
                 "classification_counts": {
-                  "internal": 220,
-                  "confidential": 74,
+                  "internal": 228,
+                  "confidential": 83,
                   "restricted": 12,
                   "public": 1
                 },
                 "retention_counts": {
-                  "tenant_lifetime": 221,
-                  "permanent": 74,
+                  "tenant_lifetime": 231,
+                  "permanent": 81,
                   "operational": 10,
                   "snapshot_window": 2
                 },
-                "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 220, confidential 74, restricted 12 at committed HEAD 71a57e4380); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 221, permanent 74, operational 10, snapshot-window 2)."
+                "rule": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 228, confidential 83, restricted 12 at committed HEAD d89a876a4b); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 231, permanent 81, operational 10, snapshot-window 2)."
               },
-              "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 237, confidential 74, restricted 12 at committed HEAD d89a876a4b); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 231, permanent 81, operational 10, snapshot-window 2).",
+              "description": "Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 228, confidential 83, restricted 12 at committed HEAD d89a876a4b); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 231, permanent 81, operational 10, snapshot-window 2).",
               "source": "docs/plans/architecture/data-architecture-review.md §3.3; docs/design/architecture/data-entities.json"
             }
           },

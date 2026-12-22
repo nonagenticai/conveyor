@@ -388,7 +388,7 @@ Definitions, evidence strings and per-entry sources are in `01-prior/02` §3.11 
 | `ADM-E-GAP-06` | COA-N6 canonical equivalent | **closed 2026-12-22**: disposition CLOSED — not a course of action (guardrail/non-goal boundary CON-01…CON-06) | `01-prior/02` §7 item 6, §3.7 |
 | `ADM-E-GAP-07` | Capability/goal realization edges for COA-03, COA-04, COA-05, COA-07 | **closed 2026-12-22 (session 19)**: 24 `realization` edges added to `conveyor-target.archimate.json` (COA-03: C-12, C-13, C-14, C-15 → GO-08, GO-10; COA-04: C-01, C-06, C-07, C-22 → GO-01, GO-02, GO-05, GO-06, GO-09, GO-12; COA-05: C-09 → GO-03, GO-05; COA-07: C-08, C-17 → GO-07, GO-11, GO-12), authored from the definitions and capability `meta.goals`; candidate_solutions recomputed from the model | `TRACEABILITY.md`; `05-model/conveyor-target.archimate.json` |
 | `ADM-E-GAP-08` | Other Phase E artefacts | **closed 2026-12-22 (session 19)**: `project_context_diagram` (§2.5) and `benefits_diagram` (§2.6) authored; `solution_concept` is the seeded Phase A type (phase a / plateau psa) authored in §4.5–§4.6 (`ADM-A-GAP-07` closed) | `00-decisions/02` §4B; `crates/store/src/architecture.rs` `seed_standard_tx` |
-| `ADM-E-GAP-09` | Live artefact rows and Board approval | no live `gap_analysis` / `candidate_solutions` row or approval is recorded; prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
+| `ADM-E-GAP-09` | Live artefact rows and Board approval | **open — live-pending**: no live `gap_analysis` / `candidate_solutions` row or approval is recorded; prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
 
 
 ### 2.5 `project_context_diagram` artefact content (populated)
@@ -542,10 +542,10 @@ cell is invented.
 
 | Gap | What is missing | Why it stays a gap | Source |
 |---|---|---|---|
-| `ADM-H-GAP-01` | live Phase-H change outcome | the phase-H review verdict, `project_register_item(kind='change')` row or kata candidate is an owner/Board act; CHG-01 is prepared only | `docs/plans/T9-architecture-capability.md` §4.4; `governance-baseline.md` §1 |
+| `ADM-H-GAP-01` | live Phase-H change outcome | **open — live-pending**: the phase-H review verdict, `project_register_item(kind='change')` row or kata candidate is an owner/Board act; CHG-01 is prepared only | `docs/plans/T9-architecture-capability.md` §4.4; `governance-baseline.md` §1 |
 | `ADM-H-GAP-02` | Request for Architecture Work live/approved; Design Board row | not requested, approved or live; the Design Board charter is prepared, live-pending | `governance-baseline.md` §2, §5; `design-board-charter.md` |
 | `ADM-H-GAP-03` | Lean Canvas content | **closed 2026-12-22 (session 19)**: the nine-block Lean Canvas is authored in §3.4 and `phase_h.lean_canvas` — problem, customer_segments, unique_value_proposition, solution, channels, key_metrics and unfair_advantage each cite a source; `revenue_streams` and `cost_structure` stay explicit GAP (no source states them) | Deck 1 Slide 16; §3.4 |
-| `ADM-H-GAP-04` | live `architecture_change_request` / `architecture_requirement` artefact rows and approval | prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
+| `ADM-H-GAP-04` | live `architecture_change_request` / `architecture_requirement` artefact rows and approval | **open — live-pending**: prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
 
 ---
 
@@ -668,7 +668,7 @@ Full definitions and evidence strings are carried verbatim from `01-prior/02` §
 | `ADM-A-GAP-03` | `requirements_catalog` RQ types | **closed 2026-12-22 (session 19)**: every `RQ-01…RQ-14` typed from its definition (11 `constraint`, `RQ-07`/`RQ-09` `condition`, `RQ-13` `delta`) with a `type_basis` per entry (§4.3) | `docs/SPEC_V2.md` §8.1; `01-prior/02` §3.6, §3.7 |
 | `ADM-A-GAP-04` | constraint → goal/principle edges | **closed 2026-12-22 (session 19)**: eight `influence` edges authored (`CON-01`→`AP-09`, `CON-02`→`GO-11`, `CON-03`→`AP-20`, `CON-04`→`GO-11`, `CON-05`→`AP-13`, `CON-06`→`AP-18`, `CON-07`→`AP-11`, `CON-08`→`AP-06`) from the constraint texts (§4.3) | `05-model/ADM-PHASES.md` §4.3; `05-model/conveyor-target.archimate.json` |
 | `ADM-A-GAP-05` | requirements in no chain | **closed 2026-12-22 (session 19)**: `RQ-04`→`GO-01`, `RQ-11`→`GO-11` and `RQ-12`→`AP-14` authored (`RQ-05`→`AP-01`, `RQ-07`→`AP-07`, `RQ-08`→`AP-08`, `RQ-10`→`AP-10` already existed); all seven requirements are in a chain | `05-model/ADM-PHASES.md` §4.3; `05-model/conveyor-target.archimate.json` |
-| `ADM-A-GAP-06` | live `stakeholder_map` / `requirements_catalog` artefact rows and Board approval | prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
+| `ADM-A-GAP-06` | live `stakeholder_map` / `requirements_catalog` artefact rows and Board approval | **open — live-pending**: prepared package content only | `migrations/0054_architecture.sql`; `preliminary-phase-assessment.md` §2 |
 | `ADM-A-GAP-07` | other Phase A artefacts (`driver_goal_objective`, `solution_concept`) | **closed 2026-12-22 (session 19)**: `driver_goal_objective` (catalog, 12 goal entries `GO-01…GO-12`, §4.5) and `solution_concept` (diagram, 8 concept entries `SC-01…SC-08`, §4.6) authored | `00-decisions/02` §4B; `crates/store/src/architecture.rs` `seed_standard_tx` |
 
 
@@ -840,7 +840,7 @@ nine plateau roadmap entries (`PL-01`…`PL-09`). Every entry cites its source p
 | `MIG-05` | `0243` | `migrations/0243_phase_b_business_artifact_types.sql` | #3111 WP-14 BA1.3 | present; vector `(243, phase b business artifact types)`; three Phase B artifact_type rows |
 | `MIG-06` | `0244` | `migrations/0244_waiver_review_calendar_tenant_fk.sql` | #3339 WFK.1–WFK.2 | present; vector `(244, waiver review calendar tenant fk)`; renumbered from planned 0240; `(tenant_id, waiver_id)` composite FK |
 | `MIG-07` | `0245` | `migrations/0245_drop_business_capability.sql` | DU4 / R-15 | present; vector `(245, drop business capability)`; renumbered at pickup from planned 0228; contract, `backward_compatible=false`, not executed |
-| `MIG-08` | `0246` | `migrations/0246_phase_d_technology_artifact_types.sql` | #3157 follow-up | present; vector `(246, phase d technology artifact types)`; six Phase D artifact_type rows (highest at authoring HEAD `b6d109b07c`, superseded by `0250` at HEAD `d89a876a4b`) |
+| `MIG-08` | `0246` | `migrations/0246_phase_d_technology_artifact_types.sql` | #3157 follow-up | present; vector `(246, phase d technology artifact types)`; six Phase D artifact_type rows (Phase D artifact-type seeding migration; superseded as highest committed migration by `0250_improvement_baseline.sql`, 246 committed migration files at HEAD `d89a876a4b`) |
 
 #### 6.1.4 Plateau roadmap (`docs/plans/architecture/plateau-plan.md` §1–§5)
 
@@ -1237,7 +1237,7 @@ All counts are measured from the committed tree at HEAD `d89a876a4b` (committed 
 | force-RLS tables | 311 |
 | FK relationships / entities with FK | 730 on 285 |
 | lifecycle | mutable 225, append-only 90, configuration 9 |
-| classification | internal 237, confidential 74, restricted 12, public 1 |
+| classification | internal 228, confidential 83, restricted 12, public 1 |
 | retention | tenant-lifetime 231, permanent 81, operational 10, snapshot-window 2 |
 | external stores | 7 |
 | committed migration files | 246 |
@@ -1298,7 +1298,7 @@ Recorded note: Context counts are measured from the committed data-entities.json
 | `DD-06` | `minio` | `external_store` · `object-store` | platform-storage-owner — Object storage written directly by the conveyor storage adapter (D57, SPEC_V2 §11.10): mandatory tenant/<tenant_id>/ prefix, SSE-S3 AES256, SHA-256 on write and verified on read, capped objects; default bucket conveyor-documents; referenced by document.object_key/content_hash and runner_artefact.object_key/sha256. | `tenant-lifetime` |
 | `DD-07` | `served-record` | `external_store` · `served-record` | record-publisher-owner — The served record snapshot and design pack: record_snapshot, record_state, record_refresh and record_page (written by the record worker from record rows), the published design pack docs/design/data/*.json and generated standards pages; a dissemination projection, never a second system of record. | `snapshot-window` |
 | `DD-08` | `§3.8` | `dissemination_rule` | One system of record per fact; exchange by typed action or outbox event, never by joining another service's tables (see the data principles in `docs/design/architecture/data-architecture.md` §2). External service stores and strata are behind typed actions/tool broker; MinIO under the tenant prefix with hash and cap; the served record/design pack is conveyor's dissemination view and must record provenance (see the data principles in `docs/design/architecture/data-architecture.md` §2). Published outputs and record pages carry a doc id/hash/version and a snapshot version; the public pack is a projection, never a second owner. | — |
-| `DD-09` | `§3.3` | `dissemination_rule` | Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 237, confidential 74, restricted 12 at committed HEAD d89a876a4b); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 231, permanent 81, operational 10, snapshot-window 2). | — |
+| `DD-09` | `§3.3` | `dissemination_rule` | Storage classes: record mutable aggregate, record append-only fact, history, served snapshot and pages, object bytes, knowledge (strata), external service DBs and execution references; classification classes public, internal, confidential and restricted (measured: public 1, internal 228, confidential 83, restricted 12 at committed HEAD d89a876a4b); retention classes permanent, tenant-lifetime, operational, snapshot-window and external-policy (tenant-lifetime 231, permanent 81, operational 10, snapshot-window 2). | — |
 | `DD-10` | `§3.2` | `dissemination_rule` | The domain map names eleven domains with system of record, consumer, integration seam and master entities: tenancy/identity/permissions; programme/portfolio/delivery; work/runs/decisions/approvals; architecture/governance artefacts; documents and bytes; domain knowledge; model calls; licensing and charging; research and scientific evidence; tool execution/coding/cluster; served record and design pack. The data-entities.json catalogue carries one owner per table and per column. | — |
 
 ### 9.5 Phase C gaps

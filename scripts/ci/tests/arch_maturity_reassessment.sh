@@ -47,6 +47,15 @@ MODEL_REL = "docs/plans/architecture/preliminary/architecture-maturity-model.md"
 DATA_ENTITIES_REL = "docs/design/architecture/data-entities.json"
 DATA_ARCH_REL = "docs/design/architecture/data-architecture.md"
 V2_COVERAGE_REL = "docs/evidence/v2-coverage.json"
+ADM_JSON_REL = "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json"
+ADM_DOC_REL = "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md"
+EXPECTED_LIVE_PENDING = {
+    "ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-01", "ADM-H-GAP-02", "ADM-H-GAP-04",
+    "ADM-A-GAP-01", "ADM-A-GAP-06", "ADM-F-GAP-03", "ADM-F-GAP-04",
+    "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07",
+    "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-06", "ADM-P-GAP-07",
+    "ADM-C-GAP-05", "ADM-C-GAP-06", "ADM-C-GAP-07",
+}
 
 
 def error(message):
@@ -241,6 +250,62 @@ def validate_doc(text, dims, baseline, stage, ids):
     return errors
 
 
+def validate_gap_register(payload, adm_doc, maturity_text):
+    """Pin the ADM gap register totals and the 19 live-pending ids against the JSON and docs."""
+    errors = []
+    if not isinstance(payload, dict) or not payload:
+        return ["ADM-PHASE-ARTEFACTS.json payload is missing or empty"]
+    phases = ("phase_d", "phase_e", "phase_h", "phase_a", "phase_f", "phase_g",
+              "phase_preliminary", "phase_c")
+    gaps = []
+    for phase in phases:
+        block = payload.get(phase) or {}
+        for gap in block.get("gaps") or []:
+            if isinstance(gap, dict):
+                gaps.append(gap)
+    ids = [str(g.get("id", "")) for g in gaps]
+    if len(gaps) != 49 or len(set(ids)) != 49:
+        errors.append(f"ADM gap register holds {len(gaps)} rows ({len(set(ids))} unique), expected 49 unique rows")
+    closed = set()
+    live = set()
+    for gap in gaps:
+        gid = str(gap.get("id", ""))
+        text = str(gap.get("text", ""))
+        if "closed 2026-12-22" in text:
+            closed.add(gid)
+        elif "live-pending" in text.lower():
+            live.add(gid)
+        else:
+            errors.append(f"ADM gap {gid} is neither closed 2026-12-22 nor live-pending")
+    if len(closed) != 30:
+        errors.append(f"ADM gap register closed count is {len(closed)}, expected 30")
+    if len(live) != 19:
+        errors.append(f"ADM gap register live-pending count is {len(live)}, expected 19")
+    if live != EXPECTED_LIVE_PENDING:
+        errors.append(
+            f"ADM gap live-pending ids differ: missing={sorted(EXPECTED_LIVE_PENDING - live)} "
+            f"extra={sorted(live - EXPECTED_LIVE_PENDING)}"
+        )
+    for gid in sorted(EXPECTED_LIVE_PENDING):
+        if gid not in adm_doc:
+            errors.append(f"ADM-PHASES.md does not name live-pending gap {gid}")
+        if gid not in maturity_text:
+            errors.append(f"maturity-reassessment-2026-12-22.md does not name live-pending gap {gid}")
+    for needle in ("Gap register (49 rows)", "Closure state (49 rows)", "30 closed",
+                   "19 open — live-pending"):
+        if needle not in adm_doc:
+            errors.append(f"ADM-PHASES.md lacks the gap-register statement {needle!r}")
+    for needle in ("49-row ADM gap register", "30 rows closed", "19 rows live-pending",
+                   "19 ADM gap rows"):
+        if needle not in maturity_text:
+            errors.append(f"maturity-reassessment-2026-12-22.md lacks the gap-register statement {needle!r}")
+    for stale in ("24-row ADM gap register", "17 rows closed", "7 rows live-pending",
+                  "seven ADM gap rows", "24 gap rows (17 closed / 7 live-pending)"):
+        if stale in maturity_text:
+            errors.append(f"maturity-reassessment-2026-12-22.md still carries stale gap claim {stale!r}")
+    return errors
+
+
 doc_text = read(DOC_REL)
 dims = domain_dimensions()
 baseline, stage, ids = recorded_baseline()
@@ -248,6 +313,22 @@ baseline, stage, ids = recorded_baseline()
 if doc_text:
     for message in validate_doc(doc_text, dims, baseline, stage, ids):
         error(message)
+
+    adm_payload = read_json(ADM_JSON_REL)
+    adm_doc = read(ADM_DOC_REL)
+    for message in validate_gap_register(adm_payload, adm_doc, doc_text):
+        error(message)
+
+    # Negative fixture: a tampered gap register must fail validation.
+    tampered_gap = json.loads(json.dumps(adm_payload)) if adm_payload else {}
+    if tampered_gap:
+        for phase in ("phase_d", "phase_e", "phase_h", "phase_a", "phase_f", "phase_g",
+                      "phase_preliminary", "phase_c"):
+            for gap in (tampered_gap.get(phase) or {}).get("gaps") or []:
+                if isinstance(gap, dict) and gap.get("id") == "ADM-D-GAP-04":
+                    gap["text"] = str(gap.get("text", "")).replace("live-pending", "closed 2026-12-22")
+        if not validate_gap_register(tampered_gap, adm_doc, doc_text):
+            error("negative fixture (tampered ADM gap register) unexpectedly passed validation")
 
     # Negative fixtures: a tampered temp copy must fail validation.
     with tempfile.TemporaryDirectory(prefix="matr-fixture-") as tmp:
