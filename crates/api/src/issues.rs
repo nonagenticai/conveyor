@@ -348,9 +348,15 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
             {
                 Ok(scope) => scope,
                 Err(error) => {
-                    let ambiguous = match &error {
-                        ScopeError::Ambiguous { count } => Some(*count),
-                        _ => None,
+                    let warning = match &error {
+                        ScopeError::Ambiguous { count } => format!(
+                            "issue-registry-repository-ambiguous: tenant {slug} has {count} \
+                             registered repositories; set CONVEYOR_PUBLIC_REPOSITORY to name one"
+                        ),
+                        other => format!(
+                            "issue-registry-repository-unresolved: tenant {slug}: {}",
+                            other.reason()
+                        ),
                     };
                     tracing::warn!(
                         tenant = %slug,
@@ -358,12 +364,7 @@ pub async fn registry(state: &AppState) -> (Value, bool, u64) {
                         "the public issue registry could not resolve its repository binding"
                     );
                     let mut cached = file_cached(state, &slug);
-                    if let Some(count) = ambiguous {
-                        cached.warning = Some(format!(
-                            "issue-registry-repository-ambiguous: tenant {slug} has {count} \
-                             registered repositories; set CONVEYOR_PUBLIC_REPOSITORY to name one"
-                        ));
-                    }
+                    cached.warning = Some(warning);
                     return (cached.body(), true, cached.age_seconds());
                 }
             }
@@ -873,7 +874,7 @@ fn file_cached(state: &AppState, tenant_slug: &str) -> Cached {
 /// git-synced pack and is preferred when it carries `design/data/issues.json`; the image site
 /// root (`CONVEYOR_WEB_ROOT`, else `/srv/site`) answers only when the design-pack root is unset
 /// or the file is absent there.
-fn committed_path(state: &AppState) -> Option<std::path::PathBuf> {
+pub(crate) fn committed_path(state: &AppState) -> Option<std::path::PathBuf> {
     let relative = std::path::Path::new("design/data/issues.json");
     let live = state
         .config

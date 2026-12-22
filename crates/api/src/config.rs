@@ -184,8 +184,8 @@ pub struct Config {
     /// `GITHUB_READ_TOKEN` — the read-only GitHub token the standards record route reads
     /// (`crates/api/src/record.rs`); the live issue route uses the tenant's sealed repository
     /// credential instead, not this field. It is separate from the `publish.design` write token
-    /// by design; unset is fail-soft: the committed registry is served marked stale rather than
-    /// an invented answer.
+    /// by design; unset is fail-soft: the standards record route serves its committed record
+    /// marked stale rather than an invented answer.
     pub github_read_token: Option<Secret>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,
@@ -362,7 +362,9 @@ impl Config {
             job_lease_secs,
             public_tenant: get("CONVEYOR_PUBLIC_TENANT"),
             public_repository: get("CONVEYOR_PUBLIC_REPOSITORY"),
-            design_pack_root: get("CONVEYOR_DESIGN_PACK_ROOT"),
+            design_pack_root: get("CONVEYOR_DESIGN_PACK_ROOT")
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
             web_root: get("CONVEYOR_WEB_ROOT"),
             git_sha: get("CONVEYOR_GIT_SHA"),
             build_time: get("CONVEYOR_BUILD_TIME"),
