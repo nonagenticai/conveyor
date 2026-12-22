@@ -10,7 +10,8 @@
 # Default mode prints a space-separated list of package names (default) and exits 0. An empty
 # diff prints nothing. A change to the workspace root, Cargo.lock, rust-toolchain.toml,
 # Dockerfile, .dockerignore, .cargo/, docker/, .github/, scripts/ci/ or crates/platform/
-# selects every package.
+# selects every package; the preflight wrapper (scripts/ci/preflight-affected-tests.sh) splits
+# a broad selection into bounded parallel shards so it completes inside the preflight timeout.
 #
 # --fail-closed is the CI selection mode: an empty or unreadable diff, a global/CI path, or an
 # unowned path (e.g. seed/ or README.md) selects the full package set. It prints

@@ -14,7 +14,9 @@
 # preflight never saves (`save-if` is main-only), so it cannot evict the cache it borrows.
 # #3281 follow-up: after lint the reusable workflow runs conveyor's diff-scoped affected tests
 # (`scripts/ci/preflight-affected-tests.sh`) with Postgres 19 and Redis provided by the
-# reusable workflow; docs/scripts-only diffs exit 0 without compiling. `needs_postgres` stays
+# reusable workflow; docs/scripts-only diffs exit 0 without compiling, a broad affected set is
+# split into bounded parallel shards inside the timeout budget, and a timeout is reported as a
+# timeout rather than a compile verdict. `needs_postgres` stays
 # false for the compile step because conveyor has no `sqlx::query!` macros; `test_after_lint`
 # starts both services for the tests. The mirror.gcr.io images match ci-public.yml's public
 # runner pins (Docker Hub anonymous pulls are quota-limited on the runner pool IP).
