@@ -17,8 +17,15 @@ kind = "command"
 severity = "P0"
 description = "a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.1 crates/actions/tests/studio_media.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_media
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_media
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.1 --filter 'crates/actions/tests/studio_media.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.1 crates/actions/tests/studio_media.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.2 — the brief's Verify line: crates/actions/tests/studio_timeline.rs (to create).
@@ -28,8 +35,15 @@ kind = "command"
 severity = "P0"
 description = "a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.2 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_timeline
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_timeline
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.2 --filter 'crates/actions/tests/studio_timeline.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.2 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.3 — the brief's Verify line: apps/media/tests/render_frame.rs (to create) and
@@ -40,10 +54,24 @@ kind = "command"
 severity = "P0"
 description = "the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.3 apps/media/tests/render_frame.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_frame
-[ "${CONVEYOR_ALLOW_WEB_E2E:-0}" = 1 ] || { echo "M5V.3 apps/web/e2e/studio.spec.ts: not executed — the web e2e needs the browser lease and a served studio, and no web-gate evidence pin is recorded for M5V"; exit 1; }
-npx playwright test apps/web/e2e/studio.spec.ts
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_frame
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.3 --filter 'apps/media/tests/render_frame.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.3 apps/media/tests/render_frame.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
+if [ "${CONVEYOR_ALLOW_WEB_E2E:-0}" = 1 ]; then
+  npx playwright test apps/web/e2e/studio.spec.ts
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.3 --filter 'apps/web/e2e/studio.spec.ts' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.3 apps/web/e2e/studio.spec.ts: not executed — the web e2e needs the browser lease and a served studio, and no web-gate evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.4 — the brief's Verify line: apps/media/tests/render_timeline.rs (to create).
@@ -53,8 +81,15 @@ kind = "command"
 severity = "P0"
 description = "narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.4 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_timeline
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_timeline
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.4 --filter 'apps/media/tests/render_timeline.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.4 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.5 — the brief's Verify line: crates/actions/tests/studio_proposals.rs (to create).
@@ -64,8 +99,15 @@ kind = "command"
 severity = "P0"
 description = "an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.5 crates/actions/tests/studio_proposals.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_proposals
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_proposals
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.5 --filter 'crates/actions/tests/studio_proposals.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.5 crates/actions/tests/studio_proposals.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.6 — the brief's Verify line: apps/media/tests/render_timeline.rs (to create).
@@ -75,8 +117,15 @@ kind = "command"
 severity = "P0"
 description = "editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.6 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_timeline
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_timeline
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.6 --filter 'apps/media/tests/render_timeline.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.6 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.7 — the brief's Verify line: crates/actions/tests/studio_collab.rs (to create).
@@ -86,8 +135,15 @@ kind = "command"
 severity = "P0"
 description = "a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.7 crates/actions/tests/studio_collab.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_collab
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_collab
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.7 --filter 'crates/actions/tests/studio_collab.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.7 crates/actions/tests/studio_collab.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.8 — the brief's Verify line: crates/actions/tests/studio_generate.rs (to create).
@@ -97,8 +153,15 @@ kind = "command"
 severity = "P0"
 description = "generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.8 crates/actions/tests/studio_generate.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_generate
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_generate
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.8 --filter 'crates/actions/tests/studio_generate.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.8 crates/actions/tests/studio_generate.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.9 — the brief's Verify line: crates/actions/tests/studio_timeline.rs (to create).
@@ -108,8 +171,15 @@ kind = "command"
 severity = "P0"
 description = "a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.9 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_timeline
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_timeline
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.9 --filter 'crates/actions/tests/studio_timeline.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.9 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''
 
 # M5V.10 — the brief's Verify line: apps/web/e2e/studio-end-to-end.spec.ts (to create).
@@ -119,6 +189,13 @@ kind = "command"
 severity = "P0"
 description = "a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_WEB_E2E:-0}" = 1 ] || { echo "M5V.10 apps/web/e2e/studio-end-to-end.spec.ts: not executed — the web e2e needs the browser lease and a served studio, and no web-gate evidence pin is recorded for M5V"; exit 1; }
-npx playwright test apps/web/e2e/studio-end-to-end.spec.ts
+if [ "${CONVEYOR_ALLOW_WEB_E2E:-0}" = 1 ]; then
+  npx playwright test apps/web/e2e/studio-end-to-end.spec.ts
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5V --check-id M5V.10 --filter 'apps/web/e2e/studio-end-to-end.spec.ts' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5V.10 apps/web/e2e/studio-end-to-end.spec.ts: not executed — the web e2e needs the browser lease and a served studio, and no web-gate evidence pin is recorded for M5V"; fi
+    exit 1
+  }
+fi
 '''

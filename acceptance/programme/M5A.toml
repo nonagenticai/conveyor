@@ -34,8 +34,15 @@ kind = "command"
 severity = "P0"
 description = "the still-image action is registered: crates/actions/tests/registry.rs (produce.still in the registry with a schema and declared effect)"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5A.1 crates/actions/tests/registry.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test registry'''
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test registry
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5A --check-id M5A.1 --filter 'crates/actions/tests/registry.rs' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5A.1 crates/actions/tests/registry.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "M5A.2"
@@ -43,8 +50,15 @@ kind = "command"
 severity = "P0"
 description = "a text/document production procedure runs end to end: crates/produce/tests/ (every phase resolves to a registered action and the run stores its documents)"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5A.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce'''
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5A --check-id M5A.2 --filter 'crates/produce/tests/' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5A.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5A"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "M5A.3"

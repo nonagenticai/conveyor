@@ -48,8 +48,15 @@ kind = "command"
 severity = "P0"
 description = "an analysis procedure runs end to end: crates/produce/tests/ (every phase resolves and the analysis document is stored with its evidence)"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5B.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce'''
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin M5B --check-id M5B.2 --filter 'crates/produce/tests/' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "M5B.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "M5B.3"

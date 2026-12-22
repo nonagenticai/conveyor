@@ -34,8 +34,15 @@ kind = "command"
 severity = "P0"
 description = "a content spec is valid at /2 and legacy /1 stays accepted: crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_spec spec_v2_and_legacy_v1'''
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_spec spec_v2_and_legacy_v1
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.1 --filter 'crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.2"
@@ -43,8 +50,15 @@ kind = "command"
 severity = "P0"
 description = "claims trace to pinned evidence and corrections supersede: crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_evidence ledger_trace_and_supersedes'''
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_evidence ledger_trace_and_supersedes
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.2 --filter 'crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.3"
@@ -52,8 +66,15 @@ kind = "command"
 severity = "P0"
 description = "benchmarks and leaderboards carry caveats and never an official rank: crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability"
 command = '''set -e
-[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; exit 1; }
-cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_benchmarks benchmark_record_paired_and_comparability'''
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_benchmarks benchmark_record_paired_and_comparability
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.3 --filter 'crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability' || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.4"
