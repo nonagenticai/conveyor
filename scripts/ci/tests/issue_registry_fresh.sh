@@ -3,8 +3,10 @@
 #
 #   # @verify=REG.1 — a scheduled refresh exists and the committed registry is fresh.
 #   #                  REG.1a: .github/workflows/issue-registry.yml regenerates
-#                  docs/design/data/issues.json on a schedule and on push to main, and lands
-#                  the result through one auto-merged PR.
+#                  docs/design/data/issues.json on a schedule and on issue changes (opened,
+#                  edited, closed, reopened, labeled, unlabeled) — never on push to main,
+#                  which made every merged refresh spawn the next (#3344) — and lands the
+#                  result through one auto-merged PR.
 #                  REG.1b: the committed registry's provenance.generated_at is within 24 h.
 #   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
 #                  row of the registry (issues opened after its stamp are the next refresh's).
@@ -66,14 +68,16 @@ if [ ! -f "$wf" ]; then
 else
   missing=""
   grep -qE '^  schedule:' "$wf" || missing="$missing schedule"
-  grep -qE '^  push:' "$wf" || missing="$missing push"
-  grep -qE 'branches: \[main\]' "$wf" || missing="$missing push-main"
+  grep -qE '^  issues:' "$wf" || missing="$missing issues"
+  grep -qE 'types:.*\bedited\b' "$wf" || missing="$missing issues-edited"
   grep -qF 'scripts/fetch-issues.sh' "$wf" || missing="$missing fetch-issues"
   grep -qF 'docs/design/data/issues.json' "$wf" || missing="$missing issues-json"
   grep -qF 'gh pr create' "$wf" || missing="$missing pr-create"
   grep -qF -- '--auto' "$wf" || missing="$missing auto-merge"
-  if [ -z "$missing" ]; then
-    ok "REG.1a $wf refreshes the registry on schedule + push to main and arms auto-merge"
+  if grep -qE '^  push:' "$wf"; then
+    bad "REG.1a $wf triggers on push: main — a merged refresh PR spawns the next refresh (#3344)"
+  elif [ -z "$missing" ]; then
+    ok "REG.1a $wf refreshes the registry on schedule + issue events (no push: main) and arms auto-merge"
   else
     bad "REG.1a $wf is missing:$missing"
   fi

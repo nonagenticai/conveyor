@@ -621,6 +621,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/tests/issue_registry_fresh.sh
 
+      # #3344 P4: the refresh carries no push: main trigger, so a merged refresh PR cannot
+      # spawn the next refresh; issue events (including edited) and the schedule remain.
+      - name: issue registry trigger contract
+        run: bash scripts/ci/tests/issue_registry_trigger.sh
+
       # #3344: the derived-data currency checks — coverage.js staleness names the real
       # committed record, the registry refresh reacts to issue edits, and DATA-DIA.1 refuses
       # a stale pre-rendered SVG against its .mmd source.
