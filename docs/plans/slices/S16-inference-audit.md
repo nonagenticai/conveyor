@@ -345,5 +345,7 @@ drops the legacy branch. Every current writer records a pinned ref and
 `call_role` names the role (migration `0219`). The prompt read claims are `PROVEN` from live
 probes (`prompt_budgets.report`, `prompt_recipes.get`, `prompt_recipes.diff` — the last against
 the scratch tenant beside an active v1); `prompt_findings.apply` and the now-destructive
-`prompt_recipes.discard` are bound to branch tests and carry their write-run receipts (the
-destructive reclassification re-records on the next green write-run CI).
+`prompt_recipes.discard` are bound to branch tests and recorded `UNPROVEN` pending a fresh green
+write-run CI — their prior hand-recorded citation was not in `scripts/claims/write-runs.json` and
+`prompt_recipes.discard` carried the stale `write` effect — which the recorder now re-proves with
+the declaration's effect and a provenance-checked run entry.

@@ -1730,7 +1730,7 @@
       "target": "crates/actions/tests/prompt_recipes.rs::whole_prompt_budget_round_trips"
     },
     "prompt_recipes.discard": {
-      "class": "write",
+      "class": "destructive",
       "target": "crates/actions/tests/prompt_recipes.rs::discard_removes_only_a_draft_and_refuses_active_or_retired"
     },
     "prompt_recipes.retire": {
