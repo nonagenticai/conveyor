@@ -4080,9 +4080,8 @@ fn manifest_evidence_incoherence(
     }
     let reason = verdict.reason.to_ascii_lowercase();
     let quote = verdict.quote.to_ascii_lowercase();
-    let text = format!("{reason} {quote}");
-    let strong_terms = [
-        "manifest evidence",
+    let reason_terms = [
+        "manifest",
         "evidence level",
         "evidence field",
         "rq-",
@@ -4092,20 +4091,32 @@ fn manifest_evidence_incoherence(
         "incoherent",
         "demonstrated",
         "hypothesis",
-        "design record",
-        "not a measurement",
         "frozen",
+    ];
+    // An article quote that merely says the evidence is a design record is prose the fixer can
+    // act on; only a manifest-field name in the quote (or the editor's reason) is contract.
+    let quote_terms = [
+        "manifest evidence",
+        "manifest field",
+        "manifest contract",
+        "evidence level",
+        "evidence field",
+        "rq-",
+        "rqs",
+        "stance",
+        "demonstrated",
+        "hypothesis",
     ];
     let reason_citation = is_citation_text(&reason);
     // A citation-repair reason ("missing citation for <source>") is fixable prose even when its
     // quote happens to mention a design record; manifest incoherence is named in the reason or in
     // a non-citation quote.
-    let strong = strong_terms.iter().any(|term| reason.contains(term))
-        || (!reason_citation && strong_terms.iter().any(|term| quote.contains(term)));
+    let strong = reason_terms.iter().any(|term| reason.contains(term))
+        || (!reason_citation && quote_terms.iter().any(|term| quote.contains(term)));
     let citation_signal = reason_citation || citation_check_finding(check).is_some();
-    // Only a manifest mention reframes the failure as the frozen contract; a generic evidence
-    // beat complaint ("the evidence is not sufficient") stays with the article fixer.
-    let manifest_field_text = !citation_signal && text.contains("manifest");
+    // Only a manifest-field mention reframes the failure as the frozen contract; a generic
+    // evidence beat complaint ("the evidence is not sufficient") stays with the article fixer.
+    let manifest_field_text = !citation_signal && reason.contains("manifest");
     if !strong && !manifest_field_text {
         return None;
     }

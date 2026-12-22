@@ -1436,8 +1436,8 @@ async fn manifest_frozen_evidence_failure_fails_fast() {
             "verdict": {
                 "row": "evidence",
                 "verdict": "fail",
-                "quote": "The measurement holds.",
-                "reason": "the evidence beat is not sufficient"
+                "quote": "The evidence available today is a design record, not a measurement.",
+                "reason": "row 6 is unmet"
             },
             "convergence": {"ok": true, "failing": [], "resolved": 1},
             "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
