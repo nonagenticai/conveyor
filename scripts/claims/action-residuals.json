@@ -189,6 +189,42 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "campaign.archive": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.budget_approval_request": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.budget_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.budget_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.budget_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.close": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "campaign.diagnose": {
       "class": "unclassified",
       "reason": "new action delivered in C2 campaign diagnostics (WP-M5); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_diagnostics.rs on the lane",
@@ -213,9 +249,99 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "campaign.lifecycle_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "campaign.list": {
       "class": "unclassified",
       "reason": "new read action delivered in #3159 (campaign.list); not yet served on the deployed manifest; integration test crates/actions/tests/campaign_join.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.member_add": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.member_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.pause": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.performance_generate": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.performance_report_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.performance_report_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.qc_findings_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.resume": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.schedule_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.target_add": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.target_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.transition_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.update": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "campaign.usage_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -351,6 +477,24 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "contract.accept": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.acceptance_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "contract.acceptance_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "contract.create": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
@@ -378,6 +522,24 @@
     "contract.submit": {
       "class": "unclassified",
       "reason": "new action delivered in Wave E.3 proposals/pricing/contracts; not yet served on the deployed manifest; integration test crates/actions/tests/proposals_pricing_contracts.rs on the lane",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "coverage.census": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "coverage.diff": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "coverage.read": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -430,6 +592,24 @@
       "review_at": "2027-01-12"
     },
     "development_projects.github_state": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "discovery.get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "discovery.list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "discovery.record": {
       "class": "unclassified",
       "reason": "no probe recorded",
       "owner": "operations",
@@ -571,6 +751,24 @@
       "class": "rejected",
       "reason": "input rejected (422): coding refused the call with 404 (configuration)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "governance.agent_raci": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "governance.capability_matrix": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "governance.policy_history": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "gtm.cadence_get": {
@@ -909,6 +1107,42 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "pricing.quote_compute": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.quote_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.quote_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.template_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.template_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "pricing.template_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "principles.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): principles.list returned no rows",
@@ -955,6 +1189,24 @@
       "class": "fixture",
       "reason": "input fixture absent (proof_id: no discovery is declared for proofs.reverify)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "proposal.accept": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.acceptance_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "proposal.acceptance_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "proposal.create": {
@@ -1011,10 +1263,28 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "runs.pause": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "runs.regenerate": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "runs.restart_plan": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for runs.restart_plan)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "runs.resume": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "scientific_formal.translate": {
@@ -1209,10 +1479,64 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "strategy.artefact_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.artefact_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.artefact_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "strategy.claim_use": {
       "class": "fixture",
       "reason": "input fixture absent (claim_id: no discovery is declared for strategy.claim_use)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "strategy.icp_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.icp_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.icp_match": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.icp_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.persona_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "strategy.segment_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "strategy.set_get": {

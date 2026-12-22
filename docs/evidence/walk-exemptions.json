@@ -3674,6 +3674,384 @@
       "reason": "server-side: data-maturity read model; the walk hosts no data-maturity surface yet",
       "signer": "conveyor session-21 integration delivery author",
       "surface": "metrics.data_maturity"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_approval_request; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_approval_request"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.budget_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.budget_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.usage_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.usage_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.update; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.update"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.pause; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.pause"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.resume; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.resume"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.close; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.close"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.archive; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.archive"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.schedule_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.schedule_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.lifecycle_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.lifecycle_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.target_add; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.target_add"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.target_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.target_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.member_add; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.member_add"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.member_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.member_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.transition_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.transition_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.persona_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.persona_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.segment_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.segment_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.icp_match; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.icp_match"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.artefact_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.artefact_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.artefact_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.artefact_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action strategy.artefact_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "strategy.artefact_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.quote_compute; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.quote_compute"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.quote_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.quote_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.quote_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.quote_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.template_set; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.template_set"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.template_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.template_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action pricing.template_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "pricing.template_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action proposal.accept; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "proposal.accept"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action proposal.acceptance_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "proposal.acceptance_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action proposal.acceptance_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "proposal.acceptance_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action contract.accept; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "contract.accept"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action contract.acceptance_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "contract.acceptance_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action contract.acceptance_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "contract.acceptance_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.performance_generate; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.performance_generate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.performance_report_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.performance_report_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.performance_report_list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.performance_report_list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action campaign.qc_findings_get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "campaign.qc_findings_get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action discovery.record; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "discovery.record"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action discovery.get; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "discovery.get"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action discovery.list; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "discovery.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action governance.agent_raci; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "governance.agent_raci"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action governance.capability_matrix; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "governance.capability_matrix"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action governance.policy_history; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "governance.policy_history"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action runs.pause; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "runs.pause"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action runs.resume; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "runs.resume"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action runs.regenerate; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "runs.regenerate"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action coverage.census; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "coverage.census"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action coverage.read; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "coverage.read"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-22",
+      "reason": "server-side: session-23 local build-out action coverage.diff; the walk hosts no surface for it yet",
+      "signer": "conveyor session-23 integration delivery author",
+      "surface": "coverage.diff"
     }
   ],
   "schema": 1
