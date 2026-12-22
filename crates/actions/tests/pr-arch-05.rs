@@ -2,8 +2,8 @@
 //! WP-PRARCH — PR-ARCH-05 state per tranche/project acceptance tests.
 //!
 //! The coverage read and the declared/computed diff are served at HEAD by `coverage.read` and
-//! `coverage.diff`; the procedure draft still marks those steps `to create` and is not edited
-//! here.
+//! `coverage.diff`; PR-ARCH-05 steps 3–4 name those served actions since the session-23
+//! procedure refresh (46deefc30d).
 //!
 //! Source-complete integration tests against the served action surface and a real Postgres
 //! database. Status: locally authored source; preflight pending; live-pending.

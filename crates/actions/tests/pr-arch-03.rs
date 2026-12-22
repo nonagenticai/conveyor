@@ -2,8 +2,8 @@
 //! WP-PRARCH — PR-ARCH-03 current-state architecture acceptance tests.
 //!
 //! The coverage read and census are served at HEAD by the `coverage.*` family
-//! (`coverage.census`, `coverage.read`, `coverage.diff`); the procedure draft still marks those
-//! steps `to create` and is not edited here.
+//! (`coverage.census`, `coverage.read`, `coverage.diff`); PR-ARCH-03 step 2 names those served
+//! actions since the session-23 procedure refresh (46deefc30d).
 //!
 //! Source-complete integration tests against the served action surface and a real Postgres
 //! database. Status: locally authored source; preflight pending; live-pending.
