@@ -54,6 +54,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # The attester's own binder: the audit must not drift from the gate it predicts.
 from scenario_attest import _harness_id_matches  # noqa: E402
+import harness_kinds  # noqa: E402 — what kind of evidence each harness carries
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -227,7 +228,9 @@ def _id_position_of_echo(line: str, match: re.Match) -> str | None:
     return fmt_text
 
 
-def audit_file(path: Path) -> dict:
+def audit_file(path: Path, registry: dict | None = None) -> dict:
+    registry = registry or harness_kinds.load_registry()
+    kind_info = harness_kinds.classify_path(path, REPO_ROOT, registry["overrides"])
     text = path.read_text(encoding="utf-8", errors="replace")
     lines = text.splitlines()
     in_heredoc = _heredoc_states(lines)
@@ -477,14 +480,81 @@ def audit_file(path: Path) -> dict:
                 "none carries the id",
             })
 
+    harness_ui = bool(
+        harness_kinds.UI_CONTEXT_RE.search(harness_kinds.header_text(text))
+    )
+    for row in rows:
+        row["scenario_kind"] = harness_kinds.scenario_kind(
+            row["id"], root=REPO_ROOT, registry=registry, harness_ui=harness_ui
+        )
+        row["refused_kind"] = (
+            kind_info["kind"] in harness_kinds.REFUSED_KINDS
+            and row["scenario_kind"] in harness_kinds.REFUSED_SCENARIO_KINDS
+        )
     return {
         "file": str(path),
         "declared": len(declarations),
         "rows": rows,
+        "harness_kind": kind_info["kind"],
+        "harness_ui": harness_ui,
+        "harness_kind_source": kind_info["source"],
+        "harness_kind_reason": kind_info["reason"],
+        "emitted_ids": sorted(emitted_ids),
         "channels": {n: channel[n] for n in sorted(channel)},
         "idless_sites": idless_sites,
         "unresolved_sites": unresolved_sites,
         "unreadable_sites": unreadable_sites,
+    }
+
+
+SCENARIO_ID_RE = re.compile(
+    r"^(?:[A-Z][A-Z0-9_.:-]*\d[A-Z0-9_.:-]*|[a-z0-9]+(?:-[a-z0-9]+)+)$"
+)
+
+
+def _looks_like_scenario_id(value: str) -> bool:
+    """Whether an emitted id is id-shaped (not a stray word or a source path)."""
+    return bool(SCENARIO_ID_RE.match(value))
+
+
+def _backlog_of(results: list[dict], registry: dict) -> dict:
+    """The honest backlog: every id a source-seam/receipt-read harness carries, and whether the
+    id is one of the UI/live/produced classes such a harness may not prove alone."""
+    files: list[dict] = []
+    counts = {k: 0 for k in harness_kinds.KINDS}
+    for res in results:
+        kind = res.get("harness_kind", "source-seam")
+        counts[kind] = counts.get(kind, 0) + 1
+        if kind not in harness_kinds.REFUSED_KINDS:
+            continue
+        declared_ids = {row["id"] for row in res["rows"]}
+        ids: set[str] = set(declared_ids)
+        ids.update(
+            vid
+            for vid in (res.get("emitted_ids") or [])
+            if _looks_like_scenario_id(vid)
+        )
+        if not ids:
+            continue
+        rows = []
+        for vid in sorted(ids):
+            scen = harness_kinds.scenario_kind(
+                vid, root=REPO_ROOT, registry=registry, harness_ui=bool(res.get("harness_ui"))
+            )
+            rows.append(
+                {
+                    "id": vid,
+                    "scenario_kind": scen,
+                    "refused": scen in harness_kinds.REFUSED_SCENARIO_KINDS,
+                }
+            )
+        files.append({"file": res["file"], "harness_kind": kind, "ids": rows})
+    refused_ids = sum(1 for f in files for r in f["ids"] if r["refused"])
+    return {
+        "harness_counts": counts,
+        "files": files,
+        "id_count": sum(len(f["ids"]) for f in files),
+        "refused_id_count": refused_ids,
     }
 
 
@@ -498,7 +568,10 @@ def audit(paths: list[Path]) -> dict:
         else:
             print(f"verify_id_audit: {path} does not exist", file=sys.stderr)
             return {"error": f"{path} does not exist"}
-    results = [audit_file(p) for p in sorted(set(files), key=lambda p: str(p))]
+    registry = harness_kinds.load_registry()
+    results = [
+        audit_file(p, registry) for p in sorted(set(files), key=lambda p: str(p))
+    ]
     totals = {c: 0 for c in CLASSES}
     for res in results:
         for row in res["rows"]:
@@ -508,6 +581,7 @@ def audit(paths: list[Path]) -> dict:
         "totals": totals,
         "file_count": len(results),
         "declared_total": sum(r["declared"] for r in results),
+        "backlog": _backlog_of(results, registry),
     }
 
 
@@ -519,6 +593,11 @@ def main() -> int:
     parser.add_argument("--fail-on", default="", metavar="CLASSES",
                         help="comma-separated classes that exit 1 (default: none — report-only)")
     parser.add_argument("--quiet", action="store_true", help="files with findings and totals only")
+    parser.add_argument(
+        "--backlog",
+        action="store_true",
+        help="print the honest backlog: ids carried by source-seam/receipt-read harnesses",
+    )
     args = parser.parse_args()
 
     paths = [Path(p) for p in args.paths] if args.paths else [REPO_ROOT / "scripts" / "ci" / "tests"]
@@ -549,6 +628,20 @@ def main() -> int:
             f"totals: {record['file_count']} files, {record['declared_total']} declared ids — "
             + ", ".join(f"{t[c]} {c}" for c in CLASSES)
         )
+        backlog = record["backlog"]
+        print(
+            "harness kinds: "
+            + ", ".join(f"{k} {backlog['harness_counts'].get(k, 0)}" for k in harness_kinds.KINDS)
+            + f"; backlog: {backlog['id_count']} id(s) on source-seam/receipt-read harnesses, "
+            f"{backlog['refused_id_count']} refused for ui/live/produced"
+        )
+        if args.backlog:
+            for entry in backlog["files"]:
+                ids = ", ".join(
+                    f"{row['id']}({row['scenario_kind']}{', refused' if row['refused'] else ''})"
+                    for row in entry["ids"]
+                )
+                print(f"  {entry['harness_kind']:11} {entry['file']}: {ids}")
 
     fail_classes = {c.strip() for c in args.fail_on.split(",") if c.strip()}
     unknown = fail_classes - set(CLASSES)

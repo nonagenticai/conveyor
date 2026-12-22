@@ -523,6 +523,18 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      - name: programme structure rules
+        run: bash scripts/ci/tests/programme_structure_rules.sh
+
+      - name: programme governance decisions (static record)
+        run: bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.1
+
+      - name: evidence and harness honesty
+        run: bash scripts/ci/tests/evidence_honesty.sh
+
+      - name: ignored tests honesty
+        run: bash scripts/ci/tests/ignored_tests_honesty.sh
+
       # The CI package's own cases, types and lint (conveyor#2468). One runner replaces the
       # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
       # `except A, B:`), which a hosted runner's system python3 predates, so uv supplies the

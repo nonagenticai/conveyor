@@ -33,6 +33,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import harness_kinds  # noqa: E402 — what kind of evidence a harness carries
 import issue_contract as contract  # noqa: E402
 import ready_repair  # noqa: E402 — the id → `Verify:` binding, parsed once
 
@@ -279,6 +280,57 @@ def run_script(command: str, timeout: int) -> tuple[bool, str]:
     return False, f"the script exited {code}" + (f": {note}" if note else "")
 
 
+def _harness_path(command: str, root: Path | None = None) -> tuple[Path | None, str]:
+    """The harness file a `bash scripts/ci/tests/x.sh [filter]` command names."""
+    match = contract.HARNESS_RE.match((command or "").strip().strip("`").strip())
+    if not match:
+        return None, ""
+    name = match.group("file")
+    return (root or REPO_ROOT) / "scripts" / "ci" / "tests" / name, name
+
+
+def _harness_kind(command: str, root: Path | None = None) -> tuple[dict, str]:
+    """(classification, harness text) for the harness the command names."""
+    path, name = _harness_path(command, root)
+    if path is None or not path.is_file():
+        return (
+            {
+                "harness": name,
+                "name": name,
+                "kind": "source-seam",
+                "source": "derived",
+                "reason": "harness file is absent; no executed evidence can be derived",
+                "signals": {},
+            },
+            "",
+        )
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    return harness_kinds.classify_path(path, root or REPO_ROOT), text
+
+
+def _junit_tag_proof(verify_id: str, cases: dict[str, list[dict]], label: str) -> tuple[bool, str]:
+    """Whether an executed JUnit case at the head carries the scenario's `@verify` tag."""
+    marker = f"@verify={verify_id}"
+    token = re.compile(
+        rf"(?<![A-Za-z0-9._:/-]){re.escape(marker)}(?![A-Za-z0-9._:/-])"
+    )
+    found: list[dict] = []
+    for node, hits in cases.items():
+        for case in hits:
+            if token.search(node) or token.search(str(case.get("classname") or "")):
+                found.append(case)
+    if not found:
+        return False, f"no executed {label} case carries `{marker}`"
+    if any(case["failed"] for case in found):
+        return False, f"the {label} case carrying `{marker}` failed"
+    if any(case["skipped"] for case in found):
+        return False, f"the {label} case carrying `{marker}` was skipped"
+    return True, f"proven by the executed {label} case carrying `{marker}` at the head"
+
+
 def _cargo_package(command: str) -> str:
     """The `-p`/`--package` value a cargo test command names, or '' when it names none."""
     match = re.search(
@@ -387,6 +439,7 @@ def attest(
     web_junit: list[Path] | None = None,
     web_head_sha: str = "",
     producer: str = "scenario-attest",
+    repo_root: Path | None = None,
 ) -> dict:
     """The `unit-verification/v1` record: one row per scenario id the issue declares.
 
@@ -464,17 +517,56 @@ def attest(
                     "deferral"
                 )
             row.update(passed=passed, deferred=deferred, detail=detail)
-        elif route in {"harness", "script"} and run_exec:
-            if route == "harness":
+        elif route == "harness":
+            info, harness_text = _harness_kind(command, repo_root)
+            kind = info["kind"]
+            scenario = harness_kinds.scenario_kind(
+                verify_id,
+                command,
+                route,
+                repo_root or REPO_ROOT,
+                context_text=harness_kinds.header_text(harness_text),
+            )
+            row["harness_kind"] = kind
+            row["scenario_kind"] = scenario
+            refusal = harness_kinds.refusal_reason(kind, verify_id, scenario)
+            if refusal:
+                # A UI scenario may still be proven by the executed web run at this head; a live
+                # or produced one by an allow-listed produced record (handled above).
+                executed_detail = "no executed run or attested record was supplied"
+                if scenario == "ui":
+                    web_ready = bool(web_cases) and bool(web_head_sha) and web_head_sha == head_sha
+                    if web_ready:
+                        passed, detail = _junit_tag_proof(verify_id, web_cases, "web JUnit")
+                        if passed:
+                            row.update(passed=True, detail=detail)
+                            rows.append(row)
+                            continue
+                        executed_detail = detail
+                    if cases:
+                        passed, detail = _junit_tag_proof(verify_id, cases, "JUnit")
+                        if passed:
+                            row.update(passed=True, detail=detail)
+                            rows.append(row)
+                            continue
+                        executed_detail = f"{executed_detail}; {detail}"
+                row["detail"] = f"{refusal}; {executed_detail}"
+                rows.append(row)
+                continue
+            if run_exec:
                 verdict = run_harness(command, [verify_id], timeout).get(verify_id)
                 row.update(
                     passed=bool(verdict and verdict[0]),
                     detail=verdict[1] if verdict else "the harness named nothing",
                 )
             else:
-                passed, detail = run_script(command, timeout)
-                row.update(passed=passed, detail=detail)
-        elif route in {"harness", "script"}:
+                row["detail"] = (
+                    f"run with --run-exec to execute the `{route}` route (harness kind: {kind})"
+                )
+        elif route == "script" and run_exec:
+            passed, detail = run_script(command, timeout)
+            row.update(passed=passed, detail=detail)
+        elif route == "script":
             row["detail"] = f"run with --run-exec to execute the `{route}` route"
         else:
             row["detail"] = route_detail
@@ -753,6 +845,78 @@ def self_test() -> int:
             "positions::the_chain_and_the_chart_read_the_same_graph",
             merged_cases,
         )[0],
+    )
+    # Evidence honesty: a source-seam or receipt-read harness cannot alone prove a UI or
+    # live/produced scenario; an executed web JUnit case at the head still can.
+    kind_root = Path(tempfile.mkdtemp(prefix="attest-kinds-"))
+    (kind_root / "scripts/ci/tests").mkdir(parents=True)
+    (kind_root / "apps/web/e2e").mkdir(parents=True)
+    (kind_root / "apps/web/e2e/x.spec.ts").write_text("// @verify=UI.9\n", encoding="utf-8")
+    (kind_root / "scripts/ci/tests/seam.sh").write_text(
+        "#!/usr/bin/env bash\n# @verify=UI.9\ngrep -qF needle apps/web/src/x.rs\necho 'ok: UI.9'\n",
+        encoding="utf-8",
+    )
+    (kind_root / "scripts/ci/tests/receipt.sh").write_text(
+        "#!/usr/bin/env bash\n# @verify=REL.9\nneed_grep docs/evidence/r.md 'REL.9'\necho 'ok: REL.9'\n",
+        encoding="utf-8",
+    )
+    ui_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=UI.9",
+            "Scenario: a UI outcome",
+            "  Given a screen",
+            "  When attested",
+            "  Then it is proven",
+            "Verify: `bash scripts/ci/tests/seam.sh UI.9`",
+        ]
+    )
+    seam_record = attest(ui_issue, "", "abc1234", [], [], repo_root=kind_root)
+    check(
+        "a source-seam harness cannot prove a UI scenario",
+        not seam_record["scenarios"][0]["passed"]
+        and seam_record["scenarios"][0].get("harness_kind") == "source-seam"
+        and "cannot alone prove" in seam_record["scenarios"][0]["detail"],
+        repr(seam_record["scenarios"][0]),
+    )
+    ui_junit = kind_root / "junit-ui.xml"
+    ui_junit.write_text(
+        "<testsuites><testsuite name=\"x.spec.ts\">"
+        "<testcase classname=\"e2e/x.spec.ts\" name=\"@verify=UI.9 the screen proves itself\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    seam_record = attest(
+        ui_issue, "", "abc1234", [ui_junit], [], web_junit=[ui_junit],
+        web_head_sha="abc1234", repo_root=kind_root,
+    )
+    check(
+        "an executed web JUnit case still proves the UI scenario",
+        seam_record["scenarios"][0]["passed"]
+        and "executed web JUnit" in seam_record["scenarios"][0]["detail"],
+        repr(seam_record["scenarios"][0]),
+    )
+    live_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=REL.9",
+            "Scenario: a live outcome",
+            "  Given a receipt",
+            "  When attested",
+            "  Then it is refused without an executed run",
+            "Verify: `bash scripts/ci/tests/receipt.sh REL.9`",
+        ]
+    )
+    receipt_record = attest(live_issue, "", "abc1234", [], [], repo_root=kind_root)
+    check(
+        "a receipt-read harness cannot prove a live scenario",
+        not receipt_record["scenarios"][0]["passed"]
+        and receipt_record["scenarios"][0].get("harness_kind") == "receipt-read"
+        and receipt_record["scenarios"][0].get("scenario_kind") == "live"
+        and "cannot alone prove" in receipt_record["scenarios"][0]["detail"],
+        repr(receipt_record["scenarios"][0]),
     )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0
