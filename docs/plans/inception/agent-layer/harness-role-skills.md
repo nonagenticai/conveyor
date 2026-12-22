@@ -37,6 +37,7 @@ position rather than a suspected omission.
 | `architecture-board-operation` | harness-only | an Architecture Board charter, sitting, decision, compliance review or waiver is operated under its charter |
 | `artifact-taxonomy` | harness-only | a TOGAF artefact type, kind and mandatory metadata are resolved and authored to the 38-type standard |
 | `principles-author` | harness-only | the AP-01…AP-33 principles catalogue, snapshot projection and citation lint are authored and checked |
+| `strategy-architect` | harness-only | the Motivation/Strategy model core, strategy sets, campaign links, benefit traces and capability/value-stream links are authored under a declared allowlist with no approve/decide action |
 
 A session that finds one of these skills named where a `job_catalogue` position is expected has
 found a category error: the catalogue represents conveyor's own jobs, not the Claude Code harness.

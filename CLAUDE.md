@@ -78,6 +78,7 @@ this repository does not reach the cluster (conveyor#803).
 | Architecture contracts, ADM phase/plateau, compliance, waiver, #395 | `programme-architect` |
 | Delivery-level design, analysis/architecture inception, contract request | `solution-architect` |
 | ArchiMate models and ADM diagram artefacts (model → render → typed artefact) | `archimate-modeller` |
+| Motivation/Strategy model authoring, strategy-set/campaign links and benefit traces under a declared allowlist | `strategy-architect` |
 | UML models and design diagrams (five diagram families) | `uml-modeller` |
 | BPMN 2.0 process diagrams and procedure drafts (human review gate) | `bpmn-modeller` |
 | Benefit profiles, baselines, transitions, realization | `benefits-manager` |

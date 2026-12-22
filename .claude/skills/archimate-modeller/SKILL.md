@@ -42,9 +42,7 @@ full ArchiMate 3.2 conformance (SPEC_V2 §8.6).
 
 ## Mandate
 
-One profile-legal model, one validated and published revision, one rendered document, one typed
-diagram artefact with `meta.building_block`, `meta.viewpoint`, `meta.model_id`, `meta.view_id`,
-`meta.graph_hash`, `meta.render_sha256`, non-empty entries and its derivation/realization/reuse links.
+One profile-legal model, one validated and published revision, one rendered document, one typed diagram artefact with `meta.building_block`, `meta.viewpoint`, `meta.model_id`, `meta.view_id`, `meta.graph_hash`, `meta.render_sha256`, non-empty entries and its derivation/realization/reuse links.
 
 ## Authority (read first)
 
@@ -89,23 +87,21 @@ diagram artefact with `meta.building_block`, `meta.viewpoint`, `meta.model_id`, 
 | Same layer | `composition`, `aggregation`, `specialization`, `association` |
 | Any layer | `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow` |
 
-A same-layer relationship whose ends sit on different layers is a validation finding, not an
-acceptable shortcut.
-
-**Direction is the edge's meaning.** `source -[kind]-> target` points realizer → realized in every view; a view's left-to-right order is layout, never direction.
-A `principle`/`requirement` carries `meta.governed_asset_id` only when the record reports a governed asset; absent is valid.
+A same-layer relationship whose ends sit on different layers is a validation finding, not an acceptable shortcut.
+**Direction is the edge's meaning.** `source -[kind]-> target` points realizer → realized in every view; a view's left-to-right order is layout, never direction. A `principle`/`requirement` carries `meta.governed_asset_id` only when the record reports a governed asset; absent is valid.
 
 ### Viewpoints
 
-The profile has no `diagram_kind`; the viewpoint is `model_view.meta.viewpoint` and the metamodel
-is `model_view.meta.metamodel = "ArchiMate 3.2"`. Map the standard's diagram keys as follows,
-unless the adopted profile names another subject:
+The profile has no `diagram_kind`; the viewpoint is `model_view.meta.viewpoint` and the metamodel is `model_view.meta.metamodel = "ArchiMate 3.2"`. Map the standard's diagram keys as follows, unless the adopted profile names another subject:
 
 | Diagram key | Viewpoint |
 |---|---|
 | `principle_derivation`, `principle_realization` | Motivation — the edges carry the semantics; see the pinned edges below, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
+| `stakeholder_map` | Stakeholder Map (Motivation) |
+| `driver_goal_objective` | Goal (Motivation) — drivers, assessments and goals with their outcomes |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
+| `value_stream_map` | Value Stream Map |
 | `conceptual_data`, `logical_data`, `data_dissemination` | Data |
 | `application_communication` | Application Communication |
 | `process_application_realization` | Implementation & Migration / Realization |
@@ -114,13 +110,16 @@ unless the adopted profile names another subject:
 | `project_context_diagram` | Implementation & Migration / Project |
 | `benefits_diagram` | Benefits |
 
-`business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN
-subject; hand those keys to their skills rather than drawing them here.
+`business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN subject; hand those keys to their skills rather than drawing them here.
 
 The motivation keys draw these edges; kinds are the profile's, direction semantic:
 
 | Diagram key | Edges (source -[kind]-> target) |
 |---|---|
+| `stakeholder_map` | `stakeholder -[association]-> driver\|assessment\|goal\|outcome`; `stakeholder -[influence]-> driver\|assessment\|goal` |
+| `driver_goal_objective` | `driver\|assessment -[influence]-> goal`; `stakeholder -[association]-> goal`; `goal -[aggregation]-> goal`; `outcome -[realization]-> goal` |
+| `business_capability_map` | `capability -[composition]-> capability`; `capability -[aggregation]-> capability`; `capability -[specialization]-> capability`; `capability -[association]-> capability`; `capability -[serving]-> business_service\|business_process`; `course_of_action -[realization]-> capability` |
+| `value_stream_map` | `value_stream -[composition]-> value_stream`; `value_stream -[triggering]-> value_stream`; `value_stream -[flow]-> value_stream`; `capability -[serving]-> value_stream`; `business_process -[realization]-> value_stream` |
 | `benefits_diagram` | `driver\|assessment\|stakeholder -[influence]-> goal`; `outcome -[realization]-> goal`; `work_package\|deliverable\|application_component\|business_service -[realization]-> outcome` |
 | `principle_derivation` | `driver\|assessment -[influence]-> goal`; `outcome -[realization]-> goal`; `principle -[influence]-> goal\|outcome` |
 | `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |
@@ -128,8 +127,7 @@ The motivation keys draw these edges; kinds are the profile's, direction semanti
 
 ### Deferred
 
-The other 29 of the registry's 61 concepts are out; add one only as a profile data change, never
-as a free text kind.
+The other 29 of the registry's 61 concepts are out; add one only as a profile data change, never as a free text kind.
 
 ## Procedure
 
