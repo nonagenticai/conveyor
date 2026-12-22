@@ -245,3 +245,31 @@ kind = "command"
 severity = "P0"
 description = "site.plan and i18n.catalog_set refuse unknown and upper-case locales naming the supported set: bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4"
 command = '''bash scripts/ci/tests/merqi_wave_e_locales.sh WVE.5.4'''
+
+[[check]]
+id = "WVE.6.1"
+kind = "command"
+severity = "P0"
+description = "U7 retirement is refused until all eight locales are re-authored: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.1"
+command = '''bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.1'''
+
+[[check]]
+id = "WVE.6.2"
+kind = "command"
+severity = "P0"
+description = "replacement-path live verify markers and a release receipt are required before retirement: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.2"
+command = '''bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.2'''
+
+[[check]]
+id = "WVE.6.3"
+kind = "command"
+severity = "P0"
+description = "archived merqi helpers stay archived and old apps stay untouched: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.3"
+command = '''bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.3'''
+
+[[check]]
+id = "WVE.6.4"
+kind = "command"
+severity = "P0"
+description = "no live retirement act is performed; the definition and parity stay live-pending: bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.4"
+command = '''bash scripts/ci/tests/merqi_u7_retirement.sh WVE.6.4'''

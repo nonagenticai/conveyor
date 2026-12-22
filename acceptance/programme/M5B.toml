@@ -167,3 +167,24 @@ id = "M5B-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "CDIAG.1"
+kind = "command"
+severity = "P0"
+description = "campaign_diagnostic schema: tenant-scoped append-only diagnostic pinned to analyse.* provenance: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1"
+command = '''bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.1'''
+
+[[check]]
+id = "CDIAG.2"
+kind = "command"
+severity = "P0"
+description = "campaign.diagnose/get/list enforce provenance, read-time measures and tenant isolation: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2"
+command = '''bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.2'''
+
+[[check]]
+id = "CDIAG.3"
+kind = "command"
+severity = "P0"
+description = "campaign-scoped diagnostics docs record the local build with live clauses live-pending: bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3"
+command = '''bash scripts/ci/tests/merqi_campaign_diagnostics.sh CDIAG.3'''

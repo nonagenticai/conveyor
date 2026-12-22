@@ -1021,6 +1021,16 @@ mod tests {
                 // 0250_improvement_baseline.sql — C1-D1 #3342 improvement_baseline table
                 // (owner chose Option A 2026-12-22).
                 (250, "improvement baseline".to_owned()),
+                // Session 21 (2026-12-22 local build-out): A3 lineage closure, A4 data maturity
+                // improvement, Wave E.3 proposals/pricing/contracts, C2 demand sequences,
+                // campaign diagnostics, typed CRM lead links and Wave E.5 locale catalogue.
+                (251, "lineage gap closure".to_owned()),
+                (252, "data maturity improvement".to_owned()),
+                (253, "proposals pricing contracts".to_owned()),
+                (254, "demand sequences".to_owned()),
+                (255, "campaign diagnostics".to_owned()),
+                (256, "crm typed links".to_owned()),
+                (257, "locale catalog".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

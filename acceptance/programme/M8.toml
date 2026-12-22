@@ -225,3 +225,10 @@ kind = "command"
 severity = "P0"
 description = "no client-tenant campaign is claimed live before the tenant A proof; authoring and approval are live-pending: bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.4"
 command = '''bash scripts/ci/tests/merqi_tenant_bc_content.sh WVE.4.4'''
+
+[[check]]
+id = "C3UI.3"
+kind = "command"
+severity = "P0"
+description = "the strategy-room console routes (BMC, operating model, go-to-market) call the served reads with four states: bash scripts/ci/tests/merqi_console_screens.sh C3UI.3"
+command = '''bash scripts/ci/tests/merqi_console_screens.sh C3UI.3'''

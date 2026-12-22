@@ -105,6 +105,11 @@ pub mod gtm;
 pub mod improvements;
 pub mod sales_pipeline;
 pub mod sdr;
+// Session 21 (owner-lifted ruling 26, 2026-12-22, local build-out): i18n locale catalogue
+// (E.5), proposals/pricing/contracts (E.3) and demand-generation sequences (C2).
+pub mod i18n;
+pub mod proposals;
+pub mod sequence;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
 // publish seam into the external shared website harness under `site.page_spec`.

@@ -131,8 +131,8 @@ elif tag == "WFK.2":
     )
     if code.returncode != 0:
         error("check-migration-ledger.py --check failed: " + (code.stdout + code.stderr).strip()[:400])
-    if "246 migrations match the ledger" not in (code.stdout + code.stderr):
-        error("ledger check did not report 246 migrations: " + (code.stdout + code.stderr).strip()[:200])
+    if "253 migrations match the ledger" not in (code.stdout + code.stderr):
+        error("ledger check did not report 253 migrations: " + (code.stdout + code.stderr).strip()[:200])
 
 else:
     print(f"FAIL: {tag} unknown scenario")

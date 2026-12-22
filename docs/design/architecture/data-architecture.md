@@ -302,7 +302,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-324 tables in 13 bounded contexts; 4031 columns; 28 core entities.
+339 tables in 13 bounded contexts; 4221 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -461,7 +461,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `blog_open_question` | knowledge | force | append-only | 10 | `0167_blog_evidence.sql` |
 | `blog_review` | knowledge | force | append-only | 12 | `0167_blog_evidence.sql` |
 | `document` | knowledge | force | mutable | 24 | `0013_documents.sql` |
+| `i18n_catalogue` | knowledge | force | mutable | 15 | `0257_locale_catalog.sql` |
+| `i18n_catalogue_entry` | knowledge | force | mutable | 7 | `0257_locale_catalog.sql` |
+| `i18n_locale` | knowledge | force | mutable | 12 | `0257_locale_catalog.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only | 8 | `0104_knowledge_retrieval_ledger.sql` |
+| `knowledge_retrieval_leaf` | knowledge | force | append-only | 7 | `0251_lineage_gap_closure.sql` |
 | `music_attachment` | knowledge | force | mutable | 8 | `0155_music_track.sql` |
 | `music_track` | knowledge | force | mutable | 17 | `0155_music_track.sql` |
 | `narration_cast_pin` | knowledge | force | mutable | 6 | `0181_narration.sql` |
@@ -584,6 +588,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `book_interview_token` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
 | `book_request` | work | force | mutable | 12 | `0197_book_requests_downloads.sql` |
 | `campaign` | work | force | mutable | 13 | `0208_campaign_lead_sales.sql` |
+| `campaign_diagnostic` | work | force | append-only | 20 | `0255_campaign_diagnostics.sql` |
 | `card` | work | force | mutable | 30 | `0002_domain.sql` |
 | `card_label` | work | force | append-only | 4 | `0004_board.sql` |
 | `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
@@ -597,6 +602,10 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `custom_field` | work | force | mutable | 12 | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |
 | `deal` | work | force | mutable | 14 | `0247_sales_pipeline.sql` |
+| `demand_sequence` | work | force | mutable | 12 | `0254_demand_sequences.sql` |
+| `demand_sequence_enrollment` | work | force | mutable | 14 | `0254_demand_sequences.sql` |
+| `demand_sequence_step` | work | force | append-only | 11 | `0254_demand_sequences.sql` |
+| `demand_sequence_step_execution` | work | force | append-only | 14 | `0254_demand_sequences.sql` |
 | `gtm_cadence` | work | force | mutable | 13 | `0249_gtm_engine.sql` |
 | `gtm_measurement` | work | force | append-only | 13 | `0249_gtm_engine.sql` |
 | `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
@@ -606,9 +615,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `lead` | work | force | mutable | 14 | `0208_campaign_lead_sales.sql` |
 | `lead_capture` | work | force | append-only | 6 | `0192_lead_capture.sql` |
 | `lead_handover` | work | force | append-only | 15 | `0212_lead_qualification_handover.sql` |
+| `lead_link` | work | force | append-only | 9 | `0256_crm_typed_links.sql` |
 | `lead_qualification` | work | force | append-only | 13 | `0212_lead_qualification_handover.sql` |
 | `list` | work | force | mutable | 11 | `0002_domain.sql` |
 | `opportunity` | work | force | mutable | 20 | `0247_sales_pipeline.sql` |
+| `pricing_basis` | work | force | mutable | 15 | `0253_proposals_pricing_contracts.sql` |
 | `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable | 24 | `0015_s11_procedure.sql` |
@@ -620,7 +631,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_nudge` | work | force | append-only | 8 | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable | 27 | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |
+| `sales_contract` | work | force | mutable | 19 | `0253_proposals_pricing_contracts.sql` |
 | `sales_pipeline` | work | force | mutable | 12 | `0247_sales_pipeline.sql` |
+| `sales_proposal` | work | force | mutable | 17 | `0253_proposals_pricing_contracts.sql` |
+| `sales_proposal_claim` | work | force | append-only | 6 | `0253_proposals_pricing_contracts.sql` |
+| `sales_proposal_line` | work | force | append-only | 12 | `0253_proposals_pricing_contracts.sql` |
 | `sales_step` | work | force | mutable | 15 | `0247_sales_pipeline.sql` |
 | `sales_transition` | work | force | append-only | 17 | `0208_campaign_lead_sales.sql` |
 | `sdr_conversation_export` | work | force | append-only | 9 | `0248_sdr_conversation.sql` |

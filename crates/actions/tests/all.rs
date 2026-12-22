@@ -967,14 +967,28 @@ mod youtube_publish;
 #[path = "youtube_transport.rs"]
 mod youtube_transport;
 
+#[path = "campaign_diagnostics.rs"]
+mod campaign_diagnostics;
+#[path = "crm_typed_links.rs"]
+mod crm_typed_links;
+#[path = "deck_policy.rs"]
+mod deck_policy;
 #[path = "gtm.rs"]
 mod gtm;
 #[path = "improvements.rs"]
 mod improvements;
+#[path = "locales_i18n.rs"]
+mod locales_i18n;
+#[path = "merqi_tenant_bc.rs"]
+mod merqi_tenant_bc;
+#[path = "proposals_pricing_contracts.rs"]
+mod proposals_pricing_contracts;
 #[path = "sales_pipeline.rs"]
 mod sales_pipeline;
 #[path = "sdr.rs"]
 mod sdr;
+#[path = "sequences.rs"]
+mod sequences;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;

@@ -9559,6 +9559,366 @@
       "definition": "Identifier of the Workflow step associated with a row.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "action_name",
+      "definition": "Registered action name dispatched by an action step.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "analyse_action_invocation_id",
+      "definition": "Identifier of the recorded analyse.* action invocation that supplies provenance for this diagnostic.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "basis_document_id",
+      "definition": "Identifier of the governed pricing basis document the line references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "basis_document_version",
+      "definition": "Pinned version of the governed pricing basis document the line references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "campaign_diagnostic",
+      "definition": "The campaign_diagnostic table stores one append-only campaign-scoped diagnostic measurement: read-time lead/handover/conversion counts, inference cost and a deterministic summary pinned to a recorded analyse.* invocation (provenance action, invocation id, input hash).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "catalogue_id",
+      "definition": "Identifier of the i18n catalogue header the entry belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "catalogue_key",
+      "definition": "Stable key identifying the catalogue header.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "complete",
+      "definition": "Whether the catalogue contains every required key.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "consented_count",
+      "definition": "Count of leads for the campaign with recorded consent in the window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "conversions",
+      "definition": "Count of distinct campaign lead cards with a recorded sales transition.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "cost_usd",
+      "definition": "Read-time sum of inference call cost in USD for the provenance invocation.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "delay_hours",
+      "definition": "Hours to wait before executing the step after enrollment or the previous step.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "demand_sequence",
+      "definition": "The demand_sequence table stores a named demand-generation (newsletter/nurture) sequence with its consent and send caps (max steps, sends per enrollment/day, minimum hours between steps) and active/archived status.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "demand_sequence_enrollment",
+      "definition": "The demand_sequence_enrollment table stores one consented lead or lead card enrolled in a demand sequence, with its normalised email, state and step cursor.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "demand_sequence_step",
+      "definition": "The demand_sequence_step table stores one ordered step of a demand sequence: its position, delay in hours, email template reference or registered action name, and typed step input.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "demand_sequence_step_execution",
+      "definition": "The demand_sequence_step_execution table stores the append-only outcome of each attempted sequence step: dispatched/refused, typed outcome code, nested action invocation or email send id, and detail.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "document_version",
+      "definition": "Pinned version of the governed document the row references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "e_signature_claimed",
+      "definition": "Pinned false: no electronic signature is claimed for the sales contract.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "email_send_id",
+      "definition": "Identifier of the email send row recorded for the step execution.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "email_template_ref",
+      "definition": "Reference to the governed email template document for an email step.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "enrollment_id",
+      "definition": "Identifier of the sequence enrollment the execution belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "entry_count",
+      "definition": "Number of catalogue entries stored under the header.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "handovers_count",
+      "definition": "Count of lead handovers for the campaign leads in the window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "i18n_catalogue",
+      "definition": "The i18n_catalogue table stores one locale's catalogue header for a catalogue key and optional page route: required key set, completeness, published status and version.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "i18n_catalogue_entry",
+      "definition": "The i18n_catalogue_entry table stores one key/value entry under an i18n catalogue header, unique per catalogue key.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "i18n_locale",
+      "definition": "The i18n_locale table stores one supported locale a tenant declares (ar, de, en, es, fr, he, nl, pl) with its direction and right-to-left flag.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "inference_calls",
+      "definition": "Count of inference calls attributed to the provenance invocation.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "knowledge_retrieval_leaf",
+      "definition": "The knowledge_retrieval_leaf table stores the leaf ids fetched from strata_rag for a knowledge retrieval ledger row (one row per contributing pack and leaf), closing the fetched-not-persisted leaf-id lineage gap.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "last_step_at",
+      "definition": "Timestamp of the last executed step for the enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lead_link",
+      "definition": "The lead_link table stores a typed relationship between a CRM lead card and a contact or company (with a primary slot per target), used by opportunity.create to validate its contact/company links.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "leads_count",
+      "definition": "Count of leads for the campaign in the measurement window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "leaf_id",
+      "definition": "Identifier of the fetched knowledge leaf in strata_rag.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "line_total_cents",
+      "definition": "Computed line total in minor currency units (quantity times unit amount).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "locale_code",
+      "definition": "Locale code of the i18n catalogue header.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "max_sends_per_day",
+      "definition": "Maximum number of sequence sends allowed per day.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "max_sends_per_enrollment",
+      "definition": "Maximum number of sends allowed per enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "max_steps",
+      "definition": "Maximum number of steps a sequence may define.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "measures",
+      "definition": "JSON object with the copied provenance and deterministic measurement values.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "min_hours_between_steps",
+      "definition": "Minimum hours between two executed steps of an enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "next_step_position",
+      "definition": "Position of the next pending sequence step for the enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "notes",
+      "definition": "Free-text notes recorded on the pricing basis.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "outcome_code",
+      "definition": "Typed refusal or outcome code recorded for the step execution.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "page_route",
+      "definition": "Optional page route the catalogue belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "pricing_basis",
+      "definition": "The pricing_basis table stores an approved, published governed pricing-basis document at a pinned version and currency; priced proposal lines reference it.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "pricing_basis_id",
+      "definition": "Identifier of the pricing basis row the proposal line references.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "qualified_count",
+      "definition": "Count of leads for the campaign with a qualified qualification band in the window.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "required_keys",
+      "definition": "JSON list of required catalogue keys.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "retrieval_id",
+      "definition": "Identifier of the knowledge retrieval ledger row the leaf belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "rtl",
+      "definition": "Whether the locale is right-to-left (ar and he).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "sales_contract",
+      "definition": "The sales_contract table stores a governed sales contract document linked to a proposal/opportunity with its amount/currency, human approval gate state, send linkage and pinned e_signature_claimed=false.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal",
+      "definition": "The sales_proposal table stores a governed sales proposal document linked to an opportunity with its total/currency, approval gate state and send linkage.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal_claim",
+      "definition": "The sales_proposal_claim table stores the ordered link from a sales proposal to a person-approved strategy claim it cites.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sales_proposal_line",
+      "definition": "The sales_proposal_line table stores one priced line of a sales proposal: position, governed pricing-basis document and version, description, quantity, unit amount and computed line total.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sent_to",
+      "definition": "Normalised recipient email the document was sent to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "sequence_id",
+      "definition": "Identifier of the demand sequence the row belongs to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "step_count",
+      "definition": "Number of steps executed or recorded for the enrollment.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "step_input",
+      "definition": "JSON input passed to the action step or email template rendering.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "step_kind",
+      "definition": "Kind of sequence step (email or action).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "total_cents",
+      "definition": "Proposal total in minor currency units.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "unit_amount_cents",
+      "definition": "Unit amount in minor currency units for the priced proposal line.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     }
   ],
   "external_stores": [
@@ -9648,7 +10008,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Action invocation row.",
           "glossary_term": "id",
@@ -9661,7 +10022,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-platform-data-owner",
@@ -9759,7 +10122,9 @@
           "type": "text",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( trace_id IS NULL OR (trace_id = btrim(trace_id) AND btrim(trace_id) <> '') ) NOT VALID"
+          ],
           "definition": "Identifier of the Trace associated with the Action invocation row.",
           "glossary_term": "trace_id",
           "owner": "conveyor-platform-data-owner",
@@ -14519,7 +14884,9 @@
           "type": "text",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( resource_id IS NULL OR (resource_type IS NOT NULL AND btrim(resource_type) <> '') ) NOT VALID"
+          ],
           "definition": "Text value Resource type recorded on the Audit event row.",
           "glossary_term": "resource_type",
           "owner": "conveyor-platform-data-owner",
@@ -14531,7 +14898,9 @@
           "type": "uuid",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( resource_id IS NULL OR (resource_type IS NOT NULL AND btrim(resource_type) <> '') ) NOT VALID"
+          ],
           "definition": "Identifier of the Resource associated with the Audit event row.",
           "glossary_term": "resource_id",
           "owner": "conveyor-platform-data-owner",
@@ -19868,7 +20237,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Campaign row.",
           "glossary_term": "id",
@@ -19884,7 +20254,8 @@
           "constraints": [
             "references programme(tenant_id, id)",
             "references project(tenant_id, id)",
-            "references strategy_set(tenant_id, id)"
+            "references strategy_set(tenant_id, id)",
+            "unique (tenant_id, id)"
           ],
           "definition": "Tenant that owns the Campaign row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
@@ -20037,6 +20408,320 @@
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "campaign_diagnostic",
+      "context": "work",
+      "created_in": "0255_campaign_diagnostics.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The campaign_diagnostic table stores one append-only campaign-scoped diagnostic measurement: read-time lead/handover/conversion counts, inference cost and a deterministic summary pinned to a recorded analyse.* invocation (provenance action, invocation id, input hash).",
+      "glossary_term": "campaign_diagnostic",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "action_invocation",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references action_invocation(tenant_id, id)",
+            "references campaign(tenant_id, id)",
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "campaign_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references campaign(tenant_id, id)"
+          ],
+          "definition": "Identifier of the campaign the diagnostic measures.",
+          "glossary_term": "campaign_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "analyse_action_invocation_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references action_invocation(tenant_id, id)"
+          ],
+          "definition": "Identifier of the recorded analyse.* action invocation that supplies provenance for this diagnostic.",
+          "glossary_term": "analyse_action_invocation_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (action LIKE 'analyse.%')"
+          ],
+          "definition": "Text value Action recorded on the Action invocation row.",
+          "glossary_term": "action",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "input_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(input_hash) <> '')"
+          ],
+          "definition": "Canonical input hash recorded for the provenance invocation.",
+          "glossary_term": "input_hash",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": false,
+          "default": "'ok'",
+          "constraints": [
+            "check: (outcome = 'ok')"
+          ],
+          "definition": "Text value Outcome recorded on the Action invocation row.",
+          "glossary_term": "outcome",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "period_start",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (period_end >= period_start)"
+          ],
+          "definition": "Start of the campaign diagnostic measurement window.",
+          "glossary_term": "period_start",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "period_end",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (period_end >= period_start)"
+          ],
+          "definition": "End of the campaign diagnostic measurement window.",
+          "glossary_term": "period_end",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "leads_count",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (leads_count >= 0)"
+          ],
+          "definition": "Count of leads for the campaign in the measurement window.",
+          "glossary_term": "leads_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "consented_count",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (consented_count >= 0)"
+          ],
+          "definition": "Count of leads for the campaign with recorded consent in the window.",
+          "glossary_term": "consented_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "qualified_count",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (qualified_count >= 0)"
+          ],
+          "definition": "Count of leads for the campaign with a qualified qualification band in the window.",
+          "glossary_term": "qualified_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "handovers_count",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (handovers_count >= 0)"
+          ],
+          "definition": "Count of lead handovers for the campaign leads in the window.",
+          "glossary_term": "handovers_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "conversions",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (conversions >= 0)"
+          ],
+          "definition": "Count of distinct campaign lead cards with a recorded sales transition.",
+          "glossary_term": "conversions",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "inference_calls",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (inference_calls >= 0)"
+          ],
+          "definition": "Count of inference calls attributed to the provenance invocation.",
+          "glossary_term": "inference_calls",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "cost_usd",
+          "type": "numeric(18,6)",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (cost_usd >= 0)"
+          ],
+          "definition": "Read-time sum of inference call cost in USD for the provenance invocation.",
+          "glossary_term": "cost_usd",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "measures",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(measures) = 'object')"
+          ],
+          "definition": "JSON object with the copied provenance and deterministic measurement values.",
+          "glossary_term": "measures",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(summary) <> '')"
+          ],
+          "definition": "Summary produced for the coaching session.",
+          "glossary_term": "summary",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
         }
       ]
     },
@@ -29629,6 +30314,849 @@
       ]
     },
     {
+      "table": "demand_sequence",
+      "context": "work",
+      "created_in": "0254_demand_sequences.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The demand_sequence table stores a named demand-generation (newsletter/nurture) sequence with its consent and send caps (max steps, sends per enrollment/day, minimum hours between steps) and active/archived status.",
+      "glossary_term": "demand_sequence",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, name)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')",
+            "unique (tenant_id, name)"
+          ],
+          "definition": "Human-readable name of the Action registry row.",
+          "glossary_term": "name",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: (status IN ('draft', 'active', 'paused', 'archived'))"
+          ],
+          "definition": "Lifecycle status of the Adm profile row.",
+          "glossary_term": "status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "max_steps",
+          "type": "integer",
+          "nullable": false,
+          "default": "10",
+          "constraints": [
+            "check: (max_steps BETWEEN 1 AND 50)"
+          ],
+          "definition": "Maximum number of steps a sequence may define.",
+          "glossary_term": "max_steps",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "max_sends_per_enrollment",
+          "type": "integer",
+          "nullable": false,
+          "default": "3",
+          "constraints": [
+            "check: (max_sends_per_enrollment BETWEEN 1 AND 50)"
+          ],
+          "definition": "Maximum number of sends allowed per enrollment.",
+          "glossary_term": "max_sends_per_enrollment",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "max_sends_per_day",
+          "type": "integer",
+          "nullable": false,
+          "default": "100",
+          "constraints": [
+            "check: (max_sends_per_day BETWEEN 1 AND 100000)"
+          ],
+          "definition": "Maximum number of sequence sends allowed per day.",
+          "glossary_term": "max_sends_per_day",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "min_hours_between_steps",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (min_hours_between_steps BETWEEN 0 AND 8760)"
+          ],
+          "definition": "Minimum hours between two executed steps of an enrollment.",
+          "glossary_term": "min_hours_between_steps",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Adm profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "demand_sequence_enrollment",
+      "context": "work",
+      "created_in": "0254_demand_sequences.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The demand_sequence_enrollment table stores one consented lead or lead card enrolled in a demand sequence, with its normalised email, state and step cursor.",
+      "glossary_term": "demand_sequence_enrollment",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "demand_sequence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "lead",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references demand_sequence(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, sequence_id, card_id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sequence_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references demand_sequence(tenant_id, id)",
+            "unique (tenant_id, sequence_id, card_id)"
+          ],
+          "definition": "Identifier of the demand sequence the row belongs to.",
+          "glossary_term": "sequence_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "lead_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references lead(id)"
+          ],
+          "definition": "Identifier of the lead row enrolled in the sequence.",
+          "glossary_term": "lead_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references card(id)",
+            "unique (tenant_id, sequence_id, card_id)"
+          ],
+          "definition": "Identifier of the card associated with the row.",
+          "glossary_term": "card_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (email <> '' AND email = lower(email))"
+          ],
+          "definition": "Normalised email address of the enrolled lead.",
+          "glossary_term": "email",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: (state IN ('active', 'completed', 'stopped', 'suppressed'))"
+          ],
+          "definition": "State of the sequence enrollment (active or terminal).",
+          "glossary_term": "state",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "next_step_position",
+          "type": "integer",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (next_step_position >= 1)"
+          ],
+          "definition": "Position of the next pending sequence step for the enrollment.",
+          "glossary_term": "next_step_position",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "last_step_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp of the last executed step for the enrollment.",
+          "glossary_term": "last_step_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "step_count",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (step_count >= 0)"
+          ],
+          "definition": "Number of steps executed or recorded for the enrollment.",
+          "glossary_term": "step_count",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Adm profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "demand_sequence_step",
+      "context": "work",
+      "created_in": "0254_demand_sequences.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The demand_sequence_step table stores one ordered step of a demand sequence: its position, delay in hours, email template reference or registered action name, and typed step input.",
+      "glossary_term": "demand_sequence_step",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "demand_sequence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references demand_sequence(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, sequence_id, position)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "sequence_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references demand_sequence(tenant_id, id)",
+            "unique (tenant_id, sequence_id, position)"
+          ],
+          "definition": "Identifier of the demand sequence the row belongs to.",
+          "glossary_term": "sequence_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (position BETWEEN 1 AND 50)",
+            "unique (tenant_id, sequence_id, position)"
+          ],
+          "definition": "Ordering position of the Architecture artifact entry row among its siblings.",
+          "glossary_term": "position",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "delay_hours",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (delay_hours BETWEEN 0 AND 8760)"
+          ],
+          "definition": "Hours to wait before executing the step after enrollment or the previous step.",
+          "glossary_term": "delay_hours",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "step_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( (step_kind = 'email' AND email_template_ref IS NOT NULL AND btrim(email_template_ref) <> '' AND action_name IS NULL) OR (step_kind = 'action' AND action_name IS NOT NULL AND btrim(action_name) <> '' AND email_template_ref IS NULL) )",
+            "check: (step_kind IN ('email', 'action'))"
+          ],
+          "definition": "Kind of sequence step (email or action).",
+          "glossary_term": "step_kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "email_template_ref",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (step_kind = 'email' AND email_template_ref IS NOT NULL AND btrim(email_template_ref) <> '' AND action_name IS NULL) OR (step_kind = 'action' AND action_name IS NOT NULL AND btrim(action_name) <> '' AND email_template_ref IS NULL) )"
+          ],
+          "definition": "Reference to the governed email template document for an email step.",
+          "glossary_term": "email_template_ref",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "action_name",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (step_kind = 'email' AND email_template_ref IS NOT NULL AND btrim(email_template_ref) <> '' AND action_name IS NULL) OR (step_kind = 'action' AND action_name IS NOT NULL AND btrim(action_name) <> '' AND email_template_ref IS NULL) )"
+          ],
+          "definition": "Registered action name dispatched by an action step.",
+          "glossary_term": "action_name",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "step_input",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(step_input) = 'object')"
+          ],
+          "definition": "JSON input passed to the action step or email template rendering.",
+          "glossary_term": "step_input",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "demand_sequence_step_execution",
+      "context": "work",
+      "created_in": "0254_demand_sequences.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The demand_sequence_step_execution table stores the append-only outcome of each attempted sequence step: dispatched/refused, typed outcome code, nested action invocation or email send id, and detail.",
+      "glossary_term": "demand_sequence_step_execution",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "demand_sequence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "demand_sequence_enrollment",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "demand_sequence_step",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references demand_sequence(tenant_id, id)",
+            "references demand_sequence_enrollment(tenant_id, id)",
+            "references demand_sequence_step(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "sequence_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references demand_sequence(tenant_id, id)"
+          ],
+          "definition": "Identifier of the demand sequence the row belongs to.",
+          "glossary_term": "sequence_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "enrollment_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references demand_sequence_enrollment(tenant_id, id)"
+          ],
+          "definition": "Identifier of the sequence enrollment the execution belongs to.",
+          "glossary_term": "enrollment_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "step_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references demand_sequence_step(tenant_id, id)"
+          ],
+          "definition": "Identifier of the sequence step executed.",
+          "glossary_term": "step_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "step_position",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (step_position >= 1)"
+          ],
+          "definition": "Position of the executed sequence step.",
+          "glossary_term": "step_position",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( (outcome = 'refused' AND outcome_code IS NOT NULL AND btrim(outcome_code) <> '') OR (outcome <> 'refused' AND outcome_code IS NULL) )",
+            "check: (outcome IN ('succeeded', 'refused', 'failed'))"
+          ],
+          "definition": "Text value Outcome recorded on the Action invocation row.",
+          "glossary_term": "outcome",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "outcome_code",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (outcome = 'refused' AND outcome_code IS NOT NULL AND btrim(outcome_code) <> '') OR (outcome <> 'refused' AND outcome_code IS NULL) )"
+          ],
+          "definition": "Typed refusal or outcome code recorded for the step execution.",
+          "glossary_term": "outcome_code",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "action_name",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Registered action name dispatched by an action step.",
+          "glossary_term": "action_name",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "action_invocation_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Identifier of the nested action invocation recorded for the step execution.",
+          "glossary_term": "action_invocation_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "email_send_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Identifier of the email send row recorded for the step execution.",
+          "glossary_term": "email_send_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Human-readable detail recorded for the step execution outcome.",
+          "glossary_term": "detail",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
       "table": "department",
       "context": "organisation",
       "created_in": "0001_platform.sql",
@@ -30044,7 +31572,9 @@
           "type": "text",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID"
+          ],
           "definition": "Text value Lane recorded on the Development closure row.",
           "glossary_term": "lane",
           "owner": "conveyor-delivery-data-owner",
@@ -30056,7 +31586,9 @@
           "type": "text",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID"
+          ],
           "definition": "Text value PR URL recorded on the Development closure row.",
           "glossary_term": "pr_url",
           "owner": "conveyor-delivery-data-owner",
@@ -30068,7 +31600,9 @@
           "type": "text",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID"
+          ],
           "definition": "Identifier of the CI run associated with the Development closure row.",
           "glossary_term": "ci_run_id",
           "owner": "conveyor-delivery-data-owner",
@@ -30108,7 +31642,9 @@
           "type": "text",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID"
+          ],
           "definition": "Text value Merge sha recorded on the Development closure row.",
           "glossary_term": "merge_sha",
           "owner": "conveyor-delivery-data-owner",
@@ -30120,7 +31656,9 @@
           "type": "text",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID"
+          ],
           "definition": "Text value Deployed digest recorded on the Development closure row.",
           "glossary_term": "deployed_digest",
           "owner": "conveyor-delivery-data-owner",
@@ -30679,7 +32217,9 @@
           "type": "text",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( external_ref IS NULL OR (external_ref = btrim(external_ref) AND external_ref <> '') ) NOT VALID"
+          ],
           "definition": "Text value External ref recorded on the Document row.",
           "glossary_term": "external_ref",
           "owner": "conveyor-knowledge-data-owner",
@@ -33940,7 +35480,12 @@
       "retention_class": "permanent",
       "core": false,
       "notes": "",
-      "relationships": [],
+      "relationships": [
+        {
+          "to": "eval_run",
+          "kind": "foreign_key"
+        }
+      ],
       "columns": [
         {
           "name": "id",
@@ -33962,6 +35507,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references eval_run(tenant_id, id)",
             "unique (tenant_id, eval_run_id, case_id, rep)"
           ],
           "definition": "Tenant that owns the Eval trace row; defaults to the caller's tenant scope.",
@@ -33976,6 +35522,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
+            "references eval_run(tenant_id, id)",
             "unique (tenant_id, eval_run_id, case_id, rep)"
           ],
           "definition": "Identifier of the Eval run associated with the Eval trace row.",
@@ -34327,7 +35874,9 @@
           "type": "text",
           "nullable": false,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: (btrim(aggregate_type) <> '') NOT VALID"
+          ],
           "definition": "Text value Aggregate type recorded on the Event row.",
           "glossary_term": "aggregate_type",
           "owner": "conveyor-platform-data-owner",
@@ -37964,6 +39513,567 @@
           "definition": "Timestamp of the last update to the Host registry row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "i18n_catalogue",
+      "context": "knowledge",
+      "created_in": "0257_locale_catalog.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The i18n_catalogue table stores one locale's catalogue header for a catalogue key and optional page route: required key set, completeness, published status and version.",
+      "glossary_term": "i18n_catalogue",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "i18n_locale",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references i18n_locale(tenant_id, code)",
+            "references tenant(id)",
+            "unique (tenant_id, catalogue_key, locale_code)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "locale_code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references i18n_locale(tenant_id, code)",
+            "unique (tenant_id, catalogue_key, locale_code)"
+          ],
+          "definition": "Locale code of the i18n catalogue header.",
+          "glossary_term": "locale_code",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "catalogue_key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(catalogue_key) <> '')",
+            "unique (tenant_id, catalogue_key, locale_code)"
+          ],
+          "definition": "Stable key identifying the catalogue header.",
+          "glossary_term": "catalogue_key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "page_route",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (page_route IS NULL OR page_route = '/' OR (page_route LIKE '/%' AND page_route NOT LIKE '%/'))"
+          ],
+          "definition": "Optional page route the catalogue belongs to.",
+          "glossary_term": "page_route",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Title of the Architecture artifact row.",
+          "glossary_term": "title",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "required_keys",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [
+            "check: (jsonb_typeof(required_keys) = 'array')"
+          ],
+          "definition": "JSON list of required catalogue keys.",
+          "glossary_term": "required_keys",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: (status <> 'published' OR (complete AND entry_count > 0))",
+            "check: (status IN ('draft', 'published'))"
+          ],
+          "definition": "Lifecycle status of the Adm profile row.",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "complete",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [
+            "check: (status <> 'published' OR (complete AND entry_count > 0))"
+          ],
+          "definition": "Whether the catalogue contains every required key.",
+          "glossary_term": "complete",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "entry_count",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (entry_count >= 0)",
+            "check: (status <> 'published' OR (complete AND entry_count > 0))"
+          ],
+          "definition": "Number of catalogue entries stored under the header.",
+          "glossary_term": "entry_count",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (version > 0)"
+          ],
+          "definition": "Optimistic-concurrency version of the Adm profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that last updated the Approval policy row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "i18n_catalogue_entry",
+      "context": "knowledge",
+      "created_in": "0257_locale_catalog.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The i18n_catalogue_entry table stores one key/value entry under an i18n catalogue header, unique per catalogue key.",
+      "glossary_term": "i18n_catalogue_entry",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "i18n_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references i18n_catalogue(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, catalogue_id, key)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "catalogue_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references i18n_catalogue(tenant_id, id)",
+            "unique (tenant_id, catalogue_id, key)"
+          ],
+          "definition": "Identifier of the i18n catalogue header the entry belongs to.",
+          "glossary_term": "catalogue_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(key) <> '')",
+            "unique (tenant_id, catalogue_id, key)"
+          ],
+          "definition": "Catalogue key of the entry.",
+          "glossary_term": "key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(value) <> '')"
+          ],
+          "definition": "Translated text value of the catalogue entry.",
+          "glossary_term": "value",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "i18n_locale",
+      "context": "knowledge",
+      "created_in": "0257_locale_catalog.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The i18n_locale table stores one supported locale a tenant declares (ar, de, en, es, fr, he, nl, pl) with its direction and right-to-left flag.",
+      "glossary_term": "i18n_locale",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, code)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (code IN ('ar', 'de', 'en', 'es', 'fr', 'he', 'nl', 'pl'))",
+            "check: (rtl = (code IN ('ar', 'he')))",
+            "unique (tenant_id, code)"
+          ],
+          "definition": "Lower-case locale code from the supported eight-locale set.",
+          "glossary_term": "code",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')"
+          ],
+          "definition": "Human-readable name of the Action registry row.",
+          "glossary_term": "name",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "direction",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ((rtl AND direction = 'rtl') OR (NOT rtl AND direction = 'ltr'))",
+            "check: (direction IN ('ltr', 'rtl'))"
+          ],
+          "definition": "Text direction of the locale row (ltr or rtl).",
+          "glossary_term": "direction",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "rtl",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [
+            "check: ((rtl AND direction = 'rtl') OR (NOT rtl AND direction = 'ltr'))",
+            "check: (rtl = (code IN ('ar', 'he')))"
+          ],
+          "definition": "Whether the locale is right-to-left (ar and he).",
+          "glossary_term": "rtl",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true",
+          "constraints": [],
+          "definition": "Whether the locale is enabled for the tenant.",
+          "glossary_term": "enabled",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (version > 0)"
+          ],
+          "definition": "Optimistic-concurrency version of the Adm profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that last updated the Approval policy row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }
@@ -42050,6 +44160,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -42061,7 +44175,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Knowledge retrieval row.",
           "glossary_term": "id",
@@ -42075,7 +44190,9 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "references tenant(id)"
+            "references run(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
           ],
           "definition": "Tenant that owns the Knowledge retrieval row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
@@ -42140,7 +44257,9 @@
           "type": "uuid",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "references run(tenant_id, id)"
+          ],
           "definition": "Identifier of the Run associated with the Knowledge retrieval row.",
           "glossary_term": "run_id",
           "owner": "conveyor-knowledge-data-owner",
@@ -42154,6 +44273,133 @@
           "default": "now()",
           "constraints": [],
           "definition": "Timestamp when the Knowledge retrieval row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "knowledge_retrieval_leaf",
+      "context": "knowledge",
+      "created_in": "0251_lineage_gap_closure.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The knowledge_retrieval_leaf table stores the leaf ids fetched from strata_rag for a knowledge retrieval ledger row (one row per contributing pack and leaf), closing the fetched-not-persisted leaf-id lineage gap.",
+      "glossary_term": "knowledge_retrieval_leaf",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "knowledge_retrieval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references knowledge_retrieval(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, retrieval_id, pack_key, pack_version, leaf_id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "retrieval_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references knowledge_retrieval(tenant_id, id)",
+            "unique (tenant_id, retrieval_id, pack_key, pack_version, leaf_id)"
+          ],
+          "definition": "Identifier of the knowledge retrieval ledger row the leaf belongs to.",
+          "glossary_term": "retrieval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "pack_key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(pack_key) <> '')",
+            "unique (tenant_id, retrieval_id, pack_key, pack_version, leaf_id)"
+          ],
+          "definition": "Knowledge pack key the fetched leaf came from.",
+          "glossary_term": "pack_key",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "pack_version",
+          "type": "int",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (pack_version > 0)",
+            "unique (tenant_id, retrieval_id, pack_key, pack_version, leaf_id)"
+          ],
+          "definition": "Knowledge pack version the fetched leaf came from.",
+          "glossary_term": "pack_version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "leaf_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "unique (tenant_id, retrieval_id, pack_key, pack_version, leaf_id)"
+          ],
+          "definition": "Identifier of the fetched knowledge leaf in strata_rag.",
+          "glossary_term": "leaf_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
           "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
@@ -42982,6 +45228,176 @@
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "lead_link",
+      "context": "work",
+      "created_in": "0256_crm_typed_links.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The lead_link table stores a typed relationship between a CRM lead card and a contact or company (with a primary slot per target), used by opportunity.create to validate its contact/company links.",
+      "glossary_term": "lead_link",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "company",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "contact",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references company(tenant_id, id)",
+            "references contact(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, lead_card_id, company_id)",
+            "unique (tenant_id, lead_card_id, contact_id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "lead_card_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references card(id)",
+            "unique (tenant_id, lead_card_id, company_id)",
+            "unique (tenant_id, lead_card_id, contact_id)"
+          ],
+          "definition": "Identifier of the CRM lead card the typed link belongs to.",
+          "glossary_term": "lead_card_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "contact_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((contact_id IS NOT NULL) <> (company_id IS NOT NULL))",
+            "references contact(tenant_id, id)",
+            "unique (tenant_id, lead_card_id, contact_id)"
+          ],
+          "definition": "Identifier of the contact the typed link targets.",
+          "glossary_term": "contact_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "company_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((contact_id IS NOT NULL) <> (company_id IS NOT NULL))",
+            "references company(tenant_id, id)",
+            "unique (tenant_id, lead_card_id, company_id)"
+          ],
+          "definition": "Identifier of the company the typed link targets.",
+          "glossary_term": "company_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "relation",
+          "type": "text",
+          "nullable": false,
+          "default": "'associated'",
+          "constraints": [
+            "check: (relation IN ('associated'))"
+          ],
+          "definition": "Type of the typed CRM link relation.",
+          "glossary_term": "relation",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "is_primary",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "Whether the link is the primary link for its target kind.",
+          "glossary_term": "is_primary",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
         }
       ]
     },
@@ -50495,6 +52911,250 @@
           "owner": "conveyor-organisation-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "pricing_basis",
+      "context": "work",
+      "created_in": "0253_proposals_pricing_contracts.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The pricing_basis table stores an approved, published governed pricing-basis document at a pinned version and currency; priced proposal lines reference it.",
+      "glossary_term": "pricing_basis",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, document_id, document_version)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Title of the Architecture artifact row.",
+          "glossary_term": "title",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)",
+            "unique (tenant_id, document_id, document_version)"
+          ],
+          "definition": "Identifier of the governed document the row references.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (document_version >= 1)",
+            "unique (tenant_id, document_id, document_version)"
+          ],
+          "definition": "Pinned version of the governed document the row references.",
+          "glossary_term": "document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "default": "'USD'",
+          "constraints": [
+            "check: (char_length(currency) = 3 AND currency = upper(currency))"
+          ],
+          "definition": "Lower-case currency code recorded on the row.",
+          "glossary_term": "currency",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status <> 'approved' OR (approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
+            "check: (status IN ('draft', 'approved'))"
+          ],
+          "definition": "Lifecycle status of the Adm profile row.",
+          "glossary_term": "status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR (approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
+            "references approval(id)"
+          ],
+          "definition": "Identifier of the approval request gating the row.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR (approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "Principal that approved the pricing basis.",
+          "glossary_term": "approved_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR (approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
+          ],
+          "definition": "Timestamp the pricing basis was approved.",
+          "glossary_term": "approved_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Free-text notes recorded on the pricing basis.",
+          "glossary_term": "notes",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Adm profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -59761,6 +62421,7 @@
           "nullable": false,
           "default": null,
           "constraints": [
+            "check: ( object_key = btrim(object_key) AND object_key !~ '^/' AND object_key !~ '(^|/)\\.\\.(/|$)' ) NOT VALID",
             "check: (btrim(object_key) <> '')"
           ],
           "definition": "Text value Object key recorded on the Runner artefact row.",
@@ -60006,6 +62667,319 @@
       ]
     },
     {
+      "table": "sales_contract",
+      "context": "work",
+      "created_in": "0253_proposals_pricing_contracts.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The sales_contract table stores a governed sales contract document linked to a proposal/opportunity with its amount/currency, human approval gate state, send linkage and pinned e_signature_claimed=false.",
+      "glossary_term": "sales_contract",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "email_send",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "opportunity",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "sales_proposal",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references opportunity(tenant_id, id)",
+            "references sales_proposal(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Title of the Architecture artifact row.",
+          "glossary_term": "title",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "Identifier of the governed document the row references.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (document_version >= 1)"
+          ],
+          "definition": "Pinned version of the governed document the row references.",
+          "glossary_term": "document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "proposal_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references sales_proposal(tenant_id, id)"
+          ],
+          "definition": "Identifier of the sales proposal the row references.",
+          "glossary_term": "proposal_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "opportunity_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references opportunity(tenant_id, id)"
+          ],
+          "definition": "Identifier of the sales opportunity the row references.",
+          "glossary_term": "opportunity_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "default": "'USD'",
+          "constraints": [
+            "check: (char_length(currency) = 3 AND currency = upper(currency))"
+          ],
+          "definition": "Lower-case currency code recorded on the row.",
+          "glossary_term": "currency",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "amount_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (amount_cents >= 0)"
+          ],
+          "definition": "Contract amount in minor currency units.",
+          "glossary_term": "amount_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status <> 'pending_approval' OR approval_id IS NOT NULL )",
+            "check: (status IN ('draft', 'pending_approval'))"
+          ],
+          "definition": "Lifecycle status of the Adm profile row.",
+          "glossary_term": "status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'pending_approval' OR approval_id IS NOT NULL )",
+            "references approval(id)"
+          ],
+          "definition": "Identifier of the approval request gating the row.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "e_signature_claimed",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [
+            "check: (e_signature_claimed = false)"
+          ],
+          "definition": "Pinned false: no electronic signature is claimed for the sales contract.",
+          "glossary_term": "e_signature_claimed",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sent_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((sent_at IS NULL) = (sent_to IS NULL))"
+          ],
+          "definition": "Timestamp the document was sent.",
+          "glossary_term": "sent_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sent_to",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((sent_at IS NULL) = (sent_to IS NULL))",
+            "check: (sent_to IS NULL OR btrim(sent_to) <> '')"
+          ],
+          "definition": "Normalised recipient email the document was sent to.",
+          "glossary_term": "sent_to",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "email_send_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references email_send(id)"
+          ],
+          "definition": "Identifier of the email send row recorded for the step execution.",
+          "glossary_term": "email_send_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Adm profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "sales_pipeline",
       "context": "work",
       "created_in": "0247_sales_pipeline.sql",
@@ -60200,6 +63174,613 @@
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "sales_proposal",
+      "context": "work",
+      "created_in": "0253_proposals_pricing_contracts.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The sales_proposal table stores a governed sales proposal document linked to an opportunity with its total/currency, approval gate state and send linkage.",
+      "glossary_term": "sales_proposal",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "email_send",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "opportunity",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references opportunity(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Title of the Architecture artifact row.",
+          "glossary_term": "title",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "Identifier of the governed document the row references.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [
+            "check: (document_version >= 1)"
+          ],
+          "definition": "Pinned version of the governed document the row references.",
+          "glossary_term": "document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "opportunity_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references opportunity(tenant_id, id)"
+          ],
+          "definition": "Identifier of the sales opportunity the row references.",
+          "glossary_term": "opportunity_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "default": "'USD'",
+          "constraints": [
+            "check: (char_length(currency) = 3 AND currency = upper(currency))"
+          ],
+          "definition": "Lower-case currency code recorded on the row.",
+          "glossary_term": "currency",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "total_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (total_cents >= 0)"
+          ],
+          "definition": "Proposal total in minor currency units.",
+          "glossary_term": "total_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status <> 'pending_approval' OR approval_id IS NOT NULL )",
+            "check: (status IN ('draft', 'pending_approval'))"
+          ],
+          "definition": "Lifecycle status of the Adm profile row.",
+          "glossary_term": "status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'pending_approval' OR approval_id IS NOT NULL )",
+            "references approval(id)"
+          ],
+          "definition": "Identifier of the approval request gating the row.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sent_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((sent_at IS NULL) = (sent_to IS NULL))"
+          ],
+          "definition": "Timestamp the document was sent.",
+          "glossary_term": "sent_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "sent_to",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((sent_at IS NULL) = (sent_to IS NULL))",
+            "check: (sent_to IS NULL OR btrim(sent_to) <> '')"
+          ],
+          "definition": "Normalised recipient email the document was sent to.",
+          "glossary_term": "sent_to",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "email_send_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references email_send(id)"
+          ],
+          "definition": "Identifier of the email send row recorded for the step execution.",
+          "glossary_term": "email_send_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Adm profile row.",
+          "glossary_term": "version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal that created the App capture row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the Action invocation row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "sales_proposal_claim",
+      "context": "work",
+      "created_in": "0253_proposals_pricing_contracts.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The sales_proposal_claim table stores the ordered link from a sales proposal to a person-approved strategy claim it cites.",
+      "glossary_term": "sales_proposal_claim",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "sales_proposal",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references sales_proposal(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, proposal_id, claim_id)",
+            "unique (tenant_id, proposal_id, position)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "proposal_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references sales_proposal(tenant_id, id)",
+            "unique (tenant_id, proposal_id, claim_id)",
+            "unique (tenant_id, proposal_id, position)"
+          ],
+          "definition": "Identifier of the sales proposal the row references.",
+          "glossary_term": "proposal_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "claim_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_claim(id)",
+            "unique (tenant_id, proposal_id, claim_id)"
+          ],
+          "definition": "Identifier of the person-approved strategy claim cited by the proposal.",
+          "glossary_term": "claim_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (position >= 1)",
+            "unique (tenant_id, proposal_id, position)"
+          ],
+          "definition": "Ordering position of the Architecture artifact entry row among its siblings.",
+          "glossary_term": "position",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "sales_proposal_line",
+      "context": "work",
+      "created_in": "0253_proposals_pricing_contracts.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The sales_proposal_line table stores one priced line of a sales proposal: position, governed pricing-basis document and version, description, quantity, unit amount and computed line total.",
+      "glossary_term": "sales_proposal_line",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "Session 21 local build-out 2026-12-22; live clauses live-pending.",
+      "relationships": [
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "pricing_basis",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "sales_proposal",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the Action invocation row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references pricing_basis(tenant_id, id)",
+            "references sales_proposal(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, proposal_id, position)"
+          ],
+          "definition": "Tenant that owns the Action invocation row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "proposal_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references sales_proposal(tenant_id, id)",
+            "unique (tenant_id, proposal_id, position)"
+          ],
+          "definition": "Identifier of the sales proposal the row references.",
+          "glossary_term": "proposal_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (position >= 1)",
+            "unique (tenant_id, proposal_id, position)"
+          ],
+          "definition": "Ordering position of the Architecture artifact entry row among its siblings.",
+          "glossary_term": "position",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "pricing_basis_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references pricing_basis(tenant_id, id)"
+          ],
+          "definition": "Identifier of the pricing basis row the proposal line references.",
+          "glossary_term": "pricing_basis_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "basis_document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "Identifier of the governed pricing basis document the line references.",
+          "glossary_term": "basis_document_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "basis_document_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (basis_document_version >= 1)"
+          ],
+          "definition": "Pinned version of the governed pricing basis document the line references.",
+          "glossary_term": "basis_document_version",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(description) <> '')"
+          ],
+          "definition": "Text description of the priced proposal line.",
+          "glossary_term": "description",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (line_total_cents = quantity::bigint * unit_amount_cents)",
+            "check: (quantity >= 1)"
+          ],
+          "definition": "Numeric value Quantity recorded on the Usage event row.",
+          "glossary_term": "quantity",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "unit_amount_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (line_total_cents = quantity::bigint * unit_amount_cents)",
+            "check: (unit_amount_cents >= 0)"
+          ],
+          "definition": "Unit amount in minor currency units for the priced proposal line.",
+          "glossary_term": "unit_amount_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "line_total_cents",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (line_total_cents = quantity::bigint * unit_amount_cents)",
+            "check: (line_total_cents >= 0)"
+          ],
+          "definition": "Computed line total in minor currency units (quantity times unit amount).",
+          "glossary_term": "line_total_cents",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the Action invocation row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
         }
       ]
     },

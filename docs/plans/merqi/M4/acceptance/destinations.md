@@ -46,6 +46,13 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   `crates/actions/src/campaign.rs`, `crates/actions/src/lead.rs`), so no new route or walk room is
   required to make the marketing work reachable; no new client destination is added by this
   project.
+- **Local C3 marketing screen (WP-M8, 2026-12-22; live-pending).** `apps/web` now registers
+  `/marketing` (`apps/web/src/screens/marketing.rs`, `apps/web/e2e/marketing.spec.ts`
+  @verify=C3UI.2) reading `campaign.list`/`campaign.get`, `gtm.plan_list`/`gtm.cadence_list`/
+  `gtm.run_list` and `lead.handover_list`/`lead.qualification_get`/`lead.handover_get` with four
+  states and honest absence panels (no served GTM measurement read exists; no fixture data). The
+  walk census/rooms re-freeze and the browser e2e verdict remain pending (preflight); no live
+  destination is claimed.
 
 ## Sources
 
@@ -57,6 +64,8 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
 - `apps/web/src/app.rs`
 - `apps/web/src/status.rs`
 - `apps/web/src/screens/v2.rs`
+- `apps/web/src/screens/marketing.rs`
+- `apps/web/e2e/marketing.spec.ts`
 - `apps/web/src/screens/plan.rs`
 - `apps/web/src/screens/projects.rs`
 - `apps/web/src/screens/boards.rs`

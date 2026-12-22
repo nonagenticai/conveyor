@@ -32,8 +32,13 @@ never zero.
 
 BL-02 remains `unavailable`: the old marketing database does not exist on the strato master (33
 databases, 2026-12-22) or in the pre-19 upgrade dump (2026-12-01), and the readable listmonk store
-has no spend or qualified-lead linkage. The owner disposition (acceptance of the measured rows and
-the disposition of BL-02) remains pending; no live `benefits.*` row is written.
+has no spend or qualified-lead linkage. **Owner disposition (owner answer 2026-12-22 via session
+question):** the measured baselines BL-01, BL-03, BL-04 and BL-05 are accepted; BL-02 is accepted
+as `unavailable` (target unset). Targets recorded alongside the accepted baselines: BL-01 ≤ 1.8 s
+median lead response; BL-03 ≤ 4 manual touches per closed deal; BL-04 ≤ USD 0.0016 per produced
+asset; BL-05 ≤ 2.75 failed runs per week. The disposition and targets are recorded in the evidence
+pack (`docs/evidence/architecture-buildout/pt1-benefit-baselines/`), with no approval row and no
+live `benefits.*` row written; live benefit recording remains live-pending.
 
 ## 2. Measured inventory facts (supporting, not benefit measures)
 

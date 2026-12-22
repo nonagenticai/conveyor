@@ -54,9 +54,14 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   existing programme/project destinations (`migrations/0208_campaign_lead_sales.sql`; the `crm`
   project type and `crm_lead`/`crm_contact`/`crm_company` card types in `seed/catalogue.json`),
   so the lead card, its links and its procedure run are existing programme/project/board/card
-  records. **What is not claimed:** no sales-specific screen exists in `apps/web` or `apps/walk`
-  (search finds none), and the browser e2e verdict and deployed rendering are not measured here;
-  the "run is visible in the manifest and both clients" clause of M3.1 remains live-pending.
+  records.
+- **Local C3 sales screen (WP-M8, 2026-12-22; live-pending).** `apps/web` now registers `/sales`
+  (`apps/web/src/screens/sales.rs`, `apps/web/e2e/sales.spec.ts` @verify=C3UI.1) reading the
+  served `pipeline.get`, `company.get`, `contact.get`/`contact.links`, `opportunity.get`,
+  `deal.get`, `sdr.policy_get` and `lead.handover_list` actions with four states and no fixture
+  data. **What is still not claimed:** the walk census/rooms are re-frozen by the peer Stream D
+  pass, the browser e2e verdict and deployed rendering are not measured here (preflight pending),
+  and the "run is visible in the manifest and both clients" clause of M3.1 remains live-pending.
 
 ## Sources
 
@@ -68,6 +73,8 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
 - `apps/web/src/app.rs`
 - `apps/web/src/status.rs`
 - `apps/web/src/screens/v2.rs`
+- `apps/web/src/screens/sales.rs`
+- `apps/web/e2e/sales.spec.ts`
 - `apps/web/src/screens/plan.rs`
 - `apps/web/src/screens/boards.rs`
 - `apps/web/src/screens/projects.rs`

@@ -228,3 +228,38 @@ kind = "command"
 severity = "P0"
 description = "a contract step is a governed document behind a person approval: bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3"
 command = '''bash scripts/ci/tests/merqi_wave_e_proposals.sh WVE.3.3'''
+
+[[check]]
+id = "CRML.1"
+kind = "command"
+severity = "P0"
+description = "typed lead links: migration 0256 and contact.link_lead/lead_links with tenant-composite FKs and RLS: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.1"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.1'''
+
+[[check]]
+id = "CRML.2"
+kind = "command"
+severity = "P0"
+description = "opportunity.create validates its contact/company against the typed lead links: bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.2"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh CRML.2'''
+
+[[check]]
+id = "D3POL.1"
+kind = "command"
+severity = "P0"
+description = "produce.deck and decks.render declare approval_target and are policy-governed: bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.1"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.1'''
+
+[[check]]
+id = "D3POL.2"
+kind = "command"
+severity = "P0"
+description = "deck invocations enforce the approval-policy gate (approved approval or earned waiver): bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.2"
+command = '''bash scripts/ci/tests/merqi_crm_links_d3.sh D3POL.2'''
+
+[[check]]
+id = "C3UI.1"
+kind = "command"
+severity = "P0"
+description = "the sales console route/screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.1"
+command = '''bash scripts/ci/tests/merqi_console_screens.sh C3UI.1'''

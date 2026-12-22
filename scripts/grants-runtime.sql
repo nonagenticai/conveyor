@@ -145,7 +145,12 @@ BEGIN
         -- C1-D1 #3342 (0250) and Wave E 2026-12-22 local build-out (0248): append-only
         -- mechanism records keep history immutable for the runtime role.
         'improvement_baseline', 'sdr_conversation_export', 'sdr_qualification', 'sdr_handover',
-        'contact_company_link', 'gtm_run_step', 'gtm_measurement'
+        'contact_company_link', 'gtm_run_step', 'gtm_measurement',
+        -- Session 21 (2026-12-22 local build-out): append-only diagnostics, sequence step and
+        -- execution ledgers, persisted knowledge leaf ids, typed CRM lead links and proposal
+        -- claim/line records keep history immutable for the runtime role.
+        'campaign_diagnostic', 'demand_sequence_step', 'demand_sequence_step_execution',
+        'knowledge_retrieval_leaf', 'lead_link', 'sales_proposal_claim', 'sales_proposal_line'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

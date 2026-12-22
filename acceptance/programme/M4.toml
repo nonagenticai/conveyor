@@ -300,3 +300,38 @@ kind = "command"
 severity = "P0"
 description = "a measurement records an analyse.* action invocation's provenance (action and workflow step): bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8"
 command = '''bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8'''
+
+[[check]]
+id = "SEQ.1"
+kind = "command"
+severity = "P0"
+description = "demand-sequence schema: tenant-scoped tables, ENABLE+FORCE RLS, tenant-composite FKs and cap/shape CHECKs: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.1"
+command = '''bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.1'''
+
+[[check]]
+id = "SEQ.2"
+kind = "command"
+severity = "P0"
+description = "sequence actions enforce consent and email suppression, named caps/delays and tenant isolation: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.2"
+command = '''bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.2'''
+
+[[check]]
+id = "SEQ.3"
+kind = "command"
+severity = "P0"
+description = "M4 campaign-run.md and demand-sequences.md record the local build with BDD scenarios and live-pending honesty: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.3"
+command = '''bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.3'''
+
+[[check]]
+id = "SEQ.4"
+kind = "command"
+severity = "P0"
+description = "negative fixtures of the demand-sequence harness are refused: bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.4"
+command = '''bash scripts/ci/tests/merqi_demand_sequences.sh SEQ.4'''
+
+[[check]]
+id = "C3UI.2"
+kind = "command"
+severity = "P0"
+description = "the marketing/GTM console screen calls the served actions with four states and no fixtures: bash scripts/ci/tests/merqi_console_screens.sh C3UI.2"
+command = '''bash scripts/ci/tests/merqi_console_screens.sh C3UI.2'''

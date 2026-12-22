@@ -226,6 +226,25 @@ CONTEXT_OVERRIDES = {
     "improvement_baseline": "operations",
     "slot_sync_outbox": "inference",
     "slot_sync_state": "inference",
+    # Session 21 (2026-12-22 local build-out): campaign-scoped diagnostics, demand-generation
+    # sequences, typed CRM lead links and the sales proposals/pricing/contracts tables are work
+    # records of the sales/marketing family; the locale catalogue is authored website content
+    # and the persisted knowledge leaf ids are the knowledge retrieval ledger's children.
+    "campaign_diagnostic": "work",
+    "lead_link": "work",
+    "pricing_basis": "work",
+    "sales_proposal": "work",
+    "sales_proposal_claim": "work",
+    "sales_proposal_line": "work",
+    "sales_contract": "work",
+    "demand_sequence": "work",
+    "demand_sequence_step": "work",
+    "demand_sequence_enrollment": "work",
+    "demand_sequence_step_execution": "work",
+    "i18n_locale": "knowledge",
+    "i18n_catalogue": "knowledge",
+    "i18n_catalogue_entry": "knowledge",
+    "knowledge_retrieval_leaf": "knowledge",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

@@ -618,6 +618,14 @@ DATA=(
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.7"
   "bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7.8"
   "bash scripts/ci/tests/data_maturity.sh"
+  # session 21 (2026-12-22): C2 demand-generation sequences, campaign-scoped diagnostics,
+  # typed CRM lead links + D3 approval policy, the C3 console routes and the Wave E.6 U7
+  # retirement guard. All static/offline with their negative fixtures.
+  "bash scripts/ci/tests/merqi_demand_sequences.sh"
+  "bash scripts/ci/tests/merqi_campaign_diagnostics.sh"
+  "bash scripts/ci/tests/merqi_crm_links_d3.sh"
+  "bash scripts/ci/tests/merqi_console_screens.sh"
+  "bash scripts/ci/tests/merqi_u7_retirement.sh"
 )
 
 # The DATA list is partitioned into three contiguous, equal-sized groups for the parallel
