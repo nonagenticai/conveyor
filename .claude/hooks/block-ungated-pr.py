@@ -39,7 +39,6 @@ from typing import NoReturn
 REPO = "nonagenticai/conveyor"
 STAMP_NAME = "conveyor-gate-ok"
 TTL_SECONDS = 1800
-OVERRIDE = re.compile(r'GATE_OVERRIDE\s*=\s*["\']([^"\']{10,})["\']')
 AUDIT_LOG = os.path.expanduser(
     os.environ.get("GATE_OVERRIDE_AUDIT_LOG", "~/.claude/gate-override-audit.log")
 )
@@ -124,7 +123,12 @@ def split_simple(command: str) -> list[str]:
             buf = []
             i += 2
             continue
-        elif ch in ";|\n":
+        elif ch == "(" and i > 0 and command[i - 1] == "$":
+            # `$(` opens a command substitution, not a new simple command. Splitting on it
+            # would expose the substituted command word and defeat the `--help` exemption
+            # the substitution scan governs. (conveyor#3318)
+            buf.append(ch)
+        elif ch in ";|&()\n":
             parts.append("".join(buf))
             buf = []
             i += 1
@@ -243,6 +247,41 @@ def _pr_create(tokens: list[str]) -> bool:
     return i + 1 < len(tokens) and tokens[i] == "pr" and tokens[i + 1] == "create"
 
 
+def _pr_create_rest(tokens: list[str]) -> bool:
+    """Whether this simple command creates a pull request through the REST API.
+
+    `gh api -X POST repos/OWNER/REPO/pulls …` and its `curl` equivalent create a pull request
+    without the `gh pr create` shape the token scan recognises, so they used to sail through
+    every PR-creation guard (conveyor#3256).
+
+    The scope stops at that shape and at this repository: a read, a POST to any other endpoint,
+    or another repository's `pulls` collection is not this guard's subject. An explicit POST
+    method is required — `curl -d …` without `-X POST` is not recognised. Building a general
+    command interpreter is a different unit.
+    """
+    if not tokens:
+        return False
+    word = tokens[0]
+    if word not in ("gh", "curl") and not (word.endswith("/gh") or word.endswith("/curl")):
+        return False
+    rest = tokens[1:]
+    posted = False
+    prev = None
+    for tok in rest:
+        if prev in ("-X", "--request") and tok.upper() == "POST":
+            posted = True
+        elif tok in ("-XPOST", "--request=POST"):
+            posted = True
+        prev = tok
+    if not posted:
+        return False
+    for tok in rest:
+        match = re.search(r"repos/([^/\s]+)/([^/\s]+)/pulls/?$", tok.rstrip("/"))
+        if match and f"{match.group(1)}/{match.group(2)}".lower() == REPO.lower():
+            return True
+    return False
+
+
 def _shell_command_flag(tokens: list[str]) -> int | None:
     for i, tok in enumerate(tokens[1:], start=1):
         if tok.startswith("--"):
@@ -323,14 +362,47 @@ def _stamp_verdict(cwd: str) -> tuple[bool, str]:
     return True, "a fresh gate stamp names this HEAD"
 
 
+def _override_reason(tokens: list[str]) -> str | None:
+    """The non-blank `GATE_OVERRIDE="<reason>"` prefix on this simple command, or None.
+
+    The scoping is `block-over-cap-lane._override_reason` and
+    `block-unready-claim.override_reason`: only a leading assignment — optionally behind a
+    wrapper such as `env` — counts, so a mention inside a document or an echo is not an
+    audit record. The value rule is this guard's own and is unchanged from the pattern it
+    replaces: a reason of at least ten characters (conveyor#3258, #3318).
+    """
+    for tok in tokens:
+        name, sep, value = tok.partition("=")
+        if sep and name.isidentifier():
+            if name == "GATE_OVERRIDE" and len(value.strip()) >= 10:
+                return value.strip()
+            continue
+        if tok in WRAPPERS:
+            continue
+        break
+    return None
+
+
 def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
     """(allow, reason). Pure enough to test; no stdin, no process exit."""
-    override = OVERRIDE.search(command)
-    if override:
-        _audit(override.group(1), command)
-        return True, "audited GATE_OVERRIDE"
-
     stripped = strip_heredocs(command)
+    try:
+        parts = split_simple(stripped)
+    except ValueError:
+        return True, "unparseable command"
+
+    # Read after the heredoc bodies are stripped and scoped to each simple command's own
+    # leading assignments: a `GATE_OVERRIDE="…"` that only appears inside a document is not
+    # an audit record (conveyor#3258).
+    for part in parts:
+        toks = tokens_of(part)
+        if toks is None:
+            continue
+        reason = _override_reason(toks)
+        if reason:
+            _audit(reason, command)
+            return True, "audited GATE_OVERRIDE"
+
     for match in SUBST_GH_PR.finditer(stripped):
         # `$(gh pr create --help)` asks for the usage text, not for a PR.
         segment = stripped[match.start() : match.start() + 200]
@@ -341,11 +413,6 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         ok, reason = _stamp_verdict(cwd)
         if not ok:
             return ok, reason
-
-    try:
-        parts = split_simple(stripped)
-    except ValueError:
-        return True, "unparseable command"
 
     current = cwd
     for part in parts:
@@ -376,7 +443,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
             if not ok:
                 return ok, reason
             continue
-        if not _pr_create(toks):
+        if not (_pr_create(toks) or _pr_create_rest(toks)):
             continue
 
         repo_arg = _flag(toks, "-R", "--repo")
