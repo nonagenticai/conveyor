@@ -11,7 +11,10 @@ second parser would drift, so the rules live here once and `board.py` delegates 
 THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract", SPEC_V2 §5.8)
 -----------------------------------------------------------------------------
 - Every contract section is present and non-empty.
-- The `Programme` rows (tranche, brief, ADM phase/plateau, benefits) carry a value.
+- The `Programme` rows (tranche, brief, ADM phase/plateau, benefits) carry a value. A numeric
+  Tranche resolves against the programme's tranche rows when a table/source is supplied
+  (conveyor#3328): authorised or closed, with an `authorised_at` (or reconciliation `authorised`),
+  a recorded review and no review-missing flag.
 - Every `### P<n>` part carries a `Verify:` line.
 - A unit created on/after `INVEST_SINCE` names the six INVEST criteria with its own evidence —
   a row that restates the template's generic explanation is not evidence.
@@ -45,6 +48,14 @@ import verify_route_rules as _verify_route_rules
 # created on/after this date; an earlier issue gains it at its next claim. Keep the two in step.
 PROGRAMME_SINCE = dt.date(2026, 11, 18)
 PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
+
+# The Programme `Tranche` cell resolution (conveyor#3328, ARMP3.2): a numeric tranche value is
+# resolved against the programme's tranche rows. A tranche authorises delivery in states
+# `authorised` and `closed`; it must also carry an `authorised_at`, a recorded review and no
+# review-missing flag. `pending #N` and other non-numeric values remain authored values; only a
+# value that names a number is resolved.
+TRANCHE_ACCEPTED_STATES = frozenset({"authorised", "closed"})
+TRANCHE_NUMBER_RE = re.compile(r"^`?(\d+)`?(?=$|[\s(\[,;:—–-])")
 
 # The programme placeholder rule's tightening (conveyor#3285, owner-approved contract
 # accommodation): a placeholder dash carrying a trailing annotation (`— (no architecture
@@ -290,8 +301,182 @@ def section_lines(
     return None
 
 
-def programme_gaps(body: str, *, strict_values: bool = False) -> list[str]:
-    """The programme fields this body is missing or leaves empty.
+def _tranche_number_value(value: str) -> int | None:
+    """The integer a Programme Tranche cell names at its start, or None."""
+    match = TRANCHE_NUMBER_RE.match(value.strip())
+    return int(match.group(1)) if match else None
+
+
+def tranche_number(body: str) -> int | None:
+    """The numeric Programme Tranche a body names, or None for a non-numeric value."""
+    content = section_lines(body, "Programme")
+    if content is None:
+        return None
+    for line in content:
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) != 2 or cells[0] != "Tranche":
+            continue
+        return _tranche_number_value(cells[1])
+    return None
+
+
+def _tranche_reconciliation_row(table: dict, number: int, row: dict | None) -> dict | None:
+    entries = table.get("tranche_reconciliation")
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("number") is not None:
+            try:
+                if int(entry.get("number")) == number:
+                    return entry
+            except (TypeError, ValueError):
+                pass
+        if (
+            row is not None
+            and row.get("id") is not None
+            and entry.get("id") is not None
+            and str(entry.get("id")) == str(row.get("id"))
+        ):
+            return entry
+    return None
+
+
+def _tranche_flags(row: dict, recon: dict | None) -> set[str]:
+    flags: set[str] = set()
+    for container in (row, recon):
+        if not isinstance(container, dict):
+            continue
+        raw = container.get("flags")
+        if isinstance(raw, list):
+            flags.update(str(item).strip().lower() for item in raw if str(item).strip())
+        elif isinstance(raw, str) and raw.strip():
+            flags.add(raw.strip().lower())
+        for key in ("review_missing", "review-missing"):
+            value = container.get(key)
+            if value is True or (
+                isinstance(value, str) and value.strip().lower() in {"true", "yes", "1"}
+            ):
+                flags.add("review_missing")
+    return flags
+
+
+def _tranche_has_review(row: dict, reviews: list, recon: dict | None) -> bool:
+    tranche_id = row.get("id")
+    number = row.get("number")
+    for review in reviews:
+        if not isinstance(review, dict):
+            continue
+        if tranche_id is not None and str(review.get("tranche_id")) == str(tranche_id):
+            return True
+        if number is not None:
+            for key in ("tranche_number", "number"):
+                if review.get(key) is not None:
+                    try:
+                        if int(review.get(key)) == int(number):
+                            return True
+                    except (TypeError, ValueError):
+                        pass
+    nested = row.get("reviews")
+    if isinstance(nested, list) and nested:
+        return True
+    for key in ("review", "authorisation_review", "authorization_review"):
+        value = row.get(key)
+        if isinstance(value, (dict, list)) and value:
+            return True
+        if isinstance(value, str) and value.strip():
+            return True
+    if isinstance(recon, dict) and recon.get("review"):
+        return True
+    return False
+
+
+def _tranche_gaps(
+    number: int,
+    *,
+    tranche_table=None,
+    tranche_source: str | None = None,
+    tranche_error: str | None = None,
+) -> list[str]:
+    if tranche_table is None:
+        if tranche_source is None:
+            # No tranche source configured: preserve the field-only parser all existing callers
+            # use. A source that was configured but could not be read fails closed below.
+            return []
+        detail = f" ({tranche_error})" if tranche_error else ""
+        return [
+            f"`Programme` Tranche {number} cannot be resolved: tranche source "
+            f"{tranche_source} is unreadable{detail}"
+        ]
+    if not isinstance(tranche_table, dict) or not isinstance(
+        tranche_table.get("tranches"), list
+    ):
+        source = tranche_source or "tranche table"
+        detail = f" ({tranche_error})" if tranche_error else ""
+        return [
+            f"`Programme` Tranche {number} cannot be resolved: tranche source "
+            f"{source} is unreadable{detail}"
+        ]
+    row = None
+    for entry in tranche_table.get("tranches") or []:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            entry_number = int(entry.get("number"))
+        except (TypeError, ValueError):
+            continue
+        if entry_number == number:
+            row = entry
+            break
+    if row is None:
+        return [f"`Programme` Tranche {number} is missing from the tranche table"]
+    state = str(row.get("state") or "").strip()
+    if state.lower() not in TRANCHE_ACCEPTED_STATES:
+        shown = state or "unknown"
+        return [
+            f"`Programme` Tranche {number} is {shown} "
+            "(not an authorised or closed tranche)"
+        ]
+    recon = _tranche_reconciliation_row(tranche_table, number, row)
+    flags = _tranche_flags(row, recon)
+    reviews = tranche_table.get("tranche_reviews")
+    reviews_list = reviews if isinstance(reviews, list) else []
+    gaps: list[str] = []
+    if any("review" in flag and "missing" in flag for flag in flags):
+        gaps.append(
+            f"`Programme` Tranche {number} is {state} and review-missing "
+            "(review_missing flag)"
+        )
+    elif not _tranche_has_review(row, reviews_list, recon):
+        gaps.append(
+            f"`Programme` Tranche {number} is {state} and review-missing "
+            "(no recorded review)"
+        )
+    # Evidence of authorisation: the row's `authorised_at`, or the snapshot reconciliation's
+    # explicit `authorised: true` (closed legacy tranches 0 and 14 predate the column).
+    authorised_at = row.get("authorised_at")
+    authorised = row.get("authorised") is True or (
+        isinstance(recon, dict) and recon.get("authorised") is True
+    )
+    if not authorised and (
+        not authorised_at or (isinstance(authorised_at, str) and not authorised_at.strip())
+    ):
+        gaps.append(
+            f"`Programme` Tranche {number} is {state} with no authorised_at"
+        )
+    return gaps
+
+
+def programme_gaps(
+    body: str,
+    *,
+    strict_values: bool = False,
+    tranche_table=None,
+    tranche_source: str | None = None,
+    tranche_error: str | None = None,
+) -> list[str]:
+    """The programme fields this body is missing or leaves empty, and its Tranche resolution.
 
     `[]` means the section is present and all four rows carry a value. A body with no Programme
     heading returns every field name, so the report says what to add rather than only that
@@ -306,12 +491,20 @@ def programme_gaps(body: str, *, strict_values: bool = False) -> list[str]:
     exactly as it is at the DoD-evidence door and the two doors cannot disagree. Forward-only:
     the gates that read this derive strictness from `PROGRAMME_VALUES_SINCE` and the issue's
     creation date, so a unit created earlier keeps the lenient reading it was authored under.
+
+    When a numeric Tranche reaches `tranche_table` (the rendered programme snapshot's
+    `tranches`, `tranche_reviews` and `tranche_reconciliation` arrays), it must resolve to an
+    authorised or closed tranche with an `authorised_at`, a recorded review and no review-missing
+    flag; the returned gaps name the tranche number and its missing or refused state (conveyor
+    #3328). A configured `tranche_source` with no readable table fails closed naming the source,
+    and never returns a gap-free Programme for a numeric tranche.
     """
     content = section_lines(body, "Programme")
     if content is None:
         return list(PROGRAMME_FIELDS)
     gaps: list[str] = []
     found: set[str] = set()
+    tranche_value: str | None = None
     # The empty-value vocabulary. Lenient (a unit created before PROGRAMME_VALUES_SINCE) keeps
     # the historical `—`/`-` pair; strict (conveyor#3320) reuses UNDONE_DOD_CELLS — the same
     # set the DoD-evidence door reads — so the two doors cannot disagree on what a blank is.
@@ -326,6 +519,8 @@ def programme_gaps(body: str, *, strict_values: bool = False) -> list[str]:
         if field not in PROGRAMME_FIELDS:
             continue
         found.add(field)
+        if field == "Tranche" and value:
+            tranche_value = value
         if not value or value in empty_values:
             gaps.append(field)
         elif strict_values and (value.startswith("—") or value.startswith("-")):
@@ -335,6 +530,17 @@ def programme_gaps(body: str, *, strict_values: bool = False) -> list[str]:
     for field in PROGRAMME_FIELDS:
         if field not in found:
             gaps.append(field)
+    if tranche_value and "Tranche" not in gaps:
+        number = _tranche_number_value(tranche_value)
+        if number is not None:
+            gaps.extend(
+                _tranche_gaps(
+                    number,
+                    tranche_table=tranche_table,
+                    tranche_source=tranche_source,
+                    tranche_error=tranche_error,
+                )
+            )
     return gaps
 
 
@@ -1046,6 +1252,9 @@ def contract_gaps(
     require_produced_gates: bool = False,
     strict_programme_values: bool = False,
     issue_state=None,
+    tranche_table=None,
+    tranche_source: str | None = None,
+    tranche_error: str | None = None,
 ) -> list[str]:
     """Every section or field the issue content contract requires and this body lacks.
 
@@ -1054,6 +1263,8 @@ def contract_gaps(
     `require_routes`, `require_produced_gates` and `strict_programme_values` are the forward-only
     switches; the CLI derives each from the issue's creation date. `issue_state(number)` resolves
     an acceptance gate's state for the produced gate; absent, only its declaration is checked.
+    `tranche_table`, `tranche_source` and `tranche_error` carry the programme snapshot / explicit
+    tranche table to `programme_gaps` (conveyor#3328); an unreadable source fails closed.
     """
     gaps: list[str] = []
     for name in CONTRACT_SECTIONS:
@@ -1066,9 +1277,17 @@ def contract_gaps(
             gaps.append(f"`{name}` section")
         elif not "\n".join(content).strip():
             gaps.append(f"`{name}` section is empty")
-    missing = programme_gaps(body, strict_values=strict_programme_values)
-    if missing:
-        gaps.append(f"`Programme` rows: {', '.join(missing)}")
+    missing = programme_gaps(
+        body,
+        strict_values=strict_programme_values,
+        tranche_table=tranche_table,
+        tranche_source=tranche_source,
+        tranche_error=tranche_error,
+    )
+    missing_fields = [item for item in missing if item in PROGRAMME_FIELDS]
+    if missing_fields:
+        gaps.append(f"`Programme` rows: {', '.join(missing_fields)}")
+    gaps.extend(item for item in missing if item not in PROGRAMME_FIELDS)
     parts = section_lines(body, "Parts and acceptance criteria")
     # One `Verify:` per `###` part — 03-DELIVERY's DoR says the acceptance is per part, and it
     # is the rule `DeliveryModel.lean`'s `partsVerified` certifies. A body with no `###` part is

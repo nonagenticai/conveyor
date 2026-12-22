@@ -76,7 +76,10 @@ USAGE
     board.py --repo nonagenticai/conveyor --contract N [--apply]
                                                      # the full issue content contract; --apply
                                                      # writes status:not-ready and one comment
-    board.py --contract-body PATH                    # the same check over a body file (offline)
+    board.py --contract-body PATH [--tranche-table PATH]
+                                                     # the same check over a body file (offline);
+                                                     # --tranche-table resolves a numeric Programme
+                                                     # Tranche against that snapshot/table
     board.py --repo nonagenticai/conveyor --claim-check N
                                                      # refuse claiming N while the active-lane
                                                      # count is at or above the WIP cap
@@ -156,6 +159,12 @@ DOR_MARKER = "<!-- issue-dor -->"
 DOR_VERDICT_RE = re.compile(r"<!--\s*dor-verdict\s+(\{.*?\})\s*-->", re.S)
 # The verdict schema the CLI prints with `--json` and the comment embeds verbatim.
 CONTRACT_SCHEMA = "unit-contract/v1"
+# The rendered programme snapshot the online contract check reads for the programme's tranche
+# rows (`tranches`, `tranche_reviews`, `tranche_reconciliation`). The offline preview accepts an
+# explicit table path with `--tranche-table`; an unreadable configured source fails closed naming
+# the source and never reports a numeric tranche ready (conveyor#3328).
+DEFAULT_TRANCHE_SOURCE = "docs/design/data/msp.json"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # `03-DELIVERY.md`: "A `status:blocked` issue carries a plain line STARTING `Blocker: #N`;
 # a `Blocker:` mention inside prose or a checklist is not a blocker line." So the line must
@@ -828,7 +837,9 @@ def blocker_states(repo: str):
     return state
 
 
-def claim_check(repo: str, number: int, override: str | None) -> int:
+def claim_check(
+    repo: str, number: int, override: str | None, tranche: dict | None = None
+) -> int:
     """`--claim-check N`: the WIP gate at claim time, over the same evidence as rule D.
 
     Loads the board exactly as the report does -- `load_issues`, `load_prs`, `load_branches`
@@ -858,7 +869,9 @@ def claim_check(repo: str, number: int, override: str | None) -> int:
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    ready_code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    ready_code, gaps, message = readiness_verdict(
+        repo, raw, check_blockers=True, tranche=tranche
+    )
     if ready_code != 0:
         print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
         return ready_code
@@ -922,13 +935,73 @@ def lane_count(repo: str) -> int:
     return 0
 
 
+def load_tranche_table(source: str) -> tuple[dict | None, str | None]:
+    """Read the rendered programme snapshot or an explicit tranche table at SOURCE.
+
+    Returns `(table, None)` on success and `(None, reason)` on any read, parse or shape error.
+    The parser stays pure: this function is the only I/O, and its result is passed to
+    `issue_contract.programme_gaps`. The accepted shape is the snapshot's object carrying
+    `tranches` (required), `tranche_reviews` and `tranche_reconciliation` (optional arrays), or
+    a bare JSON array of tranche rows.
+    """
+    path = Path(source)
+    if not path.is_absolute():
+        path = REPO_ROOT / path
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as error:
+        return None, error.strerror or str(error)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as error:
+        return None, f"invalid JSON at line {error.lineno}: {error.msg}"
+    if isinstance(data, list):
+        data = {"tranches": data}
+    if not isinstance(data, dict):
+        return None, "not a JSON object or array of tranches"
+    tranches = data.get("tranches")
+    if not isinstance(tranches, list):
+        return None, "no `tranches` array"
+    reviews = data.get("tranche_reviews")
+    if reviews is None:
+        reviews = data.get("reviews", [])
+    if reviews is None:
+        reviews = []
+    if not isinstance(reviews, list):
+        return None, "`tranche_reviews` is not an array"
+    reconciliation = data.get("tranche_reconciliation", [])
+    if reconciliation is None:
+        reconciliation = []
+    if not isinstance(reconciliation, list):
+        return None, "`tranche_reconciliation` is not an array"
+    return {
+        "tranches": tranches,
+        "tranche_reviews": reviews,
+        "tranche_reconciliation": reconciliation,
+    }, None
+
+
+def tranche_context(source: str | None) -> dict | None:
+    """Resolve a configured tranche source into the parser's keyword arguments.
+
+    `None` means no source was configured (the legacy field-only check). A configured source is
+    always resolved: an unreadable one yields a `None` table with its source label and error, so
+    the contract gap fails closed naming the source.
+    """
+    if source is None:
+        return None
+    table, error = load_tranche_table(source)
+    return {"tranche_table": table, "tranche_source": source, "tranche_error": error}
+
+
 def readiness_verdict(
-    repo: str, raw: dict, check_blockers: bool = False
+    repo: str, raw: dict, check_blockers: bool = False, tranche: dict | None = None
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
     `--dor`, `--contract` and `--claim-check` all read this one derivation, so a unit can never
-    be ready for one of them and not the others.
+    be ready for one of them and not the others. `tranche` is a resolved `tranche_context`;
+    absent, the parser keeps its field-only Programme check.
     """
     number = raw["number"]
     labels = {label["name"] for label in raw["labels"]}
@@ -949,6 +1022,7 @@ def readiness_verdict(
             cached_states = blocker_states(repo)
         return cached_states(blocker)
 
+    tranche_kwargs = tranche or {}
     gaps = contract_gaps(
         body,
         require_invest=created >= INVEST_SINCE,
@@ -957,6 +1031,9 @@ def readiness_verdict(
         require_produced_gates=require_produced_gates,
         strict_programme_values=created >= contract.PROGRAMME_VALUES_SINCE,
         issue_state=acceptance_state if require_produced_gates else None,
+        tranche_table=tranche_kwargs.get("tranche_table"),
+        tranche_source=tranche_kwargs.get("tranche_source"),
+        tranche_error=tranche_kwargs.get("tranche_error"),
     )
     if gaps:
         return 1, gaps, f"#{number}: not ready — {', '.join(gaps)}"
@@ -1005,7 +1082,7 @@ def open_unit_issues(repo: str) -> list[dict]:
     )
 
 
-def not_ready_rows(repo: str) -> list[dict]:
+def not_ready_rows(repo: str, tranche: dict | None = None) -> list[dict]:
     """The open units whose contract has gaps, cheapest-to-repair first (#2472).
 
     `readiness_verdict` with `check_blockers=False`: an open blocker is a dependency fact, not a
@@ -1014,7 +1091,7 @@ def not_ready_rows(repo: str) -> list[dict]:
     """
     rows: list[dict] = []
     for issue in open_unit_issues(repo):
-        code, gaps, _ = readiness_verdict(repo, issue)
+        code, gaps, _ = readiness_verdict(repo, issue, tranche=tranche)
         if code == 1:
             rows.append({"issue": issue["number"], "title": issue["title"], "gaps": gaps})
     rows.sort(key=lambda row: (len(row["gaps"]), row["issue"]))
@@ -1045,10 +1122,12 @@ def gap_family(gap: str) -> str:
     return "other"
 
 
-def not_ready_queue(repo: str, as_json: bool = False) -> int:
+def not_ready_queue(
+    repo: str, as_json: bool = False, tranche: dict | None = None
+) -> int:
     """`--not-ready`: print the readiness queue, ordered by fewest gaps."""
     try:
-        rows = not_ready_rows(repo)
+        rows = not_ready_rows(repo, tranche=tranche)
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
@@ -1065,7 +1144,7 @@ def not_ready_queue(repo: str, as_json: bool = False) -> int:
     return 0
 
 
-def dor_metrics(repo: str, as_json: bool = False) -> int:
+def dor_metrics(repo: str, as_json: bool = False, tranche: dict | None = None) -> int:
     """`--dor-metrics`: the readiness measure the DoR is improved against (CMMI-5, #2472).
 
     Reads the open unit queue once and reports the ready/not-ready split and the gap histogram.
@@ -1080,7 +1159,7 @@ def dor_metrics(repo: str, as_json: bool = False) -> int:
     histogram: dict[str, int] = {}
     not_ready = 0
     for issue in issues:
-        code, gaps, _ = readiness_verdict(repo, issue)
+        code, gaps, _ = readiness_verdict(repo, issue, tranche=tranche)
         if code != 1:
             continue
         not_ready += 1
@@ -1102,7 +1181,9 @@ def dor_metrics(repo: str, as_json: bool = False) -> int:
     return 0
 
 
-def check_dor(repo: str, number: int, as_json: bool = False) -> int:
+def check_dor(
+    repo: str, number: int, as_json: bool = False, tranche: dict | None = None
+) -> int:
     """`--dor N`: the Definition-of-ready half of the contract, for the pickup gate.
 
     Exit 1 names the missing section/fields; exit 0 means the issue may be claimed on this
@@ -1121,7 +1202,9 @@ def check_dor(repo: str, number: int, as_json: bool = False) -> int:
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    code, gaps, message = readiness_verdict(
+        repo, raw, check_blockers=True, tranche=tranche
+    )
     if as_json:
         print(json.dumps(contract_json(number, gaps if code == 1 else [])))
         return code
@@ -1194,7 +1277,7 @@ def clear_not_ready(repo: str, number: int) -> None:
             pass
 
 
-def branch_claim(repo: str, ref: str) -> int:
+def branch_claim(repo: str, ref: str, tranche: dict | None = None) -> int:
     """`--branch-claim REF`: a lane was just created; name the gaps where the claim is read.
 
     The local hook refuses the claim in a session that has one; this runs server-side on the
@@ -1217,7 +1300,9 @@ def branch_claim(repo: str, ref: str) -> int:
         # The issue may not exist yet (a branch pushed before its issue): not this gate's error.
         print(f"#{number}: issue unreadable; the PR gate is the authority")
         return 0
-    code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    code, gaps, message = readiness_verdict(
+        repo, raw, check_blockers=True, tranche=tranche
+    )
     if code == 1:
         try:
             mark_not_ready(repo, number, contract_message(gaps, number))
@@ -1231,7 +1316,9 @@ def branch_claim(repo: str, ref: str) -> int:
     return code
 
 
-def check_contract(repo: str, number: int, apply: bool, as_json: bool = False) -> int:
+def check_contract(
+    repo: str, number: int, apply: bool, as_json: bool = False, tranche: dict | None = None
+) -> int:
     """`--contract N`: the full issue content contract, on the event that changes the body.
 
     Exit 1 names every missing section/field; exit 0 means the body satisfies the contract. With
@@ -1251,7 +1338,9 @@ def check_contract(repo: str, number: int, apply: bool, as_json: bool = False) -
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    code, gaps, message = readiness_verdict(repo, raw)
+    if tranche is None:
+        tranche = tranche_context(DEFAULT_TRANCHE_SOURCE)
+    code, gaps, message = readiness_verdict(repo, raw, tranche=tranche)
     if gaps and apply:
         mark_not_ready(repo, number, contract_message(gaps, number))
         message = f"#{number}: not ready — {len(gaps)} gap(s) named in the issue comment."
@@ -2185,6 +2274,115 @@ def self_test() -> int:
             "FAIL: contract — a unit created before the rule date keeps a to-fill row: "
             f"gaps {gaps!r}"
         )
+    # The Programme Tranche resolution (conveyor#3328): a numeric Tranche resolves against the
+    # tranche rows; a missing/planned/retired/review-missing row is refused by number and state,
+    # and an unreadable configured source fails closed naming the source.
+    tranche_table = {
+        "tranches": [
+            {"id": "t0", "number": 0, "state": "closed",
+             "authorised_at": "2026-11-17T00:00:00+00:00"},
+            {"id": "t14", "number": 14, "state": "closed", "authorised_at": None},
+            {"id": "t15", "number": 15, "state": "authorised",
+             "authorised_at": "2026-12-15T10:53:46+00:00"},
+            {"id": "t16", "number": 16, "state": "planned", "authorised_at": None},
+            {"id": "t18", "number": 18, "state": "retired", "authorised_at": None},
+            {"id": "t19", "number": 19, "state": "authorised",
+             "authorised_at": "2026-12-15T10:53:46+00:00"},
+        ],
+        "tranche_reviews": [
+            {"id": "r0", "tranche_id": "t0", "decision": "continue"},
+            {"id": "r19", "tranche_id": "t19", "decision": "continue"},
+        ],
+        "tranche_reconciliation": [
+            {"number": 15, "flags": ["review_missing"]},
+            {"number": 19, "flags": ["review_missing"]},
+        ],
+    }
+
+    def body_with_tranche(value: str) -> str:
+        return contract_body("###").replace(
+            "| Tranche | 1 |", f"| Tranche | {value} |"
+        ).replace(
+            "| ADM phase/plateau | — (no architecture change) |",
+            "| ADM phase/plateau | none (no architecture change) |",
+        )
+
+    tranche_cases = [
+        (
+            "a closed, authorised, reviewed tranche is accepted",
+            body_with_tranche("0"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            [],
+        ),
+        (
+            "a missing tranche is refused by number",
+            body_with_tranche("20"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 20", "missing"],
+        ),
+        (
+            "a planned tranche is refused by number and state",
+            body_with_tranche("16"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 16", "planned"],
+        ),
+        (
+            "a retired tranche is refused by number and state",
+            body_with_tranche("18"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 18", "retired"],
+        ),
+        (
+            "a closed tranche with no authorisation record is refused",
+            body_with_tranche("14"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 14", "no authorised_at"],
+        ),
+        (
+            "a review-missing tranche is refused by number",
+            body_with_tranche("15"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 15", "review-missing"],
+        ),
+        (
+            "a review-missing flag refuses even with a review row",
+            body_with_tranche("19"),
+            {"tranche_table": tranche_table, "tranche_source": "fixture"},
+            ["Tranche 19", "review-missing"],
+        ),
+        (
+            "an unreadable tranche source fails closed naming the source",
+            body_with_tranche("0"),
+            {
+                "tranche_table": None,
+                "tranche_source": "fixture-absent.json",
+                "tranche_error": "No such file or directory",
+            },
+            ["fixture-absent.json", "unreadable"],
+        ),
+        (
+            "a pending tranche value is not a numeric tranche",
+            body_with_tranche("pending #1709"),
+            {},
+            [],
+        ),
+    ]
+    for name, text, kwargs, wanted in tranche_cases:
+        total += 1
+        gaps = contract_gaps(
+            text,
+            require_invest=True,
+            require_story=True,
+            strict_programme_values=True,
+            **kwargs,
+        )
+        joined = "; ".join(gaps)
+        if all(item in joined for item in wanted) and (wanted or not gaps):
+            print(f"ok: contract — {name}")
+        else:
+            failures += 1
+            print(f"FAIL: contract — {name}: gaps {gaps!r}")
+
     total += 1
     record = contract_json(7, ["x"])
     if (
@@ -2349,6 +2547,14 @@ def main() -> int:
         help="the same contract check over a body file (offline; tests and previews)",
     )
     parser.add_argument(
+        "--tranche-table",
+        metavar="PATH",
+        help=(
+            "the programme tranche table (rendered msp.json snapshot or a fixture) used to "
+            "resolve a numeric Programme Tranche; an unreadable source fails closed naming it"
+        ),
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="with --contract: set status:not-ready and one marked comment, or clear them",
@@ -2411,6 +2617,9 @@ def main() -> int:
             "--json requires one of --lane-count, --not-ready, --dor-metrics, --contract, "
             "--contract-body or --dor"
         )
+    explicit_tranche = (
+        tranche_context(args.tranche_table) if args.tranche_table else None
+    )
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
@@ -2420,6 +2629,9 @@ def main() -> int:
                 # (…)` is refused here too, so an author never learns it at the claim gate.
                 # The DoD evidence cell is deliberately not required here: it is filled at the PR
                 # head, and `pr_contract.py` refuses it unfilled where it can be judged (#2472).
+                # The tranche table is supplied explicitly for fixtures (--tranche-table); an
+                # unreadable supplied table fails closed naming the source.
+                tranche_kwargs = explicit_tranche or {}
                 gaps = contract_gaps(
                     handle.read(),
                     require_invest=True,
@@ -2427,6 +2639,9 @@ def main() -> int:
                     require_routes=True,
                     require_produced_gates=True,
                     strict_programme_values=True,
+                    tranche_table=tranche_kwargs.get("tranche_table"),
+                    tranche_source=tranche_kwargs.get("tranche_source"),
+                    tranche_error=tranche_kwargs.get("tranche_error"),
                 )
         except OSError as error:
             print(f"board: {error}", file=sys.stderr)
@@ -2446,17 +2661,29 @@ def main() -> int:
     if args.lane_count:
         return lane_count(args.repo)
     if args.branch_claim is not None:
-        return branch_claim(args.repo, args.branch_claim)
+        return branch_claim(args.repo, args.branch_claim, tranche=explicit_tranche)
     if args.not_ready:
-        return not_ready_queue(args.repo, args.json)
+        return not_ready_queue(args.repo, args.json, tranche=explicit_tranche)
     if args.dor_metrics:
-        return dor_metrics(args.repo, args.json)
+        return dor_metrics(args.repo, args.json, tranche=explicit_tranche)
     if args.claim_check is not None:
-        return claim_check(args.repo, args.claim_check, args.override_reason)
+        return claim_check(
+            args.repo, args.claim_check, args.override_reason, tranche=explicit_tranche
+        )
     if args.contract is not None:
-        return check_contract(args.repo, args.contract, args.apply, args.json)
+        # The online contract check reads the rendered programme snapshot by default and fails
+        # closed naming it when unreadable; --tranche-table overrides the source explicitly.
+        return check_contract(
+            args.repo,
+            args.contract,
+            args.apply,
+            args.json,
+            tranche=explicit_tranche
+            if explicit_tranche is not None
+            else tranche_context(DEFAULT_TRANCHE_SOURCE),
+        )
     if args.dor is not None:
-        return check_dor(args.repo, args.dor, args.json)
+        return check_dor(args.repo, args.dor, args.json, tranche=explicit_tranche)
 
     try:
         issues = load_issues(args.repo)
