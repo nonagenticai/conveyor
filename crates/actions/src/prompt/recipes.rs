@@ -153,7 +153,8 @@ pub struct PromptActivateIn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deprecation_note: Option<String>,
     /// Eval-run evidence: a completed `prompt` eval run whose resolved prompt pin is exactly
-    /// this `<key>@<version>`. When the tenant's `prompt_improvement.require_eval` setting is
+    /// this `<key>@<version>`; a reverted climb round is refused `422 eval_evidence_invalid`.
+    /// When the tenant's `prompt_improvement.require_eval` setting is
     /// true, activation without this refuses `422 eval_evidence_required`. Verified evidence is
     /// recorded on the activation's `audit_event`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -878,6 +879,19 @@ async fn verify_activation_evidence_tx(
         return Err(evidence_invalid(format!(
             "eval run {run_id} is {}, not complete",
             run.status.as_str()
+        )));
+    }
+    // A hillclimb round records its settle decision on the run summary (`Decision::as_str`). A
+    // reverted round measured a change that was not kept, so it cannot evidence activating a
+    // recipe version; a kept round or an ordinary eval run passes.
+    if run.summary.get("decision").and_then(Value::as_str) == Some("revert") {
+        let reason = run
+            .summary
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or("no reason recorded");
+        return Err(evidence_invalid(format!(
+            "eval run {run_id} is a reverted climb round ({reason}); a reverted round cannot evidence activation"
         )));
     }
     let eval = match store::eval::get_eval_tx(&mut *tx, ctx.tenant, run.eval_id).await {

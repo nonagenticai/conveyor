@@ -1593,7 +1593,8 @@ rewrite/add/remove as before; non-system remove, or rewrite from a JSON object r
 fact-bearing recipe when the eval case supplies `prompt_facts` (capability, role, project/card,
 process/step, knowledge hits, prior steps) through the same preparation stage; `prompt_climb` may
 target a draft candidate of the eval's own prompt key. `prompt_recipes.activate` accepts
-`eval_run_id` and optional `signoff_id` evidence pinned to that exact version; tenant setting
+`eval_run_id` and optional `signoff_id` evidence pinned to that exact version (a reverted climb
+round is refused as evidence); tenant setting
 `prompt_improvement.require_eval` enforces it (`422 eval_evidence_required` /
 `eval_evidence_invalid`), default off.
 

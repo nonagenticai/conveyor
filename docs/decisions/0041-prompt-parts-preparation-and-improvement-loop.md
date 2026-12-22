@@ -103,7 +103,9 @@ measured; and activation had no evaluation gate.
      and keep/revert is unchanged.
    - `prompt_recipes.activate` accepts `eval_run_id` and optional `signoff_id` evidence naming a
      completed prompt eval run pinned to this exact `<key>@<version>` and, when supplied, an
-     approved sign-off. When the tenant setting `prompt_improvement.require_eval` is true,
+     approved sign-off. A settled climb round whose `eval_run.summary.decision` is `revert` is
+     refused `422 eval_evidence_invalid`: a reverted change cannot evidence activation. When the
+     tenant setting `prompt_improvement.require_eval` is true,
      activation without valid evidence is refused `422 eval_evidence_required` /
      `eval_evidence_invalid`; the verified evidence is recorded in the activation `audit_event`.
      The setting defaults off so existing tenants are unchanged.

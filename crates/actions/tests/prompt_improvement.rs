@@ -597,3 +597,83 @@ async fn supplied_evidence_is_validated_even_when_the_tenant_does_not_require_it
     assert_eq!(status, 200, "{body}");
     assert_eq!(text(output(&body), "status"), "active");
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_reverted_climb_round_is_refused_as_activation_evidence_and_a_kept_round_is_accepted() {
+    let (pg, running, seeded) = fixture().await;
+    let key = "evidence_climb";
+    create(&running, clean_recipe(key)).await;
+
+    // A completed prompt run that a climb round reverted cannot evidence activating the recipe.
+    let (_reverted_eval, reverted_run) = seed_eval_run(
+        &pg,
+        seeded.tenant_id,
+        "prompt",
+        Some("evidence_climb@1"),
+        "complete",
+        json!({"prompt": "evidence_climb@1"}),
+    )
+    .await;
+    sqlx::query("UPDATE eval_run SET summary = $2 WHERE id = $1")
+        .bind(reverted_run)
+        .bind(json!({"decision": "revert", "reason": "held_out_flat"}))
+        .execute(&pg.super_pool)
+        .await
+        .expect("mark the climb round reverted");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": key, "version": 1, "eval_run_id": reverted_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(error_code_is(&body, "eval_evidence_invalid"), "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("reverted climb round"), "{body}");
+    assert!(detail.contains("held_out_flat"), "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": key, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "draft");
+
+    // A kept climb round is evidence like any other completed prompt run.
+    let (_kept_eval, kept_run) = seed_eval_run(
+        &pg,
+        seeded.tenant_id,
+        "prompt",
+        Some("evidence_climb@1"),
+        "complete",
+        json!({"prompt": "evidence_climb@1"}),
+    )
+    .await;
+    sqlx::query("UPDATE eval_run SET summary = $2 WHERE id = $1")
+        .bind(kept_run)
+        .bind(json!({"decision": "keep"}))
+        .execute(&pg.super_pool)
+        .await
+        .expect("mark the climb round kept");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": key, "version": 1, "eval_run_id": kept_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "active");
+}

@@ -363,7 +363,9 @@ and `budget.preparation` (SPEC_V2 §7.7). `prompt_findings.apply` applies to any
 `prompt_recipes.update` creates the next draft from an existing version; an eval prompt subject
 compiles fact-bearing recipes from the case's `prompt_facts`, `prompt_climb` may target a draft
 candidate, and `prompt_recipes.activate` records verified `eval_run_id`/`signoff_id` evidence with
-the optional `prompt_improvement.require_eval` tenant gate (§9.4).
+the optional `prompt_improvement.require_eval` tenant gate (§9.4). A settled climb round whose
+`eval_run.summary.decision` is `revert` is refused `422 eval_evidence_invalid` as activation
+evidence; a kept round or an ordinary completed prompt run passes.
 
 ## 26. Action effect-class reconciliation (#3382, 2026-12-22)
 
