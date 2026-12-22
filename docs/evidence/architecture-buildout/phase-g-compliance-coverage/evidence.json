@@ -2226,7 +2226,7 @@
       "reviewer_must_differ_from_requester": true,
       "self_review_allowed": false,
       "refusal_code": "requester_is_reviewer",
-      "enforced_at": "crates/actions/src/architecture.rs:2492-2498"
+      "enforced_at": "crates/actions/src/architecture.rs:2507-2516"
     },
     "levels": [
       "irrelevant",
@@ -2267,13 +2267,13 @@
       "delegation_ref_from_review": true,
       "high_or_unknown_risk_requires_board_approval": true,
       "board_approval_rule": "risk_impact other than low/medium requires an approved architecture_board decision (approval_id) about this compliance review (subject_kind='compliance_review', subject_id=review_id).",
-      "enforced_at": "crates/actions/src/architecture.rs:2899-2990"
+      "enforced_at": "crates/actions/src/architecture.rs:2899-3036"
     },
     "closed_superseded_disposition": {
       "action": "architecture.contracts_supersede",
       "status_after": "superseded",
       "requires_reason": true,
-      "reason_rule": "A superseded/closed disposition is recorded with a reason, but architecture.contracts_supersede takes only the contract id (ContractIdIn, crates/actions/src/architecture.rs:2261) and carries no reason field. architecture_contract.terminal_reason exists (migrations/0134_architecture_contract_invariants.sql:16) but no registered action writes it (BL-P2-1). The prepared act carries the reason on a successor contract request (supersedes_id, purpose, scope) or a Board-recorded disposition BEFORE architecture.contracts_supersede runs. No reason or status is invented."
+      "reason_rule": "A superseded/closed disposition is recorded with a reason, but architecture.contracts_supersede takes only the contract id (ContractIdIn, crates/actions/src/architecture.rs:2069) and carries no reason field. architecture_contract.terminal_reason exists (migrations/0134_architecture_contract_invariants.sql:16) but no registered action writes it (BL-P2-1). The prepared act carries the reason on a successor contract request (supersedes_id, purpose, scope) or a Board-recorded disposition BEFORE architecture.contracts_supersede runs. No reason or status is invented."
     },
     "refusal_rules": [
       "requester_is_reviewer: a compliance review is recorded by an actor other than the contract's requester (409)",
@@ -4070,7 +4070,7 @@
       "an active unexpired waiver when the review level is non_conformant or irrelevant",
       "live statement_of_intent"
     ],
-    "phase_g_gate_source": "crates/store/src/architecture.rs:4402-4459 (evaluate_design_gate_g), evaluate_phase_gate at 4466",
+    "phase_g_gate_source": "crates/store/src/architecture.rs:4466-4523 (evaluate_design_gate_g), evaluate_phase_gate at 4530",
     "rules": {
       "request_requires": [
         "project_id",

@@ -40,56 +40,56 @@ cited as `w2v-orchestrator:<relative path>`, the repository named by public role
 
 | ID | Capability | Kind | Source | Measured state |
 |---|---|---|---|---|
-| CI-A01 | `analyse.app` | action | `crates/actions/src/analysis/app.rs:20` | registered (dump); applied by 1 blueprint phase(s): app_review/capture |
-| CI-A02 | `analyse.assess` | action | `crates/actions/src/analysis/assess.rs:27` | registered (dump); applied by 10 blueprint phase(s): action_reel/cut_plan, action_reel/segment_select, app_review/analyse, cro_audit/analyse, demo_video/reconcile_timeline, growth_bundle/analyse, seo_audit/analyse, website_review/analyse, website_review/critique, website_review/slide_plan |
+| CI-A01 | `analyse.app` | action | `crates/actions/src/analysis/app.rs:23` | registered (dump); applied by 1 blueprint phase(s): app_review/capture |
+| CI-A02 | `analyse.assess` | action | `crates/actions/src/analysis/assess.rs:46` | registered (dump); applied by 10 blueprint phase(s): action_reel/cut_plan, action_reel/segment_select, app_review/analyse, cro_audit/analyse, demo_video/reconcile_timeline, growth_bundle/analyse, seo_audit/analyse, website_review/analyse, website_review/critique, website_review/slide_plan |
 | CI-A03 | `analyse.brand` | action | `crates/actions/src/analysis/brand.rs:19` | registered (dump); applied by 1 blueprint phase(s): marketing_scorecard/gather |
 | CI-A04 | `analyse.content` | action | `crates/actions/src/analysis/content.rs:19` | registered (dump); applied by 3 blueprint phase(s): growth_bundle/score, marketing_scorecard/score, promo/promo_analyze |
 | CI-A05 | `analyse.extract_frames` | action | `crates/actions/src/analysis/frames.rs:38` | registered (dump); applied by 1 blueprint phase(s): audit_video/extract_frames |
 | CI-A06 | `analyse.inspect` | action | `crates/actions/src/analysis/inspect.rs:43` | registered (dump); applied by 1 blueprint phase(s): app_review/inspect |
-| CI-A07 | `analyse.report` | action | `crates/actions/src/analysis/report.rs:19` | registered (dump); applied by 7 blueprint phase(s): app_review/report, audit_video/report, cro_audit/report, growth_bundle/report, marketing_scorecard/report, seo_audit/report, website_review/report |
-| CI-A08 | `analyse.site` | action | `crates/actions/src/analysis/actions.rs:16` | registered (dump); applied by 6 blueprint phase(s): cro_audit/crawl, growth_bundle/crawl, seo_audit/crawl, web_design/capture, web_design_v2/capture, website_review/capture |
+| CI-A07 | `analyse.report` | action | `crates/actions/src/analysis/report.rs:27` | registered (dump); applied by 7 blueprint phase(s): app_review/report, audit_video/report, cro_audit/report, growth_bundle/report, marketing_scorecard/report, seo_audit/report, website_review/report |
+| CI-A08 | `analyse.site` | action | `crates/actions/src/analysis/actions.rs:29` | registered (dump); applied by 6 blueprint phase(s): cro_audit/crawl, growth_bundle/crawl, seo_audit/crawl, web_design/capture, web_design_v2/capture, website_review/capture |
 | CI-A09 | `analyse.video` | action | `crates/actions/src/analysis/video.rs:16` | registered (dump); applied by 2 blueprint phase(s): action_reel/shot_analysis, audit_video/vision_verification |
-| CI-A10 | `decks.render` | action | `crates/actions/src/deck.rs:51` | registered (dump); applied by 6 blueprint phase(s): cro_audit/slides, demo_video/slides, lesson/slides, promo/slides, seo_audit/slides, website_review/slides |
+| CI-A10 | `decks.render` | action | `crates/actions/src/deck.rs:52` | registered (dump); applied by 6 blueprint phase(s): cro_audit/slides, demo_video/slides, lesson/slides, promo/slides, seo_audit/slides, website_review/slides |
 | CI-A11 | `media.analyze_audio` | action | `crates/actions/src/media.rs:61` | registered (dump); no blueprint phase binds it |
 | CI-A12 | `media.analyze_video` | action | `crates/actions/src/media.rs:59` | registered (dump); no blueprint phase binds it |
 | CI-A13 | `media.capabilities` | action | `crates/actions/src/media.rs:41` | registered (dump); no blueprint phase binds it |
-| CI-A14 | `media.captions` | action | `crates/actions/src/captions.rs:40` | registered (dump); no blueprint phase binds it |
+| CI-A14 | `media.captions` | action | `crates/actions/src/captions.rs:46` | registered (dump); no blueprint phase binds it |
 | CI-A15 | `media.compile_video` | action | `crates/actions/src/media.rs:51` | registered (dump); applied by 10 blueprint phase(s): action_reel/render, course/per_lesson_compilation, course/stitch, cro_audit/compile, demo_video/render, generic/render, lesson/compile, promo/render, seo_audit/compile, website_review/compile |
 | CI-A16 | `media.concat_audio` | action | `crates/actions/src/media.rs:55` | registered (dump); applied by 1 blueprint phase(s): audiobook/compile |
-| CI-A17 | `media.generate_deck` | action | `crates/actions/src/deck.rs:54` | registered (dump); no blueprint phase binds it |
-| CI-A18 | `media.generate_image` | action | `crates/actions/src/media.rs:118` | registered (dump); applied by 3 blueprint phase(s): generic/stills, lesson/stills, promo/promo_image_prompts |
-| CI-A19 | `media.generate_svg` | action | `crates/actions/src/media.rs:122` | registered (dump); no blueprint phase binds it |
-| CI-A20 | `media.generate_video` | action | `crates/actions/src/media.rs:127` | registered (dump); applied by 1 blueprint phase(s): generic/generated_video |
-| CI-A21 | `media.mux_video` | action | `crates/actions/src/media_mux.rs:42` | registered (dump); no blueprint phase binds it |
+| CI-A17 | `media.generate_deck` | action | `crates/actions/src/deck.rs:58` | registered (dump); no blueprint phase binds it |
+| CI-A18 | `media.generate_image` | action | `crates/actions/src/media.rs:229` | registered (dump); applied by 3 blueprint phase(s): generic/stills, lesson/stills, promo/promo_image_prompts |
+| CI-A19 | `media.generate_svg` | action | `crates/actions/src/media.rs:233` | registered (dump); no blueprint phase binds it |
+| CI-A20 | `media.generate_video` | action | `crates/actions/src/media.rs:238` | registered (dump); applied by 1 blueprint phase(s): generic/generated_video |
+| CI-A21 | `media.mux_video` | action | `crates/actions/src/media_mux.rs:43` | registered (dump); no blueprint phase binds it |
 | CI-A22 | `media.ocr` | action | `crates/actions/src/media.rs:63` | registered (dump); applied by 1 blueprint phase(s): audit_video/ocr |
 | CI-A23 | `media.probe_video` | action | `crates/actions/src/media.rs:57` | registered (dump); applied by 1 blueprint phase(s): action_reel/footage_probe |
 | CI-A24 | `media.produce_video` | action | `crates/actions/src/media.rs:65` | registered (dump); no blueprint phase binds it |
 | CI-A25 | `media.record_browser` | action | `crates/actions/src/media.rs:67` | registered (dump); applied by 10 blueprint phase(s): action_reel/graphics_design, app_review/app_review_record, cro_audit/record, demo_video/screen_capture, generic/motion_graphics, generic/site_capture, lesson/record, promo/promo_motion_brief, seo_audit/record, website_review/record |
 | CI-A26 | `media.render_html` | action | `crates/actions/src/media.rs:49` | registered (dump); applied by 3 blueprint phase(s): marketing_scorecard/pdf, web_design/screenshot, web_design_v2/screenshot |
-| CI-A27 | `media.run_gherkin` | action | `crates/actions/src/media.rs:85` | registered (dump); applied by 1 blueprint phase(s): demo_video/demo_video_gen |
+| CI-A27 | `media.run_gherkin` | action | `crates/actions/src/media.rs:170` | registered (dump); applied by 1 blueprint phase(s): demo_video/demo_video_gen |
 | CI-A28 | `media.thumbnail` | action | `crates/actions/src/media.rs:53` | registered (dump); applied by 1 blueprint phase(s): course/thumbnail |
-| CI-A29 | `media.transcribe` | action | `crates/actions/src/integrations/audio.rs:251` | registered (dump); no blueprint phase binds it |
+| CI-A29 | `media.transcribe` | action | `crates/actions/src/integrations/audio.rs:581` | registered (dump); no blueprint phase binds it |
 | CI-A30 | `produce.brief` | action | `crates/actions/src/produce/brief.rs:65` | registered (dump); applied by 4 blueprint phase(s): action_reel/brief, demo_video/brief, generic/brief, promo/brief |
-| CI-A31 | `produce.deliver` | action | `crates/actions/src/produce/deliver.rs:86` | registered (dump); applied by 5 blueprint phase(s): cro_audit/deliver, seo_audit/deliver, web_design/deliver, web_design_v2/deliver, website_review/deliver |
+| CI-A31 | `produce.deliver` | action | `crates/actions/src/produce/deliver.rs:92` | registered (dump); applied by 5 blueprint phase(s): cro_audit/deliver, seo_audit/deliver, web_design/deliver, web_design_v2/deliver, website_review/deliver |
 | CI-A32 | `produce.qc` | action | `crates/actions/src/produce/qc.rs:177` | registered (dump); no blueprint phase binds it |
 | CI-A33 | `produce.redesign` | action | `crates/actions/src/produce/redesign.rs:97` | registered (dump); applied by 3 blueprint phase(s): web_design/redesign, web_design_v2/redesign, website_review/redesign |
-| CI-A34 | `produce.script` | action | `crates/actions/src/produce/script.rs:82` | registered (dump); applied by 19 blueprint phase(s): app_review/app_review_script, audiobook/audiobook_plan, audiobook/audiobook_segment, audiobook/script, course/outline, cro_audit/script, demo_video/claim_finish, demo_video/demo_video_footage_direction, demo_video/demo_video_sound_director, demo_video/retention_plan, demo_video/script_doctor, generic/script, lesson/script, promo/promo_footage_direction, promo/promo_sound_director, promo/promo_visual_director, promo/script, seo_audit/script, website_review/script |
-| CI-A35 | `produce.speech` | action | `crates/actions/src/integrations/audio.rs:205` | registered (dump); applied by 9 blueprint phase(s): action_reel/narrate, audiobook/narration, cro_audit/narrate, demo_video/narration, generic/narration, lesson/narration, promo/promo_narrate, seo_audit/narrate, website_review/narrate |
+| CI-A34 | `produce.script` | action | `crates/actions/src/produce/script.rs:90` | registered (dump); applied by 19 blueprint phase(s): app_review/app_review_script, audiobook/audiobook_plan, audiobook/audiobook_segment, audiobook/script, course/outline, cro_audit/script, demo_video/claim_finish, demo_video/demo_video_footage_direction, demo_video/demo_video_sound_director, demo_video/retention_plan, demo_video/script_doctor, generic/script, lesson/script, promo/promo_footage_direction, promo/promo_sound_director, promo/promo_visual_director, promo/script, seo_audit/script, website_review/script |
+| CI-A35 | `produce.speech` | action | `crates/actions/src/integrations/audio.rs:535` | registered (dump); applied by 9 blueprint phase(s): action_reel/narrate, audiobook/narration, cro_audit/narrate, demo_video/narration, generic/narration, lesson/narration, promo/promo_narrate, seo_audit/narrate, website_review/narrate |
 | CI-A36 | `produce.still` | action | `crates/actions/src/produce/still.rs:89` | registered (dump); no blueprint phase binds it |
 | CI-A37 | `produce.storyboard` | action | `crates/actions/src/produce/storyboard.rs:86` | registered (dump); applied by 1 blueprint phase(s): generic/storyboard |
-| CI-A38 | `produce.walkthrough` | action | `crates/actions/src/produce/walkthrough.rs:62` | registered (dump); no blueprint phase binds it |
-| CI-A39 | `webscraper.scrape_bulk` | action | `crates/actions/src/integrations/research.rs:247` | registered (dump); applied by 3 blueprint phase(s): action_reel/source_ingest, generic/source_ingest, promo/source_ingest |
-| CI-A40 | `webscraper.scrape_url` | action | `crates/actions/src/integrations/research.rs:236` | registered (dump); no blueprint phase binds it |
-| CI-A41 | `youtube.client_get` | action | `crates/actions/src/youtube.rs:86` | registered (dump); no blueprint phase binds it |
-| CI-A42 | `youtube.client_set` | action | `crates/actions/src/youtube.rs:84` | registered (dump); no blueprint phase binds it |
-| CI-A43 | `youtube.connect` | action | `crates/actions/src/youtube.rs:92` | registered (dump); no blueprint phase binds it |
-| CI-A44 | `youtube.consent_url` | action | `crates/actions/src/youtube.rs:90` | registered (dump); no blueprint phase binds it |
-| CI-A45 | `youtube.disconnect` | action | `crates/actions/src/youtube.rs:96` | registered (dump); no blueprint phase binds it |
-| CI-A46 | `youtube.privacy` | action | `crates/actions/src/youtube.rs:100` | registered (dump); no blueprint phase binds it |
-| CI-A47 | `youtube.retract` | action | `crates/actions/src/youtube.rs:102` | registered (dump); no blueprint phase binds it |
-| CI-A48 | `youtube.status` | action | `crates/actions/src/youtube.rs:94` | registered (dump); no blueprint phase binds it |
-| CI-A49 | `youtube.token_import` | action | `crates/actions/src/youtube.rs:88` | registered (dump); no blueprint phase binds it |
-| CI-A50 | `youtube.upload` | action | `crates/actions/src/youtube.rs:98` | registered (dump); applied by 1 blueprint phase(s): demo_video/publish |
+| CI-A38 | `produce.walkthrough` | action | `crates/actions/src/produce/walkthrough.rs:67` | registered (dump); no blueprint phase binds it |
+| CI-A39 | `webscraper.scrape_bulk` | action | `crates/actions/src/integrations/research.rs:259` | registered (dump); applied by 3 blueprint phase(s): action_reel/source_ingest, generic/source_ingest, promo/source_ingest |
+| CI-A40 | `webscraper.scrape_url` | action | `crates/actions/src/integrations/research.rs:248` | registered (dump); no blueprint phase binds it |
+| CI-A41 | `youtube.client_get` | action | `crates/actions/src/youtube.rs:88` | registered (dump); no blueprint phase binds it |
+| CI-A42 | `youtube.client_set` | action | `crates/actions/src/youtube.rs:86` | registered (dump); no blueprint phase binds it |
+| CI-A43 | `youtube.connect` | action | `crates/actions/src/youtube.rs:94` | registered (dump); no blueprint phase binds it |
+| CI-A44 | `youtube.consent_url` | action | `crates/actions/src/youtube.rs:92` | registered (dump); no blueprint phase binds it |
+| CI-A45 | `youtube.disconnect` | action | `crates/actions/src/youtube.rs:98` | registered (dump); no blueprint phase binds it |
+| CI-A46 | `youtube.privacy` | action | `crates/actions/src/youtube.rs:102` | registered (dump); no blueprint phase binds it |
+| CI-A47 | `youtube.retract` | action | `crates/actions/src/youtube.rs:104` | registered (dump); no blueprint phase binds it |
+| CI-A48 | `youtube.status` | action | `crates/actions/src/youtube.rs:96` | registered (dump); no blueprint phase binds it |
+| CI-A49 | `youtube.token_import` | action | `crates/actions/src/youtube.rs:90` | registered (dump); no blueprint phase binds it |
+| CI-A50 | `youtube.upload` | action | `crates/actions/src/youtube.rs:100` | registered (dump); applied by 1 blueprint phase(s): demo_video/publish |
 | CI-A51 | `analyse.brand_extract` | action | `crates/actions/src/analysis/brand_extract.rs:246` | registered (dump); no blueprint phase binds it |
 | CI-A52 | `analyse.compare` | action | `crates/actions/src/analysis/critique.rs:222` | registered (dump); no blueprint phase binds it |
 | CI-A53 | `analyse.design_tokens` | action | `crates/actions/src/analysis/design_tokens.rs:100` | registered (dump); no blueprint phase binds it |
@@ -161,15 +161,15 @@ A phase that lands or a blueprint that changes updates the ledger in the same co
 
 | ID | Capability | Kind | Source | Measured state |
 |---|---|---|---|---|
-| CI-C01 | audio licence credential (`produce.speech`) | licensing | `crates/actions/src/integrations/audio.rs:58` (`LICENCE_TOKEN_SECRET`) | registered; the host gate resolves the tenant from the sealed `licence.token` envelope (docstring, measured #410) |
-| CI-C02 | transcription licence gate (`media.transcribe`) | licensing | `crates/actions/src/integrations/audio.rs:251` | registered; the host rejects an anonymous call with `401 INVALID_TOKEN` (docstring, measured #410) |
+| CI-C01 | audio licence credential (`produce.speech`) | licensing | `crates/actions/src/integrations/audio.rs:60` (`LICENCE_TOKEN_SECRET`) | registered; the host gate resolves the tenant from the sealed `licence.token` envelope (docstring, measured #410) |
+| CI-C02 | transcription licence gate (`media.transcribe`) | licensing | `crates/actions/src/integrations/audio.rs:581` | registered; the host rejects an anonymous call with `401 INVALID_TOKEN` (docstring, measured #410) |
 | CI-C03 | stills credential posture (`media.generate_image`) | licensing | `crates/actions/src/integrations/imagegen.rs:16` | registered; the image host mounts no licence gate and is reachable only inside the cluster (`auth: None`) |
-| CI-C04 | SVG generation metering (`media.generate_svg`) | metering | `crates/actions/src/media.rs:122` + `crates/actions/src/integrations/svggen.rs:122` | registered; declared `captures_usage: true` |
-| CI-C05 | the usage-capture declaration | metering | `crates/actions/src/spec.rs:972` (`ActionSpec::captures_usage`) | measured: every `captures_usage` action adds the run budget gate before dispatch |
-| CI-C06 | the run spend-budget gate | metering | `crates/actions/src/invoke.rs:1061` (`enforce_run_budget`) | measured: a capturing action is refused without a declared budget (D45) |
-| CI-C07 | licence mint and read | licensing | `crates/actions/src/handlers.rs:961` (`licences.get`) | registered; the M5T mint chain is `POST /licenses/...` with the conveyor app key (`docs/plans/merqi/M5T/tool-estate-spec.md` §7) |
-| CI-C08 | per-tenant service endpoint and credential order | licensing | `crates/actions/src/service_endpoint/mod.rs:231` (`service_endpoint.set`), `:329` (`get`), `:350` (`list`), `:398` (`delete`) | registered; precedence tenant row → environment → `unconfigured`; credential run alias → tenant `<service>.token` → action secret → none (`tool-estate-spec.md` §2, §5) |
-| CI-C09 | metering read surfaces | metering | `crates/actions/src/inference/usage.rs:15` (`inference_usage.report`), `crates/actions/src/integrations/external.rs:276` (`billing.rollup`), `crates/actions/src/metrics/mod.rs:1144` (`billing.summary`), `:658` (`metrics.usage`) | registered (all four actions in the dump) |
+| CI-C04 | SVG generation metering (`media.generate_svg`) | metering | `crates/actions/src/media.rs:233` + `crates/actions/src/integrations/svggen.rs:121` | registered; declared `captures_usage: true` |
+| CI-C05 | the usage-capture declaration | metering | `crates/actions/src/spec.rs:459` (`ActionSpec::captures_usage`) | measured: every `captures_usage` action adds the run budget gate before dispatch |
+| CI-C06 | the run spend-budget gate | metering | `crates/actions/src/invoke.rs:1570` (`enforce_run_budget`) | measured: a capturing action is refused without a declared budget (D45) |
+| CI-C07 | licence mint and read | licensing | `crates/actions/src/handlers.rs:989` (`licences.get`) | registered; the M5T mint chain is `POST /licenses/...` with the conveyor app key (`docs/plans/merqi/M5T/tool-estate-spec.md` §7) |
+| CI-C08 | per-tenant service endpoint and credential order | licensing | `crates/actions/src/service_endpoint/mod.rs:901` (`service_endpoint.set`), `:934` (`get`), `:982` (`list`), `:1036` (`delete`) | registered; precedence tenant row → environment → `unconfigured`; credential run alias → tenant `<service>.token` → action secret → none (`tool-estate-spec.md` §2, §5) |
+| CI-C09 | metering read surfaces | metering | `crates/actions/src/inference/usage.rs:15` (`inference_usage.report`), `crates/actions/src/integrations/external.rs:2477` (`billing.rollup`), `crates/actions/src/metrics/mod.rs:1260` (`billing.summary`), `:770` (`metrics.usage`) | registered (all four actions in the dump) |
 | CI-C10 | the tts/asr/image-gen platform exposure | licensing | `docs/plans/merqi/M5T/tool-estate-spec.md:§7` | designed: `/image-gen/` bound to the conveyor app; `/tts/` and `/asr/` tuples widen; the live exposure is not re-measured in this unit |
 
 ## 5. w2v reference surfaces (30 rows)

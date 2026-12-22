@@ -466,10 +466,10 @@ segment is reused rather than re-rendered (§6.2).
 | Media executor | `media.probe_video`, `media.analyze_video`, `media.analyze_audio`, `media.thumbnail`, `media.concat_audio`, `media.transcribe` | Ingest probing, QC, poster frames, audio joins and ASR are existing capabilities. |
 | Generation | `media.generate_image`, `media.generate_video`, `produce.speech` | Tenant-service calls and the video submit/poll transport already exist; `studio.media_generate` selects one and links the result into the bin. |
 | Production | `produce.script`, `produce.brief`, `produce.storyboard`, `produce.qc` | Brief/script/storyboard text and QC feed the timeline; the studio does not duplicate them. The deferred `produce.render` primitive is realised here as `studio.render_start` over the existing compile kinds, not as a second action. |
-| Analysis | `analyse.video`, `analyse.audio`, `analyse.inspect` | Existing evidence actions; the studio reads their documents. |
+| Analysis | `analyse.video`, `media.analyze_audio`, `analyse.inspect` | Existing evidence actions; the studio reads their documents. |
 | Cards/boards | `cards.get`, `cards.update`, `cards.create`, board/list reads | Project identity and metadata are cards. |
 | Collaboration | `messages.list`, `messages.post`, thread reads | Comments are the card thread (§3.5). |
-| Jobs | `jobs.get`, `jobs.events`, `jobs.cancel` | Render and preview status use the job ledger. |
+| Jobs | `jobs.get`, `jobs.list` | Render and preview status use the job ledger. |
 
 ### 5.4 The full mirror set
 

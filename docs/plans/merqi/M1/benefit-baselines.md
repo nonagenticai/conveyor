@@ -66,7 +66,7 @@ must not be read as a baseline of performance.
 - **Cost per produced asset** — sum `run_usage.cost_usd` per produced deliverable over one
   calendar month of production runs; cross-check the conveyor side from `inference_usage.report`
   (`crates/actions/src/inference/usage.rs:15`) and `billing.rollup`
-  (`crates/actions/src/integrations/external.rs:276`). The w2v table is
+  (`crates/actions/src/integrations/external.rs:2477`). The w2v table is
   `w2v-orchestrator:src/database/models.py:1415`; the writer is
   `w2v-orchestrator:src/services/llm/metering.py`.
 - **Incident rate** — count `runs.status = 'failed'` and `failure_class` rows per week

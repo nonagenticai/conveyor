@@ -236,10 +236,10 @@ invoked; no live-write claim is made.**
 
 | Existing action | Source | Rule |
 |---|---|---|
-| `architecture.reviews_record` | `crates/actions/src/architecture.rs:2470` | One compliance level (`irrelevant`/`consistent`/`compliant`/`conformant`/`fully_conformant`/`non_conformant`) and evidence, `delegation_ref` required. `reviewed_by = acting actor`. **Refuses `409 requester_is_reviewer` when the actor is the contract's requester** (`:2492-2498`): the reviewer must be distinct from `contract.requested_by`. |
-| `architecture.reviews_waive` | `crates/actions/src/architecture.rs:2889` | Waiver attaches to an existing compliance review (`review_id`), so the waiver path starts with a recorded review. Requires accepting **owner** (`owner_user_id`), **reason**, and **reassessment / review date** (`reassessment_at`), plus cost/risk. Refuses `requester_is_waiver_owner` (`:2918`) and `reviewer_is_waiver_owner` (`:2925`); the accepting owner must differ from the reviewer (may be the requester). A high or unrecognised risk requires an approved `architecture_board` decision about the review (`board_approval_required`). |
-| `architecture.contracts_supersede` | `crates/actions/src/architecture.rs:2252` | Moves a live or draft contract to `superseded`; its input (`ContractIdIn`, `:2261`) is only the contract `id` and carries no reason field. A closed/superseded disposition requires a **recorded reason**; `architecture_contract.terminal_reason` has no registered writer action (`BL-P2-1`), so the reason must be carried on a successor contract request (`supersedes_id`) or a Board-recorded disposition **before** superseding. |
-| `architecture.reviews_list` / `architecture.waivers_list` / `architecture.contracts_list` | `:2440` / `:2690` / `:2090` | Read-back after each act. |
+| `architecture.reviews_record` | `crates/actions/src/architecture.rs:2487` | One compliance level (`irrelevant`/`consistent`/`compliant`/`conformant`/`fully_conformant`/`non_conformant`) and evidence, `delegation_ref` required. `reviewed_by = acting actor`. **Refuses `409 requester_is_reviewer` when the actor is the contract's requester** (`:2507-2516`): the reviewer must be distinct from `contract.requested_by`. |
+| `architecture.reviews_waive` | `crates/actions/src/architecture.rs:2906` | Waiver attaches to an existing compliance review (`review_id`), so the waiver path starts with a recorded review. Requires accepting **owner** (`owner_user_id`), **reason**, and **reassessment / review date** (`reassessment_at`), plus cost/risk. Refuses `requester_is_waiver_owner` (`:2935`) and `reviewer_is_waiver_owner` (`:2942`); the accepting owner must differ from the reviewer (may be the requester). A high or unrecognised risk requires an approved `architecture_board` decision about the review (`board_approval_required`). |
+| `architecture.contracts_supersede` | `crates/actions/src/architecture.rs:2269` | Moves a live or draft contract to `superseded`; its input (`ContractIdIn`, `:2069`) is only the contract `id` and carries no reason field. A closed/superseded disposition requires a **recorded reason**; `architecture_contract.terminal_reason` has no registered writer action (`BL-P2-1`), so the reason must be carried on a successor contract request (`supersedes_id`) or a Board-recorded disposition **before** superseding. |
+| `architecture.reviews_list` / `architecture.waivers_list` / `architecture.contracts_list` | `:2457` / `:2707` / `:2107` | Read-back after each act. |
 
 The P2 plan covers every one of the 100 uncovered contracts (per-row requester and
 distinct-actor rule in `evidence.json` `p2_review_disposition_plan.coverage.rows`); no live
@@ -254,9 +254,9 @@ contract, project status, contract id or approval is invented; no live write is 
 
 | Existing action | Source | Rule |
 |---|---|---|
-| `architecture.contracts_request` | `crates/actions/src/architecture.rs:2001` | Request a draft contract: `project_id`, `kind`, `phase_code`, `title`, `purpose`, `scope`, `review_date`, optional `body` (`body.enacting_actions` non-empty at approval) and `supersedes_id`; `requested_by = acting actor`. |
-| `architecture.contracts_approve` | `crates/actions/src/architecture.rs:2129` | Approve a draft live by an actor **other than its requester** (`409 requester_is_approver`, `:2156`), with `delegation_ref`; a delivery contract (or legacy no-requester row) requires an approved `architecture_board` decision about this contract (`409 board_approval_required`, `:2170`). |
-| `architecture.board_decide` | `crates/actions/src/architecture.rs:3248` | The Board decision on `subject_kind='contract'` (approved, about this contract, citing the same `delegation_ref`). |
+| `architecture.contracts_request` | `crates/actions/src/architecture.rs:2018` | Request a draft contract: `project_id`, `kind`, `phase_code`, `title`, `purpose`, `scope`, `review_date`, optional `body` (`body.enacting_actions` non-empty at approval) and `supersedes_id`; `requested_by = acting actor`. |
+| `architecture.contracts_approve` | `crates/actions/src/architecture.rs:2146` | Approve a draft live by an actor **other than its requester** (`409 requester_is_approver`, `:2173`), with `delegation_ref`; a delivery contract (or legacy no-requester row) requires an approved `architecture_board` decision about this contract (`409 board_approval_required`, `:2187`). |
+| `architecture.board_decide` | `crates/actions/src/architecture.rs:3265` | The Board decision on `subject_kind='contract'` (approved, about this contract, citing the same `delegation_ref`). |
 | `projects.update` (explicit-reason path) | `crates/actions/src/board/projects.rs:1851` | Records the explicit reason no live contract is required in project meta key `architecture_contract_disposition` (`required: false`, `reason`, `recorded_by`, `recorded_at`). `projects.update` merges non-protected meta keys; this key is not in `PROGRAMME_META_KEYS` or `START_META_KEYS`. No contract or status is invented. |
 
 **Contract kind by ADM phase (live `adm_profile` `conveyor-software-delivery` v3).**
@@ -264,7 +264,7 @@ contract, project status, contract id or approval is invented; no live write is 
 `h → request_for_architecture` (Q13; `governance-baseline.md:188-190`). The Phase-G gate also
 requires a live `delivery_contract`, its one compliance review (and an active waiver when the
 level is `non_conformant`/`irrelevant`), and a live `statement_of_intent`
-(`crates/store/src/architecture.rs:4402-4459` — `evaluate_design_gate_g`; `evaluate_phase_gate` follows at `:4466`).
+(`crates/store/src/architecture.rs:4466-4523` — `evaluate_design_gate_g`; `evaluate_phase_gate` follows at `:4530`).
 
 **Prepared split of the 73 projects:**
 
