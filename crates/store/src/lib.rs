@@ -90,6 +90,9 @@ pub mod capability;
 pub mod capability_portfolio;
 // conveyor#2719 (AS-31): marketing campaign and lead-intake rows.
 pub mod campaign;
+// conveyor#3160 (C-U5): the read queries behind `benefits.trace` — trace edges, model graph,
+// benefit_link text-ref resolution and realising campaigns.
+pub mod benefit_trace;
 pub mod capability_domain;
 pub mod card;
 pub mod catalogue;

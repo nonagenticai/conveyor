@@ -5194,6 +5194,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("benefits.realization_plan", json!({}), None),
         plain("benefits.report", json!({}), None),
         plain("benefits.strategy", json!({}), None),
+        plain("benefits.trace", json!({}), None),
         plain("benefits.transition", json!({}), None),
         plain("blog.beat_slices", json!({}), None),
         plain("blog.check", json!({}), None),

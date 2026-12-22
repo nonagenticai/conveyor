@@ -51,6 +51,8 @@ pub mod build;
 pub mod capability;
 // conveyor#2719 (AS-31): marketing campaign and lead intake.
 pub mod campaign;
+// conveyor#3160 (C-U5): `benefits.trace` — the motivation-to-benefit trace read.
+pub mod benefit_trace;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
 pub mod coach;

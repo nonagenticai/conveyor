@@ -136,6 +136,7 @@
     "benefits.report",
     "benefits.retire",
     "benefits.strategy",
+    "benefits.trace",
     "benefits.transition",
     "benefits.transition_list",
     "benefits.transition_upsert",
