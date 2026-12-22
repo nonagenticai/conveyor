@@ -14,13 +14,18 @@
 #
 # Offline: no network, no compile, no browser.
 #
-# @verify=sepsplit.1 a lone ampersand no longer presents a harmless command word
-# @verify=sepsplit.2 parentheses no longer hide the command word
-# @verify=sepsplit.3 the seven split_simple copies stay behaviourally identical
-# @verify=gateoverride.1 a heredoc body that mentions the override does not admit a PR
-# @verify=gateoverride.2 an override on the command itself still admits and is audited
-# @verify=apipr.1 an explicit POST to the pulls endpoint is recognised as PR creation
-# @verify=apipr.2 the scope stops at PR creation: a read or another repo is not caught
+# The scenarios this harness reports. The assertions live in the guard suite, and the `@verify`
+# tags are on that suite — this harness must NOT re-tag them: one id binds exactly one tagged
+# test among the files a change carries, and a second copy in this file makes the binding
+# ambiguous rather than proved twice.
+#
+#   sepsplit.1      a lone ampersand no longer presents a harmless command word
+#   sepsplit.2      parentheses no longer hide the command word
+#   sepsplit.3      the seven split_simple copies stay behaviourally identical
+#   gateoverride.1  a heredoc body that mentions the override does not admit a PR
+#   gateoverride.2  an override on the command itself still admits and is audited
+#   apipr.1         an explicit POST to the pulls endpoint is recognised as PR creation
+#   apipr.2         the scope stops at PR creation: a read or another repo is not caught
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
