@@ -474,7 +474,8 @@ async fn from_intent_derives_a_draft() {
         "answers": {"decision": {"choice": "audiobook", "confidence": 0.9}}
     }))
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     {
         let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
             .await
