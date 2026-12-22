@@ -999,6 +999,10 @@ mod tests {
                 // the compiled hash-pinned documents and the publication gate
                 // (0244_research_output.sql).
                 (244, "research output".to_owned()),
+                // R7 of the research capability (conveyor#3423): the terminology mapping of a
+                // mapping claim — the legal research profile's structured cross-vocabulary link
+                // (0245_research_mapping.sql).
+                (245, "research mapping".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

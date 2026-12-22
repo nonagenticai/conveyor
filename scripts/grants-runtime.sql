@@ -147,7 +147,10 @@ BEGIN
         'research_source',
         -- R3 of the research capability (0241): an evidence location and a claim->evidence link
         -- are facts pinned by a content hash; a correction is a new row, never an edit.
-        'research_evidence', 'research_claim_evidence'
+        'research_evidence', 'research_claim_evidence',
+        -- R7 of the research capability (0245): a terminology mapping is immutable; a changed
+        -- mapping is a new mapping claim.
+        'research_terminology_mapping'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

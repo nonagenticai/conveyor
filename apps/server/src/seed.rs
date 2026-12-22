@@ -10,7 +10,8 @@ pub use conveyor_store::seed::{
 };
 pub use conveyor_store::seed_benchmark::seed_benchmark;
 pub use conveyor_store::seed_organisation::{
-    OrganisationCounts, seed_organisation, seed_research_organisation,
+    LegalProfileCounts, OrganisationCounts, seed_legal_research_profile, seed_organisation,
+    seed_research_organisation,
 };
 pub use conveyor_store::seed_programme::{ProgrammeCounts, seed_programme};
 pub use conveyor_store::test_tenant::{

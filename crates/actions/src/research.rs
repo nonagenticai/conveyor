@@ -349,6 +349,22 @@ pub struct ProfilePinIn {
 
 // ── mapping ──────────────────────────────────────────────────────────────────────────────
 
+/// R7 (#3423): refuse a research action request or profile definition that names one of the
+/// pre-ADR canonical regulatory identifiers (`crates/store/src/research_denylist.rs`).
+///
+/// Emitted for every `research.*` action by `crates/actions-derive` before deserialisation and
+/// called by the legal profile seed for its definition.
+pub fn research_deny_guard(input: &Value) -> Result<(), ActionError> {
+    match store::research_denylist::find_denied_identifier(input) {
+        Some(denied) => Err(ActionError::new(
+            422,
+            "regulatory_model_denied",
+            denied.to_string(),
+        )),
+        None => Ok(()),
+    }
+}
+
 fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
     (!actor_id.is_nil()).then_some(actor_id)
 }
@@ -3360,6 +3376,14 @@ async fn research_claim_propose(
             format!("kind is one of {}", CLAIM_KINDS.join(", ")),
         ));
     }
+    if kind == "mapping" {
+        return Err(ActionError::new(
+            422,
+            "mapping_requires_mapping_propose",
+            "a terminology mapping claim is proposed with research.mapping_propose, which \
+             records its structured relation",
+        ));
+    }
     let statement = input.statement.trim();
     if statement.is_empty() {
         return Err(invalid("statement", "required", "must not be empty"));
@@ -3490,8 +3514,20 @@ async fn research_claim_accept(
     ctx: HandlerCtx,
     input: ClaimAcceptIn,
 ) -> Result<GateOut, ActionError> {
-    let action = "research.claim_accept";
-    let check = store::research_claim::claim_accept_check_tx(&mut *tx, ctx.tenant, input.claim_id)
+    open_claim_accept_gate_tx(&mut *tx, &ctx, input.claim_id, "research.claim_accept").await
+}
+
+/// Open (or return the pending) `research.claim.accept` gate for one proposed claim.
+///
+/// Shared by `research.claim_accept` and `research.mapping_accept` (a terminology mapping is
+/// accepted through its mapping claim, so the reviewer is the claim's accepting human).
+async fn open_claim_accept_gate_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    claim_id: Uuid,
+    action: &str,
+) -> Result<GateOut, ActionError> {
+    let check = store::research_claim::claim_accept_check_tx(&mut *tx, ctx.tenant, claim_id)
         .await
         .map_err(|error| claim_error(error, action))?;
     let claim = check.claim;
@@ -3511,7 +3547,7 @@ async fn research_claim_accept(
     });
     open_research_gate_tx(
         &mut *tx,
-        &ctx,
+        ctx,
         GATE_CLAIM_ACCEPT,
         target,
         project_id,
@@ -6975,5 +7011,368 @@ async fn research_output_get(
     Ok(OutputGetOut {
         output: None,
         outputs: rows.iter().map(output_view).collect(),
+    })
+}
+
+// ── research.mapping_* (R7: the legal research profile's terminology mapping) ────────────
+
+/// `research.mapping_propose` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MappingProposeIn {
+    /// The protocol version (of a project) the mapping claim is anchored to.
+    pub protocol_version_id: Uuid,
+    /// The mapping claim's statement.
+    pub statement: String,
+    /// `evidence | expert_assertion` (default `evidence`).
+    #[serde(default)]
+    pub assertion_basis: Option<String>,
+    /// The expert basis when `assertion_basis = 'expert_assertion'`.
+    #[serde(default)]
+    pub basis_text: Option<String>,
+    /// The prior claim this mapping claim corrects, if any.
+    #[serde(default)]
+    pub supersedes_id: Option<Uuid>,
+    /// Free claim metadata (a JSON object).
+    #[serde(default)]
+    pub meta: Option<Value>,
+    /// The vocabulary the `from` term belongs to.
+    pub from_vocabulary: String,
+    /// The `from` term's code in its vocabulary.
+    pub from_code: String,
+    /// The `from` term's display label.
+    #[serde(default)]
+    pub from_label: Option<String>,
+    /// The vocabulary the `to` term belongs to.
+    pub to_vocabulary: String,
+    /// The `to` term's code in its vocabulary.
+    pub to_code: String,
+    /// The `to` term's display label.
+    #[serde(default)]
+    pub to_label: Option<String>,
+    /// `exact | broader | narrower | related | not_equivalent`.
+    pub relation: String,
+    /// How the mapping was established.
+    pub method: String,
+    /// The mapping confidence in [0, 1].
+    pub confidence: f64,
+    /// Free notes.
+    #[serde(default)]
+    pub notes: Option<String>,
+}
+
+/// One terminology mapping as every read returns it, with its claim's state and reviewer.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MappingOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The project the mapping belongs to.
+    pub project_id: Uuid,
+    /// The mapping claim this link is anchored to.
+    pub claim_id: Uuid,
+    /// The vocabulary the `from` term belongs to.
+    pub from_vocabulary: String,
+    /// The `from` term's code in its vocabulary.
+    pub from_code: String,
+    /// The `from` term's display label.
+    pub from_label: String,
+    /// The vocabulary the `to` term belongs to.
+    pub to_vocabulary: String,
+    /// The `to` term's code in its vocabulary.
+    pub to_code: String,
+    /// The `to` term's display label.
+    pub to_label: String,
+    /// `exact | broader | narrower | related | not_equivalent`.
+    pub relation: String,
+    /// How the mapping was established.
+    pub method: String,
+    /// The mapping confidence in [0, 1].
+    pub confidence: f64,
+    /// Free notes.
+    pub notes: String,
+    /// The claim's state: `proposed | accepted | rejected | superseded`.
+    pub claim_state: String,
+    /// The claim's statement.
+    pub claim_statement: String,
+    /// The accepting human reviewer (the claim's `accepted_by`), when accepted.
+    pub reviewer_user_id: Option<Uuid>,
+    /// When the claim was accepted, when accepted.
+    pub reviewed_at: Option<DateTime<Utc>>,
+    /// The approval that accepted (or superseded) the claim, when accepted.
+    pub approval_id: Option<Uuid>,
+    /// Who proposed the mapping claim.
+    pub created_by: Option<Uuid>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `research.mapping_propose` output: the claim and its structured mapping row.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MappingProposeOut {
+    /// The proposed mapping claim (`kind = 'mapping'`).
+    pub claim: ClaimOut,
+    /// The structured mapping row.
+    pub mapping: MappingOut,
+}
+
+/// `research.mapping_accept` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MappingAcceptIn {
+    /// The mapping to accept (through its mapping claim's acceptance gate).
+    pub mapping_id: Uuid,
+}
+
+/// `research.mapping_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MappingListIn {
+    /// The project to list mappings for.
+    pub project_id: Uuid,
+    /// Filter by the mapping claim's state.
+    #[serde(default)]
+    pub claim_state: Option<String>,
+    /// Filter by relation.
+    #[serde(default)]
+    pub relation: Option<String>,
+    /// Maximum rows (1–200, default 50).
+    #[serde(default)]
+    pub limit: Option<i64>,
+}
+
+/// `research.mapping_list` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MappingListOut {
+    /// The mappings, newest first.
+    pub mappings: Vec<MappingOut>,
+}
+
+fn mapping_view(row: &store::research_mapping::ResearchMappingViewRow) -> MappingOut {
+    MappingOut {
+        id: row.id,
+        project_id: row.project_id,
+        claim_id: row.claim_id,
+        from_vocabulary: row.from_vocabulary.clone(),
+        from_code: row.from_code.clone(),
+        from_label: row.from_label.clone(),
+        to_vocabulary: row.to_vocabulary.clone(),
+        to_code: row.to_code.clone(),
+        to_label: row.to_label.clone(),
+        relation: row.relation.clone(),
+        method: row.method.clone(),
+        confidence: row.confidence,
+        notes: row.notes.clone(),
+        claim_state: row.claim_state.clone(),
+        claim_statement: row.claim_statement.clone(),
+        reviewer_user_id: row.reviewer_user_id,
+        reviewed_at: row.reviewed_at,
+        approval_id: row.approval_id,
+        created_by: row.created_by,
+        created_at: row.created_at,
+    }
+}
+
+fn mapping_error(
+    error: store::research_mapping::ResearchMappingStoreError,
+    action: &str,
+) -> ActionError {
+    use store::research_mapping::ResearchMappingStoreError as E;
+    match error {
+        E::Database(error) => store_error(error, action),
+        E::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
+        E::Invalid(detail) => invalid("mapping", "invalid_value", detail),
+        E::Claim(error) => claim_error(error, action),
+    }
+}
+
+/// Propose one terminology mapping: its mapping claim and its structured relation, in one
+/// transaction. Acceptance is `research.mapping_accept` (the human-only `research.claim.accept`
+/// gate on the mapping claim).
+#[crate::action(
+    name = "research.mapping_propose",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_mapping_propose(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MappingProposeIn,
+) -> Result<HandlerOutput<MappingProposeOut>, ActionError> {
+    let action = "research.mapping_propose";
+    let statement = input.statement.trim();
+    if statement.is_empty() {
+        return Err(invalid("statement", "required", "must not be empty"));
+    }
+    let assertion_basis = input
+        .assertion_basis
+        .as_deref()
+        .unwrap_or("evidence")
+        .trim();
+    if !ASSERTION_BASES.contains(&assertion_basis) {
+        return Err(invalid(
+            "assertion_basis",
+            "invalid_value",
+            "assertion_basis is evidence or expert_assertion",
+        ));
+    }
+    let basis_text = input.basis_text.unwrap_or_default().trim().to_owned();
+    if assertion_basis == "expert_assertion" && basis_text.is_empty() {
+        return Err(invalid(
+            "basis_text",
+            "required",
+            "an expert assertion carries its basis_text",
+        ));
+    }
+    let relation = input.relation.trim();
+    if !store::research_mapping::MAPPING_RELATIONS.contains(&relation) {
+        return Err(invalid(
+            "relation",
+            "invalid_value",
+            format!(
+                "relation is one of {}",
+                store::research_mapping::MAPPING_RELATIONS.join(", ")
+            ),
+        ));
+    }
+    let project_id = protocol_project_id_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some(input.protocol_version_id),
+        action,
+    )
+    .await?
+    .ok_or_else(|| {
+        ActionError::new(
+            422,
+            "mapping_project_required",
+            "a terminology mapping is anchored to a protocol version of a project",
+        )
+    })?;
+    let meta = json_object_or_empty(input.meta, "meta")?;
+    let (claim, row) = store::research_mapping::mapping_propose_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::research_mapping::NewResearchMapping {
+            project_id,
+            protocol_version_id: input.protocol_version_id,
+            statement: statement.to_owned(),
+            assertion_basis: assertion_basis.to_owned(),
+            basis_text,
+            supersedes_id: input.supersedes_id,
+            meta,
+            proposed_by: recorded_actor(ctx.actor_id),
+            proposed_by_kind: proposed_kind(&ctx.actor_kind),
+            from_vocabulary: input.from_vocabulary,
+            from_code: input.from_code,
+            from_label: input.from_label.unwrap_or_default(),
+            to_vocabulary: input.to_vocabulary,
+            to_code: input.to_code,
+            to_label: input.to_label.unwrap_or_default(),
+            relation: relation.to_owned(),
+            method: input.method,
+            confidence: input.confidence,
+            notes: input.notes.unwrap_or_default(),
+        },
+    )
+    .await
+    .map_err(|error| mapping_error(error, action))?;
+    let view = store::research_mapping::ResearchMappingViewRow {
+        id: row.id,
+        project_id: row.project_id,
+        claim_id: row.claim_id,
+        from_vocabulary: row.from_vocabulary,
+        from_code: row.from_code,
+        from_label: row.from_label,
+        to_vocabulary: row.to_vocabulary,
+        to_code: row.to_code,
+        to_label: row.to_label,
+        relation: row.relation,
+        method: row.method,
+        confidence: row.confidence,
+        notes: row.notes,
+        created_by: row.created_by,
+        created_at: row.created_at,
+        claim_state: claim.state.clone(),
+        claim_statement: claim.statement.clone(),
+        reviewer_user_id: claim.accepted_by,
+        reviewed_at: claim.accepted_at,
+        approval_id: claim.approval_id,
+    };
+    Ok(HandlerOutput::created(MappingProposeOut {
+        claim: claim_view(&claim),
+        mapping: mapping_view(&view),
+    }))
+}
+
+/// Open the `research.claim.accept` gate for one mapping (through its mapping claim). The
+/// reviewer is the human who decides the gate.
+#[crate::action(
+    name = "research.mapping_accept",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_mapping_accept(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MappingAcceptIn,
+) -> Result<GateOut, ActionError> {
+    let action = "research.mapping_accept";
+    let claim_id =
+        store::research_mapping::mapping_claim_id_tx(&mut *tx, ctx.tenant, input.mapping_id)
+            .await
+            .map_err(|error| mapping_error(error, action))?;
+    open_claim_accept_gate_tx(&mut *tx, &ctx, claim_id, action).await
+}
+
+/// List the tenant's terminology mappings for one project, newest first.
+#[crate::action(
+    name = "research.mapping_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["research:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn research_mapping_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MappingListIn,
+) -> Result<MappingListOut, ActionError> {
+    let action = "research.mapping_list";
+    let limit = input.limit.unwrap_or(50);
+    if !(1..=200).contains(&limit) {
+        return Err(invalid(
+            "limit",
+            "invalid_value",
+            "limit is between 1 and 200",
+        ));
+    }
+    let rows = store::research_mapping::mapping_list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.claim_state.as_deref(),
+        input.relation.as_deref(),
+        limit,
+    )
+    .await
+    .map_err(|error| mapping_error(error, action))?;
+    Ok(MappingListOut {
+        mappings: rows.iter().map(mapping_view).collect(),
     })
 }

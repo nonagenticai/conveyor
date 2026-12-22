@@ -136,6 +136,8 @@ mod register_links;
 mod research_analysis;
 #[path = "research_evidence.rs"]
 mod research_evidence;
+#[path = "research_legal.rs"]
+mod research_legal;
 #[path = "research_output.rs"]
 mod research_output;
 #[path = "research_profile.rs"]

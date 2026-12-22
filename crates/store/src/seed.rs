@@ -134,6 +134,9 @@ pub enum SeedError {
     /// The position graph refused a seeded seat or authority row.
     #[error(transparent)]
     Position(#[from] crate::positions::PositionStoreError),
+    /// The research profile store refused a seeded profile row (R7, conveyor#3423).
+    #[error(transparent)]
+    ResearchProfile(#[from] crate::research_profile::ResearchProfileStoreError),
     /// A seeded department's industry or parent did not resolve.
     #[error(transparent)]
     ActionParent(#[from] crate::actions::ActionParentError),

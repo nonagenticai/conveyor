@@ -603,3 +603,161 @@ async fn release_exists(
     .fetch_one(&mut *conn)
     .await
 }
+
+// ── R7: the legal research profile (the gated legal research capability, conveyor#3423) ──
+
+/// The tenant-scoped profile key of the legal research profile.
+pub const LEGAL_RESEARCH_PROFILE_KEY: &str = "legal-research";
+
+/// What one legal profile seed run did: `created` rows written, `skipped` already present.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LegalProfileCounts {
+    /// The profile identity was created on this run.
+    pub profile_created: bool,
+    /// A version was written (and, when a member exists, activated) on this run.
+    pub version_created: bool,
+    /// An active version already existed and was left untouched.
+    pub skipped: bool,
+}
+
+/// The `legal-research` profile definition (version 1).
+///
+/// Legal research runs on the same kernel as every other field: legal source kinds, the claim
+/// kinds and interpretation states under the interpretation ceiling (hard-capped at
+/// `machine_proposed` while the legal-governance seat is vacant), the terminology-mapping
+/// relation vocabulary and its confidence range, the rights/retention policy and the publication
+/// dual-control requirement. It names no canonical regulatory entity: the regulatory model stays
+/// behind the ADR + legal-governance seat gate (`crate::research_denylist`).
+pub fn legal_research_profile_definition() -> Value {
+    json!({
+        "field": "legal",
+        "source_kinds": ["statute", "regulation", "guideline", "case_law", "secondary"],
+        "claim_kinds": ["finding", "interpretation", "mapping"],
+        "interpretation_states": ["machine_proposed", "non_authoritative_summary", "authoritative"],
+        // The profile's ceiling is configuration; the vacancy rule caps the effective ceiling at
+        // machine_proposed until a seated legal-governance holder (research.interpretation_accept)
+        // exists, and only that holder may decide an interpretation above machine_proposed.
+        "interpretation_ceiling": "authoritative",
+        "mapping": {
+            "relations": ["exact", "broader", "narrower", "related", "not_equivalent"],
+            "methods": ["manual", "algorithmic", "dictionary", "embedding", "expert_panel"],
+            "min_confidence": 0.0,
+            "max_confidence": 1.0
+        },
+        "rights": {
+            "default_display": "restricted",
+            "store": true,
+            "process": true,
+            "export": false,
+            "redistribute": false
+        },
+        "retention": {
+            "class": "tenant-lifetime",
+            "source_documents": "tenant-lifetime",
+            "interpretations": "permanent"
+        },
+        "publication": {
+            "dual_control": true
+        },
+        "templates": {
+            "default": {
+                "title": "Legal research output",
+                "sections": ["summary", "findings", "interpretations", "mappings", "method", "sources"]
+            }
+        }
+    })
+}
+
+/// Install the `legal-research` profile (identity, version 1, active when the tenant has a
+/// member) into ONE named tenant — the `migrate --legal-research-profile --tenant <slug>` path.
+///
+/// Idempotent: an existing active version is left untouched, and a draft version 1 is activated
+/// when a member is present. The database refuses the write when a denied regulatory identifier
+/// appears in the definition (`crate::research_denylist`); the seed checks before writing.
+pub async fn seed_legal_research_profile(
+    pool: &PgPool,
+    tenant_slug: &str,
+) -> Result<LegalProfileCounts, SeedError> {
+    use crate::research_profile::{
+        NewResearchProfile, NewResearchProfileVersion, ResearchProfileStoreError,
+        profile_activate_tx, profile_active_version_tx, profile_create_tx, profile_get_by_key_tx,
+        profile_version_create_tx, profile_version_list_tx,
+    };
+
+    let definition = legal_research_profile_definition();
+    crate::research_denylist::ensure_no_denied_identifier(&definition).map_err(|denied| {
+        SeedError::OrganisationDocument(format!(
+            "the legal research profile definition names a denied identifier: {denied}"
+        ))
+    })?;
+
+    let (tenant_id, _) = targets(pool, Some(tenant_slug))
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| SeedError::UnknownTenant(tenant_slug.to_owned()))?;
+    let tenant = TenantId::from_uuid(tenant_id)?;
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let actor = seed_actor(&mut tx, tenant_id).await?;
+    let mut counts = LegalProfileCounts::default();
+
+    let profile = match profile_get_by_key_tx(&mut tx, tenant, LEGAL_RESEARCH_PROFILE_KEY).await {
+        Ok(row) => row,
+        Err(ResearchProfileStoreError::NotFound(_)) => {
+            let row = profile_create_tx(
+                &mut tx,
+                tenant,
+                &NewResearchProfile {
+                    key: LEGAL_RESEARCH_PROFILE_KEY.to_owned(),
+                    name: "Legal research".to_owned(),
+                    description: "The gated legal research profile: legal source kinds, \
+                                  interpretation ceiling and terminology mapping."
+                        .to_owned(),
+                    meta: json!({"field": "legal", "seed": "legal-research-profile"}),
+                    created_by: actor,
+                },
+            )
+            .await?;
+            counts.profile_created = true;
+            row
+        }
+        Err(error) => return Err(error.into()),
+    };
+
+    if profile_active_version_tx(&mut tx, tenant, profile.id)
+        .await?
+        .is_some()
+    {
+        counts.skipped = true;
+    } else {
+        let versions = profile_version_list_tx(&mut tx, tenant, profile.id).await?;
+        let draft = versions.iter().find(|version| version.status == "draft");
+        let version_id = match draft {
+            Some(draft) => draft.id,
+            None => {
+                let row = profile_version_create_tx(
+                    &mut tx,
+                    tenant,
+                    &NewResearchProfileVersion {
+                        profile_id: profile.id,
+                        definition: definition.clone(),
+                        created_by: actor,
+                    },
+                )
+                .await?;
+                counts.version_created = true;
+                row.id
+            }
+        };
+        match actor {
+            Some(actor) => {
+                profile_activate_tx(&mut tx, tenant, version_id, Some(actor)).await?;
+            }
+            None => {
+                counts.skipped = true;
+            }
+        }
+    }
+    tx.commit().await?;
+    Ok(counts)
+}

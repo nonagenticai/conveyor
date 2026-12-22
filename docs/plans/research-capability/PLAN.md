@@ -344,6 +344,36 @@ counts; automatic exclusion off by default.
 
 ## R7 — Legal research profile (gated)
 
+**Status (2026-12-22): implemented on `lane/research-capability` locally (migration
+`0245_research_mapping.sql`, store `research_mapping.rs` + `research_denylist.rs`, three
+actions in `crates/actions/src/research.rs`, `crates/store/tests/research_legal.rs`
+`@verify=R7.1`–`R7.3`); static gates green; compile-time validation deferred (see
+`NEXT-SESSION.md`).** Owner decisions (2026-12-22) and re-scope taken at pickup:
+
+- **Mapping store:** a separate `research_terminology_mapping` table, 1:1 with a
+  `research_claim(kind='mapping')` (`UNIQUE (tenant_id, claim_id)`), append-only (grants +
+  trigger), forced RLS. No state column: the mapping's state is its claim's state, the
+  reviewer is the claim's `accepted_by` and the approval is `claim.approval_id`. The table name
+  `research_mapping` stays on the denylist.
+- **Actions:** `research.mapping_propose` (one transaction: the mapping claim + the structured
+  row; the project is resolved from the protocol version), `research.mapping_accept` (opens the
+  existing human-only `research.claim.accept` gate on the mapping claim — no new gate) and
+  `research.mapping_list` (filter `project_id`, `claim_state`, `relation`, `limit`).
+  `research.claim_propose` refuses `kind='mapping'` (`422 mapping_requires_mapping_propose`).
+- **Denylist:** `crates/store/src/research_denylist.rs` holds the six tokens
+  (`research_normative_work`, `research_normative_edition`, `research_recommendation`,
+  `research_regulatory_provision`, `research_regulatory_effect`, `research_mapping`);
+  `crates/actions-derive` emits `conveyor_actions::research_deny_guard(&input)` for **every**
+  `research.*` action before deserialisation, which refuses a denied identifier in any key or
+  string value (`422 regulatory_model_denied`, naming the token and path). The contract test
+  scans migrations, the research action source and the data-architecture catalogue.
+- **Legal profile:** `seed_legal_research_profile(pool, tenant)` in `seed_organisation.rs`
+  (idempotent; `migrate --legal-research-profile --tenant <slug>`) creates profile
+  `legal-research` v1 active: source kinds, claim kinds, interpretation states,
+  `interpretation_ceiling: "authoritative"` (the vacancy rule caps the effective ceiling at
+  `machine_proposed` until a seated holder exists), mapping relations/methods/confidence
+  range, rights, retention, publication dual control and a default template.
+
 **Objective.** Legal research uses the same kernel under the interpretation ceiling; the canonical
 regulatory model stays behind the ADR + legal-governance gate.
 

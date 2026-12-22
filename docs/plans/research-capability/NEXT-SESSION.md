@@ -227,21 +227,53 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
   - Registry mirrors regenerated (1254 actions); catalogue + glossary for `research_output`
     (333 tables); `crates/store/tests/research_output.rs` `@verify=R6.1`–`R6.3` plus dual
     control, template override, snapshot defaults, RLS and immutability checks.
+- **R7 implemented on the lane, committed locally, static gates green (owner decisions,
+  2026-12-22):** the gated legal research profile —
+  - `migrations/0245_research_mapping.sql` — `research_terminology_mapping` (the structured
+    cross-vocabulary link of a `research_claim(kind='mapping')`: from/to vocabulary, code and
+    label, relation `exact|broader|narrower|related|not_equivalent`, method, confidence in
+    [0, 1], notes; unique per claim, append-only trigger, forced RLS). No state column: the
+    mapping's state and reviewer are the claim's. Ledger `(245, "research mapping")`;
+    grants revoke UPDATE/DELETE (append-only array).
+  - `crates/store/src/research_denylist.rs` — the six pre-ADR regulatory identifiers and
+    `find_denied_identifier` / `ensure_no_denied_identifier` (key or token-bounded string match).
+    `crates/actions-derive` emits `conveyor_actions::research_deny_guard(&input)` for every
+    `research.*` action before deserialisation (`422 regulatory_model_denied`).
+  - `crates/store/src/research_mapping.rs` — validation, `mapping_propose_tx` (claim + row in
+    one transaction; the project resolves from the protocol version), `mapping_get_tx`,
+    `mapping_claim_id_tx`, `mapping_list_tx` (joins the claim's state, reviewer and approval).
+  - `crates/actions/src/research.rs` — `research.mapping_propose|accept|list` (1257 actions);
+    `mapping_accept` opens the existing human-only `research.claim.accept` gate on the mapping
+    claim (shared `open_claim_accept_gate_tx`); `research.claim_propose` refuses
+    `kind='mapping'` (`422 mapping_requires_mapping_propose`).
+  - `seed_organisation.rs`: `seed_legal_research_profile(pool, tenant_slug)` + `migrate
+    --legal-research-profile --tenant <slug>`; profile `legal-research` v1 active with
+    `interpretation_ceiling: "authoritative"` (the vacancy rule caps the effective ceiling at
+    `machine_proposed` until a seated legal-governance holder), source kinds, claim kinds,
+    mapping relations/methods, rights, retention, dual-control publication and a template.
+  - Catalogue + glossary for `research_terminology_mapping` and seven new column glossary terms
+    (334 tables); `crates/store/tests/research_legal.rs` `@verify=R7.1`–`R7.3` plus seed
+    idempotency, mapping validation/acceptance/immutability/RLS and the repository contract
+    scan; the actions registry test covers `research_deny_guard`.
 - **Not yet validated (deferred to the deep-validation step, needs a compile):**
-  - `served-spec.lock.json` is **stale** — 54 new research actions since R1 (16 R1/R2 + 15 R3 +
-    14 R4 + 5 R5 + 4 R6) change the served OpenAPI (regenerate with the server's
+  - `served-spec.lock.json` is **stale** — 57 new research actions since R1 (16 R1/R2 + 15 R3 +
+    14 R4 + 5 R5 + 4 R6 + 3 R7) change the served OpenAPI (regenerate with the server's
     `--print-openapi --write-lock` flags before any PR).
   - Run `cargo test -p conveyor-store --test integration research_profile`,
     `research_protocol`, `research_evidence`, `research_screening`, `research_analysis`,
-    `research_output`, the
+    `research_output`, `research_legal`, the
     organisation tests (`crates/store/tests/organisation.rs`, `s07_seed.rs`,
     `seed_organisation_limits.rs`), `crates/actions` registry/parity tests, then
     `bash scripts/ci/gate-affected.sh`.
-  - None of the R1–R6 Rust has been compiled. First places to look for type errors:
+  - None of the R1–R7 Rust has been compiled. First places to look for type errors:
     `research_output.rs` (store + test), the R6 half of `crates/actions/src/research.rs`,
     the `apply_research_gate_effect_tx` output arm, `research_analysis.rs`, the R5 half,
     `research_screening.rs`, `research_dedupe.rs`, and `crates/actions/Cargo.toml`'s
     `conveyor-scientific` edge.
+  - R7 places: `research_mapping.rs`, `research_denylist.rs`, the mapping half of
+    `crates/actions/src/research.rs`, the `research_deny_guard` emission in
+    `crates/actions-derive/src/lib.rs`, `seed_legal_research_profile` in `seed_organisation.rs`,
+    the `--legal-research-profile` wiring in `apps/server/src/main.rs`, `research_legal.rs` tests.
   - Static review of R1–R3 (2026-12-22) already fixed: None-actor binds violating the lifecycle
     CHECKs in profile activate / protocol lock / corpus seal / observation reject+accept / claim
     reject+accept; observation and claim content hashes now hash the trimmed values stored;
@@ -253,27 +285,18 @@ Markdown section, the ERD and `docs/design/architecture.js` once the authored fi
 
 ## First steps
 
-1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R6
+1. Read `README.md` and `PLAN.md`; `git status` in the worktree (expect a clean tree at the R7
    commit).
-2. Start **R7 — legal research profile (gated)** (PLAN.md § R7):
-   - Legal research profile `legal-research` over `research_profile`: legal source kinds,
-     claim kinds (`finding`, `interpretation`, `mapping`), interpretation states, terminology
-     mapping schema, retention/rights policy (store helper + test; no new table needed for the
-     profile itself).
-   - `research.mapping_propose|accept` over `research_claim(kind='mapping')` with mapping
-     relations `exact|broader|narrower|related|not_equivalent`, method, confidence, reviewer
-     (likely a small `research_mapping` table or jsonb on the claim — decide at pickup from
-     the claim model).
-   - The regulatory denylist: no canonical regulatory table/API/event/schema/migration is
-     created; an action refusal over the denylist tokens (`research_normative_work`,
-     `research_normative_edition`, `research_recommendation`, `research_regulatory_provision`,
-     `research_regulatory_effect`, `research_mapping`) and a contract test (R7.3).
-   - `@verify=R7.1`..`R7.3` in `crates/store/tests/research_legal.rs`; catalogue entries if new
-     tables; the static gates above; a local commit on `lane/research-capability`
-     (`git commit -s`; no push).
-   - Do not create the regulatory model: the ADR + seated legal-governance owner gate stays
-     closed; the seat remains vacant unless the owner appoints a holder.
-3. After each slice: the static gates above, then a local commit.
+2. Start **R8 — research tools (new toolkits)** (PLAN.md § R8): the `research` toolkit and its
+   additions to `discovery` / `scientific` — `research.source_resolve`, `source_capture`,
+   `search_strategy`, `extract_propose`, `appraise_draft`, `citation_verify` (plus reuse of the
+   existing `research.screen_score|dedupe_cluster|manifest_build|snapshot_verify`); closed input
+   schemas, effect classes, probes, a live call per tool, and typed `unavailable`/`not_found`
+   distinct from an empty success. `@verify=R8.1`..`R8.3`; static gates; a local commit.
+   Every `research.*` request is scanned by the R7 denylist guard at dispatch.
+3. Do not create the canonical regulatory model: the ADR + seated legal-governance owner gate
+   stays closed; the seat remains vacant unless the owner appoints a holder.
+4. After each slice: the static gates above, then a local commit.
 
 ## Boundaries that must not drift
 

@@ -9871,6 +9871,54 @@
       "definition": "The pinned research profile version supplying an output's template.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "research_terminology_mapping",
+      "definition": "The research_terminology_mapping table stores one structured cross-vocabulary terminology mapping of a legal research profile \u2014 the from and to terms with their vocabularies, the relation (exact, broader, narrower, related, not_equivalent), method and confidence \u2014 anchored 1:1 to a research_claim(kind='mapping') whose state and accepting reviewer are the mapping state; append-only, no canonical regulatory model (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "from_vocabulary",
+      "definition": "The vocabulary a terminology mapping's from term belongs to (for example icd11, snomed or a tenant vocabulary), on research_terminology_mapping (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "from_code",
+      "definition": "The code of a terminology mapping's from term in its vocabulary, on research_terminology_mapping (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "from_label",
+      "definition": "The display label of a terminology mapping's from term, on research_terminology_mapping (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "to_vocabulary",
+      "definition": "The vocabulary a terminology mapping's to term belongs to, on research_terminology_mapping (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "to_code",
+      "definition": "The code of a terminology mapping's to term in its vocabulary, on research_terminology_mapping (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "to_label",
+      "definition": "The display label of a terminology mapping's to term, on research_terminology_mapping (#3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "notes",
+      "definition": "Free-text notes on a row that carries no dedicated column for them (for example research_terminology_mapping, #3423).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     }
   ],
   "external_stores": [
@@ -60962,6 +61010,262 @@
           "default": "now()",
           "constraints": [],
           "definition": "Registration instant of the record.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "research_terminology_mapping",
+      "context": "knowledge",
+      "created_in": "0245_research_mapping.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The research_terminology_mapping table stores one structured cross-vocabulary terminology mapping of a legal research profile \u2014 the from and to terms with their vocabularies, the relation (exact, broader, narrower, related, not_equivalent), method and confidence \u2014 anchored 1:1 to a research_claim(kind='mapping') whose state and accepting reviewer are the mapping state; append-only, no canonical regulatory model (#3423).",
+      "glossary_term": "research_terminology_mapping",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "research_claim",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the terminology mapping.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references project(tenant_id, id)",
+            "references research_claim(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, claim_id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the mapping belongs to (anchored through the mapping claim's protocol version).",
+          "glossary_term": "project_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "claim_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references research_claim(tenant_id, id)",
+            "unique (tenant_id, claim_id)"
+          ],
+          "definition": "The research_claim(kind='mapping') this structured link is anchored to (unique per claim).",
+          "glossary_term": "claim_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "from_vocabulary",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(from_vocabulary) <> '')"
+          ],
+          "definition": "The vocabulary the from term belongs to (for example icd11 or snomed).",
+          "glossary_term": "from_vocabulary",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "from_code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(from_code) <> '')"
+          ],
+          "definition": "The from term's code in its vocabulary.",
+          "glossary_term": "from_code",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "from_label",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The from term's display label.",
+          "glossary_term": "from_label",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "to_vocabulary",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(to_vocabulary) <> '')"
+          ],
+          "definition": "The vocabulary the to term belongs to.",
+          "glossary_term": "to_vocabulary",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "to_code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(to_code) <> '')"
+          ],
+          "definition": "The to term's code in its vocabulary.",
+          "glossary_term": "to_code",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "to_label",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The to term's display label.",
+          "glossary_term": "to_label",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "relation",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (relation IN ( 'exact', 'broader', 'narrower', 'related', 'not_equivalent' ))"
+          ],
+          "definition": "The mapping relation: exact, broader, narrower, related or not_equivalent.",
+          "glossary_term": "relation",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(method) <> '')"
+          ],
+          "definition": "How the mapping was established (manual, algorithmic, dictionary, embedding or expert_panel).",
+          "glossary_term": "method",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "confidence",
+          "type": "double precision",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (confidence >= 0 AND confidence <= 1)"
+          ],
+          "definition": "The mapping confidence in [0, 1].",
+          "glossary_term": "confidence",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free notes on the mapping.",
+          "glossary_term": "notes",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Who proposed the mapping claim.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation instant.",
           "glossary_term": "created_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",

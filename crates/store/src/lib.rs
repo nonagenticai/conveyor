@@ -258,6 +258,11 @@ pub mod research_analysis;
 // R6 of the research capability (conveyor#3423): the prepared output snapshot, the compiled
 // hash-pinned documents and the publication gate (migrations/0244_research_output.sql).
 pub mod research_output;
+
+// R7 of the research capability (conveyor#3423): the regulatory-model denylist and the
+// terminology mapping of a mapping claim (migrations/0245_research_mapping.sql).
+pub mod research_denylist;
+pub mod research_mapping;
 pub mod retire;
 // conveyor#1821 (W2V gap U3): the needs-review queue — a run queued by an explicit request, read
 // and dismissed with a recorded reason, and reminded once after 24 hours.

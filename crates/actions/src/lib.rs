@@ -262,6 +262,7 @@ pub use invoke::{
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,
 };
+pub use research::research_deny_guard;
 pub use spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, ApprovalTarget, Confirm, Effect, FieldError,
     HandlerFn, HandlerFuture, HandlerOutput, HandlerRef, Schema, SchemaRef, Scope, Tenancy,
