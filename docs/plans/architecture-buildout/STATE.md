@@ -1,7 +1,7 @@
 # Architecture buildout — shared-lane state ledger
 
-**Lane:** `lane/architecture-buildout` · **Worktree:**
-`/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout`
+**Lane:** `lane/architecture-buildout` · **Worktree:** `.worktrees/architecture-buildout` (under the
+conveyor repo)
 
 **Operating mode (owner direction 2026-12-21):** systematic build-out over multiple sessions, using
 agents with their specific skills, in this one shared worktree; **no push and no GitHub/live-state
@@ -678,3 +678,65 @@ session.
 - **Still deferred by owner hold**: push (any further commits), preflight compile/runtime for
   WP-11/WP-12 Rust tests, PR #3317/#3343 (other sessions), `served-spec.lock.json` refresh,
   walk-census freeze, GitHub writes, all live acts.
+
+### Session 13 addendum (2026-12-22) — WP-12 verified; WP-13 #3163 C-U8 built and committed
+
+- **WP-12 #3162 verified** at `5bcd8f98b6`/`79d86c3f64`: `arch_strategy_architect.sh` CU7.1–CU7.4 =
+  0 each; `check-skills.py --check` 36 skills / 4 agents, 0 failures; `cargo fmt --all -- --check`
+  = 0; `early-gate` = 0. Independent `validator-deep` = PASS-WITH-FINDINGS (CU7 harness non-vacuous
+  via mutation; pinned `capability -[realization]-> course_of_action` matches `01-prior/03 §3.1` /
+  `ALL-DOCUMENTS.md:108`; profile `realization` is `RelationshipRule::Any`, so legality is a doc
+  pin). Code findings closed: `crates/domain/tests/profile_viewpoints.rs` now parses every edge
+  segment, checks endpoint kinds against `ELEMENT_KINDS`, SameLayer legality for the four
+  structural kinds, `Kinds` rules and malformed segments, plus the negative control
+  `an_illegal_endpoint_is_caught`; `.claude/skills/archimate-modeller/SKILL.md`
+  `business_capability_map` gains `business_service -[realization]-> capability` (source-stated,
+  BUSINESS-ARCHITECTURE §6 / TRACEABILITY (j.2)). Concurrent commit `79d86c3f64` added
+  machine-denied scopes and the pinned value-stream direction to the harness. Open for owner:
+  the `CLAUDE.md` `strategy-architect` row was agent-edited in `38932b3617` though R-08 says
+  owner-applied — confirm owner application; the allowlist includes destructive `models.delete`,
+  `architecture.artifacts_delete|retire`, `capabilities.retire` within the required families —
+  confirm intended. Still deferred: Rust compile/runtime (preflight pending push hold), GitHub
+  claim/DoD (held).
+- **WP-13 #3163 C-U8** — `65cc200e11` (feature) + `3a30023496` (validator-deep findings):
+  - P1 `apps/web/src/screens/architecture.rs`: sixth tab `("motivation", "Motivation & Strategy")`
+    (the five existing tabs unchanged); reads `models.list` (published only), `model_views.list`,
+    `model_elements.list`, `trace_links.list` (from/to `model_element`, no cursor),
+    `architecture.artifacts_list|_get`; renders the published view via `screens::models::Diagram`,
+    elements grouped by kind, trace chips, bound artefacts + binding state; every read gated on
+    `has_action` and the active tab.
+  - P2 `apps/web/src/screens/v2.rs`: `BenefitTrace` reads `benefits.trace` (input
+    `benefit_profile_id`); `load_benefits` / `ProgrammeBenefits` trace column
+    (`programme-benefit-trace`) and the L2 rail (`l2-benefit-trace`) state `unlinked` literally,
+    render derived `lead_counts.{captured,qualified,handed_over}`, show server refusals verbatim;
+    no percentage/driver/goal authored. Empty status text aligned (`trace state unknown`).
+  - P3 `apps/web/e2e/motivation-strategy.spec.ts` (504 lines): `@verify=CU8.1`–`CU8.4`;
+    four-state titles `[happy]` / `[empty]` / `[error]` / `[refusal]`.
+  - Validator-deep round 1 = PASS-WITH-FINDINGS (no blocking; action shapes verified against
+    `crates/actions/src`; pre-existing unreachable `"decisions"` arm after `_ =>` confirmed
+    pre-existing, not fixed). Fixed in `3a30023496`: silent 200-row truncation on `trace_links.list`
+    now flagged (`ms-trace-truncated`, full-page detection), absent-action messages instead of
+    false "no rows" (`ms-view-absent` / `ms-elements-absent` / `ms-traces-absent` /
+    `ms-artifacts-absent`), element and trace reads split (a trace failure no longer blanks the
+    element list), views heading "The model's view" (views are not revision-filtered), module doc
+    six tabs.
+  - Gates at `3a30023496`: `web_four_state.sh <spec>` = 0, `rustfmt --edition 2024 --check` both
+    files = 0, `web_no_fixture.sh` = 0, `t18_l2_delivery.sh` = 0, `early-gate` = 0,
+    `git diff --check` = 0. **Unproven until push/approval**: wasm compile + clippy
+    (preflight/web.yml), Playwright execution (no build), GitHub claim/DoD writes. Pre-existing
+    bug recorded: `architecture.rs` wildcard `_ =>` arm precedes `"decisions" =>`, so the
+    Decisions tab is unreachable — follow-up only.
+- **Concurrent session commits on the lane (not mine, present at HEAD)**: `f9760e0735` (lane gate
+  blockers: SPEC_V2 digest pin, closure carrier re-point, design-pack part balance), `a966064cfb`
+  (`served-spec.lock.json` refresh, 1253 ops), `99630c9956` (read-only live reads +
+  worktree-relative lane docs), `79d86c3f64`, `fad4f12825` (walk exemptions). Its uncommitted
+  `docs/evidence/rework/GEMBA-WALK-gate.json` was left untouched; the worktree-relative header
+  wording in this file came from that session and is committed with this ledger entry.
+- **NEXT (this lane)**: WP-14 — #3164 C-U6 bindings (+ #3111 BA1.3); harness
+  `arch_programme_model_bindings.sh` CU6.1–9; next free migration `0243`.
+- **NOT THIS LANE**: blog fixes #3248/#3250/#3273/#3274/#3275; #2441/#2417; #3184 PR #3317; #3343;
+  other worktrees.
+- **OPEN / BLOCKED (owner approval)**: push (commits local, no preflight), PR, walk-census freeze,
+  GitHub claim/DoD/comment writes, all live acts (migrations, approvals, tenant-A authoring,
+  Wave D runs); `CLAUDE.md` `strategy-architect` row owner confirmation (above). The concurrent
+  session refreshed `served-spec.lock.json` locally (`a966064cfb`) — not yet verified by this lane.
