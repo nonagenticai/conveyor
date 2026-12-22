@@ -56,6 +56,12 @@ P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Progr
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
             issues created on/after that date; the report is how a skipped field is seen.
             Issues created before the change are exempt until claimed (forward-only rule).
+L (reports) a status-label gap: an open `unit` issue carrying no `status:*` label, and an open
+            non-unit issue carrying a `status:*` label. `03-DELIVERY.md` § "Labels and states"
+            requires every deliverable to carry `unit` and one state label; a unit with no
+            status label is invisible to `--label status:ready` pickup, and a status label on a
+            non-unit breaks label-driven board reports. Reported only: which state label a
+            stranded issue takes is a delivery decision.
 Q (writes with --apply)
             the full issue content contract for one unit, on the event that changes the body:
             every contract section present, the Programme rows filled, and at least one
@@ -70,7 +76,7 @@ A rule's evidence is always printed. A wrong fix is silent; a printed verdict is
 the job summary is the record a later session reads.
 
 USAGE
-    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D and P
+    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D, L and P
     board.py --repo nonagenticai/conveyor --dry-run  # print the plan, write nothing
     board.py --repo nonagenticai/conveyor --dor N    # check issue N's Definition of ready
     board.py --repo nonagenticai/conveyor --contract N [--apply]
@@ -126,6 +132,7 @@ CLAIMED = "status:claimed"
 BLOCKED = "status:blocked"
 NEEDS_HUMAN = "status:needs-human"
 UNIT = "unit"
+STATUS_PREFIX = "status:"
 
 # The contract constants and pure parsers live in `issue_contract.py`. These aliases keep the
 # names this file, its CLI and its existing readers (`scripts/proof/collect_units.py`) already
@@ -296,6 +303,11 @@ def claim_block_cleared(body: str) -> tuple[str, bool]:
     if not changed:
         return body, False
     return "\n".join(lines), True
+
+
+def status_labels(labels) -> list[str]:
+    """Every `status:*` label on an issue, sorted. Empty when the issue carries none."""
+    return sorted(label for label in labels if label.startswith(STATUS_PREFIX))
 
 
 def branches_for(number: int, branches) -> list[str]:
@@ -516,6 +528,36 @@ def plan(issues, prs, branches, blocker_state, now):
             evidence.append(f"branch `{branch}`")
         if pr:
             evidence.append(f"open PR #{pr['number']}")
+
+        # Rule L: the status-label gap. Every deliverable carries `unit` and one `status:*`
+        # label; a unit with no status label is invisible to `--label status:ready` pickup, and
+        # a status label on a non-unit breaks label-driven board reports. Report only: never
+        # let an earlier `continue` hide the gap, and never choose a state for the owner.
+        statuses = status_labels(issue["labels"])
+        if UNIT in labels and not statuses:
+            reports.append(
+                {
+                    "rule": "L",
+                    "number": number,
+                    "title": issue["title"],
+                    "why": (
+                        f"`{UNIT}` issue carries no `status:*` label — invisible to "
+                        f"`--label {READY}` pickup"
+                    ),
+                }
+            )
+        elif UNIT not in labels and statuses:
+            reports.append(
+                {
+                    "rule": "L",
+                    "number": number,
+                    "title": issue["title"],
+                    "why": (
+                        "`status:*` label(s) on a non-unit issue (no `unit` label): "
+                        + ", ".join(f"`{label}`" for label in statuses)
+                    ),
+                }
+            )
 
         # Rule D also reports a duplicate lane: two live branches naming one issue mean two
         # sessions built the same card. Never claim it -- a human must say which branch is the
@@ -1475,11 +1517,16 @@ def self_test() -> int:
     """Fixture matrix. No network, no git, no clock."""
     now = dt.datetime(2026, 11, 15, 19, 0, tzinfo=dt.timezone.utc)
 
-    def issue(number, labels, body="", age_hours=0, title=None, created=None):
+    def issue(number, labels, body="", age_hours=0, title=None, created=None, unit=True):
+        # Fixtures model deliverables unless they say so: every unit carries `unit`, and the
+        # rule L status-label fixtures opt out explicitly with `unit=False` (a non-unit issue).
+        names = list(labels)
+        if unit and UNIT not in names:
+            names = [UNIT, *names]
         return {
             "number": number,
             "title": title or f"issue {number}",
-            "labels": list(labels),
+            "labels": names,
             "created": created or now - dt.timedelta(days=30),
             "updated": now - dt.timedelta(hours=age_hours),
             "body": body,
@@ -1701,6 +1748,31 @@ def self_test() -> int:
             ],
             [], [], [], ["P:280"],
         ),
+        (
+            # QLBL.1: an open unit with no status:* label is reported by number; the ready
+            # unit beside it is correctly labelled and stays unreported.
+            "status label — an unlabelled unit is reported and a ready unit is not",
+            [issue(998, []), issue(6, [READY])],
+            [], [], [], ["L:998"],
+        ),
+        (
+            # QLBL.2: a status:* label on an issue without `unit` is reported with the label.
+            "status label — a status label on a non-unit issue is reported",
+            [issue(3255, [CLAIMED], unit=False)],
+            [], [], [], ["L:3255"],
+        ),
+        (
+            # QLBL.3: every unit carries exactly one status label and no non-unit carries any.
+            "status label — a clean board reports no status-label gap",
+            [
+                issue(1, [READY]),
+                issue(2, [CLAIMED]),
+                issue(3, [BLOCKED], "Blocker: #151\n"),
+                issue(4, [NEEDS_HUMAN]),
+                issue(5, [], unit=False),
+            ],
+            [], [], [], [],
+        ),
     ]
 
     failures = 0
@@ -1718,6 +1790,57 @@ def self_test() -> int:
                 f"FAIL: {name} (fixes {got_fixes} != {want_fixes}, "
                 f"reports {got_reports} != {want_reports})"
             )
+
+    # QLBL.2: the non-unit report must name the stray status label, not just the issue number;
+    # QLBL.1: the unlabelled-unit report names the issue and the missing status label; and a
+    # board with no gap produces no rule-L report at all.
+    non_unit_fixes, non_unit_reports = plan(
+        [issue(3255, [CLAIMED], unit=False)], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        non_unit_fixes == []
+        and len(non_unit_reports) == 1
+        and non_unit_reports[0]["rule"] == "L"
+        and non_unit_reports[0]["number"] == 3255
+        and CLAIMED in non_unit_reports[0]["why"]
+    ):
+        print("ok: status label — the non-unit report names the stray status label")
+    else:
+        failures += 1
+        print(f"FAIL: status label — non-unit report {non_unit_reports!r}")
+
+    unlabelled_fixes, unlabelled_reports = plan(
+        [issue(998, []), issue(6, [READY])], [], [], blocker_state, now
+    )
+    total += 1
+    if (
+        unlabelled_fixes == []
+        and [(report["rule"], report["number"]) for report in unlabelled_reports]
+        == [("L", 998)]
+        and "status" in unlabelled_reports[0]["why"]
+    ):
+        print("ok: status label — the unlabelled-unit report names #998 and the missing label")
+    else:
+        failures += 1
+        print(f"FAIL: status label — unlabelled-unit report {unlabelled_reports!r}")
+
+    clean_fixes, clean_reports = plan(
+        [
+            issue(1, [READY]),
+            issue(2, [CLAIMED]),
+            issue(3, [BLOCKED], "Blocker: #151\n"),
+            issue(4, [NEEDS_HUMAN]),
+            issue(5, [], unit=False),
+        ],
+        [], [], blocker_state, now,
+    )
+    total += 1
+    if clean_fixes == [] and not any(report["rule"] == "L" for report in clean_reports):
+        print("ok: status label — a clean board emits no rule-L report")
+    else:
+        failures += 1
+        print(f"FAIL: status label — clean board reports {clean_reports!r}")
 
     # The Claim block's value cells are cleared on release, and only those cells. The section
     # ends at the next h2; a body with no Claim section is returned byte-identical; a second

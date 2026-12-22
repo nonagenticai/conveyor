@@ -5,11 +5,22 @@
 # The #1776 P3 ids bind here:
 #   @verify=wip-cap-refused   one lane under the cap admits the claim; at the cap it is refused and the cap is named
 #   @verify=wip-cap-override  at the cap + --override-reason admits and prints the reason
+#
+# Usage: bash scripts/ci/tests/board.sh [QLBL.1|QLBL.2|QLBL.3]
+# With no argument the whole matrix runs. An id runs the matrix and reports that scenario's
+# check; an unknown id exits 2.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 B="python3 scripts/ci/board.py"
 fail=0
+
+only="${1:-}"
+case "$only" in
+  ""|QLBL.1|QLBL.2|QLBL.3) ;;
+  *) echo "board.sh: unknown scenario $only (want QLBL.1|QLBL.2|QLBL.3)" >&2; exit 2 ;;
+esac
+wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
@@ -180,6 +191,86 @@ case "$out" in
   *"two live branches for one issue -> report D"*) ok "two live branches for one issue are reported" ;;
   *) bad "two live branches for one issue were not reported" ;;
 esac
+
+# The status-label gap rule (#3376, rule L): an open unit with no status:* label and an open
+# non-unit carrying a status:* label are both reported; a clean board reports neither.
+# @verify=QLBL.1
+if wants QLBL.1; then
+  case "$out" in
+    *"ok: status label — an unlabelled unit is reported and a ready unit is not"*) ok "QLBL.1 an unlabelled unit is reported and a ready unit is not" ;;
+    *) bad "QLBL.1 the unlabelled-unit fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: status label — the unlabelled-unit report names #998 and the missing label"*) ok "QLBL.1 the report names the issue and the missing status label" ;;
+    *) bad "QLBL.1 the unlabelled-unit report did not name the issue and the missing label" ;;
+  esac
+fi
+
+# @verify=QLBL.2
+if wants QLBL.2; then
+  case "$out" in
+    *"ok: status label — a status label on a non-unit issue is reported"*) ok "QLBL.2 a status-labelled non-unit issue is reported" ;;
+    *) bad "QLBL.2 the status-labelled non-unit fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: status label — the non-unit report names the stray status label"*) ok "QLBL.2 the report names the stray status label" ;;
+    *) bad "QLBL.2 the non-unit report did not name the stray status label" ;;
+  esac
+fi
+
+# @verify=QLBL.3
+if wants QLBL.3; then
+  case "$out" in
+    *"ok: status label — a clean board reports no status-label gap"*) ok "QLBL.3 a clean board reports no status-label gap" ;;
+    *) bad "QLBL.3 the clean-board fixture did not run or failed" ;;
+  esac
+  case "$out" in
+    *"ok: status label — a clean board emits no rule-L report"*) ok "QLBL.3 a clean board emits no rule-L report" ;;
+    *) bad "QLBL.3 the clean-board fixture emitted a rule-L report" ;;
+  esac
+fi
+
+# 5b. The dry-run/report output path carries the rule-L report as a printed line, so the gap is
+#     seen in `board.py --dry-run` and the board.yml job summary, not only in the Python matrix.
+if wants QLBL.1 || wants QLBL.2; then
+  if python3 - <<'PY'
+import contextlib
+import datetime as dt
+import io
+import os
+import sys
+sys.path.insert(0, "scripts/ci")
+import board
+
+os.environ.pop("GITHUB_STEP_SUMMARY", None)
+now = dt.datetime(2026, 11, 15, 19, 0, tzinfo=dt.timezone.utc)
+
+def issue(number, labels, unit=True):
+    names = ([board.UNIT] if unit else []) + list(labels)
+    return {"number": number, "title": f"issue {number}", "labels": names,
+            "created": now - dt.timedelta(days=30),
+            "updated": now, "body": ""}
+
+fixes, reports = board.plan(
+    [issue(998, []), issue(6, [board.READY]), issue(3255, [board.CLAIMED], unit=False)],
+    [], [], lambda number: "missing", now,
+)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    board.emit(fixes, reports, True, "owner/repo", board.lane_report([]))
+text = buf.getvalue()
+assert fixes == [], fixes
+assert "- [L] #998 " in text, text
+assert "- [L] #3255 " in text, text
+assert "#6 " not in text, text
+assert "status:claimed" in text, text
+PY
+  then
+    ok "the dry-run report prints rule-L lines for #998 and #3255 and not #6"
+  else
+    bad "the dry-run report did not print the rule-L lines"
+  fi
+fi
 
 # 2. Determinism: two runs, byte-identical. The fixtures carry a fixed clock, so a difference
 #    means a rule has started depending on wall time.
