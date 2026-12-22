@@ -905,7 +905,7 @@ async fn bug0157_3_the_write_path_refuses_a_plaintext_destination_and_writes_not
 async fn conn_p3_1_the_tenant_row_beats_the_environment_and_reports_source_tenant() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
-    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     for name in [
         "CONVEYOR_EXTERNAL_TTS_URL",
         "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
@@ -1285,7 +1285,7 @@ async fn conn_p4_2_clearing_the_credential_keeps_the_destination() {
 async fn conn_p5_1_the_services_screen_renders_one_row_per_registrable_service() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
-    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     for name in [
         "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
         "CONVEYOR_STRATA_RAG_URL",
