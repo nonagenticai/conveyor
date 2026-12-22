@@ -19,7 +19,7 @@ window.ScopePack = (function () {
 
   const SCOPE = {
     schema: "design-scope/v1",
-    measured_at: "2026-12-13",
+    measured_at: "2026-12-22",
     spec: "docs/SPEC_V2.md",
     decisions: ["D80", "D81", "D82", "D83", "D84", "D85", "D86"],
     layers: [
@@ -162,7 +162,7 @@ window.ScopePack = (function () {
   // build's failure, not this page's claim.
   const ASSESSMENTS = [
     ["Programme architecture", "The programme-level target architecture across the layers", "docs/plans/architecture/programme-architecture.html"],
-    ["Capability model", "Capabilities C-01…C-17, their resources and the layered service map", "docs/plans/architecture/capability-model.html"],
+    ["Capability model", "Capabilities C-01…C-22 (21 active; C-11 deferred), their resources and the layered service map", "docs/plans/architecture/capability-model.html"],
     ["Resource-gap analysis", "The ranked resource gaps against the updated plans, with the plan-impact table", "docs/plans/architecture/resource-gap-analysis.html"],
     ["Service catalogue and BDD", "The layered services, their contracts and the per-service BDD handoff", "docs/plans/architecture/service-catalogue.html"],
     ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "docs/plans/architecture/current-state.html"],

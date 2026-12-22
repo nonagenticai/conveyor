@@ -164,10 +164,12 @@ if tag == "MSH.1":
             names = []
         if "architecture.assessments_remove" not in names:
             errors.append("docs/design/data/actions.json omits architecture.assessments_remove")
+        if names and not re.search(rf"assert_eq!\(\s*registry\.len\(\)\s*,\s*{len(names)}\b", API_LIB):
+            errors.append(
+                f"crates/api/src/lib.rs does not pin registry.len() to the {len(names)} actions in docs/design/data/actions.json"
+            )
     if '"architecture.assessments_remove"' not in REGISTRY:
         errors.append("crates/actions/tests/registry.rs EXPECTED omits architecture.assessments_remove")
-    if '"architecture.assessments_remove"' not in API_LIB and "1198" not in API_LIB:
-        errors.append("crates/api/src/lib.rs does not carry the 1198-action registry count")
     code, out = run([sys.executable, "-I", "scripts/check-registry-invariants.py", "--root", ".", "--check"])
     if code != 0:
         errors.append(f"check-registry-invariants.py --check exited {code}: {out.strip()[:200]}")

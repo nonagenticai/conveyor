@@ -3,10 +3,10 @@
     "svc-31.2": {
       "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
       "digests": {
-        "actions_registry_sha256": "8cb5841a651ff50dfc5a8ea472a15c02d5341c8150e811d984155dcedcb584db",
+        "actions_registry_sha256": "39ddcc6db23462ae12c6152f8804be0ea17ca6133a8b45f14bb80f1ad1bd560b",
         "contract_sha256": "33abba5f174e1691e3ee024d4d5422d024abdb660c12c2389e6a295e526b5f8f",
         "witness_runner_sha256": "54c4a12ca62bf418e0dfa40cd7c8f3620515ba8c68c19dc8a98bf851c3100b27",
-        "witness_test_sha256": "a112bf3e476cd25ac113c9617a92fcd7fdff1959e4efe5a207ffe4bd0b61288a"
+        "witness_test_sha256": "5ade781cc6ba9897dd166c74b9478ea819dca3f55813cd0e6e4d2884cbac4708"
       },
       "exit": 1,
       "expect_exit": 1,

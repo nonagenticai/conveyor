@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::capability::CapabilityStoreError;
 
-/// The seven default domain codes and labels, in the order the schema seeds them (0232).
+/// The seven default domain codes and labels, in the order the schema seeds them (0237).
 pub const DOMAIN_CODES: [(&str, &str); 7] = [
     ("strategy_architecture", "Strategy & architecture"),
     ("programme_benefits", "Programme & benefits"),

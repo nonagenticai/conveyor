@@ -81,9 +81,9 @@ evolution.
 > you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution.
 > The artefacts are there; the framework's governance is missing."
 
-**UI surface declared for the console**: the **Architecture** destination with four tabs —
-Capability (Preliminary), ADM phases, Artefact repository, Board & compliance — plus the artefact
-inspector (metadata, entries, links, document) and the phase-advance refusal.
+**UI surface declared for the console**: the **Architecture** destination with five tabs —
+Capability (Preliminary), ADM phases, Artefact repository, Board & compliance, Decisions — plus
+the artefact inspector (metadata, entries, links, document) and the phase-advance refusal.
 
 ## 4. The model
 
@@ -258,10 +258,10 @@ Work.
 
 ### D6 — The console surface and the seed
 
-The Architecture destination (four tabs); the artefact inspector; the phase-advance refusal; the
+The Architecture destination (five tabs); the artefact inspector; the phase-advance refusal; the
 seed's T9 gate and the T9/P0 expected-output categories.
 
-- Given the console, when the Architecture destination opens, then the four tabs render and each
+- Given the console, when the Architecture destination opens, then the five tabs render and each
   interaction changes its recorded state.
   `Verify:` `node docs/design/scripts/check-v2.cjs`
 - Given the frozen seed, then T9's gate text is the §12 row's.

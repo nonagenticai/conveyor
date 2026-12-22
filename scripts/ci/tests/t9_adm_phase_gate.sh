@@ -469,7 +469,7 @@ elif tag == "ADMP2.2":
             "commissioning_authority",
             "decision_limits",
             "members",
-            "is_conflict",
+            "matches!(&self_refused, Err(ArchitectureStoreError::Conflict { .. }))",
         ],
     )
     require_file(

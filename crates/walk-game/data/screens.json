@@ -4910,7 +4910,7 @@
     {
       "path": "/modes",
       "title": "Modes",
-      "lede": "Each capability's derived autonomy mode over the nine domains, with the stored ceiling and the change of a ceiling through its action sheet.",
+      "lede": "Each capability's derived autonomy mode over the seven domains, with the stored ceiling and the change of a ceiling through its action sheet.",
       "level": 1,
       "reads": [
         {
