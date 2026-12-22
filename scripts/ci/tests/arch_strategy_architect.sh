@@ -116,7 +116,7 @@ def registry_actions():
 
 
 def machine_denied():
-    """The machine floor lists from crates/actions/src/channel/mod.rs (resources, actions)."""
+    """The machine floor lists from crates/actions/src/channel/mod.rs."""
     source = (ROOT / "crates/actions/src/channel/mod.rs").read_text(encoding="utf-8")
 
     def const_names(name):
@@ -125,12 +125,33 @@ def machine_denied():
             raise SystemExit(f"{name} not found in channel/mod.rs")
         return set(re.findall(r'"([^"]+)"', match.group(1)))
 
-    return const_names("MACHINE_DENIED_RESOURCES"), const_names("MACHINE_DENIED_ACTIONS")
+    return (
+        const_names("MACHINE_DENIED_RESOURCES"),
+        const_names("MACHINE_DENIED_ACTIONS"),
+        const_names("MACHINE_DENIED_SCOPES"),
+    )
+
+
+def action_scopes():
+    """Each declared action's `scopes` list, read from the `#[crate::action(...)]` blocks."""
+    found = {}
+    for path in sorted((ROOT / "crates/actions/src").rglob("*.rs")):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for block in re.finditer(r"#\[crate::action\((.*?)\)\]", text, re.S):
+            body = block.group(1)
+            name = re.search(r'name\s*=\s*"([^"]+)"', body)
+            scopes = re.search(r"scopes\s*=\s*\[(.*?)\]", body, re.S)
+            if name:
+                found[name.group(1)] = (
+                    re.findall(r'"([^"]+)"', scopes.group(1)) if scopes else []
+                )
+    return found
 
 
 def strategy_architect_violations(actions, registry):
     found = []
-    denied_resources, denied_actions = machine_denied()
+    denied_resources, denied_actions, denied_scopes = machine_denied()
+    scopes = action_scopes()
     for action in actions:
         if action not in registry:
             found.append(f"{action}: not in the action registry")
@@ -138,6 +159,8 @@ def strategy_architect_violations(actions, registry):
             found.append(f"{action}: outside the strategy-architect action families")
         if action.split(".", 1)[0] in denied_resources or action in denied_actions:
             found.append(f"{action}: machine-forbidden (the channel floor closes it)")
+        if set(scopes.get(action, [])) & denied_scopes:
+            found.append(f"{action}: machine-forbidden scope (the channel floor closes it)")
         if approval_like(action):
             found.append(
                 f"{action}: forbidden approve/decide action in the strategy-architect allowlist"
@@ -231,16 +254,29 @@ def check_viewpoints(text, kinds):
     return problems
 
 
+PINNED_DIRECTIONS = (
+    (
+        "business_capability_map",
+        "capability -[realization]-> course_of_action",
+        "course_of_action -[realization]-> capability",
+    ),
+    (
+        "value_stream_map",
+        "value_stream -[realization]-> outcome",
+        "outcome -[realization]-> value_stream",
+    ),
+)
+
+
 def check_pinned_direction(text):
-    """The capability-map realization has a pinned direction (03 §3.1): capability → COA."""
+    """Pinned edge directions (03 §3.1); a reversed edge is profile-legal by kind, so assert it."""
     problems = []
-    cell = edge_cell(text, "business_capability_map") or ""
-    if "capability -[realization]-> course_of_action" not in cell:
-        problems.append(
-            "business_capability_map: missing the pinned capability -[realization]-> course_of_action"
-        )
-    if re.search(r"course_of_action\s*-\[realization\]->\s*capability", text):
-        problems.append("business_capability_map: the pinned realization direction is reversed")
+    for key, forward, reverse in PINNED_DIRECTIONS:
+        cell = edge_cell(text, key) or ""
+        if forward not in cell:
+            problems.append(f"{key}: missing the pinned {forward}")
+        if reverse in text:
+            problems.append(f"{key}: the pinned direction is reversed ({reverse})")
     return problems
 
 
@@ -343,15 +379,13 @@ elif tag == "CU7.3":
         bad_problems = check_viewpoints(bad, kinds)
         if not any("bogus_kind" in p for p in bad_problems):
             fail("negative fixture: an unknown edge kind was not refused")
-    # Negative fixture 2: reversing the pinned capability realization must be refused.
-    reversed_text = text.replace(
-        "capability -[realization]-> course_of_action",
-        "course_of_action -[realization]-> capability",
-    )
-    if reversed_text == text:
-        fail("negative fixture: the pinned capability realization edge was not found")
-    elif not any("reversed" in p for p in check_pinned_direction(reversed_text)):
-        fail("negative fixture: a reversed pinned realization direction was not refused")
+    # Negative fixture 2: reversing a pinned realization must be refused.
+    for _key, forward, reverse in PINNED_DIRECTIONS:
+        reversed_text = text.replace(forward, reverse)
+        if reversed_text == text:
+            fail(f"negative fixture: the pinned edge {forward} was not found")
+        elif not any("reversed" in p for p in check_pinned_direction(reversed_text)):
+            fail(f"negative fixture: the reversed pinned direction {reverse} was not refused")
     if ERRORS:
         print("\n".join(ERRORS), file=sys.stderr)
         raise SystemExit(1)

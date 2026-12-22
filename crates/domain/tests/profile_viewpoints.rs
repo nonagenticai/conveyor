@@ -9,7 +9,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use conveyor_domain::profile::archimate::RELATIONSHIP_KINDS;
+use conveyor_domain::profile::RelationshipRule;
+use conveyor_domain::profile::archimate::{ELEMENT_KINDS, RELATIONSHIP_KINDS};
 
 const VIEWPOINT_KEYS: [&str; 5] = [
     "stakeholder_map",
@@ -56,6 +57,117 @@ fn edge_kinds(cell: &str) -> Vec<String> {
         }
     }
     kinds
+}
+
+/// One `source -[kind]-> target` segment of an edges cell, with `|` alternatives expanded.
+struct ParsedEdge {
+    sources: Vec<String>,
+    kind: String,
+    targets: Vec<String>,
+}
+
+/// Every `;`-separated segment of an edges cell parsed into its endpoints and kind. A segment
+/// that does not match `X -[kind]-> Y` is reported rather than skipped, so a malformed edge cannot
+/// pass the endpoint checks by being unparseable.
+fn parse_edges(cell: &str) -> (Vec<ParsedEdge>, Vec<String>) {
+    let mut edges = Vec::new();
+    let mut problems = Vec::new();
+    for raw in cell.split(';') {
+        let segment = raw.trim().trim_matches('`').trim();
+        if segment.is_empty() {
+            continue;
+        }
+        let Some((left, rest)) = segment.split_once(" -[") else {
+            problems.push(format!("unparseable edge segment `{segment}`"));
+            continue;
+        };
+        let Some((kind, right)) = rest.split_once("]-> ") else {
+            problems.push(format!("unparseable edge segment `{segment}`"));
+            continue;
+        };
+        let split = |side: &str| -> Vec<String> {
+            side.split('|')
+                .map(|part| part.trim().to_owned())
+                .filter(|part| !part.is_empty())
+                .collect()
+        };
+        let sources = split(left);
+        let targets = split(right);
+        if sources.is_empty() || targets.is_empty() {
+            problems.push(format!("edge segment `{segment}` names no endpoint"));
+            continue;
+        }
+        edges.push(ParsedEdge {
+            sources,
+            kind: kind.trim().to_owned(),
+            targets,
+        });
+    }
+    (edges, problems)
+}
+
+/// Endpoint legality for one viewpoint edge cell: every endpoint is one of the profile's
+/// `ELEMENT_KINDS`, every kind is a profile relationship kind, `SameLayer` structural edges join
+/// two elements of one layer and a `Kinds` rule is honoured when the profile carries one.
+fn endpoint_problems(key: &str, cell: &str) -> Vec<String> {
+    let (edges, parse_problems) = parse_edges(cell);
+    let mut problems: Vec<String> = parse_problems
+        .into_iter()
+        .map(|problem| format!("{key}: {problem}"))
+        .collect();
+    for edge in edges {
+        let relation = match RELATIONSHIP_KINDS.iter().find(|r| r.kind == edge.kind) {
+            Some(relation) => relation,
+            None => {
+                problems.push(format!(
+                    "{key}: edge kind `{}` is not one of the 11 profile kinds",
+                    edge.kind
+                ));
+                continue;
+            }
+        };
+        let label = format!(
+            "{} -[{}]-> {}",
+            edge.sources.join("|"),
+            edge.kind,
+            edge.targets.join("|")
+        );
+        let mut layers = Vec::new();
+        for token in edge.sources.iter().chain(edge.targets.iter()) {
+            match ELEMENT_KINDS.iter().find(|element| element.kind == token) {
+                Some(element) => layers.push(element.layer),
+                None => problems.push(format!(
+                    "{key}: edge `{label}` names `{token}`, which is not a profile element kind"
+                )),
+            }
+        }
+        match relation.rule {
+            RelationshipRule::SameLayer => {
+                let known: Vec<_> = layers.iter().flatten().copied().collect();
+                if known.len() == layers.len() && known.windows(2).any(|pair| pair[0] != pair[1]) {
+                    problems.push(format!(
+                        "{key}: structural edge `{label}` crosses ArchiMate layers"
+                    ));
+                }
+            }
+            RelationshipRule::Kinds { sources, targets } => {
+                for (tokens, allowed) in [(&edge.sources, sources), (&edge.targets, targets)] {
+                    if let Some(allowed) = allowed {
+                        for token in tokens {
+                            if !allowed.contains(&token.as_str()) {
+                                problems.push(format!(
+                                    "{key}: edge `{label}` names `{token}`, which is not legal for `{}`",
+                                    edge.kind
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            RelationshipRule::Any => {}
+        }
+    }
+    problems
 }
 
 fn viewpoint_cell<'a>(text: &'a str, key: &str) -> Option<&'a str> {
@@ -136,6 +248,7 @@ fn cu6_viewpoint_kinds() {
                         ));
                     }
                 }
+                problems.extend(endpoint_problems(key, cell));
             }
         }
     }
@@ -167,4 +280,46 @@ fn an_unknown_edge_kind_is_caught() {
     let profile_kinds: Vec<&str> = RELATIONSHIP_KINDS.iter().map(|r| r.kind).collect();
     assert!(!profile_kinds.contains(&"depends_on"));
     assert!(profile_kinds.contains(&"influence"));
+}
+
+/// Negative control: the endpoint check catches an unknown element kind, a structural edge that
+/// crosses layers and an unparseable segment, and accepts a legal mixed-kind edge.
+#[test]
+fn an_illegal_endpoint_is_caught() {
+    let unknown = endpoint_problems("x", "`ghost -[influence]-> goal`");
+    assert!(
+        unknown.iter().any(|problem| problem.contains("`ghost`")),
+        "{unknown:?}"
+    );
+    let cross_layer = endpoint_problems("x", "`capability -[composition]-> goal`");
+    assert!(
+        cross_layer
+            .iter()
+            .any(|problem| problem.contains("crosses ArchiMate layers")),
+        "{cross_layer:?}"
+    );
+    let malformed = endpoint_problems("x", "`capability -[serving]`");
+    assert!(
+        malformed
+            .iter()
+            .any(|problem| problem.contains("unparseable edge segment")),
+        "{malformed:?}"
+    );
+    let illegal_kind = endpoint_problems("x", "`capability -[flows_to]-> goal`");
+    assert!(
+        illegal_kind
+            .iter()
+            .any(|problem| problem.contains("not one of the 11 profile kinds")),
+        "{illegal_kind:?}"
+    );
+    let legal = endpoint_problems(
+        "x",
+        "`resource -[assignment]-> capability`; `capability -[realization]-> course_of_action`",
+    );
+    assert!(legal.is_empty(), "{legal:?}");
+    let same_layer = endpoint_problems(
+        "x",
+        "`stakeholder|driver -[association]-> goal|outcome`; `capability -[composition]-> capability`",
+    );
+    assert!(same_layer.is_empty(), "{same_layer:?}");
 }
