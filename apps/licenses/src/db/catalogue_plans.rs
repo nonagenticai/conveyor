@@ -156,6 +156,52 @@ pub async fn get_region_by_code(
         .await
 }
 
+/// `PATCH /regions/{region_id}` changes: absent leaves the column untouched; `code` is
+/// immutable and therefore absent from this type.
+#[derive(Debug, Clone, Default)]
+pub struct RegionChanges {
+    pub name: Option<String>,
+    pub active: Option<bool>,
+}
+
+impl RegionChanges {
+    pub fn is_empty(&self) -> bool {
+        self.name.is_none() && self.active.is_none()
+    }
+}
+
+/// Update a region's mutable columns (`name`, `active`); `code` is never written.
+pub async fn update_region(
+    pool: &PgPool,
+    region_id: Uuid,
+    changes: &RegionChanges,
+) -> Result<Option<RegionRow>, sqlx::Error> {
+    let mut builder = QueryBuilder::new("UPDATE region SET ");
+    let mut wrote = false;
+    {
+        let mut sets = builder.separated(", ");
+        if let Some(value) = &changes.name {
+            sets.push("name = ");
+            sets.push_bind_unseparated(value.clone());
+            wrote = true;
+        }
+        if let Some(value) = changes.active {
+            sets.push("active = ");
+            sets.push_bind_unseparated(value);
+            wrote = true;
+        }
+    }
+    if !wrote {
+        return Ok(None);
+    }
+    builder.push(" WHERE id = ").push_bind(region_id);
+    builder.push(" RETURNING ").push(REGION_COLUMNS);
+    builder
+        .build_query_as::<RegionRow>()
+        .fetch_optional(pool)
+        .await
+}
+
 /// `DatabaseManager.list_regions(active_only=…)`: no `ORDER BY`, exactly as the reference.
 pub async fn list_regions(pool: &PgPool, active_only: bool) -> Result<Vec<RegionRow>, sqlx::Error> {
     let sql = if active_only {

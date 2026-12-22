@@ -354,3 +354,108 @@ async fn the_decision_model_row_serves_systemone_jev() {
 
     support::unset_env(ALLOW_LOOPBACK);
 }
+
+/// @verify=TOKEN-CANONICAL.P2.5 — invoke resolves the fresh canonical tenant credential
+/// (`llm_medium.token` / `decision_model.token`) over a stale legacy alias (`inference.token` /
+/// `laya.token`) that migration 0232 left behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_canonical_fresh_token_wins_over_a_stale_legacy_alias() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let provider = Marker::start(completion("hello", "provider-served")).await;
+    let decision = Marker::start(json!({
+        "answers": {"accept": {"score": 0.9, "reason": "fine"}}
+    }))
+    .await;
+    support::set_env(ALLOW_LOOPBACK, "1");
+    register_model_row(
+        &pg,
+        alice.tenant,
+        "llm_medium",
+        &provider.base,
+        "acme",
+        "openai_chat",
+        Some("model-name"),
+    )
+    .await;
+    support::seal_tenant_secret(
+        &pg,
+        alice.tenant,
+        "inference.token",
+        "stale-legacy-inference",
+    )
+    .await;
+    support::seal_tenant_secret(
+        &pg,
+        alice.tenant,
+        "llm_medium.token",
+        "fresh-canonical-medium",
+    )
+    .await;
+    register_model_row(
+        &pg,
+        alice.tenant,
+        "decision_model",
+        &decision.base,
+        "systemone",
+        "systemone_jev",
+        Some("jev-latest"),
+    )
+    .await;
+    support::seal_tenant_secret(&pg, alice.tenant, "laya.token", "stale-legacy-laya").await;
+    support::seal_tenant_secret(
+        &pg,
+        alice.tenant,
+        "decision_model.token",
+        "fresh-canonical-decision",
+    )
+    .await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "completions.create",
+            "dev:alice",
+            json!({"messages": [{"role": "user", "content": "hi"}]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(provider.hits(), 1);
+    assert_eq!(
+        provider.auth().as_deref(),
+        Some("Bearer fresh-canonical-medium"),
+        "the canonical llm_medium.token is sent instead of the stale inference.token"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "laya.judge",
+            "dev:alice",
+            json!({
+                "model": "jev-latest",
+                "state": "the output",
+                "questions": {"accept": {
+                    "type": "score",
+                    "instructions": "judge",
+                    "criteria": ["rejected", "accepted"]
+                }}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(decision.hits(), 1);
+    assert_eq!(
+        decision.auth().as_deref(),
+        Some("Bearer fresh-canonical-decision"),
+        "the canonical decision_model.token is sent instead of the stale laya.token"
+    );
+
+    support::unset_env(ALLOW_LOOPBACK);
+}
