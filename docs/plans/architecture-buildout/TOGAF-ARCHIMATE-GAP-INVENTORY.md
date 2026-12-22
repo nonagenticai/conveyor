@@ -114,9 +114,9 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
 - Registry census: **1327 served actions** across 220 distinct family prefixes
-  (`check-registry-invariants.py --check`, at HEAD `9c0b2c321e`), **357 tables / 4438 columns**
-  (`check-data-architecture.py --check`, 260 committed migrations through
-  `0265_tenant_composite_document_and_board_list_fks.sql`).
+  (`check-registry-invariants.py --check`, at HEAD `f316a34613`), **357 tables / 4438 columns**
+  (`check-data-architecture.py --check`, 261 committed migrations through
+  `0266_campaign_budget_fk_and_role_check.sql`).
 - `artifact_type` rows: **47** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
   (18 mandatory across Preliminary…H; 29 optional across phases B/C/D).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
@@ -139,10 +139,10 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 | Preliminary | principles catalogue AP-01…AP-33, profile, tailored ADM profile, 34-term terminology register, architecture capability project plan (§8) | `ADM-P-GAP-01…03` closed 2026-12-22; `ADM-P-GAP-04…07` open live-pending |
 | A Architecture Vision | Statement of Architecture Work (prepared), `stakeholder_map` (8 entries, 11 authored influence edges), `requirements_catalog` (22 entries, RQ types assigned), `driver_goal_objective` (12 entries), `solution_concept` (8 entries) | `ADM-A-GAP-02…05, 07` closed 2026-12-22; `ADM-A-GAP-01, 06` open live-pending |
 | B Business Architecture | capability model, value streams, 47-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22) | — |
-| C Data & Application Architecture | data entity catalogue, application matrices; prepared `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) views with the committed-HEAD `9c0b2c321e` measured state (§9) | `ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` open live-pending |
+| C Data & Application Architecture | data entity catalogue, application matrices; prepared `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) views with the committed-HEAD `f316a34613` measured state (§9) | `ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` open live-pending |
 | D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20), `technology_portfolio` (30), `application_technology_matrix` (17 cells), `system_technology_matrix` (13 cells); six Phase D `artifact_type` rows seeded by migration 0246 (2026-12-22); `CONVEYOR-TECHNOLOGY` model `docs/architecture/conveyor-technology/` (37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations`; session 19 2026-12-22) | `ADM-D-GAP-01`/`02` closed (types seeded); `ADM-D-GAP-03` closed 2026-12-22 (technology model authored); `ADM-D-GAP-04` (live artefact row/approval pending) open |
 | E Opportunities & Solutions | COA reconciliation (6 closed dispositions), `gap_analysis` (12), `candidate_solutions` (7, 24 realization edges), `project_context_diagram` (14 entries), `benefits_diagram` (14 entries) | `ADM-E-GAP-01…08` closed 2026-12-22; `ADM-E-GAP-09` open live-pending |
-| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger at HEAD `9c0b2c321e` ends `0265_tenant_composite_document_and_board_list_fks.sql` (§6) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
+| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger at HEAD `f316a34613` ends `0266_campaign_budget_fk_and_role_check.sql` (§6) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
 | G Implementation Governance | prepared `compliance_review` catalogue (13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain) (§7) | `ADM-G-GAP-01…04` closed 2026-12-22; `ADM-G-GAP-05…07` open live-pending (incl. G-07 live coverage 100 of 153) |
 | H Architecture Change Management | 7 change triggers, `CHG-01`, `request_for_architecture` prepared, Lean Canvas (9 blocks, 7 sourced) | `ADM-H-GAP-03` closed 2026-12-22; `ADM-H-GAP-01, 02, 04` open live-pending |
 
@@ -340,12 +340,12 @@ Modelling capability, diagram-development procedures and alignment; local only, 
   corrected audit findings (empty-entries and distinct-approver wording, §10.2→§10.1, seed growth wording,
   mandatory-coverage rule strengthened in `check_adm_phases.py` with ADMC.6 negative fixtures, Verify lines
   in the LMA/CMA scenarios).
-- **Count pins refreshed to HEAD `9c0b2c321e`** — `fdf4182385`: ADM-PHASE-ARTEFACTS.json, ADM-PHASES.md,
+- **Count pins refreshed to HEAD `f316a34613`** — `fdf4182385`: ADM-PHASE-ARTEFACTS.json, ADM-PHASES.md,
   `check_adm_phases.py`, 05-model README, ARCHITECTURE-VISION/GLOSSARY/TRACEABILITY, package rebuild
   (`build_package.py`): 357 tables / 13 contexts / 4438 columns / 1704 glossary terms / 344 force-RLS /
-  865 FK on 319 entities / lifecycle 238-110-9 / classification 232-112-12-1 / retention 246-99-10-2 /
-  work 86, knowledge 46 / 260 migrations highest `0265_tenant_composite_document_and_board_list_fks.sql`
-  (vector pin 265, next free 0266); gap register 53 rows (32 closed / 21 live-pending); `current-state.md`,
+  866 FK on 319 entities / lifecycle 240-108-9 / classification 232-112-12-1 / retention 246-99-10-2 /
+  work 86, knowledge 46 / 261 migrations highest `0266_campaign_budget_fk_and_role_check.sql`
+  (vector pin 266, next free 0267); gap register 53 rows (32 closed / 21 live-pending); `current-state.md`,
   `data-architecture-review.md` (notes on 58 tables; 74 `COMMENT ON` statements across 25 migrations),
   `data-maturity-roadmap.md`, `plateau-plan.md`, `future-state.md`, this inventory (1327 actions / 220
   prefixes); `architecture-and-pm-procedures.md` 1327; `adm_phase_coverage.sh` and
