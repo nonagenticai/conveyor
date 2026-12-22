@@ -9,11 +9,13 @@
 #   bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.5
 #   bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.6
 #   bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.7
-#   bash scripts/ci/tests/merqi_wave_e_sdr.sh            # runs all seven scenarios
+#   bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.fixtures  # negative fixtures only
+#   bash scripts/ci/tests/merqi_wave_e_sdr.sh            # runs all seven scenarios + fixtures
 #
 # Reads committed source and docs only: no network, no clock, no database, no cargo compile.
 # Each scenario prints one `ok: WVE.1.<n> ...` / `FAIL: WVE.1.<n> ...` line and exits non-zero
-# on failure; unknown scenario exits 2.
+# on failure; unknown scenario exits 2. Negative fixtures mutate the real file contents
+# in-memory only and require each tampered migration/action/doc/test/store fixture to be refused.
 #
 # @verify=WVE.1.1 migration 0248 defines sdr_conversation_export with RLS ENABLE+FORCE and a
 #                 tenant_unique (tenant_id, conversation_id, content_hash) key; sdr.rs declares
@@ -21,23 +23,27 @@
 #                 identical content through ON CONFLICT DO NOTHING; the test binds WVE.1.1.
 # @verify=WVE.1.2 the SDR action family (sdr.policy_set/get, sdr.qualify, sdr.handover) reuses
 #                 lead_qualification/lead_handover store rows, normalize_address, card meta,
-#                 comment and card.updated event; the migration defines the policy,
-#                 qualification and handover tables with RLS; the test binds WVE.1.2.
+#                 comment and card.updated event; handover resolves the card from the
+#                 qualification when the conversation is unanchored; the migration defines the
+#                 policy, qualification and handover tables with RLS; the test binds WVE.1.2.
 # @verify=WVE.1.3 the conversational-sdr.md definition keeps live_status live-pending, states no
 #                 live state claimed and no live writes, records the local landed files and a
 #                 BDD delivery item (story, Gherkin @verify, INVEST DoR, per-scenario DoD), and
 #                 no website.* action is declared in source or docs/design/data/actions.json.
 # @verify=WVE.1.4 sdr.policy_set validates threshold, channels and required criteria, upserts by
 #                 (tenant_id, policy_key) bumping version, and pins no_outbound_send true by
-#                 CHECK; the test binds WVE.1.4.
+#                 CHECK; a missing policy refuses sdr.policy_get 404 and sdr.qualify 409
+#                 (sdr_policy_missing); the test binds WVE.1.4.
 # @verify=WVE.1.5 sdr.qualify fails closed on a missing policy (sdr_policy_missing), a channel
 #                 outside policy (sdr_channel_not_allowed), an unanchored conversation
 #                 (sdr_conversation_unanchored), a policy-required criterion gap (invalid_rule)
 #                 and a suppressed address (lead_suppressed); the test binds WVE.1.5.
-# @verify=WVE.1.6 sdr.handover refuses unqualified bands, missing consent, suppressed addresses,
-#                 non-member owners and machine self-approval (sdr_self_approval), takes the
-#                 lead/sdr advisory locks, and writes no approval row and no outbound send; the
-#                 test binds WVE.1.6.
+# @verify=WVE.1.6 sdr.handover runs every fail-closed check before the replay, existing
+#                 lead_handover link and create paths: unqualified bands, missing consent,
+#                 suppressed addresses, non-member owners and machine self-approval
+#                 (sdr_self_approval) are refused, a mismatched pre-existing handover is
+#                 sdr_handover_conflict, lead/sdr advisory lock keys are present in source, and
+#                 no approval row or outbound send is written; the test binds WVE.1.6.
 # @verify=WVE.1.7 all four SDR tables carry ENABLE+FORCE RLS and tenant_isolation policies, the
 #                 store binds tenant_id on every query, and the test binds WVE.1.7 with FORCE RLS
 #                 owner checks.
@@ -88,6 +94,9 @@ FORBIDDEN_LIVE_PATTERNS = [
      "status claimed done"),
 ]
 
+# In-memory file overrides used only by the negative-fixture self-test.
+OVERRIDES = {}
+
 
 def fail(messages):
     for message in messages:
@@ -96,6 +105,11 @@ def fail(messages):
 
 
 def read(rel):
+    if rel in OVERRIDES:
+        value = OVERRIDES[rel]
+        if value is None:
+            fail([f"{rel} is missing"])
+        return value
     path = ROOT / rel
     if not path.is_file():
         fail([f"{rel} is missing"])
@@ -208,6 +222,14 @@ def check_wve_1_2():
     require(problems, test, "lead.handover_get", TEST_SRC)
     require(problems, test, "email_send", TEST_SRC)
     require(problems, test, "message", TEST_SRC)
+    require(problems, test, "card.updated", TEST_SRC)
+    require(problems, src, "Some(qualification.card_id)", ACTIONS_SRC)
+    require(
+        problems,
+        test,
+        "wve_1_2_unanchored_conversation_handover_resolves_card_from_qualification",
+        TEST_SRC,
+    )
     require(problems, doc, "sdr.qualify", DOC)
     require(problems, doc, "sdr.handover", DOC)
     require(problems, doc, "lead.qualify", DOC)
@@ -230,7 +252,13 @@ def check_wve_1_3():
     read(MIGRATION)
     read(HARNESS)
 
-    if "live_status: live-pending" not in doc:
+    frontmatter = ""
+    if doc.startswith("---\n"):
+        end = doc.find("\n---\n", 4)
+        if end >= 0:
+            frontmatter = doc[4:end]
+    fm_lines = [line.strip() for line in frontmatter.splitlines()]
+    if "live_status: live-pending" not in fm_lines:
         problems.append(f"{DOC} frontmatter must keep live_status: live-pending")
     for needle in (
         "live-pending",
@@ -321,12 +349,14 @@ def check_wve_1_4():
     require(problems, test, "@verify=WVE.1.4", TEST_SRC)
     require(problems, test, "sdr.policy_get", TEST_SRC)
     require(problems, test, "sdr.policy_set", TEST_SRC)
+    require(problems, test, "missing.status, 404", TEST_SRC)
     if problems:
         fail(problems)
     print(
         "ok: WVE.1.4 the SDR policy is stored, read back and validated fail-closed: threshold "
         "0-100, non-empty unique channels, unique required criteria, upsert by (tenant, key) "
-        "bumping version, no_outbound_send pinned true; a missing policy refuses 409"
+        "bumping version, no_outbound_send pinned true; a missing policy refuses sdr.policy_get "
+        "404 and sdr.qualify 409 (sdr_policy_missing)"
     )
 
 
@@ -383,12 +413,14 @@ def check_wve_1_6():
         "sdr_self_approval",
         "sdr_not_qualified",
         "sdr_policy_missing",
+        "sdr_handover_conflict",
     ):
         require(problems, src, code, ACTIONS_SRC)
     require(problems, src, "store::lead_handover::is_active_member_tx", ACTIONS_SRC)
     require(problems, src, "store::lead_handover::insert_handover_tx", ACTIONS_SRC)
     require(problems, src, "sdr:handover:", ACTIONS_SRC)
     require(problems, src, "lead:handover:", ACTIONS_SRC)
+    require(problems, src, "store::lead_handover::get_handover_by_card_tx", ACTIONS_SRC)
     if "insert_approval_tx" in src:
         problems.append(f"{ACTIONS_SRC} must not write or decide an approval row")
     if "email.send" in src or "store::email" in src:
@@ -404,14 +436,23 @@ def check_wve_1_6():
         "owner_not_member",
         "sdr_self_approval",
         "sdr_not_qualified",
+        "sdr_handover_conflict",
     ):
         require(problems, test, code, TEST_SRC)
+    require(
+        problems,
+        test,
+        "wve_1_6_existing_lead_handover_link_path_fails_closed",
+        TEST_SRC,
+    )
     if problems:
         fail(problems)
     print(
-        "ok: WVE.1.6 handover refuses missing consent, an unqualified band, a suppressed "
-        "address, a non-member owner and machine self-approval (sdr_self_approval), takes the "
-        "lead/sdr advisory locks, writes no approval row and issues no outbound send"
+        "ok: WVE.1.6 handover runs every fail-closed check before the replay, existing "
+        "lead_handover link and create paths: missing consent, an unqualified band, a suppressed "
+        "address, a non-member owner and machine self-approval (sdr_self_approval) are refused, "
+        "a mismatched pre-existing handover is sdr_handover_conflict, the lead/sdr advisory lock "
+        "keys are present in source, and no approval row or outbound send is written"
     )
 
 
@@ -458,6 +499,95 @@ def check_wve_1_7():
     )
 
 
+def check_fixtures():
+    import contextlib
+    import io
+
+    fixtures = [
+        (
+            "tampered migration drops FORCE RLS",
+            check_wve_1_1,
+            MIGRATION,
+            lambda text: text.replace(
+                "ALTER TABLE sdr_conversation_export FORCE ROW LEVEL SECURITY;", "-- removed"
+            ),
+            "FORCE ROW LEVEL SECURITY",
+        ),
+        (
+            "tampered action drops sdr.handover",
+            check_wve_1_6,
+            ACTIONS_SRC,
+            lambda text: text.replace('name = "sdr.handover"', 'name = "sdr.handover_renamed"'),
+            'name = "sdr.handover"',
+        ),
+        (
+            "tampered action drops self-approval refusal",
+            check_wve_1_6,
+            ACTIONS_SRC,
+            lambda text: text.replace("sdr_self_approval", "sdr_allowed"),
+            "sdr_self_approval",
+        ),
+        (
+            "tampered doc drops live-pending",
+            check_wve_1_3,
+            DOC,
+            lambda text: text.replace("live_status: live-pending", "live_status: done", 1),
+            "live_status: live-pending",
+        ),
+        (
+            "tampered test drops WVE.1.5 binding",
+            check_wve_1_5,
+            TEST_SRC,
+            lambda text: text.replace("@verify=WVE.1.5", "@verify=WVE.9.9"),
+            "@verify=WVE.1.5",
+        ),
+        (
+            "tampered store drops content-hash conflict key",
+            check_wve_1_1,
+            STORE_SRC,
+            lambda text: text.replace(
+                "ON CONFLICT (tenant_id, conversation_id, content_hash) DO NOTHING",
+                "ON CONFLICT DO NOTHING",
+            ),
+            "ON CONFLICT (tenant_id, conversation_id, content_hash) DO NOTHING",
+        ),
+    ]
+    problems = []
+    refused = 0
+    for label, check_fn, rel, mutate, expected in fixtures:
+        OVERRIDES.clear()
+        original = read(rel)
+        mutated = mutate(original)
+        if mutated == original:
+            problems.append(f"{label}: mutation anchor absent in {rel}")
+            continue
+        OVERRIDES[rel] = mutated
+        buffer = io.StringIO()
+        raised = False
+        try:
+            with contextlib.redirect_stdout(buffer):
+                check_fn()
+        except SystemExit as exc:
+            raised = exc.code not in (0, None)
+        finally:
+            OVERRIDES.clear()
+        output = buffer.getvalue()
+        if not raised:
+            problems.append(f"{label}: checker accepted the tampered fixture")
+        elif expected not in output:
+            problems.append(
+                f"{label}: refused for the wrong reason ({output.strip()[:200]})"
+            )
+        else:
+            refused += 1
+    if problems:
+        fail(problems)
+    print(
+        f"ok: WVE.1.fixtures {refused} negative fixtures refused "
+        "(tampered migration, action, doc, test and store)"
+    )
+
+
 CHECKS = {
     "WVE.1.1": check_wve_1_1,
     "WVE.1.2": check_wve_1_2,
@@ -466,6 +596,7 @@ CHECKS = {
     "WVE.1.5": check_wve_1_5,
     "WVE.1.6": check_wve_1_6,
     "WVE.1.7": check_wve_1_7,
+    "WVE.1.fixtures": check_fixtures,
 }
 
 if TAG not in CHECKS:
@@ -479,14 +610,15 @@ PY
 }
 
 case "$scenario" in
-  WVE.1.1 | WVE.1.2 | WVE.1.3 | WVE.1.4 | WVE.1.5 | WVE.1.6 | WVE.1.7) run_check "$scenario" ;;
+  WVE.1.1 | WVE.1.2 | WVE.1.3 | WVE.1.4 | WVE.1.5 | WVE.1.6 | WVE.1.7 | WVE.1.fixtures) run_check "$scenario" ;;
   "")
     for id in WVE.1.1 WVE.1.2 WVE.1.3 WVE.1.4 WVE.1.5 WVE.1.6 WVE.1.7; do
       run_check "$id"
     done
+    run_check "WVE.1.fixtures"
     ;;
   *)
-    echo "usage: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.1|WVE.1.2|WVE.1.3|WVE.1.4|WVE.1.5|WVE.1.6|WVE.1.7" >&2
+    echo "usage: bash scripts/ci/tests/merqi_wave_e_sdr.sh WVE.1.1|WVE.1.2|WVE.1.3|WVE.1.4|WVE.1.5|WVE.1.6|WVE.1.7|WVE.1.fixtures" >&2
     exit 2
     ;;
 esac

@@ -190,6 +190,96 @@ async fn suppress(pg: &support::Pg, tenant_id: Uuid, address: &str) {
     .expect("insert suppression");
 }
 
+async fn set_sdr_policy(pg: &support::Pg, seeded: &support::Seeded) {
+    let policy = call(
+        pg,
+        seeded,
+        "sdr.policy_set",
+        json!({"qualification_threshold": 60}),
+    )
+    .await
+    .expect("sdr.policy_set");
+    assert_eq!(policy.status, 200, "{}", policy.body);
+}
+
+async fn withdraw_consent(pg: &support::Pg, tenant_id: Uuid, card_id: Uuid) {
+    sqlx::query(
+        "UPDATE card
+            SET meta = jsonb_set(meta, '{consent_to_contact}', 'false'::jsonb)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(card_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("withdraw consent");
+}
+
+struct PreparedLead {
+    conversation_id: Uuid,
+    card_id: Uuid,
+    sdr_qualification_id: String,
+    lead_qualification_id: String,
+    lead_handover_id: String,
+}
+
+/// Create a conversation, a consented lead, its SDR qualification and a pre-existing direct
+/// `lead.handover` row for the same lead qualification.
+async fn prepare_qualified_lead_with_handover(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    external_id: &str,
+    address: &str,
+) -> PreparedLead {
+    let conversation_id = create_conversation(pg, seeded, external_id, "web_chat").await;
+    let card_id = capture_lead(pg, seeded, address, Some(true)).await;
+    let qualified = call(
+        pg,
+        seeded,
+        "sdr.qualify",
+        json!({
+            "external_id": external_id,
+            "card_id": card_id,
+            "criteria": passed_rule()
+        }),
+    )
+    .await
+    .expect("sdr.qualify");
+    assert_eq!(qualified.status, 201, "{}", qualified.body);
+    let sdr_qualification_id = output(&qualified)["sdr_qualification_id"]
+        .as_str()
+        .expect("sdr_qualification_id")
+        .to_owned();
+    let lead_qualification_id = output(&qualified)["qualification_id"]
+        .as_str()
+        .expect("qualification_id")
+        .to_owned();
+    let direct = call(
+        pg,
+        seeded,
+        "lead.handover",
+        json!({"card_id": card_id, "owner_id": seeded.user_id}),
+    )
+    .await
+    .expect("lead.handover");
+    assert_eq!(direct.status, 201, "{}", direct.body);
+    assert_eq!(
+        output(&direct)["qualification_id"].as_str(),
+        Some(lead_qualification_id.as_str())
+    );
+    let lead_handover_id = output(&direct)["handover_id"]
+        .as_str()
+        .expect("handover_id")
+        .to_owned();
+    PreparedLead {
+        conversation_id,
+        card_id,
+        sdr_qualification_id,
+        lead_qualification_id,
+        lead_handover_id,
+    }
+}
+
 /// @verify=WVE.1.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn wve_1_1_conversation_export_is_one_ordered_idempotent_snapshot() {
@@ -503,6 +593,22 @@ async fn wve_1_2_conversation_lead_is_qualified_and_handed_over_with_consent() {
     assert!(body.contains("budget confirmed"), "{body}");
     assert!(body.contains(&conversation_id.to_string()), "{body}");
 
+    let event_type: String = sqlx::query_scalar(
+        "SELECT type FROM event
+          WHERE tenant_id = $1 AND aggregate_type = 'card' AND aggregate_id = $2
+          ORDER BY seq DESC
+          LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(card_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("SDR handover card event");
+    assert_eq!(
+        event_type, "card.updated",
+        "sdr.handover emits card.updated for the lead card"
+    );
+
     // The existing lead seam reads the very handover row the SDR procedure wrote.
     let by_card = call(
         &pg,
@@ -519,6 +625,7 @@ async fn wve_1_2_conversation_lead_is_qualified_and_handed_over_with_consent() {
     );
 
     let comments_before = comment_count(&pg, seeded.tenant_id, card_id).await;
+    let events_before = tenant_count(&pg, seeded.tenant_id, "event").await;
     let repeat = call(
         &pg,
         &seeded,
@@ -558,6 +665,11 @@ async fn wve_1_2_conversation_lead_is_qualified_and_handed_over_with_consent() {
         "a repeat handover writes no second comment"
     );
     assert_eq!(
+        tenant_count(&pg, seeded.tenant_id, "event").await,
+        events_before,
+        "a repeat handover writes no second card event"
+    );
+    assert_eq!(
         tenant_count(&pg, seeded.tenant_id, "email_send").await,
         emails_before,
         "the SDR procedure issues no outbound send"
@@ -566,6 +678,58 @@ async fn wve_1_2_conversation_lead_is_qualified_and_handed_over_with_consent() {
         tenant_count(&pg, seeded.tenant_id, "message").await,
         messages_before,
         "the SDR procedure writes no outbound message"
+    );
+}
+
+/// @verify=WVE.1.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_1_2_unanchored_conversation_handover_resolves_card_from_qualification() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    set_sdr_policy(&pg, &seeded).await;
+
+    // The conversation carries no card subject or meta anchor; the qualification names the card.
+    let conversation_id =
+        create_conversation(&pg, &seeded, "sdr-unnanchored-fallback", "web_chat").await;
+    let card_id = capture_lead(&pg, &seeded, "fallback-sdr@example.com", Some(true)).await;
+    let qualified = call(
+        &pg,
+        &seeded,
+        "sdr.qualify",
+        json!({
+            "external_id": "sdr-unnanchored-fallback",
+            "card_id": card_id,
+            "criteria": passed_rule()
+        }),
+    )
+    .await
+    .expect("sdr.qualify on an unanchored conversation with an explicit card_id");
+    assert_eq!(qualified.status, 201, "{}", qualified.body);
+
+    // sdr.handover omits card_id and the conversation is still unanchored.
+    let handed = call(
+        &pg,
+        &seeded,
+        "sdr.handover",
+        json!({"external_id": "sdr-unnanchored-fallback", "owner_id": seeded.user_id}),
+    )
+    .await
+    .expect("sdr.handover resolves the card from the qualification");
+    assert_eq!(handed.status, 201, "{}", handed.body);
+    let h = output(&handed);
+    assert_eq!(h["conversation_id"], json!(conversation_id));
+    assert_eq!(h["card_id"], json!(card_id));
+    assert_eq!(h["deduplicated"], json!(false));
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "sdr_handover",
+            "conversation_id",
+            conversation_id
+        )
+        .await,
+        1
     );
 }
 
@@ -1186,6 +1350,383 @@ async fn wve_1_6_handover_refuses_no_consent_unqualified_suppressed_and_self_app
         )
         .await,
         0
+    );
+}
+
+/// @verify=WVE.1.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_1_6_existing_lead_handover_link_path_fails_closed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    set_sdr_policy(&pg, &seeded).await;
+
+    // Qualified + consented with a pre-existing direct lead.handover: the SDR procedure links
+    // the one immutable row and reports the link as deduplicated without rewriting the card.
+    let ok =
+        prepare_qualified_lead_with_handover(&pg, &seeded, "conv-link-ok", "link-ok@example.com")
+            .await;
+    let (meta_before, version_before) = card_state(&pg, seeded.tenant_id, ok.card_id).await;
+    let linked = call(
+        &pg,
+        &seeded,
+        "sdr.handover",
+        json!({
+            "external_id": "conv-link-ok",
+            "card_id": ok.card_id,
+            "owner_id": seeded.user_id
+        }),
+    )
+    .await
+    .expect("sdr.handover links the existing lead_handover");
+    assert_eq!(linked.status, 200, "{}", linked.body);
+    let out = output(&linked);
+    assert_eq!(out["deduplicated"], json!(true));
+    assert_eq!(
+        out["lead_handover_id"].as_str(),
+        Some(ok.lead_handover_id.as_str())
+    );
+    assert_eq!(
+        out["qualification_id"].as_str(),
+        Some(ok.lead_qualification_id.as_str())
+    );
+    assert_eq!(
+        out["sdr_qualification_id"].as_str(),
+        Some(ok.sdr_qualification_id.as_str())
+    );
+    assert_eq!(out["card_id"], json!(ok.card_id));
+    assert_eq!(out["no_outbound_send"], json!(true));
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "lead_handover",
+            "card_id",
+            ok.card_id
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "sdr_handover",
+            "conversation_id",
+            ok.conversation_id
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        card_state(&pg, seeded.tenant_id, ok.card_id).await,
+        (meta_before, version_before),
+        "the link path does not rewrite the card"
+    );
+
+    // Unqualified band (a later low qualification) is refused before the link path.
+    let unqualified = prepare_qualified_lead_with_handover(
+        &pg,
+        &seeded,
+        "conv-link-unqualified",
+        "link-unqualified@example.com",
+    )
+    .await;
+    let low_rule = json!([
+        {"key": "budget", "weight": 90, "passed": false, "evidence": "no budget"},
+        {"key": "source", "weight": 10, "passed": true, "evidence": "web_chat"}
+    ]);
+    let low = call(
+        &pg,
+        &seeded,
+        "sdr.qualify",
+        json!({
+            "external_id": "conv-link-unqualified",
+            "card_id": unqualified.card_id,
+            "criteria": low_rule
+        }),
+    )
+    .await
+    .expect("low qualification");
+    assert_eq!(output(&low)["band"], json!("unqualified"));
+    let low_sdr_qualification_id = output(&low)["sdr_qualification_id"]
+        .as_str()
+        .expect("sdr_qualification_id")
+        .to_owned();
+    let error = call(
+        &pg,
+        &seeded,
+        "sdr.handover",
+        json!({
+            "external_id": "conv-link-unqualified",
+            "card_id": unqualified.card_id,
+            "sdr_qualification_id": low_sdr_qualification_id,
+            "owner_id": seeded.user_id
+        }),
+    )
+    .await
+    .expect_err("unqualified band on the link path");
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (409, "lead_unqualified")
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "sdr_handover",
+            "conversation_id",
+            unqualified.conversation_id
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "lead_handover",
+            "card_id",
+            unqualified.card_id
+        )
+        .await,
+        1
+    );
+
+    // Consent withdrawn after the pre-existing handover is refused before the link path.
+    let consent = prepare_qualified_lead_with_handover(
+        &pg,
+        &seeded,
+        "conv-link-consent",
+        "link-consent@example.com",
+    )
+    .await;
+    withdraw_consent(&pg, seeded.tenant_id, consent.card_id).await;
+    let error = call(
+        &pg,
+        &seeded,
+        "sdr.handover",
+        json!({
+            "external_id": "conv-link-consent",
+            "card_id": consent.card_id,
+            "owner_id": seeded.user_id
+        }),
+    )
+    .await
+    .expect_err("withdrawn consent on the link path");
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (409, "lead_consent_required")
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "sdr_handover",
+            "conversation_id",
+            consent.conversation_id
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "lead_handover",
+            "card_id",
+            consent.card_id
+        )
+        .await,
+        1
+    );
+
+    // Suppressed after the pre-existing handover is refused before the link path.
+    let suppressed = prepare_qualified_lead_with_handover(
+        &pg,
+        &seeded,
+        "conv-link-suppressed",
+        "link-suppressed@example.com",
+    )
+    .await;
+    suppress(&pg, seeded.tenant_id, "link-suppressed@example.com").await;
+    let error = call(
+        &pg,
+        &seeded,
+        "sdr.handover",
+        json!({
+            "external_id": "conv-link-suppressed",
+            "card_id": suppressed.card_id,
+            "owner_id": seeded.user_id
+        }),
+    )
+    .await
+    .expect_err("suppressed lead on the link path");
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (409, "lead_suppressed")
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "sdr_handover",
+            "conversation_id",
+            suppressed.conversation_id
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "lead_handover",
+            "card_id",
+            suppressed.card_id
+        )
+        .await,
+        1
+    );
+
+    // A machine principal naming itself as owner is refused before the link path.
+    let self_owned = prepare_qualified_lead_with_handover(
+        &pg,
+        &seeded,
+        "conv-link-self",
+        "link-self@example.com",
+    )
+    .await;
+    let error = call_as(
+        &pg,
+        &seeded,
+        "sdr.handover",
+        json!({
+            "external_id": "conv-link-self",
+            "card_id": self_owned.card_id,
+            "owner_id": seeded.user_id
+        }),
+        "service",
+        seeded.user_id,
+    )
+    .await
+    .expect_err("machine self-owner on the link path");
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (409, "sdr_self_approval")
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "sdr_handover",
+            "conversation_id",
+            self_owned.conversation_id
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "lead_handover",
+            "card_id",
+            self_owned.card_id
+        )
+        .await,
+        1
+    );
+
+    // A pre-existing handover that snapshots a different lead_qualification is not linked.
+    let conflict_conv = create_conversation(&pg, &seeded, "conv-link-conflict", "web_chat").await;
+    let conflict_card = capture_lead(&pg, &seeded, "link-conflict@example.com", Some(true)).await;
+    let first = call(
+        &pg,
+        &seeded,
+        "sdr.qualify",
+        json!({
+            "external_id": "conv-link-conflict",
+            "card_id": conflict_card,
+            "criteria": passed_rule()
+        }),
+    )
+    .await
+    .expect("first SDR qualification");
+    assert_eq!(first.status, 201, "{}", first.body);
+    let first_lead_qualification_id = Uuid::parse_str(
+        output(&first)["qualification_id"]
+            .as_str()
+            .expect("qualification_id"),
+    )
+    .expect("qualification uuid");
+    let second = call(
+        &pg,
+        &seeded,
+        "sdr.qualify",
+        json!({
+            "external_id": "conv-link-conflict",
+            "card_id": conflict_card,
+            "criteria": passed_rule()
+        }),
+    )
+    .await
+    .expect("second SDR qualification");
+    assert_eq!(second.status, 201, "{}", second.body);
+    let second_sdr_qualification_id = output(&second)["sdr_qualification_id"]
+        .as_str()
+        .expect("sdr_qualification_id")
+        .to_owned();
+    let direct = call(
+        &pg,
+        &seeded,
+        "lead.handover",
+        json!({
+            "card_id": conflict_card,
+            "qualification_id": first_lead_qualification_id,
+            "owner_id": seeded.user_id
+        }),
+    )
+    .await
+    .expect("direct lead.handover on the first qualification");
+    assert_eq!(direct.status, 201, "{}", direct.body);
+    let error = call(
+        &pg,
+        &seeded,
+        "sdr.handover",
+        json!({
+            "external_id": "conv-link-conflict",
+            "card_id": conflict_card,
+            "sdr_qualification_id": second_sdr_qualification_id,
+            "owner_id": seeded.user_id
+        }),
+    )
+    .await
+    .expect_err("mismatched lead_handover on the link path");
+    assert_eq!(
+        (error.status, error.code.as_str()),
+        (409, "sdr_handover_conflict")
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "sdr_handover",
+            "conversation_id",
+            conflict_conv
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        count_by(
+            &pg,
+            seeded.tenant_id,
+            "lead_handover",
+            "card_id",
+            conflict_card
+        )
+        .await,
+        1
     );
 }
 

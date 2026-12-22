@@ -438,9 +438,12 @@ async fn resolve_conversation(
     }
 }
 
+/// Resolve the lead card: an explicit `card_id`, then the conversation's card subject or
+/// `meta.lead_card_id`, then the qualification's card when the conversation is unanchored.
 fn resolve_conversation_card(
     conversation: &store::copilot::Conversation,
     card_id: Option<Uuid>,
+    qualification_card_id: Option<Uuid>,
 ) -> Result<Uuid, ActionError> {
     if let Some(card_id) = card_id {
         return Ok(card_id);
@@ -457,6 +460,9 @@ fn resolve_conversation_card(
         && let Ok(id) = Uuid::parse_str(raw)
     {
         return Ok(id);
+    }
+    if let Some(card_id) = qualification_card_id {
+        return Ok(card_id);
     }
     Err(ActionError::new(
         409,
@@ -842,7 +848,7 @@ async fn sdr_qualify(
         action,
     )
     .await?;
-    let card_id = resolve_conversation_card(&conversation, input.card_id)?;
+    let card_id = resolve_conversation_card(&conversation, input.card_id, None)?;
     require_lead_card(&mut *tx, &ctx, card_id, action).await?;
     let channels = string_array(&policy.allowed_channels).ok_or_else(ActionError::internal)?;
     if !channels
@@ -1030,44 +1036,41 @@ async fn sdr_handover(
     )
     .await?;
 
-    if let Some(existing_sdr) =
+    let existing_sdr =
         store::sdr::get_sdr_handover_by_conversation_tx(&mut *tx, ctx.tenant, conversation.id)
             .await
-            .map_err(|error| store_error(error, action))?
-    {
-        let existing_lead = store::lead_handover::get_handover_tx(
+            .map_err(|error| store_error(error, action))?;
+
+    let qualification = match existing_sdr.as_ref() {
+        Some(existing) => store::sdr::get_sdr_qualification_tx(
             &mut *tx,
             ctx.tenant,
-            existing_sdr.lead_handover_id,
+            existing.sdr_qualification_id,
         )
         .await
         .map_err(|error| store_error(error, action))?
-        .ok_or_else(ActionError::internal)?;
-        return Ok(HandlerOutput::ok(handover_out(
-            &existing_sdr,
-            &existing_lead,
-            true,
-        )));
-    }
-
-    let qualification = match input.sdr_qualification_id {
-        Some(id) => store::sdr::get_sdr_qualification_tx(&mut *tx, ctx.tenant, id)
-            .await
-            .map_err(|error| store_error(error, action))?
-            .filter(|record| record.conversation_id == conversation.id)
-            .ok_or_else(|| ActionError::resource_not_found("such qualification"))?,
-        None => store::sdr::latest_sdr_qualification_tx(&mut *tx, ctx.tenant, conversation.id)
-            .await
-            .map_err(|error| store_error(error, action))?
-            .ok_or_else(|| {
-                ActionError::new(
-                    409,
-                    "sdr_not_qualified",
-                    "the conversation has no SDR qualification record",
-                )
-            })?,
+        .filter(|record| record.conversation_id == conversation.id)
+        .ok_or_else(ActionError::internal)?,
+        None => match input.sdr_qualification_id {
+            Some(id) => store::sdr::get_sdr_qualification_tx(&mut *tx, ctx.tenant, id)
+                .await
+                .map_err(|error| store_error(error, action))?
+                .filter(|record| record.conversation_id == conversation.id)
+                .ok_or_else(|| ActionError::resource_not_found("such qualification"))?,
+            None => store::sdr::latest_sdr_qualification_tx(&mut *tx, ctx.tenant, conversation.id)
+                .await
+                .map_err(|error| store_error(error, action))?
+                .ok_or_else(|| {
+                    ActionError::new(
+                        409,
+                        "sdr_not_qualified",
+                        "the conversation has no SDR qualification record",
+                    )
+                })?,
+        },
     };
-    let anchored_card = resolve_conversation_card(&conversation, input.card_id)?;
+    let anchored_card =
+        resolve_conversation_card(&conversation, input.card_id, Some(qualification.card_id))?;
     if anchored_card != qualification.card_id {
         return Err(invalid(
             "card_id",
@@ -1092,38 +1095,9 @@ async fn sdr_handover(
             )
         })?;
 
-    // The one immutable handover row may already exist (a direct `lead.handover`); link it rather
-    // than writing a second record for the card.
-    if let Some(existing_lead) =
-        store::lead_handover::get_handover_by_card_tx(&mut *tx, ctx.tenant, qualification.card_id)
-            .await
-            .map_err(|error| store_error(error, action))?
-    {
-        let existing_note = existing_lead.note.clone();
-        let linked = store::sdr::insert_sdr_handover_tx(
-            &mut *tx,
-            ctx.tenant,
-            &store::sdr::NewSdrHandover {
-                conversation_id: conversation.id,
-                card_id: qualification.card_id,
-                sdr_qualification_id: qualification.id,
-                lead_qualification_id: existing_lead.qualification_id,
-                lead_handover_id: existing_lead.id,
-                owner_id: existing_lead.owner_id,
-                policy_id: qualification.policy_id,
-                note: existing_note.as_deref(),
-                created_by: recording_user(&ctx),
-            },
-        )
-        .await
-        .map_err(|error| store_error(error, action))?;
-        return Ok(HandlerOutput::ok(handover_out(
-            &linked,
-            &existing_lead,
-            true,
-        )));
-    }
-
+    // All fail-closed checks run before the existing-record replay, the link path and the create
+    // path: no handover is returned or linked while the lead is unqualified, without consent,
+    // suppressed, the owner is not an active member, or the principal names itself as owner.
     if qualification.band != store::lead_handover::BAND_QUALIFIED {
         return Err(ActionError::new(
             409,
@@ -1232,6 +1206,63 @@ async fn sdr_handover(
         .filter(|source| !source.is_empty())
         .unwrap_or_else(|| lead_qualification.source.clone());
     let created_by = recording_user(&ctx);
+
+    if let Some(existing_sdr) = existing_sdr {
+        let existing_lead = store::lead_handover::get_handover_tx(
+            &mut *tx,
+            ctx.tenant,
+            existing_sdr.lead_handover_id,
+        )
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(ActionError::internal)?;
+        return Ok(HandlerOutput::ok(handover_out(
+            &existing_sdr,
+            &existing_lead,
+            true,
+        )));
+    }
+
+    // The one immutable handover row may already exist (a direct `lead.handover`); it can be
+    // linked only when it snapshots this SDR qualification's lead qualification.
+    if let Some(existing_lead) =
+        store::lead_handover::get_handover_by_card_tx(&mut *tx, ctx.tenant, qualification.card_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+    {
+        if existing_lead.qualification_id != qualification.lead_qualification_id {
+            return Err(ActionError::new(
+                409,
+                "sdr_handover_conflict",
+                "the existing lead handover does not reference the SDR qualification's lead \
+                 qualification",
+            ));
+        }
+        let existing_note = existing_lead.note.clone();
+        let linked = store::sdr::insert_sdr_handover_tx(
+            &mut *tx,
+            ctx.tenant,
+            &store::sdr::NewSdrHandover {
+                conversation_id: conversation.id,
+                card_id: qualification.card_id,
+                sdr_qualification_id: qualification.id,
+                lead_qualification_id: qualification.lead_qualification_id,
+                lead_handover_id: existing_lead.id,
+                owner_id: existing_lead.owner_id,
+                policy_id: policy.id,
+                note: existing_note.as_deref(),
+                created_by,
+            },
+        )
+        .await
+        .map_err(|error| store_error(error, action))?;
+        return Ok(HandlerOutput::ok(handover_out(
+            &linked,
+            &existing_lead,
+            true,
+        )));
+    }
+
     let handover = store::lead_handover::insert_handover_tx(
         &mut *tx,
         ctx.tenant,

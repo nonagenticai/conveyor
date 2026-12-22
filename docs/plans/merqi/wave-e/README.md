@@ -38,7 +38,7 @@ absent or designed. It is a definition set, not a delivery: nothing here is ship
 
 | # | Wave E item | Definition file | Owning row(s) | @verify ids | Live state |
 |---|---|---|---|---|---|
-| 1 | Conversational SDR | [`conversational-sdr.md`](conversational-sdr.md) | M4 (deferred, ruling 26) | WVE.1.1–WVE.1.3 | live-pending |
+| 1 | Conversational SDR | [`conversational-sdr.md`](conversational-sdr.md) | M4 (deferred, ruling 26) | WVE.1.1–WVE.1.7 | live-pending |
 | 2 | Sales pipeline (M3) | [`sales-pipeline.md`](sales-pipeline.md) | M3 (deferred, ruling 26) | WVE.2.1–WVE.2.4 | live-pending |
 | 3 | Proposals / pricing / contracts | [`proposals-pricing-contracts.md`](proposals-pricing-contracts.md) | M3 | WVE.3.1–WVE.3.3 | live-pending |
 | 4 | Client-tenant (B/C) campaigns | [`client-tenant-campaigns.md`](client-tenant-campaigns.md) | M4, M8 | WVE.4.1–WVE.4.4 | live-pending |
@@ -81,8 +81,10 @@ claimed; no live writes were made.
 ## Non-claims
 
 - No Wave E item is shipped, delivered, live or verified by a live run.
-- No `sdr.*`, `pricing.*`, `proposal.*`, `contract.*`, `gtm.*` or `website.*` action exists at
-  HEAD; no book plan or book GTM is authored here.
+- The local `sdr.*` family (five actions, registered in `docs/design/data/actions.json` in
+  `d89a876a4b`) and `gtm.*` family exist locally at HEAD but remain live-pending; no
+  `pricing.*`, `proposal.*`, `contract.*` or `website.*` action exists at HEAD; no book plan or
+  book GTM is authored here.
 - No M7, Wave D, `docs/plans/merqi/V2-ROADMAP.md` or `docs/plans/merqi/00-INDEX.md` file is
   edited; no live state is claimed.
 
