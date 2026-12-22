@@ -1335,3 +1335,8 @@ served-spec.lock.json / walk-census / walk-exemptions / apps/walk/data/world.jso
   cite docs/SPEC_V2.md); re-verified at HEAD (all exit 0): check_adm_phases, ADMC.1–3, ARCHTECH.1–4,
   OUTG.1–3, ARCHPROF.1–4, CU9.1–3, PLAT.1–2, BA1.1–1.3, ARCH3100.1–2, KPI.1–3, TABC.1/4, package
   checkers, model-artefacts --self-test, check-modelling-skills --all, early-gate.
+- **Validator-deep round 2**: PASS-WITH-FINDINGS — blocking fixed; residual medium/low stale texts
+  (README:19, GLOSSARY:110/112/136, TRACEABILITY:145/154-155/460, VIEWPOINTS:32, ADM-PHASES §5
+  "15 closed" count) fixed in the follow-up commit; merge-tail check: `test_verify_claims.py`
+  was red after merging main's registry (#3200 closed → stale coverage.json); regenerating the
+  gitignored build product with `python3 scripts/build-coverage.py` restores 54 OK (no tracked file).
