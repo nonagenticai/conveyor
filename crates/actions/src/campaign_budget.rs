@@ -465,6 +465,13 @@ async fn campaign_budget_set(
             false
         }
     };
+    let budget = store::campaign_budget::get_campaign_budget_tx(&mut *tx, ctx.tenant, campaign.id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(ActionError::internal)?;
+    store::campaign_budget::bind_campaign_budget_tx(&mut *tx, ctx.tenant, campaign.id, budget.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
     let captured = captured_handlers();
     let assessment =
         store::campaign_budget::assess_budget_tx(&mut *tx, ctx.tenant, campaign.id, &captured)

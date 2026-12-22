@@ -491,7 +491,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_snapshot` | knowledge | force | append-only | 8 | `0202_storyboard_authoring.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable | 10 | `0154_storyboard.sql` |
 | `strategy_artefact` | knowledge | force | mutable | 12 | `0259_icp_gtm_campaign_management.sql` |
-| `strategy_artefact_claim` | knowledge | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
+| `strategy_artefact_claim` | knowledge | force | mutable | 6 | `0259_icp_gtm_campaign_management.sql` |
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
@@ -620,7 +620,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `gtm_plan` | work | force | mutable | 14 | `0249_gtm_engine.sql` |
 | `gtm_run` | work | force | mutable | 21 | `0249_gtm_engine.sql` |
 | `gtm_run_step` | work | force | append-only | 12 | `0249_gtm_engine.sql` |
-| `icp_claim_link` | work | force | append-only | 6 | `0259_icp_gtm_campaign_management.sql` |
+| `icp_claim_link` | work | force | mutable | 6 | `0259_icp_gtm_campaign_management.sql` |
 | `icp_persona` | work | force | mutable | 15 | `0259_icp_gtm_campaign_management.sql` |
 | `icp_profile` | work | force | mutable | 14 | `0259_icp_gtm_campaign_management.sql` |
 | `icp_segment` | work | force | mutable | 13 | `0259_icp_gtm_campaign_management.sql` |

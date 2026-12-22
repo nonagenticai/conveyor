@@ -11,8 +11,8 @@
 //!   projection, never a second matrix store.
 //! - **G3 policy history** — the append-only `audit_event` invocation rows for policy write
 //!   actions, the ladder's `decision.changed` outbox events, and the current version columns of
-//!   the policy rows that carry one. `approval_policy` has no version column and is reported
-//!   as such rather than given a new one.
+//!   the policy rows that carry one (including `approval_policy.version` from migration 0215;
+//!   `job_authority` is the one policy family without a version column and is reported as such).
 //!
 //! Every query binds `tenant_id` explicitly on top of FORCE RLS.
 
@@ -472,7 +472,7 @@ pub struct OptionSetVersionRow {
     pub updated_at: DateTime<Utc>,
 }
 
-/// One current approval policy row (no version column exists).
+/// One current approval policy row.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct ApprovalPolicyStateRow {
     /// Action or gate name.
@@ -483,6 +483,8 @@ pub struct ApprovalPolicyStateRow {
     pub self_approval: String,
     /// Last writer.
     pub updated_by: Option<Uuid>,
+    /// Row version (migration 0215 added `approval_policy.version`).
+    pub version: i64,
     /// Last write.
     pub updated_at: DateTime<Utc>,
 }
@@ -622,7 +624,7 @@ pub async fn list_approval_policy_states_tx(
     tenant: TenantId,
 ) -> Result<Vec<ApprovalPolicyStateRow>, sqlx::Error> {
     sqlx::query_as::<_, ApprovalPolicyStateRow>(
-        "SELECT action, approval, self_approval, updated_by, updated_at
+        "SELECT action, approval, self_approval, updated_by, version, updated_at
            FROM approval_policy
           WHERE tenant_id = $1
           ORDER BY action",

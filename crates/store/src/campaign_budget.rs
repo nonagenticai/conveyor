@@ -271,6 +271,30 @@ pub struct NewBudgetApproval<'a> {
     pub requested_by: Option<Uuid>,
 }
 
+/// Link a campaign to its budget row (`campaign.budget_id = budget_id`).
+///
+/// `campaign.budget_set` calls this after the budget row is created or updated so
+/// `campaign.lifecycle_get` reports the budget the campaign is governed by; the tenant-composite
+/// foreign key `campaign_budget_fk` (migration 0266) guarantees the row is the same tenant's.
+pub async fn bind_campaign_budget_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+    budget_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE campaign
+            SET budget_id = $3, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(campaign_id)
+    .bind(budget_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Read one campaign's budget row in the caller's tenant.
 pub async fn get_campaign_budget_tx(
     conn: &mut PgConnection,

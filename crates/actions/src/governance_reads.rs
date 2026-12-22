@@ -14,8 +14,8 @@
 //!   programme ceiling), joined to the capability rows.
 //! * `governance.policy_history` — **G3**. Change history derives from `audit_event` rows of
 //!   the policy write actions, the ladder's `decision.changed` outbox events, and the version
-//!   columns the existing policy rows carry. `approval_policy` has no version column and is
-//!   reported as unversioned; no migration adds one.
+//!   columns the existing policy rows carry (`approval_policy.version` exists since migration
+//!   0215; `job_authority` has no version column and is reported as unversioned).
 //!
 //! **G4 re-measure note.** Effective autonomy is already carried by `authority.autonomy`,
 //! `authority.autonomy_set`, `authority.halt_set` and the autonomy ceiling store
@@ -761,7 +761,7 @@ pub struct OptionSetVersionOut {
     pub updated_at: DateTime<Utc>,
 }
 
-/// One current approval policy row (no version column exists).
+/// One current approval policy row.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ApprovalPolicyStateOut {
     /// Action or gate name.
@@ -773,9 +773,11 @@ pub struct ApprovalPolicyStateOut {
     /// Last writer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_by: Option<String>,
+    /// Row version (`approval_policy.version`, migration 0215).
+    pub version: i64,
     /// Last write.
     pub updated_at: DateTime<Utc>,
-    /// Always `false`: the table has no version column.
+    /// `true`: the table carries a version column (migration 0215).
     pub versioned: bool,
 }
 
@@ -826,7 +828,7 @@ pub struct PolicyVersionSupportOut {
     pub option_set: bool,
     /// `capability_autonomy.version` exists.
     pub capability_autonomy: bool,
-    /// `approval_policy` has no version column; history is audit-derived only.
+    /// `approval_policy.version` exists (migration 0215).
     pub approval_policy: bool,
     /// `job_authority` has no version column; history is audit-derived only.
     pub job_authority: bool,
@@ -868,7 +870,7 @@ pub struct GovernancePolicyHistoryOut {
     pub refinements: Vec<RefinementVersionOut>,
     /// Current option set rows with their version.
     pub option_sets: Vec<OptionSetVersionOut>,
-    /// Current approval policy rows (unversioned).
+    /// Current approval policy rows with their version.
     pub approval_policies: Vec<ApprovalPolicyStateOut>,
     /// Current meta-role authority overrides (unversioned).
     pub job_authorities: Vec<JobAuthorityStateOut>,
@@ -1071,8 +1073,9 @@ async fn governance_policy_history(
             approval: row.approval.clone(),
             self_approval: row.self_approval.clone(),
             updated_by: row.updated_by.map(|id| id.to_string()),
+            version: row.version,
             updated_at: row.updated_at,
-            versioned: false,
+            versioned: true,
         })
         .collect();
     let job_authority_out: Vec<JobAuthorityStateOut> = job_authorities
@@ -1117,8 +1120,8 @@ async fn governance_policy_history(
                 .to_owned(),
         );
         notes.push(
-            "approval_policy and job_authority have no version column; their change history is \
-             audit-derived only"
+            "job_authority has no version column; its change history is audit-derived only \
+             (approval_policy.version exists since migration 0215)"
                 .to_owned(),
         );
     }
@@ -1143,7 +1146,7 @@ async fn governance_policy_history(
             refinement: true,
             option_set: true,
             capability_autonomy: true,
-            approval_policy: false,
+            approval_policy: true,
             job_authority: false,
         },
         counts: PolicyHistoryCountsOut {

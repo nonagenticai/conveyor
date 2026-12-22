@@ -79,6 +79,9 @@ SH
     cat >"$tmp/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
 print("ok")
 PY
+    cat >"$tmp/.claude/hooks/tests/test-foreign-claim.py" <<'PY'
+print("ok")
+PY
   }
   write_ok_sh
   write_ok_py

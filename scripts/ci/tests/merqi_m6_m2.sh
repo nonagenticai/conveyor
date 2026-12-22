@@ -237,7 +237,8 @@ def check_m6r1():
         "job_binding",
     ):
         require(errors, needle in store, f"{STORE_G} must read {needle}")
-    require(errors, "approval_policy" in act and "versioned: false" in act, f"{ACT_G} must report approval_policy unversioned")
+    require(errors, "approval_policy" in act and "versioned: true" in act, f"{ACT_G} must report approval_policy versioned (approval_policy.version, migration 0215)")
+    require(errors, "pub version: i64" in act, f"{ACT_G} must expose the approval_policy version value")
     require(errors, "no agent subject kind" in act, f"{ACT_G} must state no agent subject kind is added")
 
     require(errors, "@verify=M6R.1" in tests, f"{TESTS} must bind @verify=M6R.1")

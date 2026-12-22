@@ -1050,6 +1050,7 @@ mod tests {
                     265,
                     "tenant composite document and board list fks".to_owned()
                 ),
+                (266, "campaign budget fk and role check".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

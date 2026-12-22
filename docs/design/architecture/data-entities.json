@@ -20588,6 +20588,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "campaign_budget",
+          "kind": "foreign_key"
+        },
+        {
           "to": "card",
           "kind": "foreign_key"
         },
@@ -20630,6 +20634,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references campaign_budget(tenant_id, id)",
             "references icp_profile(tenant_id, id)",
             "references programme(tenant_id, id)",
             "references project(tenant_id, id)",
@@ -20835,7 +20840,9 @@
           "type": "uuid",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "references campaign_budget(tenant_id, id)"
+          ],
           "definition": "Optional forward-compatible reference to the campaign budget row.",
           "glossary_term": "budget_id",
           "owner": "conveyor-work-data-owner",
@@ -41787,7 +41794,7 @@
       "context": "work",
       "created_in": "0259_icp_gtm_campaign_management.sql",
       "tenancy": "force",
-      "lifecycle_class": "append-only",
+      "lifecycle_class": "mutable",
       "definition": "The icp_claim_link table links an ICP profile to an approved strategy claim it may cite.",
       "glossary_term": "icp_claim_link",
       "owner": "conveyor-work-data-owner",
@@ -65686,7 +65693,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer'))"
+            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer'))",
+            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer', 'kata_executor'))"
           ],
           "definition": "The tenant membership role snapshot of the accepting person.",
           "glossary_term": "accepted_by_role",
@@ -66641,7 +66649,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer'))"
+            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer'))",
+            "check: (accepted_by_role IN ('owner', 'admin', 'member', 'viewer', 'kata_executor'))"
           ],
           "definition": "The tenant membership role snapshot of the accepting person.",
           "glossary_term": "accepted_by_role",
@@ -73353,7 +73362,7 @@
       "context": "knowledge",
       "created_in": "0259_icp_gtm_campaign_management.sql",
       "tenancy": "force",
-      "lifecycle_class": "append-only",
+      "lifecycle_class": "mutable",
       "definition": "The strategy_artefact_claim table links a strategy artefact to an approved strategy claim it cites.",
       "glossary_term": "strategy_artefact_claim",
       "owner": "conveyor-knowledge-data-owner",

@@ -60,13 +60,14 @@ if TAG not in ("CAMGMT.1", "CAMGMT.2", "CAMGMT.3"):
 
 MIGRATION = "migrations/0259_icp_gtm_campaign_management.sql"
 FOLLOWUP = "migrations/0264_icp_document_composite_fks_and_append_only.sql"
+FOLLOWUP2 = "migrations/0266_campaign_budget_fk_and_role_check.sql"
 ACTIONS = "crates/actions/src/campaign.rs"
 STORE = "crates/store/src/campaign.rs"
 TESTS = "crates/actions/tests/campaign_management.rs"
 DOC = "docs/plans/merqi/M4/acceptance/campaign-run.md"
 
 REQUIRED_FILES = {
-    "CAMGMT.1": [MIGRATION, FOLLOWUP],
+    "CAMGMT.1": [MIGRATION, FOLLOWUP, FOLLOWUP2],
     "CAMGMT.2": [ACTIONS, STORE, TESTS],
     "CAMGMT.3": [DOC],
 }
@@ -607,7 +608,7 @@ def doc_problems(text):
     return problems
 
 
-def followup_problems(text):
+def followup_problems(text, followup2=""):
     problems = []
     flat = " ".join(text.split())
     for trigger, table in (
@@ -616,12 +617,17 @@ def followup_problems(text):
     ):
         if trigger not in flat or f"BEFORE UPDATE OR DELETE ON {table}" not in flat:
             problems.append(f"0264 must add the append-only trigger {trigger} on {table}")
+    flat2 = " ".join(followup2.split())
+    if "FOREIGN KEY (tenant_id, budget_id) REFERENCES campaign_budget (tenant_id, id)" not in flat2:
+        problems.append("0266 must add the tenant-composite campaign.budget_id FK to campaign_budget")
+    if flat2.count("kata_executor") < 2:
+        problems.append("0266 must widen both acceptance role CHECKs to include kata_executor")
     return problems
 
 
 def base_errors(data):
     if TAG == "CAMGMT.1":
-        return migration_problems(data[MIGRATION]) + followup_problems(data[FOLLOWUP])
+        return migration_problems(data[MIGRATION]) + followup_problems(data[FOLLOWUP], data[FOLLOWUP2])
     if TAG == "CAMGMT.2":
         return (
             action_problems(data[ACTIONS])

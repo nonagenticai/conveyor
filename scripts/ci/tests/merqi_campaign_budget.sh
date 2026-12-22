@@ -865,11 +865,19 @@ def base_errors(data):
     if TAG == "CBUDGET.1":
         return migration_problems(data[MIGRATION])
     if TAG == "CBUDGET.2":
+        bind = []
+        if "bind_campaign_budget_tx" not in data[STORE]:
+            bind.append(
+                f"{STORE} must bind campaign.budget_id when a budget is set (bind_campaign_budget_tx)"
+            )
+        if "bind_campaign_budget_tx" not in data[ACTIONS]:
+            bind.append(f"{ACTIONS} must call bind_campaign_budget_tx after campaign.budget_set")
         return (
             action_problems(data[ACTIONS])
             + store_problems(data[STORE])
             + wiring_problems(data[INVOKE], data[BROKER])
             + test_problems(data[TESTS])
+            + bind
         )
     return (
         design_note_problems(data[DESIGN_NOTE])
