@@ -5203,6 +5203,12 @@ pub(crate) async fn record_unavailable_decision(
     actor_kind: &str,
     actor_id: Option<Uuid>,
 ) {
+    // The outage decision always names the unavailable gate explicitly (§7.2, v1-w1c-5), so a
+    // reader can tell it apart from an ordinary rule refusal.
+    let mut meta = meta;
+    if let Value::Object(object) = &mut meta {
+        object.insert("gate_unavailable".to_owned(), serde_json::json!(true));
+    }
     let decision = store::ladder::NewDecision {
         kind: kind.to_owned(),
         rung: Rung::Rule,

@@ -1441,6 +1441,23 @@ async fn laya_plan_tx(
         .await
         .map_err(|error| ladder_error(error, action))?
         .ok_or_else(|| ladder_error(LadderError::PolicyMissing.into(), action))?;
+    // `fire_when` decides whether the case is asked at all. A policy whose expression does not
+    // hold for this case is not asked and records no decision (SPEC_V2 §7.2, 0071).
+    let no_facts = Value::Null;
+    let facts_value = facts.unwrap_or(&no_facts);
+    if let Some(fire_when) = &effective.policy.fire_when {
+        let expression = FireWhen::parse(fire_when)
+            .map_err(|error| ladder_error(LadderStoreError::Illegal(error), action))?;
+        if let Some(expression) = expression
+            && !expression.fires(kind, gate, facts_value)
+        {
+            return Err(ActionError::new(
+                409,
+                "case_not_fired",
+                "the policy's fire_when does not hold for this case",
+            ));
+        }
+    }
     let config = match laya_config_id {
         Some(id) => store::ladder::get_laya_config_tx(&mut *conn, tenant, id)
             .await
@@ -1460,6 +1477,22 @@ async fn laya_plan_tx(
     let option_set = store::ladder::effective_option_set_tx(&mut *conn, tenant, kind, gate)
         .await
         .map_err(|error| ladder_error(error, action))?;
+    // A policy that declares a `choice` question answers from the authored set or not at all:
+    // free text is never the fallback (finding v1-w1c-4, SPEC_V2 §7.2).
+    if option_set.is_none()
+        && effective
+            .policy
+            .meta
+            .get("question_type")
+            .and_then(Value::as_str)
+            .is_some_and(|question_type| question_type.trim().eq_ignore_ascii_case("choice"))
+    {
+        return Err(ActionError::new(
+            409,
+            "option_set_missing",
+            "a choice case needs an authored option set",
+        ));
+    }
     let (request, options, option_set_id, option_set_version, option_set_hash) = match &option_set {
         Some(set) => {
             let visible = set.visible();
@@ -1589,6 +1622,9 @@ pub struct PrepareIn {
     pub input: Option<Value>,
     /// A laya config override; the effective policy's config is used otherwise.
     pub laya_config_id: Option<Uuid>,
+    /// Caller-supplied options. Present only so they can be refused: options are authored,
+    /// versioned rows (`decision_options.*`), never sent with the request.
+    pub options: Option<Value>,
 }
 
 /// Build the laya document for one case, from the same rows `ladder.evaluate` will rebuild.
@@ -1612,6 +1648,13 @@ async fn ladder_prepare(
     ctx: HandlerCtx,
     input: PrepareIn,
 ) -> Result<HandlerOutput<PrepareOut>, ActionError> {
+    if input.options.is_some() {
+        return Err(invalid(
+            "options",
+            "inline_options",
+            "options are authored, versioned rows, never supplied with the request",
+        ));
+    }
     let kind = input.kind.trim();
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a case kind is required"));
@@ -1659,11 +1702,22 @@ pub struct EvaluateIn {
     pub laya_config_id: Option<Uuid>,
     /// The `Idempotency-Key` of the verified `laya.classify` call behind this answer.
     ///
-    /// There is deliberately no `answer`, `confidence`, `probabilities` or `latency_ms`: those
-    /// are read from the verified response and its invocation, never from the caller.
+    /// The verdict is read from the verified response and its invocation, never from the
+    /// caller: `answer`, `confidence`, `probabilities` and `latency_ms` are present only so
+    /// they can be refused explicitly, never to carry a verdict.
     pub laya_key: String,
     /// Free-form metadata.
     pub meta: Option<Value>,
+    /// A caller-supplied answer. Refused `422 caller_supplied_verdict`.
+    pub answer: Option<String>,
+    /// A caller-supplied confidence. Refused `422 caller_supplied_verdict`.
+    pub confidence: Option<f64>,
+    /// Caller-supplied probabilities. Refused `422 caller_supplied_verdict`.
+    pub probabilities: Option<Value>,
+    /// A caller-supplied latency. Refused `422 caller_supplied_verdict`.
+    pub latency_ms: Option<i32>,
+    /// Caller-supplied options. Refused: the menu is authored, never sent with the request.
+    pub options: Option<Value>,
 }
 
 /// Record the verified L1 decision for one case.
@@ -1690,6 +1744,26 @@ async fn ladder_evaluate(
     ctx: HandlerCtx,
     input: EvaluateIn,
 ) -> Result<HandlerOutput<DecisionOut>, ActionError> {
+    // A verdict is evidence: a caller-supplied answer, confidence, probabilities or latency is
+    // refused before anything is read, never turned into a decision (finding v1-w1c-3).
+    if input.answer.is_some()
+        || input.confidence.is_some()
+        || input.probabilities.is_some()
+        || input.latency_ms.is_some()
+    {
+        return Err(ActionError::new(
+            422,
+            "caller_supplied_verdict",
+            "a laya decision is recorded from the call the engine made, never from a verdict in the request",
+        ));
+    }
+    if input.options.is_some() {
+        return Err(invalid(
+            "options",
+            "inline_options",
+            "options are authored, versioned rows, never supplied with the request",
+        ));
+    }
     let kind = input.kind.trim();
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a case kind is required"));
@@ -1770,11 +1844,19 @@ async fn ladder_evaluate(
             ));
         }
         store::idempotency::Lookup::ConflictHash => {
-            return Err(gate_unavailable(
-                &plan,
-                fail_policy,
-                fail_action,
-                "the key's request body is not this decision's request",
+            // The key names a recorded call for a different request body — another case. That is
+            // a caller error with no recorded exchange, not an outage: it must not write an
+            // unavailable decision row either (finding v1-w1c-3).
+            let outcome = unavailable(fail_policy, fail_action);
+            return Err(ActionError::new(
+                503,
+                "gate_unavailable",
+                format!(
+                    "no verified laya answer for this decision: the key's request body is not \
+                     this decision's request; fail_policy={} outcome={}",
+                    fail_policy.as_str(),
+                    outcome.as_str()
+                ),
             ));
         }
         store::idempotency::Lookup::InFlight { .. } => {
@@ -1890,6 +1972,27 @@ async fn ladder_evaluate(
     } else {
         Some(Utc::now())
     };
+    // The decision cites the recorded exchange: the engine-measured invocation, the call key
+    // and the canonical case hash, written after any caller metadata so a caller cannot forge
+    // the provenance members.
+    let case_sha256 =
+        crate::spec::sha256_hex(&serde_json::to_vec(&plan.request).map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "serialize the laya case");
+            ActionError::internal()
+        })?);
+    let mut meta = match input.meta.clone() {
+        Some(Value::Object(object)) => Value::Object(object),
+        Some(other) => serde_json::json!({ "caller_meta": other }),
+        None => serde_json::json!({}),
+    };
+    if let Value::Object(object) = &mut meta {
+        object.insert("laya_call_key".to_owned(), serde_json::json!(key));
+        object.insert(
+            "laya_invocation_id".to_owned(),
+            serde_json::json!(invocation.id.to_string()),
+        );
+        object.insert("case_sha256".to_owned(), serde_json::json!(case_sha256));
+    }
     let record = store::ladder::record_decision_tx(
         &mut *tx,
         ctx.tenant,
@@ -1922,7 +2025,7 @@ async fn ladder_evaluate(
             latency_ms: Some(invocation.duration_ms),
             outcome,
             decided_at,
-            meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
+            meta,
             options: plan.options,
         },
     )
