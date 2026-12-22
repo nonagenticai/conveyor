@@ -511,3 +511,44 @@ path"; all 19 `status:not-ready` architecture issues repaired to the unit contra
 - **NEXT (this lane)**: wait for preflight `50987384444`; if green run validator-deep round 2
   on `86d71e4ee2..ef1760f7a8`, then the ONE lane PR (owner Q2) from `issue/3151-*`, then WP-11
   (#3161 P-U3).
+
+### Session 11 (2026-12-22) — GitHub issues current, follow-ups opened, studio data refreshed
+
+Owner direction 2026-12-22: use fresh agents to do all follow-up, find pre-existing issues and
+improvement opportunities, and ensure GitHub issues and studio.html are up to date for the next
+session.
+
+- **Existing GitHub issues brought current** (fresh agent, `gh issue comment/edit`, validated with
+  `scripts/ci/board.py --contract-body` / `--contract` / `--dor`): `status:blocked` →
+  `status:claimed` on #3117, #3120, #3137, #3150, #3151, #3153, #3154, #3155, #3157, #3159 (the
+  lane branch is pushed and owns them); status comments added on #3111, #3115, #3116, #3117,
+  #3119, #3120, #3121, #3137, #3146, #3147, #3150, #3151, #3152, #3153, #3154, #3155, #3156,
+  #3157, #3158 (absorbed by #3146, kept blocked), #3159 and tracking #3176; Claim blocks and DoD
+  evidence rows filled for lane-complete scenarios; stale facts corrected (#3147 migration
+  0232→0237 + title; #3159 migration 0239 / next free 0240 + title; closed #3100/#3148/#3149
+  refs; `Blocker:` removed where the label left blocked). #3111 stays blocked (BA1.3 waits #3164).
+  #3160/#3184/#3185/#3186/#3067/#3182/#3183/#3298–#3316 untouched.
+- **New follow-up issues opened** (unit contract validated, `board.py --contract` exit 0):
+  #3336 CI-evidence pin path in acceptance manifests; #3337 marketing M-A tenant-A strategy +
+  brand content; #3338 `phase_progress` vs `phases_advance` model-bound stale artefacts;
+  #3339 migration 0240 tenant-composite `architecture_review_calendar.waiver_id` FK; #3340
+  `campaign.create` anchor relations; #3341 `documents.request_publish` M8 gate; #3342 C1
+  `C1-baseline-model` vs plan (needs-human); #3344 studio derived-data currency checks +
+  registry `edited` trigger; #3345 marketing Wave D D1/D3/D5/D6; #3346 missing merqi acceptance
+  verify docs + M5T.5 target + stale M5V receipt.
+- **Studio data refreshed** (`22c3509208`, signed local commit, not pushed):
+  `docs/design/data/issues.json` 1677→**1727** rows, max #3346, generated_at
+  `2026-12-22T06:17:25Z` via `scripts/fetch-issues.sh`; `python3 scripts/build-coverage.py` fixpoint
+  `--check` = 0 (75 projects, 34 screens); `check-claims-feed.py` = 0 (3586 rows); `build-v2-coverage.py`
+  `--check` = 0 (80 rows); `check-coverage.cjs`/`check-data.cjs`/`check-roadmap.cjs`/
+  `check-vocabulary.cjs`/`check-delivery.cjs` = 0; `check-registry-invariants.py --check` = 0
+  (1201 actions). `docs/design/scope.js` and `er-canonical.*.svg` already current from
+  `61bd59295e`. Open automation PR **#3278** (old `issue-registry` refresh) conflicts with this
+  local `issues.json` and should be superseded/closed when the lane merges.
+- Note: local `crates/actions/tests/benefits_trace.rs` modification is the other session's WIP,
+  untouched. Lane is 1 commit ahead of `origin/lane` (`22c3509208` unpushed, per owner direction).
+
+- **NEXT (this lane)**: finish WP-10 round-2 audit if the other session has not (preflight for
+  `ef1760f7a8`/`4044ef7201`), then the ONE lane PR (owner Q2) from `issue/3151-*`, then WP-11
+  (#3161 P-U3), WP-12 (#3162), WP-13 (#3163), WP-14 (#3164), WP-15 (#3165), Phase 3 (#3182, #3183,
+  #3185, #3067) and Phase 4 marketing (#3336, #3337, #3341, #3345, #3346; M-B receipts; Wave D).
