@@ -30,7 +30,9 @@ action path and has **not** been performed — it stays **live-pending**.
   P10→AP-09, P11→AP-10`.
 - **Only textual change:** each payload's rewritten record draft is verbatim from the committed
   source except each retired SPEC §3 principle citation rewritten through `crosswalk.spec_v2_s3`;
-  sentence structure is preserved and the crosswalk entry is cited. Non-principle P-number uses
+  sentence structure is preserved and the crosswalk entry is cited. A parenthetical citation such
+  as `SPEC_V2 §3 P1–P11` is rewritten to its target namespace (`PF-1 v5 AP-01–AP-11`) — the
+  retired `§3 P` prefix is replaced by the PF-1 v5 name, not retained. Non-principle P-number uses
   (priority labels `P0`/`P1`, project dependency `P0`, T12's `§12 P11/P12` delivery-slice part
   citation) are unchanged and are not retired principle citations.
 - **GAPs:** S06c and S16 have no `docs/evidence/record-w4/replay.jsonl` entry (the replay snapshot
