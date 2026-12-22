@@ -423,6 +423,8 @@ async fn unbacked_artefact_creates_and_reports_unbacked() {
 }
 
 /// C-U3.5 — phase advance refuses a stale bound mandatory artefact and leaves the phase open.
+// @verify=PGST.1
+// @verify=PGST.2
 #[tokio::test]
 async fn phase_advance_refuses_stale_bound_mandatory_artefact() {
     let f = arch::fixture().await;
@@ -467,7 +469,7 @@ async fn phase_advance_refuses_stale_bound_mandatory_artefact() {
     }
 
     // Supersede the bound model after the artefact's approval.
-    let _republished = republish_with_new_graph(&f, &model).await;
+    let republished = republish_with_new_graph(&f, &model).await;
 
     let (status, refused) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(status, 409, "a stale binding advanced the phase: {refused}");
@@ -484,6 +486,28 @@ async fn phase_advance_refuses_stale_bound_mandatory_artefact() {
         phase_status(&f, &project, "preliminary").await,
         "open",
         "the refused advance closed Preliminary"
+    );
+
+    // PGST.2: re-bind the artefact to the model's new published revision and hash; the advance
+    // accepts again.
+    let mut rebound_meta = binding_meta(&republished);
+    rebound_meta["snapshot_sha256"] = json!(arch::principles_snapshot_sha256());
+    sqlx::query("UPDATE architecture_artifact SET meta = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(f.seeded.tenant_id)
+        .bind(Uuid::parse_str(&bound_id).expect("the bound artefact id"))
+        .bind(rebound_meta)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("re-bind the artefact to the new published revision");
+    let (status, accepted) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(
+        status, 200,
+        "re-binding did not restore the advance: {accepted}"
+    );
+    assert_eq!(
+        phase_status(&f, &project, "preliminary").await,
+        "accepted",
+        "the restored advance left Preliminary open"
     );
 }
 

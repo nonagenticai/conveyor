@@ -2551,3 +2551,177 @@ async fn cancelled_earlier_phase_node_blocks_snapshot_phase_progress() {
     assert!(b_cell["node"].is_null(), "b has no node row: {b_cell}");
     assert_eq!(phase_cell(row, "a")["node"]["status"], "cancelled", "{row}");
 }
+
+// ── PGST (#3338): model-bound stale mandatory artefacts in phase_progress ─────────────────
+
+/// A model row with one published revision at `content_hash`.
+async fn insert_published_model(db: &common::TestDb, tenant: TenantId, content_hash: &str) -> Uuid {
+    let model: Uuid = sqlx::query_scalar(
+        "INSERT INTO model (tenant_id, language, language_version, title, meta)
+         VALUES ($1, 'archimate', '3.2', 'Bound programme model', '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert model");
+    let revision: Uuid = sqlx::query_scalar(
+        "INSERT INTO revision
+             (tenant_id, entity_type, entity_id, seq, label, content, content_hash, status)
+         VALUES ($1, 'model', $2, 1, 'published', '{}'::jsonb, $3, 'published')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model)
+    .bind(content_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert published revision");
+    sqlx::query(
+        "UPDATE model SET head_revision = 1, published_revision_id = $3
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model)
+    .bind(revision)
+    .execute(&db.super_pool)
+    .await
+    .expect("point the model at its published revision");
+    model
+}
+
+async fn set_artifact_meta(db: &common::TestDb, tenant: TenantId, artifact: Uuid, meta: Value) {
+    sqlx::query("UPDATE architecture_artifact SET meta = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(artifact)
+        .bind(meta)
+        .execute(&db.super_pool)
+        .await
+        .expect("update the artefact meta");
+}
+
+async fn bind_phase_a_artifact_to_model(
+    db: &common::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+    model: Uuid,
+    graph_hash: &str,
+) -> Uuid {
+    let keys = mandatory_keys(db, tenant, "a").await;
+    let bound_key = keys
+        .first()
+        .expect("phase A has a mandatory artefact type")
+        .clone();
+    let bound = approve_standard_artifact(db, tenant, project, "a", &bound_key).await;
+    set_artifact_meta(
+        db,
+        tenant,
+        bound,
+        serde_json::json!({"model_id": model.to_string(), "graph_hash": graph_hash}),
+    )
+    .await;
+    for key in &keys[1..] {
+        approve_standard_artifact(db, tenant, project, "a", key).await;
+    }
+    bound
+}
+
+// @verify=PGST.1
+#[tokio::test]
+async fn phase_progress_marks_stale_model_bound_mandatory_artefact_not_evidenced() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "a"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the architecture project");
+    let model = insert_published_model(&db, tenant, "hash-h").await;
+    let bound = bind_phase_a_artifact_to_model(&db, tenant, project.project, model, "hash-h").await;
+
+    let fresh = snapshot(&db, tenant).await;
+    let row = project_progress(&fresh, "MSP");
+    assert_eq!(
+        phase_cell(row, "a")["state"],
+        "evidenced",
+        "a bound artefact at the published hash is evidenced: {row}"
+    );
+
+    // Republish the model at a new content hash.
+    sqlx::query(
+        "UPDATE revision SET content_hash = 'hash-h2'
+          WHERE tenant_id = $1 AND entity_type = 'model' AND entity_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model)
+    .execute(&db.super_pool)
+    .await
+    .expect("republish the model at a new hash");
+
+    let stale = snapshot(&db, tenant).await;
+    let row = project_progress(&stale, "MSP");
+    let cell = phase_cell(row, "a");
+    assert_eq!(
+        cell["state"], "not-evidenced",
+        "a stale model-bound mandatory artefact was evidenced: {cell}"
+    );
+    assert_eq!(
+        cell["refusal"], "architecture_artifact_model_stale",
+        "the snapshot refusal does not carry the advance refusal code: {cell}"
+    );
+    let detail = cell["refusal_detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&bound.to_string()) && detail.contains("no longer the published revision"),
+        "the refusal does not name the stale artefact and its binding: {cell}"
+    );
+}
+
+// @verify=PGST.2
+#[tokio::test]
+async fn re_binding_the_artefact_restores_the_snapshot_cell() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "a"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the architecture project");
+    let model = insert_published_model(&db, tenant, "hash-h").await;
+    let bound = bind_phase_a_artifact_to_model(&db, tenant, project.project, model, "hash-h").await;
+
+    sqlx::query(
+        "UPDATE revision SET content_hash = 'hash-h2'
+          WHERE tenant_id = $1 AND entity_type = 'model' AND entity_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model)
+    .execute(&db.super_pool)
+    .await
+    .expect("republish the model at a new hash");
+    let stale = snapshot(&db, tenant).await;
+    assert_eq!(
+        phase_cell(project_progress(&stale, "MSP"), "a")["state"],
+        "not-evidenced",
+        "the stale cell was evidenced before re-binding"
+    );
+
+    // Re-bind the artefact to the model's new published revision and hash.
+    set_artifact_meta(
+        &db,
+        tenant,
+        bound,
+        serde_json::json!({"model_id": model.to_string(), "graph_hash": "hash-h2"}),
+    )
+    .await;
+    let restored = snapshot(&db, tenant).await;
+    let row = project_progress(&restored, "MSP");
+    assert_eq!(
+        phase_cell(row, "a")["state"],
+        "evidenced",
+        "re-binding did not restore the phase cell: {row}"
+    );
+}

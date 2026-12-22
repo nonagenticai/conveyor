@@ -991,6 +991,20 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // PGST (#3338): the published content_hash of each model, so `phase_progress` applies the
+    // same bound-model staleness check `advance_phase_tx` already applies. Internal only; the
+    // rows are not published as a snapshot section.
+    let model_publications = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(jsonb_build_object('model_id', t.id, 'content_hash', t.content_hash)), '[]'::jsonb) FROM (
+             SELECT m.id, r.content_hash
+               FROM model m
+               JOIN revision r ON r.tenant_id = m.tenant_id AND r.id = m.published_revision_id
+              WHERE m.tenant_id = $1 AND r.status = 'published'
+         ) t",
+        tenant_id,
+    )
+    .await?;
 
     // `approval_decision` rows that record them. Explicit columns only; the gate metadata and
     // the decision note pass the snapshot's redaction pass like every other public string.
@@ -1448,6 +1462,7 @@ pub async fn snapshot_tx(
         &architecture_reviews,
         &architecture_waivers,
         &architecture_phase_nodes,
+        &model_publications,
     );
 
     // The delivery record (SPEC_V2 §10.1, §10.5.9; #782 P1). A unit follows the same portfolio
@@ -2511,6 +2526,52 @@ fn gate_timestamp(value: Option<&Value>) -> Option<DateTime<Utc>> {
         .map(|stamp| stamp.with_timezone(&Utc))
 }
 
+/// PGST (#3338): the reason a phase's mandatory approved artefact is stale, matching the
+/// refusal `advance_phase_tx` returns through `assert_bound_models_current_tx`.
+fn stale_bound_artifact_refusal(
+    artifact_ids: &[String],
+    artifacts: &[GateArtifact],
+    published_hashes: &HashMap<String, String>,
+) -> Option<(String, String)> {
+    for artifact_id in artifact_ids {
+        let Some(artifact) = artifacts
+            .iter()
+            .find(|artifact| &artifact.id == artifact_id)
+        else {
+            continue;
+        };
+        let Some(model_raw) = artifact
+            .meta
+            .get("model_id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|model| !model.is_empty())
+        else {
+            continue;
+        };
+        let graph_hash = artifact
+            .meta
+            .get("graph_hash")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        let published = published_hashes.get(&model_raw.to_ascii_lowercase());
+        let current_ok = published.is_some_and(|hash| !graph_hash.is_empty() && hash == graph_hash);
+        if current_ok {
+            continue;
+        }
+        let current = match published {
+            Some(hash) => format!(" (the published content_hash is now {hash})"),
+            None => " (the model has no published revision)".to_owned(),
+        };
+        let detail = format!(
+            "the approved artefact {artifact_id} is bound to model {model_raw} at graph hash              {graph_hash:?}, which is no longer the published revision{current}"
+        );
+        return Some(("architecture_artifact_model_stale".to_owned(), detail));
+    }
+    None
+}
+
 /// `architecture.phase_progress`: one entry per project that declares `meta.adm_phase`, has a
 /// contract or carries phase nodes, sorted by project key. Phases `a..h` are always listed;
 /// `preliminary` is listed when declared (case-insensitively) or when the project carries a
@@ -2518,7 +2579,10 @@ fn gate_timestamp(value: Option<&Value>) -> Option<DateTime<Utc>> {
 /// (`evaluate_phase_gate`, shared with `advance_phase_tx`) is satisfied AND — when the project
 /// carries phase nodes — the phase's own node (when present) is accepted and no earlier node is
 /// non-accepted (open or cancelled), so no later phase is reported evidenced ahead of its gate.
-/// `next_required` is the first phase the gate would refuse.
+/// `next_required` is the first phase the gate would refuse. PGST (#3338): a phase whose
+/// mandatory approved artefact binds a model whose published content_hash has moved past the
+/// artefact's graph_hash is `not-evidenced` with the same `architecture_artifact_model_stale`
+/// code `architecture.phases_advance` returns.
 #[allow(clippy::too_many_arguments)]
 fn phase_progress(
     projects: &Value,
@@ -2529,7 +2593,20 @@ fn phase_progress(
     reviews: &Value,
     waivers: &Value,
     phase_nodes: &Value,
+    model_publications: &Value,
 ) -> Value {
+    let published_hashes: HashMap<String, String> = model_publications
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| {
+            Some((
+                row.get("model_id")?.as_str()?.to_ascii_lowercase(),
+                row.get("content_hash")?.as_str()?.to_owned(),
+            ))
+        })
+        .collect();
     let standard_rows: Vec<GateArtifactType> = standard
         .as_array()
         .map(Vec::as_slice)
@@ -2841,9 +2918,20 @@ fn phase_progress(
             // absent (legacy/partial node sets); the zero-node baseline stays unblocked because
             // earlier_unaccepted_phase is false when no nodes exist.
             let node_blocks = earlier_blocked || (node_present && !node_accepted);
-            let evidenced = gate_result.is_ok() && !node_blocks;
+            // PGST (#3338): the snapshot cell and `architecture.phases_advance` agree on a
+            // model-bound stale mandatory artefact.
+            let stale_refusal = match &gate_result {
+                Ok(satisfied) => stale_bound_artifact_refusal(
+                    &satisfied.artifact_ids,
+                    &artifacts_rows,
+                    &published_hashes,
+                ),
+                Err(_) => None,
+            };
+            let evidenced = gate_result.is_ok() && stale_refusal.is_none() && !node_blocks;
             let refusal = match &gate_result {
                 Err(refusal) => Some((refusal.code().to_owned(), refusal.detail())),
+                Ok(_) if stale_refusal.is_some() => stale_refusal,
                 Ok(_) if node_present && !node_accepted => Some((
                     "architecture_phase_not_accepted".to_owned(),
                     format!(
