@@ -32,6 +32,8 @@ mod render;
 mod slice;
 #[path = "slug.rs"]
 mod slug;
+#[path = "source_attribution.rs"]
+mod source_attribution;
 #[path = "validate.rs"]
 mod validate;
 #[path = "vocabulary.rs"]

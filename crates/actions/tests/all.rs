@@ -408,6 +408,8 @@ mod generate_image;
 mod generate_svg;
 #[path = "github_app_credential.rs"]
 mod github_app_credential;
+#[path = "github_channel.rs"]
+mod github_channel;
 #[path = "github_client.rs"]
 mod github_client;
 #[path = "github_reads.rs"]

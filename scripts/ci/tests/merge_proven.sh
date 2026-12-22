@@ -220,6 +220,61 @@ assert rc == 0 and out == "false" and "shard-plan" in err, (rc, out, err)
 print("ok: ci-flow.merge-proven-skip.3 the pre-marker live run is not proven without its plan marker; marked designed-skip runs are proven")
 PY
 
+# ---- docs-only merge_queue proof (CI-LATENCY.1) ---------------------------------------------
+python3 - "$tmp" <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+
+tmp = Path(sys.argv[1])
+sha = "a" * 40
+def job(name, conclusion="success"):
+    return {"name": name, "conclusion": conclusion}
+def run_capture(name, jobs):
+    path = tmp / name
+    path.write_text(json.dumps({"id": 77, "head_sha": sha, "status": "completed",
+                                "conclusion": "success", "jobs": jobs}))
+    return path
+base_jobs = [
+    job("checks"), job("policy"), job("secret-scan"), job("no-private-refs"),
+    job("checks-merge"), job("shard-plan (docs-only)", "skipped"),
+    *[job(f"checks-shard ({n})", "skipped") for n in range(1, 9)],
+    job("checks-fast", "skipped"), job("checks-build", "skipped"),
+    job("checks-doc", "skipped"), job("design-pack", "skipped"),
+    job("design-precheck", "skipped"), job("image", "skipped"), job("service-image", "skipped"),
+]
+web = tmp / "docs-web.json"
+web.write_text(json.dumps({"id": 2, "head_sha": sha, "conclusion": "success",
+                           "jobs": [{"name": "web-gate", "conclusion": "success"}]}))
+walk = tmp / "docs-walk.json"
+walk.write_text(json.dumps({"id": 3, "head_sha": sha, "conclusion": "success",
+                            "jobs": [{"name": "walk-gate", "conclusion": "success"}]}))
+def run(ci):
+    cp = subprocess.run(
+        [sys.executable, "scripts/ci/merge_proven.py", "--run-json", str(ci), "--sha", sha,
+         "--web-run-json", str(web), "--walk-run-json", str(walk)],
+        capture_output=True, text=True, check=False)
+    return cp.returncode, cp.stdout.strip(), cp.stderr.strip()
+
+ok = run_capture("docs-only.json", base_jobs)
+rc, out, err = run(ok)
+assert rc == 0 and out == "true", (rc, out, err)
+print("ok: CI-LATENCY.1 docs-only queue run with the skipped docs-only marker is proven")
+
+no_marker = run_capture("docs-only-no-marker.json", [j for j in base_jobs if j["name"] != "shard-plan (docs-only)"])
+rc, out, err = run(no_marker)
+assert rc == 0 and out == "false" and "shard-plan" in err, (rc, out, err)
+bad_marker = run_capture("docs-only-bad-marker.json", [
+    {**j, "name": "shard-plan (docs-only-typo)"} if j["name"] == "shard-plan (docs-only)" else j
+    for j in base_jobs])
+rc, out, err = run(bad_marker)
+assert rc == 0 and out == "false" and "shard-plan" in err, (rc, out, err)
+bad_shard = run_capture("docs-only-bad-shard.json", [
+    {**j, "conclusion": "failure"} if j["name"] == "checks-shard (1)" else j for j in base_jobs])
+rc, out, err = run(bad_shard)
+assert rc == 0 and out == "false" and "checks-shard" in err, (rc, out, err)
+print("ok: CI-LATENCY.1 a docs-only skip without a valid docs-only marker or with a red shard is not proven")
+PY
+
 # ---- #2852: proven main pushes skip the heavy web/walk suites; web classifies the whole stack --
 job_block() {
   awk -v job="$1" '$0 ~ "^  " job ":$" {f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' "$2"
@@ -228,12 +283,12 @@ mergeproven_block() {
   awk '/^      - id: mergeproven$/ { f=1 } f && /^      - / && !/^      - id: mergeproven$/ { exit } f' "$1"
 }
 
-proven_step_gaps() { # <workflow> -> missing parts, one per line
-  local wf="$1" out="" step cls perm
+proven_step_gaps() { # <workflow> <gate-job> -> missing parts, one per line
+  local wf="$1" gate="$2" out="" step cls perm
   step="$(mergeproven_block "$wf")"
-  cls="$(job_block classify "$wf")"
+  cls="$(job_block "$gate" "$wf")"
   if ! grep -qF -- '- id: mergeproven' "$wf"; then
-    out+="classify has no mergeproven step; "
+    out+="the gate job has no mergeproven step; "
   fi
   if ! grep -qF "github.event_name == 'push' && github.ref == 'refs/heads/main'" <<<"$step"; then
     out+="the mergeproven step has no push-main guard; "
@@ -245,25 +300,37 @@ proven_step_gaps() { # <workflow> -> missing parts, one per line
     out+="the mergeproven step is not fail-closed false; "
   fi
   if ! grep -qF 'merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}' <<<"$cls"; then
-    out+="classify has no merge_proven output; "
+    out+="the gate job has no merge_proven output; "
   fi
   for perm in 'contents: read' 'pull-requests: read' 'actions: read'; do
     if ! grep -qF "$perm" <<<"$cls"; then
-      out+="classify lacks the '$perm' permission; "
+      out+="the gate job lacks the '$perm' permission; "
     fi
   done
   printf '%s' "$out"
 }
 
 web_gaps() {
-  local wf=".github/workflows/web.yml" out="" web_job
-  out+="$(proven_step_gaps "$wf")"
-  web_job="$(job_block web "$wf")"
-  if ! grep -qF "needs.classify.outputs.ui == 'true'" <<<"$web_job"; then
-    out+="web lost its ui condition; "
+  local wf=".github/workflows/web.yml" out="" gate
+  out+="$(proven_step_gaps "$wf" web-gate)"
+  gate="$(job_block web-gate "$wf")"
+  if grep -qE '^  (classify|web):$' "$wf"; then
+    out+="web.yml still has a separate classify/web job; "
   fi
-  if ! grep -qF "!(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true')" <<<"$web_job"; then
-    out+="web has no proven push skip; "
+  if ! grep -qF 'id: changed' <<<"$gate" || ! grep -qF 'id: mergeproven' <<<"$gate"; then
+    out+="web-gate does not own the classifier steps; "
+  fi
+  if ! grep -qF "steps.changed.outputs.ui == 'true'" <<<"$gate"; then
+    out+="web-gate lost its ui condition; "
+  fi
+  if ! grep -qF "steps.mergeproven.outputs.merge_proven == 'true'" <<<"$gate"; then
+    out+="web-gate has no proven push skip; "
+  fi
+  if ! grep -qF 'ui: ${{ steps.changed.outputs.ui }}' <<<"$gate"; then
+    out+="web-gate lost its ui output; "
+  fi
+  if ! grep -qF 'run: bash scripts/ci/web-gate-decision.sh' <<<"$gate"; then
+    out+="web-gate does not run the gate decision script; "
   fi
   if ! grep -qF 'MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}' "$wf"; then
     out+="classify does not read merge_group.base_ref; "
@@ -278,21 +345,29 @@ web_gaps() {
 }
 
 walk_gaps() {
-  local wf=".github/workflows/walk.yml" out="" c w
-  out+="$(proven_step_gaps "$wf")"
-  c="$(job_block census "$wf")"
-  w="$(job_block walk "$wf")"
-  if ! grep -qF "needs.classify.outputs.walk == 'true'" <<<"$c"; then
-    out+="census lost its walk condition; "
+  local wf=".github/workflows/walk.yml" out="" gate
+  out+="$(proven_step_gaps "$wf" walk-gate)"
+  gate="$(job_block walk-gate "$wf")"
+  if grep -qE '^  (classify|census|walk):$' "$wf"; then
+    out+="walk.yml still has a separate classify/census/walk job; "
   fi
-  if ! grep -qF "needs.classify.outputs.walk == 'true'" <<<"$w"; then
-    out+="walk lost its walk condition; "
+  if ! grep -qF 'id: changed' <<<"$gate" || ! grep -qF 'id: mergeproven' <<<"$gate"; then
+    out+="walk-gate does not own the classifier steps; "
   fi
-  if ! grep -qF "!(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true')" <<<"$c"; then
-    out+="census has no proven push skip; "
+  if ! grep -qF "steps.changed.outputs.walk == 'true'" <<<"$gate"; then
+    out+="walk-gate lost its walk condition; "
   fi
-  if ! grep -qF "!(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true')" <<<"$w"; then
-    out+="walk has no proven push skip; "
+  if ! grep -qF "steps.mergeproven.outputs.merge_proven == 'true'" <<<"$gate"; then
+    out+="walk-gate has no proven push skip; "
+  fi
+  if ! grep -qF 'walk: ${{ steps.changed.outputs.walk }}' <<<"$gate"; then
+    out+="walk-gate lost its walk output; "
+  fi
+  if ! grep -qF 'run: bash scripts/ci/walk-gate-decision.sh' <<<"$gate"; then
+    out+="walk-gate does not run the gate decision script; "
+  fi
+  if ! grep -qF 'needs: [walk-gate]' "$wf"; then
+    out+="publish does not need the folded walk-gate job; "
   fi
   printf '%s' "$out"
 }

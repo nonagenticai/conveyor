@@ -17,7 +17,11 @@ const CAPTURE_URL: &str = "https://example.test/captured-page";
 const CAPTURE_BODY: &str = "# Captured page\n\nStatic text for the capture index.\n";
 const SLUG: &str = "lineage-article";
 const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-const ARTICLE_HTML: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
+const ARTICLE_HTML: &str = "<!--build\n\
+    published: 2026-12-21\n\
+    updated: 2026-12-21\n\
+    -->\n\
+    <!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
      bounded queue sets the pace of the whole line.</p></section></main>";
 
 fn b64(bytes: &[u8]) -> String {

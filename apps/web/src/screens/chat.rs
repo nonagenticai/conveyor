@@ -44,6 +44,8 @@ pub struct Turn {
 pub struct TurnPage {
     #[serde(default)]
     pub items: Vec<Turn>,
+    #[serde(default)]
+    pub next_seq: Option<i32>,
 }
 
 /// One page of the caller's conversations (`GET /api/copilot/conversations`).
@@ -66,10 +68,21 @@ pub struct Conversation {
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
+/// The last row of a conversations page: the next request continues before it.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct BeforeCursor {
+    #[serde(default)]
+    pub updated_at: String,
+    #[serde(default)]
+    pub id: String,
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct ConversationsPage {
     #[serde(default)]
     pub items: Vec<Conversation>,
+    #[serde(default)]
+    pub next_before: Option<BeforeCursor>,
 }
 
 /// One conversational seat from `GET /api/copilot/agents`.
@@ -234,17 +247,31 @@ pub async fn fetch_surface(
     Ok(response.surface)
 }
 
-/// Fetch a conversation's turns (the last 100; newest first in the rail is the server's order,
-/// ascending by `seq`).
+/// Fetch every turn of a conversation, following `next_seq` (`after_seq=`) so a long
+/// conversation does not silently truncate at the first page. The server returns turns
+/// ascending by `seq`; a non-advancing or repeated cursor stops the walk.
 pub async fn fetch_turns(client: &Client, conversation_id: &str) -> Result<Vec<Turn>, ApiError> {
-    let value = client
-        .get(&format!(
-            "/api/copilot/conversations/{conversation_id}/turns?limit=100"
-        ))
-        .await?;
-    let page: TurnPage = serde_json::from_value(value)
-        .map_err(|error| ApiError::Network(format!("turns: {error}")))?;
-    Ok(page.items)
+    const MAX_PAGES: usize = 50;
+    let mut all = Vec::new();
+    let mut after_seq: Option<i32> = None;
+    for _ in 0..MAX_PAGES {
+        let mut path = format!("/api/copilot/conversations/{conversation_id}/turns?limit=100");
+        if let Some(seq) = after_seq {
+            path.push_str(&format!("&after_seq={seq}"));
+        }
+        let value = client.get(&path).await?;
+        let page: TurnPage = serde_json::from_value(value)
+            .map_err(|error| ApiError::Network(format!("turns: {error}")))?;
+        all.extend(page.items);
+        after_seq = match page.next_seq {
+            Some(next) if after_seq.is_none_or(|prev| next > prev) => Some(next),
+            _ => None,
+        };
+        if after_seq.is_none() {
+            break;
+        }
+    }
+    Ok(all)
 }
 
 // ── subject derived from the route ──────────────────────────────────────────────────────────
@@ -687,20 +714,44 @@ pub fn ChatRail() -> impl IntoView {
         let client = ctx.client();
         async move {
             let subject = route_subject(&path);
-            let mut path_q = String::from("/api/copilot/conversations?limit=50");
-            // Only a row-anchored subject filters the list: `/approvals` has no single row, so
-            // its conversations are created without a subject pair and the list stays unfiltered.
-            if let Some(subject) = &subject
-                && let Some(id) = &subject.id
-            {
-                path_q.push_str("&subject_kind=");
-                path_q.push_str(&url_encode(subject.kind));
-                path_q.push_str("&subject_id=");
-                path_q.push_str(&url_encode(id));
+            const MAX_PAGES: usize = 50;
+            let mut all = Vec::new();
+            let mut before: Option<BeforeCursor> = None;
+            let mut seen = std::collections::HashSet::new();
+            for _ in 0..MAX_PAGES {
+                let mut path_q = String::from("/api/copilot/conversations?limit=50");
+                // Only a row-anchored subject filters the list: `/approvals` has no single row, so
+                // its conversations are created without a subject pair and the list stays unfiltered.
+                if let Some(subject) = &subject
+                    && let Some(id) = &subject.id
+                {
+                    path_q.push_str("&subject_kind=");
+                    path_q.push_str(&url_encode(subject.kind));
+                    path_q.push_str("&subject_id=");
+                    path_q.push_str(&url_encode(id));
+                }
+                if let Some(cursor) = before.as_ref() {
+                    if !seen.insert((cursor.updated_at.clone(), cursor.id.clone())) {
+                        break;
+                    }
+                    path_q.push_str("&before_updated_at=");
+                    path_q.push_str(&url_encode(&cursor.updated_at));
+                    path_q.push_str("&before_id=");
+                    path_q.push_str(&url_encode(&cursor.id));
+                }
+                let value = client.get(&path_q).await?;
+                let page: ConversationsPage = serde_json::from_value(value)
+                    .map_err(|error| ApiError::Network(format!("conversations: {error}")))?;
+                all.extend(page.items);
+                before = page.next_before;
+                if before.is_none() {
+                    break;
+                }
             }
-            let value = client.get(&path_q).await?;
-            serde_json::from_value::<ConversationsPage>(value)
-                .map_err(|error| ApiError::Network(format!("conversations: {error}")))
+            Ok::<ConversationsPage, ApiError>(ConversationsPage {
+                items: all,
+                next_before: None,
+            })
         }
     });
     let retry_conversations = Callback::new(move |_| conversations.refetch());

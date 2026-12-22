@@ -236,6 +236,12 @@ this plan.
 - **A coarse B04 dossier slice.** The writer either receives more than its beat or overruns the
   prompt budget and is refused. Mitigation: both outcomes are visible, never silently patched by
   truncation; the remedy is a narrower slice in B04.
+- **A repository-path claim is an artefact, not an external citation.** The writer and
+  synthesiser prompts cite a claim whose locator names a conveyor repository path by its
+  repository path or typed artefact ref in the mechanism/evidence beat, never as
+  `{{cite:<source-id>, § ...}}`; an external citation uses only a section heading or capture URL
+  of the captured external source, and the article gate refuses a repository-path section as a
+  source section citation.
 - **A thin slice bounds the argument.** The writer cannot fetch an omitted artefact, so the
   `mechanism` beat is limited to the evidence it was given. Mitigation: an open question in
   `frontier` or a refusal, never invention.

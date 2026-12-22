@@ -60,8 +60,10 @@ pub struct RetrievalTargets {
 pub struct Retrieval {
     /// The packs that contributed (`<key>@<version>`), in binding order.
     pub packs: Vec<String>,
-    /// The upstream hit documents, in pack order.
+    /// The upstream hit documents, in pack order, truncated to the requested `top_k`.
     pub hits: Vec<Value>,
+    /// How many combined upstream hits were dropped by the `top_k` truncation.
+    pub dropped: usize,
     /// True when at least one optional pack was skipped or empty.
     pub degraded: bool,
     /// Human-readable degradation notes; never a substitute for a failed required pack.
@@ -168,6 +170,7 @@ pub async fn retrieve(
         return Ok(Retrieval {
             packs,
             hits,
+            dropped: 0,
             degraded: false,
             warnings,
         });
@@ -272,10 +275,12 @@ pub async fn retrieve(
         ));
     }
 
+    let dropped = hits.len().saturating_sub(top_k as usize);
     hits.truncate(top_k as usize);
     Ok(Retrieval {
         packs,
         hits,
+        dropped,
         degraded: !warnings.is_empty(),
         warnings,
     })

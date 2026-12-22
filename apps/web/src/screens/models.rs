@@ -28,6 +28,7 @@ use crate::api::{ApiError, Client, InvokeOptions, Page, problem};
 use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
 use crate::evidence::{EvidenceDialog, GateEvidence};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 // ── the documents the actions return ─────────────────────────────────────────────────────
@@ -308,20 +309,7 @@ fn load_models(ctx: AppCtx) -> LocalResource<Result<Vec<ModelOut>, ApiError>> {
         // Every reactive input is read before the first await.
         let _tenant = ctx.tenant.get();
         let client = ctx.client();
-        async move {
-            let page: Page<ModelOut> = parse(
-                client
-                    .invoke(
-                        "models.list",
-                        json!({"limit": 100}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "models",
-            )?;
-            Ok(page.items)
-        }
+        async move { read_all_items::<ModelOut>(&client, "models.list", json!({"limit": 100})).await }
     })
 }
 
@@ -528,17 +516,12 @@ where
                     .output,
                 "model",
             )?;
-            let views: Page<ViewOut> = parse(
-                client
-                    .invoke(
-                        "model_views.list",
-                        json!({"model_id": id, "limit": 100}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "model views",
-            )?;
+            let views: Vec<ViewOut> = read_all_items::<ViewOut>(
+                &client,
+                "model_views.list",
+                json!({"model_id": id, "limit": 100}),
+            )
+            .await?;
             let traceability = if has_traceability {
                 Some(parse::<TraceabilityOut>(
                     client
@@ -588,7 +571,7 @@ where
             };
             Ok(DetailData {
                 model,
-                views: views.items,
+                views,
                 traceability,
                 links,
             })

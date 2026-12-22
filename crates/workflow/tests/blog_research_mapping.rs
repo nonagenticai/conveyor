@@ -60,12 +60,10 @@ fn compose_keeps_real_source_id_and_refuses_unmappable() {
     let plan = vec![ResearchItem {
         id: "research-1".to_owned(),
         question: "RQ-8:supports".to_owned(),
-        source_ids: vec![
-            "https://www.lean.org/lexicon-terms/visual-management/".to_owned(),
-            "imai-gemba-kaizen".to_owned(),
-        ],
-        sources: "https://www.lean.org/lexicon-terms/visual-management/, imai-gemba-kaizen"
-            .to_owned(),
+        source_ids: vec!["imai-gemba-kaizen".to_owned()],
+        artefact_ids: vec!["https://www.lean.org/lexicon-terms/visual-management/".to_owned()],
+        sources: "imai-gemba-kaizen".to_owned(),
+        artefacts: "https://www.lean.org/lexicon-terms/visual-management/".to_owned(),
     }];
     let sources = vec!["imai-gemba-kaizen".to_owned()];
 
@@ -78,24 +76,32 @@ fn compose_keeps_real_source_id_and_refuses_unmappable() {
     let composed = compose_research_with_plan(&real, &plan, &sources).expect("real id passes");
     assert_eq!(composed[0]["source_id"], json!("imai-gemba-kaizen"));
 
-    // A non-source candidate URL maps to the item's brief source id too.
+    // A URL/artefact candidate is never mapped to the brief source id: it refuses as an artefact.
     let url = vec![json!({"output": json!({
         "source_id": "https://www.lean.org/lexicon-terms/visual-management/",
         "kind": "secondary",
         "claims": [{"text": "A claim.", "locator": "§ 1"}]
     }).to_string()})];
-    let composed = compose_research_with_plan(&url, &plan, &sources).expect("candidate maps");
-    assert_eq!(composed[0]["source_id"], json!("imai-gemba-kaizen"));
+    let refused_url = compose_research_with_plan(&url, &plan, &sources)
+        .expect_err("an artefact URL candidate refuses instead of mapping");
+    assert_eq!(refused_url.code, "invalid_research_item");
+    assert!(
+        refused_url.detail.contains("artifact") || refused_url.detail.contains("artefact"),
+        "{}",
+        refused_url.detail
+    );
 
     // An item with no brief source id candidate cannot be mapped and refuses, never guesses.
     let artefact_only_plan = vec![ResearchItem {
         id: "research-1".to_owned(),
         question: "RQ-8:supports".to_owned(),
-        source_ids: vec![
+        source_ids: vec![],
+        artefact_ids: vec![
             "https://www.lean.org/lexicon-terms/visual-management/".to_owned(),
             "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
         ],
-        sources: "https://www.lean.org/lexicon-terms/visual-management/, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
+        sources: String::new(),
+        artefacts: "https://www.lean.org/lexicon-terms/visual-management/, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
     }];
     let loop_item = vec![json!({"output": json!({
         "source_id": "research-1",
@@ -117,7 +123,9 @@ fn compose_keeps_real_source_id_and_refuses_unmappable() {
         id: "research-1".to_owned(),
         question: "RQ-8:supports".to_owned(),
         source_ids: vec!["imai-gemba-kaizen".to_owned(), "goldratt-goal".to_owned()],
+        artefact_ids: vec![],
         sources: "imai-gemba-kaizen, goldratt-goal".to_owned(),
+        artefacts: String::new(),
     }];
     let ambiguous = compose_research_with_plan(
         &loop_item,
@@ -167,6 +175,8 @@ fn compose_maps_live_joined_candidate_source_ids() {
             "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream".to_owned(),
         ],
         sources: "https://www.lean.org/lexicon-terms/visual-management/, imai-gemba-kaizen, nonagenticai/conveyor docs/SPEC_V2.md §4.7 computed queues, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let loop_outputs = vec![json!({"output": live})];
     let composed =
@@ -212,6 +222,8 @@ fn compose_refuses_invalid_joined_and_ambiguous_source_ids() {
             "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
         ],
         sources: "https://www.lean.org/lexicon-terms/visual-management/, imai-gemba-kaizen, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let sources = vec!["imai-gemba-kaizen".to_owned()];
     let output = |source_id: &str| {
@@ -250,6 +262,8 @@ fn compose_refuses_invalid_joined_and_ambiguous_source_ids() {
             "https://example.test/a".to_owned(),
         ],
         sources: "imai-gemba-kaizen, goldratt-goal, https://example.test/a".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let ambiguous = compose_research_with_plan(
         &output("https://example.test/a, imai-gemba-kaizen"),
@@ -273,6 +287,8 @@ fn compose_refuses_invalid_joined_and_ambiguous_source_ids() {
             "https://example.test/b".to_owned(),
         ],
         sources: "https://example.test/a, https://example.test/b".to_owned(),
+        artefact_ids: vec![],
+        artefacts: String::new(),
     }];
     let no_brief = compose_research_with_plan(
         &output("https://example.test/a, https://example.test/b"),

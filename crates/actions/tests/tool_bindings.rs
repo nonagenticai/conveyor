@@ -468,3 +468,77 @@ async fn exactly_one_target_including_the_agent() {
         "a refused create writes nothing"
     );
 }
+
+/// `tool_bindings.list` pages by keyset: pages never repeat or skip a grant, the last page
+/// carries no `next_cursor`, and a malformed cursor is a typed `422 invalid_cursor`.
+#[tokio::test]
+async fn list_pages_by_keyset_and_refuses_a_bad_cursor() {
+    let fixture = Fixture::new().await;
+    let toolkit_id = fixture.toolkit_id("coding").await;
+
+    let mut created = Vec::new();
+    for _ in 0..5 {
+        let run_id = fixture.pinned_run(None).await;
+        let (status, body) = fixture
+            .invoke(
+                "tool_bindings.create",
+                json!({ "run_id": run_id, "toolkit_id": toolkit_id, "effect_ceiling": "read" }),
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        created.push(body["output"]["id"].as_str().expect("id").to_owned());
+    }
+
+    let mut seen = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let input = match &cursor {
+            Some(cursor) => json!({ "page": { "limit": 2, "cursor": cursor } }),
+            None => json!({ "page": { "limit": 2 } }),
+        };
+        let (status, body) = fixture.invoke("tool_bindings.list", input).await;
+        assert_eq!(status, 200, "{body}");
+        let page = &body["output"];
+        let items = page["items"].as_array().expect("output.items");
+        assert!(items.len() <= 2, "page size is respected: {page}");
+        seen.extend(
+            items
+                .iter()
+                .map(|row| row["id"].as_str().expect("id").to_owned()),
+        );
+        pages += 1;
+        cursor = page
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .filter(|cursor| !cursor.is_empty())
+            .map(str::to_owned);
+        if cursor.is_none() {
+            break;
+        }
+        assert!(pages < 10, "the cursor never repeats: {body}");
+    }
+    assert_eq!(pages, 3, "five grants at two per page is three pages");
+    assert_eq!(seen.len(), 5, "no grant repeats across pages: {seen:?}");
+    let mut unique = seen.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), 5, "no grant repeats across pages: {seen:?}");
+    let mut expected = created.clone();
+    expected.sort();
+    assert_eq!(unique, expected, "every grant appears exactly once");
+
+    let (status, body) = fixture
+        .invoke(
+            "tool_bindings.list",
+            json!({ "page": { "cursor": "not-a-cursor" } }),
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
+        "a malformed cursor names the field: {body}"
+    );
+}

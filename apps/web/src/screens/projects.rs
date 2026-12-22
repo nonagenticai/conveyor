@@ -15,12 +15,12 @@ use leptos_router::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill};
 use crate::models::{ProgrammeOut, ProjectOut, ProjectView};
 use crate::screens::outputs::ProjectDeliverables;
 use crate::screens::v2::load_projects;
-use crate::screens::v2_data::read_rows;
+use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::work_package::WorkPackagePanel;
 use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
@@ -89,15 +89,9 @@ pub fn ProjectsIndex() -> impl IntoView {
         let read_programmes = ctx.has_action("programmes.list");
         async move {
             let projects = load_projects(&client).await?;
-            let programmes = if read_programmes {
-                client
-                    .invoke("programmes.list", json!({ "limit": 200 }), options())
+            let programmes: Vec<ProgrammeOut> = if read_programmes {
+                read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
                     .await
-                    .ok()
-                    .and_then(|invocation| {
-                        serde_json::from_value::<Page<ProgrammeOut>>(invocation.output).ok()
-                    })
-                    .map(|page| page.items)
                     .unwrap_or_default()
             } else {
                 Vec::new()
@@ -394,15 +388,9 @@ pub fn ProjectWorkspace() -> impl IntoView {
                     .map_err(|error| ApiError::Network(format!("the project: {error}")))?,
             )
             .map_err(|error| ApiError::Network(format!("the project: {error}")))?;
-            let programmes = if read_programmes {
-                client
-                    .invoke("programmes.list", json!({ "limit": 200 }), options())
+            let programmes: Vec<ProgrammeOut> = if read_programmes {
+                read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
                     .await
-                    .ok()
-                    .and_then(|invocation| {
-                        serde_json::from_value::<Page<ProgrammeOut>>(invocation.output).ok()
-                    })
-                    .map(|page| page.items)
                     .unwrap_or_default()
             } else {
                 Vec::new()
@@ -465,6 +453,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
                         .map(|programme| programme.name.clone())
                         .unwrap_or_else(|| "—".to_owned());
                     let boards = view.boards;
+                    let repositories = view.repositories;
                     let wbs_for_overview = wbs.clone();
                     let wbs_for_packages = wbs.clone();
                     let project_for_header = project.clone();
@@ -521,7 +510,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
                                 <Registers project_id=project.id.clone()/>
                             }.into_any(),
                             _ => view! {
-                                <Overview project=project.clone() boards=boards.clone() nodes=wbs_for_overview.clone() pm=pm_for_overview.clone()/>
+                                <Overview project=project.clone() boards=boards.clone() repositories=repositories.clone() nodes=wbs_for_overview.clone() pm=pm_for_overview.clone()/>
                             }.into_any(),
                         }}
                     }.into_any()
@@ -535,6 +524,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
 fn Overview(
     project: ProjectOut,
     boards: Vec<crate::models::BoardOut>,
+    repositories: Vec<crate::models::RepositoryLinkOut>,
     nodes: Vec<WbsRow>,
     pm: Option<Result<Value, String>>,
 ) -> impl IntoView {
@@ -581,6 +571,33 @@ fn Overview(
                         <dt>"Accepted nodes"</dt>
                         <dd>{accepted}</dd>
                     </dl>
+                </div>
+            </section>
+            <section class="panel" data-testid="project-repositories">
+                <div class="panel-head">
+                    <h2>"Repositories"</h2>
+                    <span class="badge">{repositories.len()}</span>
+                </div>
+                <div class="panel-body">
+                    {if repositories.is_empty() {
+                        view! { <Empty message="No repository is linked to this project.".to_owned()/> }.into_any()
+                    } else {
+                        view! {
+                            <table class="table" data-testid="project-repositories-table">
+                                <thead><tr><th>"Repository"</th><th>"Provider"</th><th>"Branch"</th><th>"Role"</th></tr></thead>
+                                <tbody>
+                                    {repositories.into_iter().map(|repository| view! {
+                                        <tr data-testid="project-repository-row" data-repository=repository.id.clone()>
+                                            <td class="mono">{repository.url.clone()}</td>
+                                            <td>{repository.provider.clone()}</td>
+                                            <td>{repository.default_branch.clone()}</td>
+                                            <td>{repository.role.clone()}</td>
+                                        </tr>
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }.into_any()
+                    }}
                 </div>
             </section>
             <section class="panel" data-testid="project-boards">
@@ -989,7 +1006,7 @@ fn Registers(project_id: String) -> impl IntoView {
             if !can_read {
                 return Ok::<_, ApiError>(Vec::new());
             }
-            read_rows(&client, "registers.list", json!({ "project_id": id })).await
+            read_all_rows(&client, "registers.list", json!({ "project_id": id })).await
         }
     });
     let retry = Callback::new(move |_| register.refetch());

@@ -18,6 +18,7 @@ DEFAULT_SPECS=(
   apps/web/e2e/improve.spec.ts
   apps/web/e2e/procedures.spec.ts
   apps/web/e2e/data-governance.spec.ts
+  apps/web/e2e/execution.spec.ts
 )
 if [ "$#" -gt 0 ]; then
   SPECS=("$@")

@@ -107,7 +107,10 @@ pub(crate) fn spend_slot(call: &InferenceCallRow) -> SpendSlot {
     if call.outcome != "ok" {
         return SpendSlot::Failed;
     }
-    // The explicit role is the truth for every row the current writer produced.
+    // The explicit role is the truth for every row the current writer produced. `audit` is an
+    // eval audit's tier-3 reviewer (or any other audit-role call on the run): reviewer spend,
+    // priced in the judge slot. The prompt audit's own call carries no `eval_run_id`, so it
+    // never joins a run's ledger read.
     match call.call_role.as_deref() {
         Some("judge") | Some("audit") => return SpendSlot::Judge,
         Some("subject") | Some("attempt") => return SpendSlot::Subject,

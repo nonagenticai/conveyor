@@ -38,6 +38,8 @@ mod collaboration_graph;
 mod content_procedures_seed;
 #[path = "context_manifest_race.rs"]
 mod context_manifest_race;
+#[path = "context_manifest_schema.rs"]
+mod context_manifest_schema;
 #[path = "demo_gate.rs"]
 mod demo_gate;
 #[path = "eval_climb_schema.rs"]

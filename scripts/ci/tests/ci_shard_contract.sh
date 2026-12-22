@@ -52,6 +52,8 @@
 # @verify=ci-flow.early-format.3 — a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately
 # @verify=ci-flow.early-format.4 — checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green
 # @verify=ci-flow.early-format.5 — checks names a failed checks-early and tolerates its legitimate skip
+# @verify=CI-LATENCY.5 — doctests run in checks-doc with Postgres/Redis; checks-shard has no doctest
+#                         step; checks-merge and checks require it and accept its path-gated skip
 # @verify=ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images
 # @verify=ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image
 # @verify=ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved
@@ -65,6 +67,7 @@ WF=.github/workflows/ci-public.yml
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
+export DOCS_ONLY=false GENERATED_ONLY=false
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
@@ -128,7 +131,7 @@ def job_condition(job: str, *, require_if: bool = True) -> tuple[str | None, int
 
 shard_condition, shard_end = job_condition("checks-shard")
 build_condition, _ = job_condition("checks-build")
-doc_condition, _ = job_condition("checks-doc")
+doc_condition, doc_end = job_condition("checks-doc")
 merge_condition, _merge_end = job_condition("checks-merge")
 checks_fast_condition, _ = job_condition("checks-fast")
 checks_early_condition, _ = job_condition("checks-early")
@@ -205,6 +208,23 @@ exemptions = [
 ]
 if exemptions:
     fail("a checks-shard `if:` still exempts pull_request: " + "; ".join(exemptions))
+
+# CI-LATENCY.5: doctests live in their own checks-doc job, not inside checks-shard (shard 1).
+doc_start = next(i for i, line in enumerate(lines) if line.strip() == "checks-doc:")
+doc_text = "\n".join(lines[doc_start:doc_end])
+if "run: cargo test --doc --locked" not in doc_text:
+    fail("checks-doc does not run the workspace doctests")
+if "postgres:19" not in doc_text or "redis:8.10.1-alpine" not in doc_text:
+    fail("checks-doc does not start Postgres 19 and Redis")
+if "cargo test --doc" in shard_text:
+    fail("checks-shard still carries a doctest step")
+if not re.search(r"needs: \[[^\]]*checks-doc", "\n".join(lines[merge_start:_merge_end])):
+    fail("checks-merge does not depend on checks-doc")
+# The required aggregate context needs checks-doc too.
+checks_start = next(i for i, line in enumerate(lines) if line.strip() == "checks:")
+checks_block_text = "\n".join(lines[checks_start:])
+if not re.search(r"^    needs: \[[^\]]*checks-doc", checks_block_text, re.M):
+    fail("checks does not depend on checks-doc")
 
 # The aggregate step, by its exact name, dedented by the block's own indentation.
 names = [
@@ -415,6 +435,7 @@ CASES = [
     ("checks-build", "a private repository skips checks-build", True, "false", "false", "pull_request", False),
     ("checks-doc", "a code pull request selects checks-doc", False, "false", "false", "pull_request", True),
     ("checks-doc", "a docs-only pull request skips checks-doc", False, "true", "false", "pull_request", False),
+    ("checks-doc", "a docs-only merge_group skips checks-doc", False, "true", "false", "merge_group", False),
     ("checks-doc", "a generated-only pull request skips checks-doc", False, "false", "true", "pull_request", False),
     ("checks-doc", "a push skips checks-doc", False, "false", "false", "push", False),
     ("checks-doc", "a merge_group selects checks-doc", False, "false", "false", "merge_group", True),
@@ -1075,6 +1096,31 @@ run_case 1 "a push whose archive build failed is red and named" "checks-build" \
 run_case 1 "a push whose doctest job failed is red and named" "checks-doc" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped DOC_RESULT=failure
 
+# CI-LATENCY.1 / CI-LATENCY.5: docs-only merge_group and checks-doc on the required aggregate.
+run_case 0 "a docs-only merge_group with valid docs-only marker and skipped shards/docs is green" "docs-only merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=skipped FAST_RESULT=skipped EARLY_RESULT=skipped BUILD_RESULT=skipped \
+  SHARD_PLAN=docs-only SHARD_PLAN_RESULT=skipped SHARD_OF=8 SCENARIO_RESULT=skipped
+run_case 1 "a docs-only merge_group with a failed checks-doc is red and named" "checks-doc" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=failure FAST_RESULT=skipped EARLY_RESULT=skipped BUILD_RESULT=skipped \
+  SHARD_PLAN=docs-only SHARD_PLAN_RESULT=skipped SHARD_OF=8 SCENARIO_RESULT=skipped
+run_case 1 "a docs-only merge_group with a failed checks-merge is red and named" "checks-merge" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=failure PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=skipped FAST_RESULT=skipped EARLY_RESULT=skipped BUILD_RESULT=skipped \
+  SHARD_PLAN=docs-only SHARD_PLAN_RESULT=skipped SHARD_OF=8 SCENARIO_RESULT=skipped
+run_case 1 "a docs-only merge_group without the docs-only marker is red" "shard-plan" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=skipped FAST_RESULT=skipped EARLY_RESULT=skipped BUILD_RESULT=skipped \
+  SHARD_PLAN=full SHARD_PLAN_RESULT=skipped SHARD_OF=8 SCENARIO_RESULT=skipped
+run_case 1 "a merge_group code run with a failed checks-doc is red and named" "checks-doc" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=success DOC_RESULT=failure SHARD_PLAN=full SHARD_PLAN_RESULT=success SHARD_OF=8
+run_case 1 "a PR code run with a failed checks-doc is red and named" "checks-doc" \
+  "${BASE[@]}" SHARD_RESULT=success DOC_RESULT=failure
+run_case 0 "a push with checks-doc skipped is green" "push: checks-shard skipped" \
+  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped DOC_RESULT=skipped
+
 # #1893: the queue's thin aggregate requires the archive build, all eight shards and the
 # doctest job to pass. #2635 CI-COST.4: the eight matrix legs (full plan) run on the merged
 # tree and their aggregate, `checks-merge`, is red unless all succeed.
@@ -1098,6 +1144,18 @@ run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with an unknown shard
   BUILD_RESULT=success SHARD_RESULT=success DOC_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=8
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group full plan with the wrong count is red" "full shard plan" \
   BUILD_RESULT=success SHARD_RESULT=success DOC_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+# CI-LATENCY.1 / CI-LATENCY.5: docs-only merge_group aggregate cases.
+run_script_case "$tmp/merge_aggregate.sh" 0 "a docs-only merge_group passes with docs-only marker and skipped shard/doc" "" \
+  DOCS_ONLY=true DOC_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=docs-only SHARD_OF=8
+run_script_case "$tmp/merge_aggregate.sh" 1 "a docs-only merge_group with a failed checks-doc is red" "checks-doc" \
+  DOCS_ONLY=true DOC_RESULT=failure SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=docs-only SHARD_OF=8
+run_script_case "$tmp/merge_aggregate.sh" 1 "a docs-only merge_group without the docs-only marker is red" "shard-plan" \
+  DOCS_ONLY=true DOC_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=full SHARD_OF=8
+run_script_case "$tmp/merge_aggregate.sh" 1 "a docs-only marker on a non-docs-only diff is red" "non-docs-only" \
+  DOCS_ONLY=false DOC_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=docs-only SHARD_OF=8
+run_script_case "$tmp/merge_aggregate.sh" 1 "a code merge_group with a failed checks-doc is red" "checks-doc" \
+  DOCS_ONLY=false BUILD_RESULT=success DOC_RESULT=failure SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=8
+
 # #2804: the queue aggregate names a failed checks-early; a generated-only queue run with
 # checks-early skipped stays green.
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose checks-early failed is red and named" \
@@ -1257,9 +1315,9 @@ if "cargo test --doc --locked" not in doc_code:
     fail("checks-doc does not run cargo test --doc --locked")
 for needle in (
     "start Postgres 19 and Redis",
-    "docker run -d --rm --name ci-pg",
-    "ci-redis",
-    "ci-redis-private",
+    "docker run -d --rm --name ci-doc-pg",
+    "ci-doc-redis",
+    "ci-doc-redis-private",
     "TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres",
     "REDIS_URL: redis://127.0.0.1:6379/",
     "TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/",
@@ -1533,5 +1591,7 @@ if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.early-format.3 a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately"
   echo "ok: ci-flow.early-format.4 checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green"
   echo "ok: ci-flow.early-format.5 checks names a failed checks-early and tolerates its legitimate skip"
+  echo "ok: CI-LATENCY.5 doctests run in checks-doc with Postgres/Redis; checks-shard has no doctest step; checks-merge and checks require it"
+  echo "ok: CI-LATENCY.1 docs-only merge_group skips shards and doctests with the valid docs-only marker while every required context reports"
 fi
 echo "ci_shard_contract: passed"
