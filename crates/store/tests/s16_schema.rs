@@ -280,6 +280,7 @@ fn check_sqlstate(error: &sqlx::Error) -> Option<String> {
 /// `call_role = 'subject'`, so an application-only rollback must still append those rows) and
 /// the documented pre-0219 legacy shapes while `call_role IS NULL`. Other roles (`audit`,
 /// `judge`, `attempt`) and non-legacy `call_role IS NULL` rows must pin their ref.
+// @verify=PMC.2
 #[tokio::test]
 async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_forms() {
     let db = support::TestDb::fresh().await;

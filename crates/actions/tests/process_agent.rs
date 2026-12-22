@@ -580,6 +580,7 @@ async fn invalid_context_budget_cap_refuses_before_manifest_write() {
 /// A malformed `benchmark_case_id` on the bound `agent.run` step input is refused before the
 /// context manifest is written, so no orphan manifest call exists for a prompt that never ran.
 // @verify=PMF.5
+// @verify=PMC.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn invalid_benchmark_case_id_refuses_before_manifest_write() {
     let _guard = ENV_LOCK.lock().await;

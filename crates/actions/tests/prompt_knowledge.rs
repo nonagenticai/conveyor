@@ -1007,6 +1007,7 @@ async fn seed_extra_member(pg: &support::Pg, slug: &str, login: &str, role: &str
 /// does not hold the anchor's scope is refused with a typed `403` before any anchor lookup, and
 /// an allowed caller reads an anchor with no manifest as `has_manifest: false`.
 // @verify=PMF.3
+// @verify=PMC.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn context_manifest_get_requires_the_anchor_kinds_own_read_scope() {
     let pg = support::Pg::fresh().await;

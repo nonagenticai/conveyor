@@ -174,6 +174,7 @@ async fn insert_call(
     .await
 }
 
+// @verify=PMC.1
 #[tokio::test]
 async fn migration_238_applies_and_rls_is_forced_on_both_manifest_tables() {
     let db = support::TestDb::fresh().await;
