@@ -1,6 +1,6 @@
 # WP-8 preparation — #3151 (C-U9) + #3111 (BA1.1–BA1.2)
 
-Measured 2026-12-21 in `/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout` on `lane/architecture-buildout` at `ac44999053`; `origin/main` `79fceed790`; merge-base `43bce1c4f7`. Worktree was clean at start; an untracked `docs/plans/architecture-buildout/PROGRAMME.md` appeared at 21:13 (another session, not this prep) and currently breaks the principles gate (§2/§7).
+Measured 2026-12-21 in `.worktrees/architecture-buildout` on `lane/architecture-buildout` at `ac44999053`; `origin/main` `79fceed790`; merge-base `43bce1c4f7`. Worktree was clean at start; an untracked `docs/plans/architecture-buildout/PROGRAMME.md` appeared at 21:13 (another session, not this prep) and currently breaks the principles gate (§2/§7).
 
 ## 1. Objective
 

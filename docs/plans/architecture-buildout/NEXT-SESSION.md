@@ -33,9 +33,9 @@ for the standard's own evolution.
 | Field | Value |
 |---|---|
 | Branch | `lane/architecture-buildout` (origin `origin/main` `6ab2aa739b`; pushed claim marker `f70a444c07`) |
-| Worktree | `/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/architecture-buildout` |
+| Worktree | `.worktrees/architecture-buildout` (under the conveyor repo) |
 | Tracking issue | #3176 |
-| Local hook libs | `.githooks/{lib-prepush-remote.sh,lib-rust-gate.sh,lib-secret-scan.sh,prepush-remote-runner.sh}` are gitignored symlinks to `/Users/georgedekker/Movies/nonagenticai/conveyor/.git/hooks/…` (same pattern as `.worktrees/issue-3146-pf1-v5-principles/.githooks/`). Recreate them if the worktree is re-created. |
+| Local hook libs | `.githooks/{lib-prepush-remote.sh,lib-rust-gate.sh,lib-secret-scan.sh,prepush-remote-runner.sh}` are gitignored symlinks to `<repo>/.git/hooks/…` (same pattern as `.worktrees/issue-3146-pf1-v5-principles/.githooks/`). Recreate them if the worktree is re-created. |
 
 **One PR per major work item, not per issue.** Slices commit locally on `lane/architecture-buildout`.
 When a major work item is mostly done, push its lane HEAD to an `issue/<lead-n>-<slug>` ref and open
