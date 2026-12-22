@@ -93,6 +93,15 @@ file hash (and refuses a repository-document row or a post-`published` fetched d
 base capture files, and merges base rows with the new rows instead of overwriting the reviewed
 captures.
 
+**Publication date resolution.** `blog.start` freezes a planned `published` date in the run inputs,
+but a run started from copied inputs can carry a stale date. The research hand-off
+(`blog.beat_slices`) reports `latest_evidence_date`, the latest `YYYY-MM-DD` among the merged
+dossier's artefact dates and the captures' `fetched_at` dates, and `blog.contract_build` advances
+`published` and `updated` to it when the supplied planned date is earlier (preserving a later
+explicit date). The contract stays pure and deterministic over its explicit inputs, and the manifest
+publication date never precedes the evidence the run recorded, so a capture or artefact dated up to
+the publication date publishes without weakening the `date_after_published` rule.
+
 **Register edit.** A `docs/blog/research-questions.md` edit appends `` `<slug>` (<stance>) `` to
 each RQ the article manifest declares. It rewrites the RQ `status:` line only when the manifest
 `evidence:` is `demonstrated` or `measured` (`supports` → `supported`, `complicates` → `partial`,
