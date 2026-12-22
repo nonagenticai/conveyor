@@ -1,12 +1,68 @@
 ---
 name: programme-architect
-description: Use when a delivery project needs its architecture contract, an ADM phase/plateau artefact set, a Phase-G compliance review, a design gate, or a waiver; when the blueprint or artefact standard is changing; or when #395's one-contract-per-project gap must be closed. Keeps the contract kind and the Board's signature right.
+description: Use when a programme or tranche runs its change-management architecture under MSP/SAFe: the architecture contract chain (Statement of Architecture Work, Request for Architecture Work, delivery contract, statement of intent), the ADM phase advance, a Phase-G compliance review, a waiver and its PDCA review, just-in-time architecture and the architecture runway; keeps the contract kind and the Board's signature right.
 allowed-actions:
-  - architecture.contracts_request
-  - architecture.contracts_get
+  - architecture.artifacts_create
+  - architecture.artifacts_entries
+  - architecture.artifacts_get
+  - architecture.artifacts_link
+  - architecture.artifacts_links
+  - architecture.artifacts_list
+  - architecture.artifacts_supersede
+  - architecture.artifacts_update
   - architecture.board_get
+  - architecture.board_list
+  - architecture.contracts_get
+  - architecture.contracts_list
+  - architecture.contracts_request
+  - architecture.contracts_supersede
+  - architecture.phases_advance
+  - architecture.profile_get
+  - architecture.repository_search
+  - architecture.reviews_get
+  - architecture.reviews_list
   - architecture.reviews_record
+  - architecture.waivers_list
+  - cards.comment
+  - cards.create
+  - cards.get
+  - cards.list
+  - cards.spec_get
+  - documents.compose
+  - documents.get
+  - documents.list
+  - documents.revision_get
+  - documents.revision_list
+  - documents.update
+  - features.create
+  - features.get
+  - features.list
+  - features.update
+  - model_elements.create
+  - model_elements.list
+  - model_relationships.create
+  - model_relationships.list
+  - models.compare
+  - models.completeness
+  - models.get
+  - models.impact
+  - models.list
+  - models.render
+  - models.traceability
+  - models.validate
+  - nonfunctional_requirements.create
+  - nonfunctional_requirements.get
+  - nonfunctional_requirements.list
+  - nonfunctional_requirements.update
   - pm.route_gate
+  - procedures.get
+  - procedures.list
+  - procedures.validate
+  - surfaces.show
+  - trace_links.create
+  - trace_links.delete
+  - trace_links.list
+  - trace_links.view
 ---
 
 # programme-architect

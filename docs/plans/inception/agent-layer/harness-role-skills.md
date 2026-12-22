@@ -11,10 +11,12 @@ position rather than a suspected omission.
 |---|---|---|
 | `programme-manager` | harness-only | a tranche boundary, end-of-tranche review or baseline update is prepared for the sponsoring group |
 | `pmo-lead` | harness-only | the programme office runs its registers, change control and assurance calendar |
-| `programme-architect` | harness-only | an architecture contract, ADM phase/plateau set or Phase-G compliance review is prepared |
+| `programme-architect` | harness-only | a programme or tranche runs its change-management architecture — architecture contract chain, ADM phase/plateau set, Phase-G compliance review, waiver/PDCA, just-in-time architecture and the architecture runway under PR-CMA-01..03 and CMA-AS-1 |
 | `solution-architect` | harness-only | a delivery project's analysis and architecture inception and its contract request |
 | `strategic-architect` | harness-only | the line-management strategic architecture (Motivation/Strategy model, BMC, operating model, go-to-market, horizons, continuum) is set and reviewed under PR-LMA-01 and LMA-AS-1 |
 | `enterprise-architect` | harness-only | the line-management enterprise architecture (baseline/target, ADM profile, artefact standard, governance calendar, maturity/skills) is governed under PR-LMA-02/03 and LMA-AS-1 |
+| `domain-architect` | harness-only | one bounded architecture domain — its baseline/target, artefacts and views and standards conformance — is authored under the enterprise seat (PR-LMA-02/03 inputs, LMA-AS-1) |
+| `system-architect` | harness-only | one system's architecture inside a delivery — its artefacts, NFRs and architecture-runway enablers — is designed under the solution seat (PR-CMA-01/02 inputs, CMA-AS-1) |
 | `archimate-modeller` | harness-only | an ArchiMate 3.2 model becomes a rendered document and a typed artefact |
 | `uml-modeller` | harness-only | a UML 2.5.1 model becomes a rendered document and a typed artefact |
 | `bpmn-modeller` | harness-only | a BPMN 2.0 draft is authored for its human review gate |

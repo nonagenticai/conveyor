@@ -29,7 +29,7 @@ enabler intake and the programme architecture contract set-up.
 |---|---|
 | Capability | change-management architecture (non-continuous) |
 | Levels | programme / tranche (MSP), project / sprint / PI (SAFe) |
-| Roles | `programme_architect` (programme level, standby catalogue identity), `solution_architect` (project level, active bound) |
+| Roles | `programme_architect` (programme level, active bound), `solution_architect` (project level, active bound), `system_architect` (system inside a delivery, active bound) |
 | Boundaries | runs the change inside its programme or project; does **not** set the enterprise standard or plateau roadmap (line-management) |
 | Approval | the Architecture Board / owner approves contracts, waivers and gates (`architecture.contracts_approve`, `architecture.board_decide`, `pm.route_gate`); a distinct reviewer records the compliance review |
 
@@ -133,7 +133,7 @@ Feature: Change-management architecture assigns its procedures, artifacts and st
 
 - No procedure is published (`procedures.publish` pending, an owner/Board act); no live
   contract, review, waiver, approval or runway row is written.
-- The live `programme_architect` role remains the standby catalogue identity (#3156); the
+- The live `programme_architect` role is an active bound role (2026-12-22; role-text evidence agent_id null, live-pending); the
   playbook is the harness skill `programme-architect`.
 - The architecture runway enabler's rows are created through the tenant's existing
   `feature`, `nonfunctional_requirement` and `trace_link` aggregates; no new table or action is

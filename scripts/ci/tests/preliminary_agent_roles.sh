@@ -61,7 +61,14 @@ PRELIM_ACTIONS = [
 # The delivery's owning-role map for the Preliminary actions and their effects.
 OWNERS = {
     "architecture.profile_get": (
-        {"architect", "enterprise_architect", "solution_architect"},
+        {
+            "architect",
+            "enterprise_architect",
+            "solution_architect",
+            "programme_architect",
+            "domain_architect",
+            "system_architect",
+        },
         "read",
     ),
     "architecture.profile_tailor": ({"architect", "enterprise_architect"}, "write"),
@@ -83,6 +90,9 @@ OWNERS = {
             "architect",
             "enterprise_architect",
             "solution_architect",
+            "programme_architect",
+            "domain_architect",
+            "system_architect",
             "reviewer",
             "quality_manager",
         },
@@ -93,6 +103,9 @@ OWNERS = {
             "architect",
             "enterprise_architect",
             "solution_architect",
+            "programme_architect",
+            "domain_architect",
+            "system_architect",
             "reviewer",
             "quality_manager",
         },
@@ -102,7 +115,15 @@ OWNERS = {
     "architecture.board_sit_open": ({"architect", "enterprise_architect"}, "write"),
     "architecture.board_sit_decide": ({"reviewer"}, "write"),
     "architecture.waivers_list": (
-        {"architect", "enterprise_architect", "solution_architect", "quality_manager"},
+        {
+            "architect",
+            "enterprise_architect",
+            "solution_architect",
+            "programme_architect",
+            "domain_architect",
+            "system_architect",
+            "quality_manager",
+        },
         "read",
     ),
     "architecture.waivers_renew": ({"quality_manager"}, "write"),
@@ -125,6 +146,10 @@ ESCALATION_ROUTES = {
     "backend_engineer": "backend_engineer",
     "programme architect": "programme_architect",
     "programme_architect": "programme_architect",
+    "enterprise architect": "enterprise_architect",
+    "enterprise_architect": "enterprise_architect",
+    "solution architect": "solution_architect",
+    "solution_architect": "solution_architect",
     "sponsoring group": "sponsoring_group",
     "sponsoring_group": "sponsoring_group",
     "board": "board",
@@ -531,7 +556,7 @@ def check_runtime_wiring():
                     errors.append(f"{role}: escalation target {part!r} -> {key} is not a runtime role or job")
 
     # The two missing runtime targets exist as seeded jobs and dispositions.
-    for key, disposition in (("architecture_board", "governance-only"), ("programme_architect", "standby")):
+    for key, disposition in (("architecture_board", "governance-only"), ("programme_architect", "bound")):
         if key not in jobs:
             errors.append(f"runtime target {key} is not seeded in seed/organisation.json jobs")
         row = roles.get(key)

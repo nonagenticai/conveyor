@@ -682,7 +682,10 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .map(|(_, counts)| *counts)
         .expect("one tenant");
     assert_eq!(counts.created, 48, "1 industry + 5 departments + 42 jobs");
-    assert_eq!(counts.releases_published, 18, "the eighteen described jobs");
+    assert_eq!(
+        counts.releases_published, 21,
+        "the twenty-one described jobs"
+    );
 
     let second = seed_organisation(&db.super_pool, Some("nonagentic"))
         .await

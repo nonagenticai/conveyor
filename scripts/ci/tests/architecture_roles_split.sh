@@ -21,12 +21,12 @@
 #
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=ARCHROLE.1 the four architecture roles are seeded: strategic_architect and
-#                 enterprise_architect active internal_agent jobs with least-privilege grants
-#                 (no approve/decide action), domain_architect and system_architect draft,
-#                 programme_architect and solution_architect present; dispositions bound and
-#                 counted (18/5/13); role agents, role texts, the two skills, the CLAUDE.md §
-#                 Roles rows and the role-text evidence all agree.
+# @verify=ARCHROLE.1 the five architecture roles are seeded: strategic_architect,
+#                 enterprise_architect, programme_architect, domain_architect and
+#                 system_architect active internal_agent jobs with least-privilege grants
+#                 (no approve/decide action), and solution_architect active; dispositions
+#                 counted (21 bound / 5 governance-only / 12 standby); role agents, role texts,
+#                 the five skills, the CLAUDE.md § Roles rows and the role-text evidence agree.
 # @verify=ARCHROLE.2 the line-management architecture capability has its procedures
 #                 (PR-LMA-01..03 plus the re-seated PR-ARCH-01/02/03/04/06/07/08/14) and its
 #                 artefact standard LMA-AS-1 in line-management-architecture-procedures.md, with
@@ -84,7 +84,13 @@ FORBIDDEN = (
     "architecture.board_sit_decide",
     "approvals.decide",
 )
-NEW_ROLES = ("strategic_architect", "enterprise_architect")
+NEW_ROLES = (
+    "strategic_architect",
+    "enterprise_architect",
+    "programme_architect",
+    "domain_architect",
+    "system_architect",
+)
 LMA_DOC = "docs/plans/procedures/line-management-architecture-procedures.md"
 CMA_DOC = "docs/plans/procedures/change-management-architecture-procedures.md"
 DESIGN_DOC = "docs/plans/architecture/architecture-roles-and-capabilities.md"
@@ -270,16 +276,6 @@ if tag == "ARCHROLE.1":
             error(f"{key} disposition is {roles.get(key, {}).get('disposition')!r}, expected bound")
         if bound_roles.get(key) != [key]:
             error(f"{key} bound_roles is {bound_roles.get(key)!r}")
-    for key in ("domain_architect", "system_architect"):
-        job = jobs.get(key)
-        if not job:
-            error(f"seed/organisation.json has no {key} job")
-        elif job.get("status") != "draft":
-            error(f"{key} job status is {job.get('status')!r}, expected draft")
-    if jobs.get("programme_architect", {}).get("status") != "draft":
-        error("programme_architect job must remain the draft catalogue identity")
-    if roles.get("programme_architect", {}).get("disposition") != "standby":
-        error("programme_architect disposition must remain standby")
     if roles.get("architecture_board", {}).get("disposition") != "governance-only":
         error("architecture_board disposition must remain governance-only")
     if roles.get("solution_architect", {}).get("disposition") != "bound":
@@ -288,9 +284,16 @@ if tag == "ARCHROLE.1":
     for row in roles.values():
         key = row.get("disposition") if isinstance(row, dict) else None
         counts[key] = counts.get(key, 0) + 1
-    if counts != {"bound": 18, "governance-only": 5, "standby": 13}:
-        error(f"disposition census is {counts}, expected bound 18 / governance-only 5 / standby 13")
-    for role in ("strategic_architect", "enterprise_architect", "programme_architect", "solution_architect"):
+    if counts != {"bound": 21, "governance-only": 5, "standby": 12}:
+        error(f"disposition census is {counts}, expected bound 21 / governance-only 5 / standby 12")
+    for role in (
+        "strategic_architect",
+        "enterprise_architect",
+        "programme_architect",
+        "domain_architect",
+        "system_architect",
+        "solution_architect",
+    ):
         if role not in design:
             error(f"{DESIGN_DOC} does not name role {role}")
     if "line-management" not in design or "change-management" not in design:

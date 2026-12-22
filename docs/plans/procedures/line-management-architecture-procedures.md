@@ -27,7 +27,7 @@ file adds the three procedures that were missing.
 |---|---|
 | Capability | line-management architecture (continuous) |
 | Levels | strategic (S2/S1) and tactical (T1/T2) |
-| Roles | `strategic_architect` (strategic), `enterprise_architect` (strategic + tactical); future `domain_architect`, `system_architect` |
+| Roles | `strategic_architect` (strategic), `enterprise_architect` (strategic + tactical), `domain_architect` (domain), `system_architect` (system inside a delivery) |
 | Boundaries | sets and maintains the strategic/enterprise architecture, standards and roadmap; does **not** run a project's contract chain, Phase-G review or just-in-time decision (change-management) |
 | Approval | the Architecture Board / owner approves (`architecture.artifacts_approve` by a distinct approver, `architecture.board_decide`); no preparer role approves its own artefact |
 
@@ -138,4 +138,4 @@ Feature: Line-management architecture assigns its procedures, artifacts and stan
   or approval row is written.
 - The artefact categories for BMC / operating model / go-to-market stay absent from
   `seed/output-standard.json` (the #3116 Table C gap); no category is invented here.
-- The future `domain_architect` and `system_architect` roles are draft catalogue identities.
+- `domain_architect` and `system_architect` are active bound roles (2026-12-22); no live agent row is created yet (role-text evidence agent_id null, live-pending).

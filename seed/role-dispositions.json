@@ -27,7 +27,10 @@
     "risk_manager": ["risk_manager"],
     "quality_manager": ["quality_manager"],
     "strategic_architect": ["strategic_architect"],
-    "enterprise_architect": ["enterprise_architect"]
+    "enterprise_architect": ["enterprise_architect"],
+    "programme_architect": ["programme_architect"],
+    "domain_architect": ["domain_architect"],
+    "system_architect": ["system_architect"]
   },
   "roles": {
     "pm": {
@@ -163,8 +166,8 @@
       "reason": "decision forum (governance_body kind architecture_board); no executor; the runtime escalation target for the architecture board (#3156)"
     },
     "programme_architect": {
-      "disposition": "standby",
-      "reason": "catalogue identity and runtime escalation target (#3156); no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "architecture change-management role agent declared in seed/role-agents.json (architecture role runtime activation, 2026-12-22); internal_agent"
     },
     "strategic_architect": {
       "disposition": "bound",
@@ -173,6 +176,14 @@
     "enterprise_architect": {
       "disposition": "bound",
       "reason": "architecture line-management role agent declared in seed/role-agents.json (architecture role split, 2026-12-22); internal_agent"
+    },
+    "domain_architect": {
+      "disposition": "bound",
+      "reason": "architecture line-management domain role agent declared in seed/role-agents.json (architecture role runtime activation, 2026-12-22); internal_agent"
+    },
+    "system_architect": {
+      "disposition": "bound",
+      "reason": "architecture change-management system role agent declared in seed/role-agents.json (architecture role runtime activation, 2026-12-22); internal_agent"
     }
   }
 }

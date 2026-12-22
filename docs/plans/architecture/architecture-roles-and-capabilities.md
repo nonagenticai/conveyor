@@ -10,7 +10,7 @@ decision: owner direction 2026-12-22 (session plan); DECISION-REGISTER.md R-15
 # Architecture roles and capabilities — line-management and change-management
 
 This document splits the single generalist `architect` into the four architecture roles the
-owner named on 2026-12-22 — **strategic, enterprise (with future domain and system roles),
+owner named on 2026-12-22 — **strategic, enterprise (with domain and system roles),
 programme, solution (project)** — and gives conveyor two architecture capabilities, each with
 its own governance pack (processes, procedures, artefact standard):
 
@@ -43,12 +43,13 @@ Code playbooks in `.claude/skills/`.
 |---|---|---|---|---|---|
 | **Strategic architect** | S2 Strategic 2: Executive council, Business Model Canvas, Operating model, Go-to-market; S1 | Line-management (strategic) | Turns strategic intent into the strategic architecture: drivers→capabilities→value streams→target; business model, operating model, go-to-market, three-horizon and enterprise-continuum artefacts | `strategic_architect` (active) | `strategic-architect` |
 | **Enterprise architect** | S1 Strategic 1: Enterprise architecture, Architecture Board; T2 | Line-management (strategic + tactical) | Owns the enterprise architecture baseline and target, the gap closure, the plateau/tranche roadmap, the tailored ADM profile, the taxonomy and artefact standard, the repository, the governance calendar, maturity/skills and Board support | `enterprise_architect` (active) | `enterprise-architect` |
-| **Programme architect** | T2 Tactical 2: Central Change Management Office, Portfolio offices; T1: Programme offices | Change-management (programme, MSP) | Runs the architecture contract chain inside a programme/tranche: Statement of Architecture Work, Request for Architecture Work, delivery contract, phase advance, Phase-G compliance review, waiver/PDCA, just-in-time architecture decisions and the runway at programme level | `programme_architect` (standby catalogue identity) | `programme-architect` |
+| **Programme architect** | T2 Tactical 2: Central Change Management Office, Portfolio offices; T1: Programme offices | Change-management (programme, MSP) | Runs the architecture contract chain inside a programme/tranche: Statement of Architecture Work, Request for Architecture Work, delivery contract, phase advance, Phase-G compliance review, waiver/PDCA, just-in-time architecture decisions and the runway at programme level | `programme_architect` (active) | `programme-architect` |
 | **Solution (project) architect** | O2 Operations 2: Solution architecture, project desks | Change-management (project, SAFe) | Designs one delivery: analysis and architecture inception, options, typed artefacts, delivery contract request, RCDA decision cycle, just-in-time architecture in the sprint/PI, architecture-runway enabler intake | `solution_architect` (active) | `solution-architect` |
 
-**Future roles under enterprise** (seeded as draft catalogue jobs, no grant, no binding):
+**Domain and system roles** (activated 2026-12-22 as active bound `internal_agent` jobs):
 `domain_architect` (O2 Domain architecture — a bounded domain's baseline/target and standards
-conformance) and the existing `system_architect` (a system's architecture inside a delivery).
+conformance, under the enterprise architect) and `system_architect` (a system's architecture
+inside a delivery, under the solution architect).
 
 **Relationship to the existing generic `architect` role.** `architect` stays a bound runtime
 role and keeps its existing grants (the route `preliminary_agent_roles.sh` asserts); it is the
@@ -70,7 +71,7 @@ architecture, the enterprise baseline/target, the standards and the roadmap that
 consume.
 
 **Role owners.** `strategic_architect` (strategic level), `enterprise_architect` (strategic and
-tactical levels; future `domain_architect`, `system_architect`).
+tactical levels; `domain_architect`, `system_architect`).
 
 **Processes and procedures.** Existing procedure drafts re-seated to the line-management roles,
 plus new drafts in §4; the full capability pack is
@@ -210,18 +211,18 @@ Feature: Change-management architecture assigns its procedures, artifacts and st
 
 | Capability | Roles | Procedures | Artefact standard |
 |---|---|---|---|
-| Line-management (continuous; strategic + tactical) | `strategic_architect`, `enterprise_architect` (+ future `domain_architect`, `system_architect`) | PR-ARCH-01, 02, 03, 04, 06, 07, 08, 14; PR-LMA-01, 02, 03 | **LMA-AS-1** |
+| Line-management (continuous; strategic + tactical) | `strategic_architect`, `enterprise_architect`, `domain_architect`, `system_architect` | PR-ARCH-01, 02, 03, 04, 06, 07, 08, 14; PR-LMA-01, 02, 03 | **LMA-AS-1** |
 | Change-management (non-continuous; programme + project) | `programme_architect`, `solution_architect` | PR-ARCH-05, 09, 10, 11, 12, 13; PR-CMA-01, 02, 03 | **CMA-AS-1** |
 
 **Game mapping.** S2 Strategic 2 (C-level; BMC, OM, GTM) → strategic architect. S1 Strategic 1
 (Enterprise architecture, Architecture Board) → enterprise architect. T2 Tactical 2 (Central
 change office, Portfolio offices) and T1 (Programme offices) → programme architect. O2
-(Domain architecture, Solution architecture, project desks) → solution architect (and future
+(Domain architecture, Solution architecture, project desks) → solution architect and system
+architect (and domain
 domain architect).
 
-**Seed.** `seed/organisation.json` carries the active jobs `strategic_architect` and
-`enterprise_architect`, the draft jobs `domain_architect` (beside existing `system_architect`),
-and keeps `programme_architect` (standby escalation target), `solution_architect` and
+**Seed.** `seed/organisation.json` carries the active jobs `strategic_architect`, `enterprise_architect`,
+`programme_architect`, `domain_architect`, `system_architect`, `solution_architect` and
 `architect`. `seed/role-dispositions.json` disposes the active roles as `bound` and
 `seed/role-agents.json` carries their role text and allowlists.
 `scripts/ci/tests/architecture_roles_split.sh` asserts this document's procedures, standards,
@@ -234,7 +235,7 @@ roles, dispositions, skills and CLAUDE.md rows statically.
 - The strategy artefact categories for BMC, operating model and go-to-market have no
   `seed/output-standard.json` category yet (the #3116 Table C gap recorded in the game spec);
   PR-LMA-01 names them as strategic artefacts without inventing a category.
-- The future `domain_architect` and `system_architect` jobs are draft catalogue identities with
-  no grants, dispositions or bindings.
+- No live agent rows are created: the role texts and the role-text evidence carry `agent_id`
+  null (live-pending), and the migration-free seed change awaits the owner-approved re-seed.
 - The runtime `seed_organisation` counts and the agent-wiring census change with the two added
   active roles and are updated in the same change; a live re-seed is owner-approved and pending.
