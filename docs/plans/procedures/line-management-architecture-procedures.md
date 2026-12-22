@@ -108,6 +108,8 @@ file adds the three procedures that were missing.
 | gate | the ADM phase-gate rule (`architecture.phases_advance` / snapshot `phase_progress`); stale model-bound artefacts refuse (`architecture_artifact_model_stale`) |
 | strategic categories | `business-model-canvas`, `target-operating-model`, `go-to-market`, `three-horizon-planning`, `enterprise-continuum`, `swot-balanced-scorecard` and `strategic-workshop-sequence` were added to `seed/output-standard.json` on 2026-12-22 as grounded templates (authored documents, `due: false`, no live rows); the #3116 Table C gap is closed |
 
+Diagram and BDD authoring: [`diagram-development-procedures.md`](diagram-development-procedures.md) binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories, a different namespace from the seeded `artifact_type` rows.
+
 ### Gherkin
 
 ```gherkin

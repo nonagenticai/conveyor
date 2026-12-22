@@ -105,6 +105,8 @@ enabler intake and the programme architecture contract set-up.
 | traceability | `trace_link` (19 ends, `crates/store/src/trace_link.rs`) — delivery contract, architecture artefacts, campaign, benefit profile, strategy set; a runway enabler links `feature` → `nonfunctional_requirement` → `architecture_artifact` |
 | gate | design gate `pm.route_gate` against the live approved delivery contract; the Phase-G gate; the SAFe PI gate where the delivery runs a PI cadence |
 
+Diagram and BDD authoring: [`diagram-development-procedures.md`](diagram-development-procedures.md) binds the seeded diagram keys and BDD artefacts to their family, lead role, skill, procedure (PR-DIAG-01…04) and gates; the output-standard categories above are document categories, a different namespace from the seeded `artifact_type` rows.
+
 ### Gherkin
 
 ```gherkin
