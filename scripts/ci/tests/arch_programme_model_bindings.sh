@@ -100,6 +100,7 @@ run_check() {
   local tag="$1"
   if ! python3 -I - "$tag" <<'PY'
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -259,6 +260,22 @@ if tag == "CU6.1":
     code, out = run(["python3", "-I", MIRROR])
     if code != 0:
         error(f"{MIRROR} failed on the committed manifest: {out.strip()[:300]}")
+    # `--check --project PROGRAMME` recognises the C-U6 mirror schema and checks the same
+    # shape offline (it is not a model-artefacts/v1 project). Fail closed on a tampered digest.
+    code, out = run(["python3", "-I", "scripts/model-artefacts.py", "--check",
+                     "--project", "PROGRAMME"])
+    if code != 0:
+        error(f"model-artefacts.py --check --project PROGRAMME failed: {out.strip()[:300]}")
+    spec = importlib.util.spec_from_file_location(
+        "model_artefacts_harness", Path(ROOT) / "scripts/model-artefacts.py")
+    artefact_tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(artefact_tool)
+    tampered_mirror = dict(manifest)
+    tampered_mirror["model_sha256"] = "0" * 64
+    mirror_problems = artefact_tool.check_mirror_project(
+        Path(ROOT) / "docs/architecture/programme", tampered_mirror)
+    if not any("model_sha256" in problem for problem in mirror_problems):
+        error("model-artefacts mirror check did not refuse a tampered model_sha256")
     # The checker accepts a manifest whose content_hash equals the published hash.
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)

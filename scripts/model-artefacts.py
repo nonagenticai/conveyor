@@ -74,6 +74,11 @@ PROFILE_ARCHIMATE = ROOT / "crates" / "domain" / "src" / "profile" / "archimate.
 PROFILE_UML = ROOT / "crates" / "domain" / "src" / "profile" / "uml.rs"
 
 SCHEMA = "model-artefacts/v1"
+# The C-U6 programme model mirror (conveyor#3164) is not a model-artefacts/v1 project: it has
+# one model plus five bound views, and its committed shape is owned by
+# `scripts/check-programme-model-mirror.py`. `--check --project PROGRAMME` recognises the mirror
+# schema and checks the same shape offline instead of refusing it as a wrong schema.
+MIRROR_SCHEMA = "programme-model-mirror/v1"
 APPROVER = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 DELEGATION = "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
 CATEGORY = "architecture-artifact-instance"
@@ -334,7 +339,58 @@ class Project:
 # ── the offline check ────────────────────────────────────────────────────────────────────
 
 
+def check_mirror_project(directory: Path, manifest: dict) -> list[str]:
+    """Check the C-U6 programme model mirror (`programme-model-mirror/v1`) offline.
+
+    The mirror has one committed model and five bound Phase B views; its digest, status and
+    live-pending content hash follow `scripts/check-programme-model-mirror.py`. Recognising it
+    here keeps `--check --project PROGRAMME` honest instead of refusing the mirror as a
+    model-artefacts/v1 project.
+    """
+    problems: list[str] = []
+    shown = (directory / "manifest.json").relative_to(ROOT)
+    model_rel = manifest.get("model")
+    if not isinstance(model_rel, str) or not model_rel:
+        return [f"{shown}: model is required"]
+    model_path = directory / model_rel
+    if not model_path.is_file():
+        problems.append(f"{shown}: model {model_rel} does not exist")
+    else:
+        actual_sha = hashlib.sha256(model_path.read_bytes()).hexdigest()
+        if manifest.get("model_sha256") != actual_sha:
+            problems.append(
+                f"{shown}: model_sha256 does not equal the committed model's sha256 {actual_sha}")
+    content_hash = manifest.get("content_hash")
+    if content_hash is not None and not (
+        isinstance(content_hash, str)
+        and len(content_hash) == 64
+        and all(character in "0123456789abcdef" for character in content_hash)
+    ):
+        problems.append(
+            f"{shown}: content_hash must be a 64-character lowercase hex digest or null")
+    views = manifest.get("bound_views")
+    if not isinstance(views, list) or len(views) != 5:
+        problems.append(f"{shown}: bound_views must list the 5 Phase B views")
+    else:
+        for entry in views:
+            if not isinstance(entry, dict):
+                problems.append(f"{shown}: a bound_views entry is not an object")
+                continue
+            for field in ("artifact_type_key", "model", "view", "binding"):
+                if not str(entry.get(field) or "").strip():
+                    problems.append(f"{shown}: a bound_views entry has no {field}")
+            for field in ("model", "binding"):
+                value = entry.get(field)
+                if str(value or "").strip() and not (ROOT / value).is_file():
+                    problems.append(f"{shown}: bound view path {value} does not exist")
+    return problems
+
+
 def check_project(key: str, profiles: Profiles) -> list[str]:
+    directory = project_dir(key)
+    manifest = read_json(directory / "manifest.json")
+    if manifest.get("schema") == MIRROR_SCHEMA:
+        return check_mirror_project(directory, manifest)
     problems: list[str] = []
     project = Project(key)
     for model in project.models:
