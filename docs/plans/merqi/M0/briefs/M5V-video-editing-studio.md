@@ -153,16 +153,16 @@ Feature: the video editing studio
     And every phase resolves to a registered action with no unresolved reference
 ```
 
-Verify: `crates/actions/tests/studio_media.rs` (to create) — M5V.1
-Verify: `crates/actions/tests/studio_timeline.rs` (to create) — M5V.2
-Verify: `apps/media/tests/render_frame.rs` (to create) and `apps/web/e2e/studio.spec.ts` (to create) — M5V.3
-Verify: `apps/media/tests/render_timeline.rs` (to create) — M5V.4
-Verify: `crates/actions/tests/studio_proposals.rs` (to create) — M5V.5
-Verify: `apps/media/tests/render_timeline.rs` (to create) — M5V.6
-Verify: `crates/actions/tests/studio_collab.rs` (to create) — M5V.7
-Verify: `crates/actions/tests/studio_generate.rs` (to create) — M5V.8
-Verify: `crates/actions/tests/studio_timeline.rs` (to create) — M5V.9
-Verify: `apps/web/e2e/studio-end-to-end.spec.ts` (to create) — M5V.10
+Verify: `crates/actions/tests/studio_media.rs` — M5V.1
+Verify: `crates/actions/tests/studio_timeline.rs` — M5V.2
+Verify: `apps/media/tests/render_frame.rs` and `apps/web/e2e/studio.spec.ts` — M5V.3
+Verify: `apps/media/tests/render_timeline.rs` — M5V.4
+Verify: `crates/actions/tests/studio_proposals.rs` — M5V.5
+Verify: `apps/media/tests/render_timeline.rs` — M5V.6
+Verify: `crates/actions/tests/studio_collab.rs` — M5V.7
+Verify: `crates/actions/tests/studio_generate.rs` — M5V.8
+Verify: `crates/actions/tests/studio_timeline.rs` — M5V.9
+Verify: `apps/web/e2e/studio-end-to-end.spec.ts` — M5V.10
 
 ## Capabilities
 

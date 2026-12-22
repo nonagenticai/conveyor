@@ -50,15 +50,30 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   source labels in `crates/actions/tests/lead_capture.rs` and
   `crates/actions/tests/lead_qualification_handover.rs`. Deployment manifests live outside this
   repository (`gitops-production`) and are not modified here.
+- Local retirement guard built in this work package (local only, not live): the machine-readable
+  parity checklist `docs/plans/merqi/wave-e/u7-retirement-parity.json` records all eight locales
+  (`ar`, `de`, `en`, `es`, `fr`, `he`, `nl`, `pl`) as `re_authored: false` with status
+  `live-pending`, the replacement `site.verify` and release receipt `live-pending`, archived
+  helpers `merqi-edge` and `chat-bridge-merqi` archived, old apps sales/marketing/growth/Twenty
+  untouched (D4), and `live_retirement_act.performed: false`. The guard
+  `scripts/check-merqi-site-retirement.py` validates that checklist and refuses a retirement
+  proposal with fewer than all eight locales re-authored, without replacement-path live
+  `site.verify` evidence and a release receipt naming the deployed revision, with a live
+  reference to an archived helper, or with a touched old application; it performs no live write
+  and no live retirement act. The offline harness `scripts/ci/tests/merqi_u7_retirement.sh`
+  runs scenarios WVE.6.1–WVE.6.4 with positive and negative fixtures.
 
 ## What is absent or designed
 
-- Absent at HEAD: no retirement parity checklist row for `merqi-site` in this repository; no
-  per-route/per-locale re-author status; no replacement pages authored for the eight locales
-  (English-first); no live retirement evidence. D12's evidence records that `nonagenticai/websites`
-  did not exist at 2026-12-13 and the repository is not in this checkout; `merqi-site` code and
-  manifests are outside this repository.
-- Designed locally (not built): the retirement sequence — (1) re-author all eight locales
+- Local parity checklist only: `docs/plans/merqi/wave-e/u7-retirement-parity.json` records the
+  eight-locale, replacement-path, archived-helper and old-app parity rows locally, all
+  `live-pending` (no locale marked re-authored, no live verify evidence, no release receipt).
+  Absent at HEAD: replacement pages authored for the eight locales (English-first); live
+  per-route/per-locale re-author status; live `site.verify` evidence or a release receipt naming
+  a deployed revision; any live retirement evidence. D12's evidence records that
+  `nonagenticai/websites` did not exist at 2026-12-13 and the repository is not in this
+  checkout; `merqi-site` code and manifests are outside this repository.
+- Designed locally: the retirement sequence — (1) re-author all eight locales
   through conveyor page specs and `websites` `sites/merqi` (English first per D12 ruling 10);
   (2) move the chat widget to the agent site channel and capture leads via `lead.capture`;
   (3) verify no live reference to the archived `merqi-edge` and `chat-bridge-merqi`; (4) only
@@ -76,7 +91,14 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   this repository or definition set.
 - **Gate:** retirement completes only when all eight locales (`ar`, `de`, `en`, `es`, `fr`, `he`,
   `nl`, `pl`) are re-authored and verified through the replacement path, and a live probe and
-  release receipt prove the replacement revision.
+  release receipt prove the replacement revision. Locally,
+  `scripts/check-merqi-site-retirement.py` enforces this gate statically: `--propose` refuses a
+  proposal missing any of the eight locales, missing replacement-path live `site.verify`
+  evidence (plan, route and locale markers) or a release receipt naming the deployed revision,
+  or claiming a live reference to `merqi-edge`/`chat-bridge-merqi`, a touched old application,
+  or a live retirement act; `--check` asserts the committed parity checklist is `live-pending`
+  with no live retirement act and no deployment, DNS, tunnel or traffic change from this
+  repository.
 
 ## Acceptance criteria
 
@@ -113,6 +135,7 @@ Feature: merqi-site retires completely only after every locale is re-authored an
 ```
 
 Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.6`
+Verify: `bash scripts/ci/tests/merqi_u7_retirement.sh`
 
 ## Dependencies and blockers
 
@@ -133,11 +156,17 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_definitions.sh WVE.6`
 Status: `live-pending`. `merqi-site` is not retired, no deployment/VirtualService/tunnel/DNS
 change has been made, no replacement locale parity has been verified live and no live probe has
 been re-run (the inventory measurement is dated 2026-12-12); no live writes were made and no live
-state claimed.
+state claimed. The local parity checklist, guard and harness are built locally only; every live
+clause (replacement pages, live `site.verify`, release receipt, live reference check, retirement
+act) remains `live-pending`.
 
 ## Non-claims
 
 - No retirement is executed; no cluster, DNS, tunnel or traffic change; `merqi-site` is not
-  claimed offline; no parity pass or live probe is claimed.
+  claimed offline; no parity pass or live probe is claimed; the local guard performs no live
+  retirement act.
 - No locale is deleted; no `merqi-site` code or manifest exists in this repository; no live run
   is claimed.
+- The local guard and parity checklist are not live evidence: no replacement locale page is
+  published, no live `site.verify` is green, no release receipt names a deployed revision and
+  the live reference check of `merqi-edge`/`chat-bridge-merqi` remains `live-pending`.

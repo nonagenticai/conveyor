@@ -18,6 +18,12 @@ evidence", D5's card model and M6's re-scope.
 
 ## Baseline
 
+Measurement note (re-checked at HEAD 2026-12-22): the RACI, authority/approval and card-model
+baseline below is unchanged; the CRM entities measured absent in M0 are now built locally at HEAD
+(`migrations/0208_campaign_lead_sales.sql`, `migrations/0212_lead_qualification_handover.sql`,
+`migrations/0247_sales_pipeline.sql`–`migrations/0254_demand_sequences.sql`) as native typed cards,
+tables and actions, live-pending. The rows in Gaps and work packages are updated accordingly.
+
 ### RACI
 
 - Actions: `raci.assign`, `raci.revoke`, `raci.list`, `raci.matrix` (`crates/actions/src/raci.rs`).
@@ -76,12 +82,28 @@ queue is filtered by parent object or status, not by approver or agent.
   (`traces|realises|derives|satisfies|conflicts`, scope `governance:write`). There is no typed
   card-to-card relation and no child read.
 - A board belongs to a project (`board.project_id NOT NULL`) and is created with the project from a
-  board template; there is no `boards.create` and no campaign entity. A lane has a free name and one
+  board template; there is no `boards.create`. A campaign is not a board concept: it is the typed
+  `campaign` row and the `campaign.create`/`campaign.get`/`campaign.list` actions
+  (`migrations/0208_campaign_lead_sales.sql`). A lane has a free name and one
   of five kinds (`intake|active|waiting|done|archive`); WIP is soft for `cards.move`.
 - The programme has `owner_user_id` and a portfolio, but no type, template, SRO, BCM or sponsor
   column; SRO/BCM/sponsoring group are jobs and seats. A WBS `work_package` must name a card.
-- There is **no contact, company/account, opportunity, deal, pipeline or lead table, action or card
-  type**. The nearest records are project stakeholders and programme stakeholder profiles.
+- **CRM entities built locally at HEAD (not live):** beside the card/board spine, the seed carries
+  the card types `crm_lead`, `crm_contact` and `crm_company` (`seed/catalogue.json`); migrations
+  `migrations/0208_campaign_lead_sales.sql` (`campaign`, `lead`, `sales_transition`),
+  `migrations/0212_lead_qualification_handover.sql` (`lead_qualification`, `lead_handover`),
+  `migrations/0247_sales_pipeline.sql` (`sales_pipeline`, `company`, `contact`,
+  `contact_company_link`, `opportunity`, `deal`, `sales_step`),
+  `migrations/0253_proposals_pricing_contracts.sql` (`pricing_basis`, `sales_proposal`,
+  `sales_proposal_claim`, `sales_proposal_line`, `sales_contract`) and
+  `migrations/0254_demand_sequences.sql` (`demand_sequence`, `demand_sequence_step`,
+  `demand_sequence_enrollment`, `demand_sequence_step_execution`) define the typed tables.
+  Registered actions at HEAD (`docs/design/data/actions.json`) include `campaign.*`, `lead.*`,
+  `sales.advance`/`sales.approve`, `pipeline.*`, `company.*`, `contact.*`, `opportunity.*`,
+  `deal.*`, `sdr.*` and `gtm.*`; the `pricing.*`/`proposal.*`/`contract.*` family
+  (`crates/actions/src/proposals.rs`) and `sequence.*` (`crates/actions/src/sequence.rs`) are
+  local source built-out, not yet in the action catalog. No external CRM is introduced (D4);
+  none of this is claimed live.
 
 ## Target
 
@@ -98,14 +120,16 @@ history, approval queue and lifecycle — and RACI per agent or area of work.
 | Tenant-editable capability matrix | **Partial / different** | `job_authorities.*` is tenant × five fixed meta-roles × action; `authority.*` is seat × action; `capability_agents.allowed_actions` is agent × action; no capability × autonomy-level matrix | G2: M2 maps growth's matrix semantics to these layers and designs a derived read only if M1 proves the use |
 | Policy history | **Partial** | `audit.list`, `events.list`, `ladder.list` give a derivable change log; `approval_policy` has no version column and no list-versions action; `decision_policy` is updated in place with a `version` | G3: M2/M6 design a policy-version read only if M1 proves the need |
 | Effective autonomy | **Absent as a concept** | no autonomy vocabulary, level or per-agent/per-capability read in the census, crates or migrations; nearest are `authority.resolve`, `job_authorities.get`, `capability_agents.get` | G4: M2 decides whether a derived "effective authority" read is worth building; no new table unless M1 proves a used fact |
-| Typed lead card and links | **Partial** | card type exists but is seed-only; board-scoped scalar custom fields; one same-board parent or generic `trace_link`; no card-type change; no child read | G5: M2 designs the lead card's typed fields, its contact/company links and the card-type authoring path; M3 builds it |
-| CRM entities | **Absent** | no contact/company/opportunity/deal/lead/pipeline/campaign table, action or card type | G6: D5's native typed-card model; M2 design, M3/M4 build |
+| Typed lead card and links | **Built locally (not live)** | `crm_lead`, `crm_contact` and `crm_company` card types (`seed/catalogue.json`); the typed `contact_company_link` card relation and `contact.link_company`/`contact.links` actions (`migrations/0247_sales_pipeline.sql`, `docs/design/data/actions.json`); card types remain seed-only and custom fields board-scoped scalar; live deployment pending | G5 closed locally by M3 WP-E1 (`crates/actions/src/sales_pipeline.rs`); live-pending |
+| CRM entities | **Built locally (not live)** | typed tables in `migrations/0208_campaign_lead_sales.sql`, `migrations/0212_lead_qualification_handover.sql`, `migrations/0247_sales_pipeline.sql`, `migrations/0253_proposals_pricing_contracts.sql`, `migrations/0254_demand_sequences.sql`; registered actions (`campaign.*`, `lead.*`, `sales.*`, `pipeline.*`, `company.*`, `contact.*`, `opportunity.*`, `deal.*`) in `docs/design/data/actions.json`; `crates/actions/src/sales_pipeline.rs` and `crates/actions/src/proposals.rs` | G6 closed locally by M3/M4 over native typed cards and tables (M6-S01/S15); no external CRM (D4); `pricing.*`/`proposal.*`/`contract.*` and `sequence.*` are local source not yet registered; live-pending |
 
 **Verdict for the owner.** The claim is **partly true, not sufficient as stated**. RACI per area of
 work and the approval queue are genuinely covered. RACI per agent is only indirect, and the growth
 autonomy surface — effective autonomy, a capability × autonomy matrix and policy-value history — is
-absent or semantically different. It cannot be dismissed as "already in conveyor"; the M2 design
-must state what it maps, what it leaves to the existing resolution actions, and what it builds.
+absent or semantically different. The CRM entities are no longer absent: they are built locally at
+HEAD as native typed cards, tables and actions (migrations 0208/0212/0247–0254), live-pending with
+no external CRM. It cannot be dismissed as "already in conveyor"; the M2 design must state what it
+maps, what it leaves to the existing resolution actions, and what it builds.
 
 No work package is created in M0. M1 measures which growth facts are actually used; M2 designs;
 M6 carries only the governance gap the evidence confirms, and retires if none is confirmed.

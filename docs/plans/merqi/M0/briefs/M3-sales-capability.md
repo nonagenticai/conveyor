@@ -85,10 +85,10 @@ Feature: a lead can be sold through conveyor without leaving the record
     And no new walk room is required
 ```
 
-Verify: `docs/plans/merqi/M3/architecture-design.md` (to create) — M3.1
-Verify: `docs/plans/merqi/M3/acceptance/proposal-contract.md` (to create) — M3.2
-Verify: `docs/plans/merqi/M3/acceptance/paid-gate.md` (to create) — M3.3
-Verify: `docs/plans/merqi/M3/acceptance/destinations.md` (to create) — M3.4
+Verify: `docs/plans/merqi/M3/architecture-design.md` — M3.1
+Verify: `docs/plans/merqi/M3/acceptance/proposal-contract.md` — M3.2
+Verify: `docs/plans/merqi/M3/acceptance/paid-gate.md` — M3.3
+Verify: `docs/plans/merqi/M3/acceptance/destinations.md` — M3.4
 
 ## Capabilities
 

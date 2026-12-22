@@ -150,9 +150,9 @@ Verify: `docs/plans/merqi/M5T/tool-estate-spec.md` — M5T.1
 Verify: `crates/actions/tests/registry.rs` (to update) and `crates/produce/tests/manifest.rs` (to update) — M5T.2
 Verify: `crates/actions/tests/registry.rs` (to update) and `crates/produce/tests/manifest.rs` (to update) — M5T.3
 Verify: `crates/produce/tests/manifest.rs` (to update) and `crates/produce/blueprints/unresolved.json` (to update) — M5T.4
-Verify: `crates/actions/tests/service_endpoint.rs` (to create) — M5T.5
-Verify: `crates/actions/tests/video_contract.rs` (to create) — M5T.6
-Verify: `docs/plans/merqi/M5T/acceptance/website-review.md` (to create) — M5T.7
+Verify: `crates/actions/tests/service_endpoint_engine.rs` — M5T.5
+Verify: `crates/actions/tests/video_contract.rs` — M5T.6
+Verify: `docs/plans/merqi/M5T/acceptance/website-review.md` — M5T.7
 
 ## Capabilities
 

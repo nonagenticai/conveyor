@@ -42,10 +42,13 @@ The approval queue and lifecycle (disposition `reuse`, M6-S11) and RACI per area
 (disposition `reuse`, M6-S12) ride the existing `approvals.*` / `approval_policies.*`
 (`crates/actions/src/control/approvals.rs`, `crates/actions/src/control/policies.rs`,
 `migrations/0050_approval_policies.sql`) and `raci.*` primitives with no build. CRM facts
-(M6-S01/S15) are native typed cards and documents: the `crm_lead`/`crm_contact`/`crm_company`
-seed types (`seed/catalogue.json:2072-2094`), the `crm_lead` seed procedure and the M4 lead
-capture surface exist at HEAD; M3's sales pipeline is local design only (prepared, live-pending;
-`crates/actions/tests/m3.rs`) — not an M6 build.
+(M6-S01/S15) are native typed cards, tables and documents: the `crm_lead`/`crm_contact`/`crm_company`
+seed types (`seed/catalogue.json:2072-2094`), the `crm_lead` seed procedure, the M4 lead
+capture/qualification/handover surface (`migrations/0212_lead_qualification_handover.sql`) and
+M3's sales pipeline built locally at HEAD (`migrations/0247_sales_pipeline.sql`,
+`crates/actions/src/sales_pipeline.rs`, `crates/actions/tests/sales_pipeline.rs`,
+`crates/actions/tests/m3.rs`, offline harness `scripts/ci/tests/merqi_wave_e_sales_pipeline.sh`;
+actions in `docs/design/data/actions.json`; live-pending) — not an M6 build.
 
 ## Prepared design and verification rules
 

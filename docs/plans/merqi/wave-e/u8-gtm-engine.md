@@ -47,17 +47,28 @@ only**. This is local build-out only: **no live writes**, no live state claimed;
   local, live-pending on #3164 / #3337 / owner approval); lead qualification and handover
   shipped in #2916 (`lead.capture`, `lead.qualify`, `lead.handover`;
   `crates/actions/src/lead_handover.rs`, `migrations/0212_lead_qualification_handover.sql`).
+- Local GTM engine build-out (actions registered locally at HEAD; live-pending; preflight
+  pending): migration `migrations/0249_gtm_engine.sql`, store `crates/store/src/gtm.rs`, action
+  module `crates/actions/src/gtm.rs`, tests `crates/actions/tests/gtm.rs`, harness
+  `scripts/ci/tests/merqi_wave_e_gtm.sh`, and the 14 `gtm.*` actions (`gtm.plan_create`,
+  `gtm.plan_get`, `gtm.plan_list`, `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`,
+  `gtm.run_start`, `gtm.run_get`, `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`,
+  `gtm.run_fail`, `gtm.campaign_create`, `gtm.measurement_record`) in
+  `docs/design/data/actions.json`; wiring in `crates/actions/src/lib.rs`,
+  `crates/store/src/lib.rs`, `crates/store/src/migrate.rs` and `crates/actions/tests/all.rs`.
+  The engine is local source only: no live run is claimed.
 
 ## What is absent or designed
 
-At shipped HEAD before this local build-out:
+Still absent or designed after the local build-out below:
 
-- no `gtm.*` action namespace (0 names in `docs/design/data/actions.json`); no GTM engine action,
-  procedure row or engine test; no `go-to-market`, BMC or operating-model category in
-  `seed/output-standard.json` (recorded gap in
-  `docs/plans/procedures/line-management-architecture-procedures.md` §4); the Gemba Walk
-  Go-To-Market room has no route (honest gate; `docs/plans/merqi/M0/owner-vision-coverage.md`);
-  no automated strategy → campaign → measurement loop and no engine cadence.
+- No `go-to-market`, BMC or operating-model category in `seed/output-standard.json` (recorded
+  gap in `docs/plans/procedures/line-management-architecture-procedures.md` §4); the Gemba Walk
+  Go-To-Market room has no route (honest gate; `docs/plans/merqi/M0/owner-vision-coverage.md`,
+  route owned by WP-M8/C3); no live automated strategy → campaign → measurement loop, live
+  procedure row or live engine cadence. The 14 `gtm.*` actions, migration, store, action module,
+  tests and harness landed locally (see `## Local implementation` below) and are registered in
+  `docs/design/data/actions.json`; they remain live-pending and preflight pending.
 - Archived Python marketing/sales/growth is reference only and nothing ports (D12 ruling 4 /
   D4 read-only inputs; the owner delivery plan's motion table records "nothing ports; GTM
   rebuilds research/claims").
@@ -190,7 +201,12 @@ Verify: `bash scripts/ci/tests/merqi_wave_e_gtm.sh WVE.7`
   M5A/M5B/M5C and C1 supply the content and measurement actions; `procedures.*` / `runs.*`
   supply orchestration.
 - **GTM actions at HEAD:** `strategy.*` (approved strategy set), `research.*` (reconnaissance),
-  `analyse.*` (diagnostics), `produce.*`/`site.*`/`blog.*`/`lead.*`/`campaign.*`/`email.send`.
+  `analyse.*` (diagnostics), `produce.*`/`site.*`/`blog.*`/`lead.*`/`campaign.*`/`email.send`;
+  the local engine family `gtm.*` (14 actions: `gtm.plan_create`, `gtm.plan_get`, `gtm.plan_list`,
+  `gtm.cadence_set`, `gtm.cadence_get`, `gtm.cadence_list`, `gtm.run_start`, `gtm.run_get`,
+  `gtm.run_list`, `gtm.run_step`, `gtm.run_complete`, `gtm.run_fail`, `gtm.campaign_create`,
+  `gtm.measurement_record`) is registered locally in `docs/design/data/actions.json` and remains
+  live-pending with compile/runtime verdict pending preflight.
 - **Rulings:** ruling 26 (stop at handover), ruling 27 (tenant A first), ruling 29 (book product
   separate, no book GTM here), D12 ruling 4 (no Python port). The owner delivery plan records
   U8 stage 10 depends on U2 (book parity rows); the book is a separate product, so this
@@ -221,7 +237,9 @@ database row was written.
 
 ## Non-claims
 
-- No `gtm.*` action, GTM engine, procedure row or engine run exists or is shipped at HEAD.
+- No live `gtm.*` action, GTM engine procedure row or engine run is shipped or claimed; the 14
+  local `gtm.*` actions exist in `docs/design/data/actions.json`, `crates/actions/src/gtm.rs` and
+  `crates/actions/tests/gtm.rs` at HEAD as local source only, live-pending and preflight pending.
 - No `go-to-market` / BMC / operating-model output-standard category and no GTM room route is
   claimed.
 - No sales pipeline (ruling 26), no book plan or book GTM (ruling 29), no Python port and no
@@ -270,7 +288,7 @@ Behaviour guaranteed in source:
   `go-to-market`, BMC (business model canvas) or operating-model category. This file was not
   edited here (peer-owned); adding the categories is pending owner/peer coordination. The Gemba
   Walk Go-To-Market room route remains the honest gate recorded in
-  `docs/plans/merqi/M0/owner-vision-coverage.md`.
+  `docs/plans/merqi/M0/owner-vision-coverage.md` (route owned by WP-M8/C3).
 - **Registry/migration mirrors (landed `d89a876a4b`):** the `pub mod gtm;` lines, the migration
   ledger entry, the merged-test module line and the served-spec/action registry mirrors landed in
   `d89a876a4b`; preflight/compile verification remains pending.
