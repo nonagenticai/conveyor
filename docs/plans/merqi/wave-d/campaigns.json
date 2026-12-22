@@ -1,0 +1,478 @@
+{
+  "schema": "merqi/wave-d-campaigns/v1",
+  "version": 1,
+  "issue": 3345,
+  "wave": "D",
+  "status": "local-definitions-live-pending",
+  "subject": {
+    "name": "conveyor",
+    "tenant_role": "A",
+    "tenant_slug": "nonagentic",
+    "package": "docs/plans/merqi/M8/tenant-a",
+    "issue": 3337
+  },
+  "excluded": [
+    {
+      "row": "D2",
+      "outcome": "out-of-scope",
+      "reason": "one article through the blog pipeline is excluded from this unit because the blog fixes block it",
+      "blocked_by": [
+        3250,
+        3273
+      ],
+      "blog_files_touched": false,
+      "state_measured_2026_12_22": {
+        "measured_at": "2026-12-22T09:41Z",
+        "3250": "CLOSED",
+        "3273": "CLOSED",
+        "note": "issue #3345 still excludes D2 from this unit; no blog files are touched"
+      }
+    },
+    {
+      "row": "D4",
+      "outcome": "shipped",
+      "issue": 2916,
+      "note": "lead capture, qualification and handover shipped in #2916; excluded from this unit"
+    }
+  ],
+  "rows": {
+    "D1": {
+      "row": "D1",
+      "title": "one conveyor-owned page planned, published and verified",
+      "scope": "one conveyor-owned page",
+      "page": {
+        "count": 1,
+        "owner": "conveyor",
+        "tenant_role": "A",
+        "tenant_slug": "nonagentic",
+        "content_source": "docs/plans/merqi/M8/tenant-a/strategy-set.json"
+      },
+      "steps": [
+        {
+          "id": "D1.1",
+          "action": "site.plan",
+          "role": "fold the canonical site snapshot into a deterministic plan and plan_sha",
+          "effect": "read",
+          "idempotent": true,
+          "source": "crates/actions/src/site/plan.rs"
+        },
+        {
+          "id": "D1.2",
+          "action": "site.publish",
+          "role": "render the plan into one deterministic branch and one pull request; never merges (the PR is the human gate); stores no conveyor document",
+          "effect": "write",
+          "idempotent": false,
+          "source": "crates/actions/src/site/publish.rs"
+        },
+        {
+          "id": "D1.3",
+          "action": "site.verify",
+          "role": "fetch the live URL and assert the rendered markers (conveyor-plan-sha, conveyor-site, conveyor-route, conveyor-locale, section data-kind); a missing marker fails",
+          "effect": "read",
+          "idempotent": true,
+          "source": "crates/actions/src/site/verify.rs"
+        },
+        {
+          "id": "D1.4",
+          "action": "documents.create",
+          "role": "store the governed page HTML as an active bytes-backed conveyor document (content_type text/html, base64 bytes), returning DocumentOut.id; this id is the document_id that D5.1 analyse.site reads",
+          "effect": "write",
+          "idempotent": false,
+          "source": "crates/actions/src/documents/actions.rs",
+          "outputs": {
+            "document_id": "DocumentOut.id",
+            "content_hash": "DocumentOut.content_hash"
+          }
+        }
+      ],
+      "live_run": {
+        "status": "live-pending",
+        "clause": "one conveyor-owned page planned with site.plan, published through site.publish, verified with site.verify, and stored as a governed HTML document through documents.create so D5 analyse.site reads its document_id",
+        "blocked_by": [
+          "#3164"
+        ],
+        "subject_issue": "#3337",
+        "owner_approval": "pending",
+        "claimed": false,
+        "pending_on": [
+          {
+            "id": "#3164",
+            "why": "C-U6 published-model bindings"
+          },
+          {
+            "id": "#3337",
+            "why": "M-A tenant A strategy + brand content set is the subject of the campaign"
+          },
+          {
+            "id": "owner-approval",
+            "why": "owner approval of the live run"
+          }
+        ]
+      },
+      "governed_page_document": {
+        "step_id": "D1.4",
+        "action": "documents.create",
+        "content_type": "text/html",
+        "output_field": "DocumentOut.id",
+        "requirement": "active document with stored bytes (object_key + content_hash) because analyse.site fetch_bytes requires both"
+      }
+    },
+    "D3": {
+      "row": "D3",
+      "title": "one asset produced and policy-checked",
+      "asset": {
+        "kind": "deck",
+        "action": "produce.deck",
+        "delegate": "decks.render",
+        "choice_note": "chosen over produce.asset, which M5T CR-M5T-004 retired as an asset-search name; produce.deck is the named deck primitive over decks.render's one renderer (crates/actions/src/deck.rs)",
+        "approval_target": null,
+        "approval_target_note": "produce.deck declares no approval_target (crates/actions/src/deck.rs); ActionSpec.approval_target is None means not gated at the invoke boundary (crates/actions/src/spec.rs)",
+        "output": {
+          "type": "DeckRenderOut",
+          "fields": [
+            "format",
+            "media_type",
+            "bytes",
+            "sha256",
+            "pages",
+            "base64",
+            "document_id"
+          ],
+          "produces_job_id": false,
+          "source": "crates/actions/src/deck.rs",
+          "note": "produce.deck returns rendered deck bytes (base64) or a stored document_id with sha256/pages; it returns no job id"
+        }
+      },
+      "policy_check": {
+        "subject_action": "produce.deck",
+        "approval_policy_gate": "absent",
+        "approval_target": null,
+        "approval_policies_get": "not_applicable",
+        "reason": "no produce.*/decks.* action declares an approval_target, so produce.deck is not gated at the invoke boundary; approval_policies.get returns not_applicable (crates/actions/src/control/policies.rs) and approval_policies.set refuses this non-destructive non-governed action",
+        "source": "crates/actions/src/control/policies.rs",
+        "enforced_at": "crates/actions/src/invoke.rs",
+        "enforced_controls": [
+          {
+            "name": "scope",
+            "detail": "caller must hold the declared capabilities:write scope"
+          },
+          {
+            "name": "seat_authority",
+            "detail": "enforce_seat_authority may withhold what the meta-role allows"
+          },
+          {
+            "name": "tenant_halt",
+            "action": "authority.halt_set",
+            "detail": "a halted tenant refuses every effect above read"
+          },
+          {
+            "name": "autonomy_ceiling",
+            "action": "authority.autonomy",
+            "detail": "effective capability_autonomy and programme/project autonomy_ceiling dials for run/conversation-attributed calls: off refuses, assist/approval require an approved approval, automatic proceeds; no ceiling set is unchanged"
+          }
+        ],
+        "status": "gap-live-pending",
+        "gap": "no approval_policy gate exists for produce.deck yet; recorded live-pending rather than claiming an enforced approval policy"
+      },
+      "steps": [
+        {
+          "id": "D3.1",
+          "action": "produce.deck",
+          "role": "produce one deck asset through the named deck primitive over decks.render; returns DeckRenderOut (format, media_type, bytes, sha256, pages, base64 or document_id) and no job id",
+          "effect": "write",
+          "idempotent": true,
+          "source": "crates/actions/src/deck.rs",
+          "outputs": {
+            "type": "DeckRenderOut",
+            "job_id": null
+          }
+        }
+      ],
+      "live_run": {
+        "status": "live-pending",
+        "clause": "one asset produced through produce.deck (decks.render), subject to the real invoke-boundary controls (scope, seat authority, tenant halt, autonomy ceiling); no approval_policy gate exists for produce.deck and produce.qc is not wired because it cannot consume a deck output",
+        "blocked_by": [
+          "#3164"
+        ],
+        "subject_issue": "#3337",
+        "owner_approval": "pending",
+        "claimed": false,
+        "pending_on": [
+          {
+            "id": "#3164",
+            "why": "C-U6 published-model bindings"
+          },
+          {
+            "id": "#3337",
+            "why": "M-A tenant A strategy + brand content set is the subject of the campaign"
+          },
+          {
+            "id": "owner-approval",
+            "why": "owner approval of the live run"
+          }
+        ]
+      },
+      "omitted_checks": [
+        {
+          "action": "produce.qc",
+          "reason": "produce.qc accepts only job UUIDs whose kind is media.probe_video, media.analyze_video or media.analyze_audio (crates/actions/src/produce/qc.rs), while produce.deck returns DeckRenderOut with no job id (crates/actions/src/deck.rs); no deck-output QC action exists, so produce.qc is omitted rather than wired to an incompatible input"
+        }
+      ]
+    },
+    "D5": {
+      "row": "D5",
+      "title": "one diagnostics measurement tied to the campaign closing publish -> proof",
+      "measurement": {
+        "action": "analyse.site",
+        "source": "crates/actions/src/analysis/actions.rs",
+        "input_document_id": {
+          "from_step": "D1.4",
+          "from_action": "documents.create",
+          "field": "DocumentOut.id",
+          "requirement": "an active bytes-backed document (object_key + content_hash) read by analyse.site fetch_bytes"
+        },
+        "intent": "the campaign intent recorded on the report and its findings",
+        "output": "deterministic Report (findings + scorecard)"
+      },
+      "campaign_tie": {
+        "campaign_action": "campaign.create",
+        "campaign_ref": "the campaign that published the D1 conveyor-owned page",
+        "from": "D1 site.publish -> site.verify proof + D1.4 documents.create stored page document",
+        "to": "D5 analyse.site measurement",
+        "closes": "publish -> proof"
+      },
+      "steps": [
+        {
+          "id": "D5.1",
+          "action": "analyse.site",
+          "role": "deterministic SEO diagnostic report over the D1.4 stored page document (document_id = D1.4 DocumentOut.id), recording the campaign intent on the report and findings",
+          "effect": "read",
+          "idempotent": true,
+          "source": "crates/actions/src/analysis/actions.rs"
+        }
+      ],
+      "supporting_actions": [
+        "analyse.content",
+        "analyse.report"
+      ],
+      "live_run": {
+        "status": "live-pending",
+        "clause": "one analyse.* diagnostics measurement tied to the campaign closing publish -> proof",
+        "blocked_by": [
+          "#3164"
+        ],
+        "subject_issue": "#3337",
+        "owner_approval": "pending",
+        "claimed": false,
+        "pending_on": [
+          {
+            "id": "#3164",
+            "why": "C-U6 published-model bindings"
+          },
+          {
+            "id": "#3337",
+            "why": "M-A tenant A strategy + brand content set is the subject of the campaign"
+          },
+          {
+            "id": "owner-approval",
+            "why": "owner approval of the live run"
+          }
+        ]
+      }
+    },
+    "D6": {
+      "row": "D6",
+      "title": "every step leaves an action_invocation row visible in the console audit",
+      "audit_table": {
+        "name": "action_invocation",
+        "migration": "migrations/0001_platform.sql",
+        "columns": [
+          "id",
+          "tenant_id",
+          "actor_id",
+          "action",
+          "action_version",
+          "input_hash",
+          "idempotency_key",
+          "outcome",
+          "duration_ms",
+          "trace_id",
+          "created_at",
+          "updated_at"
+        ],
+        "written_by": "crates/actions/src/invoke.rs",
+        "write_rule": "a successful first (non-replay) call writes one action_invocation row in the action's own transaction (record_bookkeeping); a refused, error or timeout call writes one in a fresh short transaction (record_failure); an idempotency replay writes no new row and returns the stored response"
+      },
+      "console_audit": {
+        "route": "/audit",
+        "screen": "apps/web/src/screens/audit.rs",
+        "read_action": "audit.list",
+        "projection": "one row per non-replay action invocation through audit.list, which reads audit_event (co-written one-per-invocation with action_invocation): actor, capability, effective mode, decision, effect and cost",
+        "reads_table": "audit_event",
+        "note": "audit.list reads audit_event, not action_invocation directly; record_bookkeeping and record_failure write the action_invocation row and the co-written audit_event row together"
+      },
+      "steps": [
+        {
+          "step": "D1.1",
+          "row": "D1",
+          "status": "live-pending",
+          "action": "site.plan",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "site.plan",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list"
+        },
+        {
+          "step": "D1.2",
+          "row": "D1",
+          "status": "live-pending",
+          "action": "site.publish",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "site.publish",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list"
+        },
+        {
+          "step": "D1.3",
+          "row": "D1",
+          "status": "live-pending",
+          "action": "site.verify",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "site.verify",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list"
+        },
+        {
+          "step": "D1.4",
+          "row": "D1",
+          "status": "live-pending",
+          "action": "documents.create",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "documents.create",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list"
+        },
+        {
+          "step": "D3.1",
+          "row": "D3",
+          "status": "live-pending",
+          "action": "produce.deck",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "produce.deck",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list"
+        },
+        {
+          "step": "D5.1",
+          "row": "D5",
+          "status": "live-pending",
+          "action": "analyse.site",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "analyse.site",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list"
+        },
+        {
+          "step": "D4.1",
+          "row": "D4",
+          "status": "shipped",
+          "action": "lead.capture",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "lead.capture",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list",
+          "issue": 2916
+        },
+        {
+          "step": "D4.2",
+          "row": "D4",
+          "status": "shipped",
+          "action": "lead.qualify",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "lead.qualify",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list",
+          "issue": 2916
+        },
+        {
+          "step": "D4.3",
+          "row": "D4",
+          "status": "shipped",
+          "action": "lead.handover",
+          "action_invocation_row": {
+            "table": "action_invocation",
+            "action": "lead.handover",
+            "outcome": "ok|refused|error|timeout",
+            "visible_in": "audit.list"
+          },
+          "console_audit": "audit.list",
+          "issue": 2916
+        }
+      ],
+      "live_read_back": {
+        "status": "live-pending",
+        "clause": "every step's action_invocation row read back through audit.list in the console audit",
+        "blocked_by": [
+          "#3164"
+        ],
+        "subject_issue": "#3337",
+        "owner_approval": "pending",
+        "claimed": false,
+        "claimed_rows": 0,
+        "pending_on": [
+          {
+            "id": "#3164",
+            "why": "C-U6 published-model bindings"
+          },
+          {
+            "id": "#3337",
+            "why": "M-A tenant A strategy + brand content set is the subject of the campaign"
+          },
+          {
+            "id": "owner-approval",
+            "why": "owner approval of the live run"
+          }
+        ]
+      }
+    }
+  },
+  "grounding": {
+    "actions": "docs/design/data/actions.json",
+    "audit_table": "migrations/0001_platform.sql#action_invocation",
+    "console_audit": "apps/web/src/screens/audit.rs",
+    "invoke_audit": "crates/actions/src/invoke.rs",
+    "roadmap": "docs/plans/merqi/V2-ROADMAP.md",
+    "m8_boundary": "docs/plans/merqi/M8/strategy-capability.md",
+    "subject_package": "docs/plans/merqi/M8/tenant-a"
+  },
+  "not_claimed": [
+    "No live site.plan, site.publish, site.verify, documents.create, produce.deck, analyse.site, lead.capture, lead.qualify or lead.handover invocation is claimed by this definition set.",
+    "No live page is published, no governed document is stored, no asset is produced and no diagnostics measurement has run.",
+    "No action_invocation row exists for these live runs and no console audit read-back is claimed.",
+    "No approval_policy gate exists for produce.deck and none is claimed; no blog file, blog action or D2 article is touched."
+  ]
+}
