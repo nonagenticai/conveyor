@@ -90,7 +90,7 @@ two are not conflated: `closed` 51, `active` 15, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 1196-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1204-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's, and only S08 and S10 are `built`/`PROVEN`.
 
 | Business service | Capability | Served action family (census) |
@@ -155,11 +155,11 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1198 actions** across **205
+`docs/design/data/actions.json` (version 1, a build output) contains **1204 actions** across **206
 distinct family prefixes**. The largest measured families include: `architecture.*` 45, `blog.*` 38,
-`github.*` 37, `media.*` 28, `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22,
-`produce.*` 22, `book.*` 21, `ops.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19,
-`analyse.*` 18, `documents.*` 16, `models.*` 16, `tools.*` 15.
+`github.*` 37, `compliance.*` 29, `media.*` 28, `projects.*` 24, `storyboards.*` 24, `studio.*` 24,
+`benefits.*` 23, `produce.*` 22, `book.*` 21, `ops.*` 21, `cards.*` 20, `coding_workspaces.*` 20,
+`data.*` 19, `analyse.*` 18, `documents.*` 17, `models.*` 16, `tools.*` 15.
 
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
@@ -201,7 +201,7 @@ Only names the spec registers are used; no table is invented here.
 | Decision forums | `meeting_type`, `meeting`, `meeting_agenda_item`, `meeting_attendance`, `meeting_position` | §6.8, §10.3 |
 | Positions / authority | `position`, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread` | §4.7, §10.3 |
 | Decision ledger | `decision`, `decision_option`, `decision_policy`, `decision_policy_refinement`, `laya_inference_config` | §7, §10.3 |
-| Procedure / capability | `procedure`, `procedure_step`, `capability` (the one capability definition, two usages); legacy `business_capability` retained until DU4 (#3165) drops it — not a capability catalogue | §5.6, §10.3–§10.4; `docs/plans/architecture/capability-model.md` §3.3 |
+| Procedure / capability | `procedure`, `procedure_step`, `capability`, `business_capability` | §5.6, §10.3–§10.4; `docs/plans/architecture/capability-model.md` §3.3 |
 | Memory | `lesson` | §9.1, §10.3 |
 | Tool estate | `tool`, `toolkit`, `tool_binding`, `tool_call` | §11.8 |
 | Documents and bytes | `document` + one MinIO object | §10.1, §11.10 |
@@ -379,7 +379,7 @@ state.
 
 **49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-(1198 actions) while the proven surface is narrow. The as-is baseline is therefore
+(1204 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -407,7 +407,7 @@ only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-4. Whether the 1196 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+4. Whether the 1197 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and

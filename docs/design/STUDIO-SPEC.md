@@ -684,9 +684,10 @@ memory records, policies and jobs. The subject table makes the measured thing ex
 | Job outcomes | acceptance, failures, latency, context size and cost |
 | Prompt recipe | instruction adherence, cost, cache-hit ratio and per-section budget calibration |
 
-Memory evaluation is proposed and not built: the `eval.subject_kind` CHECK allows only
-`completions`, `copilot`, `process`, `external` and `agent_run`
-(`migrations/0035_process_tree.sql`), so there is no memory eval subject yet.
+Memory evaluation is proposed and not built: the `eval.subject_kind` CHECK allows
+`completions`, `copilot`, `process`, `external`, `agent_run` and `prompt`
+(`migrations/0221_eval_prompt_subject.sql`; `prompt` added as the sixth kind), so there is no
+memory eval subject yet.
 Comparing **memory disabled / current policy / candidate policy** is a documented non-goal (no table
 or action); the design-pack preview's "Compare memory policy" control and three-arm table are a
 static design-preview fixture only (see the check-workbench note below). Replay tests

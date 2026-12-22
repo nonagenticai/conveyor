@@ -236,3 +236,160 @@ async fn the_eval_caller_kind_requires_and_owns_its_join_key() {
     );
     tx.rollback().await.expect("roll back");
 }
+
+/// One `inference_call` insert for the prompt-ref shape probes, in its own tenant-scoped
+/// transaction so a refused INSERT cannot poison the next probe.
+async fn insert_prompt_ref(
+    db: &support::TestDb,
+    tenant: TenantId,
+    prompt_ref: Option<&str>,
+    call_role: Option<&str>,
+) -> Result<(), sqlx::Error> {
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope a transaction to the tenant");
+    let result = sqlx::query(
+        "INSERT INTO inference_call
+             (tenant_id, caller_kind, model, cache_status, prompt_ref, call_role)
+         VALUES ($1, 'other', 'm', 'unknown', $2, $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(prompt_ref)
+    .bind(call_role)
+    .execute(&mut *tx)
+    .await;
+    match &result {
+        Ok(_) => tx.commit().await.expect("commit an accepted row"),
+        Err(_) => tx.rollback().await.expect("roll back a refused row"),
+    }
+    result.map(|_| ())
+}
+
+fn check_sqlstate(error: &sqlx::Error) -> Option<String> {
+    match error {
+        sqlx::Error::Database(database) => database.code().map(|code| code.into_owned()),
+        _ => None,
+    }
+}
+
+/// Migration `0237_inference_call_prompt_ref_shape`: the deferred S16 pin-shape CHECK.
+///
+/// The CHECK is NOT VALID, so historical rows stay schema-valid. It accepts NULL and pinned
+/// `<key>@<version>` rows, plus two transitional allowances: any subject row (origin/main's
+/// explicit `agent.run` path wrote an unvalidated caller-supplied `prompt_ref` with
+/// `call_role = 'subject'`, so an application-only rollback must still append those rows) and
+/// the documented pre-0219 legacy shapes while `call_role IS NULL`. Other roles (`audit`,
+/// `judge`, `attempt`) and non-legacy `call_role IS NULL` rows must pin their ref.
+#[tokio::test]
+async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_forms() {
+    let db = support::TestDb::fresh().await;
+    let tenant: Uuid =
+        sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ('s16-pin', 'P') RETURNING id")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("seed tenant");
+    let tenant = TenantId::from_uuid(tenant).expect("non-nil");
+
+    // ── migration 235 applied; the constraint exists and is deliberately NOT VALID ──────
+    let applied: Option<(i64, bool)> =
+        sqlx::query_as("SELECT version, success FROM _sqlx_migrations WHERE version = 236")
+            .fetch_optional(&db.super_pool)
+            .await
+            .expect("read _sqlx_migrations");
+    assert_eq!(
+        applied,
+        Some((236, true)),
+        "0237 must be applied and successful"
+    );
+    let constraint: Option<(String, bool)> = sqlx::query_as(
+        "SELECT pg_get_constraintdef(oid), convalidated
+           FROM pg_constraint
+          WHERE conname = 'inference_call_prompt_ref_shape'",
+    )
+    .fetch_optional(&db.super_pool)
+    .await
+    .expect("read the prompt-ref constraint");
+    let (definition, validated) = constraint.expect("inference_call_prompt_ref_shape must exist");
+    assert!(
+        definition.contains("prompt_ref") && definition.contains('@'),
+        "the pin CHECK names prompt_ref and its shape: {definition}"
+    );
+    assert!(
+        !validated,
+        "0237 is expand-only: historical rows are audited/backfilled by the staged contract step"
+    );
+
+    // ── accepted: NULL, pinned refs, prior-release subject rows, and call_role-NULL
+    //    legacy shapes ──────────────────────────────────────────────────────────────────
+    let accepted: Vec<(Option<&str>, Option<&str>)> = vec![
+        (None, None),
+        (None, Some("subject")),
+        (Some("copilot_system@1"), Some("subject")),
+        (Some("copilot_system@1"), None),
+        (Some("prompt_audit@1"), Some("audit")),
+        // origin/main's explicit agent.run path wrote any caller-supplied prompt_ref with
+        // call_role='subject': bare keys and arbitrary labels must stay accepted for rollback.
+        (Some("agent"), Some("subject")),
+        (Some("classifier"), Some("subject")),
+        (Some("custom label with spaces"), Some("subject")),
+        (Some("not-a-pin@0"), Some("subject")),
+        (Some(""), Some("subject")),
+        // bare prompt keys written before 0219 (prompt_audit, copilot key, eval_judge)
+        (Some("prompt_audit"), None),
+        (Some("copilot_system"), None),
+        (Some("agent"), None),
+        (Some("eval_judge"), None),
+        // synthetic eval/process/workflow labels written before 0219
+        (Some("eval:completions.create"), None),
+        (Some("eval_audit:quality"), None),
+        (
+            Some("eval_audit:tier3:0195f4a0-0000-7000-8000-000000000001"),
+            None,
+        ),
+        (Some("process:review"), None),
+        (Some("workflow:cap.agent"), None),
+    ];
+    for (prompt_ref, call_role) in accepted {
+        insert_prompt_ref(&db, tenant, prompt_ref, call_role)
+            .await
+            .unwrap_or_else(|error| {
+                panic!(
+                    "prompt_ref {prompt_ref:?} with call_role {call_role:?} must be accepted: \
+                     {error}"
+                )
+            });
+    }
+
+    // ── refused: malformed shapes, and unpinned refs on non-legacy roles ─────────────────
+    let refused: Vec<(Option<&str>, Option<&str>)> = vec![
+        (Some("prompt_audit"), Some("audit")),
+        (Some("classifier"), Some("audit")),
+        (Some("eval_judge"), Some("judge")),
+        (Some("custom label"), Some("judge")),
+        (Some("process:review"), Some("attempt")),
+        (Some("classifier"), Some("attempt")),
+        (Some("classifier@0"), None),
+        (Some("classifier@01"), None),
+        (Some("Classifier@1"), None),
+        (Some("classifier@1@2"), None),
+        (Some("@1"), None),
+        (Some("classifier@"), None),
+        (Some("not a pin"), None),
+        (Some("unknown:label"), None),
+        (Some(""), None),
+    ];
+    for (prompt_ref, call_role) in refused {
+        let error = match insert_prompt_ref(&db, tenant, prompt_ref, call_role).await {
+            Ok(()) => panic!(
+                "malformed prompt_ref {prompt_ref:?} with call_role {call_role:?} was accepted"
+            ),
+            Err(error) => error,
+        };
+        assert_eq!(
+            check_sqlstate(&error).as_deref(),
+            Some("23514"),
+            "prompt_ref {prompt_ref:?} with call_role {call_role:?}: expected 23514, got {error}"
+        );
+    }
+}
+// @verify=PMF.4

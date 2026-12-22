@@ -7,7 +7,7 @@
   "plateau": "psa",
   "authoring_key": "p0-archimate-preliminary-psa-v1",
   "title": "P0 — Principles (Preliminary / PSA)",
-  "description": "The PF-1 v5 principles AP-01–AP-33 derive from the programme's driver, assessment, goal and outcome, and are realized by P0's own governance components. Source: docs/plans/T9-architecture-capability.md (the architecture-principles plan), docs/plans/P0-programme-definition.md § 6 (B1 auditable decisions), and the committed PF-1 v5 snapshot docs/architecture/principles/catalogue.v5.json (artifact 01a29265-dc42-7a32-9421-fda93f18518e).",
+  "description": "The PF-1 v5 principles AP-01–AP-33 derive from the programme's benefits B1–B6 (goals) and its driver, assessment and outcome, and are realized by P0's own governance components. Source: docs/plans/T9-architecture-capability.md (the architecture-principles plan), docs/plans/P0-programme-definition.md § 6, seed/programme-definition.json (benefits B1–B6), and the committed PF-1 v5 snapshot docs/architecture/principles/catalogue.v5.json (artifact 01a29265-dc42-7a32-9421-fda93f18518e).",
   "elements": [
     {
       "key": "drv-benefits",
@@ -25,7 +25,37 @@
       "key": "goal-audit",
       "kind": "goal",
       "name": "B1 Auditable decisions",
-      "documentation": "A decision can be traced to its evidence and its approver (P0 § 6, B1)."
+      "documentation": "A decision can be traced to its evidence and its approver (P0 § 6, B1; seed/programme-definition.json benefit B1 Auditable decisions)."
+    },
+    {
+      "key": "goal-tooling",
+      "kind": "goal",
+      "name": "B2 Less bespoke tooling",
+      "documentation": "B2 Less bespoke tooling — absorbed modules behind actions, not a second deployment (seed/programme-definition.json benefit B2; PF-1 v5 catalogue derivation)."
+    },
+    {
+      "key": "goal-selfdev",
+      "kind": "goal",
+      "name": "B3 Self-development",
+      "documentation": "B3 Self-development — the conveyor changes itself under its own gates (seed/programme-definition.json benefit B3; PF-1 v5 catalogue derivation)."
+    },
+    {
+      "key": "goal-public",
+      "kind": "goal",
+      "name": "B4 Public collaboration",
+      "documentation": "B4 Public collaboration — a public repository and design pack that carries no secret, token or private host (seed/programme-definition.json benefit B4; PF-1 v5 catalogue derivation)."
+    },
+    {
+      "key": "goal-onemodel",
+      "kind": "goal",
+      "name": "B5 One model",
+      "documentation": "B5 One model — a concept has one table, one store and one action registry (seed/programme-definition.json benefit B5; PF-1 v5 catalogue derivation)."
+    },
+    {
+      "key": "goal-predict",
+      "kind": "goal",
+      "name": "B6 Predictable delivery",
+      "documentation": "B6 Predictable delivery — plan, coverage and published checklist agree at every tranche review (seed/programme-definition.json benefit B6; PF-1 v5 catalogue derivation)."
     },
     {
       "key": "out-reviewed",
@@ -428,188 +458,230 @@
     {
       "key": "d6",
       "kind": "influence",
-      "source": "ap-03",
-      "target": "goal-audit"
+      "source": "ap-02",
+      "target": "goal-predict"
     },
     {
       "key": "d7",
       "kind": "influence",
-      "source": "ap-04",
+      "source": "ap-03",
       "target": "goal-audit"
     },
     {
       "key": "d8",
       "kind": "influence",
-      "source": "ap-05",
+      "source": "ap-04",
       "target": "goal-audit"
     },
     {
       "key": "d9",
       "kind": "influence",
-      "source": "ap-06",
-      "target": "goal-audit"
+      "source": "ap-04",
+      "target": "goal-predict"
     },
     {
       "key": "d10",
+      "kind": "influence",
+      "source": "ap-05",
+      "target": "goal-onemodel"
+    },
+    {
+      "key": "d11",
+      "kind": "influence",
+      "source": "ap-05",
+      "target": "goal-tooling"
+    },
+    {
+      "key": "d12",
+      "kind": "influence",
+      "source": "ap-06",
+      "target": "goal-selfdev"
+    },
+    {
+      "key": "d13",
       "kind": "influence",
       "source": "ap-07",
       "target": "goal-audit"
     },
     {
-      "key": "d11",
+      "key": "d14",
       "kind": "influence",
       "source": "ap-08",
       "target": "goal-audit"
     },
     {
-      "key": "d12",
+      "key": "d15",
       "kind": "influence",
-      "source": "ap-09",
-      "target": "goal-audit"
+      "source": "ap-08",
+      "target": "goal-predict"
     },
     {
-      "key": "d13",
+      "key": "d16",
+      "kind": "influence",
+      "source": "ap-09",
+      "target": "goal-tooling"
+    },
+    {
+      "key": "d17",
+      "kind": "influence",
+      "source": "ap-09",
+      "target": "goal-predict"
+    },
+    {
+      "key": "d18",
       "kind": "influence",
       "source": "ap-10",
       "target": "goal-audit"
     },
     {
-      "key": "d14",
-      "kind": "influence",
-      "source": "ap-11",
-      "target": "out-reviewed"
-    },
-    {
-      "key": "d15",
-      "kind": "influence",
-      "source": "ap-12",
-      "target": "out-reviewed"
-    },
-    {
-      "key": "d16",
-      "kind": "influence",
-      "source": "ap-13",
-      "target": "out-reviewed"
-    },
-    {
-      "key": "d17",
-      "kind": "influence",
-      "source": "ap-14",
-      "target": "out-reviewed"
-    },
-    {
-      "key": "d18",
-      "kind": "influence",
-      "source": "ap-15",
-      "target": "out-reviewed"
-    },
-    {
       "key": "d19",
       "kind": "influence",
-      "source": "ap-16",
-      "target": "out-reviewed"
+      "source": "ap-11",
+      "target": "goal-onemodel"
     },
     {
       "key": "d20",
       "kind": "influence",
-      "source": "ap-17",
-      "target": "out-reviewed"
+      "source": "ap-11",
+      "target": "goal-audit"
     },
     {
       "key": "d21",
       "kind": "influence",
-      "source": "ap-18",
-      "target": "out-reviewed"
+      "source": "ap-12",
+      "target": "goal-audit"
     },
     {
       "key": "d22",
       "kind": "influence",
-      "source": "ap-19",
-      "target": "out-reviewed"
+      "source": "ap-12",
+      "target": "goal-onemodel"
     },
     {
       "key": "d23",
       "kind": "influence",
-      "source": "ap-20",
-      "target": "out-reviewed"
+      "source": "ap-13",
+      "target": "goal-audit"
     },
     {
       "key": "d24",
       "kind": "influence",
-      "source": "ap-21",
+      "source": "ap-14",
       "target": "goal-audit"
     },
     {
       "key": "d25",
       "kind": "influence",
-      "source": "ap-22",
+      "source": "ap-15",
       "target": "goal-audit"
     },
     {
       "key": "d26",
       "kind": "influence",
-      "source": "ap-23",
-      "target": "goal-audit"
+      "source": "ap-16",
+      "target": "goal-predict"
     },
     {
       "key": "d27",
       "kind": "influence",
-      "source": "ap-24",
+      "source": "ap-17",
       "target": "goal-audit"
     },
     {
       "key": "d28",
       "kind": "influence",
-      "source": "ap-25",
-      "target": "goal-audit"
+      "source": "ap-18",
+      "target": "goal-predict"
     },
     {
       "key": "d29",
       "kind": "influence",
-      "source": "ap-26",
-      "target": "goal-audit"
+      "source": "ap-19",
+      "target": "goal-public"
     },
     {
       "key": "d30",
       "kind": "influence",
-      "source": "ap-27",
-      "target": "goal-audit"
+      "source": "ap-20",
+      "target": "goal-tooling"
     },
     {
       "key": "d31",
       "kind": "influence",
-      "source": "ap-28",
-      "target": "goal-audit"
+      "source": "ap-21",
+      "target": "goal-onemodel"
     },
     {
       "key": "d32",
       "kind": "influence",
-      "source": "ap-29",
+      "source": "ap-22",
       "target": "goal-audit"
     },
     {
       "key": "d33",
       "kind": "influence",
-      "source": "ap-30",
+      "source": "ap-23",
       "target": "goal-audit"
     },
     {
       "key": "d34",
       "kind": "influence",
-      "source": "ap-31",
-      "target": "goal-audit"
+      "source": "ap-24",
+      "target": "goal-onemodel"
     },
     {
       "key": "d35",
       "kind": "influence",
-      "source": "ap-32",
+      "source": "ap-25",
       "target": "goal-audit"
     },
     {
       "key": "d36",
       "kind": "influence",
-      "source": "ap-33",
+      "source": "ap-26",
+      "target": "goal-predict"
+    },
+    {
+      "key": "d37",
+      "kind": "influence",
+      "source": "ap-27",
+      "target": "goal-tooling"
+    },
+    {
+      "key": "d38",
+      "kind": "influence",
+      "source": "ap-28",
       "target": "goal-audit"
+    },
+    {
+      "key": "d39",
+      "kind": "influence",
+      "source": "ap-29",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d40",
+      "kind": "influence",
+      "source": "ap-30",
+      "target": "goal-onemodel"
+    },
+    {
+      "key": "d41",
+      "kind": "influence",
+      "source": "ap-31",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d42",
+      "kind": "influence",
+      "source": "ap-32",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d43",
+      "kind": "influence",
+      "source": "ap-33",
+      "target": "goal-tooling"
     },
     {
       "key": "r1",
@@ -842,7 +914,7 @@
           "position": 1
         },
         {
-          "element": "goal-audit",
+          "element": "out-reviewed",
           "bounds": {
             "x": 600,
             "y": 40,
@@ -852,7 +924,7 @@
           "position": 2
         },
         {
-          "element": "out-reviewed",
+          "element": "goal-audit",
           "bounds": {
             "x": 880,
             "y": 40,
@@ -862,6 +934,56 @@
           "position": 3
         },
         {
+          "element": "goal-tooling",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "goal-selfdev",
+          "bounds": {
+            "x": 1440,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "goal-public",
+          "bounds": {
+            "x": 40,
+            "y": 120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "goal-onemodel",
+          "bounds": {
+            "x": 320,
+            "y": 120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "goal-predict",
+          "bounds": {
+            "x": 600,
+            "y": 120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
           "element": "ap-01",
           "bounds": {
             "x": 40,
@@ -869,7 +991,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 4
+          "position": 9
         },
         {
           "element": "ap-02",
@@ -879,7 +1001,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 5
+          "position": 10
         },
         {
           "element": "ap-03",
@@ -889,7 +1011,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 6
+          "position": 11
         },
         {
           "element": "ap-04",
@@ -899,7 +1021,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 7
+          "position": 12
         },
         {
           "element": "ap-05",
@@ -909,7 +1031,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 8
+          "position": 13
         },
         {
           "element": "ap-06",
@@ -919,7 +1041,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 9
+          "position": 14
         },
         {
           "element": "ap-07",
@@ -929,7 +1051,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 10
+          "position": 15
         },
         {
           "element": "ap-08",
@@ -939,7 +1061,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 11
+          "position": 16
         },
         {
           "element": "ap-09",
@@ -949,7 +1071,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 12
+          "position": 17
         },
         {
           "element": "ap-10",
@@ -959,7 +1081,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 13
+          "position": 18
         },
         {
           "element": "ap-11",
@@ -969,7 +1091,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 14
+          "position": 19
         },
         {
           "element": "ap-12",
@@ -979,7 +1101,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 15
+          "position": 20
         },
         {
           "element": "ap-13",
@@ -989,7 +1111,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 16
+          "position": 21
         },
         {
           "element": "ap-14",
@@ -999,7 +1121,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 17
+          "position": 22
         },
         {
           "element": "ap-15",
@@ -1009,7 +1131,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 18
+          "position": 23
         },
         {
           "element": "ap-16",
@@ -1019,7 +1141,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 19
+          "position": 24
         },
         {
           "element": "ap-17",
@@ -1029,7 +1151,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 20
+          "position": 25
         },
         {
           "element": "ap-18",
@@ -1039,7 +1161,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 21
+          "position": 26
         },
         {
           "element": "ap-19",
@@ -1049,7 +1171,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 22
+          "position": 27
         },
         {
           "element": "ap-20",
@@ -1059,7 +1181,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 23
+          "position": 28
         },
         {
           "element": "ap-21",
@@ -1069,7 +1191,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 24
+          "position": 29
         },
         {
           "element": "ap-22",
@@ -1079,7 +1201,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 25
+          "position": 30
         },
         {
           "element": "ap-23",
@@ -1089,7 +1211,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 26
+          "position": 31
         },
         {
           "element": "ap-24",
@@ -1099,7 +1221,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 27
+          "position": 32
         },
         {
           "element": "ap-25",
@@ -1109,7 +1231,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 28
+          "position": 33
         },
         {
           "element": "ap-26",
@@ -1119,7 +1241,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 29
+          "position": 34
         },
         {
           "element": "ap-27",
@@ -1129,7 +1251,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 30
+          "position": 35
         },
         {
           "element": "ap-28",
@@ -1139,7 +1261,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 31
+          "position": 36
         },
         {
           "element": "ap-29",
@@ -1149,7 +1271,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 32
+          "position": 37
         },
         {
           "element": "ap-30",
@@ -1159,7 +1281,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 33
+          "position": 38
         },
         {
           "element": "ap-31",
@@ -1169,7 +1291,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 34
+          "position": 39
         },
         {
           "element": "ap-32",
@@ -1179,7 +1301,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 35
+          "position": 40
         },
         {
           "element": "ap-33",
@@ -1189,7 +1311,7 @@
             "w": 220,
             "h": 80
           },
-          "position": 36
+          "position": 41
         }
       ],
       "connections": [
@@ -1228,7 +1350,14 @@
         "d33",
         "d34",
         "d35",
-        "d36"
+        "d36",
+        "d37",
+        "d38",
+        "d39",
+        "d40",
+        "d41",
+        "d42",
+        "d43"
       ]
     },
     {

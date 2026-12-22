@@ -2896,6 +2896,27 @@ async fn seed_arch_review(pg: &support::Pg, ctx: &Ctx, project: Uuid, contract: 
 /// every set, so the sample's fixture holds both: three approved Preliminary artefacts of this
 /// project, the profile that names them, and the board decision that adopts it.
 async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
+    let principles_snapshot: Value = serde_json::from_str(include_str!(
+        "../../../docs/architecture/principles/catalogue.v5.json"
+    ))
+    .expect("the PF-1 v5 snapshot");
+    let principles_entries: Vec<store::architecture::NewEntry> = principles_snapshot["entries"]
+        .as_array()
+        .expect("the PF-1 v5 snapshot entries")
+        .iter()
+        .enumerate()
+        .map(|(position, entry)| store::architecture::NewEntry {
+            axis_a: entry["id"].as_str().expect("the AP id").to_owned(),
+            axis_b: "principle".to_owned(),
+            value: json!({ "statement": entry["statement"] }),
+            position: i32::try_from(position).unwrap_or(i32::MAX),
+        })
+        .collect();
+    let principles_meta = json!({
+        "snapshot_sha256": principles_snapshot["snapshot_sha256"]
+            .as_str()
+            .expect("the PF-1 v5 snapshot hash"),
+    });
     scoped(pg, ctx, async move |conn| {
         store::architecture::seed_standard_tx(&mut *conn, ctx.tenant)
             .await
@@ -2927,8 +2948,16 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
                 .await
                 .expect("insert a parity document"),
             );
-            let meta = (kind == "diagram").then(|| json!({ "viewpoint": "the preliminary gate" }));
-            let entries = if matches!(kind, "catalog" | "principles_catalog" | "matrix") {
+            let meta = if kind == "diagram" {
+                Some(json!({ "viewpoint": "the preliminary gate" }))
+            } else if kind == "principles_catalog" {
+                Some(principles_meta.clone())
+            } else {
+                None
+            };
+            let entries = if kind == "principles_catalog" {
+                principles_entries.clone()
+            } else if matches!(kind, "catalog" | "matrix") {
                 vec![store::architecture::NewEntry {
                     axis_a: key.to_owned(),
                     axis_b: "value".to_owned(),
@@ -5316,6 +5345,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("content.evidence_ingest", json!({}), None),
         plain("content.evidence_revise", json!({}), None),
         plain("content.leaderboard_snapshot", json!({}), None),
+        plain("context.manifest_get", json!({}), None),
         plain("conversations.import_turns", json!({}), None),
         plain("conversations.upsert", json!({}), None),
         plain("data.catalog_get", json!({}), None),
@@ -5340,6 +5370,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("decks.animate", json!({}), None),
         plain("decks.slide_preview", json!({}), None),
         plain("decks.templates", json!({}), None),
+        plain("development_projects.github_state", json!({}), None),
+        plain("development_projects.sync_github", json!({}), None),
         plain("discovery.citations", json!({}), None),
         plain("discovery.paper", json!({}), None),
         plain("discovery.references", json!({}), None),

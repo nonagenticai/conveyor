@@ -15,6 +15,10 @@ from it, so the picture and the record cannot disagree.
 | The catalogue `docs/design/architecture/data-entities.json` | The published snapshot `docs/design/data/architecture.json`, which is generated from the live record and must never be hand-edited |
 | The generated physical catalogue and ERD | Cluster-level storage (Postgres roles, backups, the standby); that is the estate's data runbook, not this record's model |
 
+`docs/design/data/coverage.json` is a gitignored build output (`.gitignore` ignores
+`/docs/design/data/*` except `actions.json` and `issues.json`), regenerated and verified by
+`python3 scripts/build-coverage.py --check`, not a committed snapshot.
+
 Sources: `docs/SPEC_V2.md` §8.1 (the artefact standard's Phase C data set), the T9 architecture
 plan's artefact standard, and the migrations themselves — every table fact in this document is
 derived by replaying those files, never typed from memory.
@@ -207,14 +211,17 @@ Every tenant-scoped table in the record runs `ALTER TABLE … ENABLE ROW LEVEL S
 the table owner is then subject to the policy too. A migration that backfills across tenants
 temporarily uses `NO FORCE` and restores `FORCE`, the pattern the Phase C artefact seed follows.
 
-Eight tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
-reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity; the
-tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
+13 tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with
+the reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity;
+the tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
 `host_registry` (the estate host registry), `commercial_price` (a global price list),
-`dependency_registry` (the estate dependency registry), `gate_kind` (the global gate vocabulary)
-and `worker_heartbeat` (global worker liveness). The gate refuses a table with no RLS statement
-and no reason, and refuses an allowlisted table that does carry RLS — so the boundary cannot drift
-in either direction.
+`dependency_registry` (the estate dependency registry), `gate_kind` (the global gate vocabulary),
+`worker_heartbeat` (global worker liveness), `data_classification_class` (the global closed
+classification vocabulary), `data_retention_class` (the global closed retention-class vocabulary),
+`master_entity` (the global master entity register), `signup_approvals` (the platform-scoped
+signup intake/approval queue) and `source_of_truth_matrix` (the global source-of-truth matrix).
+The gate refuses a table with no RLS statement and no reason, and refuses an allowlisted table
+that does carry RLS — so the boundary cannot drift in either direction.
 
 ## 6. Lifecycle, retention and deletion
 
@@ -275,7 +282,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-302 tables in 13 bounded contexts; 3747 columns; 28 core entities.
+308 tables in 13 bounded contexts; 3811 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -288,7 +295,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_review_calendar` | architecture | force | mutable | 12 | `0238_waiver_review_calendar.sql` |
+| `architecture_review_calendar` | architecture | force | mutable | 12 | `0241_waiver_review_calendar.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 13 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
@@ -334,6 +341,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |
 | `epic` | delivery | force | mutable | 16 | `0145_safe_work_items.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
+| `github_branch_fact` | delivery | force | mutable | 6 | `0236_github_channel.sql` |
+| `github_check_run_fact` | delivery | force | mutable | 10 | `0236_github_channel.sql` |
+| `github_fact_history` | delivery | force | append-only | 8 | `0236_github_channel.sql` |
+| `github_issue_fact` | delivery | force | mutable | 9 | `0236_github_channel.sql` |
+| `github_merge_fact` | delivery | force | mutable | 9 | `0236_github_channel.sql` |
+| `github_pull_request_fact` | delivery | force | mutable | 16 | `0236_github_channel.sql` |
 | `lesson` | delivery | force | mutable | 22 | `0056_cadence_tranche.sql` |
 | `nonfunctional_requirement` | delivery | force | mutable | 16 | `0148_safe_runway.sql` |
 | `pi_confidence_vote` | delivery | force | mutable | 9 | `0146_safe_cadence.sql` |
@@ -572,8 +585,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `review_item` | work | force | mutable | 11 | `0156_review_item.sql` |
 | `run` | work | force | mutable | 32 | `0002_domain.sql` |
 | `run_annotation` | work | force | mutable | 13 | `0159_run_annotation.sql` |
-| `run_context_call` | work | force | append-only | 18 | `0205_knowledge_read_models.sql` |
-| `run_context_manifest` | work | force | mutable | 5 | `0205_knowledge_read_models.sql` |
+| `run_context_call` | work | force | append-only | 21 | `0205_knowledge_read_models.sql` |
+| `run_context_manifest` | work | force | mutable | 8 | `0205_knowledge_read_models.sql` |
 | `run_nudge` | work | force | append-only | 8 | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable | 27 | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |

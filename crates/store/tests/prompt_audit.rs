@@ -232,3 +232,58 @@ async fn the_cadence_counts_the_ledger_and_excludes_the_audit_itself() {
     );
     tx.commit().await.expect("commit");
 }
+
+/// An eval audit's tier-3 reviewer is an `audit`-role call (`apps/server/src/eval_audit.rs`),
+/// not a prompt execution. The cadence excludes every `call_role = 'audit'` row — the prompt
+/// audit's own call and the eval auditor alike — the same predicate as migration 0219's partial
+/// index; an ordinary execution still counts.
+#[tokio::test]
+async fn the_cadence_excludes_an_eval_audit_call_by_its_audit_role() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db, "s16-cadence-eval-audit").await;
+    let eval_run = Uuid::now_v7();
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    for (caller_kind, eval_run_id, prompt_ref, call_role) in [
+        ("other", None, Some(PROMPT_REF_V1), Some("audit")),
+        ("eval", Some(eval_run), None, Some("audit")),
+        ("other", None, None, Some("subject")),
+    ] {
+        insert_call_tx(
+            &mut tx,
+            tenant,
+            &NewInferenceCall {
+                action_invocation_id: None,
+                trace_id: None,
+                correlation_id: None,
+                caller_kind,
+                run_id: None,
+                run_step_id: None,
+                conversation_turn_id: None,
+                eval_run_id,
+                prompt_ref,
+                prompt_version: None,
+                prompt_sha256: None,
+                call_role,
+                model: "m",
+                served_model: None,
+                usage: None,
+                cache_status: CacheStatus::Unknown.as_str(),
+                usage_unit: None,
+                usage_units: None,
+                latency_ms: 1,
+                outcome: "ok",
+            },
+        )
+        .await
+        .expect("insert call");
+    }
+    let count = calls_since_last_audit_tx(&mut tx, tenant)
+        .await
+        .expect("cadence count");
+    assert_eq!(
+        count, 1,
+        "only the subject call counts; the prompt-audit and eval-audit rows are excluded by call_role='audit'"
+    );
+    tx.commit().await.expect("commit");
+}

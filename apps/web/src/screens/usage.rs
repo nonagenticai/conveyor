@@ -7,6 +7,8 @@
 //! The panel is honest about absence: without the actions in the manifest it says so, and a
 //! tenant with no calls gets an empty state, never a drawn chart. The UI invents no fixture.
 
+use std::collections::HashSet;
+
 use chrono::{DateTime, Duration, Utc};
 use leptos::prelude::*;
 use serde_json::{Value, json};
@@ -41,6 +43,9 @@ const CACHE_KINDS: [(&str, &str); 5] = [
     ("miss", "miss"),
     ("unknown", "unknown"),
 ];
+/// The page size of one `inference_calls.list` request. Further pages follow the action's
+/// `next_cursor`; this is a page size, never a cap the screen treats as a total.
+const CALLS_PAGE: u32 = 50;
 
 #[derive(Clone, Debug)]
 struct UsageData {
@@ -50,7 +55,7 @@ struct UsageData {
     prompts: UsageReport,
     projects: UsageReport,
     calls: Vec<InferenceCall>,
-    has_more: bool,
+    next_cursor: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -143,7 +148,6 @@ async fn report(
 fn load(
     ctx: AppCtx,
     window: RwSignal<i64>,
-    limit: RwSignal<u32>,
     caller: RwSignal<String>,
     model: RwSignal<String>,
     cache: RwSignal<String>,
@@ -153,7 +157,6 @@ fn load(
         // not tracked, and the resource would silently stop refetching on a filter change.
         let _tenant = ctx.tenant.get();
         let days = window.get();
-        let page_limit = limit.get();
         let caller = caller.get();
         let model = model.get();
         let cache = cache.get();
@@ -178,7 +181,7 @@ fn load(
             input.insert("cache_status".into(), json!(cache));
         }
         // `PageIn` is `#[serde(flatten)]` into the action input: `limit` is top-level.
-        input.insert("limit".into(), json!(page_limit));
+        input.insert("limit".into(), json!(CALLS_PAGE));
         let output = client
             .invoke(
                 "inference_calls.list",
@@ -195,8 +198,8 @@ fn load(
             callers,
             prompts,
             projects,
-            has_more: page.next_cursor.is_some(),
             calls: page.items,
+            next_cursor: page.next_cursor.filter(|cursor| !cursor.is_empty()),
         })
     })
 }
@@ -205,12 +208,43 @@ fn load(
 pub fn Usage() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let window = RwSignal::new(7i64);
-    let limit = RwSignal::new(50u32);
     let caller = RwSignal::new(String::new());
     let model = RwSignal::new(String::new());
     let cache = RwSignal::new(String::new());
-    let data = load(ctx, window, limit, caller, model, cache);
+    let data = load(ctx, window, caller, model, cache);
     let retry = Callback::new(move |_| data.refetch());
+    // Page one is the resource; every "Load more" page lands in `more`. A refetch of page one
+    // invalidates the pages appended after it, because the cursor they continued from is gone.
+    let more = RwSignal::new(Vec::<InferenceCall>::new());
+    let cursor = RwSignal::new(None::<String>);
+    // Cursors already followed; a repeated cursor stops the walk instead of looping.
+    let seen = RwSignal::new(HashSet::<String>::new());
+    let load_error = RwSignal::new(None::<String>);
+    let loading = RwSignal::new(false);
+    // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
+    let generation = RwSignal::new(0u64);
+    Effect::new(move |_| {
+        match data.get() {
+            Some(Ok(payload)) => {
+                more.set(Vec::new());
+                cursor.set(payload.next_cursor);
+                seen.set(HashSet::new());
+                load_error.set(None);
+                loading.set(false);
+                generation.update(|value| *value += 1);
+            }
+            Some(Err(_)) => {
+                // A failed page-one refetch still invalidates any in-flight Load more.
+                more.set(Vec::new());
+                cursor.set(None);
+                seen.set(HashSet::new());
+                load_error.set(None);
+                loading.set(false);
+                generation.update(|value| *value += 1);
+            }
+            None => {}
+        }
+    });
 
     let window_label = move || {
         WINDOWS
@@ -241,7 +275,6 @@ pub fn Usage() -> impl IntoView {
                         && let Ok(value) = select.value().parse::<i64>()
                     {
                         window.set(value);
-                        limit.set(50);
                     }
                 };
                 view! {
@@ -277,10 +310,15 @@ pub fn Usage() -> impl IntoView {
                         Some(Ok(data)) => view! {
                             <UsageBody
                                 data=data
-                                limit=limit
                                 caller=caller
                                 model=model
                                 cache=cache
+                                more=more
+                                cursor=cursor
+                                seen=seen
+                                loading=loading
+                                load_error=load_error
+                                generation=generation
                             />
                         }.into_any(),
                     }}
@@ -295,11 +333,17 @@ pub fn Usage() -> impl IntoView {
 #[component]
 fn UsageBody(
     data: UsageData,
-    limit: RwSignal<u32>,
     caller: RwSignal<String>,
     model: RwSignal<String>,
     cache: RwSignal<String>,
+    more: RwSignal<Vec<InferenceCall>>,
+    cursor: RwSignal<Option<String>>,
+    seen: RwSignal<HashSet<String>>,
+    loading: RwSignal<bool>,
+    load_error: RwSignal<Option<String>>,
+    generation: RwSignal<u64>,
 ) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let totals = Totals::of(&data.days.rows);
     let model_rows = data.models.rows.clone();
     let caller_rows = data.callers.rows.clone();
@@ -352,6 +396,7 @@ fn UsageBody(
 
     let model_options = model_rows.clone();
     let calls = data.calls.clone();
+    let initial_count = calls.len();
 
     let on_caller = move |event: web_sys::Event| {
         if let Some(select) = event
@@ -359,7 +404,6 @@ fn UsageBody(
             .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
         {
             caller.set(select.value());
-            limit.set(50);
         }
     };
     let on_model = move |event: web_sys::Event| {
@@ -368,7 +412,6 @@ fn UsageBody(
             .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
         {
             model.set(select.value());
-            limit.set(50);
         }
     };
     let on_cache = move |event: web_sys::Event| {
@@ -377,8 +420,76 @@ fn UsageBody(
             .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
         {
             cache.set(select.value());
-            limit.set(50);
         }
+    };
+
+    // Follow `inference_calls.list`'s own cursor for the next page with the same filters and
+    // append it to the ledger table. A repeated click while a page is in flight is ignored.
+    let load_more = move || {
+        if loading.get_untracked() {
+            return;
+        }
+        let Some(after) = cursor.get_untracked().filter(|cursor| !cursor.is_empty()) else {
+            cursor.set(None);
+            return;
+        };
+        if seen.with_untracked(|set| set.contains(&after)) {
+            cursor.set(None);
+            return;
+        }
+        let followed = after.clone();
+        let started_at = generation.get_untracked();
+        loading.set(true);
+        load_error.set(None);
+        let caller_value = caller.get_untracked();
+        let model_value = model.get_untracked();
+        let cache_value = cache.get_untracked();
+        leptos::task::spawn_local(async move {
+            let mut input = serde_json::Map::new();
+            if !caller_value.is_empty() {
+                input.insert("caller_kind".into(), json!(caller_value));
+            }
+            if !model_value.is_empty() {
+                input.insert("model".into(), json!(model_value));
+            }
+            if !cache_value.is_empty() {
+                input.insert("cache_status".into(), json!(cache_value));
+            }
+            input.insert("limit".into(), json!(CALLS_PAGE));
+            input.insert("cursor".into(), json!(after));
+            let outcome = match ctx
+                .invoke(
+                    "inference_calls.list",
+                    Value::Object(input),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => serde_json::from_value::<Page<InferenceCall>>(invocation.output)
+                    .map_err(|error| format!("inference calls: {error}")),
+                Err(error) => Err(error.to_string()),
+            };
+            if generation.get_untracked() != started_at {
+                return;
+            }
+            match outcome {
+                Ok(page) => {
+                    // Record the followed cursor only after the page succeeded, so a failed
+                    // request can be retried instead of ending the walk.
+                    seen.update(|set| {
+                        set.insert(followed);
+                    });
+                    let next = page
+                        .next_cursor
+                        .filter(|next| !next.is_empty())
+                        .filter(|next| !seen.with_untracked(|set| set.contains(next)));
+                    more.update(|rows| rows.extend(page.items));
+                    cursor.set(next);
+                }
+                Err(message) => load_error.set(Some(message)),
+            }
+            loading.set(false);
+        });
     };
 
     let summary = move || {
@@ -649,48 +760,57 @@ fn UsageBody(
                                     <th class="adv">"Ids"</th>
                                 </tr></thead>
                                 <tbody>
-                                    {calls.iter().map(|call| view! {
-                                        <tr>
-                                            <td title=call.created_at.to_rfc3339()>{age(Some(call.created_at))}</td>
-                                            <td class="mono">{call.caller_kind.clone()}</td>
-                                            <td class="mono">{call.model.clone()}</td>
-                                            <td>
-                                                <span class="mono">
-                                                    {call.prompt_ref.clone().unwrap_or_else(|| "—".to_owned())}
-                                                    {call.prompt_version.clone().map(|version| format!("@{version}"))}
-                                                </span>
-                                                <span class="adv mono">" " {short_id(call.prompt_sha256.as_deref())}</span>
-                                            </td>
-                                            <td>{cache_pill(&call.cache_status)}</td>
-                                            <td class="n">{format!("{} / {}", fmt_compact(i64::from(call.prompt_tokens)), fmt_compact(i64::from(call.completion_tokens)))}</td>
-                                            <td class="n">{format!("{} ms", call.latency_ms)}</td>
-                                            <td>{outcome_pill(&call.outcome)}</td>
-                                            <td class="adv mono">
-                                                {short_id(Some(&call.id))}
-                                                {call.trace_id.clone().map(|trace| format!(" · {trace}"))}
-                                                {call.run_id.clone().map(|run| format!(" · run {run}"))}
-                                                {call.conversation_turn_id.clone().map(|turn| format!(" · turn {turn}"))}
-                                            </td>
-                                        </tr>
-                                    }).collect_view()}
+                                    {let base_calls = calls.clone();
+                                     move || {
+                                         let mut rows = base_calls.clone();
+                                         rows.extend(more.get());
+                                         rows.into_iter().map(|call| view! {
+                                             <tr>
+                                                 <td title=call.created_at.to_rfc3339()>{age(Some(call.created_at))}</td>
+                                                 <td class="mono">{call.caller_kind.clone()}</td>
+                                                 <td class="mono">{call.model.clone()}</td>
+                                                 <td>
+                                                     <span class="mono">
+                                                         {call.prompt_ref.clone().unwrap_or_else(|| "—".to_owned())}
+                                                         {call.prompt_version.clone().map(|version| format!("@{version}"))}
+                                                     </span>
+                                                     <span class="adv mono">" " {short_id(call.prompt_sha256.as_deref())}</span>
+                                                 </td>
+                                                 <td>{cache_pill(&call.cache_status)}</td>
+                                                 <td class="n">{format!("{} / {}", fmt_compact(i64::from(call.prompt_tokens)), fmt_compact(i64::from(call.completion_tokens)))}</td>
+                                                 <td class="n">{format!("{} ms", call.latency_ms)}</td>
+                                                 <td>{outcome_pill(&call.outcome)}</td>
+                                                 <td class="adv mono">
+                                                     {short_id(Some(&call.id))}
+                                                     {call.trace_id.clone().map(|trace| format!(" · {trace}"))}
+                                                     {call.run_id.clone().map(|run| format!(" · run {run}"))}
+                                                     {call.conversation_turn_id.clone().map(|turn| format!(" · turn {turn}"))}
+                                                 </td>
+                                             </tr>
+                                         }).collect_view()
+                                     }}
                                 </tbody>
                             </table>
                             <div class="pager">
                                 {move || {
-                                    let shown = limit.get().min(200);
-                                    if data.has_more && limit.get() < 200 {
+                                    let shown = initial_count + more.get().len();
+                                    if cursor.get().is_some() {
                                         view! {
-                                            <button class="btn small" on:click=move |_| limit.update(|value| *value = (*value + 50).min(200))>
-                                                "Show more"
+                                            <span class="muted">{format!("{shown} call(s) shown; more on the server")}</span>
+                                            <button class="btn small" disabled=move || loading.get() on:click=move |_| load_more()>
+                                                "Load more"
                                             </button>
                                         }.into_any()
-                                    } else if data.has_more {
-                                        view! { <span class="muted">"Newest 200 shown; narrow the window for older calls."</span> }.into_any()
                                     } else {
-                                        view! { <span class="muted">{format!("Newest {shown}.")}</span> }.into_any()
+                                        view! {
+                                            <span class="muted">{format!("{shown} call(s) shown; the ledger ends here")}</span>
+                                        }.into_any()
                                     }
                                 }}
                             </div>
+                            {move || load_error.get().map(|message| view! {
+                                <div class="callout bad"><p>{message}</p></div>
+                            })}
                         }.into_any()
                     }}
                     <p class="hint adv blk">
@@ -708,7 +828,7 @@ fn UsageBody(
     }
 }
 
-fn cache_pill(status: &str) -> impl IntoView {
+fn cache_pill(status: &str) -> impl IntoView + use<> {
     let (class, label) = match status {
         "hit" => ("ok", "hit"),
         "write" => ("run", "write"),
@@ -718,7 +838,7 @@ fn cache_pill(status: &str) -> impl IntoView {
     view! { <span class=format!("pill {class}")>{label}</span> }
 }
 
-fn outcome_pill(outcome: &str) -> impl IntoView {
+fn outcome_pill(outcome: &str) -> impl IntoView + use<> {
     let (class, label) = match outcome {
         "ok" => ("ok", "ok"),
         "refused" => ("wait", "refused"),

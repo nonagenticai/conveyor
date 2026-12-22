@@ -6,6 +6,7 @@
 # @verify=CLASSPATHS.3 deterministic verdicts, kind isolation and mutation controls
 # @verify=ci-flow.service-image-gate.1 input paths select the gate and unrelated paths do not
 # @verify=ci-flow.service-image-gate.2 an empty or unreadable diff fails closed and the mutation control fails an inverted predicate
+# @verify=CI-LATENCY.3 data-only changes skip surfaces while design checks remain selected; docs/surface sources select both; empty/unreadable fails closed
 
 The fixtures are the real git output shapes: C-style quoted paths from `git diff --name-only`
 (`"docs/design/caf\303\251.md"`), name-status rows with TABS (`M\tpath`, `D\tpath`,
@@ -147,7 +148,7 @@ class FailSafeTests(unittest.TestCase):
     """@verify=CLASSPATHS.2 — unreadable/empty/malformed input never skips the heavy jobs."""
 
     def test_empty_and_whitespace_only_input_fail_safe_true(self):
-        for kind in ("design", "lean", "service-image"):
+        for kind in ("design", "surfaces", "lean", "service-image"):
             for payload in ("", "\n\n", "   \n\t\n"):
                 code, out = run_cli([kind], payload)
                 self.assertEqual((code, out), (0, "true"), (kind, payload))
@@ -155,7 +156,7 @@ class FailSafeTests(unittest.TestCase):
     def test_missing_and_directory_diff_paths_fail_safe_true(self):
         with tempfile.TemporaryDirectory() as tmp:
             missing = Path(tmp) / "does-not-exist.txt"
-            for kind in ("design", "lean", "service-image"):
+            for kind in ("design", "surfaces", "lean", "service-image"):
                 code, out = run_cli([kind, "--diff", str(missing)])
                 self.assertEqual((code, out), (0, "true"), (kind, "missing"))
                 code, out = run_cli([kind, "--diff", tmp])
@@ -374,6 +375,82 @@ class ServiceImageFailSafeTests(unittest.TestCase):
         finally:
             cp.needed = original
         self.assertEqual(rc, 1)
+
+
+class SurfacesGateTests(unittest.TestCase):
+    """@verify=CI-LATENCY.3 — surfaces are path-gated independently of the data checks."""
+
+    SURFACES_TRUE = (
+        "docs/design/docs/index.html",
+        "docs/design/scripts/check-v2.cjs",
+        "docs/design/v2.js",
+        "docs/design/assets/conveyor.svg",
+        ".github/workflows/ci-public.yml",
+        "scripts/ci/classify_paths.py",
+        "scripts/ci/design-pack.sh",
+    )
+    SURFACES_FALSE = (
+        "docs/design/data/issues.json",
+        "docs/design/data/actions.json",
+        "docs/decisions/0001-adr.md",
+        "seed/programme.json",
+        "docs/evidence/claims.json",
+        "src/main.rs",
+    )
+
+    def test_data_only_changes_skip_surfaces_while_design_remains_selected(self):
+        for path in self.SURFACES_FALSE:
+            with self.subTest(path=path):
+                self.assertFalse(cp.needed("surfaces", [path]), path)
+                code, out = run_cli(["surfaces"], path + "\n")
+                self.assertEqual((code, out), (0, "false"), path)
+        for data_path in (
+            "docs/design/data/issues.json",
+            "docs/design/data/claims.json",
+            "docs/decisions/0001-adr.md",
+            "seed/programme.json",
+            "docs/evidence/claims.json",
+        ):
+            with self.subTest(data_path=data_path):
+                self.assertTrue(cp.needed("design", [data_path]), data_path)
+                code, out = run_cli(["design"], data_path + "\n")
+                self.assertEqual((code, out), (0, "true"), data_path)
+
+    def test_docs_and_surface_sources_select_surfaces_and_design(self):
+        for path in self.SURFACES_TRUE:
+            with self.subTest(path=path):
+                self.assertTrue(cp.needed("surfaces", [path]), path)
+                code, out = run_cli(["surfaces"], path + "\n")
+                self.assertEqual((code, out), (0, "true"), path)
+                self.assertTrue(cp.needed("design", [path]), path)
+
+    def test_empty_and_unreadable_input_fails_closed_for_surfaces(self):
+        for payload in ("", "\n\n", "   \n"):
+            code, out = run_cli(["surfaces"], payload)
+            self.assertEqual((code, out), (0, "true"), payload)
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / "missing.txt"
+            code, out = run_cli(["surfaces", "--diff", str(missing)])
+            self.assertEqual((code, out), (0, "true"))
+            empty = Path(tmp) / "empty.txt"
+            empty.write_text("", encoding="utf-8")
+            code, out = run_cli(["surfaces", "--diff", str(empty)])
+            self.assertEqual((code, out), (0, "true"))
+
+    def test_mutation_control_inverted_surfaces_predicate_is_refused(self):
+        original = cp.needed
+        cp.needed = (
+            lambda kind, paths: not original(kind, paths) if kind == "surfaces" else original(kind, paths)
+        )
+        try:
+            surfaces = [case for case in cp._cases() if case[0] == "surfaces"]
+            self.assertTrue(surfaces)
+            flipped = [case for case in surfaces if cp.needed(case[0], case[1]) != case[2]]
+        finally:
+            cp.needed = original
+        self.assertEqual(len(flipped), len(surfaces))
+        self.assertTrue(any(c[2] for c in surfaces))
+        self.assertTrue(any(not c[2] for c in surfaces))
 
 
 if __name__ == "__main__":

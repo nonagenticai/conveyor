@@ -77,13 +77,17 @@ async fn phases_a_to_f_pass_in_order() {
     )
     .await;
     // The profile added the one type it tailored; the standard's other mandatory rows still
-    // join the set, so one approval does not satisfy the gate.
+    // join the set, so one approval does not satisfy the gate. A Preliminary advance with a
+    // catalogue missing its derivation/realization evidence refuses 422 naming the defect.
     let (status, out) = arch::advance(&f, &project, "preliminary").await;
     assert_eq!(
-        status, 409,
+        status, 422,
         "the mandatory principle diagrams are not approved yet: {out}"
     );
-    assert_eq!(out["type"], "architecture_artifact_missing", "{out}");
+    assert_eq!(
+        out["type"], "architecture_principles_evidence_missing",
+        "{out}"
+    );
     assert!(
         out["detail"]
             .as_str()

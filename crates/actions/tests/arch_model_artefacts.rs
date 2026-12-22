@@ -440,7 +440,9 @@ async fn phase_advance_refuses_stale_bound_mandatory_artefact() {
         artifact_type_id,
     )
     .await;
-    extra["meta"] = binding_meta(&model);
+    let mut meta = binding_meta(&model);
+    meta["snapshot_sha256"] = json!(arch::principles_snapshot_sha256());
+    extra["meta"] = meta;
     let bound = arch::artifact(
         &f.running,
         "preliminary",

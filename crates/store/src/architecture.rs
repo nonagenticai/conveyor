@@ -284,6 +284,18 @@ pub enum ArchitectureRule {
         "an active governance body's charter, members or decision limits are not editable through governance.bodies_update"
     )]
     ActiveBodyEditRefused,
+    /// A Preliminary principles catalogue contradicts the PF-1 v5 snapshot.
+    #[error("the principles catalogue contradicts the PF-1 v5 snapshot: {detail}")]
+    PrinciplesCatalogMismatch {
+        /// The named defect (keys, count or snapshot hash).
+        detail: String,
+    },
+    /// A Preliminary phase advance is missing the principle derivation or realization evidence.
+    #[error("the Preliminary principles evidence is missing {missing}")]
+    PrinciplesEvidenceMissing {
+        /// The missing mandatory evidence keys.
+        missing: String,
+    },
 }
 
 /// An artefact row.
@@ -4638,6 +4650,158 @@ async fn require_phase_advance_approval_tx(
         .ok_or_else(refused)
 }
 
+/// The PF-1 v5 principles catalogue snapshot (`docs/architecture/principles/catalogue.v5.json`),
+/// embedded so the Preliminary phase gate validates the approved catalogue against the same
+/// committed snapshot `scripts/ci/check-principles.py` checks.
+const PRINCIPLES_V5_SNAPSHOT: &str =
+    include_str!("../../../docs/architecture/principles/catalogue.v5.json");
+
+/// The expected principles from the committed snapshot: the entry ids `AP-01…AP-33` in order and
+/// the snapshot hash an approved principles catalogue must pin in `meta.snapshot_sha256`.
+struct PrinciplesSnapshot {
+    ids: Vec<String>,
+    snapshot_sha256: String,
+}
+
+fn principles_snapshot() -> Result<&'static PrinciplesSnapshot, ArchitectureStoreError> {
+    static PARSED: std::sync::OnceLock<Result<PrinciplesSnapshot, ()>> = std::sync::OnceLock::new();
+    match PARSED.get_or_init(|| {
+        let value: Value = serde_json::from_str(PRINCIPLES_V5_SNAPSHOT).map_err(|_| ())?;
+        let entries = value.get("entries").and_then(Value::as_array).ok_or(())?;
+        let ids = entries
+            .iter()
+            .map(|entry| entry.get("id").and_then(Value::as_str).map(str::to_owned))
+            .collect::<Option<Vec<String>>>()
+            .ok_or(())?;
+        let snapshot_sha256 = value
+            .get("snapshot_sha256")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or(())?;
+        if ids.is_empty() || snapshot_sha256.is_empty() {
+            return Err(());
+        }
+        Ok(PrinciplesSnapshot {
+            ids,
+            snapshot_sha256,
+        })
+    }) {
+        Ok(snapshot) => Ok(snapshot),
+        Err(_) => Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::PrinciplesCatalogMismatch {
+                detail: "the embedded PF-1 v5 snapshot is unreadable".to_owned(),
+            },
+        )),
+    }
+}
+
+/// Validate a Preliminary advance against the committed PF-1 v5 snapshot: an approved
+/// `principles_catalog` must carry the snapshot's 33 `AP-01…AP-33` keys in order and pin the
+/// snapshot hash in `meta.snapshot_sha256`, and the approved `principle_derivation` and
+/// `principle_realization` artefacts must both exist. Named defects refuse 422 and write no
+/// phase advance. A tenant with no approved principles catalogue falls through to the ordinary
+/// missing-mandatory refusal so existing gate behaviour is unchanged.
+async fn validate_preliminary_principles_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    artifacts: &[GateArtifact],
+) -> Result<(), ArchitectureStoreError> {
+    let Some(catalog) = artifacts.iter().find(|artifact| {
+        artifact.status == "approved"
+            && artifact.phase_code.eq_ignore_ascii_case("preliminary")
+            && artifact.type_key.as_deref() == Some("principles_catalog")
+    }) else {
+        return Ok(());
+    };
+    let snapshot = principles_snapshot()?;
+    let catalog_id = Uuid::parse_str(&catalog.id).map_err(|_| {
+        ArchitectureStoreError::Illegal(ArchitectureRule::PrinciplesCatalogMismatch {
+            detail: format!("the principles_catalog id {:?} is not a uuid", catalog.id),
+        })
+    })?;
+    let entries = list_entries_tx(&mut *conn, tenant, catalog_id).await?;
+    let keys: Vec<String> = entries
+        .iter()
+        .map(|entry| entry.axis_a.trim().to_owned())
+        .collect();
+    if keys.len() != snapshot.ids.len() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::PrinciplesCatalogMismatch {
+                detail: format!(
+                    "the principles_catalog {catalog_id} carries {} entries; the PF-1 v5 snapshot has {} entries AP-01…AP-33",
+                    keys.len(),
+                    snapshot.ids.len()
+                ),
+            },
+        ));
+    }
+    if keys != snapshot.ids {
+        let missing: Vec<&str> = snapshot
+            .ids
+            .iter()
+            .filter(|want| !keys.contains(*want))
+            .map(String::as_str)
+            .collect();
+        let unexpected: Vec<&str> = keys
+            .iter()
+            .filter(|seen| !snapshot.ids.contains(*seen))
+            .map(String::as_str)
+            .collect();
+        let detail = if missing.is_empty() && unexpected.is_empty() {
+            format!(
+                "the principles_catalog {catalog_id} keys are not the snapshot's AP-01…AP-33 order: {keys:?}"
+            )
+        } else {
+            format!(
+                "the principles_catalog {catalog_id} keys mismatch the snapshot: missing {missing:?}, unexpected {unexpected:?}"
+            )
+        };
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::PrinciplesCatalogMismatch { detail },
+        ));
+    }
+    let recorded_sha = catalog
+        .meta
+        .get("snapshot_sha256")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    if recorded_sha != snapshot.snapshot_sha256 {
+        let detail = if recorded_sha.is_empty() {
+            format!(
+                "the principles_catalog {catalog_id} names no meta.snapshot_sha256; the PF-1 v5 snapshot hash is {}",
+                snapshot.snapshot_sha256
+            )
+        } else {
+            format!(
+                "the principles_catalog {catalog_id} snapshot_sha256 {recorded_sha:?} mismatches the PF-1 v5 snapshot hash {}",
+                snapshot.snapshot_sha256
+            )
+        };
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::PrinciplesCatalogMismatch { detail },
+        ));
+    }
+    let missing_evidence: Vec<&str> = ["principle_derivation", "principle_realization"]
+        .into_iter()
+        .filter(|key| {
+            !artifacts.iter().any(|artifact| {
+                artifact.status == "approved"
+                    && artifact.phase_code.eq_ignore_ascii_case("preliminary")
+                    && artifact.type_key.as_deref() == Some(*key)
+            })
+        })
+        .collect();
+    if !missing_evidence.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::PrinciplesEvidenceMissing {
+                missing: missing_evidence.join(", "),
+            },
+        ));
+    }
+    Ok(())
+}
+
 /// Advance an architecture project's current phase when the gate is satisfied.
 #[allow(clippy::too_many_arguments)]
 pub async fn advance_phase_tx(
@@ -4748,6 +4912,9 @@ pub async fn advance_phase_tx(
     let standard = gate_standard(&standard_records);
     let profile_view = profile.as_ref().map(gate_profile);
     let artifacts = load_gate_artifacts_tx(&mut *conn, tenant, project_id).await?;
+    if requested == "preliminary" {
+        validate_preliminary_principles_tx(&mut *conn, tenant, &artifacts).await?;
+    }
     let contracts = load_gate_contracts_tx(&mut *conn, tenant, project_id).await?;
     let reviews = load_gate_reviews_tx(&mut *conn, tenant, project_id).await?;
     let waivers = load_gate_waivers_tx(&mut *conn, tenant, project_id).await?;

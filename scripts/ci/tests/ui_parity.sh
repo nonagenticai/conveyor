@@ -45,7 +45,7 @@ for flow in ["workbench-shell", "effective-configuration", "sources-retrieval", 
              "explain-context", "evaluation", "review-release"]:
     assert ("workbench", flow) in ids, f"workbench flow {flow} has no row"
 for row in ledger["rows"]:
-    assert row["verdict"] in {"live", "partial", "absent", "backend-absent", "pack-only"}, row
+    assert row["verdict"] in {"live", "partial", "absent", "backend-absent", "pack-only", "exempt"}, row
     assert row["evidence"], f"row without evidence: {row}"
     if row["verdict"] in {"partial", "absent", "backend-absent"}:
         assert row.get("owner"), f"gap without an owner: {row}"
@@ -112,18 +112,41 @@ assert "unowned gap: studio-page/ghost" in out.stdout, out.stdout
 # 2. The committed ledger passes when every owner issue is open, and fails naming a closed one.
 live = json.loads(subprocess.run(["python3", script, "--print"], capture_output=True, text=True).stdout)
 owners = sorted({r["owner"] for r in live["rows"] if r.get("owner")})
+root_args = []
+if not owners:
+    # No owned gaps remain in the committed ledger; exercise the owner check on a synthetic
+    # gap fixture with one live studio page and one partial walk read owned by #2673.
+    import shutil
+    gapfix = tempfile.mkdtemp()
+    shutil.copytree(fix, gapfix, dirs_exist_ok=True)
+    open(f"{gapfix}/docs/design/v2.js", "w").write("const pages = {\n    risk,\n  };\n")
+    open(f"{gapfix}/apps/web/src/app.rs", "w").write(
+        '// game_url\n<Route path=path!("/risks") view=Risk/>\n<Route path=path!("/x") view=ScreenX/>\n'
+    )
+    open(f"{gapfix}/apps/web/src/status.rs", "w").write(
+        'const BUILDING: &str = "fixture";\n// andon.state approvals.list\n'
+    )
+    open(f"{gapfix}/apps/web/e2e/risks.spec.ts", "w").write('await page.goto("/risks");\n')
+    open(f"{gapfix}/apps/web/src/screens/risk.rs", "w").write(
+        'pub fn Risk() -> impl IntoView { "bar.read" }\n'
+    )
+    root_args = ["--root", gapfix]
+    live = json.loads(subprocess.run(["python3", script, "--print", *root_args], capture_output=True, text=True).stdout)
+    owners = sorted({r["owner"] for r in live["rows"] if r.get("owner")})
+assert owners, "the owner-check fixture has no owned gap"
+open_map = {str(n): "OPEN" for n in owners}
 with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
-    json.dump({str(n): "OPEN" for n in owners}, fh)
+    json.dump(open_map, fh)
     opened = fh.name
-out = subprocess.run(["python3", script, "--check", "--open-issues", opened], capture_output=True, text=True)
+out = subprocess.run(["python3", script, *root_args, "--check", "--open-issues", opened], capture_output=True, text=True)
 assert out.returncode == 0, (out.returncode, out.stdout, out.stderr)
 
-closed = {str(n): "OPEN" for n in owners}
+closed = dict(open_map)
 closed[str(owners[0])] = "CLOSED"
 with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
     json.dump(closed, fh)
     shut = fh.name
-out = subprocess.run(["python3", script, "--check", "--open-issues", shut], capture_output=True, text=True)
+out = subprocess.run(["python3", script, *root_args, "--check", "--open-issues", shut], capture_output=True, text=True)
 assert out.returncode == 1, (out.returncode, out.stdout)
 assert f"gap owner #{owners[0]} is CLOSED" in out.stdout, out.stdout
 PY

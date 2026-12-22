@@ -996,7 +996,7 @@
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `lane/architecture-buildout@771078a546`; measured lines `migrations/0238_waiver_review_calendar.sql:14,28-29`, `migrations/0054_architecture.sql:281-299`; next free id 0240; one migration plus ledger and tests.",
+            "evidence": "baseline `lane/architecture-buildout@771078a546`; measured lines `migrations/0241_waiver_review_calendar.sql:14,28-29`, `migrations/0054_architecture.sql:281-299`; next free id 0240; one migration plus ledger and tests.",
             "met": true
           },
           {
@@ -17621,7 +17621,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "three typed blocked-by rows (#3148, #3147, #3151); once they land this unit owns the join-anchors migration `migrations/0239_strategy_architecture_join.sql` (migration `0239`; next free `0240`), the new columns in `data-entities.json`/`data-architecture.md`, `crates/actions/src/strategy.rs`, `crates/actions/src/campaign.rs`, `crates/store/src/campaign.rs` and the `campaign_lead.rs` callers.",
+            "evidence": "three typed blocked-by rows (#3148, #3147, #3151); once they land this unit owns the join-anchors migration `migrations/0242_strategy_architecture_join.sql` (migration `0239`; next free `0240`), the new columns in `data-entities.json`/`data-architecture.md`, `crates/actions/src/strategy.rs`, `crates/actions/src/campaign.rs`, `crates/store/src/campaign.rs` and the `campaign_lead.rs` callers.",
             "met": true
           },
           {
@@ -17636,7 +17636,7 @@
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `main@540e486060`; touched files are `migrations/0239_strategy_architecture_join.sql` (migration `0239`; next free `0240`), `crates/store/src/migrate.rs`, `data-entities.json`, `data-architecture.md`, `crates/actions/src/strategy.rs`, `crates/actions/src/campaign.rs`, `crates/store/src/campaign.rs`, `crates/actions/tests/campaign_lead.rs`, plus the new test targets and harness.",
+            "evidence": "baseline `main@540e486060`; touched files are `migrations/0242_strategy_architecture_join.sql` (migration `0239`; next free `0240`), `crates/store/src/migrate.rs`, `data-entities.json`, `data-architecture.md`, `crates/actions/src/strategy.rs`, `crates/actions/src/campaign.rs`, `crates/store/src/campaign.rs`, `crates/actions/tests/campaign_lead.rs`, plus the new test targets and harness.",
             "met": true
           },
           {
@@ -19615,7 +19615,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "no `blocked-by`; owns `migrations/0237_capability_domain_vocabulary.sql`, `capability_domain.rs`/`capability.rs`/`provisioning.rs` default mapping, the no-seed-import acceptance and the new `capabilities.portfolio` read.",
+            "evidence": "no `blocked-by`; owns `migrations/0240_capability_domain_vocabulary.sql`, `capability_domain.rs`/`capability.rs`/`provisioning.rs` default mapping, the no-seed-import acceptance and the new `capabilities.portfolio` read.",
             "met": true
           },
           {
@@ -19630,7 +19630,7 @@
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `main@540e486060`; touched files are `migrations/0237_capability_domain_vocabulary.sql`, `crates/store/src/migrate.rs`, `crates/store/src/capability_domain.rs`, `crates/store/src/capability.rs`, `crates/store/src/provisioning.rs`, the `capabilities.portfolio` action module and `scripts/ci/tests/arch_capability_catalogue.sh`.",
+            "evidence": "baseline `main@540e486060`; touched files are `migrations/0240_capability_domain_vocabulary.sql`, `crates/store/src/migrate.rs`, `crates/store/src/capability_domain.rs`, `crates/store/src/capability.rs`, `crates/store/src/provisioning.rs`, the `capabilities.portfolio` action module and `scripts/ci/tests/arch_capability_catalogue.sh`.",
             "met": true
           },
           {

@@ -957,21 +957,40 @@ mod tests {
                 // renumbered from 0234 over main's 0234_authoring_materialisation.sql at the
                 // 2026-12-21 merge).
                 (235, "slot sync outbox".to_owned()),
+                // T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues,
+                // branches, pull requests, check runs, merges and their append-only history
+                // (0236_github_channel.sql; renumbered from 0234 over main's
+                // 0234_authoring_materialisation.sql and again to 0236 over main's
+                // 0235_slot_sync_outbox.sql at the readiness-batch merge).
+                (236, "github channel".to_owned()),
+                // S16 deferred contract step (prompt-management follow-up): the `prompt_ref`
+                // pin-shape CHECK, added NOT VALID so historical and prior-release rows stay
+                // schema-valid while new rows must name `<key>@<version>` or NULL
+                // (renumbered to 0237 over main's 0235_slot_sync_outbox.sql and 0236_github_channel.sql
+                // at the 2026-12-21 merge).
+                (237, "inference call prompt ref shape".to_owned()),
+                // Prompt-management follow-up: context manifests anchored to a conversation turn,
+                // an eval run or a prompt audit beside the run anchor, with tenant-composite
+                // anchor FKs and per-case eval slot attribution on the call rows
+                // (renumbered to 0238 over main's 0236_github_channel.sql at the 2026-12-21 merge).
+                (238, "context manifest anchors".to_owned()),
                 // conveyor#3154 (WP-2 P2): the skill assessment job_catalogue link and the
-                // runtime owner role on both assessment tables (0236_skill_assessment_links.sql).
-                (236, "skill assessment links".to_owned()),
+                // runtime owner role on both assessment tables (0239_skill_assessment_links.sql;
+                // renumbered from 0236 over main's 0236-0238 at the 2026-12-22 merge).
+                (239, "skill assessment links".to_owned()),
                 // conveyor#3147 (C-U1, absorbs DU2): the seven tenant-editable default capability
-                // domains and the 9→7 remap (0237_capability_domain_vocabulary.sql; renumbered from
-                // 0232 over main's 0232_tenant_service_endpoint_v2.sql at the 2026-12-21 merge).
-                (237, "capability domain vocabulary".to_owned()),
+                // domains and the 9→7 remap (0240_capability_domain_vocabulary.sql; renumbered
+                // from 0232 at the 2026-12-21 merge and to 0240 at the 2026-12-22 merge).
+                (240, "capability domain vocabulary".to_owned()),
                 // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
-                // (0238_waiver_review_calendar.sql; renumbered from 0235 over main's
-                // 0235_slot_sync_outbox.sql at the 2026-12-21 merge).
-                (238, "waiver review calendar".to_owned()),
+                // (0241_waiver_review_calendar.sql; renumbered from 0235 at the 2026-12-21 merge
+                // and to 0241 at the 2026-12-22 merge).
+                (241, "waiver review calendar".to_owned()),
                 // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
-                // `model`, `strategy_set` and `campaign` (0239_strategy_architecture_join.sql;
-                // renumbered from the planned 0226 at pickup; next free id was 0239).
-                (239, "strategy architecture join".to_owned()),
+                // `model`, `strategy_set` and `campaign` (0242_strategy_architecture_join.sql;
+                // renumbered from the planned 0226 at pickup, then 0239 to 0242 at the
+                // 2026-12-22 merge).
+                (242, "strategy architecture join".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

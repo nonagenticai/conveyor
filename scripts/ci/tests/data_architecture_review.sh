@@ -47,7 +47,7 @@ if missing:
     sys.exit(1)
 # The measured full-scope landscape: record DB, external service stores, strata, MinIO, served record, execution.
 for token in [
-    "239 tables", "13 bounded contexts", "183 migration files", "28 of them core",
+    "308 tables", "13 bounded contexts", "238 migration files", "28 of them core",
     "24 migration files", "88 `CREATE TABLE` statements", "strata", "MinIO",
     "record_snapshot", "record_page", "GitHub", "Kubernetes",
     "check-data-architecture.py --check", "ls migrations/*.sql",

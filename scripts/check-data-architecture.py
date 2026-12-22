@@ -98,6 +98,10 @@ CONTEXT_RULES: list[tuple[str, str]] = [
      r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_|"
      r"^compliance_",
      "architecture"),
+    # T6 (conveyor#3177): the GitHub channel's issue, branch, pull request, check-run, merge and
+    # history fact rows describe one registered delivery repository — the same bounded context
+    # as `repository` and `development_`.
+    (r"^github_", "delivery"),
     (r"^benefit_", "benefits"),
     (r"^kata", "kata"),
     (r"^benchmark_", "benchmark"),

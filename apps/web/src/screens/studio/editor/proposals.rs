@@ -13,6 +13,7 @@ use leptos::task::spawn_local;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Problem};
+use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
 
 use super::ctx::EditorCtx;
@@ -89,26 +90,14 @@ impl ProposalState {
         let Some(card_id) = self.card_id() else {
             return;
         };
-        match self
-            .editor
-            .app
-            .client()
-            .invoke(
-                "documents.list",
-                json!({ "card_id": card_id, "limit": 50 }),
-                InvokeOptions::default(),
-            )
-            .await
+        match read_all_rows(
+            &self.editor.app.client(),
+            "documents.list",
+            json!({ "card_id": card_id, "limit": 50 }),
+        )
+        .await
         {
-            Ok(invocation) => {
-                let items = invocation
-                    .output
-                    .get("items")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-                self.rows.set(proposal_rows(items));
-            }
+            Ok(items) => self.rows.set(proposal_rows(items)),
             Err(error) => self.notice.set(Some(format!(
                 "documents.list could not read this card's proposals: {error}"
             ))),

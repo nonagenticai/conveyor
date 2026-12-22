@@ -733,6 +733,12 @@ pub fn apply_finding(
         }
         FindingAction::Remove => {
             require_system()?;
+            if sections.len() == 1 {
+                return Err(ApplyError::NotApplicable(format!(
+                    "section {} is the recipe's last section; a recipe must keep at least one section",
+                    finding.section_position
+                )));
+            }
             sections.remove(index);
         }
         _ => unreachable!("the action was checked above"),
@@ -1004,6 +1010,23 @@ mod tests {
             apply_finding(&base, &non_system, false),
             Err(ApplyError::NotApplicable(_))
         ));
+    }
+
+    #[test]
+    fn apply_refuses_removing_the_last_section_of_a_recipe() {
+        let mut base = recipe_definition();
+        base.sections.truncate(1);
+        let remove = finding_application(FindingAction::Remove, None, 1, None, 1);
+        let refused = apply_finding(&base, &remove, false).expect_err("the last section stays");
+        assert!(
+            matches!(&refused, ApplyError::NotApplicable(detail) if detail.contains("last section")),
+            "{refused:?}"
+        );
+        // A two-section recipe still allows removing one of them.
+        let full = recipe_definition();
+        let allowed =
+            apply_finding(&full, &remove, false).expect("one of two sections is removable");
+        assert_eq!(allowed.len(), 1);
     }
 
     #[test]

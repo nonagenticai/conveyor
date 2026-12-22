@@ -9,6 +9,10 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+/// The committed PF-1 v5 principles snapshot; test fixtures build a valid catalogue from it.
+const PRINCIPLES_V5_SNAPSHOT: &str =
+    include_str!("../../../../docs/architecture/principles/catalogue.v5.json");
+
 use crate::support;
 
 /// The admin the actions run as.
@@ -466,6 +470,16 @@ pub async fn type_id(running: &support::Running, key: &str) -> String {
         .to_owned()
 }
 
+/// The committed PF-1 v5 snapshot hash a principles catalogue pins in `meta.snapshot_sha256`.
+pub fn principles_snapshot_sha256() -> String {
+    let snapshot: Value =
+        serde_json::from_str(PRINCIPLES_V5_SNAPSHOT).expect("the PF-1 v5 snapshot");
+    snapshot["snapshot_sha256"]
+        .as_str()
+        .expect("the PF-1 v5 snapshot hash")
+        .to_owned()
+}
+
 /// Create one artefact; `extra` carries project/type/entries/document.
 pub async fn artifact(
     running: &support::Running,
@@ -514,7 +528,34 @@ pub async fn artifact_extra(
         "diagram" => {
             extra["meta"] = json!({ "viewpoint": "the delivery chain" });
         }
-        "catalog" | "principles_catalog" | "matrix" => {
+        "principles_catalog" => {
+            let snapshot: Value =
+                serde_json::from_str(PRINCIPLES_V5_SNAPSHOT).expect("the PF-1 v5 snapshot");
+            let entries: Vec<Value> = snapshot["entries"]
+                .as_array()
+                .expect("the PF-1 v5 snapshot entries")
+                .iter()
+                .enumerate()
+                .map(|(position, entry)| {
+                    json!({
+                        "axis_a": entry["id"],
+                        "axis_b": entry["short_name"],
+                        "value": {
+                            "statement": entry["statement"],
+                            "rationale": entry["rationale"],
+                            "implications": entry["implications"],
+                        },
+                        "position": position,
+                    })
+                })
+                .collect();
+            let snapshot_sha256 = snapshot["snapshot_sha256"]
+                .as_str()
+                .expect("the PF-1 v5 snapshot hash");
+            extra["entries"] = json!(entries);
+            extra["meta"] = json!({ "snapshot_sha256": snapshot_sha256 });
+        }
+        "catalog" | "matrix" => {
             extra["entries"] = json!([{ "axis_a": key, "axis_b": "value", "value": "present" }]);
         }
         _ => {}

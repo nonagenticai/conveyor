@@ -332,3 +332,247 @@ async fn phase_advance_requires_approval_and_records_the_accepted_node() {
     assert_eq!(next_status, "open");
     assert_eq!(next_phase.as_deref(), Some("a"));
 }
+
+// ── #3161 P-U3 (PU3.3) — Preliminary refuses a conflicting principles catalogue ─────────────
+
+const CATALOGUE_V5: &str = include_str!("../../../docs/architecture/principles/catalogue.v5.json");
+
+fn snapshot_sha256() -> String {
+    let snapshot: Value = serde_json::from_str(CATALOGUE_V5).expect("the PF-1 v5 snapshot");
+    snapshot["snapshot_sha256"]
+        .as_str()
+        .expect("the PF-1 v5 snapshot hash")
+        .to_owned()
+}
+
+fn ap_ids() -> Vec<String> {
+    (1..=33).map(|i| format!("AP-{i:02}")).collect()
+}
+
+fn catalogue_entries(ids: &[String]) -> Value {
+    json!(
+        ids.iter()
+            .enumerate()
+            .map(|(position, id)| json!({
+                "axis_a": id,
+                "axis_b": "principle",
+                "value": { "statement": "present" },
+                "position": position,
+            }))
+            .collect::<Vec<_>>()
+    )
+}
+
+async fn preliminary_catalogue(
+    f: &arch::Fixture,
+    project: &str,
+    entries: Value,
+    meta: Value,
+    with_derivation: bool,
+    with_realization: bool,
+) {
+    let artifact_type_id = arch::type_id(&f.running, "principles_catalog").await;
+    let mut extra = arch::artifact_extra(
+        f,
+        project,
+        "principles_catalog",
+        "principles_catalog",
+        artifact_type_id,
+    )
+    .await;
+    extra["entries"] = entries;
+    extra["meta"] = meta;
+    let created = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "principles_catalog",
+        "Principles catalog",
+        extra,
+    )
+    .await;
+    arch::approve_artifact(f, &arch::id_of(&created)).await;
+    if with_derivation {
+        approved(
+            f,
+            project,
+            "principle_derivation",
+            "preliminary",
+            "psa",
+            "diagram",
+        )
+        .await;
+    }
+    if with_realization {
+        approved(
+            f,
+            project,
+            "principle_realization",
+            "preliminary",
+            "psa",
+            "diagram",
+        )
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn preliminary_refuses_principles_catalog_key_mismatch() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let mut ids = ap_ids();
+    ids[32] = "AP-99".to_owned();
+    preliminary_catalogue(
+        &f,
+        &project,
+        catalogue_entries(&ids),
+        json!({ "snapshot_sha256": snapshot_sha256() }),
+        true,
+        true,
+    )
+    .await;
+
+    let (status, refused) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(status, 422, "a mismatched catalogue advanced: {refused}");
+    assert_eq!(
+        refused["type"], "architecture_principles_catalog_mismatch",
+        "{refused}"
+    );
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("keys mismatch"), "{refused}");
+    assert!(
+        detail.contains("AP-99") && detail.contains("AP-33"),
+        "{refused}"
+    );
+    assert_eq!(
+        phase_status(&f, &project, "preliminary").await,
+        "open",
+        "the refused advance recorded a phase advance"
+    );
+}
+
+#[tokio::test]
+async fn preliminary_refuses_principles_catalog_count_mismatch() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let ids = ap_ids();
+    preliminary_catalogue(
+        &f,
+        &project,
+        catalogue_entries(&ids[..32]),
+        json!({ "snapshot_sha256": snapshot_sha256() }),
+        true,
+        true,
+    )
+    .await;
+
+    let (status, refused) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(status, 422, "a short catalogue advanced: {refused}");
+    assert_eq!(
+        refused["type"], "architecture_principles_catalog_mismatch",
+        "{refused}"
+    );
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("carries 32 entries"), "{refused}");
+    assert!(detail.contains("33 entries"), "{refused}");
+    assert_eq!(
+        phase_status(&f, &project, "preliminary").await,
+        "open",
+        "the refused advance recorded a phase advance"
+    );
+}
+
+#[tokio::test]
+async fn preliminary_refuses_principles_catalog_snapshot_hash_mismatch() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let ids = ap_ids();
+    preliminary_catalogue(
+        &f,
+        &project,
+        catalogue_entries(&ids),
+        json!({ "snapshot_sha256": "0".repeat(64) }),
+        true,
+        true,
+    )
+    .await;
+
+    let (status, refused) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(status, 422, "a wrong snapshot hash advanced: {refused}");
+    assert_eq!(
+        refused["type"], "architecture_principles_catalog_mismatch",
+        "{refused}"
+    );
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("snapshot_sha256"), "{refused}");
+    assert!(detail.contains("mismatches"), "{refused}");
+    assert_eq!(
+        phase_status(&f, &project, "preliminary").await,
+        "open",
+        "the refused advance recorded a phase advance"
+    );
+}
+
+#[tokio::test]
+async fn preliminary_refuses_principles_catalog_without_snapshot_hash() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let ids = ap_ids();
+    preliminary_catalogue(&f, &project, catalogue_entries(&ids), json!({}), true, true).await;
+
+    let (status, refused) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(
+        status, 422,
+        "a catalogue with no snapshot hash advanced: {refused}"
+    );
+    assert_eq!(
+        refused["type"], "architecture_principles_catalog_mismatch",
+        "{refused}"
+    );
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("meta.snapshot_sha256"), "{refused}");
+    assert_eq!(
+        phase_status(&f, &project, "preliminary").await,
+        "open",
+        "the refused advance recorded a phase advance"
+    );
+}
+
+#[tokio::test]
+async fn preliminary_refuses_missing_derivation_and_realization() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let ids = ap_ids();
+    preliminary_catalogue(
+        &f,
+        &project,
+        catalogue_entries(&ids),
+        json!({ "snapshot_sha256": snapshot_sha256() }),
+        false,
+        false,
+    )
+    .await;
+
+    let (status, refused) = arch::advance(&f, &project, "preliminary").await;
+    assert_eq!(
+        status, 422,
+        "missing derivation/realization advanced: {refused}"
+    );
+    assert_eq!(
+        refused["type"], "architecture_principles_evidence_missing",
+        "{refused}"
+    );
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("principle_derivation"), "{refused}");
+    assert!(detail.contains("principle_realization"), "{refused}");
+    assert_eq!(
+        phase_status(&f, &project, "preliminary").await,
+        "open",
+        "the refused advance recorded a phase advance"
+    );
+}

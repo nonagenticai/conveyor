@@ -264,6 +264,26 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ActiveBodyEditRefused => {
                     ActionError::new(409, "active_body_edit_refused", detail)
                 }
+                ArchitectureRule::PrinciplesCatalogMismatch { .. } => ActionError::new(
+                    422,
+                    "architecture_principles_catalog_mismatch",
+                    detail.clone(),
+                )
+                .with_errors(vec![FieldError {
+                    field: "principles_catalog".to_owned(),
+                    code: "principles_catalog_mismatch".to_owned(),
+                    detail,
+                }]),
+                ArchitectureRule::PrinciplesEvidenceMissing { .. } => ActionError::new(
+                    422,
+                    "architecture_principles_evidence_missing",
+                    detail.clone(),
+                )
+                .with_errors(vec![FieldError {
+                    field: "principles_catalog".to_owned(),
+                    code: "principles_evidence_missing".to_owned(),
+                    detail,
+                }]),
             }
         }
         ArchitectureStoreError::Meeting(error) => crate::meetings::meeting_error(error, action),

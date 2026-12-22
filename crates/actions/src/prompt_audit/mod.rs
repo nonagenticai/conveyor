@@ -11,10 +11,11 @@
 //!   built-in prompt [`PROMPT_AUDIT_V1`] and persists its findings under an audit row.
 //!
 //! **Findings are inert without a person:** `open → accepted | rejected` is the decision surface
-//! here; `accepted → applied` is an ordinary `processes.update` for process findings, or the
-//! explicit `prompt_findings.apply` action (`prompts:write`) for recipe findings, which creates a
-//! draft version through the catalogue and never activates it. The audit itself never writes the
-//! surface it audits (CONTRACT §18).
+//! here; `accepted → applied` is an ordinary `processes.update` for process findings, or — for
+//! recipe findings — the explicit `prompt_findings.apply` action (`prompts:write`), which applies
+//! the accepted change into a new draft version through the catalogue and never activates it. So
+//! applying a finding is not only a process edit: `prompt_findings.apply` creates a recipe draft.
+//! The audit itself never writes the surface it audits (CONTRACT §18).
 
 pub mod audits;
 mod budgets;
@@ -99,8 +100,20 @@ pub(crate) fn store_error(error: PromptAuditStoreError, action: &str) -> ActionE
             "a concurrent prompt write won the race; read the catalogue and retry",
         ),
         PromptAuditStoreError::Prompt(PromptStoreError::Selector(inner)) => {
-            invalid("selector", "invalid_value", inner.to_string())
+            match inner.section_index {
+                Some(index) => invalid(
+                    &format!("sections[{index}].selector"),
+                    "invalid_value",
+                    inner.to_string(),
+                ),
+                None => invalid("selector", "invalid_value", inner.to_string()),
+            }
         }
+        PromptAuditStoreError::Prompt(PromptStoreError::NoSections) => invalid(
+            "sections",
+            "required",
+            "a recipe needs at least one section",
+        ),
         PromptAuditStoreError::Prompt(inner @ PromptStoreError::BudgetOutOfRange { .. }) => {
             ActionError::new(422, "prompt_finding.invalid", inner.to_string())
         }

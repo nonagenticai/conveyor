@@ -83,11 +83,16 @@ use super::render;
 /// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
 /// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
 /// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
-/// is unchanged, so this is a spec re-pin, not a model edit.
-/// Re-pinned for the C-U2/PF-1 lanes: §3 is the checked projection of the re-authored principles
-/// catalogue AP-01…AP-33 (PF-1 v5, D100) and the §7.7/§15.1 text is current; the model is unchanged,
-/// so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "f307f880d0a9afbdfd712f7b621eb2d0ed9c178d9a314aca2e17a2de02a01136";
+/// is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #3188 and
+/// #3179: §10.5 now declares Execution and the development surfaces (Repository connect,
+/// Development project, Issue backlog); and for the prompt-management follow-up lane: §7.7 now
+/// states the manifest anchor kinds (`run`, `conversation_turn`, `eval_run`, `prompt_audit`) and
+/// eval slot attribution (migration 0238), the `inference_call.prompt_ref` pin-shape CHECK
+/// (migration 0237), the one compiler's callers and the closed manifest decision/budget
+/// vocabulary. Re-pinned for the C-U2/PF-1 lanes: §3 is the checked projection of the
+/// re-authored principles catalogue AP-01…AP-33 (PF-1 v5, D100) and the §7.7/§15.1 text is
+/// current; the model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "3ea326381c6fd09b55463162e20877b4046f5d2d5fc658f68ea0696670db3905";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
