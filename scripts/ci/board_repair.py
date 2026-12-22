@@ -65,20 +65,41 @@ def _ts(value: Any, default: dt.datetime) -> dt.datetime:
 
 
 def _fixture_issue(raw: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
-    return {
+    state = raw.get("state")
+    if state is None:
+        state = "CLOSED" if raw.get("closed") else "OPEN"
+    milestone = raw.get("milestone")
+    if isinstance(milestone, dict):
+        milestone = milestone.get("title")
+    parent = raw.get("parent")
+    if isinstance(parent, dict):
+        parent = parent.get("number")
+    issue = {
         "number": int(raw["number"]),
         "title": str(raw.get("title") or f"#{raw['number']}"),
         "labels": list(raw.get("labels") or []),
         "created": _ts(raw.get("created_at", raw.get("createdAt")), now),
         "updated": _ts(raw.get("updated_at", raw.get("updatedAt")), now),
         "body": str(raw.get("body") or ""),
+        "state": str(state).upper(),
+        "milestone": milestone,
+        "parent": int(parent) if parent not in (None, "") else None,
+        "rollup": bool(raw.get("rollup")),
     }
+    if isinstance(raw.get("children"), list):
+        issue["children"] = [int(n) for n in raw["children"]]
+    if raw.get("child_count") is not None:
+        issue["child_count"] = raw.get("child_count")
+    return issue
 
 
 def _fixture_pr(raw: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
     closes = raw.get("closes")
     if closes is None:
         closes = []
+    state = raw.get("state")
+    if state is None:
+        state = "MERGED" if raw.get("merged") else "OPEN"
     return {
         "number": int(raw["number"]),
         "head": str(raw.get("head") or raw.get("headRefName") or ""),
@@ -86,6 +107,7 @@ def _fixture_pr(raw: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
         "updatedAt": _ts(raw.get("updated_at", raw.get("updatedAt")), now),
         "body": str(raw.get("body") or ""),
         "head_sha": str(raw.get("head_sha") or raw.get("headRefOid") or ""),
+        "state": str(state).upper(),
     }
 
 
@@ -130,6 +152,11 @@ def load_fixture(path: str, tranche_table: str | None = None) -> dict[str, Any]:
     unique_commits = {
         str(k): v for k, v in (data.get("branch_unique_commits") or {}).items()
     }
+    snapshot = data.get("snapshot")
+    if isinstance(snapshot, str):
+        snapshot = board.load_snapshot_file(snapshot)
+    elif isinstance(snapshot, dict):
+        snapshot = board.normalize_programme_snapshot(snapshot, source="fixture")
     return {
         "repo": str(data.get("repo") or "nonagenticai/conveyor"),
         "now": now,
@@ -140,6 +167,8 @@ def load_fixture(path: str, tranche_table: str | None = None) -> dict[str, Any]:
         "branch_unique_commits": unique_commits,
         "tranche": _tranche_context(tranche_table),
         "decisions": data.get("decisions") or {},
+        "snapshot": snapshot,
+        "governance": bool(data.get("governance") or snapshot is not None),
         "live": False,
     }
 
@@ -166,17 +195,23 @@ def _live_pr(repo: str, number: int) -> tuple[str, str]:
     return (body if isinstance(body, str) else "", head if isinstance(head, str) else "")
 
 
-def load_live(repo: str, tranche_table: str | None = None) -> dict[str, Any]:
+def load_live(repo: str, tranche_table: str | None = None, snapshot_path: str | None = None) -> dict[str, Any]:
     now = dt.datetime.now(dt.timezone.utc)
-    issues = board.load_issues(repo)
-    prs = board.load_prs(repo)
+    issues = board.load_all_issues(repo)
+    prs = board.load_all_prs(repo)
     branches = board.load_branches()
     decisions: dict[str, Any] = {}
     unique_commits: dict[str, Any] = {}
     for pr in prs:
+        if str(pr.get("state") or "OPEN").upper() != "OPEN":
+            continue
         body, head = _live_pr(repo, pr["number"])
         pr["body"] = body
         pr["head_sha"] = head or pr.get("head_sha", "")
+    if snapshot_path:
+        snapshot = board.load_snapshot_file(snapshot_path)
+    else:
+        snapshot = board.load_programme_snapshot()
     return {
         "repo": repo,
         "now": now,
@@ -187,6 +222,8 @@ def load_live(repo: str, tranche_table: str | None = None) -> dict[str, Any]:
         "branch_unique_commits": unique_commits,
         "tranche": _tranche_context(tranche_table),
         "decisions": decisions,
+        "snapshot": snapshot,
+        "governance": True,
         "live": True,
     }
 
@@ -347,7 +384,12 @@ def _contract_gaps_for(
 def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
     repo = data["repo"]
     issues = data["issues"]
-    prs = data["prs"]
+    all_prs = data["prs"]
+    prs = [
+        pr
+        for pr in all_prs
+        if str(pr.get("state") or "OPEN").strip().upper() not in ("CLOSED", "MERGED")
+    ]
     branches = data["branches"]
     blocker_state = data["blocker_state"]
     tranche_ctx = data.get("tranche")
@@ -385,6 +427,11 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
         item.update(extra)
         decision_items.append(item)
 
+    def ref_decision(kind: str, ref: str, question: str, **extra: Any) -> None:
+        item = {"kind": kind, "issue": None, "ref": ref, "question": question}
+        item.update(extra)
+        decision_items.append(item)
+
     def issue_decision(number: int, group: str) -> dict[str, Any]:
         top = decisions.get(group, {})
         if isinstance(top, dict):
@@ -401,6 +448,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
 
     # ── labels (#3376 QLBL.4 / QLBL.5) ────────────────────────────────────────────────────
     for issue in issues:
+        if board.issue_state(issue) != "OPEN":
+            continue
         number = issue["number"]
         labels = set(issue["labels"])
         statuses = board.status_labels(issue["labels"])
@@ -541,6 +590,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
 
     # ── blockers (#3377 QBRD.1) ───────────────────────────────────────────────────────────
     for issue in issues:
+        if board.issue_state(issue) != "OPEN":
+            continue
         labels = set(issue["labels"])
         number = issue["number"]
         body = current_body(issue)
@@ -706,6 +757,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
 
     # ── Programme fields (#3377 QBRD.3) ───────────────────────────────────────────────────
     for issue in issues:
+        if board.issue_state(issue) != "OPEN":
+            continue
         number = issue["number"]
         labels = set(issue["labels"])
         if board.UNIT not in labels:
@@ -773,6 +826,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
 
     # ── issue-content contract for open PRs (#3377 QBRD.5 / #3376 QLBL.5) ────────────────
     for issue in issues:
+        if board.issue_state(issue) != "OPEN":
+            continue
         number = issue["number"]
         pr = board.pr_for(number, prs)
         if pr is None:
@@ -997,6 +1052,381 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                 }
             )
 
+    # ── programme structure governance (issue #3398, session 5) ──────────────────────────
+    # Dry-run only: mechanical repairs carry exact `gh` commands; anything that needs executed
+    # evidence, an owner decision or a live-app act is a decision and never fabricated.
+    if data.get("governance"):
+        snapshot = data.get("snapshot")
+        rollups_by_tranche: dict[int, int] = {}
+        for issue in issues:
+            if board.is_rollup_issue(issue) and board.issue_state(issue) == "OPEN":
+                tranche = board.rollup_tranche_number(issue)
+                if tranche is not None and tranche not in rollups_by_tranche:
+                    rollups_by_tranche[tranche] = int(issue["number"])
+        for report in board.governance_reports(
+            issues, all_prs, tranche=tranche_ctx, snapshot=snapshot
+        ):
+            rule = report["rule"]
+            number = report.get("number")
+            title = report.get("title") or ""
+            why = report["why"]
+            info = report.get("data") or {}
+            if rule == "G2":
+                repairs.append(
+                    {
+                        "kind": "governance-status",
+                        "action": "remove-stale-claim",
+                        "issue": number,
+                        "title": title,
+                        "labels_remove": [board.CLAIMED],
+                        "why": why,
+                        "commands": [
+                            f"gh issue edit {number} --repo {repo} "
+                            f"--remove-label {_q(board.CLAIMED)}"
+                        ],
+                    }
+                )
+            elif rule == "G1":
+                decision(
+                    "governance-dod",
+                    number,
+                    (
+                        f"closed unit #{number} has unfilled/missing DoD evidence ({why}); "
+                        "reopen it to fill the executed evidence or record the evidence"
+                    ),
+                    options=[
+                        {
+                            "action": "reopen-closed-unit",
+                            "commands": [
+                                f"gh issue reopen {number} --repo {repo}",
+                                f"gh issue edit {number} --repo {repo} "
+                                f"--add-label {_q(board.NEEDS_HUMAN)}",
+                                f"gh issue comment {number} --repo {repo} --body "
+                                + _q(
+                                    f"Reopened: closed unit has unfilled/missing DoD "
+                                    f"evidence ({why})."
+                                ),
+                            ],
+                        },
+                        "record the executed DoD evidence in the issue's Definition of done table (never fabricated)",
+                    ],
+                )
+            elif rule == "G3":
+                decision(
+                    "governance-closure",
+                    number,
+                    (
+                        f"closed issue #{number} has no linked PR; reopen it or record the "
+                        "closing delivery evidence"
+                    ),
+                    options=[
+                        {
+                            "action": "reopen-closed-unit",
+                            "commands": [
+                                f"gh issue reopen {number} --repo {repo}",
+                                f"gh issue edit {number} --repo {repo} "
+                                f"--add-label {_q(board.NEEDS_HUMAN)}",
+                                f"gh issue comment {number} --repo {repo} --body "
+                                + _q(
+                                    f"Reopened: closed issue has no linked closing PR."
+                                ),
+                            ],
+                        },
+                        "link the closing PR in the issue (or record the adoption) before closing",
+                    ],
+                )
+            elif rule == "G4":
+                tranche = info.get("tranche")
+                if tranche is not None:
+                    repairs.append(
+                        {
+                            "kind": "governance-milestone",
+                            "action": "set-tranche-milestone",
+                            "issue": number,
+                            "title": title,
+                            "milestone": f"T{tranche}",
+                            "why": why,
+                            "commands": [
+                                f"gh issue edit {number} --repo {repo} "
+                                f"--milestone {_q(f'T{tranche}')}"
+                            ],
+                        }
+                    )
+                else:
+                    decision(
+                        "governance-milestone",
+                        number,
+                        (
+                            f"open unit #{number} has no milestone and no tranche is derivable "
+                            "from the body, labels or milestone; set the T<n> milestone"
+                        ),
+                        options=[
+                            f"gh issue edit {number} --repo {repo} --milestone {_q('T<n>')}"
+                        ],
+                    )
+            elif rule == "G5":
+                tranche = info.get("tranche")
+                if tranche is not None:
+                    repairs.append(
+                        {
+                            "kind": "governance-label",
+                            "action": "add-tranche-label",
+                            "issue": number,
+                            "title": title,
+                            "labels_add": [f"T{tranche}"],
+                            "labels_remove": [],
+                            "why": why,
+                            "commands": [
+                                f"gh issue edit {number} --repo {repo} "
+                                f"--add-label {_q(f'T{tranche}')}"
+                            ],
+                        }
+                    )
+                else:
+                    decision(
+                        "governance-label",
+                        number,
+                        (
+                            f"open unit #{number} has no T<n> tranche label and no tranche is "
+                            "derivable; add the tranche label"
+                        ),
+                        options=[
+                            f"gh issue edit {number} --repo {repo} --add-label {_q('T<n>')}"
+                        ],
+                    )
+            elif rule == "G6":
+                tranche = info.get("tranche")
+                rollup = rollups_by_tranche.get(tranche) if tranche is not None else None
+                if rollup is not None:
+                    repairs.append(
+                        {
+                            "kind": "governance-parent",
+                            "action": "link-rollup-parent",
+                            "issue": number,
+                            "title": title,
+                            "parent": rollup,
+                            "why": why,
+                            "commands": [
+                                f"gh api -X POST repos/{repo}/issues/{rollup}/sub_issues "
+                                f"-F sub_issue_id=$(gh api repos/{repo}/issues/{number} "
+                                "--jq .id)"
+                            ],
+                        }
+                    )
+                else:
+                    decision(
+                        "governance-parent",
+                        number,
+                        (
+                            f"open unit #{number} has no rollup parent and its tranche has no "
+                            "known rollup; create the tranche rollup then link the unit"
+                        ),
+                        options=[
+                            "create the tranche rollup under #784, then link the unit with "
+                            "the sub_issues endpoint",
+                        ],
+                    )
+            elif rule == "G7":
+                body_tranche = info.get("body_tranche")
+                wrong_labels = info.get("wrong_labels") or []
+                label_tranches = info.get("label_tranches") or []
+                milestone_tranche = info.get("milestone_tranche")
+                argv = ["gh", "issue", "edit", str(number), "--repo", repo]
+                for wrong in wrong_labels:
+                    argv += ["--remove-label", f"T{wrong}"]
+                if body_tranche not in label_tranches:
+                    argv += ["--add-label", f"T{body_tranche}"]
+                if milestone_tranche != body_tranche:
+                    argv += ["--milestone", f"T{body_tranche}"]
+                align_command = shlex.join(argv)
+                # T18 and T20 are project keys (owner decision D4, #3398): an extension tranche
+                # and/or branch rescope settles them; the planner never mechanically remaps them
+                # to T4/T10, so the alignment command is an explicit option instead.
+                project_keys = *wrong_labels, milestone_tranche
+                if any(key in (18, 20) for key in project_keys):
+                    decision(
+                        "governance-tranche-label",
+                        number,
+                        (
+                            f"{why}; T18/T20 are project keys (owner decision D4: extension "
+                            "tranches and/or branch rescope, not a remap to T4/T10)"
+                        ),
+                        options=[
+                            {
+                                "action": "align-label-milestone",
+                                "commands": [align_command],
+                            },
+                            "add an extension tranche / rescope the branch to settle the T18/T20 scope",
+                        ],
+                    )
+                else:
+                    repairs.append(
+                        {
+                            "kind": "governance-tranche-label",
+                            "action": "align-label-milestone",
+                            "issue": number,
+                            "title": title,
+                            "tranche": body_tranche,
+                            "why": why,
+                            "commands": [align_command],
+                        }
+                    )
+            elif rule == "G8":
+                rollup = info.get("rollup")
+                tranche = info.get("tranche")
+                overflow = list(info.get("overflow") or [])
+                suffix = f" (T{tranche})" if tranche is not None else ""
+                create_argv = [
+                    "gh", "api", "-X", "POST", f"repos/{repo}/issues",
+                    "-f", f"title=Rollup overflow from #{rollup}{suffix}",
+                    "-f", "labels[]=rollup",
+                ]
+                if tranche is not None:
+                    create_argv += ["-f", f"labels[]=T{tranche}"]
+                create_argv += ["--jq", ".number"]
+                commands = [f"NEW=$({shlex.join(create_argv)})"]
+                for child in overflow:
+                    commands.append(
+                        f'gh api -X POST "repos/{repo}/issues/$NEW/sub_issues" '
+                        f'-F sub_issue_id=$(gh api "repos/{repo}/issues/{child}" --jq .id)'
+                    )
+                decision(
+                    "governance-rollup",
+                    number,
+                    (
+                        f"rollup #{number} carries {info.get('count')} direct sub-issues "
+                        f"(threshold {info.get('threshold')}); split {len(overflow)} overflow "
+                        "child(ren) into a new rollup"
+                    ),
+                    options=[{"action": "split-rollup", "commands": commands}],
+                    overflow=overflow,
+                )
+            elif rule == "G9":
+                if info.get("kind") == "unit":
+                    tranche = info.get("tranche")
+                    target = info.get("target_rollup") or (
+                        rollups_by_tranche.get(tranche) if tranche is not None else None
+                    )
+                    if target is not None and target != number:
+                        commands = [
+                            f"gh api -X POST repos/{repo}/issues/{target}/sub_issues "
+                            f"-F sub_issue_id=$(gh api repos/{repo}/issues/{number} --jq .id)",
+                            f"gh api -X DELETE repos/{repo}/issues/"
+                            f"{board.PROGRAMME_ISSUE}/sub_issue "
+                            f"-F sub_issue_id=$(gh api repos/{repo}/issues/{number} "
+                            "--jq .id)",
+                        ]
+                        repairs.append(
+                            {
+                                "kind": "governance-hierarchy",
+                                "action": "move-unit-to-rollup",
+                                "issue": number,
+                                "title": title,
+                                "rollup": target,
+                                "why": why,
+                                "commands": commands,
+                            }
+                        )
+                    else:
+                        decision(
+                            "governance-hierarchy",
+                            number,
+                            (
+                                f"unit #{number} is a direct child of #{board.PROGRAMME_ISSUE} "
+                                "and no tranche rollup is known; link it to its rollup and "
+                                f"unlink it from #{board.PROGRAMME_ISSUE}"
+                            ),
+                            options=[
+                                "create/locate the tranche rollup, then move the unit under it",
+                            ],
+                        )
+                else:
+                    repairs.append(
+                        {
+                            "kind": "governance-hierarchy",
+                            "action": "unlink-closed-rollup",
+                            "issue": number,
+                            "title": title,
+                            "why": why,
+                            "commands": [
+                                f"gh api -X DELETE repos/{repo}/issues/"
+                                f"{board.PROGRAMME_ISSUE}/sub_issue "
+                                f"-F sub_issue_id=$(gh api repos/{repo}/issues/{number} "
+                                "--jq .id)"
+                            ],
+                        }
+                    )
+            elif rule == "G10":
+                tranche = info.get("tranche")
+                create_argv = [
+                    "gh", "api", "-X", "POST", f"repos/{repo}/issues",
+                    "-f", f"title=T{tranche} - tranche rollup",
+                    "-f", "labels[]=rollup",
+                    "-f", f"labels[]=T{tranche}",
+                    "--jq", ".number",
+                ]
+                commands = [
+                    f"NEW=$({shlex.join(create_argv)})",
+                    f'gh api -X POST "repos/{repo}/issues/{board.PROGRAMME_ISSUE}/sub_issues" '
+                    f'-F sub_issue_id=$(gh api "repos/{repo}/issues/$NEW" --jq .id)',
+                ]
+                ref_decision(
+                    "governance-rollup-less",
+                    report.get("ref") or f"T{tranche}",
+                    (
+                        f"tranche T{tranche} has no open rollup issue; create a rollup and "
+                        f"link it under #{board.PROGRAMME_ISSUE}"
+                    ),
+                    options=[{"action": "create-tranche-rollup", "commands": commands}],
+                    tranche=tranche,
+                )
+            elif rule == "G11":
+                tranche = info.get("tranche")
+                ref_decision(
+                    "governance-tranche",
+                    report.get("ref") or f"T{tranche}",
+                    (
+                        f"{why}; report-only: record the owner decision and reopen/rescope the "
+                        "tranche through the live governance act (no live tranches.reopen: "
+                        "tranches.update cannot change state and tranches.review refuses a "
+                        "closed tranche with tranche_not_reviewable)"
+                    ),
+                    options=[
+                        "operator act: projects.programme_meta (meta.tranche) for each active project to an authorised tranche, or a new governed tranche-reopen action",
+                        {
+                            "action": "refresh-snapshot-after-recording",
+                            "commands": [
+                                f"gh workflow run design-pack-publish.yml --repo {repo} "
+                                "--ref main -f data_ref=refs/heads/design-pack-data"
+                            ],
+                        },
+                    ],
+                    tranche=tranche,
+                    active=info.get("active"),
+                )
+            elif rule == "G12":
+                tranche = info.get("tranche")
+                ref_decision(
+                    "governance-reconciliation",
+                    report.get("ref") or f"T{tranche}",
+                    (
+                        f"{why}; report-only: correct the reconciliation counts at source and "
+                        "refresh the design-pack snapshot (never fabricated; no mechanical gh repair)"
+                    ),
+                    options=[
+                        {
+                            "action": "refresh-design-pack-snapshot",
+                            "commands": [
+                                f"gh workflow run design-pack-publish.yml --repo {repo} "
+                                "--ref main -f data_ref=refs/heads/design-pack-data"
+                            ],
+                        }
+                    ],
+                    tranche=tranche,
+                    count_sum=info.get("sum"),
+                    total=info.get("total"),
+                )
+
     # Every body-replacing repair for one issue carries the final accumulated body, so the
     # repairs can be applied in any order (or only the last one) without dropping an edit.
     for repair in repairs:
@@ -1033,6 +1463,18 @@ def render_text(plan: dict[str, Any]) -> str:
         "issue-contract": "Issue content contract",
         "pr-contract": "PR body / labels",
         "idle-lane": "Idle lanes",
+        "governance-status": "Closed issues still status:claimed",
+        "governance-milestone": "Tranche milestone gaps",
+        "governance-label": "Tranche label gaps",
+        "governance-parent": "Rollup parent gaps",
+        "governance-tranche-label": "Tranche label/milestone contradictions",
+        "governance-hierarchy": "#784 direct-child violations",
+        "governance-dod": "Closed-unit DoD evidence decisions",
+        "governance-closure": "Closed-issue linked-PR decisions",
+        "governance-rollup": "Rollup split decisions",
+        "governance-rollup-less": "Rollup-less tranches",
+        "governance-tranche": "Closed tranche with active projects",
+        "governance-reconciliation": "Reconciliation count contradictions",
     }
     for kind in titles:
         items = grouped.get(kind)
@@ -1064,7 +1506,8 @@ def render_text(plan: dict[str, Any]) -> str:
     if plan["decisions"]:
         lines.extend(["", f"## Decisions required ({len(plan['decisions'])})"])
         for item in plan["decisions"]:
-            lines.append(f"- [{item['kind']}] #{item['issue']}: {item['question']}")
+            ref = item.get("ref") or f"#{item['issue']}"
+            lines.append(f"- [{item['kind']}] {ref}: {item['question']}")
             for option in item.get("options", []):
                 if isinstance(option, dict):
                     commands = "; ".join(option.get("commands", []))
@@ -1091,6 +1534,14 @@ def main(argv: list[str] | None = None) -> int:
             "fails closed naming the source when unreadable"
         ),
     )
+    parser.add_argument(
+        "--snapshot",
+        metavar="PATH",
+        help=(
+            "design-pack snapshot (msp.json or PROGRAMME-PROGRESS.md) for the G11/G12 "
+            "reconciliation rules; live defaults to docs/design/data/msp.json then the dossier"
+        ),
+    )
     parser.add_argument("--json", action="store_true", help="emit the board-repair/v1 record")
     parser.add_argument(
         "--dry-run",
@@ -1114,8 +1565,11 @@ def main(argv: list[str] | None = None) -> int:
         data = (
             load_fixture(args.fixture, args.tranche_table)
             if args.fixture
-            else load_live(args.repo, args.tranche_table)
+            else load_live(args.repo, args.tranche_table, args.snapshot)
         )
+        if args.fixture and args.snapshot:
+            data["snapshot"] = board.load_snapshot_file(args.snapshot)
+            data["governance"] = True
         if args.decisions:
             extra = json.loads(Path(args.decisions).read_text(encoding="utf-8"))
             if not isinstance(extra, dict):
