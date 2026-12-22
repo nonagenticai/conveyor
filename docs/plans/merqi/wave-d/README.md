@@ -110,13 +110,18 @@ already built in this repository:
 - **Chosen asset action:** `produce.deck` (a deck), the named deck primitive over `decks.render`
   (`crates/actions/src/deck.rs`). `produce.asset` is not chosen: M5T CR-M5T-004 retired it as an
   asset-search name (`docs/plans/merqi/M5T/tool-estate-spec.md` §3).
-- **Policy check — truthful gap:** no `produce.*` or `decks.*` action declares an
-  `approval_target`; `produce.deck` therefore is not gated at the invoke boundary
-  (`ActionSpec.approval_target` is `None`, `crates/actions/src/spec.rs`). `approval_policies.get`
-  for `produce.deck` returns `not_applicable`, and `approval_policies.set` refuses this
-  non-destructive non-governed action (`crates/actions/src/control/policies.rs`). No approval
-  policy gate exists for `produce.deck` yet; it is recorded as a gap, live-pending, not claimed
-  enforced.
+- **Policy check — locally built (WP-M6, owner ruling 2026-12-22; live-pending):** `produce.deck`
+  and `decks.render` now declare `approval_target` targets (`target_produce_deck` /
+  `target_decks_render`, `crates/actions/src/deck.rs`) computing the canonical
+  `deck/<format>/<sha256>` target from the typed input. `approval_policies.get` for either returns
+  the tenant policy or the strict human-only default (`required`/`forbidden`/`human`), never
+  `not_applicable`, and `approval_policies.set` records the tenant's decision
+  (`crates/actions/src/control/policies.rs`). The handler enforces the gate before any output is
+  returned or document stored: an approved approval for that exact target (distinct human
+  approver) or an in-force earned `auto` waiver admits the call; otherwise it refuses with
+  `403 approval_required`. This is locally built source only (no live approval row, decision or
+  invocation is claimed); runtime/preflight verdict is pending and the live clause stays
+  live-pending.
 - **Real invoke-boundary controls:** the call still passes the declared `capabilities:write`
   scope, `enforce_seat_authority`, the tenant halt gate (`authority.halt_set` refuses every
   effect above `read` while halted) and the autonomy ceiling gate (`authority.autonomy` over

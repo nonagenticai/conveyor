@@ -12073,6 +12073,13 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     {
         seed_earned_waiver(&mut tx, ctx.tenant, &spec.name).await;
     }
+    // WP-M6 (D3): the deck render pair declares an approval_target and enforces the
+    // approval-policy gate itself; the parity sweep's subject is transport parity (the 200
+    // body byte for byte), so admit both through the same earned waiver. The gate's own
+    // scenarios live in `deck_policy.rs`.
+    for action in ["decks.render", "produce.deck"] {
+        seed_earned_waiver(&mut tx, ctx.tenant, action).await;
+    }
     tx.commit().await.expect("commit the earned waivers");
 
     let mut checked = 0usize;

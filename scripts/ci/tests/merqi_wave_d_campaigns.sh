@@ -22,16 +22,18 @@
 #                 missing document step, missing page, live run claimed, missing blocker, wrong
 #                 D2 blockers) are refused.
 # @verify=WVD.2 the D3 definition names a produce.*/decks.* asset action (produce.deck over
-#                 decks.render) and its truthful policy check: no produce.*/decks.* action
-#                 (macro or hand-written ActionSpec) declares an approval_target, so
-#                 approval_policies.get returns not_applicable and no approval-policy gate exists
-#                 (recorded as a gap, live-pending); the real invoke-boundary controls (scope,
-#                 seat authority, tenant halt, autonomy ceiling) are named, produce.qc is omitted
-#                 because it accepts only media job UUIDs while produce.deck returns DeckRenderOut
-#                 with no job id, and the live run stays live-pending; negative fixtures
-#                 (missing asset/delegate, unknown action, false enforced approval-policy claim,
-#                 qc-after-deck incompatible wiring, missing policy check, non-live status) are
-#                 refused.
+#                 decks.render) and records its locally built approval-policy gate: produce.deck
+#                 and decks.render declare approval_target targets, approval_policies.get returns
+#                 the tenant policy (or strict human-only default), approval_policies.set records
+#                 the policy, and the handler requires an approved approval or an in-force earned
+#                 waiver before output is returned or stored (built-locally-live-pending, no live
+#                 claim); the real invoke-boundary controls (scope, seat authority, tenant halt,
+#                 autonomy ceiling) are named, produce.qc is omitted because it accepts only media
+#                 job UUIDs while produce.deck returns DeckRenderOut with no job id, and the live
+#                 run stays live-pending; negative fixtures (missing asset/delegate, unknown
+#                 action, false enforced/absent policy claim, wrong approval target,
+#                 not_applicable claim, qc-after-deck incompatible wiring, missing policy check,
+#                 non-live status) are refused.
 # @verify=WVD.3 the D5 definition names an analyse.* diagnostics measurement tied to the
 #                 campaign closing publish -> proof (analyse.site over the D1.4 documents.create
 #                 DocumentOut.id with the campaign intent), with the live run marked live-pending;
@@ -211,9 +213,14 @@ def balanced_struct_blocks(text, type_name):
 
 
 def produce_decks_gating_problems(errors, actions=None):
-    """Scan produce.*/decks.* macro and hand-written ActionSpec declarations for approval_target."""
+    """Scan produce.*/decks.* macro and hand-written ActionSpec declarations for approval_target.
+
+    WP-M6 (owner ruling 2026-12-22) made the D3 approval-policy gate local code: produce.deck
+    and decks.render declare an approval_target. Every other produce/decks action stays ungated.
+    """
     problems = []
     declared = {}
+    gated_expected = {"produce.deck", "decks.render"}
     for rel in ACTION_DECL_FILES:
         text = cached_text(rel, errors)
         if not text:
@@ -226,46 +233,49 @@ def produce_decks_gating_problems(errors, actions=None):
             name = match.group(1)
             if name.startswith(("produce.", "decks.")):
                 declared[name] = "approval_target" in block
-                if declared[name]:
-                    problems.append(
-                        f"{name} declares an approval_target in {rel}, contradicting the D3 gap"
-                    )
-        # 2. Hand-written ActionSpec struct literals: every one must set approval_target: None.
-        manual_names = set()
+        # 2. Hand-written ActionSpec struct literals: no produce.*/decks.* one is expected to
+        # declare an approval_target (the two gated actions are macro-declared in deck.rs).
         for block in balanced_struct_blocks(text, "ActionSpec"):
-            match = re.search(
-                r"approval_target\s*:\s*([^,\n]+)", block
-            )
+            match = re.search(r"approval_target\s*:\s*([^,\n]+)", block)
             value = match.group(1).strip() if match else ""
-            if value != "None":
-                problems.append(
-                    f"{rel} hand-written ActionSpec has approval_target {value or '<absent>'!r}, "
-                    "not None"
-                )
+            manual_name = None
             literal = re.search(r'name\s*:\s*Cow::Borrowed\(\s*"([^"]+)"\s*\)', block)
             if literal:
-                manual_names.add(literal.group(1))
+                manual_name = literal.group(1)
             else:
                 ident = re.search(r"name\s*:\s*Cow::Borrowed\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)", block)
                 if ident and ident.group(1) != "name":
-                    resolved = resolve_const_str(text, ident.group(1))
-                    if resolved:
-                        manual_names.add(resolved)
+                    manual_name = resolve_const_str(text, ident.group(1))
                 bare = re.search(r'name\s*:\s*"([^"]+)"', block)
-                if bare:
-                    manual_names.add(bare.group(1))
+                if manual_name is None and bare:
+                    manual_name = bare.group(1)
+            if manual_name and manual_name.startswith(("produce.", "decks.")):
+                if value and value != "None":
+                    problems.append(
+                        f"{rel} hand-written ActionSpec {manual_name} has approval_target "
+                        f"{value!r}; only macro-declared produce.deck/decks.render are gated"
+                    )
+                declared.setdefault(manual_name, False)
         # External helper specs pass the action name through a Target struct literal.
         for block in balanced_struct_blocks(text, "Target"):
             bare = re.search(r'name\s*:\s*"([^"]+)"', block)
-            if bare:
-                manual_names.add(bare.group(1))
-        for name in manual_names:
-            if name.startswith(("produce.", "decks.")):
-                declared.setdefault(name, False)
-    if "produce.deck" not in declared:
-        problems.append("produce.deck action declaration is not found in the produce/decks sources")
-    elif declared["produce.deck"]:
-        problems.append("produce.deck declares an approval_target, contradicting the D3 gap")
+            if bare and bare.group(1).startswith(("produce.", "decks.")):
+                declared.setdefault(bare.group(1), False)
+    for name in sorted(gated_expected):
+        if name not in declared:
+            problems.append(
+                f"{name} approval_target declaration is not found in the produce/decks sources"
+            )
+        elif not declared[name]:
+            problems.append(
+                f"{name} must declare an approval_target (the locally built D3 policy gate)"
+            )
+    for name, gated in sorted(declared.items()):
+        if gated and name not in gated_expected:
+            problems.append(
+                f"{name} declares an approval_target outside the D3 gate scope "
+                f"{sorted(gated_expected)}"
+            )
     if actions is not None:
         expected = {action for action in actions if action.startswith(("produce.", "decks."))}
         missing = sorted(expected - set(declared))
@@ -653,23 +663,25 @@ def d3_problems(data, actions):
             problems.append(
                 f"D3 policy_check subject_action {subject_action!r} is absent from {ACTIONS_REL}"
             )
-        # Truthful gating: no produce.*/decks.* action declares an approval_target today.
-        if policy.get("approval_policy_gate") != "absent":
+        # Locally built D3 approval-policy gate (owner ruling 2026-12-22, WP-M6): produce.deck
+        # and decks.render declare approval_targets and the handler enforces the gate itself.
+        if policy.get("approval_policy_gate") != "enforced-locally":
             problems.append(
-                "D3 policy_check must record approval_policy_gate absent: no produce.*/decks.* "
-                "action declares an approval_target"
+                "D3 policy_check must record approval_policy_gate enforced-locally: produce.deck "
+                "and decks.render declare approval_targets and the handler requires an approved "
+                "approval or an in-force earned waiver"
             )
-        if policy.get("approval_target") is not None:
+        if policy.get("approval_target") != "target_produce_deck":
+            problems.append("D3 policy_check approval_target must be target_produce_deck")
+        if policy.get("approval_policies_get") != "required":
             problems.append(
-                "D3 policy_check approval_target must be null: produce.deck declares no approval_target"
+                "D3 policy_check approval_policies_get must be required: an action declaring an "
+                "approval_target returns the tenant policy or the strict human-only default"
             )
-        if policy.get("approval_policies_get") != "not_applicable":
-            problems.append(
-                "D3 policy_check approval_policies_get must be not_applicable: an action with "
-                "no approval_target returns not_applicable"
-            )
-        if policy.get("status") != "gap-live-pending":
-            problems.append("D3 policy_check status must be gap-live-pending")
+        if policy.get("status") != "built-locally-live-pending":
+            problems.append("D3 policy_check status must be built-locally-live-pending")
+        if not str(policy.get("reason", "")).strip():
+            problems.append("D3 policy_check reason is absent")
         if not str(policy.get("gap", "")).strip():
             problems.append("D3 policy_check gap note is absent")
         controls = policy.get("enforced_controls")
@@ -713,6 +725,21 @@ def d3_problems(data, actions):
         problems.append(f"{POLICIES_REL} lacks the not_applicable answer")
     if "is not a destructive action or a governed gate" not in policies:
         problems.append(f"{POLICIES_REL} lacks the approval_policies.set refusal for non-governed actions")
+    for needle in ("target_gated", "spec.approval_target.is_some()", "policy_governed"):
+        if needle not in policies:
+            problems.append(
+                f"{POLICIES_REL} lacks the target-gated policy needle {needle!r} (D3 gate)"
+            )
+    deck_src = cached_text(DECKS_SRC_REL, problems)
+    for needle in (
+        'approval_target = "target_decks_render"',
+        'approval_target = "target_produce_deck"',
+        "enforce_deck_approval_gate",
+        "require_approval_tx",
+        "approval_policy::waives",
+    ):
+        if needle not in deck_src:
+            problems.append(f"{DECKS_SRC_REL} lacks the D3 approval-policy gate needle {needle!r}")
     invoke = cached_text(INVOKE_REL, problems)
     for needle in ("enforce_seat_authority", '"tenant_halted"', "enforce_autonomy_ceiling"):
         if needle not in invoke:
@@ -1053,15 +1080,13 @@ elif TAG == "WVD.2":
         ("asset action not produce/decks", lambda d: d["rows"]["D3"]["asset"].__setitem__("action", "site.plan")),
         ("asset delegate unknown", lambda d: d["rows"]["D3"]["asset"].__setitem__("delegate", "decks.unknown")),
         ("policy check removed", lambda d: d["rows"]["D3"].pop("policy_check", None)),
-        ("false approval-policy enforced claim", lambda d: (
-            d["rows"]["D3"]["policy_check"].__setitem__("approval_policy_gate", "enforced"),
-            d["rows"]["D3"]["policy_check"].__setitem__("approval_target", "target_deck"),
-            d["rows"]["D3"]["policy_check"].__setitem__("approval_policies_get", "required"),
-            d["rows"]["D3"]["policy_check"].__setitem__("status", "enforced"),
-        )),
-        ("approval_policy_gate claimed enforced", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_policy_gate", "enforced")),
-        ("approval_target claimed non-null", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_target", "target_deck")),
-        ("approval_policies_get claimed required", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_policies_get", "required")),
+        ("policy gate claimed absent", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_policy_gate", "absent")),
+        ("policy gate claimed live enforced", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_policy_gate", "enforced")),
+        ("approval_target claimed null", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_target", None)),
+        ("approval_target wrong target", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_target", "target_deck")),
+        ("approval_policies_get claimed not_applicable", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("approval_policies_get", "not_applicable")),
+        ("policy check status claimed gap-live-pending", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("status", "gap-live-pending")),
+        ("policy check reason dropped", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("reason", "")),
         ("policy check subject mismatch", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("subject_action", "produce.still")),
         ("enforced controls halt dropped", lambda d: d["rows"]["D3"]["policy_check"].__setitem__("enforced_controls", [c for c in d["rows"]["D3"]["policy_check"]["enforced_controls"] if c.get("name") != "tenant_halt"])),
         ("produce.qc wired after produce.deck (incompatible input)", lambda d: d["rows"]["D3"]["steps"].append({"id": "D3.2", "action": "produce.qc", "role": "invalid qc after deck", "effect": "read", "idempotent": True, "source": "crates/actions/src/produce/qc.rs"})),
@@ -1076,11 +1101,12 @@ elif TAG == "WVD.2":
     if errs:
         fail_and_exit(errs)
     print(
-        f"ok: WVD.2 D3 names produce.deck (over decks.render) and truthfully records no "
-        f"approval_policy gate (approval_target None across macro and hand-written ActionSpecs -> "
-        f"approval_policies.get not_applicable; real invoke controls: scope/seat authority/tenant "
-        f"halt/autonomy ceiling); produce.qc is omitted because it cannot consume DeckRenderOut "
-        f"(no job id); live-pending #3164/#3337/owner approval; {refused} negative fixtures refused"
+        f"ok: WVD.2 D3 names produce.deck (over decks.render) and records the locally built "
+        f"approval-policy gate (produce.deck/decks.render declare approval_targets, "
+        f"approval_policies.get required, status built-locally-live-pending; real invoke controls: "
+        f"scope/seat authority/tenant halt/autonomy ceiling); produce.qc is omitted because it "
+        f"cannot consume DeckRenderOut (no job id); live-pending #3164/#3337/owner approval; "
+        f"{refused} negative fixtures refused"
     )
 
 elif TAG == "WVD.3":
