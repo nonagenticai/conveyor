@@ -155,12 +155,24 @@ test("one page: the board index reads its projects without per-project detail re
     if (/^\/api\/projects\/[^/]+$/.test(path)) detailRequests.push(path);
   });
 
+  const listReady = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname === "/api/projects" &&
+      new URL(response.url()).searchParams.get("include") === "boards",
+  );
   await page.goto("/boards");
+  await listReady;
   await expect(page.locator(".project").first()).toBeVisible();
   // The boards come with the page; a project with none would still render, so assert one.
   await expect(page.locator(".project .board-link").first()).toBeVisible();
-  // Let any trailing detail reads (if the screen still made them) land.
-  await page.waitForTimeout(500);
+  // The index's other boot read (the project-type picker) has also resolved, so the initial
+  // render is complete rather than mid-load. A screen that read project details would have
+  // issued them from this render; settle one rendering frame before asserting none was made.
+  await expect(page.getByLabel("Project type")).toBeEnabled();
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
   expect(detailRequests).toEqual([]);
 });
 
@@ -614,26 +626,68 @@ test("a refetch during a drag does not replace the card and the drop still moves
 test("a cancelled drag posts nothing and clears the signal", async ({ page, request }) => {
   const title = `e2e drag cancel ${Date.now()}`;
   const fixture = await createBoardCard(request, title);
+  const boardTopic = `board:${fixture.boardId}`;
 
-  await page.goto(`/board/${fixture.boardId}`);
-  const card = page.locator(".card", { hasText: title });
-  await expect(card).toBeVisible();
-
-  const moves: string[] = [];
-  page.on("request", (request) => {
-    if (
-      request.method() === "POST" &&
-      new URL(request.url()).pathname === "/api/actions/cards.move/invocations"
-    ) {
-      moves.push(request.url());
-    }
+  // Hold the board's SSE stream for the gesture: an SSE-triggered refetch would otherwise
+  // satisfy the cards read below. With the stream held, the only refetch that can happen is
+  // `dragend`'s own, so the barrier proves the cancelled gesture cleared the signal.
+  let releaseStream!: () => void;
+  const streamGate = new Promise<void>((resolve) => {
+    releaseStream = resolve;
+  });
+  const heldStreams: Promise<void>[] = [];
+  await page.route("**/api/events*", (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(boardTopic)) return route.fallback();
+    const held = streamGate.then(() =>
+      route.fulfill({ status: 200, contentType: "text/event-stream", body: "" }),
+    );
+    heldStreams.push(held.then(() => undefined, () => undefined));
+    return held;
   });
 
-  await card.dispatchEvent("dragstart");
-  await card.dispatchEvent("dragend");
-  await page.locator(".lane", { hasText: "Active" }).dispatchEvent("drop");
-  await page.waitForTimeout(600);
-  expect(moves, "a cancelled drag posts no cards.move").toEqual([]);
+  try {
+    await page.goto(`/board/${fixture.boardId}`);
+    const card = page.locator(".card", { hasText: title });
+    await expect(card).toBeVisible();
+
+    const moves: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/api/actions/cards.move/invocations"
+      ) {
+        moves.push(request.url());
+      }
+    });
+
+    await card.dispatchEvent("dragstart");
+    // `dragend` clears the drag signal and refetches the board; the refetch's cards read is the
+    // deterministic barrier that the cancelled gesture was handled. The drop is dispatched
+    // before awaiting it so the drop runs against the cleared signal.
+    const refetched = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname === `/api/boards/${fixture.boardId}/cards`,
+      { timeout: 15_000 },
+    );
+    await card.dispatchEvent("dragend");
+    await page.locator(".lane", { hasText: "Active" }).dispatchEvent("drop");
+    const afterRefetch = await refetched;
+    await afterRefetch.finished();
+    // One page task turn for any work spawned by the drop handler before asserting it sent no
+    // `cards.move`: the refetch has already settled and nothing may be in flight.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    expect(moves, "a cancelled drag posts no cards.move").toEqual([]);
+  } finally {
+    releaseStream();
+    // Let every held handler finish its fulfill before unrouting, or Playwright disposes the
+    // route first and the fulfill rejects with "Route is already handled!".
+    await Promise.all(heldStreams);
+    await page.unroute("**/api/events*");
+  }
 
   // The card is still in its intake lane.
   const view = await request

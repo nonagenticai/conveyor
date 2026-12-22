@@ -85,9 +85,12 @@ use super::render;
 /// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
 /// is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #3188 and
 /// #3179: §10.5 now declares Execution and the development surfaces (Repository connect,
-/// Development project, Issue backlog); the model is unchanged, so this is a spec re-pin, not a
-/// model edit.
-pub const SPEC_V2_SHA256: &str = "b9548cc41b25fa15128ba0d732cd069bfe73762955c1e63ee813809fc5819758";
+/// Development project, Issue backlog); and for the prompt-management follow-up lane: §7.7 now
+/// states the manifest anchor kinds (`run`, `conversation_turn`, `eval_run`, `prompt_audit`) and
+/// eval slot attribution (migration 0238), the `inference_call.prompt_ref` pin-shape CHECK
+/// (migration 0237), the one compiler's callers and the closed manifest decision/budget
+/// vocabulary; the model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "24833d6a294559cfe9c196de75f31e30ac3313e10f0916f8c833b0e3020ea1c5";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

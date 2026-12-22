@@ -8991,6 +8991,30 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
+      "term": "prompt_audit_id",
+      "definition": "Identifier of the Prompt audit whose compiled context manifest this row records.",
+      "owner": "conveyor-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "eval_case_id",
+      "definition": "Identifier of the Eval case this compiled prompt subject call belongs to.",
+      "owner": "conveyor-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "eval_rep",
+      "definition": "Zero-based repetition index of the Eval case slot for this compiled prompt subject call.",
+      "owner": "conveyor-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "eval_attempt",
+      "definition": "One-based attempt number of the Eval case slot for this compiled prompt subject call.",
+      "owner": "conveyor-data-owner",
+      "steward": "conveyor-data-steward"
+    },
+    {
       "term": "api_format",
       "definition": "Wire API format used to call a tenant service, from the frozen contract format list.",
       "owner": "conveyor-inference-data-owner",
@@ -24798,7 +24822,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Conversation turn row.",
           "glossary_term": "id",
@@ -24811,7 +24836,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Conversation turn row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
@@ -31140,7 +31167,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Eval case row.",
           "glossary_term": "id",
@@ -31154,6 +31182,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "unique (tenant_id, id)",
             "unique (tenant_id, version_id, ordinal)"
           ],
           "definition": "Tenant that owns the Eval case row; defaults to the caller's tenant scope.",
@@ -32377,7 +32406,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Eval run row.",
           "glossary_term": "id",
@@ -32391,7 +32421,8 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "unique (tenant_id, eval_id, variant)"
+            "unique (tenant_id, eval_id, variant)",
+            "unique (tenant_id, id)"
           ],
           "definition": "Tenant that owns the Eval run row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
@@ -36134,7 +36165,9 @@
           "type": "text",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role IS NOT DISTINCT FROM 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID"
+          ],
           "definition": "Text value Prompt ref recorded on the Inference call row.",
           "glossary_term": "prompt_ref",
           "owner": "conveyor-inference-data-owner",
@@ -36399,6 +36432,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
+            "check: ( prompt_ref IS NULL OR prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$' OR call_role IS NOT DISTINCT FROM 'subject' OR ( call_role IS NULL AND ( prompt_ref ~ '^[a-z][a-z0-9_]*$' OR prompt_ref ~ '^(eval|eval_judge|eval_audit|process|workflow):[^[:space:]]+$' ) ) ) NOT VALID",
             "check: (call_role IS NULL OR call_role IN ('subject','judge','audit','attempt'))"
           ],
           "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt (NULL on legacy rows).",
@@ -52379,7 +52413,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Prompt audit row.",
           "glossary_term": "id",
@@ -52392,7 +52427,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Prompt audit row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-inference-data-owner",
@@ -54694,7 +54731,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Run row.",
           "glossary_term": "id",
@@ -54707,7 +54745,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Run row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
@@ -55333,6 +55373,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "eval_case",
+          "kind": "foreign_key"
+        },
+        {
           "to": "run_context_manifest",
           "kind": "foreign_key"
         },
@@ -55366,6 +55410,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references eval_case(tenant_id, id)",
             "references tenant(id)"
           ],
           "definition": "Tenant that owns the Run context call row; defaults to the caller's tenant scope.",
@@ -55593,6 +55638,51 @@
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        },
+        {
+          "name": "eval_case_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (eval_case_id IS NULL AND eval_rep IS NULL AND eval_attempt IS NULL) OR (eval_case_id IS NOT NULL AND eval_rep IS NOT NULL AND eval_attempt IS NOT NULL) )",
+            "references eval_case(tenant_id, id)"
+          ],
+          "definition": "Identifier of the Eval case this compiled prompt subject call belongs to.",
+          "glossary_term": "eval_case_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "eval_rep",
+          "type": "int",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (eval_case_id IS NULL AND eval_rep IS NULL AND eval_attempt IS NULL) OR (eval_case_id IS NOT NULL AND eval_rep IS NOT NULL AND eval_attempt IS NOT NULL) )",
+            "check: (eval_rep IS NULL OR eval_rep >= 0)"
+          ],
+          "definition": "Zero-based repetition index of the Eval case slot for this compiled prompt subject call.",
+          "glossary_term": "eval_rep",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "eval_attempt",
+          "type": "int",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (eval_case_id IS NULL AND eval_rep IS NULL AND eval_attempt IS NULL) OR (eval_case_id IS NOT NULL AND eval_rep IS NOT NULL AND eval_attempt IS NOT NULL) )",
+            "check: (eval_attempt IS NULL OR eval_attempt >= 1)"
+          ],
+          "definition": "One-based attempt number of the Eval case slot for this compiled prompt subject call.",
+          "glossary_term": "eval_attempt",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
         }
       ]
     },
@@ -55610,6 +55700,18 @@
       "core": false,
       "notes": "",
       "relationships": [
+        {
+          "to": "conversation_turn",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "eval_run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "prompt_audit",
+          "kind": "foreign_key"
+        },
         {
           "to": "run",
           "kind": "foreign_key"
@@ -55640,6 +55742,10 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references conversation_turn(tenant_id, id)",
+            "references eval_run(tenant_id, id)",
+            "references prompt_audit(tenant_id, id)",
+            "references run(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, run_id)"
           ],
@@ -55652,10 +55758,12 @@
         {
           "name": "run_id",
           "type": "uuid",
-          "nullable": false,
+          "nullable": true,
           "default": null,
           "constraints": [
+            "check: (num_nonnulls(run_id, conversation_turn_id, eval_run_id, prompt_audit_id) = 1)",
             "references run(id)",
+            "references run(tenant_id, id)",
             "unique (tenant_id, run_id)"
           ],
           "definition": "Identifier of the referenced `run` row associated with the Run context manifest row.",
@@ -55684,6 +55792,51 @@
           "constraints": [],
           "definition": "When the Run context manifest row was last updated.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "conversation_turn_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (num_nonnulls(run_id, conversation_turn_id, eval_run_id, prompt_audit_id) = 1)",
+            "references conversation_turn(tenant_id, id)"
+          ],
+          "definition": "Identifier of the Copilot conversation turn whose compiled context manifest this row records.",
+          "glossary_term": "conversation_turn_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "eval_run_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (num_nonnulls(run_id, conversation_turn_id, eval_run_id, prompt_audit_id) = 1)",
+            "references eval_run(tenant_id, id)"
+          ],
+          "definition": "Identifier of the Eval run whose compiled context manifest this row records.",
+          "glossary_term": "eval_run_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "prompt_audit_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (num_nonnulls(run_id, conversation_turn_id, eval_run_id, prompt_audit_id) = 1)",
+            "references prompt_audit(tenant_id, id)"
+          ],
+          "definition": "Identifier of the Prompt audit whose compiled context manifest this row records.",
+          "glossary_term": "prompt_audit_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

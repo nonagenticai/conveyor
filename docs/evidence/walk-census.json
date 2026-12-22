@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-21",
-    "git_sha": "f7d7943a736b344f1de116f706c39390a43d276b",
+    "git_sha": "3f0a1ae6c699ec622f64ab43d97853e226392e14",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 82,
-    "actions": 1198,
-    "attrs": 1083,
+    "actions": 1199,
+    "attrs": 1084,
     "manual": 115
   },
   "provenance": {
     "app_sha256": "93dfc121a41fff246429676c7e58129bcce2cce8e43be4fe1431f43407e17082",
-    "actions_sha256": "5a1b5458badbf155363b3d2687770379a964d7ed822960540266e7a10a03cdef",
-    "actions_json_sha256": "7381ff31e8ae695be247871ebcdd6a3791a915737e1693aaacc84f33b0f5e9d1",
+    "actions_sha256": "94a50caed32bb6de9bb40fceb1c1fd2ddb44494f3616229045a14575dd2e8d56",
+    "actions_json_sha256": "bc2817fb9950dc3c2e0bd32cddeea84ba99fc949fe527c6757e6fb305398a17f",
     "scope_map_entries": 84
   },
   "routes": [
@@ -5812,6 +5812,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "context.manifest_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -14237,7 +14252,7 @@
       "name": "prompt_recipes.discard",
       "source": "attr",
       "kind": "internal",
-      "effect": "write",
+      "effect": "destructive",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,

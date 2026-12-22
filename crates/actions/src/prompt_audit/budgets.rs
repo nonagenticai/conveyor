@@ -2,9 +2,11 @@
 //! `prompt_budgets.report` — measured prompt sizes and cache behaviour per compiled prompt.
 //!
 //! One read action over the recorded context manifests (`run_context_call`) and the inference
-//! ledger (`inference_call`). Each manifest call joins to the FIRST model call of its run step
-//! and compiled prompt hash (`DISTINCT ON … ORDER BY created_at`), plus the turn count of that
-//! step.
+//! ledger (`inference_call`). Each manifest call joins to the FIRST model call of its call unit
+//! — a run step, a conversation turn or an eval run (collapsed per eval run and hash) — and
+//! compiled prompt hash (`DISTINCT ON … ORDER BY created_at`), plus the turn count of that
+//! unit. A prompt audit contributes its calls and budget only; its own `audit`-role call is
+//! excluded from token metrics.
 //!
 //! **Characters and tokens are different units** (S21 open question 1): a rendered prompt over
 //! its character ceiling is a recipe-budget refusal at compile time, already enforced before any

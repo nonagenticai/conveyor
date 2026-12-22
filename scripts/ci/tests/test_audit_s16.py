@@ -134,29 +134,20 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertIn("check-s16-ledger-gate.py", rows[0].get("command", ""))
         self.assertIn("--self-test", rows[0].get("command", ""))
 
-        # The mapped live-router test is #[ignore]d: the gate is honestly red.
+        # Every mapped clause is proved by a hermetic, non-ignored test: the gate is green.
         completed = subprocess.run(
             [sys.executable, "-I", str(ROOT / "scripts" / "check-s16-ledger-gate.py"), "--self-test"],
             cwd=ROOT,
             capture_output=True,
             text=True,
         )
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("crates/actions/tests/inference_live.rs", completed.stderr)
-        self.assertIn(
-            "one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model",
-            completed.stderr,
-        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("3 clauses and 15 tests are mapped and bound", completed.stdout)
+        self.assertNotIn("inference_live.rs", completed.stdout + completed.stderr)
+        self.assertNotIn("#[ignore]", completed.stderr)
 
         module = load_by_path("check_s16_ledger_gate", ROOT / "scripts" / "check-s16-ledger-gate.py")
-        problems = module.mapping_problems()
-        self.assertTrue(
-            any(
-                "one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model" in problem
-                for problem in problems
-            ),
-            problems,
-        )
+        self.assertEqual(module.mapping_problems(), [])
         self.assertEqual(module.binding_problems(), [])
         self.assertEqual(module.ledger_shape_problems(), [])
 
@@ -338,8 +329,8 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
             self.assertNotIn("S16-review", failures)
-            self.assertIn("std-safe-epic-s16:S16", failures)
-            self.assertIn("seed_live_drift:S16", failures)
+            self.assertIn("S16-artefact-standard", failures)
+            self.assertIn("std-togaf-compliance-review-s16:S16", failures)
 
 
 if __name__ == "__main__":

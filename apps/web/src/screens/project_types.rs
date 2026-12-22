@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{read_rows, text};
+use crate::screens::v2_data::{read_all_rows, text};
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Default)]
@@ -16,7 +16,7 @@ struct RequestsData {
 async fn load(ctx: AppCtx) -> Result<RequestsData, ApiError> {
     let client = ctx.client();
     let requests = if ctx.has_action("project_requests.list") {
-        read_rows(&client, "project_requests.list", json!({ "limit": 50 })).await?
+        read_all_rows(&client, "project_requests.list", json!({ "limit": 50 })).await?
     } else {
         Vec::new()
     };

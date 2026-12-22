@@ -337,6 +337,7 @@
     "content.evidence_ingest",
     "content.evidence_revise",
     "content.leaderboard_snapshot",
+    "context.manifest_get",
     "conversations.import_turns",
     "conversations.upsert",
     "custom_fields.clear_value",
