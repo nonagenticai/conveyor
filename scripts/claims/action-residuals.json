@@ -525,12 +525,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.git_ci_status": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "ops.host_logs": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (\"verify-claims\" is not a registered host)",
@@ -550,33 +544,33 @@
       "review_at": "2027-01-12"
     },
     "ops.k8s_deployments": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "ops.k8s_events": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "ops.k8s_flux_status": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "ops.k8s_logs": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "ops.k8s_pods": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "ops.metrics": {

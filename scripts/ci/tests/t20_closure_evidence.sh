@@ -373,7 +373,7 @@ def check_p2_2(base=ROOT):
             "ae6c9ae6f5", "01a29783-8ccc-722c-acdf-0780c3a02efe", "tranche-review",
             "tranche rollup", "programme-sync", "delivery-unit", "closing session",
             "pack session", "behavioural group", "benefit-accountable-seat", "open item",
-            "reconciliation", "§Open items", "T20 is not closed",
+            "reconciliation", "§Open items", "T20 is not closed", "T20-A5", "manifest",
         )
         for line in changed:
             assert any(tok in line for tok in follow_up_tokens), (

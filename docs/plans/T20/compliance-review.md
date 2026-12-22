@@ -58,10 +58,11 @@ contract §2.3:
 - the live status of each row: a row is published only when the live record says so.
 
 T20-A3 is read from the published `architecture-analysis` output
-`01a2759c-8505-7480-a4f9-642aadcacc0b` (the live category is read on its own). T20-A5 is the
-live T9 artefact set with its links; the `docs/architecture/t20/` manifest exists and the two
-typed artefacts are approved live. The `meta.expected_outputs` list is the 17 categories; the
-declared closure output is T20-A17.
+`01a2759c-8505-7480-a4f9-642aadcacc0b` (the live category is read on its own). T20-A5 is the live
+T9 artefact set with its links, the `docs/architecture/t20/manifest.json` (`model-artefacts/v1`,
+`project_key` T20, `project_id` `01a249bc-6380-7de8-bf09-8367397aa880`) and the seven live
+approved rows recorded in `docs/plans/T20/architecture-design.md:85-94`. The
+`meta.expected_outputs` list is the 17 categories; the declared closure output is T20-A17.
 
 ## 3. Evidence table
 

@@ -26,7 +26,7 @@ use crate::screens::org_chart::{refusal, select_value};
 use crate::screens::outputs::ProgrammeDeliverables;
 use crate::screens::scope::ScopeHeader;
 use crate::screens::v2_data::{
-    ProgressLevel, WorkProgress, int, read_all_items, read_all_rows, read_rows, text,
+    ProgressLevel, WorkProgress, int, progress_text, read_all_items, read_all_rows, read_rows, text,
 };
 use crate::screens::walk_reads::WalkReads;
 use crate::screens::work_package::WorkPackagePanel;
