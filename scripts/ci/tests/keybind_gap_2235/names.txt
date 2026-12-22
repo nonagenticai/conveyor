@@ -1,0 +1,7 @@
+docs/evidence/rework/DESIGN-PUBLISH.json
+docs/evidence/rework/P0.json
+docs/evidence/rework/S00.json
+docs/evidence/rework/S01.json
+docs/evidence/rework/S02.json
+docs/evidence/rework/S03.json
+docs/evidence/rework/SPEC-V2.json

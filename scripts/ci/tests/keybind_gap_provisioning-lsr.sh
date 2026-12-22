@@ -20,6 +20,24 @@ set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT" || exit 2
 
+# A dedicated Rust test module runs only when its crate's tests/all.rs registers it; a text
+# check alone never proves the module compiles (validator finding).
+if ! python3 -I - "$ROOT" <<'PY'
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+for rel in ("crates/api/tests/keybind_gap_signup.rs", "apps/inference-router/tests/keybind_gap_lsr.rs"):
+    p = root / rel
+    all_rs = p.parent / "all.rs"
+    text = all_rs.read_text(encoding="utf-8") if all_rs.is_file() else ""
+    if f'#[path = "{p.name}"]' not in text or f"mod {p.stem};" not in text:
+        raise SystemExit(f"{rel} is not registered in {all_rs}")
+PY
+then
+  echo "FAIL: a dedicated keybind_gap Rust test module is not registered in its crate tests/all.rs" >&2
+  exit 1
+fi
+
 only="${1:-}"
 fail=0
 ok() { printf 'ok: %s %s\n' "$1" "$2"; }

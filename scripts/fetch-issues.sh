@@ -4,9 +4,9 @@
 # The conveyor never calls GitHub at runtime. This script is run before a snapshot/publish and
 # its output is committed beside the snapshot; `conveyor snapshot` reads it and never touches
 # the network. The `issue-registry` workflow (.github/workflows/issue-registry.yml) runs it on a
-# schedule, on every push to `main` and on issue changes, and lands the result through one
-# auto-merged refresh pull request (#3041); run it by hand only to reproduce a failure or to
-# refresh before a publish.
+# schedule and on issue changes (never on push to main: a merged refresh PR would spawn the next
+# refresh, #3344), and lands the result through one auto-merged refresh pull request (#3041); run
+# it by hand only to reproduce a failure or to refresh before a publish.
 #
 # ⛔ PUBLIC-SAFE BY CONSTRUCTION. The registry is published on a public site, so it carries only
 # public GitHub facts:

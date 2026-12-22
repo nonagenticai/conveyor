@@ -231,20 +231,24 @@ for key in keys:
 PY
 }
 
+# The #2235 rework commit 7a3cb1b9 is not reachable from a fresh clone (it is not an ancestor of
+# HEAD or origin/main), so its content is pinned under scripts/ci/tests/keybind_gap_2235/,
+# extracted from the commit: names.txt (its changed paths), rework/*.json (three receipts at that
+# commit) and code-scope-changed.txt (the diff over acceptance/ scripts/verify-project.py
+# scripts/ci/ at 7a3cb1b9, empty). The assertions below read those fixtures instead of
+# `git show 7a3cb1b9`; a fresh checkout can then verify the same facts.
 check_rcpt_2() {
   python3 -I scripts/verify-project.py --self-test >/dev/null 2>&1 &&
   python3 -I - <<'PY'
-import json, subprocess
-def show(rev, path):
-    return subprocess.run(["git", "show", f"{rev}:{path}"],
-                          capture_output=True, text=True, check=True).stdout
-changed = subprocess.run(
-    ["git", "diff", "--name-only", "7a3cb1b9^", "7a3cb1b9", "--",
-     "acceptance/", "scripts/verify-project.py", "scripts/ci/"],
-    capture_output=True, text=True, check=True).stdout.split()
+import json
+from pathlib import Path
+fixtures = Path("scripts/ci/tests/keybind_gap_2235")
+changed = (fixtures / "code-scope-changed.txt").read_text().split()
 assert changed == [], changed
+names = (fixtures / "names.txt").read_text().split()
+assert [n for n in names if n.startswith(("acceptance/", "scripts/verify-project.py", "scripts/ci/"))] == [], names
 for key in ("DESIGN-PUBLISH", "P0", "SPEC-V2"):
-    data = json.loads(show("7a3cb1b9", f"docs/evidence/rework/{key}.json"))
+    data = json.loads((fixtures / "rework" / f"{key}.json").read_text())
     assert data["verdict"] == "red" and data["failures"], key
     for check in data["checks"]:
         if check["result"] != "pass":
@@ -254,9 +258,8 @@ PY
 
 check_rcpt_3() {
   python3 -I - <<'PY'
-import subprocess
-names = subprocess.run(["git", "show", "--name-only", "--format=", "7a3cb1b9"],
-                       capture_output=True, text=True, check=True).stdout.split()
+from pathlib import Path
+names = (Path("scripts/ci/tests/keybind_gap_2235") / "names.txt").read_text().split()
 keys = ["S00", "S01", "S02", "S03", "DESIGN-PUBLISH", "P0", "SPEC-V2"]
 expected = sorted(f"docs/evidence/rework/{k}.json" for k in keys)
 assert sorted(names) == expected, names
@@ -301,8 +304,7 @@ data = json.loads(path.read_text())
 assert data["verdict"] == "red" and data["failures"], (data["verdict"], len(data["failures"]))
 assert data["checks"] and all(isinstance(c.get("detail"), str) and c["detail"].strip() for c in data["checks"])
 assert any("artefact-standard" in c["id"] for c in data["checks"])
-old = json.loads(subprocess.run(["git", "show", "7a3cb1b9:docs/evidence/rework/SPEC-V2.json"],
-                                capture_output=True, text=True, check=True).stdout)
+old = json.loads(Path("scripts/ci/tests/keybind_gap_2235/rework/SPEC-V2.json").read_text())
 assert old["verdict"] == "red" and old["failures"]
 PY
 }

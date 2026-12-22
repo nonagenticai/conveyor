@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# @verify=REGTRIG.1 — the issue-registry workflow has no push: main trigger (no self-loop) and
+# keeps its schedule and issue-event triggers.
 # Static trigger contract for .github/workflows/issue-registry.yml (no loop on push: main).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -12,6 +14,12 @@ if printf '%s\n' "$on_block" | grep -qE '^  push:'; then
   fail=1
 else
   echo "ok: REGTRIG.1 issue-registry has no push trigger"
+fi
+if printf '%s\n' "$on_block" | grep -qE '^  schedule:'; then
+  echo "ok: REGTRIG.1 issue-registry keeps its schedule trigger"
+else
+  echo "FAIL: issue-registry lost its schedule trigger"
+  fail=1
 fi
 if printf '%s\n' "$on_block" | grep -qE '^  issues:'; then
   echo "ok: REGTRIG.1 issue-registry triggers on issue events"
