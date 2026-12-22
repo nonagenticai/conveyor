@@ -1,0 +1,284 @@
+---
+document: research-capability-plan
+version: 1
+status: draft
+owner: research-capability lane
+baseline: origin/main@e14904175c
+measured: 2026-12-22
+---
+
+# Research capability — delivery plan
+
+**Lane:** `lane/research-capability` · **Worktree:** `.worktrees/research-capability` ·
+**Design:** `README.md`
+
+Each slice is a commit group on the lane. A **major work item** (one or more slices that ship a
+coherent capability) is one PR: push the lane HEAD to `issue/<lead-n>-<slug>` and open one
+non-draft PR with `Closes` lines. Slices never get their own PR. Order is dependency order; a slice
+may be re-scoped at pickup from the measured code, never silently.
+
+Common gates before every commit/push (never a local Rust compile — `preflight.yml` is the compile
+loop on the pushed lane branch):
+
+```bash
+bash scripts/ci/early-gate.sh
+bash scripts/ci/push-check.sh
+bash scripts/ci/gate-affected.sh          # before a PR; GATE_AFFECTED_REMOTE=m1 for the remote gate host
+```
+
+Every new migration also moves: `crates/store/src/migrate.rs` (embedded MIGRATOR vector),
+`scripts/check-migration-ledger.py`, `scripts/grants-runtime.sql` (the migrator re-applies it; no
+GRANT inside a migration), and every new action needs a sample in
+`crates/actions/tests/parity_http_mcp.rs` (`samples(&ctx)`).
+
+---
+
+## R1 — Research organisation and profile
+
+**Objective.** The research capability exists as conveyor organisation rows and a versioned
+solution profile, not as code branches.
+
+- `seed/organisation.json`: add industry `research` (tenant `research`) with departments
+  `research_governance`, `discovery`, `evidence`, `synthesis`, `legal`, `output` and the jobs in
+  README §4.2; complete AHTAPol's draft jobs and add its missing research jobs
+  (`research_lead`, `data_extractor`, `appraiser`, `legal_analyst`, `legal_governance_owner`).
+- Migration `0NNN_research_profile.sql`: `research_profile`, `research_profile_version`
+  (versioned; active version per tenant/profile key; schemas and policy in jsonb; forced RLS).
+- Actions `research.profile_create`, `research.profile_version`, `research.profile_activate`,
+  `research.profile_get`; `research_profile` stores field vocabulary, schemas, allowed transitions
+  and gates, role mappings, templates, enabled methods, terminology bindings, interpretation
+  ceiling, retention/rights policy.
+- Project type `research` in the project-type catalogue: phases `protocol → corpus → screening →
+  extraction → appraisal → synthesis → analysis → publication → close`, gates protocol-lock,
+  screening-complete, extraction-accepted, appraisal-judged, publication.
+- Position `legal_governance_owner` seeded **vacant** with `position_authority` over
+  `research.interpretation_accept` and the regulatory ADR acceptance; RACI `A` over the research
+  governance body's subjects.
+
+**Acceptance.**
+- `@verify=R1.1` seeding a fresh tenant installs the research industry, departments and jobs
+  idempotently; a second run creates nothing.
+- `@verify=R1.2` a profile version is immutable once activated; activating a new version leaves a
+  project pinned to the old one reproducible.
+- `@verify=R1.3` the `research` project type materialises the nine phases and the five gates.
+- `@verify=R1.4` the legal-governance seat is vacant and resolves `research.interpretation_accept`
+  to `409 position_vacant`.
+
+## R2 — Protocol and corpus
+
+**Objective.** A research protocol is versioned and lockable; a corpus is a versioned, sealed set
+of sources.
+
+- Migration: `research_protocol`, `research_protocol_version`, `research_corpus`,
+  `research_corpus_member`; forced RLS; append-only versions.
+- Actions: `research.protocol_create|version|lock|get|list`,
+  `research.corpus_create|add|seal|get`.
+- Protocol version carries question (PICOTS-like fields in `meta`), eligibility criteria, outcomes,
+  methods and automation policy; `lock` is a gate (approval) and freezes the version.
+- Corpus members reference `source`/`document`/`research_source`; `seal` pins member content hashes.
+
+**Acceptance.**
+- `@verify=R2.1` a locked protocol version refuses amendment; an amendment is a new version.
+- `@verify=R2.2` a sealed corpus version refuses member changes and returns its member hash list.
+- `@verify=R2.3` cross-tenant reads of protocol/corpus rows return zero and unscoped writes are
+  refused by RLS.
+
+## R3 — Evidence spine
+
+**Objective.** Every accepted observation and claim resolves to an immutable source version and an
+exact, hash-pinned evidence location.
+
+- Migration: `research_source`, `research_evidence`, `research_observation`, `research_claim`,
+  `research_claim_evidence`.
+- Actions: `research.source_register`, `research.evidence_capture|get|list`,
+  `research.observation_propose|accept|reject|list`,
+  `research.claim_propose|link_evidence|accept|list|trace`.
+- `research_source` carries external ids in `meta`, title/authors/year/kind, rights/licence class,
+  origin; `research_evidence` carries source, document, optional passage, locator text/selector,
+  quote, content hash and a rights snapshot.
+- Observation/claim states: `proposed → accepted | rejected | superseded`; acceptance is an
+  `approval` row (human by default); accepted rows are append-only and correction supersedes.
+- `research.claim_accept` enforces the interpretation ceiling: with no seated legal-governance
+  owner, `interpretation_state` above `machine_proposed` is refused
+  (`409 interpretation_ceiling`).
+- `research.claim_trace` walks claim → evidence → source → document → hash in both directions and
+  refuses a claim with no resolvable evidence (unless `expert_assertion` is recorded).
+
+**Acceptance.**
+- `@verify=R3.1` a claim with a locator resolves to the exact document hash; a claim without one is
+  refused unless it is an expert assertion.
+- `@verify=R3.2` a machine-proposed observation is not accepted without an approval decision; the
+  decision row names the decider and `decided_by_kind`.
+- `@verify=R3.3` a legal interpretation above `machine_proposed` is refused while the seat is
+  vacant, and accepted once a seated holder with the authority decides.
+- `@verify=R3.4` accepted rows cannot be edited; a correction creates a superseding version.
+
+## R4 — Screening (PRISMA)
+
+**Objective.** Protocol-locked, blinded screening with conflict adjudication and computed flow
+counts; automatic exclusion off by default.
+
+- Migration: `research_screening_decision`, `research_screening_conflict` (+ assignments if a
+  separate table is needed; otherwise assignment is a card assigned to the reviewer seat).
+- Actions: `research.screen_assign|decide|conflicts|adjudicate|flow`.
+- Decisions carry protocol version, source, stage (`title_abstract|full_text`), decision
+  (`include|exclude|maybe`), reason, reviewer, blinded round; a conflict is unblinded and
+  adjudicated by a different seat.
+- `research.flow` computes PRISMA identification → screened → included counts from rows; nothing
+  stored as a mutable flag.
+- Auto-exclusion is a tenant policy row (locked validation set, error thresholds, monitoring and
+  stopping rule, verification policy, reversible audit trail); default off; an LLM may rank/propose
+  (`research.screen_score`) but never writes an exclusion decision.
+- Reuse `apps/scientific` evidence-review semantics; the app becomes a tool backend until its
+  contract is retired.
+
+**Acceptance.**
+- `@verify=R4.1` a blinded decision does not reveal the other reviewer's decision until conflict
+  unblinding; adjudication by the same seat is refused.
+- `@verify=R4.2` `research.flow` counts equal the decision rows for the protocol version and
+  rebuild identically.
+- `@verify=R4.3` with auto-exclusion off (default) no machine action can write an exclude decision.
+- `@verify=R4.4` enabling auto-exclusion without the policy fields is refused.
+
+## R5 — Analysis and manifest
+
+**Objective.** Analysis specs and runs are pinned, reproducible and manifest-recorded.
+
+- Migration: `research_analysis_spec`, `research_analysis_run`.
+- Actions: `research.analysis_spec|run|get`, `research.manifest_build`, `research.snapshot_verify`.
+- `analysis_run` composes the existing tools through the broker: `scientific_stats.*`
+  (meta_analysis, confidence_interval, trend), `scientific_formal.*` (translate, verify),
+  `lean4.*`, sandbox; result is a hash-pinned `document`; manifest jsonb records inputs/params
+  hashes, method/engine/version/seed/tolerances, tool/prompt versions, app commit/image, rights and
+  approvals.
+- `research.manifest_build` assembles the manifest from rows + `tool_call` + `inference_call` +
+  document hashes; `research.snapshot_verify` verifies hashes.
+
+**Acceptance.**
+- `@verify=R5.1` a run with identical spec inputs and parameters produces the same manifest hash
+  and result hash within the method tolerance.
+- `@verify=R5.2` changing a parameter creates a new spec hash and a new run; the old run remains
+  readable and pinned.
+- `@verify=R5.3` a result document whose hash does not match the manifest fails
+  `research.snapshot_verify`.
+
+## R6 — Output and publication
+
+**Objective.** Approved snapshots compile into hash-pinned outputs behind a publication gate.
+
+- Migration: `research_output` (input snapshot refs, template version, document id, governed asset
+  id, gate approval).
+- Actions: `research.output_prepare|compile|publish|get`.
+- Compilation pins protocol version + corpus version + accepted claims/observations + analysis runs
+  and renders HTML/JSON/CSV under a template into a `document` + `governed_asset(kind='publication')`.
+- `research.output_publish` is a gate (approval; default human; dual control where the profile sets
+  it); the output records the producer's numbers and never recomputes them.
+
+**Acceptance.**
+- `@verify=R6.1` compiling from a snapshot with an unresolved claim refuses with the claim id.
+- `@verify=R6.2` a published output's document hash equals the manifest's artifact hash.
+- `@verify=R6.3` publication without a passing approval decision is refused.
+
+## R7 — Legal research profile (gated)
+
+**Objective.** Legal research uses the same kernel under the interpretation ceiling; the canonical
+regulatory model stays behind the ADR + legal-governance gate.
+
+- Profile `legal-research` over `research_profile`: legal source kinds, claim kinds
+  (`finding`, `interpretation`, `mapping`), interpretation states, terminology mapping schema,
+  retention/rights policy.
+- Ordinary legal sources (statutes, regulations, guidelines) captured as `research_source` +
+  `research_evidence` + `document` now (allowed throughout).
+- `research.mapping_propose|accept` over `research_claim(kind='mapping')` with mapping relations
+  `exact|broader|narrower|related|not_equivalent`, method, confidence, reviewer.
+- **Gate:** no canonical regulatory table/API/event/schema/migration/activation is created until
+  the regulatory ADR is accepted by the architecture owner and a seated legal-governance owner; the
+  denylist is enforced by an action refusal and a contract test. Design of
+  `research_normative_work`/`research_normative_edition`/`research_recommendation`/
+  `research_regulatory_provision`/`research_regulatory_effect` stays in README §4.3 item 10 only.
+- `legal_governance_owner` seat appointment and ADR signatures are human acts; the session prepares
+  evidence and never signs.
+
+**Acceptance.**
+- `@verify=R7.1` a legal interpretation claim above `machine_proposed` is refused with
+  `409 interpretation_ceiling` until a seated holder decides it.
+- `@verify=R7.2` an ordinary regulation PDF captures as source + document + evidence with no
+  canonical regulatory row created (the DM-AT-18 positive control).
+- `@verify=R7.3` a regulatory denylist token in an action input or profile schema is refused.
+
+## R8 — Research tools (new toolkits)
+
+**Objective.** The new tools exist as toolkits/tools with closed schemas, effect classes and
+probes, through the broker where external.
+
+- Toolkits: `research` (composites + internal reads) and additions to `discovery`/`scientific`.
+- Tools: `research.source_resolve`, `research.source_capture`, `research.search_strategy`,
+  `research.extract_propose`, `research.screen_score`, `research.appraise_draft`,
+  `research.citation_verify`, `research.dedupe_cluster`, `research.manifest_build`,
+  `research.snapshot_verify`.
+- Reuse without rebuild: `discovery.*`, `research.web_capture|papers_search|media_search|
+  media_transcript|repo_read|repo_snapshot|artifact_lookup`, `webscraper.*`,
+  `media_discovery.*`, `scientific_stats.*`, `scientific_formal.*`, `lean4.*`, strata
+  `knowledge.query`/`ingest.*`, `documents.*`, `memory.*`, `sources.*`.
+- Each tool has a probe and one live call before `published`; typed absences (`unavailable`,
+  `not_found`) are distinct from an empty success.
+
+**Acceptance.**
+- `@verify=R8.1` each new tool declares a closed input schema and an effect class; a probe and one
+  live call are recorded in `tool_call`.
+- `@verify=R8.2` an unavailable backend returns a typed `unavailable`, never an empty collection.
+- `@verify=R8.3` `research.extract_propose` and `research.screen_score` return proposals only and
+  cannot write accepted rows.
+
+## R9 — Consumers and profiles
+
+**Objective.** Business, blog, AHTAPol and CS use the one kernel through profiles, not forks.
+
+- Business: `strategy_claim` cites accepted `research_claim`/`research_evidence` (link table or
+  reference column); a `business-research` profile for strategy/marketing/sales.
+- Blog: the blog evidence ledger (0167) becomes a profile view over the research ledger or a
+  contract migration to one ledger; the dossier export stays as interchange.
+- AHTAPol: `ahtapol-hta` profile (PICOTS, PRISMA, RoB, GRADE, AGREE, economics, Polish report
+  templates, terminology, bilingual review, sign-off gates); the `apps/scientific` evidence-review
+  contract maps onto the research primitives.
+- CS: `cs-research` profile (literature, experiments, formal verification via lean4, repos via
+  `research.repo_*`).
+
+**Acceptance.**
+- `@verify=R9.1` two substantively different profiles (e.g. `ahtapol-hta` and `business-research`)
+  run on the same primitives without a code branch on profile name.
+- `@verify=R9.2` a project pinned to a profile version stays reproducible after a newer profile is
+  released.
+- `@verify=R9.3` a strategy claim citing an unaccepted research claim is refused.
+
+## R10 — Surfaces (web and Gemba Walk)
+
+**Objective.** Research work is visible and drivable in the operator UI and the game UI through the
+existing contract; no new building level.
+
+- `apps/web` destinations: research protocol, corpus, screening queue, evidence/claim trace,
+  analysis runs, outputs; routes added to the census and Playwright specs.
+- Gemba Walk: research rooms map to existing rooms (knowledge & sources on Strategic 1,
+  procedures/authoring on Tactical 1, programme/plan/execution, tools, decisions/meetings); role
+  presets assume research jobs; no new action outside the registry.
+
+**Acceptance.**
+- `@verify=R10.1` every research action is reachable and schema-rendered in the walk parity
+  instrument.
+- `@verify=R10.2` a claim trace renders claim → evidence → source → document hash in the web UI.
+
+---
+
+## Open questions (defaults recorded at capture)
+
+1. **Research industry tenant.** Default: add industry `research` with tenant `research` in the
+   seed (like AHTAPol/w2v); the same departments/jobs are installable into any tenant. Revisit if a
+   tenant-installable pack row is preferred.
+2. **Evidence review app fate.** Default: keep `apps/scientific` as a tool backend until R4/R6
+   parity, then retire its evidence-review HTTP surface in favour of the primitives.
+3. **Blog ledger unification.** Default: generalise, then one contract migration; never two
+   authorities for the same fact.
+4. **Legal governance seat holder.** Human decision; the lane prepares the position and the ADR
+   evidence and never signs.
+5. **Terminology broker.** Default: `research.mapping_*` claims first; a separate broker only if a
+   measured consumer needs it (SPEC_LEGACY_KAG rule).

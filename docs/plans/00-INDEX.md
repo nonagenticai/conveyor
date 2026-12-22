@@ -117,6 +117,17 @@ fleet is recorded as a reference input — its delivery machinery and its blog-a
 role and with the no-runtime-dependency boundary — in
 [`reuse/fleet-reference-inputs.md`](reuse/fleet-reference-inputs.md).
 
+**Research capability added 2026-12-22 (long-lift lane).** The AHTAPol/legal research platform is
+re-architected as one field-neutral research capability inside conveyor — primitives (protocol,
+corpus, source, evidence location, observation, claim, analysis run, output, profile), a research
+organisation (industry → departments → jobs → positions/RACI), profiles for healthcare, legal,
+business and CS, and tools that reuse discovery, webscraper, scientific stats/formal, strata,
+lean4, inference and documents. Design: [`research-capability/README.md`](research-capability/README.md);
+plan: [`research-capability/PLAN.md`](research-capability/PLAN.md); next session:
+[`research-capability/NEXT-SESSION.md`](research-capability/NEXT-SESSION.md). The work runs on the
+long-lived lane `lane/research-capability` (worktree `.worktrees/research-capability`) and is
+tracked by its own tracking issue; it is not a §12 `T##` slice.
+
 ## Programme `conveyor-buildout`
 
 The whole SPEC_V2 buildout is **one programme**. Every current plan is a **project** in it and the
