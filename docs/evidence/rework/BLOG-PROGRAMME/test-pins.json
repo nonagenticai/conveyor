@@ -1,7 +1,7 @@
 {
   "files": {
     "crates/actions/tests/blog_seam.rs": "3dee95504cd9a7365e67706be277acc8119cd7184f43b636272fd08af1548988",
-    "crates/actions/tests/blog_seam_variable.rs": "4ec783e46a9b7621149e36bc4902cf8c202a2aec5a9cb1bb92ae421f345d6fd2",
+    "crates/actions/tests/blog_seam_variable.rs": "762083305b11c8259e1ede5c1288af7f339d20f622e7640e91bd1fb5a27f4b45",
     "crates/actions/tests/blog_verify_retrieval.rs": "10b4e1b988d41d18e8118492ab452149b9f3ffc78376eb8e7aaedf29ea329113"
   },
   "project": "BLOG-PROGRAMME",
