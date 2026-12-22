@@ -267,6 +267,8 @@ async fn jeveration_is_registrable_and_byo_only() {
 
 /// @verify=JEVT2I.P2.1 — the tenant row, sealed token and prompt/seed drive one stored PNG and
 /// one ledger row.
+/// @verify=JPRICE.3 — the bound action test also observes the $0.04/image catalogue rate and
+/// the derived $0.040000 cost of that render.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tenant_endpoint_and_token_produce_one_stored_document() {
     let pg = support::Pg::fresh().await;
