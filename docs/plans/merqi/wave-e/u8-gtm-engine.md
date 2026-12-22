@@ -68,8 +68,10 @@ Still absent or designed after the local build-out below:
   `docs/plans/procedures/line-management-architecture-procedures.md` §4, now closed; the seven
   strategic templates were added, `due: false`); the local web
   console route `/strategy/go-to-market` was built by WP-M8/C3 (`apps/web/src/screens/strategy.rs`,
-  `apps/web/e2e/strategy-rooms.spec.ts`) while the Gemba Walk room/census remains pending the
-  peer re-freeze; no live automated strategy → campaign → measurement loop, live
+  `apps/web/e2e/strategy-rooms.spec.ts`); the Gemba Walk census was re-frozen at 87 routes /
+  1273 actions (`d3a44baca4`) and registers the go-to-market governance room (level 8;
+  `apps/walk/src/destinations/strategy-rooms.js` + feature scenario + game catalogs); no live
+  automated strategy → campaign → measurement loop, live
   procedure row or live engine cadence. The 14 `gtm.*` actions, migration, store, action module,
   tests and harness landed locally (see `## Local implementation` below) and are registered in
   `docs/design/data/actions.json`; they remain live-pending and preflight pending.
@@ -247,9 +249,10 @@ database row was written.
   local `gtm.*` actions exist in `docs/design/data/actions.json`, `crates/actions/src/gtm.rs` and
   `crates/actions/tests/gtm.rs` at HEAD as local source only, live-pending and preflight pending.
 - No live `go-to-market` / BMC / operating-model output-standard document is claimed (the
-  categories were added 2026-12-22 as templates only, `due: false`), and no live Gemba Walk room
-  route is claimed (the local `/strategy/go-to-market` web route is local source only; walk census
-  re-freeze pending).
+  categories were added 2026-12-22 as templates only, `due: false`), and no deployed/live Gemba
+  Walk room rendering is claimed (the local `/strategy/go-to-market` web route and the re-frozen
+  walk census/destination at 87 routes / 1273 actions, `d3a44baca4`, are local source only;
+  deployed rendering remains live-pending/preflight pending).
 - No sales pipeline (ruling 26), no book plan or book GTM (ruling 29), no Python port and no
   live state is claimed.
 - The local build-out is not compiled or runtime-verified yet (preflight pending); no live
@@ -299,8 +302,10 @@ Behaviour guaranteed in source:
   grounded templates (`due: false`, no live rows); this file was not edited by that change, and
   no pending owner/peer coordination remains for the categories. WP-M8/C3
   landed the local `/strategy/go-to-market` web route (`apps/web/src/screens/strategy.rs`); the
-  Gemba Walk room route remains the honest gate recorded in
-  `docs/plans/merqi/M0/owner-vision-coverage.md` until Stream D re-freezes the walk census.
+  Gemba Walk census was re-frozen at 87 routes / 1273 actions (`d3a44baca4`) with the
+  go-to-market governance room registered (`apps/walk/src/destinations/strategy-rooms.js`);
+  deployed walk rendering remains live-pending/preflight pending (the owner-vision-coverage gate
+  is now the deployed rendering/verification, not the route's existence).
 - **Registry/migration mirrors (landed `d89a876a4b`):** the `pub mod gtm;` lines, the migration
   ledger entry, the merged-test module line and the served-spec/action registry mirrors landed in
   `d89a876a4b`; preflight/compile verification remains pending.
