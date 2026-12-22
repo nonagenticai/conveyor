@@ -19,6 +19,10 @@ fn write(service: &str) -> ServiceWrite {
     }
 }
 
+/// @verify=TSVC.ADMIN.1 — portal-admin list/set/get/delete operate on the real registry and
+/// never return the sealed token; unknown keys and cross-tenant rows stay isolated.
+/// @verify=TSVC.ADMIN.2 — a blank token preserves the stored credential and the probe of an
+/// unconfigured service is typed `unconfigured`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn admin_set_list_get_delete_preserve_secret_and_isolate_tenants() {
     let pg = support::Pg::fresh().await;
