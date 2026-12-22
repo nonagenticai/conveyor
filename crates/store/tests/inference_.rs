@@ -265,6 +265,7 @@ async fn media_units_are_priced_and_an_unmeasured_one_is_unpriced() {
     assert_eq!((day.calls, day.priced_calls, day.unpriced_calls), (4, 3, 1));
 }
 
+/// @verify=JPRICE.2 — one Jeveration image unit prices at $0.040000 in the model usage report.
 #[tokio::test]
 async fn jeveration_calls_are_priced_at_four_cents_per_image() {
     let db = support::TestDb::fresh().await;
