@@ -37,8 +37,8 @@
     {"key": "r-10", "kind": "composition", "source": "ac-coach", "target": "ac-gates"},
     {"key": "r-11", "kind": "composition", "source": "ac-coach", "target": "ac-proof"},
     {"key": "r-12", "kind": "composition", "source": "ac-coach", "target": "ac-gate"},
-    {"key": "r-13", "kind": "access", "source": "ac-store", "target": "node-postgres"},
-    {"key": "r-14", "kind": "access", "source": "ac-schema", "target": "node-postgres"}
+    {"key": "r-13", "kind": "association", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-14", "kind": "association", "source": "ac-schema", "target": "node-postgres"}
   ],
   "views": [
     {

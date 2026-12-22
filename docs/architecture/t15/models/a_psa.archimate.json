@@ -40,7 +40,7 @@
     {"key": "r-07", "kind": "composition", "source": "ac-frontdoor", "target": "ac-draft"},
     {"key": "r-08", "kind": "composition", "source": "ac-frontdoor", "target": "ac-gate"},
     {"key": "r-09", "kind": "composition", "source": "ac-frontdoor", "target": "ac-promote"},
-    {"key": "r-10", "kind": "access", "source": "ac-import", "target": "ac-source"},
+    {"key": "r-10", "kind": "association", "source": "ac-import", "target": "ac-source"},
     {"key": "r-11", "kind": "flow", "source": "ac-import", "target": "ac-draft"},
     {"key": "r-12", "kind": "flow", "source": "ac-draft", "target": "ac-gate"},
     {"key": "r-13", "kind": "flow", "source": "ac-gate", "target": "ac-bindings"},
@@ -50,14 +50,14 @@
     {"key": "r-17", "kind": "serving", "source": "ac-gate", "target": "ba-tenant-admin"},
     {"key": "r-18", "kind": "serving", "source": "ac-broker", "target": "ba-job-author"},
     {"key": "r-19", "kind": "serving", "source": "ac-promote", "target": "ba-development"},
-    {"key": "r-20", "kind": "access", "source": "ac-frontdoor", "target": "node-postgres"},
-    {"key": "r-21", "kind": "access", "source": "ac-import", "target": "node-postgres"},
-    {"key": "r-22", "kind": "access", "source": "ac-draft", "target": "node-postgres"},
-    {"key": "r-23", "kind": "access", "source": "ac-gate", "target": "node-postgres"},
-    {"key": "r-24", "kind": "access", "source": "ac-bindings", "target": "node-postgres"},
-    {"key": "r-25", "kind": "access", "source": "ac-broker", "target": "node-postgres"},
-    {"key": "r-26", "kind": "access", "source": "ac-broker", "target": "node-secrets"},
-    {"key": "r-27", "kind": "access", "source": "ac-broker", "target": "node-mcp"}
+    {"key": "r-20", "kind": "association", "source": "ac-frontdoor", "target": "node-postgres"},
+    {"key": "r-21", "kind": "association", "source": "ac-import", "target": "node-postgres"},
+    {"key": "r-22", "kind": "association", "source": "ac-draft", "target": "node-postgres"},
+    {"key": "r-23", "kind": "association", "source": "ac-gate", "target": "node-postgres"},
+    {"key": "r-24", "kind": "association", "source": "ac-bindings", "target": "node-postgres"},
+    {"key": "r-25", "kind": "association", "source": "ac-broker", "target": "node-postgres"},
+    {"key": "r-26", "kind": "association", "source": "ac-broker", "target": "node-secrets"},
+    {"key": "r-27", "kind": "association", "source": "ac-broker", "target": "node-mcp"}
   ],
   "views": [
     {

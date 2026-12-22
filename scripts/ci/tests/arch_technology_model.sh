@@ -151,8 +151,8 @@ if tag == "ARCHTECH.1":
     if completed.returncode != 0:
         error(f"model-artefacts.py --check --project CONVEYOR-TECHNOLOGY exited {completed.returncode}: "
               f"{(completed.stdout + completed.stderr).strip()[:300]}")
-    if len(els) != 37 or len(rels) != 19 or len(views) != 3:
-        error(f"model counts {len(els)}/{len(rels)}/{len(views)} != 37/19/3")
+    if len(els) != 37 or len(rels) != 17 or len(views) != 3:
+        error(f"model counts {len(els)}/{len(rels)}/{len(views)} != 37/17/3")
 
 elif tag == "ARCHTECH.2":
     skill = read(SKILL_REL)

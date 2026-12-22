@@ -46,7 +46,7 @@
     {"key": "r-15", "kind": "serving", "source": "ac-registry", "target": "ba-source-agent"},
     {"key": "r-16", "kind": "flow", "source": "ac-mcp", "target": "ac-registry"},
     {"key": "r-17", "kind": "flow", "source": "ac-registry", "target": "ac-invocation"},
-    {"key": "r-18", "kind": "access", "source": "do-registry", "target": "node-postgres"},
+    {"key": "r-18", "kind": "association", "source": "do-registry", "target": "node-postgres"},
     {"key": "r-19", "kind": "access", "source": "ac-invocation", "target": "do-registry"},
     {"key": "r-20", "kind": "triggering", "source": "ac-boot", "target": "ac-registry"}
   ],

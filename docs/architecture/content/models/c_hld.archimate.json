@@ -433,55 +433,55 @@
     },
     {
       "key": "c31",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-evidence",
       "target": "fn-evidence"
     },
     {
       "key": "c32",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-render",
       "target": "fn-figure"
     },
     {
       "key": "c33",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-checks",
       "target": "fn-check"
     },
     {
       "key": "c34",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-qa",
       "target": "fn-qa"
     },
     {
       "key": "c35",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-build-verify",
       "target": "fn-build-verify"
     },
     {
       "key": "c36",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-delivery",
       "target": "fn-deliver"
     },
     {
       "key": "c37",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-website-adapter",
       "target": "fn-deliver"
     },
     {
       "key": "c38",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-newsletter",
       "target": "fn-deliver"
     },
     {
       "key": "c39",
-      "kind": "realization",
+      "kind": "serving",
       "source": "as-video-pack",
       "target": "fn-deliver"
     },

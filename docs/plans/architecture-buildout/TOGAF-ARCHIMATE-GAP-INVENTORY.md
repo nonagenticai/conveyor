@@ -80,14 +80,18 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
   **11,443 allowed triples** over the 61 × 11 × 61 grid, enforced by
   `relationship_allowed(relationship, source_kind, target_kind)` — replacing the 2026-12-19
   permissive same-layer stance. `ruleset_version` `2`.
-- **Legacy models.** 42 projects' committed source models (47 files) authored under ruleset
-  version 1 and already recorded in published evidence are grandfathered by exact file path in
-  the offline checker (`LEGACY_PERMISSIVE_MODELS` in `scripts/model-artefacts.py`); they are not
-  rewritten. After the CONVEYOR-PLATEAU fix (23 `plateau -[aggregation]-> work_package|deliverable`
-  edges converted) they hold **244 matrix-illegal edges in 47 files** (267 in 48 before that fix), all
-  measured 2026-12-22. The runtime validator enforces the matrix on every model it validates.
-  The CONVEYOR-PLATEAU draft model's 23 `plateau -[aggregation]-> work_package|deliverable`
-  edges were converted to `association` (the matrix forbids aggregation there).
+- **Legacy models — re-authored 2026-12-22 (session 19, owner decision).** 42 projects' committed
+  source models (47 files) authored under ruleset version 1 carried **244 matrix-illegal edges**
+  (measured 2026-12-22 after the CONVEYOR-PLATEAU conversion). The owner decided to re-author
+  them under the matrix: the 244 edges were converted in place to matrix-legal kinds (12 edges
+  reversed; mapping table `docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md`),
+  and `LEGACY_PERMISSIVE_MODELS` (the exact-path exemption) is removed from
+  `scripts/model-artefacts.py` — the matrix is enforced on every committed `*.archimate.json`
+  (124 model files, 0 illegal edges after). The live rows and the `docs/evidence/asset-authoring/`
+  journals still record the historical ruleset-version-1 content; re-publishing is live-pending.
+  After the CONVEYOR-PLATEAU fix (23 `plateau -[aggregation]-> work_package|deliverable` edges
+  converted) the legacy files held 244 illegal edges in 47 files (267 in 48 before that fix).
+  The runtime validator enforces the matrix on every model it validates.
 
 ### 2.3 Views, viewpoints, exchange, render
 
@@ -212,12 +216,13 @@ Owner decision 2026-12-22 lifted the 2026-12-19 deferral; session 18 built all t
    (`Layer::Physical` added, XMI maps all 61; `ab178a29ed`); `archimate_profile_full.sh` ARCHPROF.1–3.
 2. **Relationship-legality matrix** — `RelationshipRule::Matrix` and the transcribed registry
    matrix (671 rows, 11,443 allowed triples, `relationship_allowed`, ruleset version 2); the
-   validator and offline checkers consult it (`ab178a29ed`). **Recorded consequence:** 42
+   validator and offline checkers consult it (`ab178a29ed`). **Consequence resolved:** 42
    projects' source models authored under ruleset version 1 (244 matrix-illegal edges in 47
    model files measured 2026-12-22, after the CONVEYOR-PLATEAU draft model's 23
    `plateau -[aggregation]-> work_package|deliverable` edges became `association`; 267 in 48
-   before) are grandfathered by exact file path in the offline checker
-   (`LEGACY_PERMISSIVE_MODELS` in `scripts/model-artefacts.py`) and not rewritten.
+   before) were **re-authored under the matrix on 2026-12-22 (session 19, owner decision)**;
+   the former `LEGACY_PERMISSIVE_MODELS` exemption is removed and 0 illegal edges remain in the
+   124 committed model files (`LEGACY-MODEL-REAUTHOR-2026-12-22.md`).
 3. **Phase D artefact types** — migration `0246_phase_d_technology_artifact_types.sql` and
    `seed_standard_tx` add the six types (41→47; `916ead0796`); ADM-D-GAP-01/02 closed.
 

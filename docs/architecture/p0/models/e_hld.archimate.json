@@ -169,13 +169,13 @@
     },
     {
       "key": "e-t1",
-      "kind": "triggering",
+      "kind": "assignment",
       "source": "ba-sponsor",
       "target": "wp-review"
     },
     {
       "key": "e-t2",
-      "kind": "triggering",
+      "kind": "assignment",
       "source": "ba-office",
       "target": "wp-definition"
     },
@@ -199,25 +199,25 @@
     },
     {
       "key": "e-s1",
-      "kind": "serving",
+      "kind": "realization",
       "source": "del-defset",
       "target": "bs-definition"
     },
     {
       "key": "e-s2",
-      "kind": "serving",
+      "kind": "realization",
       "source": "del-briefs",
       "target": "bs-definition"
     },
     {
       "key": "e-s3",
-      "kind": "serving",
+      "kind": "realization",
       "source": "wp-review",
       "target": "bs-governance"
     },
     {
       "key": "e-ac1",
-      "kind": "access",
+      "kind": "association",
       "source": "ac-console",
       "target": "del-defset"
     },
