@@ -126,8 +126,8 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 **`P-programme-2026` — as-is.**
 Views: business — 3 industries, 14 departments, 61 jobs (21 active), 17 business services
 (BS-10/BS-11 have served action families; M3/M4 measure 0/0/0) (`current-state.md` §2);
-application — 10 apps, 25 crates, 1243 actions across 214 family prefixes, two executor kinds
-(§3); data — the aggregate groups and 240 migration files, 308 tables in 13 bounded contexts, 151
+application — 10 apps, 25 crates, 1273 actions across 219 family prefixes, two executor kinds
+(§3); data — the aggregate groups and 253 migration files, 339 tables in 13 bounded contexts, 151
 table sightings (32 projects) / 441 action declarations (34 projects) / 57 module sightings (34
 projects), 36 zero-measured rows (§4); technology — one binary on `:8930`, PostgreSQL 19, Redis, MinIO,
 TS-01…TS-09 (§5); gaps G-01…G-13 (§6). Projects: none — this is the baseline every seed row is read against. DoD: the as-is claims
@@ -389,8 +389,8 @@ exit (`seed/programme-definition.json`).
    evidence) beside PSA/HLD/SD. `programme_stage` in the seed uses `definition`, `delivery` and
    `capability` too. The two vocabularies are not reconciled.
 9. **Proof is programme-wide thin (G-13).** Ten rows are `built`/`PROVEN` (S05, S06, S06c, S15,
-   S18, S19, S21, T17, T19F, T3); S08 and S10 are now `unproven`. Of 81 rows 61 are `unproven`,
-   8 `planned`, 1 `standing` and 1 `archived`. No plateau's exit evidence can be a live proof
+   S18, S19, S21, T17, T19F, T3); S08 and S10 are now `unproven`. Of 81 rows 60 are `unproven`,
+   9 `planned`, 1 `standing` and 1 `archived`. No plateau's exit evidence can be a live proof
    today; the best available evidence is a seed review record and the coverage record.
 10. **`adm_phase` cannot distinguish plateaus.** 55 of 75 seed rows carry `adm_phase: G`; 11
     carry `A`, six `Preliminary`, three `None`. A plateau derived from `adm_phase` would collapse

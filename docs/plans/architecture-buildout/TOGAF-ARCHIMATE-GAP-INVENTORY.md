@@ -113,10 +113,10 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - `architecture.*` actions: **45** declared in `crates/actions/src/architecture.rs` (artefacts,
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
-- Registry census: **1243 served actions** across 214 distinct family prefixes
-  (`check-registry-invariants.py --check`, at HEAD `d89a876a4b`), **324 tables / 4031 columns**
-  (`check-data-architecture.py --check`, 246 committed migrations through
-  `0250_improvement_baseline.sql`).
+- Registry census: **1273 served actions** across 219 distinct family prefixes
+  (`check-registry-invariants.py --check`, at HEAD `46c16f2652`), **339 tables / 4221 columns**
+  (`check-data-architecture.py --check`, 253 committed migrations through
+  `0257_locale_catalog.sql`).
 - `artifact_type` rows: **47** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
   (18 mandatory across Preliminary…H; 29 optional across phases B/C/D).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
@@ -139,10 +139,10 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 | Preliminary | principles catalogue AP-01…AP-33, profile, tailored ADM profile, 34-term terminology register, architecture capability project plan (§8) | `ADM-P-GAP-01…03` closed 2026-12-22; `ADM-P-GAP-04…07` open live-pending |
 | A Architecture Vision | Statement of Architecture Work (prepared), `stakeholder_map` (8 entries, 11 authored influence edges), `requirements_catalog` (22 entries, RQ types assigned), `driver_goal_objective` (12 entries), `solution_concept` (8 entries) | `ADM-A-GAP-02…05, 07` closed 2026-12-22; `ADM-A-GAP-01, 06` open live-pending |
 | B Business Architecture | capability model, value streams, 47-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22) | — |
-| C Data & Application Architecture | data entity catalogue, application matrices; prepared `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) views with the committed-HEAD `d89a876a4b` measured state (§9) | `ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` open live-pending |
+| C Data & Application Architecture | data entity catalogue, application matrices; prepared `conceptual_data` (10), `logical_data` (12) and `data_dissemination` (10) views with the committed-HEAD `46c16f2652` measured state (§9) | `ADM-C-GAP-01…04` closed 2026-12-22; `ADM-C-GAP-05…07` open live-pending |
 | D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20), `technology_portfolio` (30), `application_technology_matrix` (17 cells), `system_technology_matrix` (13 cells); six Phase D `artifact_type` rows seeded by migration 0246 (2026-12-22); `CONVEYOR-TECHNOLOGY` model `docs/architecture/conveyor-technology/` (37 elements / 17 relationships / 3 views: `platform_decomposition`, `processing`, `environments_locations`; session 19 2026-12-22) | `ADM-D-GAP-01`/`02` closed (types seeded); `ADM-D-GAP-03` closed 2026-12-22 (technology model authored); `ADM-D-GAP-04` (live artefact row/approval pending) open |
 | E Opportunities & Solutions | COA reconciliation (6 closed dispositions), `gap_analysis` (12), `candidate_solutions` (7, 24 realization edges), `project_context_diagram` (14 entries), `benefits_diagram` (14 entries) | `ADM-E-GAP-01…08` closed 2026-12-22; `ADM-E-GAP-09` open live-pending |
-| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger at HEAD `d89a876a4b` ends `0250_improvement_baseline.sql` (§6) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
+| F Migration Planning | prepared `implementation_migration_plan` catalogue (26 entries: evolution phases 0–4, waves 1–4, measured migration files, plateau roadmap); measured ledger at HEAD `46c16f2652` ends `0257_locale_catalog.sql` (§6) | `ADM-F-GAP-01/02` closed 2026-12-22; `ADM-F-GAP-03/04` open live-pending |
 | G Implementation Governance | prepared `compliance_review` catalogue (13 entries: six compliance levels, review record, waiver, PDCA calendar, gate refusals, governance baseline, prepared #3185 acts, contract chain) (§7) | `ADM-G-GAP-01…04` closed 2026-12-22; `ADM-G-GAP-05…07` open live-pending (incl. G-07 live coverage 100 of 153) |
 | H Architecture Change Management | 7 change triggers, `CHG-01`, `request_for_architecture` prepared, Lean Canvas (9 blocks, 7 sourced) | `ADM-H-GAP-03` closed 2026-12-22; `ADM-H-GAP-01, 02, 04` open live-pending |
 
@@ -232,8 +232,8 @@ session); `ADM-D-GAP-04` and the A/E/H live rows.
 
 ## 6. Session 20 update (2026-12-22)
 
-Re-measured at committed HEAD `d89a876a4b` (the catalogue/registry mirrors were regenerated when
-migrations `0247`–`0250` landed):
+Re-measured at committed HEAD `46c16f2652` (the catalogue/registry mirrors were regenerated when
+migrations `0247`–`0257` landed):
 
 - **ADM Phase F and Phase G content** — commit `71a57e4380` authors the prepared
   `implementation_migration_plan` catalogue (§6, 26 entries) and the `compliance_review` catalogue
@@ -262,11 +262,11 @@ migrations `0247`–`0250` landed):
   dimensions with proposed scores, the recorded 2026-11-19 baseline and a prepared,
   Board-pending status (no approval, adoption or live `architecture_maturity` row claimed),
   checked by `scripts/ci/tests/arch_maturity_reassessment.sh MATR.1`.
-- **Measured counts at HEAD `d89a876a4b`**: **1243 served actions** across **214 distinct family
-  prefixes** (`docs/design/data/actions.json`); **324 tables in 13 bounded contexts**, 4031
-  columns, 28 core entities, 1585 glossary terms, 13 `tenancy_allowlist` tables (311 force-RLS,
-  13 none), 730 foreign-key relationships on 285 entities, lifecycle 225 mutable / 90
-  append-only / 9 configuration; 246 committed migration files ending
-  `0250_improvement_baseline.sql` (`migrate.rs` vector pin 250, next free 0251). Coverage sums:
+- **Measured counts at HEAD `46c16f2652`**: **1273 served actions** across **219 distinct family
+  prefixes** (`docs/design/data/actions.json`); **339 tables in 13 bounded contexts**, 4221
+  columns, 28 core entities, 1645 glossary terms, 13 `tenancy_allowlist` tables (326 force-RLS,
+  13 none), 789 foreign-key relationships on 301 entities, lifecycle 233 mutable / 97
+  append-only / 9 configuration; 253 committed migration files ending
+  `0257_locale_catalog.sql` (`migrate.rs` vector pin 257, next free 0258). Coverage sums:
   151 table sightings across 32 projects, 441 action declarations across 34 projects and 57
   module sightings across 34 projects.

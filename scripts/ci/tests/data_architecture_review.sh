@@ -182,7 +182,7 @@ p = pathlib.Path("docs/plans/architecture/current-state.md")
 text = p.read_text()
 for token in [
     "253 migration files", "339 tables", "13 bounded contexts", "28 core",
-    "311 force-RLS tables and 13 globally allowlisted tables",
+    "326 force-RLS tables and 13 globally allowlisted tables",
     "data-architecture-review.md", "data-maturity-roadmap.md",
     "strata", "MinIO", "record_snapshot",
 ]:

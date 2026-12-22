@@ -262,7 +262,7 @@ iterations, dependencies and plan bindings unchanged.
   refuses a **new** approval, never backfills history. The four guide-paired plan documents carry
   their standard categories — `information-plan`, `communications-plan`, `quality-plan`,
   `resource-plan` — one published document each (`artefacts.plan_documents`), and the four
-  categories are in scope for the coverage gate (86 categories, **76** in scope), so the plan
+  categories are in scope for the coverage gate (93 categories, **76** in scope), so the plan
   population is gated, not merely audited.
 - **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
   matrix (0140) reports **5 streams, 90 cells, 18 tranches and 20 unassigned projects**; the
