@@ -728,5 +728,5 @@ version grounding, the six-row COA reconciliation, the 12-row `gap_analysis` and
 `candidate_solutions` content against the model edges, the change triggers and prepared contracts
 (no false approval), and the 8-row `stakeholder_map` plus 22-row `requirements_catalog` against
 the model (the 2026-12-22 authored `sh-`/`con-`/RQ/COA edges), and the gap-register closure state
-(15 rows `closed 2026-12-22`, 7 rows live-pending). `scripts/ci/tests/adm_phase_coverage.sh` runs one scenario
+(17 rows closed — `ADM-D-GAP-01/02` by migration 0246, 15 by authored content 2026-12-22 — and 7 rows live-pending). `scripts/ci/tests/adm_phase_coverage.sh` runs one scenario
 per `@verify` id and includes negative fixtures proving the checker refuses tampered content.
