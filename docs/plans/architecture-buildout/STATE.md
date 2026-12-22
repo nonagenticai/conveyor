@@ -1423,3 +1423,120 @@ paths and Stream D.
   H3-D1–D3, C2 marketing surface gaps (demand-gen sequences, campaign diagnostics, typed CRM
   links, D3 approval policy, doc/code mismatch fixes), C3 web console screens, H1 stale receipt
   regeneration/design-pack --data.
+
+### Session 20b (2026-12-22) — `togaf-adm-buildout`: ADM Phase F/G/Preliminary/C content, ArchiMate matrix cross-check, maturity re-assessment, Stream D refresh
+
+Owner decisions (AskUserQuestion, 2026-12-22): session focus = **all remaining architecture
+local work**; ADM content scope = **Phase F + G + Preliminary + Phase C views**; #3342 and #3186
+belong to peer `conveyor-strategy-buildout`; local-only (no push/PR/GitHub publish/live writes);
+shared worktree with the peer. Peer split agreed over cross-session messages: peer kept Wave E
+product code, migrations 0247–0250, #3342 C1-D1 Option A, #3186 PT-1 and the integration
+`--write` generators; this session took the package docs, matrix cross-check, maturity pack and
+Stream D (served-spec lock, walk census/exemptions, GEMBA-WALK gate, design-pack DATA wiring).
+
+- **`b6d109b07c` merge `origin/main` `16997d2dbf`** (registry refresh) — only
+  `docs/design/data/issues.json` conflicted; signed merge commit.
+- **`4e7f26ad97` ArchiMate 3.2 matrix cross-check (0 mismatches)**: re-parsed
+  `crates/domain/src/profile/archimate.rs` (`ELEMENT_KINDS`, `RELATIONSHIP_KINDS`,
+  `MATRIX_TARGETS`, `RELATIONSHIP_MATRIX`, `relationship_allowed`) against the local read-only
+  registry source `requirements_management/src/data/archimate/3.2/registry.json` (sha256
+  `8f4494b0…`, ruleset `archimate-3.2/archi-5.10.0`): 61 concepts, 11 relationships, 671 rows,
+  11,443 allowed triples, 0 missing / 0 extra over the 40,931-cell grid. Committed compact
+  snapshot (`registry-matrix.json` sha256 `22674c1f…`, verbatim license notice),
+  `scripts/ci/check-archimate-matrix.py` (+ `--self-test`), harness
+  `scripts/ci/tests/archimate_matrix_crosscheck.sh` ARCHMTX.1–2 (tampered-triple negative
+  fixture). One external Archi URL fetch returned HTTP 404 (recorded limitation; no retry).
+- **`96641cac87` prepared Board-pending maturity re-assessment**:
+  `docs/evidence/architecture-preliminary/maturity-reassessment-2026-12-22.md` — nine
+  dimensions, recorded 2026-11-19 baseline 3/3/3/2/2/2/2/2/1 → proposed 3/3/3/3/2/3/3/3/2
+  (nothing above Defined), evidence-cited from committed sources; prepared proposal only (no
+  owner/Board row, no `architecture_maturity` row, live-pending via
+  `architecture.maturity_assess`). `current-state.md` to-measure items 3/9/10 closed with
+  measured facts; harness `scripts/ci/tests/arch_maturity_reassessment.sh` MATR.1 (negative
+  fixtures).
+- **`71a57e4380` ADM Phase F + Phase G content**: `ADM-PHASE-ARTEFACTS.json` `phase_f`
+  (prepared `implementation_migration_plan`, 26 entries IMP-00…04 / WAVE-1…4 / MIG-01…08 /
+  PL-01…09; 4 gaps F-01/02 closed, F-03/04 live-pending) and `phase_g` (prepared
+  `compliance_review`, 13 entries CR-01…13: six `COMPLIANCE_LEVELS`, review/waiver/PDCA
+  calendar, Phase-G gate refusals, governance baseline, prepared #3185 PT-2 acts, contract
+  chain; 7 gaps G-01…04 closed, G-05…07 live-pending incl. G-07 coverage 100/153).
+  `check_adm_phases.py` extended; `adm_phase_coverage.sh` ADMC.4 with fail-closed negative
+  fixtures; gap register 24 → 35 rows (23 closed, 12 live-pending).
+- **Preliminary + Phase C content** (11 ADM package files + `adm_phase_coverage.sh` committed
+  inside peer commit `0dbe772032` by a shared-index race — content intact, noted): Preliminary
+  live-adopted `conveyor-software-delivery` v3 `adm_profile` cited from the read-only receipt
+  (36-row receipt vs 47-row seeded standard), 34-term source-quoted terminology register
+  TERM-01…TERM-34, architecture capability project plan (5 ARCH projects, MS-01…11, WP-01…28,
+  6 roles, 2 capabilities), gaps ADM-P-GAP-01…03 closed / ADM-P-GAP-04…07 live-pending; Phase C prepared
+  `conceptual_data` CD-01…10, `logical_data` LD-01…12, `data_dissemination` DD-01…10 under
+  seeded c/hld types, gaps C-01…04 closed / C-05…07 live-pending. Gap register 35 → 49 rows
+  (30 closed, 19 live-pending); `ADMC.5` with 14 negative fixtures; package rebuilt via
+  `build_package.py`.
+- **`242554bef3` count refresh to `d89a876a4b`** (peer migrations 0247–0250 + mirrors): 246
+  migrations ending `0250_improvement_baseline.sql` (migrate.rs pin 250, next free 0251); 324
+  tables / 13 contexts / 4031 columns / 28 core; 311 force-RLS + 13 allowlisted; lifecycle
+  225 mutable / 90 append-only / 9 configuration; 730 FK on 285 entities; 1585 glossary terms;
+  25 notes; 1243 actions / 214 prefixes. `current-state.md`, `data-architecture-review.md`,
+  ADM Phase F/C measured state + checker + ADMC.4/5 pins, maturity pack + MATR.1, inventory.
+- **`1b84310c17` design-pack DATA wiring**: ADMC.1–5, ARCHTECH.1–4, ARCHPROF.1–4, ARCHMTX.1–2,
+  MATR.1 added to `scripts/ci/design-pack.sh` DATA (258 → 274 commands, parts 91/91/92); pin in
+  `scripts/ci/tests/design_pack.sh` updated (`--self-test` 10/0, `design_pack.sh` 45/0).
+- **`92f42fdffe` validator-deep round-1 findings closed**: Phase C structured counts
+  (LD-03/04/05/06/10/11, DD-09) refreshed and validated against `data-entities.json` (checker
+  catalogue cross-check + ADMC.5 tampered-count fixtures); Phase F MIG-08 / ADM-F-GAP-02 carry
+  the committed ledger (0250/0251, HEAD d89a876a4b, no b6d109b07c); maturity pack gap register
+  49/30/19 with all 19 ids + MATR.1 register pin; TRACEABILITY and inventory; literal
+  `live-pending` marker required (five older rows worded open — live-pending); DA-R06 /
+  future-state / plateau-plan action counts 1243/214; provenance hashes truthed.
+- **`e073b982dd` served-spec.lock.json refreshed**: cargo-guard build
+  `build --locked -p conveyor-server --bin conveyor` at `b9c6d178c6` (2m53s after a bounded
+  slot wait; BUILD_EXIT=0) + `scripts/ci/served-spec-lock.sh --write` → 1292 operations
+  (adds 38 session-20 actions + `media.jeveration_text_to_image`, models.* binding schema);
+  `--check` exit 0 against the built binary.
+- **`020b8686af` walk census frozen + exemptions**: `scripts/build-walk-coverage.py --freeze`
+  → 82 routes / 1243 actions, gaps 0 (updates `docs/evidence/walk-census.json`,
+  `apps/walk/data/world.json`); 38 new exemptions in `docs/evidence/walk-exemptions.json`
+  (expires 2027-03-22) for the session-20 actions; `walk_grounding.sh`, `walk_coverage.sh`,
+  `build-walk-coverage.py --check` exit 0.
+- **`1de64312a5` claims ledger rebuilt + GEMBA-WALK gate re-recorded**: `verify-claims.py
+  --build` adds the 38 new action rows (branch-test evidence; `--remediate-residuals
+  --residual-issue 2997`), re-derives 46 project rows from committed receipts;
+  `action-residuals.py --generate` → 197 residuals; `build-coverage.py` regenerated (81
+  projects / 34 screens; claims feed digest refreshed). `check-gemba-walk-gate.py --run` exit
+  0, 55/55 named checks, evidence `docs/evidence/rework/GEMBA-WALK-gate.json` at HEAD
+  `020b8686af`; local stack: `postgres:19` + `redis:8.10.1-alpine` containers on 55432/56379,
+  lane binary 246 migrations `migrate --dev-seed`, serve 127.0.0.1:8930 + worker, browser lease
+  held/released, containers removed. `--check` exit 0.
+- **`43609acd01` integration reds**: `seed-adr-register.py` `DREF_RE` no longer reads a
+  hyphen-prefixed code name (`C1-D1` → was claiming SPEC D1); ADR 0041 writes its unrelated
+  reference as `D-37`; seed register 41 adr + 69 spec = 110 rows (`--check` OK, `--self-test`
+  17/17); pins updated in `seed_adr_register.sh` / `rework_owner_decisions_evidence.sh`
+  (fixture pass); home-directory paths scrubbed from matrix cross-check README/verification
+  log and the STATE note (check-docs 13/0 after build-docs); `docs/plans/PROGRAMME-PROGRESS.md`
+  regenerated (action census 1243/214; T0-REC.4 exit 0).
+- **Verified at HEAD `43609acd01` (all exit 0)**: ADMC.1–5; ARCHTECH.1–4; ARCHPROF.1–4;
+  ARCHMTX.1–2; MATR.1; check_adm_phases; check_package; check_model; check-gemba-walk-gate
+  --check; PU3.5; DATA-DOC.1/3; walk_grounding; walk_coverage; build-walk-coverage --check;
+  verify-claims --check; test_verify_claims (54); check-claims-feed; build-coverage --check;
+  action-residuals --check; seed_adr_register self-test; rework_owner_decisions_evidence;
+  T0-REC.4; build-docs --check + check-docs (13/0); early-gate; git diff --check.
+- **Design-pack `--data` (274 commands) at `1de64312a5` (REPORT-ALL)**: 265 pass; 9 reds, all
+  traced to peer/live-pending causes and reported to the peer: `register_review.sh`,
+  `record_hygiene.sh` (snapshot), `seed_adr_register.sh`, `d100_live_register.sh D100REG.2` —
+  `adr-0041` has no `governed_asset(kind='adr')` row in the published design-pack snapshot
+  (live `seed-adr-register.py --apply` + publish-data → design-pack-live, outside this session);
+  `d100_live_register.sh D100REG.1` — prepared D100 pack pins the pre-0041 109-row / 40-adr
+  seed (now 110 / 41; peer-owned pack to refresh); `blog_programme_register.sh` — no-private-refs
+  hits in peer evidence packs (`phase-g-compliance-coverage/evidence.json`,
+  `pt1-benefit-baselines/{availability-probes.md,measurements-2026-12-22.json}`); `check-docs`
+  and PROGDOC.7 fixed in `43609acd01` for my files (later peer WIP docs unindexed); PROGDOC.11
+  dossier fixed; later `check-data-architecture` red is peer session-21 WIP in tree.
+- **Peer state**: peer session 21 (`architecture-marketing-buildout`) started at `1de64312a5`
+  (migrations 0251–0257, new action families, new web routes); it will prepare the offline
+  ADR-0041 seed row and record register_review/design-pack --data as live-pending; Stream D
+  re-freeze (walk census / claims / served-spec) held for its C3 routes + integration.
+- **OPEN / BLOCKED**: no push/PR/GitHub/live writes; Rust compile/clippy/runtime for the
+  session-20 actions and migrations 0247–0250 pending preflight; migrations not executed; 19
+  live-pending ADM gap rows (A-01, A-06, D-04, E-09, H-01, H-02, H-04, F-03, F-04, G-05…07,
+  ADM-P-GAP-04…07, C-05…07); matrix re-assessment Board-pending; ADR-0041 live seed; D100 prepared
+  pack 110/41; peer evidence no-private-refs scrub.
