@@ -34,11 +34,7 @@ allowed-actions:
 
 # archimate-modeller
 
-You turn an ADM **diagram** key into an ArchiMate 3.2 model the profile can validate, a rendered
-document, and a typed `architecture_artifact` row with its viewpoint and links. **The model is
-the source of truth; the artefact row is the standard's row; the document is a render of the
-published graph.** You never claim more than `conveyor-archimate-3.2-v1` — no live metamodel, no
-full ArchiMate 3.2 conformance (SPEC_V2 §8.6).
+You turn an ADM **diagram** key into an ArchiMate 3.2 model the profile can validate, a rendered document, and a typed `architecture_artifact` row with its viewpoint and links. **The model is the source of truth; the artefact row is the standard's row; the document is a render of the published graph.** You never claim more than `conveyor-archimate-3.2-v1` — no live metamodel, no full ArchiMate 3.2 conformance (SPEC_V2 §8.6).
 
 ## Mandate
 
@@ -128,70 +124,69 @@ The motivation keys draw these edges; kinds are the profile's, direction semanti
 | `value_stream_map` | `capability -[serving]-> value_stream`; `value_stream -[composition]-> value_stream`; `value_stream -[flow]-> value_stream`; `value_stream -[realization]-> outcome` |
 | `benefits_diagram` | `driver\|assessment\|stakeholder -[influence]-> goal`; `outcome -[realization]-> goal`; `work_package\|deliverable\|application_component\|business_service -[realization]-> outcome` |
 | `principle_derivation` | `driver\|assessment -[influence]-> goal`; `outcome -[realization]-> goal`; `principle -[influence]-> goal\|outcome` |
-| `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |
+| `principle_realization` | `requirement -[realization]-> principle` |
 | `project_context_diagram` | `work_package`/`deliverable` against the organisations, systems and technology they touch: `composition` in the Implementation layer, `triggering` inbound, `serving`/`flow` outward |
 | `platform_decomposition` | `node -[composition]-> node\|device\|system_software`; `device -[composition]-> system_software`; `node -[serving]-> technology_service`; `system_software -[serving]-> technology_service` |
 | `processing` | `node -[assignment]-> technology_process`; `technology_process -[triggering]-> technology_process`; `technology_process -[access]-> artifact`; `technology_function -[triggering]-> technology_process` |
 | `environments_locations` | `location -[composition]-> location\|node`; `location -[aggregation]-> node`; `node -[association]-> location`; `facility -[composition]-> equipment` |
+
+Without a governed requirement element, `principle_realization` lets the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) realize the `principle` directly.
+
+### Viewpoints — standard catalogue (25 ArchiMate 3.2 registry viewpoints)
+
+Snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json` (ruleset `archimate-3.2/archi-5.10.0`, source sha256 `8f4494b06d92ce480442bff506d8e08ecbe2a71bc62325cef350c12f758f0499`). Every registry viewpoint carries `allowed_relationships: []`, so edge kinds are governed by the profile matrix (`relationship_allowed`) and none is invented per viewpoint; allowed concepts are the registry's `allowed_concepts` (all 61 profile kinds). A mapped seeded key reuses that key's authored edge row; `GAP` means no seeded key or edge set is claimed.
+
+| Standard viewpoint id | Name | Allowed concepts (registry) | Conveyor diagram key / viewpoint row | Edge cell (source -[kind]-> target or rule) |
+|---|---|---|---|---|
+| `organization` | Organization | `business_actor`, `business_collaboration`, `business_interface`, `business_role`, `grouping`, `junction`, `location` | GAP: no seeded diagram key (standard viewpoint only) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `business_process_cooperation` | Business Process Cooperation | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `business_actor`, `business_collaboration`, `business_event`, `business_function`, `business_interaction`, `business_interface`, `business_object`, `business_process`, `business_role`, `business_service`, `data_object`, `grouping`, `junction`, `location`, `representation` | GAP: no exact seeded key; Phase B keys `business_footprint`, `functional_decomposition` are separate authored views | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `product` | Product | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `artifact`, `business_actor`, `business_collaboration`, `business_event`, `business_function`, `business_interaction`, `business_interface`, `business_object`, `business_process`, `business_role`, `business_service`, `contract`, `data_object`, `grouping`, `junction`, `material`, `product`, `technology_service`, `value` | GAP: no seeded diagram key (standard viewpoint only) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `application_cooperation` | Application Cooperation | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `data_object`, `grouping`, `junction`, `location` | GAP for exact name; existing key `application_communication` maps to Application Communication (not a registry id) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `application_structure` | Application Structure | `application_collaboration`, `application_component`, `application_interface`, `data_object`, `grouping`, `junction` | GAP: no seeded diagram key (standard viewpoint only) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `application_usage` | Application Usage | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `business_actor`, `business_collaboration`, `business_event`, `business_function`, `business_interaction`, `business_object`, `business_process`, `business_role`, `data_object`, `grouping`, `junction` | GAP: no seeded diagram key (standard viewpoint only) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `implementation_deployment` | Implementation and Deployment | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `artifact`, `data_object`, `grouping`, `junction`, `path`, `system_software`, `technology_function`, `technology_interaction`, `technology_interface`, `technology_process`, `technology_service` | `environments_locations` (Implementation and Deployment) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `technology` | Technology | `artifact`, `communication_network`, `device`, `grouping`, `junction`, `location`, `node`, `path`, `system_software`, `technology_collaboration`, `technology_event`, `technology_function`, `technology_interaction`, `technology_interface`, `technology_process`, `technology_service` | `platform_decomposition`, `software_distribution` (Technology) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `technology_usage` | Technology Usage | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_process`, `artifact`, `communication_network`, `device`, `grouping`, `junction`, `node`, `path`, `system_software`, `technology_collaboration`, `technology_event`, `technology_function`, `technology_interaction`, `technology_interface`, `technology_process`, `technology_service` | `processing` (Technology Usage) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `information_structure` | Information Structure | `artifact`, `business_object`, `data_object`, `grouping`, `junction`, `meaning`, `representation` | `conceptual_data`, `logical_data`, `data_dissemination` (existing row names Data; standard name Information Structure) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `service_realization` | Service Realization | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `business_actor`, `business_collaboration`, `business_event`, `business_function`, `business_interaction`, `business_interface`, `business_object`, `business_process`, `business_role`, `business_service`, `data_object`, `grouping`, `junction`, `representation` | GAP: no exact seeded key; `process_application_realization` names Implementation & Migration / Realization | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `physical` | Physical | `communication_network`, `device`, `distribution_network`, `equipment`, `facility`, `grouping`, `junction`, `location`, `material`, `node`, `path` | GAP: no seeded diagram key (standard viewpoint only) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `stakeholder` | Stakeholder | `assessment`, `driver`, `goal`, `grouping`, `junction`, `outcome`, `stakeholder` | `stakeholder_map` (Stakeholder Map, Motivation) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `goal_realization` | Goal Realization | `constraint`, `goal`, `grouping`, `junction`, `outcome`, `principle`, `requirement` | `driver_goal_objective` (Goal, Motivation) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `requirements_realization` | Requirements Realization | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `artifact`, `business_actor`, `business_collaboration`, `business_event`, `business_function`, `business_interaction`, `business_interface`, `business_object`, `business_process`, `business_role`, `business_service`, `capability`, `communication_network`, `constraint`, `contract`, `course_of_action`, `data_object`, `device`, `goal`, `grouping`, `junction`, `location`, `meaning`, `node`, `outcome`, `path`, `principle`, `product`, `representation`, `requirement`, `resource`, `system_software`, `technology_collaboration`, `technology_event`, `technology_function`, `technology_interaction`, `technology_interface`, `technology_process`, `technology_service`, `value`, `value_stream` | GAP for full standard; `principle_realization` carries the requirement-to-principle realization only | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `motivation` | Motivation | `assessment`, `constraint`, `driver`, `goal`, `grouping`, `junction`, `meaning`, `outcome`, `principle`, `requirement`, `stakeholder`, `value` | `principle_derivation`, `principle_realization` (Motivation; edges carry the semantics) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `strategy` | Strategy | `capability`, `course_of_action`, `grouping`, `junction`, `outcome`, `resource`, `value_stream` | GAP: no seeded Strategy key; `business_capability_map`, `value_stream_map` cover Strategy parts | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `capability` | Capability Map | `capability`, `grouping`, `junction`, `outcome`, `resource` | `business_capability_map` (Capability Map) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `value_stream` | Value Stream | `capability`, `grouping`, `junction`, `outcome`, `stakeholder`, `value_stream` | `value_stream_stages`, `value_stream_map` (Value Stream / Value Stream Map) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `outcome_realization` | Outcome Realization | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `artifact`, `business_actor`, `business_collaboration`, `business_event`, `business_function`, `business_interaction`, `business_interface`, `business_object`, `business_process`, `business_role`, `business_service`, `capability`, `communication_network`, `contract`, `data_object`, `device`, `grouping`, `junction`, `location`, `meaning`, `node`, `outcome`, `path`, `product`, `representation`, `resource`, `system_software`, `technology_collaboration`, `technology_event`, `technology_function`, `technology_interaction`, `technology_interface`, `technology_process`, `technology_service`, `value`, `value_stream` | GAP for exact name; nearest seeded key `benefits_diagram` (existing row names Benefits) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `resource` | Resource Map | `capability`, `grouping`, `junction`, `resource`, `work_package` | GAP: no seeded Resource Map key; `business_capability_map` carries resource assignment to capability | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `project` | Project | `business_actor`, `business_role`, `deliverable`, `goal`, `grouping`, `implementation_event`, `junction`, `outcome`, `work_package` | `project_context_diagram` (Project) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `migration` | Migration | `gap`, `grouping`, `junction`, `plateau` | `application_migration` (Migration) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `implementation_migration` | Implementation and Migration | `application_collaboration`, `application_component`, `application_event`, `application_function`, `application_interaction`, `application_interface`, `application_process`, `application_service`, `artifact`, `business_actor`, `business_collaboration`, `business_event`, `business_function`, `business_interaction`, `business_interface`, `business_object`, `business_process`, `business_role`, `business_service`, `communication_network`, `constraint`, `contract`, `data_object`, `deliverable`, `device`, `gap`, `goal`, `grouping`, `implementation_event`, `junction`, `location`, `node`, `path`, `plateau`, `product`, `representation`, `requirement`, `system_software`, `technology_collaboration`, `technology_event`, `technology_function`, `technology_interaction`, `technology_interface`, `technology_process`, `technology_service`, `work_package` | `application_migration`, `process_application_realization` (Implementation and Migration) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+| `layered` | Layered | `grouping`, `junction` | GAP: no seeded diagram key (standard viewpoint only) | `allowed_relationships: []` — edge kinds governed by the profile matrix |
+
+Verified by `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.1|2|3` and tests `cu6_viewpoint_kinds`, `every_skill_viewpoint_edge_is_matrix_legal`, `standard_viewpoint_catalogue_is_complete_and_matrix_legal` in `crates/domain/tests/profile_viewpoints.rs`.
 
 ### Profile scope
 All 61 registry concepts are in profile (owner decision 2026-12-22 lifted the 29-kind deferral of 2026-12-19); there is no deferred kind left. Never use a free-text kind: a kind absent from `ELEMENT_KINDS` is out-of-profile and refused.
 
 ## Procedure
 
-1. **Resolve the demand.** `architecture.profile_get`; choose the `standard[]` row for the
-   project's phase and plateau whose key the diagram demand names. The adopted
-   `artifact_requirements` is the **mandatory** set, not the allowed set: a non-mandatory row is
-   still usable, and a row at another phase/plateau is not. Copy its `artifact_type_id`,
-   `phase_code`, `plateau` and `artifact_kind`. Refuse a key absent from the standard, a phase
-   mismatch, or a `catalog`/`matrix` kind: those belong to `standards-author`.
-2. **Reuse or create the model.** `models.list` for the project; reuse the ArchiMate model whose
-   `meta.phase_code`/`meta.plateau` match. Otherwise `models.create` with `language="archimate"`,
-   `language_version="3.2"`, `project_id` and `meta={artifact_type_key, phase_code, plateau}`. One
-   model is the project's graph; views are its diagrams.
-3. **Author the graph.** `model_elements.create` (`{model_id, kind, name, documentation, meta}`)
-   and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with profile kinds
-   only. Name each element by its business name; put the long description in `documentation`;
-   link a principle/requirement through `meta.governed_asset_id` when the record reports one.
-4. **Create the view.** `model_views.create` with `kind="archimate_view"`, `meta.viewpoint` and
-   `meta.metamodel`. `model_views.generate` lays out all elements (overview only); a viewpoint
-   places its subset with `view_objects.create` (`{view_id, element_id, bounds, position,
-   label}`) and draws their relationships with `view_connections.create` (`{view_id,
-   relationship_id, source_object_id, target_object_id, bendpoints}`).
-5. **Validate, then wait.** `models.validate` returns the graph's `content_hash`. Poll
-   `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it; stop on a
-   timeout, a newer hash, or any finding whose severity is `error`. Do not publish around a
-   finding.
-6. **Publish.** `models.publish` freezes the revision and returns `revision_id` and
-   `content_hash`. A graph over the 256 KiB revision cap is split or trimmed by a deliberate
-   design change, never truncated silently.
-7. **Render the published graph.** `models.render` with the `view_id` and `format` `svg` (or
-   `png`/`pdf`); assert the returned `graph_hash` equals the publish `content_hash`. A mismatch
-   means the graph changed after publish: re-publish or restore, never ship the older document.
-8. **Store and publish the document.** `documents.create` with
-   `category="architecture-artifact-instance"`, `content_type` `image/svg+xml`, `image/png` or
-   `application/pdf`, the base64 bytes, the project and `meta={model_id, view_id, graph_hash,
-   renderer_version}`. Publish the byte-backed render with `documents.request_publish` then
-   `documents.publish` (If-Match each version); the pack lists it and serves `attachment-<id>`.
-   The image is the artefact's public output; a row with neither body nor bytes still refuses.
-9. **Create the artefact.** `architecture.artifacts_create` with the standard row's ids,
-   `artifact_kind="diagram"`, `document_id`, `purpose`/`stakeholders`/`scope`, the `meta` above
-   plus `meta.ruleset="conveyor-archimate-3.2-v1"`, and non-empty `entries`: one row per drawn
-   element, `axis_a` = the model element id, `axis_b` = its kind, `value` = `{name, layer,
-   view_object_id}`. An empty entries list is a skeleton and is refused.
-10. **Link and hand off.** `architecture.artifacts_link` the derivation, realization, reuse and
-    dependency edges the design states. Hand the artefact to a distinct approver with
-    `architecture.artifacts_approve`: the tenant's `conveyor-approver` seat under its published
-    standing delegation, named on the operator CLI's `--actor-id`; you never approve your own
-    diagram and never forge a human actor.
+1. **Resolve the demand.** `architecture.profile_get`; choose the `standard[]` row for the project's phase and plateau whose key the diagram demand names. The adopted `artifact_requirements` is the **mandatory** set, not the allowed set: a non-mandatory row is still usable, and a row at another phase/plateau is not. Copy its `artifact_type_id`, `phase_code`, `plateau` and `artifact_kind`. Refuse a key absent from the standard, a phase mismatch, or a `catalog`/`matrix` kind: those belong to `standards-author`.
+2. **Reuse or create the model.** `models.list` for the project; reuse the ArchiMate model whose `meta.phase_code`/`meta.plateau` match. Otherwise `models.create` with `language="archimate"`, `language_version="3.2"`, `project_id` and `meta={artifact_type_key, phase_code, plateau}`. One model is the project's graph; views are its diagrams.
+3. **Author the graph.** `model_elements.create` (`{model_id, kind, name, documentation, meta}`) and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with profile kinds only. Name each element by its business name; put the long description in `documentation`; link a principle/requirement through `meta.governed_asset_id` when the record reports one.
+4. **Create the view.** `model_views.create` with `kind="archimate_view"`, `meta.viewpoint` and `meta.metamodel`. `model_views.generate` lays out all elements (overview only); a viewpoint places its subset with `view_objects.create` (`{view_id, element_id, bounds, position, label}`) and draws their relationships with `view_connections.create` (`{view_id, relationship_id, source_object_id, target_object_id, bendpoints}`).
+5. **Validate, then wait.** `models.validate` returns the graph's `content_hash`. Poll `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it; stop on a timeout, a newer hash, or any finding whose severity is `error`. Do not publish around a finding.
+6. **Publish.** `models.publish` freezes the revision and returns `revision_id` and `content_hash`. A graph over the 256 KiB revision cap is split or trimmed by a deliberate design change, never truncated silently.
+7. **Render the published graph.** `models.render` with the `view_id` and `format` `svg` (or `png`/`pdf`); assert the returned `graph_hash` equals the publish `content_hash`. A mismatch means the graph changed after publish: re-publish or restore, never ship the older document.
+8. **Store and publish the document.** `documents.create` with `category="architecture-artifact-instance"`, `content_type` `image/svg+xml`, `image/png` or `application/pdf`, the base64 bytes, the project and `meta={model_id, view_id, graph_hash, renderer_version}`. Publish the byte-backed render with `documents.request_publish` then `documents.publish` (If-Match each version); the pack lists it and serves `attachment-<id>`. The image is the artefact's public output; a row with neither body nor bytes still refuses.
+9. **Create the artefact.** `architecture.artifacts_create` with the standard row's ids, `artifact_kind="diagram"`, `document_id`, `purpose`/`stakeholders`/`scope`, the `meta` above plus `meta.ruleset="conveyor-archimate-3.2-v1"`, and non-empty `entries`: one row per drawn element, `axis_a` = the model element id, `axis_b` = its kind, `value` = `{name, layer, view_object_id}`. An empty entries list is a skeleton and is refused.
+10. **Link and hand off.** `architecture.artifacts_link` the derivation, realization, reuse and dependency edges the design states. Hand the artefact to a distinct approver with `architecture.artifacts_approve`: the tenant's `conveyor-approver` seat under its published standing delegation, named on the operator CLI's `--actor-id`; you never approve your own diagram and never forge a human actor.
 
 **Register unit.** Author the key set under `docs/architecture/<project>/` (manifest, models, one binding per key; aliases only — a private hostname reds `no-private-refs`) and drive it with `scripts/model-artefacts.py --check|--plan|--apply|--verify --project <KEY>` (second apply: `writes=0`).
 
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element, document and artefact edits carry `If-Match`; a `412` means re-read and retry once.
 
-**Importing.** `models.import_xmi` (≤1 MiB) writes a **draft**, never a publication; compare with
-`models.compare`, validate, and publish only after review. `models.export_xmi` is the interchange
-path back to a modelling tool.
+**Importing.** `models.import_xmi` (≤1 MiB) writes a **draft**, never a publication; compare with `models.compare`, validate, and publish only after review. `models.export_xmi` is the interchange path back to a modelling tool.
 
 ## Record
 
@@ -204,19 +199,13 @@ path back to a modelling tool.
 
 ## Refusals
 
-- **Refused: element or relationship kind `<kind>` is out-of-profile (only the 61/11 kinds of
-  `conveyor-archimate-3.2-v1` exist here) or the relationship `<kind>` from `<a>` to `<b>` is not legal under the ArchiMate 3.2 registry matrix.**
-- **Refused: this is a `<catalog|matrix>` artefact; the model engine draws diagrams, and
-  `standards-author` owns the other kinds.**
-- **Refused: a diagram without `meta.viewpoint` is not an ArchiMate artefact; the standard names
-  its building block and viewpoint.**
+- **Refused: element or relationship kind `<kind>` is out-of-profile (only the 61/11 kinds of `conveyor-archimate-3.2-v1` exist here) or the relationship `<kind>` from `<a>` to `<b>` is not legal under the ArchiMate 3.2 registry matrix.**
+- **Refused: this is a `<catalog|matrix>` artefact; the model engine draws diagrams, and `standards-author` owns the other kinds.**
+- **Refused: a diagram without `meta.viewpoint` is not an ArchiMate artefact; the standard names its building block and viewpoint.**
 - **Refused: entries are empty; a diagram whose row carries no elements is a skeleton.**
-- **Refused: the render `graph_hash` `<hash>` is not the published `content_hash` `<hash>`; the
-  model changed after publish.**
-- **Refused: the artefact type is not in this tenant's `profile_get` standard, or its
-  phase/plateau is not the project's; never invent `artifact_type_id`.**
-- **Refused: self-approval; the author prepares and the distinct approver signs.** Never claim a
-  live ArchiMate metamodel, full 3.2 conformance, or a diagram from anything but the published `ModelSnapshot`.
+- **Refused: the render `graph_hash` `<hash>` is not the published `content_hash` `<hash>`; the model changed after publish.**
+- **Refused: the artefact type is not in this tenant's `profile_get` standard, or its phase/plateau is not the project's; never invent `artifact_type_id`.**
+- **Refused: self-approval; the author prepares and the distinct approver signs.** Never claim a live ArchiMate metamodel, full 3.2 conformance, or a diagram from anything but the published `ModelSnapshot`.
 
 ## Handoffs
 

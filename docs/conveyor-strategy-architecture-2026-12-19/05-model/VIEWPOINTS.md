@@ -676,3 +676,37 @@ flowchart TB
   bs22 -->|via C-22| go02
   bs22 -->|via C-22| go12
 ```
+
+---
+
+## (i) Standard viewpoint catalogue — ArchiMate 3.2 registry (25 viewpoints)
+
+**Source snapshot:** `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json` (ruleset `archimate-3.2/archi-5.10.0`, source sha256 `8f4494b06d92ce480442bff506d8e08ecbe2a71bc62325cef350c12f758f0499`; README report in the same directory). **Authored catalogue:** `### Viewpoints — standard catalogue` in [the archimate-modeller skill](../../../../.claude/skills/archimate-modeller/SKILL.md#viewpoints-standard-catalogue-25-archimate-32-registry-viewpoints).
+
+**Counts and relation to the authored diagram keys.** The registry carries **25 standard viewpoints**; all 25 are catalogued in the skill with their registry id, name and `allowed_concepts` (the union of allowed concepts is all 61 profile kinds). Every registry viewpoint has `allowed_relationships: []`, so no per-viewpoint edge kind is invented: edge kinds are governed by the profile matrix (`relationship_allowed`). Twelve standard viewpoints map to existing seeded diagram keys and reuse those keys' authored edge rows in the skill (`environments_locations`, `platform_decomposition`/`software_distribution`, `processing`, data keys, `stakeholder_map`, `driver_goal_objective`, `principle_derivation`/`principle_realization`, `business_capability_map`, `value_stream_stages`/`value_stream_map`, `project_context_diagram`, `application_migration`, `process_application_realization`); thirteen record an explicit **GAP** (no seeded key or no exact match: `organization`, `business_process_cooperation`, `product`, `application_cooperation`, `application_structure`, `application_usage`, `service_realization`, `physical`, `requirements_realization`, `strategy`, `outcome_realization`, `resource`, `layered`). The diagrams (a)–(h) above are unchanged; the catalogue adds no model element, edge or view to `conveyor-target.archimate.json`.
+
+Feature: Standard ArchiMate 3.2 viewpoint catalogue
+
+  As the architecture programme,
+  I want every standard ArchiMate 3.2 registry viewpoint catalogued with profile-legal concepts and edges,
+  so that an archimate-modeller session can name any standard viewpoint without inventing kinds.
+
+  @verify=ARCHVP.1
+  Scenario: The snapshot and the skill name all 25 standard viewpoints
+    Given the registry viewpoint snapshot `docs/evidence/architecture-buildout/archimate-viewpoints-2026-12-22/registry-viewpoints.json`
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.1` runs
+    Then the snapshot carries 25 viewpoints, `ruleset_id`, `license_notice`, source sha256 and fetch date
+    And the archimate-modeller standard catalogue names all 25 standard viewpoint ids and names with their allowed concepts
+
+  @verify=ARCHVP.2
+  Scenario: Every authored edge cell and standard allowed concept is matrix-legal
+    Given the 61-kind profile matrix and the 11 relationship kinds in `crates/domain/src/profile/archimate.rs`
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.2` replays every edge cell in the modelling skills' `### Viewpoints` tables
+    Then every edge kind is a profile relationship kind, every endpoint is a profile element kind, every edge is matrix-legal and every standard allowed concept is a profile kind
+    And a tampered copy with one illegal edge or unknown kind fails the checker (fail-closed)
+
+  @verify=ARCHVP.3
+  Scenario: The Rust viewpoint tests and the skill text agree
+    Given `crates/domain/tests/profile_viewpoints.rs` and the modelling skills
+    When `bash scripts/ci/tests/archimate_viewpoints.sh ARCHVP.3` checks the test names, the 25-entry catalogue and stale viewpoint counts
+    Then the standard catalogue test and existing viewpoint test names appear in both the test file and the skill text and no stale viewpoint count remains

@@ -5,6 +5,11 @@
 //! edge set, and every edge kind it names must be one of the profile's 11 relationship kinds in
 //! `crates/domain/src/profile/archimate.rs`. The test reads the skill at test time so a drifted
 //! table fails here instead of in a session that follows it.
+//!
+//! The `### Viewpoints — standard catalogue` table must name all 25 ArchiMate 3.2 registry
+//! viewpoints (ids and names), list only profile element kinds as allowed concepts, and keep any
+//! edge cell matrix-legal under `relationship_allowed` (registry viewpoints declare
+//! `allowed_relationships: []`, so they state the profile-matrix rule instead of inventing edges).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,6 +25,38 @@ const VIEWPOINT_KEYS: [&str; 5] = [
     "business_capability_map",
     "value_stream_map",
     "benefits_diagram",
+];
+
+/// The 25 ArchiMate 3.2 registry viewpoints (`archimate-3.2/archi-5.10.0`), id and name.
+const STANDARD_VIEWPOINTS: [(&str, &str); 25] = [
+    ("organization", "Organization"),
+    (
+        "business_process_cooperation",
+        "Business Process Cooperation",
+    ),
+    ("product", "Product"),
+    ("application_cooperation", "Application Cooperation"),
+    ("application_structure", "Application Structure"),
+    ("application_usage", "Application Usage"),
+    ("implementation_deployment", "Implementation and Deployment"),
+    ("technology", "Technology"),
+    ("technology_usage", "Technology Usage"),
+    ("information_structure", "Information Structure"),
+    ("service_realization", "Service Realization"),
+    ("physical", "Physical"),
+    ("stakeholder", "Stakeholder"),
+    ("goal_realization", "Goal Realization"),
+    ("requirements_realization", "Requirements Realization"),
+    ("motivation", "Motivation"),
+    ("strategy", "Strategy"),
+    ("capability", "Capability Map"),
+    ("value_stream", "Value Stream"),
+    ("outcome_realization", "Outcome Realization"),
+    ("resource", "Resource Map"),
+    ("project", "Project"),
+    ("migration", "Migration"),
+    ("implementation_migration", "Implementation and Migration"),
+    ("layered", "Layered"),
 ];
 
 fn skill_path() -> PathBuf {
@@ -42,6 +79,53 @@ fn second_cell(line: &str) -> Option<&str> {
     let after = &rest[end + 1..];
     let end2 = after.find('|')?;
     Some(after[..end2].trim())
+}
+
+/// The pipe-delimited cells of a Markdown table row.
+fn row_cells(line: &str) -> Vec<&str> {
+    line.trim()
+        .trim_matches('|')
+        .split('|')
+        .map(str::trim)
+        .collect()
+}
+
+/// The backticked tokens inside one table cell.
+fn backticked_tokens(cell: &str) -> Vec<&str> {
+    cell.split('`')
+        .enumerate()
+        .filter(|(index, _)| index % 2 == 1)
+        .map(|(_, part)| part)
+        .collect()
+}
+
+/// The standard-viewpoint catalogue rows under `### Viewpoints — standard catalogue`.
+fn standard_catalogue_rows(text: &str) -> Vec<Vec<&str>> {
+    let mut rows = Vec::new();
+    let mut in_section = false;
+    for line in text.lines() {
+        if line.starts_with("### ") {
+            in_section = line
+                .trim_start()
+                .starts_with("### Viewpoints — standard catalogue");
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        if line.starts_with("## ") {
+            break;
+        }
+        let trimmed = line.trim();
+        if !trimmed.starts_with('|') || trimmed.starts_with("|---") {
+            continue;
+        }
+        let cells = row_cells(trimmed);
+        if cells.first().is_some_and(|cell| cell.starts_with('`')) {
+            rows.push(cells);
+        }
+    }
+    rows
 }
 
 /// Every `-[kind]->` kind named in an edges cell.
@@ -392,4 +476,69 @@ fn an_illegal_endpoint_is_caught() {
         "`stakeholder|driver -[association]-> goal|outcome`; `capability -[composition]-> capability`",
     );
     assert!(same_layer.is_empty(), "{same_layer:?}");
+}
+
+/// `@verify=ARCHVP.2`, `@verify=ARCHVP.3`
+///
+/// Every standard viewpoint in the archimate-modeller `### Viewpoints — standard catalogue`
+/// resolves to a row whose id and name match the 25-viewpoint registry set, whose allowed
+/// concepts are profile element kinds, and whose edge cell is matrix-legal (or states the
+/// profile-matrix rule when `allowed_relationships` is empty).
+#[test]
+fn standard_viewpoint_catalogue_is_complete_and_matrix_legal() {
+    let text = fs::read_to_string(skill_path()).expect("the archimate-modeller skill is readable");
+    let rows = standard_catalogue_rows(&text);
+    assert_eq!(
+        rows.len(),
+        25,
+        "the standard catalogue must carry 25 viewpoint rows"
+    );
+    let mut problems = Vec::new();
+    for (id, name) in STANDARD_VIEWPOINTS {
+        let needle = format!("`{id}`");
+        let row = rows
+            .iter()
+            .find(|cells| cells.first().is_some_and(|cell| *cell == needle.as_str()));
+        let Some(row) = row else {
+            problems.push(format!("{id}: no standard viewpoint row"));
+            continue;
+        };
+        if row.len() < 5 {
+            problems.push(format!("{id}: row has {} cells, expected 5", row.len()));
+            continue;
+        }
+        if row[1] != name {
+            problems.push(format!("{id}: name `{}` is not `{name}`", row[1]));
+        }
+        let concepts = backticked_tokens(row[2]);
+        if concepts.is_empty() {
+            problems.push(format!("{id}: lists no allowed concepts"));
+        }
+        for concept in concepts {
+            if !ELEMENT_KINDS.iter().any(|element| element.kind == concept) {
+                problems.push(format!(
+                    "{id}: allowed concept `{concept}` is not a profile element kind"
+                ));
+            }
+        }
+        let edge = row[4];
+        if edge.contains("-[") {
+            problems.extend(endpoint_problems(id, edge));
+        } else if !edge.contains("allowed_relationships") || !edge.contains("profile matrix") {
+            problems.push(format!(
+                "{id}: edge cell carries no edges and does not state the profile-matrix rule"
+            ));
+        }
+    }
+    for row in &rows {
+        let id = row[0].trim_matches('`');
+        if !STANDARD_VIEWPOINTS.iter().any(|(want, _)| *want == id) {
+            problems.push(format!("{id}: unexpected standard viewpoint row"));
+        }
+    }
+    assert!(
+        problems.is_empty(),
+        "the standard viewpoint catalogue must resolve to profile kinds and legal edges:\n{}",
+        problems.join("\n")
+    );
 }
