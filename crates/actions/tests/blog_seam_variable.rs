@@ -588,6 +588,7 @@ async fn drive_review(pg: &support::Pg, seeded: &support::Seeded) -> ReviewRun {
         "failing_beat": "transfer",
         "dossier_slice": "",
         "sections": [{"id": "claim", "text": "The bounded queue sets the pace."}],
+        "contract": {"sources": "msp-5"},
     });
 
     let definition = review_definition();
@@ -957,6 +958,94 @@ fn review_beat_slice_body(beat: &str) -> String {
     )
 }
 
+/// The live B-023 source and the citation marker the simulated fixer adds: a book source whose
+/// dossier claim is a captured secondary source (`§2 The stream`).
+const LIVE_SOURCE: &str = "imai-gemba-kaizen";
+const LIVE_CITE_SUFFIX: &str = " It cites {{cite:imai-gemba-kaizen, §2 The stream}}.";
+
+/// The merged dossier the live B-023 review checked: `imai-gemba-kaizen` carries a `kind =
+/// "secondary"` claim captured from the published secondary source (`§2 The stream`).
+const LIVE_REVIEW_DOSSIER: &str = r#"
+[meta]
+slug = "seeded-review"
+title = "Variable review"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "imai-gemba-kaizen"
+
+[[source.claim]]
+text = "The stream publishes presence events on every run transition."
+kind = "secondary"
+sections = "§2 The stream"
+url = "https://www.lean.org/lexicon-terms/visual-management/"
+"#;
+
+/// The per-beat slice for the live citation fixture: the evidence slice carries the captured
+/// secondary claim and source id the fixer must cite.
+fn live_review_beat_slice_body(beat: &str) -> String {
+    format!(
+        "[meta]\nslug = \"seeded-review\"\ntitle = \"slice {beat}\"\n\n[[source]]\nid = \"imai-gemba-kaizen\"\n\n[[source.claim]]\ntext = \"The stream publishes presence events on every run transition.\"\nkind = \"secondary\"\nsections = \"§2 The stream\"\nurl = \"https://www.lean.org/lexicon-terms/visual-management/\"\n"
+    )
+}
+
+/// The live B-023 authored sections: an uncited article with internal `{{claim:…}}` markers and
+/// the manifest source `imai-gemba-kaizen` declared in the contract.
+fn live_review_sections() -> ArticleSections {
+    let mut sections = review_sections();
+    let evidence = sections
+        .beats
+        .get("evidence")
+        .cloned()
+        .expect("the evidence beat exists");
+    sections.beats.insert(
+        "evidence".to_owned(),
+        format!(
+            "The stream publishes presence events on every run transition. {{{{claim:c55c7c48a7a5c}}}} {evidence}"
+        ),
+    );
+    sections
+}
+
+/// The render contract for the live citation fixture: same vocabulary-valid shape as
+/// `review_contract`, declaring `sources: imai-gemba-kaizen`.
+fn live_review_contract() -> Value {
+    let mut contract = review_contract();
+    contract["sources"] = json!(LIVE_SOURCE);
+    contract
+}
+
+/// One seeded review fixture variant: the contract, merged dossier, per-beat slice body and the
+/// citation suffix the simulated fixer appends on `check_cite_at`.
+struct SeededReviewVariant {
+    contract: Value,
+    dossier: &'static str,
+    beat_slice_body: fn(&str) -> String,
+    cite_suffix: &'static str,
+}
+
+impl Default for SeededReviewVariant {
+    fn default() -> Self {
+        Self {
+            contract: review_contract(),
+            dossier: SEEDED_REVIEW_DOSSIER,
+            beat_slice_body: review_beat_slice_body,
+            cite_suffix: REVIEW_CITE_SUFFIX,
+        }
+    }
+}
+
+impl SeededReviewVariant {
+    fn live() -> Self {
+        Self {
+            contract: live_review_contract(),
+            dossier: LIVE_REVIEW_DOSSIER,
+            beat_slice_body: live_review_beat_slice_body,
+            cite_suffix: LIVE_CITE_SUFFIX,
+        }
+    }
+}
+
 struct SeededReviewRun {
     emitted: Vec<String>,
     rows: Vec<RecordedStep>,
@@ -986,6 +1075,27 @@ async fn drive_seeded_review(
     attempt_editors: [Value; 3],
     check_cite_at: Option<u32>,
 ) -> SeededReviewRun {
+    drive_seeded_review_variant(
+        pg,
+        seeded,
+        sections,
+        initial_editor,
+        attempt_editors,
+        check_cite_at,
+        SeededReviewVariant::default(),
+    )
+    .await
+}
+
+async fn drive_seeded_review_variant(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    sections: ArticleSections,
+    initial_editor: Value,
+    attempt_editors: [Value; 3],
+    check_cite_at: Option<u32>,
+    variant: SeededReviewVariant,
+) -> SeededReviewRun {
     let definition = seeded_review_definition();
     let run_id = Uuid::now_v7();
     // A non-UUID authoring run id: the review's rejected outcome records no run parent when the
@@ -996,7 +1106,7 @@ async fn drive_seeded_review(
     // writes them — never object-store bytes the fixer target could not read as TOML).
     let mut beat_slices = std::collections::BTreeMap::new();
     for beat in DRAFT_BEATS {
-        let body = review_beat_slice_body(beat);
+        let body = (variant.beat_slice_body)(beat);
         let outcome = invoke(
             &pg.runtime,
             registry(),
@@ -1028,7 +1138,7 @@ async fn drive_seeded_review(
         seeded,
         "blog.render",
         json!({
-            "contract": review_contract(),
+            "contract": variant.contract.clone(),
             "draft": review_draft(&initial_sections),
         }),
     )
@@ -1043,7 +1153,7 @@ async fn drive_seeded_review(
         pg,
         seeded,
         "blog.dossier_merge",
-        json!({ "documents": [{ "toml": SEEDED_REVIEW_DOSSIER }] }),
+        json!({ "documents": [{ "toml": variant.dossier }] }),
     )
     .await;
     let dossier_toml = merged["dossier"]["toml"]
@@ -1064,7 +1174,7 @@ async fn drive_seeded_review(
         "beat_slices": beat_slices,
         "writer_run": writer_run,
         "sections": initial_sections,
-        "contract": review_contract(),
+        "contract": variant.contract,
         "questions": review_questions(),
     });
 
@@ -1161,6 +1271,12 @@ async fn drive_seeded_review(
                                 .await;
                         HostResult::succeeded(output)
                     }
+                    id if id.starts_with("certify_final") => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.review_certify", request.input.clone())
+                                .await;
+                        HostResult::succeeded(output)
+                    }
                     id if id.starts_with("target") => HostResult::succeeded(
                         invoke_action(pg, seeded, "blog.review_target", request.input.clone())
                             .await,
@@ -1182,7 +1298,7 @@ async fn drive_seeded_review(
                         let mut replacement =
                             format!("The {beat} beat fixed at attempt {attempt}.");
                         if check_cite_at == Some(attempt) {
-                            replacement.push_str(REVIEW_CITE_SUFFIX);
+                            replacement.push_str(variant.cite_suffix);
                         }
                         let fixer = FixerRequest {
                             failing_beat: beat,
@@ -2676,5 +2792,401 @@ async fn authoring_replay_is_byte_identical() {
     assert_eq!(
         one["dossier"]["sha256"], two["dossier"]["sha256"],
         "the dossier digest is identical across replays"
+    );
+}
+
+/// `@verify=B023CIT.4` — the live B-023 citation scenario: a pass editor verdict with a
+/// `sources.declared_not_cited` check finding enters the fixer, the failing finding and slice
+/// reach the fixer, and a replacement adding `{{cite:imai-gemba-kaizen, §2 The stream}}` passes
+/// the real checker and renders the exact cite span.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_live_citation_fix_resolves_the_declared_source_check() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-live-cite", "alice", "Alice").await;
+    let run = drive_seeded_review_variant(
+        &pg,
+        &seeded,
+        live_review_sections(),
+        editor_pass(),
+        [editor_pass(), editor_pass(), editor_pass()],
+        Some(1),
+        SeededReviewVariant::live(),
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.refusal.is_none(), "{:?}", run.refusal);
+    for ran in [
+        "target1",
+        "fix1",
+        "apply1",
+        "render1",
+        "check1",
+        "editor1",
+        "recheck1",
+        "certify_final1",
+        "render_final1",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the live citation fix runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    let certify_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "certify_final1")
+        .expect("the passing fix loop certifies its review");
+    let render_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "render_final1")
+        .expect("the terminal render runs");
+    assert!(
+        certify_at < render_at,
+        "certify_final1 runs before render_final1: {:?}",
+        run.emitted
+    );
+    let certify_final_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "certify_final1")
+        .expect("the certify_final1 row exists");
+    assert_eq!(
+        certify_final_row.output["accepted"],
+        json!(true),
+        "the final review certifies a passing review: {}",
+        certify_final_row.output
+    );
+    let initial_check = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check")
+        .expect("the initial check ran");
+    assert_eq!(initial_check.output["ok"], json!(false));
+    assert!(
+        initial_check.output["findings"]
+            .as_array()
+            .is_some_and(|findings| findings.iter().any(|finding| {
+                finding["rule"] == "sources.declared_not_cited"
+                    && finding["message"].as_str().is_some_and(|message| {
+                        message
+                            == "lists 'imai-gemba-kaizen' in sources: but never cites it (a book list is not a citation)"
+                    })
+            })),
+        "the initial check reproduces the live finding: {}",
+        initial_check.output
+    );
+
+    let target1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "target1")
+        .expect("target1 ran");
+    assert_eq!(target1.output["beat"], json!("evidence"));
+    assert_eq!(target1.output["source"], json!("check_finding"));
+    assert!(
+        target1.output["evidence"]
+            .as_str()
+            .is_some_and(|evidence| evidence.contains("lists 'imai-gemba-kaizen' in sources")),
+        "the derived failing evidence names the uncited source: {}",
+        target1.output
+    );
+    assert!(
+        target1.output["dossier_slice"]
+            .as_str()
+            .is_some_and(|slice| slice.contains("id = \"imai-gemba-kaizen\"")
+                && slice.contains("§2 The stream")),
+        "the target carries the captured secondary slice: {}",
+        target1.output
+    );
+
+    let fix1 = &run.fix_inputs["fix1"];
+    let fix1_system = fix1["messages"][0]["content"]
+        .as_str()
+        .expect("fix1 system prompt");
+    let fix1_user = fix1["messages"][1]["content"]
+        .as_str()
+        .expect("fix1 user prompt");
+    assert!(
+        fix1_system.contains("CITATION FIX RULE")
+            && fix1_system.contains("write {{cite:imai-gemba-kaizen, §2 The stream}}"),
+        "fix1 carries the citation repair rule after template resolution: {fix1_system}"
+    );
+    assert!(
+        !fix1_system.contains("\\{{cite:"),
+        "the template escape does not survive into the fixer prompt: {fix1_system}"
+    );
+    assert!(
+        fix1_user.contains("Failure source: check_finding")
+            && fix1_user.contains("lists 'imai-gemba-kaizen' in sources")
+            && fix1_user.contains("§2 The stream"),
+        "fix1 receives the failing evidence, reason and slice: {fix1_user}"
+    );
+
+    let check1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(
+        check1.output["ok"],
+        json!(true),
+        "the fixed article passes the real checker: {}",
+        check1.output
+    );
+    assert!(
+        check1.output["findings"]
+            .as_array()
+            .is_some_and(|findings| {
+                findings.iter().all(|finding| {
+                    !finding["rule"]
+                        .as_str()
+                        .is_some_and(|rule| rule.starts_with("sources."))
+                })
+            }),
+        "no sources finding remains after the citation: {}",
+        check1.output
+    );
+    assert_eq!(
+        run.check_inputs["check1"]["article"]["source"],
+        run.render_outputs["render1"]["html"]
+    );
+
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(recheck1.output["decision"], json!("Passed"));
+    let final_html = run.render_outputs["render_final1"]["html"]
+        .as_str()
+        .expect("the terminal render html");
+    assert!(
+        final_html.contains("<span class=\"cite\">(imai-gemba-kaizen, §2 The stream)</span>"),
+        "the terminal render carries the exact citation span: {final_html}"
+    );
+    assert!(
+        !final_html.contains("{{cite:") && !final_html.contains("{{claim:"),
+        "no internal marker survives the terminal render: {final_html}"
+    );
+}
+
+/// `@verify=B023CIT.5` — the live B-023 citation scenario without a fixer citation repair: three
+/// bounded attempts keep the pass editor verdict and the citation finding, recheck3 returns
+/// Terminal naming pass and the finding, and terminal_refuse3 fails with `review_terminal_pass`
+/// without rendering a failed article.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_live_citation_omission_terminates_review_terminal_pass() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-live-terminal", "alice", "Alice").await;
+    let run = drive_seeded_review_variant(
+        &pg,
+        &seeded,
+        live_review_sections(),
+        editor_pass(),
+        [editor_pass(), editor_pass(), editor_pass()],
+        None,
+        SeededReviewVariant::live(),
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
+    assert!(
+        run.emitted.contains(&"terminal_refuse3".to_string()),
+        "the persistent citation failure reaches terminal_refuse3: {:?}",
+        run.emitted
+    );
+    assert!(
+        !run.emitted
+            .iter()
+            .any(|id| id.starts_with("render_final") || id.starts_with("certify_final")),
+        "no terminal certify or render runs for the failed article: {:?}",
+        run.emitted
+    );
+    for attempt in 1..=3 {
+        let node_id = format!("check{attempt}");
+        let row = run
+            .rows
+            .iter()
+            .find(|row| row.node_id == node_id)
+            .unwrap_or_else(|| panic!("{node_id} ran"));
+        assert_eq!(row.output["ok"], json!(false), "{node_id}: {}", row.output);
+        assert!(
+            row.output["findings"]
+                .as_array()
+                .is_some_and(|findings| findings.iter().any(|finding| {
+                    finding["rule"] == "sources.declared_not_cited"
+                        && finding["message"]
+                            .as_str()
+                            .is_some_and(|message| message.contains("imai-gemba-kaizen"))
+                })),
+            "{node_id} carries the live citation finding: {}",
+            row.output
+        );
+        let fix_id = format!("fix{attempt}");
+        let fix_system = run.fix_inputs[&fix_id]["messages"][0]["content"]
+            .as_str()
+            .expect("fixer system prompt");
+        let fix_user = run.fix_inputs[&fix_id]["messages"][1]["content"]
+            .as_str()
+            .expect("fixer user prompt");
+        assert!(
+            fix_system.contains("CITATION FIX RULE"),
+            "{fix_id} carries the citation repair rule: {fix_system}"
+        );
+        assert!(
+            fix_user.contains("lists 'imai-gemba-kaizen' in sources"),
+            "{fix_id} carries the failing evidence: {fix_user}"
+        );
+    }
+
+    let recheck3 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck3")
+        .expect("recheck3 ran");
+    assert_eq!(recheck3.output["state"]["attempts"], json!(3));
+    assert_eq!(recheck3.output["state"]["last"], json!("pass"));
+    assert_eq!(recheck3.output["state"]["passed"], json!(false));
+    assert!(
+        recheck3.output["state"]["last_finding"]
+            .as_str()
+            .is_some_and(|finding| finding.contains("imai-gemba-kaizen")),
+        "recheck3 records the citation finding: {}",
+        recheck3.output
+    );
+    assert_eq!(
+        recheck3.output["decision"]["Terminal"]["last_verdict"],
+        json!("pass"),
+        "the terminal decision names the pass editor verdict: {}",
+        recheck3.output
+    );
+    assert!(
+        recheck3.output["decision"]["Terminal"]["finding"]
+            .as_str()
+            .is_some_and(|finding| finding.contains("imai-gemba-kaizen")),
+        "the terminal decision names the citation finding: {}",
+        recheck3.output
+    );
+
+    let refusal = run.refusal.expect("the terminal refusal failed the run");
+    assert_eq!(refusal.status, 422, "{}", refusal.detail);
+    assert_eq!(
+        refusal.code, "review_terminal_pass",
+        "the typed refusal names the pass verdict: {}",
+        refusal.detail
+    );
+    assert!(
+        refusal.detail.contains("the last verdict was pass"),
+        "the refusal detail names the last verdict: {}",
+        refusal.detail
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "terminal_refuse3");
+}
+
+/// `@verify=B023CIT.6` — the editor's row-evidence fail on an uncited declared source also
+/// drives the repair: the reason names the missing source id, `blog.review_target` selects the
+/// editor_row evidence target, and the fixer's citation rule adds the marker so the real checker
+/// passes and the re-check is Passed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_editor_row_citation_finding_repairs_and_passes() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-live-editor", "alice", "Alice").await;
+    let editor_citation_fail = editor_verdict(
+        "evidence",
+        "fail",
+        "The stream publishes presence events on every run transition.",
+        "missing citation for imai-gemba-kaizen",
+    );
+    let run = drive_seeded_review_variant(
+        &pg,
+        &seeded,
+        live_review_sections(),
+        editor_citation_fail,
+        [editor_pass(), editor_pass(), editor_pass()],
+        Some(1),
+        SeededReviewVariant::live(),
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.refusal.is_none(), "{:?}", run.refusal);
+    for ran in [
+        "target1",
+        "fix1",
+        "apply1",
+        "check1",
+        "recheck1",
+        "certify_final1",
+        "render_final1",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the editor-row citation repair runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    let target1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "target1")
+        .expect("target1 ran");
+    assert_eq!(target1.output["beat"], json!("evidence"));
+    assert_eq!(target1.output["source"], json!("editor_row"));
+    assert_eq!(
+        target1.output["evidence"],
+        json!("The stream publishes presence events on every run transition.")
+    );
+    assert!(
+        target1.output["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("missing citation for imai-gemba-kaizen")),
+        "the target carries the editor's missing-source reason: {}",
+        target1.output
+    );
+
+    let fix1_system = run.fix_inputs["fix1"]["messages"][0]["content"]
+        .as_str()
+        .expect("fix1 system prompt");
+    let fix1_user = run.fix_inputs["fix1"]["messages"][1]["content"]
+        .as_str()
+        .expect("fix1 user prompt");
+    assert!(
+        fix1_system.contains("CITATION FIX RULE")
+            && fix1_system.contains("sources.declared_not_cited")
+            && fix1_system.contains("sources.cited_not_declared")
+            && fix1_system.contains("sources.citation_outside_span"),
+        "fix1 carries the live v11 citation repair rule: {fix1_system}"
+    );
+    assert!(
+        fix1_user.contains("Failure source: editor_row")
+            && fix1_user.contains("missing citation for imai-gemba-kaizen")
+            && fix1_user.contains(
+                "your replacement MUST include that source's {{cite:<source-id>, <locator>}} marker"
+            ),
+        "fix1 receives the editor row, quote, missing-source reason and citation repair trigger: {fix1_user}"
+    );
+
+    let check1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(check1.output["ok"], json!(true), "{}", check1.output);
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(recheck1.output["decision"], json!("Passed"));
+    let final_html = run.render_outputs["render_final1"]["html"]
+        .as_str()
+        .expect("the terminal render html");
+    assert!(
+        final_html.contains("<span class=\"cite\">(imai-gemba-kaizen, §2 The stream)</span>"),
+        "the terminal render carries the exact citation span: {final_html}"
     );
 }

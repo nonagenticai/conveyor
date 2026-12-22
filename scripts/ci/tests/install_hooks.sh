@@ -33,6 +33,7 @@
 # @verify=HOOKS.6 a hook already in effect through core.hooksPath is refused and says so
 # @verify=HOOKS.7 a hook under a name this repository does not ship is refused and never runs
 # @verify=HOOKS.8 re-running after the installer linked its own shared libraries still succeeds
+# @verify=interp.1 the installer documents its own interpreter (conveyor#3318)
 set -uo pipefail
 
 REPO="$(git rev-parse --show-toplevel)"
@@ -285,6 +286,28 @@ else
   bad "HOOKS.8 shared libraries (run1 rc=$libs_rc1 run2 rc=$libs_rc2 hooksPath=$(hooks_path_of "$libs_repo"))"
   printf '%s\n' "$libs_out1"
   printf '%s\n' "$libs_out2"
+fi
+
+# ---- interp.1: the installer documents its own interpreter ---------------------------------
+# `scripts/install-hooks.sh` is a bash script; running it under python3 is a SyntaxError. Its
+# usage comment used to tell the reader to run it with `python3` — the last of thirteen such
+# occurrences (conveyor#3318). No gate asserts the interpreter string: `scripts/check-skills.py`
+# and `scripts/ci/tests/skills_contract.sh` require only the bare token `install-hooks.sh`, so
+# the correction breaks nothing. This case keeps it corrected, and searches the whole tree so a
+# doc that teaches the wrong interpreter is caught too — the wording above therefore never
+# spells the invocation out.
+installer="$REPO/scripts/install-hooks.sh"
+interp_problems=""
+if ! head -1 "$installer" | grep -q '^#!.*bash'; then
+  interp_problems="$interp_problems the shebang is not bash;"
+fi
+if git grep -qE 'python3[[:space:]]+scripts/install-hooks\.sh' 2>/dev/null; then
+  interp_problems="$interp_problems a python3 invocation of the bash installer remains;"
+fi
+if [ -z "$interp_problems" ]; then
+  ok "interp.1 the installer documents its own interpreter"
+else
+  bad "interp.1 $interp_problems"
 fi
 
 if [ "$fail" -ne 0 ]; then

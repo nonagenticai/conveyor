@@ -26,17 +26,17 @@
 //!                       │            → claim_map1 → review_plan1 → [sentences1: verify1] → converge1
 //!                       │            → editor1 → recheck1
 //!                       └─ false → unaccepted_refuse (`review_terminal_unverifiable`, not a fix)
-//!   recheck1 ─┬─ Passed   → render_final1 (terminal)
+//!   recheck1 ─┬─ Passed   → certify_final1 → render_final1 (terminal)
 //!             ├─ Recheck  → target2 → fix2 → apply2 → render2 → check2
 //!             │            → claim_map2 → review_plan2 → [sentences2: verify2] → converge2
 //!             │            → editor2 → recheck2
 //!             └─ Terminal → terminal_refuse1 (fails the run)
-//!   recheck2 ─┬─ Passed   → render_final2 (terminal)
+//!   recheck2 ─┬─ Passed   → certify_final2 → render_final2 (terminal)
 //!             ├─ Recheck  → target3 → fix3 → apply3 → render3 → check3
 //!             │            → claim_map3 → review_plan3 → [sentences3: verify3] → converge3
 //!             │            → editor3 → recheck3
 //!             └─ Terminal → terminal_refuse2 (fails the run)
-//!   recheck3 ─┬─ Passed   → render_final3 (terminal)
+//!   recheck3 ─┬─ Passed   → certify_final3 → render_final3 (terminal)
 //!             └─ Terminal → terminal_refuse3 (fails the run)
 //! ```
 //!
@@ -70,8 +70,10 @@
 //! `Passed`; otherwise `StillFailing`, naming the first error message, the editor's reason or the
 //! failed convergence sentence(s) and reason) and returns the `RecheckLoop::decision()`. The
 //! condition nodes compare the serialised `Decision` with `eq`: `Passed` routes to that attempt's
-//! terminal render (`render_finalN`, a `blog.render` of the latest corrected sections, whose
-//! `RenderOut` is the run's last succeeded output); `Recheck` routes to the next `target`/`fix`;
+//! `certify_finalN` (`blog.review_certify` consuming `editorN` and `convergeN`, so the fix-loop
+//! pass records the passing review `blog.publish` requires) and then to the terminal render
+//! (`render_finalN`, a `blog.render` of the latest corrected sections, whose `RenderOut` is the
+//! run's last succeeded output); `Recheck` routes to the next `target`/`fix`;
 //! `Terminal` routes to `terminal_refuseN` (`blog.split_refuse`, code `review_terminal_*` naming
 //! the last verdict), so a failed article is never handed off. The third attempt has no `Recheck`
 //! exit: `RecheckLoop` is bounded at [`MAX_ATTEMPTS`] and its third failing attempt returns
@@ -130,11 +132,16 @@ pub const SENTENCE_CAP: u32 = 96;
 pub const CHECKLIST_VERSION: &str = "2026-12-07";
 
 /// The editor's system instruction (a fresh run; it sees only the article and the row rubric).
-pub const EDITOR_SYSTEM: &str = r#"You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"row": "<one of transfer, evidence, first_forty_words>", "verdict": "<one of pass, fail, unverifiable>", "quote": "<the exact sentence you judged>", "reason": "<why>"}. A verdict without a quotation is refused. Never edit the article and never move run state."#;
+pub const EDITOR_SYSTEM: &str = r#"You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"row": "<one of transfer, evidence, first_forty_words>", "verdict": "<one of pass, fail, unverifiable>", "quote": "<the exact sentence you judged>", "reason": "<why>"}. A verdict without a quotation is refused. Never edit the article and never move run state. Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation. The declared source ids are given in the user message; only those ids are declared. In the prose a citation is the marker \{{cite:<source-id>, § <heading>}} or \{{cite:<source-id>, <capture URL>}} (for a secondary source never write ch. N; for a primary source \{{cite:<source-id>, ch. N, pp. X–Y}}), which renders as <span class="cite">(<source-id>, <locator>)</span>. The checker counts a citation only when the rendered span text starts with the exact source id, a comma, then a locator beginning ch. N, § N or § <heading>, pt. N, p. N or pp. N, or http(s)://. A \{{claim:...}} marker is NOT a citation. Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article. Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list. If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs; otherwise this citation rule passes and you judge rows 3, 6 and 12 as usual."#;
+/// The editor's user prompt template (v11 prompt contract; __BODY__ / __FIRST40__ are node refs).
+/// `\{{` stays escaped for the template resolver and becomes `{{` in the model prompt.
+pub const EDITOR_USER: &str = r#"Article: __BODY__. First 40 words: __FIRST40__. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Verify every declared source id listed there appears as a citation marker \{{cite:<source-id>, ...}} (or rendered <span class="cite">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."#;
 /// The fact-verifier's system instruction.
 pub const VERIFIER_SYSTEM: &str = r#"You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence makes no factual claim about conveyor when it is: a definition or paraphrase attributed to a cited external source (a citation marker); a statement about manufacturing, gemba, kaizen, a physical board or the lean literature; a general principle, argument, synthesis, transition, conclusion or recommendation/next step; a hypothesis or falsifier statement; a discussion of an open question; or a statement that something is not yet measured, unproven or unevidenced (BLOG-SPEC §5 allows "we have not measured this"). For every such non-claim, answer pass with reason not_a_claim. Only a sentence that asserts a concrete fact about conveyor (what it does, stores, reports, triggers or measures) is a conveyor claim. A sentence whose only candidate is an open question is a failed assertion, not a pass; a sentence that merely discusses an open question is a non-claim and passes with reason not_a_claim. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"sentence": "<the exact sentence you judged>", "verdict": "<one of pass, fail, unverifiable>", "reason": "<why you decided>", "artefact": "<the dated artefact you relied on, or null>"}. A literal verdict "not_a_claim" is also accepted and clears the sentence."#;
 /// The fixer's system instruction.
-pub const FIXER_SYSTEM: &str = r#"You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"failing_beat": "<the failing beat id>", "replacement": "<the replacement text for exactly that beat>", "slice_claim_ids": ["<claim ids from the given slice>"]}."#;
+pub const FIXER_SYSTEM: &str = r#"You are a blog fixer. You receive one failing beat and its current full text, the failing evidence (an unsupported factual sentence, the editor's quoted verdict or a deterministic check finding), its reason and the minimal dossier slice for the claims that beat depends on. Change only that beat. When the failure is an unsupported factual sentence, rewrite or remove that sentence from the current beat text so the beat makes no unsupported factual claim and add no fact the dossier slice does not support. If the dossier slice is empty, the beat had no research slice: remove or rewrite the failing evidence without adding any factual claim. CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span` — you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source. The marker format is \{{cite:<source-id>, § <heading>}} or \{{cite:<source-id>, <capture URL>}} copied from the Dossier slice (for a secondary source never write ch. N; for a primary source use \{{cite:<source-id>, ch. N, pp. X–Y}}). Do not copy the file path into the marker: if the slice shows `sections = "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"`, write \{{cite:imai-gemba-kaizen, §2 The stream}}; if the slice gives `url = "https://..."`, you may write \{{cite:<source-id>, https://...}}. The renderer turns the marker into <span class="cite">(<source-id>, <locator>)</span>, and the checker requires the span text to start with the exact source id, a comma, and a locator such as §2 The stream, ch. 4 or https://... A \{{claim:...}} marker is NOT a citation. Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \{{cite:...}} marker in the replacement. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"failing_beat": "<the failing beat id>", "replacement": "<the replacement text for exactly that beat>", "slice_claim_ids": ["<claim ids from the given slice>"]}."#;
+/// The fixer's user prompt template (v11 prompt contract; __ATTEMPT__ / __TARGET__ are filled per attempt).
+pub const FIXER_USER: &str = r#"Attempt __ATTEMPT__/3. Failing beat: {{nodes.__TARGET__.output.beat}}. Current beat text: {{nodes.__TARGET__.output.beat_text}}. Failure source: {{nodes.__TARGET__.output.source}}. Failing evidence: {{nodes.__TARGET__.output.evidence}}. Reason: {{nodes.__TARGET__.output.reason}}. Dossier slice: {{nodes.__TARGET__.output.dossier_slice}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding. Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."#;
 /// The fact-verifier's user prompt: exactly one sentence and its own candidate rows, and exactly
 /// one JSON verdict object with the fields [`VerifierVerdict`] deserialises.
 pub const VERIFIER_USER: &str = "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence. If it makes no factual claim about conveyor (a definition attributed to an external source, a statement about manufacturing/gemba/lean or a general principle, an argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion, or a statement that something is not yet measured), answer pass with reason not_a_claim. A sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable (use pass with reason not_a_claim for a non-claim; a literal verdict \"not_a_claim\" is also accepted); no other value is accepted.";
@@ -434,17 +441,10 @@ pub fn review_definition() -> Definition {
         })
     };
     let editor_node = |id: &str, body_ref: &str, first40_ref: &str| {
-        agent_node(
-            id,
-            agent_input(
-                WIDE,
-                EDITOR_SYSTEM,
-                &format!(
-                    "Article: {body_ref}. First 40 words: {first40_ref}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences."
-                ),
-            ),
-            WIDE,
-        )
+        let user = EDITOR_USER
+            .replace("__BODY__", body_ref)
+            .replace("__FIRST40__", first40_ref);
+        agent_node(id, agent_input(WIDE, EDITOR_SYSTEM, &user), WIDE)
     };
     let target_node = |id: &str, verdict: &str, convergence: &str, check: &str, sections: &str| {
         action_node(
@@ -461,16 +461,22 @@ pub fn review_definition() -> Definition {
         )
     };
     let fixer_node = |id: &str, attempt: usize, target: &str| {
-        agent_node(
+        let user = FIXER_USER
+            .replace("__ATTEMPT__", &attempt.to_string())
+            .replace("__TARGET__", target);
+        agent_node(id, agent_input(NARROW, FIXER_SYSTEM, &user), NARROW)
+    };
+    let certify_final_node = |id: &str, editor: &str, converge: &str| {
+        action_node(
             id,
-            agent_input(
-                NARROW,
-                FIXER_SYSTEM,
-                &format!(
-                    "Attempt {attempt}/3. Failing beat: {{{{nodes.{target}.output.beat}}}}. Current beat text: {{{{nodes.{target}.output.beat_text}}}}. Failure source: {{{{nodes.{target}.output.source}}}}. Failing evidence: {{{{nodes.{target}.output.evidence}}}}. Reason: {{{{nodes.{target}.output.reason}}}}. Dossier slice: {{{{nodes.{target}.output.dossier_slice}}}}. Change only the failing beat; when the failure is an unsupported factual sentence, rewrite or remove it from the current beat text using only the dossier slice and add no fact the slice does not support; if the dossier slice is empty, add no factual claim. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."
-                ),
-            ),
-            NARROW,
+            "blog.review_certify",
+            json!({
+                "writer_run": "{{run.inputs.writer_run}}",
+                "verifier_run": "{{run.id}}",
+                "verdict": format!("{{{{nodes.{editor}.output.output}}}}"),
+                "convergence": format!("{{{{nodes.{converge}.output}}}}"),
+                "dossier_toml": "{{run.inputs.dossier_toml}}"
+            }),
         )
     };
     let claim_map_node = |id: &str, render: &str| {
@@ -912,6 +918,12 @@ pub fn review_definition() -> Definition {
         render_node("render_final1", "nodes.apply1.output.sections"),
         render_node("render_final2", "nodes.apply2.output.sections"),
         render_node("render_final3", "nodes.apply3.output.sections"),
+        // A fix-loop pass must record its passing review as well: `blog.review_certify` here
+        // certifies the final editor verdict + convergence before the terminal render, so
+        // `blog.publish` finds the passing review row required for publication.
+        certify_final_node("certify_final1", "editor1", "converge1"),
+        certify_final_node("certify_final2", "editor2", "converge2"),
+        certify_final_node("certify_final3", "editor3", "converge3"),
     ];
 
     let edges = vec![
@@ -945,7 +957,8 @@ pub fn review_definition() -> Definition {
         edge("converge1", "editor1"),
         edge("editor1", "recheck1"),
         edge("recheck1", "passed1"),
-        branch("passed1", "render_final1", EdgeWhen::True),
+        branch("passed1", "certify_final1", EdgeWhen::True),
+        edge("certify_final1", "render_final1"),
         branch("passed1", "again1", EdgeWhen::False),
         branch("again1", "target2", EdgeWhen::True),
         branch("again1", "terminal_refuse1", EdgeWhen::False),
@@ -964,7 +977,8 @@ pub fn review_definition() -> Definition {
         edge("converge2", "editor2"),
         edge("editor2", "recheck2"),
         edge("recheck2", "passed2"),
-        branch("passed2", "render_final2", EdgeWhen::True),
+        branch("passed2", "certify_final2", EdgeWhen::True),
+        edge("certify_final2", "render_final2"),
         branch("passed2", "again2", EdgeWhen::False),
         branch("again2", "target3", EdgeWhen::True),
         branch("again2", "terminal_refuse2", EdgeWhen::False),
@@ -983,7 +997,8 @@ pub fn review_definition() -> Definition {
         edge("converge3", "editor3"),
         edge("editor3", "recheck3"),
         edge("recheck3", "passed3"),
-        branch("passed3", "render_final3", EdgeWhen::True),
+        branch("passed3", "certify_final3", EdgeWhen::True),
+        edge("certify_final3", "render_final3"),
         branch("passed3", "terminal_refuse3", EdgeWhen::False),
     ];
 

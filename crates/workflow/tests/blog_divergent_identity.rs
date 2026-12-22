@@ -142,7 +142,7 @@ fn template_ctx() -> TemplateCtx {
                     "action": "slice-action"
                 },
                 "claim": "A falsifiable claim.",
-                "contract": {}
+                "contract": {"sources": "msp-5"}
             }
         }),
         steps: vec![StepOutcome {
