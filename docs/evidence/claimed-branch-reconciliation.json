@@ -25,11 +25,11 @@
     {
       "issue": 3281,
       "branch": "issue/3281-ci-latency-fast-paths",
-      "head": "88d2e4db6e91fa7b2033505cd8975494a7585b88",
-      "ahead_of_main": 9,
+      "head": "cd9f136e8f3529b031ca356b83683ec82f950ef6",
+      "ahead_of_main": 0,
       "state": "squash-merged",
       "disposition": "reopened-superseded",
-      "disposition_detail": "Issue reopened by #3410 verify-key disposition for unbound CI-LATENCY.4; branch superseded by main.",
+      "disposition_detail": "Issue reopened by #3410 verify-key disposition for unbound CI-LATENCY.4; branch superseded by main. Anchored on the reachable squash-merge commit cd9f136e on main: the pre-merge branch head 88d2e4db6e91fa7b2033505cd8975494a7585b88 exists only in the local worktree (never pushed to origin), so a fresh CI clone cannot resolve it.",
       "evidence": [
         {
           "kind": "pr_merge",
@@ -112,12 +112,12 @@
         "to": "935685beb4d28f29867bce8c715a32ec0c6a67b5"
       },
       "canonical_branch": "lane/prompt-management-followup",
-      "canonical_head": "df09161f457a8455f9abb0dc3cf20b10665b290d",
+      "canonical_head": "a45a6a878e8f4935f44d4aba2fa2d7c6615c2637",
       "ahead_of_main": 100,
-      "canonical_ahead_of_main": 117,
+      "canonical_ahead_of_main": 103,
       "state": "duplicate",
       "disposition": "duplicate-canonical-other-lane",
-      "disposition_detail": "Duplicate of canonical lane/prompt-management-followup (df09161f45; peer decision 2026-12-22 kept the prompt lane canonical; adoption candidates #3411/#3412/#3414/#3419 pending owner; declined PRV.P3 absence tests, readiness-cause-recorded negative binding, SESSRETRY.1 tag collision).",
+      "disposition_detail": "Duplicate of canonical lane/prompt-management-followup (remote head a45a6a878e; local lane head was df09161f45, not on origin; peer decision 2026-12-22 kept the prompt lane canonical; adoption candidates #3411/#3412/#3414/#3419 pending owner; declined PRV.P3 absence tests, readiness-cause-recorded negative binding, SESSRETRY.1 tag collision).",
       "evidence": [
         {
           "kind": "commit_range",
@@ -129,8 +129,8 @@
         {
           "kind": "commit",
           "branch": "lane/prompt-management-followup",
-          "commit": "df09161f457a8455f9abb0dc3cf20b10665b290d",
-          "note": "Canonical prompt lane head (df09161f45); the prompt lane carries the canonical gap-unit bindings and the peer decision kept it canonical."
+          "commit": "a45a6a878e8f4935f44d4aba2fa2d7c6615c2637",
+          "note": "Canonical prompt lane remote head a45a6a878e (local lane had advanced to df09161f45, not on origin); the prompt lane carries the canonical gap-unit bindings and the peer decision kept it canonical."
         },
         {
           "kind": "decision",
