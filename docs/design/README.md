@@ -9,8 +9,9 @@ files it writes are gitignored, so a branch never carries them.
 The latest design is **[studio.html](studio.html)** — the **SPEC_V2 organisational operating model**.
 Open it directly in a browser once the pack is built; no server is required. When `data/snapshot.js` is present
 (written by `conveyor snapshot`), the pages it covers render the conveyor's own rows — Portfolio,
-Organisation, Jobs, Metering and the Plan **Boards** tab — and carry a `LIVE` ribbon with the
-snapshot hash and timestamp; an unwired destination or tab keeps the `V2 · PROPOSED` ribbon.
+Organisation, Jobs, Programme definition, Architecture capability, Procedures, Operations,
+Metering and the Plan **Boards** tab — and carry a `LIVE` ribbon with the snapshot hash and
+timestamp; an unwired destination or tab keeps the `V2 · PROPOSED` ribbon.
 The Plan **Boards** tab is a join, not a seed: it renders each project's GitHub issues from the
 live issue registry (or its committed fallback), joined to the conveyor's own cards and runs. A
 unit with no real card is shown as **not intaken**. V1 surfaces implemented in the Rust app are
@@ -62,7 +63,12 @@ API, renders no live row and is not the client. Its workstations, boards and scr
 and open the six operating walls (Architecture, Portfolio, Project, Kanban, Coach, Kata) plus the
 Programme, Council, Runtime and Strategy panels; the retired single-floor page is no longer
 embedded or loadable. The pack remains the public site; the app remains
-normative until the walk's measured parity gate. Its world layer is
+normative until the walk's measured parity gate. The walk's Organisation destinations —
+`/organisation/chart`, `/organisation/raci` and `/organisation/positions/:id` — are live in
+`apps/web` (`apps/web/src/screens/org_chart.rs`) and `apps/walk`; the executed 2026-12-21 walk proof
+(9/9 passed, receipt `docs/evidence/t20/walk/README.md`) records that entering a seat changes the
+view preset only, never a privilege (#3191). Its T18 development routes (`/repositories`,
+`/development`, `/issues`) share the portfolio room. Its world layer is
 [GEMBA-WALK-ECS.md](GEMBA-WALK-ECS.md) — a `bevy_ecs 0.20.1` simulation in `crates/walk-world`
 behind the `WorldView` port (ADR 0022); the renderer is canvas-2D (ADR 0023), with WebGL2 behind the
 port. Its MSP/TOGAF/SAFe inception
@@ -92,12 +98,13 @@ copies a text version forward as a new draft and never republishes. A file attac
 a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every other type is a
 download, and an attachment is public only while its parent is.
 
-The public sidebar carries the programme only: **Portfolio, Projects, Outputs, Plan, Validation,
-Proofs, Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
-(Organisation, Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1
-surfaces) is the operator console's; a signed-out direct hash is a sign-in gate, and a reviewer
-can open it explicitly with `?design=1`. The pack still loads the fixture scripts, but no public
-page renders them.
+The public sidebar carries the programme only: **Portfolio, Capability scope, Delivery, Risk,
+Governance & compliance, Programme definition (when the snapshot publishes it), Projects, Outputs,
+Plan & WBS, Validation, Proofs, Standards, Procedures, Execution room, Build control, Documents,
+Contribute and System architecture**. The V2 product-design study (Organisation, Jobs, Authoring,
+Improve, Operations, Tools, Metering and the V1 surfaces) is the operator console's; a signed-out
+direct hash is a sign-in gate, and a reviewer can open it explicitly with `?design=1`. The pack
+still loads the fixture scripts, but no public page renders them.
 
 **Programme definition** (`programme`) is the MSP layer of SPEC_V2 §8.3: the definition set,
 the benefits map and benefit profiles, tranches with end-of-tranche reviews, stakeholder profiles,
@@ -140,12 +147,17 @@ requests** panel lists every draft whose author asked for publication
 `documents.publish` action as the register's, and there is no separate approve/deny action.
 
 **The delivery view** renders the work model at four levels from the same published snapshot.
-**Portfolio** draws a Gantt of every in-flight programme — rolled up from its projects, counting
-the completed ones — plus every standalone change initiative; a programme row opens the
-programme's own Gantt at `#portfolio/<programmeId>`. **Programme** groups its projects by their
-MSP tranche (`project.meta.tranche`) under the tranche rail, the benefit rail (measured vs
+**Portfolio** (`#portfolio`) is the focused L1 dashboard (#2966): **Duration**, **Completion**,
+**Portfolio-level issues** and **Action items**, plus a compact provenance header, with exact
+denominators and no invented bars. **Programme** (`#portfolio/<programmeId>`, and the **Delivery**
+destination at `#delivery`) carries the Gantt and rails: the programme's projects grouped by
+their MSP tranche (`project.meta.tranche`) under the tranche rail, the benefit rail (measured vs
 unmeasured baseline, never "realised" without a transition) and the SAFe cadence / TOGAF
-capability line. **Projects** draws the selected project's board as a kanban at
+capability line. In the app, the L2 programme delivery view is live at `/portfolio/:programme_id`
+(`apps/web/src/screens/v2.rs::L2ProgrammeView`, #3189) with the same tranche grouping,
+observed-actuals/planned timeline and benefit/capability rails; the wider L1–L4 delivery view
+(work-package route, architecture artefacts, `work.progress`) is open unit #3141 and is not
+merged. **Projects** draws the selected project's board as a kanban at
 `#projects/<projectId>`, with the project's own record above it — TOGAF contract and compliance
 review, PMP WBS/register/baseline counts when present, and the declared artefacts. A card with
 children is a work-package tile, and opening any card (`#projects/<projectId>/wp/<cardId>`) shows
@@ -281,10 +293,36 @@ and a later `migrate --seed` restores their class and sets. An admin's publish s
 public bit; the live route serves it immediately. The old homepage mirror at `nonagentic.ai/design` was retired on
 2026-11-18: that path 308-redirects to the app-served pack, and the vendored copy is gone.
 
-The **Execution room** lists the tenant's runs (`runs.list`), renders one run's steps, tool calls,
-gates and outputs (`runs.get`), cancels a live run (`runs.cancel`) and decides a pending gate
-(`approvals.decide`). **Portfolio** signed in reads the real programme from the API — projects,
-linked units, loaded boards and `meta.depends_on` edges — never the design fixtures. **Contribute**
+The **Execution room** at `/execution` (`apps/web/src/screens/execution.rs`) lists the tenant's
+runs (`runs.list`), renders one run's steps, tool-call ledger, gates, inputs and run tree
+(`runs.get`, `tool_calls.list`) with its executor kind, job binding and release pin, and records a
+pending gate decision (`approvals.decide`). **Portfolio** signed in reads the real programme from
+the API — projects, linked units, loaded boards and `meta.depends_on` edges — never the design
+fixtures.
+
+**Development surfaces and the GitHub channel (T18/T6).** The app routes `/repositories`
+(`apps/web/src/screens/repositories.rs`: connect and manage repositories with
+`repositories.list`, `repositories.create`, `repositories.link`, `repositories.update`,
+`repositories.unlink`, `repositories.delete` and `secrets.list`), `/development`
+(`apps/web/src/screens/development.rs`: read and charter a development project with
+`development_projects.list`, `development_projects.get`, `development_projects.charter`,
+`development_projects.record_step`, `development_projects.review_gate`,
+`development_projects.merge_gate`, `development_projects.deploy_gate`,
+`development_projects.close`, `development_projects.rollback` and `approvals.decide`) and
+`/issues` (`apps/web/src/screens/issues.rs`: the live `/api/issues` registry joined to projects
+and development units through `development_projects.list`/`get`, with the committed-file
+fallback named stale) are live T18 destinations (#3179); the walk client mirrors them under the portfolio room
+(`apps/walk/src/router/routes/development-surfaces.js`). The GitHub channel (#3177) syncs a
+registered repository's issue, branch, PR, check-run and merge facts with
+`development_projects.sync_github` into the tenant-scoped `github_*_fact` rows and append-only
+`github_fact_history` (migration `0236_github_channel.sql`) and reads them back through
+`development_projects.github_state`; repository and CI reads are tenant- and repository-scoped
+(#3180), and `development_projects.record_step` records each step with its evidence. The typed
+`github.*` gateway actions ship in the published `github` toolkit bound to the conveyor tenant's
+role agents in `seed/tenant-tool-bindings.json` (`github.token` for the `github` bindings,
+`licence.token` for `coding`; #3178).
+
+**Contribute**
 is the public entry point: it lists the `status:ready` units from the issue registry, the four-check
 claim protocol, the 5/15–30/30+ first-contribution paths, the small-fix path and the credit links.
 Issue status is a published snapshot to verify on GitHub, and the page writes nothing.
@@ -329,7 +367,11 @@ the opt-in live palette probe `check-live-palette`, plus the roadmap truth check
   chat/document intake drafts every tenant asset behind a review gate.
 - **Tools:** toolkit versions, bindings and effect ceilings, the `tool_call` ledger, probes, BYO
   OpenAPI/MCP tools, governed tool authoring, the direct MinIO storage adapter and credential
-  profiles. V1's coding catalogue (367 API operations) remains as a banner-labelled reference.
+  profiles. The seed catalogue (`seed/toolkits/`) carries 13 published and 2 draft toolkits —
+  including the published `github` gateway toolkit (37 `github.*` tools, published v1 by #3178)
+  and the tenant `github`/`coding` bindings in `seed/tenant-tool-bindings.json` — reconciled by
+  `docs/evidence/t14/toolkit-catalogue.json` and its content-verified receipts (#3187). V1's
+  coding catalogue (367 API operations) remains as a banner-labelled reference.
 - **Improve & operations:** coach triage with the closed sets, kata six Gets, lessons with
   independent evidence and human adoption; incidents, on-call, runbooks, dry-run + dual-control
   writes, postmortems and the andon cord.
