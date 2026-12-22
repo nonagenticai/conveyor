@@ -3,15 +3,301 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-22T12:06:38Z"
+    "generated_at": "2026-12-22T13:05:03Z"
   },
   "issues": [
+    {
+      "number": 3406,
+      "title": "Programme backlog \u2014 open units (rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3406",
+      "updatedAt": "2026-12-22T12:57:27Z",
+      "labels": [
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3405,
+      "title": "T17 \u2014 Architecture buildout (tranche rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3405",
+      "updatedAt": "2026-12-22T12:57:25Z",
+      "labels": [
+        {
+          "name": "T17",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3404,
+      "title": "T11 \u2014 S14, T6, T8 (tranche rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3404",
+      "updatedAt": "2026-12-22T12:57:22Z",
+      "labels": [
+        {
+          "name": "T11",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3403,
+      "title": "T10 \u2014 S12, T20, T5 (tranche rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3403",
+      "updatedAt": "2026-12-22T12:57:19Z",
+      "labels": [
+        {
+          "name": "T10",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3402,
+      "title": "T8 \u2014 S06d, S13, S19 (tranche rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3402",
+      "updatedAt": "2026-12-22T12:57:17Z",
+      "labels": [
+        {
+          "name": "T8",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3401,
+      "title": "T6 \u2014 S06a, S06b, S10, S11, T19F (tranche rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3401",
+      "updatedAt": "2026-12-22T12:57:14Z",
+      "labels": [
+        {
+          "name": "T6",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3400,
+      "title": "T4 \u2014 S05, S07, S09, T10, T14, T16, T18, T19, T4, T9 (tranche rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3400",
+      "updatedAt": "2026-12-22T12:57:11Z",
+      "labels": [
+        {
+          "name": "T4",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3399,
+      "title": "T2 \u2014 S03 and T2 (tranche rollup)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3399",
+      "updatedAt": "2026-12-22T12:57:09Z",
+      "labels": [
+        {
+          "name": "T2",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "rollup",
+          "color": "5319E7"
+        }
+      ]
+    },
+    {
+      "number": 3398,
+      "title": "programme: apply the 2026-12-22 governance decisions \u2014 T15 review, T16/T17 authorisation, reopen active-project tranches, extension tranches for T18/T20 scope",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3398",
+      "updatedAt": "2026-12-22T12:52:57Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:needs-human",
+          "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor programme manager, I want the owner's tranche review, authorisation, tranche-state and extension-tranche decisions recorded as a durable decision record with exact operator acts, so that authorised work is no longer contract-blocked and the live tranche state matches delivery reality.",
+        "scenarios": [
+          {
+            "key": "GOVDEC.1",
+            "name": "the decision record names every owner decision and its operator act",
+            "part": "P1",
+            "given": [
+              "the 2026-12-22 programme governance decision record"
+            ],
+            "when": [
+              "the governance harness reads the record and the issue ledger"
+            ],
+            "then": [
+              "each decision (T15 continue, T16/T17 authorisation, reopen tranches with active projects, extension tranches for T18/T20 scope, snapshot refresh) is present with its exact live-app act and owner"
+            ]
+          },
+          {
+            "key": "GOVDEC.2",
+            "name": "the governance harness refuses a snapshot that still contradicts a decision",
+            "part": "P1",
+            "given": [
+              "the design-pack snapshot still shows T15 review_missing or T16/T17 planned or a closed tranche with active projects"
+            ],
+            "when": [
+              "the governance harness runs against that snapshot"
+            ],
+            "then": [
+              "it reports pending-live for each unmet decision and exits 3 (never attests a live state it did not observe)"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "one decision record + pending-live harness + operator acts; no product code or schema.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "exact live-app route names are settled by the operator at recording; the decisions are fixed by the owner.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "unblocks 16 T15 units and 40 T17 units and makes tranche state match delivery reality.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline snapshot `6f9428ac72`; 4 live governance acts + one snapshot refresh.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one decision record, one harness, one snapshot refresh.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "GOVDEC.1\u2013GOVDEC.2 run `bash scripts/ci/tests/programme_governance_decisions.sh <id>` offline.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "GOVDEC.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.1"
+          },
+          {
+            "scenario": "GOVDEC.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.2"
+          }
+        ],
+        "routes": [
+          {
+            "id": "GOVDEC.1",
+            "route": "harness"
+          },
+          {
+            "id": "GOVDEC.2",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `GOVDEC.1` has no evidence",
+          "the DoD row for `GOVDEC.2` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3394,
       "title": "fix: keep canonical llm_medium and decision_model tokens refreshed alongside legacy aliases",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3394",
-      "updatedAt": "2026-12-22T11:25:02Z",
+      "updatedAt": "2026-12-22T12:54:36Z",
       "labels": [
         {
           "name": "unit",
@@ -175,43 +461,43 @@
         "dod": [
           {
             "scenario": "TOKEN-CANONICAL.P1.1",
-            "evidence": "pass at PR head (measured result recorded in the PR body at the PR head SHA)",
+            "evidence": "pass at PR head `3f56d2ac08` (gate: 4287 passed, 0 failed; PR #3396)",
             "evidenced": true,
             "verify": "apps/server/tests/upstream_tokens.rs::canonical_and_legacy_secret_names_are_managed"
           },
           {
             "scenario": "TOKEN-CANONICAL.P1.2",
-            "evidence": "pass at PR head (measured result recorded in the PR body at the PR head SHA)",
+            "evidence": "pass at PR head `3f56d2ac08` (gate: 4287 passed, 0 failed; PR #3396)",
             "evidenced": true,
             "verify": "apps/server/tests/upstream_tokens.rs::fill_writes_every_managed_secret_row_for_inference"
           },
           {
             "scenario": "TOKEN-CANONICAL.P2.1",
-            "evidence": "pass at PR head (measured result recorded in the PR body at the PR head SHA)",
+            "evidence": "pass at PR head `3f56d2ac08` (gate: 4287 passed, 0 failed; PR #3396)",
             "evidenced": true,
             "verify": "apps/server/tests/upstream_token_refresh.rs::refresh_rotates_canonical_and_legacy_inference_rows_from_one_mint"
           },
           {
             "scenario": "TOKEN-CANONICAL.P2.2",
-            "evidence": "pass at PR head (measured result recorded in the PR body at the PR head SHA)",
+            "evidence": "pass at PR head `3f56d2ac08` (gate: 4287 passed, 0 failed; PR #3396)",
             "evidenced": true,
             "verify": "apps/server/tests/upstream_token_refresh.rs::refresh_rotates_canonical_and_legacy_decision_model_rows_from_one_mint"
           },
           {
             "scenario": "TOKEN-CANONICAL.P2.3",
-            "evidence": "pass at PR head (measured result recorded in the PR body at the PR head SHA)",
+            "evidence": "pass at PR head `3f56d2ac08` (gate: 4287 passed, 0 failed; PR #3396)",
             "evidenced": true,
             "verify": "apps/server/tests/upstream_token_refresh.rs::refresh_skips_a_raw_canonical_token_and_rotates_the_minted_legacy_alias"
           },
           {
             "scenario": "TOKEN-CANONICAL.P2.4",
-            "evidence": "pass at PR head (measured result recorded in the PR body at the PR head SHA)",
+            "evidence": "pass at PR head `3f56d2ac08` (gate: 4287 passed, 0 failed; PR #3396)",
             "evidenced": true,
             "verify": "apps/server/tests/upstream_token_refresh.rs::refresh_creates_a_missing_alias_for_a_minted_canonical_row"
           },
           {
             "scenario": "TOKEN-CANONICAL.P2.5",
-            "evidence": "pass at PR head (measured result recorded in the PR body at the PR head SHA)",
+            "evidence": "pass at PR head `3f56d2ac08` (gate: 4287 passed, 0 failed; PR #3396)",
             "evidenced": true,
             "verify": "crates/actions/tests/service_endpoint_engine.rs::the_canonical_fresh_token_wins_over_a_stale_legacy_alias"
           }
@@ -975,9 +1261,9 @@
     {
       "number": 3387,
       "title": "Portal-admin tenant-services API over the real conveyor service registry",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3387",
-      "updatedAt": "2026-12-22T10:42:14Z",
+      "updatedAt": "2026-12-22T12:54:30Z",
       "labels": [
         {
           "name": "unit",
@@ -1133,7 +1419,7 @@
       "title": "fix: reconcile action effect classes and classify unmeasured write-class actions",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3382",
-      "updatedAt": "2026-12-22T11:49:15Z",
+      "updatedAt": "2026-12-22T12:54:39Z",
       "labels": [
         {
           "name": "unit",
@@ -1149,6 +1435,10 @@
         },
         {
           "name": "S21",
+          "color": "6E7781"
+        },
+        {
+          "name": "T0",
           "color": "6E7781"
         }
       ],
@@ -1256,7 +1546,7 @@
       "title": "fix: prompt follow-up hardening \u2014 claims provenance, run-start and board races, scenario-attest web wait",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3381",
-      "updatedAt": "2026-12-22T09:05:32Z",
+      "updatedAt": "2026-12-22T12:54:41Z",
       "labels": [
         {
           "name": "unit",
@@ -1272,6 +1562,10 @@
         },
         {
           "name": "S21",
+          "color": "6E7781"
+        },
+        {
+          "name": "T0",
           "color": "6E7781"
         }
       ],
@@ -1486,7 +1780,7 @@
       "title": "docs: correct stale code/docs references \u2014 GITHUB_READ_TOKEN comment, queue-heal.yml, SPEC_V2 live facts and ADR-0003 workflow names",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3378",
-      "updatedAt": "2026-12-22T10:06:15Z",
+      "updatedAt": "2026-12-22T12:54:43Z",
       "labels": [
         {
           "name": "unit",
@@ -1654,7 +1948,7 @@
       "title": "ci: board contract gaps \u2014 18 blocked issues lack Blocker: #N, duplicate live branches #2441/#3352, idle lanes, PR #3358 stuck on pr-contract",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3377",
-      "updatedAt": "2026-12-22T10:09:21Z",
+      "updatedAt": "2026-12-22T12:54:45Z",
       "labels": [
         {
           "name": "unit",
@@ -1847,7 +2141,7 @@
       "title": "ci: 8 open unit issues have no status:* label and are invisible to status:ready pickup; board.py does not report label gaps",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3376",
-      "updatedAt": "2026-12-22T10:06:12Z",
+      "updatedAt": "2026-12-22T12:54:47Z",
       "labels": [
         {
           "name": "unit",
@@ -2040,7 +2334,7 @@
       "title": "bug: preflight affected-tests times out at 1200s (rc=124) on a 35-crate set and reads as a compile verdict",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3375",
-      "updatedAt": "2026-12-22T10:06:10Z",
+      "updatedAt": "2026-12-22T12:54:49Z",
       "labels": [
         {
           "name": "unit",
@@ -2208,7 +2502,7 @@
       "title": "ci: merge_group runs take 28.7\u201350.2 min (PR #3296 waited 55.6 min) \u2014 cache checks-build and balance the eight shards",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3374",
-      "updatedAt": "2026-12-22T10:06:08Z",
+      "updatedAt": "2026-12-22T12:54:51Z",
       "labels": [
         {
           "name": "unit",
@@ -2476,7 +2770,7 @@
       "title": "bug: public /design/data/issues.json serves a 7h-stale image file \u2014 Ambiguous repository binding swallowed and fallback ignores the design-pack root",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3373",
-      "updatedAt": "2026-12-22T10:06:05Z",
+      "updatedAt": "2026-12-22T12:54:53Z",
       "labels": [
         {
           "name": "unit",
@@ -2901,7 +3195,7 @@
       "title": "closure follow-up: record gate-affected.sh exit 0 at the #2505 head (closed #2505)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3371",
-      "updatedAt": "2026-12-22T10:52:14Z",
+      "updatedAt": "2026-12-22T12:54:55Z",
       "labels": [
         {
           "name": "unit",
@@ -2910,6 +3204,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -2991,7 +3289,7 @@
       "title": "closure follow-up: record the #1594 design-pack publish and published study URL check (closed #1594)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3370",
-      "updatedAt": "2026-12-22T10:52:11Z",
+      "updatedAt": "2026-12-22T12:54:57Z",
       "labels": [
         {
           "name": "unit",
@@ -3085,7 +3383,7 @@
       "title": "closure follow-up: enforce PR-merge-commit equality for closure receipt merge_sha (closed #1480)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3369",
-      "updatedAt": "2026-12-22T10:52:08Z",
+      "updatedAt": "2026-12-22T12:54:59Z",
       "labels": [
         {
           "name": "unit",
@@ -3179,7 +3477,7 @@
       "title": "closure follow-up: measure the #1215 design-pack adoption window and record the owner's decision (closed #1215)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3368",
-      "updatedAt": "2026-12-22T10:52:06Z",
+      "updatedAt": "2026-12-22T12:55:01Z",
       "labels": [
         {
           "name": "unit",
@@ -3277,7 +3575,7 @@
       "title": "closure follow-up: run and evidence the #1213 governance-log fixpoint (closed #1213)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3367",
-      "updatedAt": "2026-12-22T10:52:03Z",
+      "updatedAt": "2026-12-22T12:55:03Z",
       "labels": [
         {
           "name": "unit",
@@ -3461,7 +3759,7 @@
       "title": "closure follow-up: record the #921 deploy-completion evidence for migration 98 (closed #921)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3365",
-      "updatedAt": "2026-12-22T10:51:57Z",
+      "updatedAt": "2026-12-22T12:55:06Z",
       "labels": [
         {
           "name": "unit",
@@ -3470,6 +3768,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "programme",
@@ -3555,7 +3857,7 @@
       "title": "closure follow-up: record the #916 walk job, deployed suite and shell-byte evidence (closed #916)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3364",
-      "updatedAt": "2026-12-22T10:51:55Z",
+      "updatedAt": "2026-12-22T12:55:09Z",
       "labels": [
         {
           "name": "unit",
@@ -3564,6 +3866,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "GEMBA-WALK",
@@ -3649,7 +3955,7 @@
       "title": "closure follow-up: the web workflow is green for the #572 typed-evidence console acceptance (closed #572)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3363",
-      "updatedAt": "2026-12-22T10:51:52Z",
+      "updatedAt": "2026-12-22T12:55:11Z",
       "labels": [
         {
           "name": "unit",
@@ -3658,6 +3964,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "programme",
@@ -5453,7 +5763,7 @@
       "title": "merqi: author missing acceptance verify docs (M4.1/M4.2/M4.4, M5A.3\u2013.5, M5B, M5C, M5T.7), fix M5T.5 test target and refresh stale M5V receipt",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3346",
-      "updatedAt": "2026-12-22T06:10:24Z",
+      "updatedAt": "2026-12-22T12:55:14Z",
       "labels": [
         {
           "name": "unit",
@@ -5464,7 +5774,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T15",
           "color": "6E7781"
         },
         {
@@ -5645,7 +5955,7 @@
       "title": "marketing: Wave D pull-demand campaigns D1/D3/D5/D6 (D2 blocked)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3345",
-      "updatedAt": "2026-12-22T06:10:21Z",
+      "updatedAt": "2026-12-22T12:55:17Z",
       "labels": [
         {
           "name": "unit",
@@ -5656,7 +5966,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T15",
           "color": "6E7781"
         },
         {
@@ -5817,7 +6127,7 @@
       "title": "studio: tighten derived-data currency checks and registry triggers",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3344",
-      "updatedAt": "2026-12-22T06:10:18Z",
+      "updatedAt": "2026-12-22T12:55:20Z",
       "labels": [
         {
           "name": "unit",
@@ -5828,7 +6138,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T15",
           "color": "6E7781"
         }
       ],
@@ -5960,7 +6270,7 @@
       "title": "arch: C1 acceptance C1-baseline-model contradicts the C1 plan",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3342",
-      "updatedAt": "2026-12-22T06:10:15Z",
+      "updatedAt": "2026-12-22T12:55:22Z",
       "labels": [
         {
           "name": "unit",
@@ -5971,7 +6281,7 @@
           "color": "5319E7"
         },
         {
-          "name": "T9",
+          "name": "T15",
           "color": "6E7781"
         },
         {
@@ -6082,7 +6392,7 @@
       "title": "arch: documents.request_publish enforces the M8 strategy/brand publishability gate",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3341",
-      "updatedAt": "2026-12-22T06:10:12Z",
+      "updatedAt": "2026-12-22T12:55:25Z",
       "labels": [
         {
           "name": "unit",
@@ -6093,7 +6403,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T15",
           "color": "6E7781"
         },
         {
@@ -6204,7 +6514,7 @@
       "title": "arch: campaign.create validates anchor relations (project in programme, strategy-set anchor consistency, model anchor)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3340",
-      "updatedAt": "2026-12-22T06:10:09Z",
+      "updatedAt": "2026-12-22T12:55:27Z",
       "labels": [
         {
           "name": "unit",
@@ -6215,7 +6525,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -6372,7 +6682,7 @@
       "title": "arch: migration 0240 makes architecture_review_calendar.waiver_id a tenant-composite FK",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3339",
-      "updatedAt": "2026-12-22T06:10:06Z",
+      "updatedAt": "2026-12-22T12:55:30Z",
       "labels": [
         {
           "name": "unit",
@@ -6383,7 +6693,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -6490,7 +6800,7 @@
       "title": "arch: phase_progress must mark model-bound stale mandatory artefacts not-evidenced like phases_advance",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3338",
-      "updatedAt": "2026-12-22T06:10:03Z",
+      "updatedAt": "2026-12-22T12:55:32Z",
       "labels": [
         {
           "name": "unit",
@@ -6501,7 +6811,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -6608,7 +6918,7 @@
       "title": "marketing: M-A tenant A (conveyor) strategy + brand content set",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3337",
-      "updatedAt": "2026-12-22T06:09:33Z",
+      "updatedAt": "2026-12-22T12:55:35Z",
       "labels": [
         {
           "name": "unit",
@@ -6619,7 +6929,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T15",
           "color": "6E7781"
         },
         {
@@ -6730,7 +7040,7 @@
       "title": "merqi: generalise the CI-evidence pin path in acceptance manifests",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3336",
-      "updatedAt": "2026-12-22T06:09:29Z",
+      "updatedAt": "2026-12-22T12:55:38Z",
       "labels": [
         {
           "name": "unit",
@@ -6741,7 +7051,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T15",
           "color": "6E7781"
         }
       ],
@@ -6848,7 +7158,7 @@
       "title": "arch: post-rollout contract drop \u2014 legacy byo_mode columns and BYO service-endpoint aliases",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3334",
-      "updatedAt": "2026-12-22T11:58:40Z",
+      "updatedAt": "2026-12-22T12:11:33Z",
       "labels": [
         {
           "name": "unit",
@@ -7830,7 +8140,7 @@
       "title": "feat: the issue-content contract resolves Programme | Tranche against authorised, reviewed tranche rows",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3328",
-      "updatedAt": "2026-12-22T10:03:48Z",
+      "updatedAt": "2026-12-22T12:11:42Z",
       "labels": [
         {
           "name": "unit",
@@ -8125,7 +8435,7 @@
       "title": "feat: arm the development gate set \u2014 accept the deploy-gate policy and persist the repository gate set",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3326",
-      "updatedAt": "2026-12-22T10:03:42Z",
+      "updatedAt": "2026-12-22T12:55:40Z",
       "labels": [
         {
           "name": "unit",
@@ -8137,6 +8447,10 @@
         },
         {
           "name": "T6",
+          "color": "6E7781"
+        },
+        {
+          "name": "T11",
           "color": "6E7781"
         }
       ],
@@ -9360,7 +9674,7 @@
       "title": "[ARCH] Refactor compliance review 01a27f9a-1dc3-731e-92c6-80d66cab5992 (T19F) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3316",
-      "updatedAt": "2026-12-22T11:45:40Z",
+      "updatedAt": "2026-12-22T12:55:43Z",
       "labels": [
         {
           "name": "unit",
@@ -9371,7 +9685,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -9478,7 +9792,7 @@
       "title": "[ARCH] Refactor compliance review 01a27ff0-0626-75c1-8f65-ff0e4f7f2e81 (T19) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3315",
-      "updatedAt": "2026-12-22T11:45:42Z",
+      "updatedAt": "2026-12-22T12:55:45Z",
       "labels": [
         {
           "name": "unit",
@@ -9489,7 +9803,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -9596,7 +9910,7 @@
       "title": "[ARCH] Refactor compliance review 01a2800f-5d59-7270-a3e5-9e7d2a7f4767 (T17) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3314",
-      "updatedAt": "2026-12-22T11:45:44Z",
+      "updatedAt": "2026-12-22T12:55:48Z",
       "labels": [
         {
           "name": "unit",
@@ -9607,7 +9921,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -9714,7 +10028,7 @@
       "title": "[ARCH] Refactor compliance review 01a27ffa-71b2-7d90-9a99-d340e596b89c (T12) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3313",
-      "updatedAt": "2026-12-22T11:45:45Z",
+      "updatedAt": "2026-12-22T12:55:50Z",
       "labels": [
         {
           "name": "unit",
@@ -9725,7 +10039,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -9832,7 +10146,7 @@
       "title": "[ARCH] Refactor compliance review 01a28012-6ec9-7b35-afcf-2e0b177a0ae8 (T0) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3312",
-      "updatedAt": "2026-12-22T11:45:47Z",
+      "updatedAt": "2026-12-22T12:55:53Z",
       "labels": [
         {
           "name": "unit",
@@ -9843,7 +10157,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -9950,7 +10264,7 @@
       "title": "[ARCH] Refactor compliance review 01a2800e-a419-704e-9ba9-1425db10df30 (SPEC-V2) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3311",
-      "updatedAt": "2026-12-22T11:45:49Z",
+      "updatedAt": "2026-12-22T12:55:56Z",
       "labels": [
         {
           "name": "unit",
@@ -9961,7 +10275,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10068,7 +10382,7 @@
       "title": "[ARCH] Refactor compliance review 01a28011-55c9-71a6-8c01-ad254058f119 (S19) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3310",
-      "updatedAt": "2026-12-22T11:45:50Z",
+      "updatedAt": "2026-12-22T12:55:58Z",
       "labels": [
         {
           "name": "unit",
@@ -10079,7 +10393,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10186,7 +10500,7 @@
       "title": "[ARCH] Refactor compliance review 01a28012-05b2-7dc5-91ac-5349167d176a (S17) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3309",
-      "updatedAt": "2026-12-22T11:45:52Z",
+      "updatedAt": "2026-12-22T12:56:01Z",
       "labels": [
         {
           "name": "unit",
@@ -10197,7 +10511,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10304,7 +10618,7 @@
       "title": "[ARCH] Refactor compliance review 01a28011-bb3c-7dd5-8065-00aa0ea47dc9 (S16) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3308",
-      "updatedAt": "2026-12-22T11:45:54Z",
+      "updatedAt": "2026-12-22T12:56:03Z",
       "labels": [
         {
           "name": "unit",
@@ -10315,7 +10629,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10422,7 +10736,7 @@
       "title": "[ARCH] Refactor compliance review 01a28011-738c-7acf-a5e1-29e4c3342c8f (S15) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3307",
-      "updatedAt": "2026-12-22T11:45:56Z",
+      "updatedAt": "2026-12-22T12:56:06Z",
       "labels": [
         {
           "name": "unit",
@@ -10433,7 +10747,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10540,7 +10854,7 @@
       "title": "[ARCH] Refactor compliance review 01a28010-de4f-7b72-b805-cf93cbca2e43 (S13) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3306",
-      "updatedAt": "2026-12-22T11:45:58Z",
+      "updatedAt": "2026-12-22T12:56:08Z",
       "labels": [
         {
           "name": "unit",
@@ -10551,7 +10865,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10658,7 +10972,7 @@
       "title": "[ARCH] Refactor compliance review 01a28000-7dbd-7699-b8cf-6001bea1e0df (S11) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3305",
-      "updatedAt": "2026-12-22T11:46:00Z",
+      "updatedAt": "2026-12-22T12:56:11Z",
       "labels": [
         {
           "name": "unit",
@@ -10669,7 +10983,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10776,7 +11090,7 @@
       "title": "[ARCH] Refactor compliance review 01a28000-2863-7e89-8956-a4e08338f387 (S10) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3304",
-      "updatedAt": "2026-12-22T11:46:02Z",
+      "updatedAt": "2026-12-22T12:56:13Z",
       "labels": [
         {
           "name": "unit",
@@ -10787,7 +11101,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -10894,7 +11208,7 @@
       "title": "[ARCH] Refactor compliance review 01a27fff-96f0-75f1-bc50-cb6de547745e (S08) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3303",
-      "updatedAt": "2026-12-22T11:46:04Z",
+      "updatedAt": "2026-12-22T12:56:16Z",
       "labels": [
         {
           "name": "unit",
@@ -10905,7 +11219,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -11012,7 +11326,7 @@
       "title": "[ARCH] Refactor compliance review 01a27fff-1046-725c-a97d-add625de8fdd (S06d) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3302",
-      "updatedAt": "2026-12-22T11:46:06Z",
+      "updatedAt": "2026-12-22T12:56:18Z",
       "labels": [
         {
           "name": "unit",
@@ -11023,7 +11337,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -11130,7 +11444,7 @@
       "title": "[ARCH] Refactor compliance review 01a27ffe-a561-74a5-a1aa-c6ee9882661c (S06c) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3301",
-      "updatedAt": "2026-12-22T11:46:08Z",
+      "updatedAt": "2026-12-22T12:56:22Z",
       "labels": [
         {
           "name": "unit",
@@ -11141,7 +11455,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -11248,7 +11562,7 @@
       "title": "[ARCH] Refactor compliance review 01a27fff-e454-72c7-8e3c-1177dc7e4860 (S06b) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3300",
-      "updatedAt": "2026-12-22T11:46:10Z",
+      "updatedAt": "2026-12-22T12:56:25Z",
       "labels": [
         {
           "name": "unit",
@@ -11259,7 +11573,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -11366,7 +11680,7 @@
       "title": "[ARCH] Refactor compliance review 01a27fff-8de5-7280-99d4-598c4ac39d60 (S06) \u2014 retired principle citations to AP-01\u2026AP-33",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3299",
-      "updatedAt": "2026-12-22T11:46:11Z",
+      "updatedAt": "2026-12-22T12:56:27Z",
       "labels": [
         {
           "name": "unit",
@@ -11377,7 +11691,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -11484,7 +11798,7 @@
       "title": "[ARCH] Adopt the full capability catalogue C-01\u2026C-22 (22 defined, 21 active, C-11 DEFERRED until M3) \u2014 R-04",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3298",
-      "updatedAt": "2026-12-22T05:59:03Z",
+      "updatedAt": "2026-12-22T12:56:30Z",
       "labels": [
         {
           "name": "unit",
@@ -11495,7 +11809,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -12015,7 +12329,7 @@
       "title": "media: publish the media_production toolkit and prove the demo-film chain on the deployed conveyor",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3286",
-      "updatedAt": "2026-12-22T11:46:05Z",
+      "updatedAt": "2026-12-22T12:56:33Z",
       "labels": [
         {
           "name": "unit",
@@ -12024,6 +12338,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "M5A",
@@ -14168,7 +14486,7 @@
       "title": "ci: three different jobs are named classify \u2014 required-check configuration is ambiguous",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3262",
-      "updatedAt": "2026-12-22T11:47:44Z",
+      "updatedAt": "2026-12-22T12:11:25Z",
       "labels": [
         {
           "name": "unit",
@@ -14311,7 +14629,7 @@
       "title": "ci: preflight.yml delegates the compile verdict to one SHA of an external archetype, no currency check",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3261",
-      "updatedAt": "2026-12-22T11:47:40Z",
+      "updatedAt": "2026-12-22T12:11:23Z",
       "labels": [
         {
           "name": "unit",
@@ -14454,7 +14772,7 @@
       "title": "security: queue-alarm.yml carries the repo's broadest write token on a self-hosted runner \u2014 suspected heal\u2192ci\u2192alarm loop",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3260",
-      "updatedAt": "2026-12-22T12:02:46Z",
+      "updatedAt": "2026-12-22T12:56:35Z",
       "labels": [
         {
           "name": "unit",
@@ -14463,6 +14781,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -14576,7 +14898,7 @@
       "title": "hooks: GATE_OVERRIDE matches anywhere in the command, unlike the prefix-required WIP_OVERRIDE",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3258",
-      "updatedAt": "2026-12-22T11:47:37Z",
+      "updatedAt": "2026-12-22T12:11:22Z",
       "labels": [
         {
           "name": "unit",
@@ -14772,7 +15094,7 @@
       "title": "ci: 19 of 22 workflows gate nothing \u2014 not required, not on the checks aggregator",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3251",
-      "updatedAt": "2026-12-22T11:47:33Z",
+      "updatedAt": "2026-12-22T12:11:21Z",
       "labels": [
         {
           "name": "unit",
@@ -19801,7 +20123,7 @@
       "title": "arch: measure the unmeasured benefit baselines BL-01\u2026BL-05 or record the owner's disposition (G-06, PT-1)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3186",
-      "updatedAt": "2026-12-20T13:03:48Z",
+      "updatedAt": "2026-12-22T12:56:38Z",
       "labels": [
         {
           "name": "unit",
@@ -19812,7 +20134,7 @@
           "color": "5319E7"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -19919,7 +20241,7 @@
       "title": "arch: close the Phase-G compliance-review coverage gap \u2014 review live contracts without a compliance review and close projects without a live contract (G-07, PT-2)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3185",
-      "updatedAt": "2026-12-20T13:03:46Z",
+      "updatedAt": "2026-12-22T12:56:42Z",
       "labels": [
         {
           "name": "unit",
@@ -19930,7 +20252,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -20201,7 +20523,7 @@
       "title": "arch: seed the PF-1 v5 decision (D100) into the live decision register and published pack",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3183",
-      "updatedAt": "2026-12-20T13:03:41Z",
+      "updatedAt": "2026-12-22T12:56:45Z",
       "labels": [
         {
           "name": "unit",
@@ -20212,7 +20534,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -20319,7 +20641,7 @@
       "title": "arch: re-author the PF-1 v5 principles output page as a new published document successor and re-verify the v5 receipt",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3182",
-      "updatedAt": "2026-12-20T13:03:39Z",
+      "updatedAt": "2026-12-22T12:56:48Z",
       "labels": [
         {
           "name": "unit",
@@ -20330,7 +20652,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -20462,7 +20784,7 @@
       "title": "T20/T0: arm the conveyor tenant for self-development \u2014 staff the job set, arm gates, register the repository and grant session access",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3181",
-      "updatedAt": "2026-12-22T05:42:49Z",
+      "updatedAt": "2026-12-22T12:11:40Z",
       "labels": [
         {
           "name": "unit",
@@ -21513,7 +21835,7 @@
       "title": "Architecture buildout \u2014 long-lift lane and next-session plan (preliminary follow-ups \u2192 model core)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3176",
-      "updatedAt": "2026-12-22T11:40:23Z",
+      "updatedAt": "2026-12-22T12:13:12Z",
       "labels": [
         {
           "name": "T9",
@@ -22391,7 +22713,7 @@
       "title": "arch: DU4 contract migration (renumbered at pickup; next free \u2265 0234) drop business_capability",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3165",
-      "updatedAt": "2026-12-20T13:03:36Z",
+      "updatedAt": "2026-12-22T12:56:51Z",
       "labels": [
         {
           "name": "unit",
@@ -22402,7 +22724,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -22534,7 +22856,7 @@
       "title": "arch: C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3164",
-      "updatedAt": "2026-12-20T13:03:34Z",
+      "updatedAt": "2026-12-22T12:56:53Z",
       "labels": [
         {
           "name": "unit",
@@ -22545,7 +22867,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -22827,7 +23149,7 @@
       "title": "arch: C-U8 console Motivation & Strategy tab, benefit rail and Playwright",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3163",
-      "updatedAt": "2026-12-20T13:03:30Z",
+      "updatedAt": "2026-12-22T12:56:56Z",
       "labels": [
         {
           "name": "unit",
@@ -22838,7 +23160,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -22995,7 +23317,7 @@
       "title": "arch: C-U7 strategy-architect skill, viewpoints and allowlist tests",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3162",
-      "updatedAt": "2026-12-20T13:03:27Z",
+      "updatedAt": "2026-12-22T12:56:59Z",
       "labels": [
         {
           "name": "unit",
@@ -23006,7 +23328,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -23163,7 +23485,7 @@
       "title": "arch: P-U3 derivation/realization refresh, phase-gate refusal and evidence truth",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3161",
-      "updatedAt": "2026-12-20T13:03:24Z",
+      "updatedAt": "2026-12-22T12:57:01Z",
       "labels": [
         {
           "name": "unit",
@@ -23174,7 +23496,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -23406,7 +23728,7 @@
       "title": "arch: C-U5 benefits.trace read and benefit_link text-ref resolution",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3160",
-      "updatedAt": "2026-12-22T05:31:46Z",
+      "updatedAt": "2026-12-22T12:57:03Z",
       "labels": [
         {
           "name": "unit",
@@ -23417,7 +23739,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -23599,7 +23921,7 @@
       "title": "arch: C-U4 join anchors (migration 0239; next free 0240), strict campaign.create and campaign.get|list",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3159",
-      "updatedAt": "2026-12-22T06:13:31Z",
+      "updatedAt": "2026-12-22T12:57:06Z",
       "labels": [
         {
           "name": "unit",
@@ -23610,7 +23932,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -23858,7 +24180,7 @@
       "title": "arch: P-U2 AP-## namespace migration and check-principles lint (absorbed by #3146)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3158",
-      "updatedAt": "2026-12-22T06:13:30Z",
+      "updatedAt": "2026-12-22T12:57:09Z",
       "labels": [
         {
           "name": "unit",
@@ -23869,7 +24191,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -24026,7 +24348,7 @@
       "title": "arch: close the ADM phase coverage gaps \u2014 Phase D, Phase E, Phase H and Phase A content",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3157",
-      "updatedAt": "2026-12-22T11:40:22Z",
+      "updatedAt": "2026-12-22T12:57:12Z",
       "labels": [
         {
           "name": "unit",
@@ -24037,7 +24359,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -24167,7 +24489,7 @@
       "title": "arch: give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3156",
-      "updatedAt": "2026-12-22T06:13:27Z",
+      "updatedAt": "2026-12-22T12:57:15Z",
       "labels": [
         {
           "name": "unit",
@@ -24178,7 +24500,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -24285,7 +24607,7 @@
       "title": "arch: publish the RCDA procedure drafts and exercise the architecture runway backlog",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3155",
-      "updatedAt": "2026-12-22T06:14:21Z",
+      "updatedAt": "2026-12-22T12:57:17Z",
       "labels": [
         {
           "name": "unit",
@@ -24296,7 +24618,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -24401,7 +24723,7 @@
       "title": "arch: harden the maturity and skills assessment surface \u2014 duplicate group, maturity plan, job linkage and owner",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3154",
-      "updatedAt": "2026-12-22T06:14:19Z",
+      "updatedAt": "2026-12-22T12:57:20Z",
       "labels": [
         {
           "name": "unit",
@@ -24412,7 +24734,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -24517,7 +24839,7 @@
       "title": "arch: complete the architecture governance baseline \u2014 Design Board, procedures, contract chain and waiver PDCA",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3153",
-      "updatedAt": "2026-12-22T06:14:15Z",
+      "updatedAt": "2026-12-22T12:57:23Z",
       "labels": [
         {
           "name": "unit",
@@ -24528,7 +24850,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -24658,7 +24980,7 @@
       "title": "arch: enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3152",
-      "updatedAt": "2026-12-22T06:13:21Z",
+      "updatedAt": "2026-12-22T12:57:26Z",
       "labels": [
         {
           "name": "unit",
@@ -24669,7 +24991,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -24775,7 +25097,7 @@
       "title": "arch: C-U9 publish the programme Motivation/Strategy model core (COA/VS/ST/21 capabilities/AP-01\u2026AP-33)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3151",
-      "updatedAt": "2026-12-22T06:13:20Z",
+      "updatedAt": "2026-12-22T12:57:28Z",
       "labels": [
         {
           "name": "unit",
@@ -24786,7 +25108,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -24914,7 +25236,7 @@
       "title": "arch: C-U0 capability definition reconciliation docs, SPEC \u00a78.2/D79 and framework map re-point",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3150",
-      "updatedAt": "2026-12-22T06:13:18Z",
+      "updatedAt": "2026-12-22T12:57:31Z",
       "labels": [
         {
           "name": "unit",
@@ -24925,7 +25247,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -25537,7 +25859,7 @@
       "title": "arch: C-U1 domain vocabulary 9\u21927 and DB-truth 21-capability catalogue (0237)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3147",
-      "updatedAt": "2026-12-22T06:13:17Z",
+      "updatedAt": "2026-12-22T12:57:33Z",
       "labels": [
         {
           "name": "unit",
@@ -25548,7 +25870,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -25892,7 +26214,7 @@
       "title": "arch: P-U1 re-author PF-1 v5 principles catalogue (AP-01\u2026AP-33) with repo re-key",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3146",
-      "updatedAt": "2026-12-22T06:13:16Z",
+      "updatedAt": "2026-12-22T12:57:36Z",
       "labels": [
         {
           "name": "unit",
@@ -25903,7 +26225,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -27622,7 +27944,7 @@
       "title": "T9: apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3137",
-      "updatedAt": "2026-12-22T06:13:14Z",
+      "updatedAt": "2026-12-22T12:57:39Z",
       "labels": [
         {
           "name": "unit",
@@ -27633,7 +27955,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -29580,7 +29902,7 @@
       "title": "arch: author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3121",
-      "updatedAt": "2026-12-22T06:13:13Z",
+      "updatedAt": "2026-12-22T12:57:41Z",
       "labels": [
         {
           "name": "unit",
@@ -29591,7 +29913,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -29719,7 +30041,7 @@
       "title": "arch: refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3120",
-      "updatedAt": "2026-12-22T06:13:12Z",
+      "updatedAt": "2026-12-22T12:57:44Z",
       "labels": [
         {
           "name": "unit",
@@ -29730,7 +30052,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -29834,7 +30156,7 @@
       "title": "arch: author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3119",
-      "updatedAt": "2026-12-22T06:13:10Z",
+      "updatedAt": "2026-12-22T12:57:46Z",
       "labels": [
         {
           "name": "unit",
@@ -29845,7 +30167,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -30136,7 +30458,7 @@
       "title": "arch: database-is-the-truth remainder \u2014 R-04 catalogue adoption issue, archive the retired seed script and the business_capability drop (R-04/R-15/R-16)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3117",
-      "updatedAt": "2026-12-22T06:13:09Z",
+      "updatedAt": "2026-12-22T12:57:49Z",
       "labels": [
         {
           "name": "unit",
@@ -30147,7 +30469,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T4",
           "color": "6E7781"
         }
       ],
@@ -30251,7 +30573,7 @@
       "title": "arch: author the adopted Table C strategy artefacts \u2014 BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3116",
-      "updatedAt": "2026-12-22T06:13:08Z",
+      "updatedAt": "2026-12-22T12:57:51Z",
       "labels": [
         {
           "name": "unit",
@@ -30262,7 +30584,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -30414,7 +30736,7 @@
       "title": "arch: extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3115",
-      "updatedAt": "2026-12-22T06:13:06Z",
+      "updatedAt": "2026-12-22T12:57:54Z",
       "labels": [
         {
           "name": "unit",
@@ -30425,7 +30747,7 @@
           "color": "FBCA04"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -30874,7 +31196,7 @@
       "title": "arch: adopt the Phase B Business layer in C-U9/C-U6 with new roles, RACI and bound views (P-BA-01/02/03/04/08)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3111",
-      "updatedAt": "2026-12-22T06:13:04Z",
+      "updatedAt": "2026-12-22T12:57:57Z",
       "labels": [
         {
           "name": "unit",
@@ -30885,7 +31207,7 @@
           "color": "D93F0B"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -31013,7 +31335,7 @@
       "title": "fix: issue-registry refresh mints only granted permissions and approves its parked PR run",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3106",
-      "updatedAt": "2026-12-22T10:24:32Z",
+      "updatedAt": "2026-12-22T12:57:59Z",
       "labels": [
         {
           "name": "unit",
@@ -34983,7 +35305,7 @@
       "title": "closure: remaining open closure-review items have one open catch-all owner unit",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3069",
-      "updatedAt": "2026-12-22T11:49:16Z",
+      "updatedAt": "2026-12-22T12:11:31Z",
       "labels": [
         {
           "name": "unit",
@@ -35098,7 +35420,7 @@
       "title": "closure: S07 artefact standard owns the two P1 findings",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3068",
-      "updatedAt": "2026-12-22T11:47:59Z",
+      "updatedAt": "2026-12-22T12:58:02Z",
       "labels": [
         {
           "name": "unit",
@@ -35107,6 +35429,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T4",
+          "color": "6E7781"
         },
         {
           "name": "S07",
@@ -35213,7 +35539,7 @@
       "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3067",
-      "updatedAt": "2026-12-20T08:29:25Z",
+      "updatedAt": "2026-12-22T12:58:05Z",
       "labels": [
         {
           "name": "unit",
@@ -35224,7 +35550,7 @@
           "color": "0E8A16"
         },
         {
-          "name": "T9",
+          "name": "T17",
           "color": "6E7781"
         }
       ],
@@ -35376,7 +35702,7 @@
       "title": "closure: T4 systemic and kata owns the three P1 findings v1-p6-2, v1-p6-4 and v1-p6-5",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3066",
-      "updatedAt": "2026-12-22T11:47:55Z",
+      "updatedAt": "2026-12-22T12:58:08Z",
       "labels": [
         {
           "name": "unit",
@@ -35515,7 +35841,7 @@
       "title": "closure: T2 decision ladder owns the two P1 findings v1-t2-3 and v1-t2-6",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3065",
-      "updatedAt": "2026-12-22T11:47:52Z",
+      "updatedAt": "2026-12-22T12:11:28Z",
       "labels": [
         {
           "name": "unit",
@@ -35630,7 +35956,7 @@
       "title": "closure: T10 governance gates own the five P1 findings v1-p83-1..5",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3064",
-      "updatedAt": "2026-12-22T11:47:48Z",
+      "updatedAt": "2026-12-22T12:58:10Z",
       "labels": [
         {
           "name": "unit",
@@ -35639,6 +35965,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T4",
+          "color": "6E7781"
         },
         {
           "name": "T10",
@@ -37984,7 +38314,7 @@
       "title": "walk: the cinematic world, model and directory rework is unpushed and 84 commits behind main",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3046",
-      "updatedAt": "2026-12-18T08:06:18Z",
+      "updatedAt": "2026-12-22T12:58:13Z",
       "labels": [
         {
           "name": "unit",
@@ -37993,6 +38323,10 @@
         {
           "name": "status:ready",
           "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "GEMBA-WALK",
@@ -49298,7 +49632,7 @@
       "title": "content: WP5 \u2014 orchestration, roles, UI and end-to-end proof",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2945",
-      "updatedAt": "2026-12-22T11:44:04Z",
+      "updatedAt": "2026-12-22T12:58:17Z",
       "labels": [
         {
           "name": "unit",
@@ -49307,6 +49641,10 @@
         {
           "name": "status:blocked",
           "color": "D93F0B"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "programme",
@@ -49549,13 +49887,21 @@
     {
       "number": 2944,
       "title": "content: WP4 \u2014 delivery adapters and governance (website, delivery lane, newsletter, video hand-off)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2944",
-      "updatedAt": "2026-12-18T12:22:25Z",
+      "updatedAt": "2026-12-22T12:53:25Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "programme",
@@ -49881,7 +50227,7 @@
       "title": "content: WP2 \u2014 figures, deterministic checks and shared multimedia assets",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2943",
-      "updatedAt": "2026-12-22T11:46:37Z",
+      "updatedAt": "2026-12-22T12:58:20Z",
       "labels": [
         {
           "name": "unit",
@@ -49890,6 +50236,10 @@
         {
           "name": "status:ready",
           "color": "0E8A16"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "programme",
@@ -50162,7 +50512,7 @@
       "title": "content: WP3 \u2014 browser QA report/gate and sandboxed build/verify",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2942",
-      "updatedAt": "2026-12-22T11:44:10Z",
+      "updatedAt": "2026-12-22T12:58:23Z",
       "labels": [
         {
           "name": "unit",
@@ -50171,6 +50521,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "programme",
@@ -51653,13 +52007,21 @@
     {
       "number": 2917,
       "title": "ci: validate a merge-queue group once \u2014 ruleset reconcile and superseded-generation sweep",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2917",
-      "updatedAt": "2026-12-18T12:22:23Z",
+      "updatedAt": "2026-12-22T12:53:27Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -63204,7 +63566,7 @@
       "title": "web: reconcile the plan workspace tabs after #2794 and #2699 (main image and web-gate red)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2828",
-      "updatedAt": "2026-12-22T11:44:13Z",
+      "updatedAt": "2026-12-22T12:58:26Z",
       "labels": [
         {
           "name": "unit",
@@ -63213,6 +63575,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -63292,7 +63658,7 @@
       "title": "claims: re-record the ledger to the 2026-12-15 published outputs index",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2827",
-      "updatedAt": "2026-12-22T11:44:16Z",
+      "updatedAt": "2026-12-22T12:58:30Z",
       "labels": [
         {
           "name": "unit",
@@ -63301,6 +63667,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -75277,7 +75647,7 @@
       "title": "record: re-seed the claims and closure ledgers for the live T17/T19F closure reviews",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2682",
-      "updatedAt": "2026-12-22T11:44:18Z",
+      "updatedAt": "2026-12-22T12:58:32Z",
       "labels": [
         {
           "name": "unit",
@@ -75421,7 +75791,7 @@
       "title": "work package: one work package completes end to end through six role agents",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2679",
-      "updatedAt": "2026-12-22T11:44:21Z",
+      "updatedAt": "2026-12-22T12:58:35Z",
       "labels": [
         {
           "name": "unit",
@@ -82822,7 +83192,7 @@
       "title": "actions: the 213 residual action claims close against their named owners",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2596",
-      "updatedAt": "2026-12-22T11:44:24Z",
+      "updatedAt": "2026-12-22T12:58:37Z",
       "labels": [
         {
           "name": "unit",
@@ -84746,11 +85116,15 @@
       "title": "Merge queue: compile once, fan the test phase across shards",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2575",
-      "updatedAt": "2026-12-22T11:46:56Z",
+      "updatedAt": "2026-12-22T12:58:40Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "status:not-ready",
@@ -97821,7 +98195,7 @@
       "title": "publish: the live YouTube proof \u2014 private upload, verify and retract",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2442",
-      "updatedAt": "2026-12-22T11:44:27Z",
+      "updatedAt": "2026-12-22T12:58:43Z",
       "labels": [
         {
           "name": "unit",
@@ -97830,6 +98204,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "M5A",
@@ -98014,7 +98392,7 @@
       "title": "connections: TENANT-PROVISIONING chunk \u2014 live registrations and tenant provisioning",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2441",
-      "updatedAt": "2026-12-17T09:03:28Z",
+      "updatedAt": "2026-12-22T12:58:46Z",
       "labels": [
         {
           "name": "unit",
@@ -98023,6 +98401,10 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "M5T",
@@ -101146,7 +101528,7 @@
       "title": "runs: lineage, checkpoint editing and restart-plan preview",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2417",
-      "updatedAt": "2026-12-22T11:46:42Z",
+      "updatedAt": "2026-12-22T12:58:49Z",
       "labels": [
         {
           "name": "unit",
@@ -101155,6 +101537,10 @@
         {
           "name": "status:ready",
           "color": "0E8A16"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "M5A",
@@ -120225,7 +120611,7 @@
       "title": "ci: the walk job installs Chromium on a Playwright-supported runner image so walk-gate is not blocked by an apt failure",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2202",
-      "updatedAt": "2026-12-22T11:44:36Z",
+      "updatedAt": "2026-12-22T12:58:52Z",
       "labels": [
         {
           "name": "unit",
@@ -126109,7 +126495,7 @@
       "title": "S2: the capture connector \u2014 a prospect from the website onto the live CRM board, and a Helpdesk ticket",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2125",
-      "updatedAt": "2026-12-22T11:44:47Z",
+      "updatedAt": "2026-12-22T12:58:54Z",
       "labels": [
         {
           "name": "unit",
@@ -128755,7 +129141,7 @@
       "title": "design family: web_design and web_design_v2 prove redesign \u2192 document end to end",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2120",
-      "updatedAt": "2026-12-22T11:46:46Z",
+      "updatedAt": "2026-12-22T12:58:57Z",
       "labels": [
         {
           "name": "unit",
@@ -128764,6 +129150,10 @@
         {
           "name": "status:ready",
           "color": "0E8A16"
+        },
+        {
+          "name": "T15",
+          "color": "6E7781"
         },
         {
           "name": "M5C",
@@ -153582,10 +153972,10 @@
     },
     {
       "number": 1963,
-      "title": "PMO register review \u2014 due by 2026-12-28",
+      "title": "PMO register review \u2014 due by 2026-12-29",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1963",
-      "updatedAt": "2026-12-21T13:28:43Z",
+      "updatedAt": "2026-12-22T12:55:01Z",
       "labels": []
     },
     {
@@ -166020,7 +166410,7 @@
       "title": "conformance: the design-pack data gate on main carries two closed T20 gaps",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1795",
-      "updatedAt": "2026-12-22T11:44:53Z",
+      "updatedAt": "2026-12-22T12:59:00Z",
       "labels": [
         {
           "name": "bug",
@@ -166033,6 +166423,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -168742,7 +169136,7 @@
       "title": "study: re-measure the programme page at the 2026-12-07 record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1750",
-      "updatedAt": "2026-12-22T11:44:56Z",
+      "updatedAt": "2026-12-22T12:59:02Z",
       "labels": [
         {
           "name": "unit",
@@ -213200,9 +213594,9 @@
     {
       "number": 1287,
       "title": "T13 \u2014 studio and record (tranche rollup)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1287",
-      "updatedAt": "2026-12-06T05:02:56Z",
+      "updatedAt": "2026-12-22T12:58:07Z",
       "labels": [
         {
           "name": "T13",
@@ -228342,7 +228736,7 @@
       "title": "programme: reopen GEMBA-WALK on its pending closure and restore the programme meta (R1)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1166",
-      "updatedAt": "2026-12-22T11:44:59Z",
+      "updatedAt": "2026-12-22T12:59:06Z",
       "labels": [
         {
           "name": "unit",
@@ -228351,6 +228745,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "programme",
@@ -228907,7 +229305,7 @@
       "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1163",
-      "updatedAt": "2026-12-22T11:45:02Z",
+      "updatedAt": "2026-12-22T12:59:09Z",
       "labels": [
         {
           "name": "unit",
@@ -228916,6 +229314,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -239870,7 +240272,7 @@
       "title": "programme: record the GEMBA-WALK charter, three baselines and registers live",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1061",
-      "updatedAt": "2026-12-22T11:45:05Z",
+      "updatedAt": "2026-12-22T12:59:11Z",
       "labels": [
         {
           "name": "unit",
@@ -239879,6 +240281,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "GEMBA-WALK",
@@ -244437,7 +244843,7 @@
       "title": "feat: the pack reads GitHub issues live, not from a committed copy",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/998",
-      "updatedAt": "2026-12-22T11:45:08Z",
+      "updatedAt": "2026-12-22T12:59:14Z",
       "labels": [
         {
           "name": "unit",
@@ -244446,6 +244852,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         }
       ],
       "readiness": {
@@ -250837,11 +251247,15 @@
       "title": "ci: the image build is the merge-latency critical path at 19\u201325 min \u2014 cache the release compiles",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/915",
-      "updatedAt": "2026-12-22T08:25:32Z",
+      "updatedAt": "2026-12-22T12:59:17Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "status:not-ready",
@@ -251035,11 +251449,15 @@
       "title": "ci: the code-gate suite partitions by the matrix size and runs four shards",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/911",
-      "updatedAt": "2026-12-22T10:23:54Z",
+      "updatedAt": "2026-12-22T12:59:20Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "status:not-ready",
@@ -252544,7 +252962,7 @@
       "title": "fix(walk): the registry test must allow a wing's rows",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/878",
-      "updatedAt": "2026-12-22T11:45:11Z",
+      "updatedAt": "2026-12-22T12:59:23Z",
       "labels": [
         {
           "name": "unit",
@@ -252553,6 +252971,10 @@
         {
           "name": "status:needs-human",
           "color": "5319E7"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
         },
         {
           "name": "GEMBA-WALK",
@@ -264784,16 +265206,24 @@
     {
       "number": 656,
       "title": "add: the L1 laya gate \u2014 the ladder builds the case, the engine makes the call, the decision cites it",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/656",
-      "updatedAt": "2026-12-18T12:19:33Z",
+      "updatedAt": "2026-12-22T12:53:28Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
           "name": "S21",
+          "color": "6E7781"
+        },
+        {
+          "name": "T9",
           "color": "6E7781"
         }
       ],
@@ -265924,7 +266354,7 @@
       "title": "fix: the router refuses unknown models, forwards the OpenAI knobs it documents, and every conveyor client honours Retry-After",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/626",
-      "updatedAt": "2026-12-22T11:49:25Z",
+      "updatedAt": "2026-12-22T12:59:27Z",
       "labels": [
         {
           "name": "unit",
@@ -265936,6 +266366,10 @@
         },
         {
           "name": "S13",
+          "color": "6E7781"
+        },
+        {
+          "name": "T8",
           "color": "6E7781"
         }
       ],
@@ -294071,7 +294505,7 @@
       "title": "T6 \u2014 Development project",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/80",
-      "updatedAt": "2026-12-22T11:45:19Z",
+      "updatedAt": "2026-12-22T12:59:30Z",
       "labels": [
         {
           "name": "unit",
@@ -294083,6 +294517,10 @@
         },
         {
           "name": "T6",
+          "color": "6E7781"
+        },
+        {
+          "name": "T11",
           "color": "6E7781"
         }
       ],
