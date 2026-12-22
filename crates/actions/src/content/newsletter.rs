@@ -638,9 +638,7 @@ fn check_href_scheme(value: &str) -> Result<(), String> {
         }
     }
     if let Some(colon) = compact.find(':') {
-        let separator = compact
-            .find(|ch: char| matches!(ch, '/' | '?' | '#'))
-            .unwrap_or(usize::MAX);
+        let separator = compact.find(['/', '?', '#']).unwrap_or(usize::MAX);
         if colon < separator {
             let scheme = &compact[..colon];
             if !matches!(scheme, "http" | "https" | "mailto" | "tel") {
@@ -784,11 +782,11 @@ fn validate_newsletter_html(html: &str) -> Result<(), String> {
             scan_html_text(&html[index..start], in_style)?;
         }
         let rest = &html[start..];
-        if rest.starts_with("<!--") {
-            let Some(end) = rest[4..].find("-->") else {
+        if let Some(inner) = rest.strip_prefix("<!--") {
+            let Some(end) = inner.find("-->") else {
                 return Err("the HTML contains an unterminated comment".to_owned());
             };
-            let body = &rest[4..4 + end];
+            let body = &inner[..end];
             let compact = normalize_html_css_for_scan(&decode_html_entities(body)?);
             if body.contains('<')
                 || body.contains('>')
