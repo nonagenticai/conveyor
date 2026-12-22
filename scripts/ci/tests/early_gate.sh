@@ -31,6 +31,7 @@ if [ "$rc" -eq 0 ] \
    && [[ "$out" == *"ok: fixture merge_proven"* ]] \
    && [[ "$out" == *"ok: fixture commit_msg_signoff"* ]] \
    && [[ "$out" == *"ok: fixture board"* ]] \
+   && [[ "$out" == *"ok: workflow pin"* ]] \
    && { [[ "$out" == *"ok: workflow lint"* ]] || [[ "$out" == *"SKIP: workflow lint"* ]]; }; then
   ok "EARLYGATE.1 clean tree passes the early gate offline and names its checks"
 else
@@ -72,6 +73,9 @@ fixture_repo() {
   cp "$REPO/.githooks/pre-push" "$dir/.githooks/pre-push"
   cp "$REPO/scripts/install-hooks.sh" "$dir/scripts/install-hooks.sh"
   cp "$REPO/scripts/ci/early-gate.sh" "$dir/scripts/ci/early-gate.sh"
+  cp "$REPO/scripts/ci/check-workflow-pins.py" "$dir/scripts/ci/check-workflow-pins.py"
+  cp "$REPO/scripts/ci/workflow-pins.json" "$dir/scripts/ci/workflow-pins.json"
+  cp "$REPO/.github/workflows/preflight.yml" "$dir/.github/workflows/preflight.yml"
   chmod +x "$dir/.githooks/pre-commit" "$dir/.githooks/commit-msg" "$dir/.githooks/pre-push" "$dir/scripts/install-hooks.sh" "$dir/scripts/ci/early-gate.sh"
   cat >"$dir/scripts/ci/ok.sh" <<'SH'
 #!/usr/bin/env bash
@@ -80,7 +84,7 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check; do
+  for fx in merge_proven commit_msg_signoff board install_hooks hook_lib_link install_hooks_libs push_check gate_remediation_wiring; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -89,6 +93,9 @@ SH
   done
   mkdir -p "$dir/.claude/hooks/tests"
   cat >"$dir/.claude/hooks/tests/test-unfinished-push-range.py" <<'PY'
+print("ok")
+PY
+  cat >"$dir/.claude/hooks/tests/test-foreign-claim.py" <<'PY'
 print("ok")
 PY
   cat >"$dir/.github/workflows/ok.yml" <<'YML'
