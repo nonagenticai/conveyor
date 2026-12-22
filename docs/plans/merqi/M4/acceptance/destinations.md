@@ -51,8 +51,9 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   @verify=C3UI.2) reading `campaign.list`/`campaign.get`, `gtm.plan_list`/`gtm.cadence_list`/
   `gtm.run_list` and `lead.handover_list`/`lead.qualification_get`/`lead.handover_get` with four
   states and honest absence panels (no served GTM measurement read exists; no fixture data). The
-  walk census/rooms re-freeze and the browser e2e verdict remain pending (preflight); no live
-  destination is claimed.
+  walk census was re-frozen at 87 routes / 1273 actions (`d3a44baca4`, including the marketing
+  walk destination); the browser e2e verdict remains pending (preflight); no live destination is
+  claimed.
 
 ## Sources
 

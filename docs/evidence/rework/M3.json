@@ -407,7 +407,7 @@
     "gate (P0): the gate check 'M3-baseline' did not pass; the gate check 'M3-contract' did not pass; the gate check 'M3-review' did not pass; the gate check 'M3-pi-cadence' did not pass; the gate check 'M3-wsjf' did not pass; the gate check 'M3-demo-credits' did not pass; the gate check 'M3-artefact-standard' did not pass; the gate check 'M3-rework' did not pass"
   ],
   "gate": "a lead is a typed card with linked contact/company cards and a sales procedure runs end to end",
-  "generated_at": "2026-12-22T14:59:35.976335+00:00",
+  "generated_at": "2026-12-22T15:09:26.765423+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M3.toml",
   "name": "Sales capability",

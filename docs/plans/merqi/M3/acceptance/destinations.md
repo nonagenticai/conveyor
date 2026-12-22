@@ -59,9 +59,10 @@ From `docs/plans/merqi/M0/briefs/M3-sales-capability.md`:
   (`apps/web/src/screens/sales.rs`, `apps/web/e2e/sales.spec.ts` @verify=C3UI.1) reading the
   served `pipeline.get`, `company.get`, `contact.get`/`contact.links`, `opportunity.get`,
   `deal.get`, `sdr.policy_get` and `lead.handover_list` actions with four states and no fixture
-  data. **What is still not claimed:** the walk census/rooms await the peer Stream D re-freeze,
-  the browser e2e verdict and deployed rendering are not measured here (preflight pending),
-  and the "run is visible in the manifest and both clients" clause of M3.1 remains live-pending.
+  data. **Walk census:** re-frozen at 87 routes / 1273 actions (`d3a44baca4`; the sales and
+  strategy-rooms walk destinations are registered there). **What is still not claimed:** the
+  browser e2e verdict and deployed rendering are not measured here (preflight pending), and the
+  "run is visible in the manifest and both clients" clause of M3.1 remains live-pending.
 
 ## Sources
 

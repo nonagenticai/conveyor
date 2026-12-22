@@ -349,7 +349,7 @@
     "gate (P0): the gate check 'W1.1' did not pass; the gate check 'W1.2' did not pass; the gate check 'W1.3' did not pass; the gate check 'W1.4' did not pass; the gate check 'W1.5' did not pass; the gate check 'W1.6' did not pass; the gate check 'W1.7' did not pass; the gate check 'W1.8' did not pass; the gate check 'W1-baseline' did not pass; the gate check 'W1-contract' did not pass; the gate check 'W1-review' did not pass; the gate check 'W1-wsjf' did not pass; the gate check 'W1-demo-credits' did not pass; the gate check 'W1-artefact-standard' did not pass; the gate check 'W1-rework' did not pass"
   ],
   "gate": "a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting",
-  "generated_at": "2026-12-22T15:00:09.965627+00:00",
+  "generated_at": "2026-12-22T15:09:45.395780+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/W1.toml",
   "name": "Web presence",
