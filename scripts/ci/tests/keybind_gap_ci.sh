@@ -1062,8 +1062,15 @@ fi
 # without a real report.
 if [ "$only" = "KBR.CI.1993" ] || [ "$only" = "suite-stays-green" ]; then
   report="${2:-}"
-  # No path given: the local full-suite report, else the web-junit artifact scenario-attest
-  # downloaded for this head ($WORK/web-junit or $RUNNER_TEMP/web-junit). Never a synthetic report.
+  # No path given: the local full-suite report, the web-junit files scenario-attest downloaded
+  # for this head (CONVEYOR_WEB_JUNIT, colon-separated), or the same under $WORK / $RUNNER_TEMP.
+  # Never a synthetic report.
+  if [ -z "$report" ] && [ -n "${CONVEYOR_WEB_JUNIT:-}" ]; then
+    found=$(printf '%s' "$CONVEYOR_WEB_JUNIT" | tr ':' '\n' | while IFS= read -r candidate; do
+      [ -f "$candidate" ] && { printf '%s\n' "$candidate"; break; }
+    done)
+    [ -n "$found" ] && report="$found"
+  fi
   if [ -z "$report" ]; then
     if [ -f apps/web/test-results/junit.xml ]; then
       report=apps/web/test-results/junit.xml
@@ -1107,11 +1114,17 @@ tests = sum(int(s.get("tests", "0") or 0) for s in suites)
 failures = sum(int(s.get("failures", "0") or 0) for s in suites)
 errors = sum(int(s.get("errors", "0") or 0) for s in suites)
 skipped = sum(int(s.get("skipped", "0") or 0) for s in suites)
-if tests <= 0:
-    raise SystemExit(f"the report carries no tests: {path}")
+# The unfiltered suite spans every spec file (113 testsuites / 613 tests on 2026-12-22); a
+# filtered one-spec or all-skipped report must not prove "the full suite stays green".
+if len(suites) < 50:
+    raise SystemExit(
+        f"only {len(suites)} testsuite(s) in {path}: this is not the full e2e suite report"
+    )
+if tests - skipped <= 0:
+    raise SystemExit(f"no executed tests ({tests} tests, {skipped} skipped) in {path}")
 if failures or errors:
     raise SystemExit(f"{tests} tests, {failures} failures, {errors} errors in {path}")
-print(f"{tests} tests, {skipped} skipped, 0 failures, 0 errors")
+print(f"{len(suites)} suites, {tests} tests, {skipped} skipped, 0 failures, 0 errors")
 PY
 )
     py_rc=$?

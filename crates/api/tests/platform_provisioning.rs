@@ -693,6 +693,7 @@ async fn removal_revokes_outstanding_tokens() {
 async fn removal_retry_is_idempotent() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed(&pg, "dev-b", "bob", "Bob").await;
     make_super_admin(&pg, "alice").await;
     let (stub, stub_tenant) = start_stub(false).await;
     let running = support::Running::start_with_config(config_with_services(&pg, &stub)).await;
@@ -785,6 +786,20 @@ async fn removal_retry_is_idempotent() {
     .await
     .expect("delete the blocking invite");
     tx.commit().await.expect("commit unblock");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/removal-retry", row.id),
+            Some("dev:bob"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 403,
+        "a non-super-admin must be refused on removal-retry: {body}"
+    );
 
     let (status, body) = running
         .http(
@@ -968,6 +983,37 @@ async fn stuck_request_resolves_with_outcome() {
         .await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "retry_budget_not_exhausted");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/retry", stuck.id),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "a request past its retry budget refuses another retry: {body}"
+    );
+    assert_eq!(body["type"], "retry_budget_exhausted");
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/signup-approvals/{}/resolve", stuck.id),
+            Some("dev:alice"),
+            &[],
+            Some(json!({
+                "outcome": "removed",
+                "reason": "resolve must not claim a removal it did not do",
+                "evidence": ["ticket:2440"]
+            })),
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_request_body");
 
     let (status, body) = running
         .http(

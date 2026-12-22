@@ -225,6 +225,12 @@ assert "pub async fn delete_named_tx" in secret
 assert '"licence.token"' in route
 assert "platform_delete_user" in migration and "platform_delete_tenant" in migration
 assert "SECURITY DEFINER" in migration
+assert "SET search_path = pg_catalog, public" in migration
+assert "OWNER TO conveyor_migrate" in migration
+assert "REVOKE ALL ON FUNCTION platform_delete_user(uuid) FROM PUBLIC" in migration
+assert "GRANT EXECUTE ON FUNCTION platform_delete_user(uuid) TO conveyor_runtime" in migration
+assert "s.removal->>'state' IN ('pending', 'failed', 'blocked')" in migration
+assert "s.removal->>'kind' = 'removal'" in migration
 assert ("@verify" "=PRV.P3.1") in test
 assert "async fn removal_revokes_outstanding_tokens(" in test
 PY
@@ -246,6 +252,7 @@ assert "pub async fn update_removal" in store and "pub async fn mark_removed" in
 assert "SET status = 'removed', removal = $2" in store
 assert "WHERE id = $1 AND status = 'approved' AND removal IS NULL" in store
 assert "removal_not_recorded" in route
+assert "pg_try_advisory_lock" in route and "pg_advisory_unlock" in route
 assert ("@verify" "=PRV.P3.2") in test
 assert "async fn removal_retry_is_idempotent(" in test
 PY
@@ -265,7 +272,10 @@ assert "pub async fn resolve(" in route and 'routes::signup::resolve' in lib
 assert "PROVISIONING_RETRY_BUDGET" in store
 assert "async fn resolve_stuck_core(" in route
 assert "RESOLVE_OUTCOMES" in route
+assert 'const RESOLVE_OUTCOMES: [&str; 2] = ["abandoned", "rejected"];' in route
 assert "retry_budget_not_exhausted" in route
+assert "retry_budget_exhausted" in route
+assert "record_step_failure(&state.pool, id, &steps)" in route
 assert ("@verify" "=PRV.P3.3") in test
 assert "async fn stuck_request_resolves_with_outcome(" in test
 PY
