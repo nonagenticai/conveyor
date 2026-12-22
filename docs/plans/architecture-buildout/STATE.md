@@ -1935,3 +1935,40 @@ coverage.*, skills-assessment pack, maturity plan, pr-arch tests, harness wiring
 - **NOT THIS LANE:** CONTENT newsletter WP4 (#2944 status:claimed by another lane); UML
   STUDIO/W2V-GAP/W2V-UI binding (needs a component_diagram diagram-type row — peer diagram surface);
   UML 2.5.1 profile extension (crates/domain/src/profile/** peer); MSP/SAFe build-outs; live publishes.
+
+#### Session 23 bug-hunt addendum (2026-12-22, joint with `togaf-architecture-buildout`; local only)
+
+Current counts supersede the row above: **261 migrations** through `0266_campaign_budget_fk_and_role_check.sql`
+(0262 deliberately absent, reserved in `s07_schema`), pin 266, next free 0267; catalogue 357 tables /
+4438 columns / 1704 glossary / 344 force-RLS / **866 FK on 319 entities**; lifecycle 108 append-only /
+240 mutable / 9 configuration; actions **1327 / 220 families**.
+
+- **Pre-push compile (guarded, interactive):** `cargo-guard.py test --locked -p conveyor-actions --test integration --no-run`
+  exit 0 (2m44s, 5 warnings; `/tmp/testcompile4.log`); `cargo-guard.py test --workspace --no-run` exit 0
+  (0 errors; `/tmp/testcompile5.log`). Compile classes fixed: extra 7th `None` in `models.publish` invoke calls
+  (`campaign_management.rs`, `campaign_diagnostics.rs`), `data_maturity.rs` `seed_kata` visibility,
+  `DataMaturityDimensionOut` `PartialEq`, `base64::Engine` import (`gtm.rs`), `ActionError.code` `&str` (`sdr.rs`),
+  unused warnings (`governance_reads.rs` counts, `m6_m2_reads.rs`, `coverage_family.rs`, `pr-arch-14.rs`).
+  Commits `5e4aec7cdb`, `bb03da9fd3`, `1ab836cae0`, `44dfe3bb08`.
+- **Runtime audit (validator-deep, read-only) findings fixed in `917c3aefbd`:**
+  `campaign.update` budget reference must exist and belong to the same campaign (`budget_missing` /
+  `budget_mismatch`, test in `campaign_management.rs`; commit `19e0ed11dc`); `0262` added to
+  `RESERVED_GAPS` in `crates/store/tests/s07_schema.rs` (the gap check ran red without it); the four
+  `campaign.budget_*`/`usage_get` inputs closed with `deny_unknown_fields` (the usage_get unknown-metric 422
+  test otherwise passed); `pricing.template_set` stores inline `body_template` verbatim (trailing newline
+  kept); `m6_m2_reads.rs` approval-policy `versioned` assertions set to `true` (0215 has `version`).
+- **Served spec:** binary rebuilt with `cargo-guard.py build --locked -p conveyor-server --bin conveyor`;
+  `scripts/ci/served-spec-lock.sh --binary <target/claude/debug/conveyor> --write` refreshed only the four
+  closed campaign.budget route hashes (1382 operations); `--check` exit 0; `CU1.12` exit 0. Commit `4978a8b05d`.
+- **Docs pack:** `python3 docs/design/scripts/build-docs.py` rebuilt; `--check` exit 0 (2429 sources, 0 failures);
+  `node docs/design/scripts/check-docs.cjs` exit 0 (13/13).
+- **REPORT-ALL `design-pack.sh --data` sweep:** 4 reds, all live/CI-only, none a local-source defect:
+  `register_review.sh`, `seed_adr_register.sh`, `record_hygiene.sh` — ADR-0041 has no
+  `governed_asset(kind='adr')` row in the published snapshot (live seed + publish pending; prepared pack
+  `docs/evidence/architecture-buildout/adr-0041-seed/`); `shortcut_rollup.sh all` RUP-SHORTCUT.6 — content-bound
+  gate evidence stale for T16/T2/T4 (`crates/actions/tests/support/mod.rs`, `crates/actions/src/invoke.rs`)
+  and GEMBA-WALK (`docs/evidence/walk-census.json`), requiring `gate-evidence.yml --run` on GitHub after push.
+- **OPEN / BLOCKED:** no push/PR/GitHub/live writes; runtime test execution and migrations 0258–0266 remain
+  preflight/live-pending; the 4 sweep reds above resolve only after push (gate-evidence run) and live seed/publish.
+- **NEXT (this lane):** owner approval to push -> preflight compile/clippy/test loop -> `gate-evidence.yml --run`
+  for T16/T2/T4/GEMBA -> `gate-affected.sh` + one non-draft lane PR.
