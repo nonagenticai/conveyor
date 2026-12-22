@@ -1304,6 +1304,28 @@ async fn resolve_bound(
             return Err(config_invalid("benchmark_case_id must be a uuid string"));
         }
     };
+    // A well-formed uuid is not enough: the case must exist in this tenant before the manifest
+    // is written, so an unknown id is a typed config refusal and leaves no orphan manifest call.
+    if let Some(case_id) = benchmark_case_id {
+        let mut case_tx = store::begin_scoped_read_only(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %case_id, "agent.run: begin the benchmark case read");
+                ActionError::internal()
+            })?;
+        match store::benchmark::session_case_tx(&mut case_tx, tenant, case_id).await {
+            Ok(_) => {}
+            Err(store::benchmark::BenchmarkStoreError::NotFound { .. }) => {
+                return Err(config_invalid(format!(
+                    "benchmark_case_id {case_id} is not a known benchmark case"
+                )));
+            }
+            Err(error) => {
+                tracing::error!(%error, %case_id, "agent.run: read the benchmark case");
+                return Err(ActionError::internal());
+            }
+        }
+    }
 
     // The resolved path has exactly one source for the system message: the catalogue (SPEC D27).
     // A caller-supplied one here would make the compiled prompt and the input two truths, so it
