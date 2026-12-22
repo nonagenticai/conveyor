@@ -1091,3 +1091,56 @@ for PR time; merge origin/main into the worktree.
   `organisation.rs` counts and the role seeds waits for the owner-approved PR; no live re-seed,
   procedure publication, artefact approval or agent creation (role-text evidence agent_id null);
   `served-spec.lock.json` stale, left for PR time; design-pack `--data` not run.
+
+### Session 17b (2026-12-22) — `conveyor-strategy-buildout`: remaining arch + marketing WPs (decision packs, DU4, Wave D/E, served-spec)
+
+Owner direction this session: decision packs first, then parallel disjoint streams; lift ruling 26
+all the way for local authoring; prepare #3165 DU4 locally now; refresh served-spec.lock.json via
+the sanctioned interactive cargo-guard route. Local-only: no push, no PR, no GitHub/live writes.
+
+- **Phase 0 decision packs (`c9644fa0e5`)**: #3186 PT-1 `docs/evidence/architecture-buildout/pt1-benefit-baselines/`
+  (BL-01…BL-05 all measured `unavailable` with read-only probes/reasons, owner disposition pending,
+  `benefit_baselines_pt1.sh` PT1BASE.1–2); #3342 C1 `docs/evidence/architecture-buildout/c1-baseline-model/`
+  (measured contradiction, Options A/B with unapplied diffs, recommendation Option B — owner choice
+  still pending; harness not yet authored). validator-deep PASS-WITH-FINDINGS → fixed (store-guard
+  wording, owner-recorded disposition branch, C1 hunk/citation fixes).
+- **#3185 PT-2 (`d67432e228`)**: read-only live re-measure 2026-12-22 (153 live contracts, 175
+  reviews, 53 covered / 100 uncovered across 54 projects; 127 projects / 54 with / 73 without live
+  contract; 0 waivers, 0 self-reviews); prepared P2 review/waiver/disposition and P3 contract-gap
+  plans (73 rows; 16 request+approve / 57 explicit reason; 17 active null-`adm_phase` are a
+  measurement gap, not "no contract required"); `phase_g_compliance_coverage.sh` PT2GOV.1–3.
+  validator-deep PASS-WITH-FINDINGS → fixed (contracts_supersede takes only id, null-phase rule +
+  BL-P3-4 + fixture, pure Q15/Q15b/Q15c SQL, deployment protocol block).
+- **#3182 PF-1 v5 page successor (`325520369e`, `ba5ed958a7`)**: `docs/architecture/principles/successor-page.v5.md|json`
+  (33 AP entries, v4 body untouched), prepared receipt `principles-v5-page-successor.prepared.json`,
+  `principles_page_successor.sh` PF5PAGE.1–3 (`ok:` lines for scenario_attest, dynamic
+  verify-claims summary + ledger cross-check); publish/verify-claims --live live-pending.
+- **#3183 D100 register (`29dabe80c2`)**: prepared `spec-d100` row (content hash `880035c3…`),
+  109-row seed check, measured pack 118 adr rows without spec-d100, prepared `decisions.*` apply
+  (idempotent) live-pending; `d100_live_register.sh` D100REG.1–2.
+- **DU4 #3165 (`6dc8252d1a`, `1a4583b643`)**: `migrations/0245_drop_business_capability.sql` (clean
+  DROP, 241 migrations), `migrate.rs` ledger 245, catalogue regenerated 308→307 tables / 3811→3799
+  cols / 294 force-RLS / 215 mutable / 650 FK on 268 entities / 1526 glossary terms; DU4.2 re-point
+  verified (no code/test requires the table; seed already re-pointed); rollback plan
+  `backward_compatible=false` + `restore_path`; `arch_drop_business_capability.sh` DU4.1–3;
+  `architecture.js` captions + diagram sources/SVGs re-rendered; WFK.2 245/241; DBT.2 updated for
+  the 0245 canonical drop + negative fixtures; remainder doc next free 0246; validator-deep NO →
+  all blocking/medium findings fixed; PU3.5 + data_architecture_review 10/10 green after peer merge.
+- **Marketing lifted (ruling 26), Wave D/E (`9836b0ba5e`, `22af29bc6f`, `aaadd7201b`)**: M3 four
+  verify docs, M6 two docs, M7 three docs (+ acceptance descriptions cleaned); Wave E local
+  definitions `docs/plans/merqi/wave-e/` (WVE.1–8) and `merqi_wave_e_definitions.sh`; Wave D D2
+  `d2-article.md` + `merqi_wave_d2_article.sh` WVD2.1–2 with the four closed blog blockers recorded;
+  five merqi harnesses wired into acceptance/programme TOMLs (unique check ids incl.
+  M5A-MVDOC2/M5B-MVDOC2/M5C-MVDOC2) and `scripts/ci/design-pack.sh` DATA (258 commands, 86/86/86);
+  new arch harnesses also in DATA (PT2GOV.1–3, PF5PAGE.1–3, D100REG.1–2, PT1BASE.1–2, WVE all).
+  C2+C3 audit PASS-WITH-FINDINGS (ruling 20/23 attribution, sales-pipeline seed facts, media paths,
+  meta.measured_status, locales site.verify wording, paid-gate citation, lead.intake) → fixed.
+  C1 audit PASS-WITH-FINDINGS (duplicate MVDOC.2, M5C check, ok: lines, D2 lift consistency) → fixed.
+- **Peer merge (`30e6332b83`)**: origin/main 0dac9c8864 merged by session 18 (1205 actions / 206
+  families; current-state 1205/206, 307 tables/241 migrations); PU3.5 + data_architecture_review
+  10/10 green at `1a4583b643`.
+- **OPEN / BLOCKED**: Stream D served-spec.lock.json refresh via cargo-guard build queued behind
+  other sessions' slot holders (post-merge refresh still needed: lock/walk census/GEMBA gate still
+  at the 1204-action census); no push/PR/GitHub writes; #3342 owner choice A/B pending; #3186
+  owner disposition pending; all live acts (migrations 0243–0245, publishes, approvals, tenant-A
+  authoring, Wave D runs, pins) live-pending; Rust compile/tests pending preflight.
