@@ -73,6 +73,10 @@ const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
 const LANGUAGE: &str = "en";
 /// The `meta.diagram_kind` key a UML view is rebuilt from.
 const DIAGRAM_KIND: &str = "diagram_kind";
+/// The `meta.viewpoint` key a view's viewpoint is rebuilt from.
+const VIEWPOINT: &str = "viewpoint";
+/// The `meta.metamodel` key a view's metamodel is rebuilt from.
+const METAMODEL: &str = "metamodel";
 /// The `xmi:Extension` extender name the UML views travel under.
 const EXTENDER: &str = "conveyor";
 
@@ -295,6 +299,10 @@ pub struct ImportedView {
     pub name: String,
     /// The UML diagram family, when the document names one.
     pub diagram_kind: Option<String>,
+    /// The ArchiMate viewpoint, when the document names one.
+    pub viewpoint: Option<String>,
+    /// The metamodel, when the document names one.
+    pub metamodel: Option<String>,
     /// The objects on the view.
     pub objects: Vec<ImportedObject>,
     /// The connectors between them.
@@ -795,14 +803,27 @@ fn write_archimate_view(
     relationship_ids: &BTreeSet<Uuid>,
     unsupported: &mut Vec<Unsupported>,
 ) -> Result<(), RenderError> {
-    start(
-        writer,
-        "view",
-        &[
-            ("identifier", ids::view(view.id)),
-            ("xsi:type", "Diagram".to_owned()),
-        ],
-    )?;
+    let mut attributes = vec![
+        ("identifier", ids::view(view.id)),
+        ("xsi:type", "Diagram".to_owned()),
+    ];
+    if let Some(viewpoint) = view
+        .meta
+        .get(VIEWPOINT)
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+    {
+        attributes.push(("viewpoint", viewpoint.to_owned()));
+    }
+    if let Some(metamodel) = view
+        .meta
+        .get(METAMODEL)
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+    {
+        attributes.push(("metamodel", metamodel.to_owned()));
+    }
+    start(writer, "view", &attributes)?;
     if !view.name.is_empty() {
         text_element(
             writer,
@@ -1255,6 +1276,22 @@ fn write_uml_view(
     ];
     if let Some(diagram_kind) = view.meta.get(DIAGRAM_KIND).and_then(Value::as_str) {
         attributes.push(("diagramKind", diagram_kind.to_owned()));
+    }
+    if let Some(viewpoint) = view
+        .meta
+        .get(VIEWPOINT)
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+    {
+        attributes.push(("viewpoint", viewpoint.to_owned()));
+    }
+    if let Some(metamodel) = view
+        .meta
+        .get(METAMODEL)
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+    {
+        attributes.push(("metamodel", metamodel.to_owned()));
     }
     start(writer, "view", &attributes)?;
 
@@ -1964,11 +2001,18 @@ fn read_archimate_view(
     reader.nodes(&node.children, None)?;
     let connections = reader.connections(node, relationships)?;
     let objects = reader.objects;
+    let read_meta = |key: &str| -> Option<String> {
+        node.attribute(key)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
     Ok(Some(ImportedView {
         id: map_id(&raw),
         kind: "archimate_view".to_owned(),
         name,
         diagram_kind: None,
+        viewpoint: read_meta(VIEWPOINT),
+        metamodel: read_meta(METAMODEL),
         objects,
         connections,
     }))
@@ -2426,6 +2470,11 @@ fn read_uml_view(
         });
     }
 
+    let read_meta = |key: &str| -> Option<String> {
+        node.attribute(key)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
     Ok(Some(ImportedView {
         id: map_id(&raw),
         kind: node.attribute("kind").unwrap_or("uml_diagram").to_owned(),
@@ -2434,6 +2483,8 @@ fn read_uml_view(
             .attribute("diagramKind")
             .map(str::to_owned)
             .filter(|kind| !kind.is_empty()),
+        viewpoint: read_meta(VIEWPOINT),
+        metamodel: read_meta(METAMODEL),
         objects,
         connections,
     }))

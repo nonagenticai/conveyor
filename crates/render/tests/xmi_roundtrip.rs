@@ -243,11 +243,19 @@ fn stored(imported: &ImportedModel, model_id: Uuid) -> ModelSnapshot {
                 id: view_ids[&view.id],
                 kind: view.kind.clone(),
                 name: view.name.clone(),
-                meta: view
-                    .diagram_kind
-                    .as_ref()
-                    .map(|kind| json!({ "diagram_kind": kind }))
-                    .unwrap_or_else(|| json!({})),
+                meta: {
+                    let mut meta = serde_json::Map::new();
+                    if let Some(kind) = &view.diagram_kind {
+                        meta.insert("diagram_kind".to_owned(), json!(kind));
+                    }
+                    if let Some(viewpoint) = &view.viewpoint {
+                        meta.insert("viewpoint".to_owned(), json!(viewpoint));
+                    }
+                    if let Some(metamodel) = &view.metamodel {
+                        meta.insert("metamodel".to_owned(), json!(metamodel));
+                    }
+                    serde_json::Value::Object(meta)
+                },
                 objects: view
                     .objects
                     .iter()
@@ -391,6 +399,95 @@ fn archimate_round_trip_is_canonically_equal() {
     assert_eq!(
         imported.views[0].connections.len(),
         model.views[0].connections.len()
+    );
+}
+
+/// Guarantee 2 — an ArchiMate view's `meta.viewpoint` and `meta.metamodel` travel through the
+/// XMI round trip instead of being lost on import.
+#[test]
+fn an_archimate_view_viewpoint_and_metamodel_survive_the_round_trip() {
+    let element_id = Uuid::from_u128(0x7101);
+    let view_id = Uuid::from_u128(0x7102);
+    let object_id = Uuid::from_u128(0x7103);
+    let model = ModelSnapshot {
+        model: SnapshotModel {
+            id: Uuid::from_u128(0x7100),
+            language: "archimate".to_owned(),
+            language_version: "3.2".to_owned(),
+            title: "View metadata".to_owned(),
+            description: String::new(),
+            meta: json!({}),
+        },
+        elements: vec![SnapshotElement {
+            id: element_id,
+            kind: "capability".to_owned(),
+            name: "Serve".to_owned(),
+            documentation: String::new(),
+            parent_element_id: None,
+            meta: json!({}),
+        }],
+        relationships: Vec::new(),
+        views: vec![SnapshotView {
+            id: view_id,
+            kind: "archimate_view".to_owned(),
+            name: "Capability view".to_owned(),
+            meta: json!({"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"}),
+            objects: vec![SnapshotObject {
+                id: object_id,
+                element_id: Some(element_id),
+                parent_object_id: None,
+                kind: "element".to_owned(),
+                bounds: json!({"x": 10.0, "y": 20.0, "w": 180.0, "h": 90.0}),
+                style: json!({}),
+                label: None,
+                position: 0.0,
+            }],
+            connections: Vec::new(),
+        }],
+    };
+
+    let exported = export_xmi(&model).expect("export the view metadata model");
+    assert!(
+        exported.unsupported.is_empty(),
+        "{:?}",
+        exported.unsupported
+    );
+    assert!(
+        exported.xml.contains(r#"viewpoint="Capability Map""#),
+        "{}",
+        exported.xml
+    );
+    assert!(
+        exported.xml.contains(r#"metamodel="ArchiMate 3.2""#),
+        "{}",
+        exported.xml
+    );
+
+    let imported = import_xmi(&exported.xml).expect("import the view metadata model");
+    assert_eq!(imported.views.len(), 1);
+    assert_eq!(imported.views[0].kind, "archimate_view");
+    assert_eq!(
+        imported.views[0].viewpoint.as_deref(),
+        Some("Capability Map")
+    );
+    assert_eq!(
+        imported.views[0].metamodel.as_deref(),
+        Some("ArchiMate 3.2")
+    );
+    assert_eq!(imported.views[0].objects.len(), 1);
+
+    // Through the store's fresh ids the metadata is still re-exported.
+    let rebuilt = stored(&imported, model.model.id);
+    let reexported = export_xmi(&rebuilt).expect("re-export the stored model");
+    assert!(
+        reexported.xml.contains(r#"viewpoint="Capability Map""#),
+        "{}",
+        reexported.xml
+    );
+    assert!(
+        reexported.xml.contains(r#"metamodel="ArchiMate 3.2""#),
+        "{}",
+        reexported.xml
     );
 }
 

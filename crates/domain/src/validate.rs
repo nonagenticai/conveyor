@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::model::{ModelSnapshot, SnapshotElement};
-use crate::profile::{Language, Layer, Profile, RelationshipRule, archimate};
+use crate::profile::{Language, Layer, Profile, RelationshipRule, archimate, viewpoints};
 
 /// How a finding should be read. `Error` means the model is not publishable as-is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,6 +52,14 @@ pub enum FindingCode {
     ViewConnectionMissingRelationship,
     /// A view connection names an object that is not on its view.
     DanglingViewObject,
+    /// A view object draws an element the model does not hold.
+    ViewObjectMissingElement,
+    /// A view object names a parent object that is not on its view.
+    ViewObjectMissingParent,
+    /// A drawn element kind is not a subject of the UML view's diagram family.
+    DiagramElementNotInFamily,
+    /// An ArchiMate view names a `meta.viewpoint` outside the viewpoint catalogue.
+    UnknownViewpoint,
     /// An element names a governed asset that is not in the tenant.
     GovernedAssetMissing,
     /// An element's name has drifted from the governed asset's title.
@@ -70,6 +78,9 @@ pub enum FindingCode {
     /// A BPMN exclusive, inclusive or event-based gateway offers two outgoing flows with the
     /// same outcome name. conveyor#1577 rule `duplicate_outcome_name`.
     DuplicateOutcomeName,
+    /// A BPMN sequence or message flow names an endpoint that is in the model but is not a
+    /// flow node (a pool or lane is a container, not a flow endpoint).
+    FlowEndpointNotFlowNode,
 }
 
 impl FindingCode {
@@ -85,6 +96,10 @@ impl FindingCode {
                 "view_connection_missing_relationship"
             }
             FindingCode::DanglingViewObject => "dangling_view_object",
+            FindingCode::ViewObjectMissingElement => "view_object_missing_element",
+            FindingCode::ViewObjectMissingParent => "view_object_missing_parent",
+            FindingCode::DiagramElementNotInFamily => "diagram_element_not_in_family",
+            FindingCode::UnknownViewpoint => "unknown_viewpoint",
             FindingCode::GovernedAssetMissing => "governed_asset_missing",
             FindingCode::GovernedAssetTitleMismatch => "governed_asset_title_mismatch",
             FindingCode::UnresolvedEndpoint => "unresolved_endpoint",
@@ -92,6 +107,7 @@ impl FindingCode {
             FindingCode::UnreachableNode => "unreachable_node",
             FindingCode::UnboundedLoop => "unbounded_loop",
             FindingCode::DuplicateOutcomeName => "duplicate_outcome_name",
+            FindingCode::FlowEndpointNotFlowNode => "flow_endpoint_not_flow_node",
         }
     }
 }
@@ -411,11 +427,32 @@ fn check_relationships(
     }
 }
 
+/// The documented drawn-element subjects of the five UML diagram families
+/// (`uml-modeller` SKILL `### Diagram families`), or `None` for an unknown family.
+///
+/// The package family's documented subject is "packages and their dependencies": it carries no
+/// extra element kind beyond `package`, so classes are deliberately not admitted there.
+fn uml_family_element_kinds(diagram_kind: &str) -> Option<&'static [&'static str]> {
+    match diagram_kind {
+        "class" => Some(&["class", "interface", "enumeration", "datatype"]),
+        "package" => Some(&["package"]),
+        "component" => Some(&["component", "interface"]),
+        "use_case" => Some(&["actor", "use_case"]),
+        "sequence" => Some(&["lifeline"]),
+        _ => None,
+    }
+}
+
 fn check_views(snapshot: &ModelSnapshot, profile: &Profile, findings: &mut Vec<Finding>) {
     let relationship_ids: BTreeSet<Uuid> = snapshot
         .relationships
         .iter()
         .map(|relationship| relationship.id)
+        .collect();
+    let element_kinds: BTreeMap<Uuid, &str> = snapshot
+        .elements
+        .iter()
+        .map(|element| (element.id, element.kind.as_str()))
         .collect();
 
     for view in &snapshot.views {
@@ -451,7 +488,94 @@ fn check_views(snapshot: &ModelSnapshot, profile: &Profile, findings: &mut Vec<F
             });
         }
 
+        // An ArchiMate view's `meta.viewpoint`, when present and non-empty, must name a known
+        // viewpoint (a registry id/name or an authored conveyor name). Presence is not required.
+        if profile.language == Language::Archimate
+            && matches!(view.kind.as_str(), "archimate_view" | "diagram")
+            && let Some(viewpoint) = view
+                .meta
+                .get("viewpoint")
+                .and_then(serde_json::Value::as_str)
+                .map(str::trim)
+                .filter(|viewpoint| !viewpoint.is_empty())
+            && !viewpoints::is_known_viewpoint(viewpoint)
+        {
+            findings.push(Finding {
+                code: FindingCode::UnknownViewpoint,
+                severity: Severity::Error,
+                element_id: None,
+                relationship_id: None,
+                pointer: format!("/views/{}/meta/viewpoint", view.id),
+                message: format!(
+                    "viewpoint {viewpoint:?} is not in the ArchiMate 3.2 viewpoint catalogue"
+                ),
+            });
+        }
+
+        let uml_family = (profile.language == Language::Uml)
+            .then(|| {
+                view.meta
+                    .get("diagram_kind")
+                    .and_then(serde_json::Value::as_str)
+            })
+            .flatten();
+
         let object_ids: BTreeSet<Uuid> = view.objects.iter().map(|object| object.id).collect();
+        for object in &view.objects {
+            if let Some(element_id) = object.element_id {
+                match element_kinds.get(&element_id) {
+                    None => findings.push(Finding {
+                        code: FindingCode::ViewObjectMissingElement,
+                        severity: Severity::Error,
+                        element_id: None,
+                        relationship_id: None,
+                        pointer: format!("/views/{}/objects/{}/element_id", view.id, object.id),
+                        message: format!(
+                            "view object {} draws element {element_id}, which is not in the model",
+                            object.id
+                        ),
+                    }),
+                    Some(kind) => {
+                        if let Some(diagram_kind) = uml_family
+                            && let Some(allowed) = uml_family_element_kinds(diagram_kind)
+                            && !allowed.contains(kind)
+                        {
+                            findings.push(Finding {
+                                code: FindingCode::DiagramElementNotInFamily,
+                                severity: Severity::Error,
+                                element_id: Some(element_id),
+                                relationship_id: None,
+                                pointer: format!(
+                                    "/views/{}/objects/{}/element_id",
+                                    view.id, object.id
+                                ),
+                                message: format!(
+                                    "{kind} element {element_id} is not a {diagram_kind} diagram \
+                                     subject (allowed: {})",
+                                    allowed.join(", ")
+                                ),
+                            });
+                        }
+                    }
+                }
+            }
+            if let Some(parent_object_id) = object.parent_object_id
+                && !object_ids.contains(&parent_object_id)
+            {
+                findings.push(Finding {
+                    code: FindingCode::ViewObjectMissingParent,
+                    severity: Severity::Error,
+                    element_id: None,
+                    relationship_id: None,
+                    pointer: format!("/views/{}/objects/{}/parent_object_id", view.id, object.id),
+                    message: format!(
+                        "view object {} names parent object {parent_object_id}, which is not on \
+                         this view",
+                        object.id
+                    ),
+                });
+            }
+        }
         for connection in &view.connections {
             if let Some(relationship_id) = connection.relationship_id
                 && !relationship_ids.contains(&relationship_id)
@@ -543,10 +667,48 @@ fn check_bpmn_flows(
     }
 
     check_unresolved_endpoints(snapshot, by_id, findings);
+    check_flow_endpoint_kinds(snapshot, by_id, findings);
     check_dead_end_events(by_id, &edges, findings);
     check_unreachable_nodes(by_id, &edges, findings);
     check_unbounded_loops(by_id, &edges, findings);
     check_duplicate_outcome_names(snapshot, by_id, findings);
+}
+
+/// A sequence or message flow must start and end at flow nodes: a pool or lane is a container,
+/// not a flow endpoint. An end that names no element at all is `unresolved_endpoint`'s finding,
+/// so it is skipped here; one finding per bad end names the offending relationship end.
+fn check_flow_endpoint_kinds(
+    snapshot: &ModelSnapshot,
+    by_id: &BTreeMap<Uuid, &SnapshotElement>,
+    findings: &mut Vec<Finding>,
+) {
+    for relationship in &snapshot.relationships {
+        if relationship.kind != "sequence_flow" && relationship.kind != "message_flow" {
+            continue;
+        }
+        for (field, end) in [
+            ("source_id", relationship.source_id),
+            ("target_id", relationship.target_id),
+        ] {
+            let Some(element) = by_id.get(&end) else {
+                continue;
+            };
+            if is_flow_node(&element.kind) {
+                continue;
+            }
+            findings.push(Finding {
+                code: FindingCode::FlowEndpointNotFlowNode,
+                severity: Severity::Error,
+                element_id: None,
+                relationship_id: Some(relationship.id),
+                pointer: format!("/relationships/{}/{field}", relationship.id),
+                message: format!(
+                    "{} {field} {} is a {}, not a flow node",
+                    relationship.kind, element.id, element.kind
+                ),
+            });
+        }
+    }
 }
 
 /// A sequence or message flow whose source or target is not an element in this snapshot is
@@ -804,7 +966,7 @@ mod tests {
         ModelSnapshot, SnapshotConnection, SnapshotModel, SnapshotObject, SnapshotRelationship,
         SnapshotView,
     };
-    use crate::profile::archimate;
+    use crate::profile::{archimate, uml};
     use serde_json::json;
 
     fn element(kind: &str, id: Uuid, name: &str) -> SnapshotElement {
@@ -836,6 +998,51 @@ mod tests {
 
     fn codes(findings: &[Finding]) -> Vec<&'static str> {
         findings.iter().map(|f| f.code.as_str()).collect()
+    }
+
+    fn empty_view(id: Uuid, kind: &str, meta: serde_json::Value) -> SnapshotView {
+        SnapshotView {
+            id,
+            kind: kind.to_owned(),
+            name: "View".to_owned(),
+            meta,
+            objects: Vec::new(),
+            connections: Vec::new(),
+        }
+    }
+
+    fn view_object(
+        id: Uuid,
+        element_id: Option<Uuid>,
+        parent_object_id: Option<Uuid>,
+        position: f64,
+    ) -> SnapshotObject {
+        SnapshotObject {
+            id,
+            element_id,
+            parent_object_id,
+            kind: "element".to_owned(),
+            bounds: json!({"x":0,"y":0,"w":180,"h":90}),
+            style: json!({}),
+            label: None,
+            position,
+        }
+    }
+
+    fn view_connection(
+        id: Uuid,
+        relationship_id: Option<Uuid>,
+        source_object_id: Uuid,
+        target_object_id: Uuid,
+    ) -> SnapshotConnection {
+        SnapshotConnection {
+            id,
+            relationship_id,
+            source_object_id,
+            target_object_id,
+            bendpoints: json!([]),
+            style: json!({}),
+        }
     }
 
     #[test]
@@ -1092,5 +1299,225 @@ mod tests {
         let second = check(&reordered, &archimate::PROFILE, &HashMap::new());
         assert_eq!(first, second);
         assert_eq!(first.len(), 3);
+    }
+
+    #[test]
+    fn view_objects_and_connections_must_resolve_within_the_model_and_view() {
+        let element_id = Uuid::now_v7();
+        let missing_element = Uuid::now_v7();
+        let missing_parent = Uuid::now_v7();
+        let missing_relationship = Uuid::now_v7();
+        let missing_end = Uuid::now_v7();
+        let (object_a, object_b, object_c) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+        let (connection_relationship, connection_object) = (Uuid::now_v7(), Uuid::now_v7());
+        let view_id = Uuid::now_v7();
+        let mut snapshot = snapshot(vec![element("node", element_id, "Server")]);
+        snapshot.views.push(SnapshotView {
+            id: view_id,
+            kind: "archimate_view".to_owned(),
+            name: "V".to_owned(),
+            meta: json!({}),
+            objects: vec![
+                view_object(object_a, Some(element_id), None, 0.0),
+                view_object(object_b, Some(missing_element), None, 1.0),
+                view_object(object_c, None, Some(missing_parent), 2.0),
+            ],
+            connections: vec![
+                view_connection(
+                    connection_relationship,
+                    Some(missing_relationship),
+                    object_a,
+                    object_b,
+                ),
+                view_connection(connection_object, None, object_a, missing_end),
+            ],
+        });
+
+        let findings = check(&snapshot, &archimate::PROFILE, &HashMap::new());
+        let found = codes(&findings);
+        assert!(
+            found.contains(&"view_object_missing_element"),
+            "a view object drawing an absent element is a finding: {findings:?}"
+        );
+        assert!(
+            found.contains(&"view_object_missing_parent"),
+            "a view object naming an absent parent is a finding: {findings:?}"
+        );
+        assert!(
+            found.contains(&"view_connection_missing_relationship"),
+            "a connection drawing an absent relationship is a finding: {findings:?}"
+        );
+        assert!(
+            found.contains(&"dangling_view_object"),
+            "a connection ending at an absent view object is a finding: {findings:?}"
+        );
+
+        let missing = findings
+            .iter()
+            .find(|finding| finding.code == FindingCode::ViewObjectMissingElement)
+            .expect("view_object_missing_element");
+        assert_eq!(
+            missing.pointer,
+            format!("/views/{view_id}/objects/{object_b}/element_id")
+        );
+        assert!(missing.message.contains(&missing_element.to_string()));
+
+        let parent = findings
+            .iter()
+            .find(|finding| finding.code == FindingCode::ViewObjectMissingParent)
+            .expect("view_object_missing_parent");
+        assert_eq!(
+            parent.pointer,
+            format!("/views/{view_id}/objects/{object_c}/parent_object_id")
+        );
+        assert!(parent.message.contains(&missing_parent.to_string()));
+
+        let relationship = findings
+            .iter()
+            .find(|finding| finding.code == FindingCode::ViewConnectionMissingRelationship)
+            .expect("view_connection_missing_relationship");
+        assert_eq!(
+            relationship.pointer,
+            format!("/views/{view_id}/connections/{connection_relationship}")
+        );
+        assert_eq!(relationship.relationship_id, Some(missing_relationship));
+
+        let dangling = findings
+            .iter()
+            .find(|finding| finding.code == FindingCode::DanglingViewObject)
+            .expect("dangling_view_object");
+        assert_eq!(
+            dangling.pointer,
+            format!("/views/{view_id}/connections/{connection_object}")
+        );
+    }
+
+    #[test]
+    fn a_uml_diagram_family_draws_only_its_documented_element_kinds() {
+        let families: [(&str, &[&str], &str); 5] = [
+            (
+                "class",
+                &["class", "interface", "enumeration", "datatype"],
+                "component",
+            ),
+            ("package", &["package"], "class"),
+            ("component", &["component", "interface"], "use_case"),
+            ("use_case", &["actor", "use_case"], "lifeline"),
+            ("sequence", &["lifeline"], "class"),
+        ];
+
+        for (diagram_kind, allowed, disallowed) in families {
+            let elements: Vec<SnapshotElement> = allowed
+                .iter()
+                .map(|kind| element(*kind, Uuid::now_v7(), *kind))
+                .collect();
+            let allowed_ids: Vec<Uuid> = elements.iter().map(|entry| entry.id).collect();
+
+            let mut legal = snapshot(elements.clone());
+            legal.model.language = "uml".to_owned();
+            legal.model.language_version = "2.5.1".to_owned();
+            let legal_view = Uuid::now_v7();
+            legal.views.push(SnapshotView {
+                id: legal_view,
+                kind: "uml_diagram".to_owned(),
+                name: format!("{diagram_kind} view"),
+                meta: json!({"diagram_kind": diagram_kind}),
+                objects: allowed_ids
+                    .iter()
+                    .enumerate()
+                    .map(|(position, element_id)| {
+                        view_object(Uuid::now_v7(), Some(*element_id), None, position as f64)
+                    })
+                    .collect(),
+                connections: Vec::new(),
+            });
+            let findings = check(&legal, &uml::PROFILE, &HashMap::new());
+            assert!(
+                findings.is_empty(),
+                "{diagram_kind} draws its documented subjects: {findings:?}"
+            );
+
+            let stranger = element(disallowed, Uuid::now_v7(), "Stranger");
+            let stranger_id = stranger.id;
+            let mut wrong_elements = elements;
+            wrong_elements.push(stranger);
+            let mut wrong = snapshot(wrong_elements);
+            wrong.model.language = "uml".to_owned();
+            wrong.model.language_version = "2.5.1".to_owned();
+            let wrong_view = Uuid::now_v7();
+            let stranger_object = Uuid::now_v7();
+            wrong.views.push(SnapshotView {
+                id: wrong_view,
+                kind: "uml_diagram".to_owned(),
+                name: format!("{diagram_kind} view"),
+                meta: json!({"diagram_kind": diagram_kind}),
+                objects: vec![
+                    view_object(Uuid::now_v7(), Some(allowed_ids[0]), None, 0.0),
+                    view_object(stranger_object, Some(stranger_id), None, 1.0),
+                ],
+                connections: Vec::new(),
+            });
+            let findings = check(&wrong, &uml::PROFILE, &HashMap::new());
+            let finding = findings
+                .iter()
+                .find(|finding| finding.code == FindingCode::DiagramElementNotInFamily)
+                .unwrap_or_else(|| {
+                    panic!("{diagram_kind} must refuse a {disallowed} element: {findings:?}")
+                });
+            assert_eq!(finding.element_id, Some(stranger_id));
+            assert_eq!(
+                finding.pointer,
+                format!("/views/{wrong_view}/objects/{stranger_object}/element_id")
+            );
+            assert!(finding.message.contains(disallowed));
+        }
+    }
+
+    #[test]
+    fn an_archimate_viewpoint_must_be_in_the_catalogue() {
+        let known = [
+            "Capability Map",
+            "capability",
+            "Solution Concept",
+            "Merqi content capability — application and business",
+            "  motivation  ",
+            "Stakeholder Map (Motivation)",
+            "Goal (Motivation)",
+            "Value Stream Map",
+            "Implementation & Migration / Realization",
+            "Implementation and Migration",
+        ];
+        let mut snapshot = snapshot(Vec::new());
+        for viewpoint in known {
+            snapshot.views.push(empty_view(
+                Uuid::now_v7(),
+                "archimate_view",
+                json!({"viewpoint": viewpoint, "metamodel": "ArchiMate 3.2"}),
+            ));
+        }
+        // Absence of `meta.viewpoint` is not required to be a finding.
+        snapshot
+            .views
+            .push(empty_view(Uuid::now_v7(), "archimate_view", json!({})));
+        let findings = check(&snapshot, &archimate::PROFILE, &HashMap::new());
+        assert!(
+            findings.is_empty(),
+            "known viewpoints and an absent viewpoint must pass: {findings:?}"
+        );
+
+        let bad_view = Uuid::now_v7();
+        snapshot.views.push(empty_view(
+            bad_view,
+            "archimate_view",
+            json!({"viewpoint": "Made Up Viewpoint", "metamodel": "ArchiMate 3.2"}),
+        ));
+        let findings = check(&snapshot, &archimate::PROFILE, &HashMap::new());
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert_eq!(findings[0].code, FindingCode::UnknownViewpoint);
+        assert_eq!(
+            findings[0].pointer,
+            format!("/views/{bad_view}/meta/viewpoint")
+        );
+        assert!(findings[0].message.contains("Made Up Viewpoint"));
     }
 }

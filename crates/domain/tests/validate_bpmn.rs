@@ -264,6 +264,111 @@ fn an_illegal_flow_graph_is_refused_by_rule_name() {
     }
 }
 
+/// A sequence or message flow whose end is a pool or lane (not a flow node) is a finding,
+/// while an ordinary task-to-task sequence flow control is legal.
+#[test]
+fn a_flow_endpoint_that_is_not_a_flow_node_is_a_finding() {
+    // Legal control: start -> task A -> task B -> end.
+    {
+        let (start, task_a, task_b, end) = (
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+        );
+        let snapshot = snapshot(
+            vec![
+                element("start_event", start, "Start"),
+                element("task", task_a, "A"),
+                element("task", task_b, "B"),
+                element("end_event", end, "End"),
+            ],
+            vec![
+                flow(Uuid::now_v7(), start, task_a),
+                flow(Uuid::now_v7(), task_a, task_b),
+                flow(Uuid::now_v7(), task_b, end),
+            ],
+        );
+        let findings = check_bpmn(&snapshot);
+        assert!(
+            findings.is_empty(),
+            "task -> task flow control is legal: {findings:?}"
+        );
+    }
+
+    // A sequence flow starting at a pool is not a flow node.
+    {
+        let (start, pool, task, end, bad_flow) = (
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+        );
+        let snapshot = snapshot(
+            vec![
+                element("start_event", start, "Start"),
+                element("pool", pool, "Customer"),
+                element("task", task, "Do the work"),
+                element("end_event", end, "End"),
+            ],
+            vec![
+                flow(Uuid::now_v7(), start, task),
+                flow(Uuid::now_v7(), task, end),
+                flow(bad_flow, pool, task),
+            ],
+        );
+        let findings = check_bpmn(&snapshot);
+        assert_eq!(codes(&findings), vec!["flow_endpoint_not_flow_node"]);
+        assert_eq!(findings[0].relationship_id, Some(bad_flow));
+        assert_eq!(
+            findings[0].pointer,
+            format!("/relationships/{bad_flow}/source_id")
+        );
+        assert!(findings[0].message.contains("pool"), "{findings:?}");
+        assert!(findings[0].message.contains("flow node"), "{findings:?}");
+    }
+
+    // A message flow ending at a lane is not a flow node either.
+    {
+        let (start, task, lane, end) = (
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+            Uuid::now_v7(),
+        );
+        let bad_message = Uuid::now_v7();
+        let snapshot = snapshot(
+            vec![
+                element("start_event", start, "Start"),
+                element("task", task, "Do the work"),
+                element("lane", lane, "Named lane"),
+                element("end_event", end, "End"),
+            ],
+            vec![
+                flow(Uuid::now_v7(), start, task),
+                flow(Uuid::now_v7(), task, end),
+                SnapshotRelationship {
+                    id: bad_message,
+                    kind: "message_flow".to_owned(),
+                    source_id: task,
+                    target_id: lane,
+                    meta: json!({}),
+                },
+            ],
+        );
+        let findings = check_bpmn(&snapshot);
+        assert_eq!(codes(&findings), vec!["flow_endpoint_not_flow_node"]);
+        assert_eq!(findings[0].relationship_id, Some(bad_message));
+        assert_eq!(
+            findings[0].pointer,
+            format!("/relationships/{bad_message}/target_id")
+        );
+        assert!(findings[0].message.contains("lane"), "{findings:?}");
+        assert!(findings[0].message.contains("flow node"), "{findings:?}");
+    }
+}
+
 /// `@verify=bpmn-gateway-default-legal`
 #[test]
 fn unnamed_gateway_outcomes_without_a_default_are_legal() {

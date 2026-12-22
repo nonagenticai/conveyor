@@ -55,11 +55,12 @@ chk "design-pack --self-test passes" "$?" "0"
 # CRM links + D3 policy, console screens, U7 retirement) → 316 commands, 105/105/106.
 # session 22 adds the architecture role split (ARCHROLE.1–4, ARCHROLE.LMA.1–4, ARCHROLE.CMA.1–3
 # — 11), the ArchiMate viewpoint catalogue (ARCHVP.1–3), the compliance-review re-author check
-# (REF.1–3), the R-04 adoption evidence (R04.1–2), and session-23 wiring of the 27
-# architecture acceptance harnesses (98 scenarios) → 433 commands, 144/144/145
+# (REF.1–3), the R-04 adoption evidence (R04.1–2), session-23 wiring of the 27
+# architecture acceptance harnesses (100 scenarios) and the diagram-development harness
+# (DIAG.1–6) → 441 commands, 147/147/147
 # (the design-pack.sh --self-test enforces its own balance rule).
-chk "the three data parts are balanced 145/145/145 and partition DATA" \
-  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "145/145/145" ] && echo yes || echo "$part_sizes")" "yes"
+chk "the three data parts are balanced 147/147/147 and partition DATA" \
+  "$(part_sizes="$(bash scripts/ci/design-pack.sh --list --data-part 1 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 2 | wc -l | tr -d ' ')/$(bash scripts/ci/design-pack.sh --list --data-part 3 | wc -l | tr -d ' ')"; [ "$part_sizes" = "147/147/147" ] && echo yes || echo "$part_sizes")" "yes"
 chk "the data parts union equals the whole data list" \
   "$( { bash scripts/ci/design-pack.sh --list --data-part 1; bash scripts/ci/design-pack.sh --list --data-part 2; bash scripts/ci/design-pack.sh --list --data-part 3; } | diff - <(bash scripts/ci/design-pack.sh --list --data) >/dev/null && echo yes || echo no)" "yes"
 # #3161/#3162: every @verify scenario of the two new lane harnesses runs in the one data list.

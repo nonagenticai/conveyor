@@ -37,6 +37,24 @@ const ARCHIMATE_XMI: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </model>
 "#;
 
+/// The smallest ArchiMate exchange document with a view that names its viewpoint and metamodel.
+const ARCHIMATE_XMI_WITH_VIEW: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="m-view">
+  <name xml:lang="en">Imported with a view</name>
+  <elements>
+    <element identifier="id-actor" xsi:type="BusinessActor"><name xml:lang="en">New engineer</name></element>
+  </elements>
+  <views>
+    <diagrams>
+      <view identifier="id-view" xsi:type="Diagram" viewpoint="Capability Map" metamodel="ArchiMate 3.2">
+        <name xml:lang="en">Capabilities</name>
+        <node identifier="id-node" xsi:type="Element" elementRef="id-actor" x="10" y="10" w="100" h="60"/>
+      </view>
+    </diagrams>
+  </views>
+</model>
+"#;
+
 /// A raw GET — the byte routes answer with a document, so the JSON-parsing helper is no use.
 async fn get_bytes(
     running: &support::Running,
@@ -188,6 +206,70 @@ async fn the_xmi_route_returns_the_document_the_action_returned() {
         "the route and the action export the same document"
     );
     assert!(!etag.is_empty(), "the route sets an ETag");
+}
+
+/// An XMI import carries a view's `viewpoint` and `metamodel` into the stored view meta, and
+/// the export writes them back into the document.
+#[tokio::test]
+async fn an_import_preserves_view_viewpoint_and_metamodel_and_export_carries_them() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "models.import_xmi",
+            "dev:alice",
+            json!({"xml": ARCHIMATE_XMI_WITH_VIEW}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "import: {body}");
+    let model_id = output(&body)["model_id"]
+        .as_str()
+        .expect("model_id")
+        .to_owned();
+    assert_eq!(output(&body)["views"], 1, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "model_views.list",
+            "dev:alice",
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "model_views.list: {body}");
+    let views = output(&body)["items"].as_array().expect("views items");
+    assert_eq!(views.len(), 1, "{body}");
+    assert_eq!(views[0]["kind"], "archimate_view", "{body}");
+    assert_eq!(views[0]["meta"]["viewpoint"], "Capability Map", "{body}");
+    assert_eq!(views[0]["meta"]["metamodel"], "ArchiMate 3.2", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "models.export_xmi",
+            "dev:alice",
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "export: {body}");
+    let xml = output(&body)["xml"].as_str().expect("xml");
+    assert!(
+        xml.contains(r#"viewpoint="Capability Map""#),
+        "the view's viewpoint is carried back out: {xml}"
+    );
+    assert!(
+        xml.contains(r#"metamodel="ArchiMate 3.2""#),
+        "the view's metamodel is carried back out: {xml}"
+    );
 }
 
 #[tokio::test]

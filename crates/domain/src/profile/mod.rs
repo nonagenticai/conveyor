@@ -23,6 +23,7 @@
 pub mod archimate;
 pub mod bpmn;
 pub mod uml;
+pub mod viewpoints;
 
 /// The modelling language a [`Profile`] governs. `model.language` holds the same value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

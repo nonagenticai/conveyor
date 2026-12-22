@@ -754,6 +754,13 @@ DATA=(
   "bash scripts/ci/tests/arch_pf1_v5.sh PU1.5"
   "bash scripts/ci/tests/governance_followup.sh GOVP.1"
   "bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.1"
+  # session 23 (peer): diagram-development standardized process harness (DIAG.1–6).
+  "bash scripts/ci/tests/diagram_development_process.sh DIAG.1"
+  "bash scripts/ci/tests/diagram_development_process.sh DIAG.2"
+  "bash scripts/ci/tests/diagram_development_process.sh DIAG.3"
+  "bash scripts/ci/tests/diagram_development_process.sh DIAG.4"
+  "bash scripts/ci/tests/diagram_development_process.sh DIAG.5"
+  "bash scripts/ci/tests/diagram_development_process.sh DIAG.6"
 )
 
 

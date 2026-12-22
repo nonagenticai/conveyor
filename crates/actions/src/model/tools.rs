@@ -70,10 +70,51 @@ fn is_stage(element: &SnapshotElement) -> bool {
         && element.meta.get("type").and_then(serde_json::Value::as_str) == Some("stage")
 }
 
+/// The C-U6 binding report for a model language it does not govern: a UML or BPMN graph has no
+/// ArchiMate programme-binding kinds, so every required key would read as "missing". The shape
+/// stays valid and empty — zero counts, zero expected keys, no unbound rows or duplicates — and
+/// `complete` is `false` because binding completeness is not claimed outside ArchiMate.
+/// `element_counts.complete` is vacuously true (zero counts equal the zero expected set).
+fn not_applicable_bindings() -> BindingCompletenessOut {
+    BindingCompletenessOut {
+        complete: false,
+        counts: BindingCountsOut {
+            capabilities_active: 0,
+            capabilities_bound: 0,
+            value_streams_active: 0,
+            value_streams_bound: 0,
+            campaigns_total: 0,
+            campaigns_bound: 0,
+            benefits_total: 0,
+            benefits_bound: 0,
+            strategy_sets_total: 0,
+            strategy_sets_bound: 0,
+        },
+        element_counts: BindingElementCountsOut {
+            capability: 0,
+            value_stream: 0,
+            stage: 0,
+            course_of_action: 0,
+            principle: 0,
+            capability_expected: 0,
+            value_stream_expected: 0,
+            stage_expected: 0,
+            course_of_action_expected: 0,
+            principle_expected: 0,
+            missing_keys: Vec::new(),
+            complete: true,
+        },
+        unbound: Vec::new(),
+        duplicates: Vec::new(),
+    }
+}
+
 /// C-U6 (conveyor#3164): the binding-completeness report — active capabilities, value
 /// streams, the programme's campaigns, benefits and strategy sets against this model, plus
 /// element counts and duplicate canonical keys. Nothing is invented; a missing binding is
 /// listed in `unbound[]` and a duplicate is named in `duplicates[]`.
+///
+/// Only an ArchiMate model is governed by this report; see [`not_applicable_bindings`].
 async fn binding_report(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -565,7 +606,13 @@ async fn models_traceability(
     input: TraceabilityIn,
 ) -> Result<HandlerOutput<TraceabilityOut>, ActionError> {
     let snapshot = snapshot_of(&mut *tx, &ctx, input.model_id).await?;
-    let bindings = binding_report(&mut *tx, &ctx, &snapshot).await?;
+    // The ArchiMate programme-binding report does not apply to UML or BPMN models; running it
+    // there would report every programme key as missing against a graph that cannot hold them.
+    let bindings = if snapshot.model.language == "archimate" {
+        binding_report(&mut *tx, &ctx, &snapshot).await?
+    } else {
+        not_applicable_bindings()
+    };
     let ids: Vec<uuid::Uuid> = snapshot.elements.iter().map(|element| element.id).collect();
     let counts = store::model::trace_counts_tx(&mut *tx, ctx.tenant, &ids)
         .await

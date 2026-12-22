@@ -63,6 +63,9 @@ fn render_problem(error: RenderError) -> ApiError {
         RenderError::Xmi(detail) => {
             ApiError::unprocessable(format!("the document is not usable: {detail}"))
         }
+        RenderError::XmiLanguage { language } => ApiError::unprocessable(format!(
+            "XMI is a UML/MDA format; a {language} model is not exported as XMI"
+        )),
         other => ApiError::internal(format!("rendering failed: {other}")),
     }
 }
