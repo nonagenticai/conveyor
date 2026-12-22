@@ -1,7 +1,11 @@
 {
   "version": 1,
   "operations": {
+    "DELETE /api/admin/tenants/{tenant_id}/services/{service}": "e78d5c36a1d8bb0b45f8ef6f1f78d4fe9556b28eafa656264e044dc757b87ef9",
     "GET /api/actions": "d4c41ffc691fb8c7e6bd0cab2fa05f58c7388281e3156e434b0192b292a7100b",
+    "GET /api/admin/tenant-services/catalog": "a5f3d96a7fcb3141cc996ca8ecc7a4715f7d0043d623542204b946fc5a5072e3",
+    "GET /api/admin/tenants/{tenant_id}/services": "bd95f2032ba014bf6a9834951cdf50ad484bd873ce4f5100813826f7aec1779b",
+    "GET /api/admin/tenants/{tenant_id}/services/{service}": "5df67df4fb4e08c4d542a8df35dec3e84b79040952f25cb5b8a826cff12d6e79",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -1237,6 +1241,7 @@
     "POST /api/actions/youtube.upload/invocations": "0dffeaa65a8e941f5c1922573040f11e04e75940db5bca2fba2c37eaa508d082",
     "POST /api/actions/youtube.video_status/invocations": "1edf352e50232762a14c93de153f97ef1c62f5ff43e3925e71005c8649397446",
     "POST /api/actions/youtube.video_update/invocations": "39c8d5d104feaf9ba3f7494ff0652e7dd20ec2d72ac4e4ac6b307a6a3d4aa483",
+    "POST /api/admin/tenants/{tenant_id}/services/{service}/test": "b920362bde567aa9e04020b9fd71fe33bf80375c01d4a4777338aec0faf81300",
     "POST /api/channels/{binding_id}/inbound": "211a31e7c092475e47549d463463c639e4ceccee33a4882b0876721443c870a8",
     "POST /api/copilot/conversations": "851be43994098da85d889fda3c66302dd62db2fd1b13d26c49d2b289d70f674c",
     "POST /api/copilot/conversations/{id}/ask": "ab41d308e4fec30cf6a93f6319cd57bfdf27e75f4695bc22568452ba9b88cbf8",
@@ -1252,6 +1257,7 @@
     "POST /api/signup-approvals/{id}/reject": "45dc62980c80d3f1a08dc344e8ac594ecfbff5f91172d0df1c0532f5aa888054",
     "POST /api/signup-approvals/{id}/retry": "8880449d9b5877dcd0a414ec6ee17d3642d2d2b2e8057249879c42b0243a130b",
     "POST /api/signup-approvals/{id}/telegram-decision": "ca84e44747876aa5c866c37897ae6c81a18014947d3acdef503eb3de3aee592f",
+    "PUT /api/admin/tenants/{tenant_id}/services/{service}": "a951756d1e55a7b38942071ff34c03206edbe0a2ed3b4448b8534e39344bef30",
     "PUT /api/jobs/{id}/progress": "3936b109f5de4963c7caf4f783ceb0a8953a483637e096b44b84c22089747776"
   }
 }

@@ -774,6 +774,8 @@ mod scene_plan;
 mod schema_contract;
 #[path = "scientific_tools.rs"]
 mod scientific_tools;
+#[path = "service_endpoint_admin.rs"]
+mod service_endpoint_admin;
 #[path = "service_endpoint_engine.rs"]
 mod service_endpoint_engine;
 #[path = "service_endpoint_probe.rs"]

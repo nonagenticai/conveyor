@@ -74,6 +74,7 @@ pub use state::{AppState, Authenticator};
         (name = "copilot", description = "Conversations, turns and proposals"),
         (name = "platform", description = "Super-admin tenant provisioning and recovery"),
         (name = "signup", description = "Early-access signup intake and approval"),
+        (name = "tenant-services", description = "Portal-admin tenant service endpoints (BYO provider registry)"),
         (name = "billing", description = "A tenant's cost and usage, read from billing_service"),
         (name = "jobs", description = "The runner's byte routes: pod-side reads/writes fenced by a job token, and the tenant-scoped human artefact reads"),
         (name = "issues", description = "The live issue registry read from GitHub")
@@ -163,6 +164,13 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::signup::approve))
         .routes(routes!(routes::signup::reject))
         .routes(routes!(routes::signup::retry))
+        // Portal-admin tenant services (the `tenant_service_endpoint` registry).
+        .routes(routes!(routes::tenant_services::catalog))
+        .routes(routes!(routes::tenant_services::list_services))
+        .routes(routes!(routes::tenant_services::get_service))
+        .routes(routes!(routes::tenant_services::put_service))
+        .routes(routes!(routes::tenant_services::delete_service))
+        .routes(routes!(routes::tenant_services::test_service))
         .routes(routes!(routes::billing::tenant_billing))
 }
 
