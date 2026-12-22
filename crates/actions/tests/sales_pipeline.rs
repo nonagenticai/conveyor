@@ -23,6 +23,8 @@
 
 use crate::support;
 
+use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};
+use conveyor_auth::Role;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -307,6 +309,97 @@ async fn approve(running: &support::Running, approval_id: &str) -> (u16, Value) 
     .await
 }
 
+/// An active `job_binding` row in the seeded tenant, for the bound-job self-approval guard.
+async fn active_job_binding(pg: &support::Pg, tenant: Uuid) -> Uuid {
+    let suffix = Uuid::now_v7().simple().to_string();
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, $2, 'Sales')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("sales_{suffix}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the industry");
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title) VALUES ($1, $2, 'Sales job')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("sales_job_{suffix}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the process");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, $2, $3, 'delivery', 'Sales job', 'active', '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("sales_job_{suffix}"))
+    .bind(industry)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the job");
+    let release_hash = "b".repeat(64);
+    let release: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+         VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(&release_hash)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the release");
+    sqlx::query_scalar(
+        "INSERT INTO job_binding
+             (tenant_id, job_id, release_id, release_hash, release_snapshot,
+              process_id, executor_kind, status)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, $5, 'procedure', 'active')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(release)
+    .bind(&release_hash)
+    .bind(process)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the binding")
+}
+
+fn job_request(action: &str, input: Value, actor_id: Uuid) -> InvokeRequest {
+    InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id,
+        actor_kind: "agent".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some("rid-wave-e-sales-pipeline".to_owned()),
+        trace_id: Some("trace-wave-e-sales-pipeline".to_owned()),
+        depth: 0,
+        app_key: "conveyor".to_owned(),
+        usage: None::<UsageContext>,
+    }
+}
+
+async fn bind_card_to_job(pg: &support::Pg, card_id: &str, binding: Uuid) {
+    sqlx::query("UPDATE card SET job_binding_id = $2 WHERE id = $1")
+        .bind(Uuid::parse_str(card_id).expect("card uuid"))
+        .bind(binding)
+        .execute(&pg.super_pool)
+        .await
+        .expect("bind the card to the job");
+}
+
 /// A qualified lead handed over from marketing becomes a typed opportunity carrying its typed
 /// fields, the typed contact<->company card link and its owner; `sales.advance` moves the card
 /// along the published procedure.
@@ -544,6 +637,20 @@ async fn wve_2_2_proposal_and_contract_documents_behind_approvals() {
     assert_eq!(output(&proposal)["target"], target.as_str(), "{proposal}");
     let proposal_document_id = text(output(&proposal), "document_id");
     let proposal_approval_id = text(output(&proposal), "approval_id");
+    let opportunity_uuid = Uuid::parse_str(&opportunity_id).expect("opportunity uuid");
+    let proposal_step_status: String = sqlx::query_scalar(
+        "SELECT status FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'proposal'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(opportunity_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read proposal step status");
+    assert_eq!(
+        proposal_step_status, "pending_approval",
+        "the document parks the proposal step on its approval gate"
+    );
     assert_eq!(
         text(output(&proposal), "content_hash").len(),
         64,
@@ -623,6 +730,19 @@ async fn wve_2_2_proposal_and_contract_documents_behind_approvals() {
     let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
     assert_eq!(status, 201, "{advanced}");
     assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
+    let proposal_step_status: String = sqlx::query_scalar(
+        "SELECT status FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'proposal'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(opportunity_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read completed proposal step");
+    assert_eq!(
+        proposal_step_status, "completed",
+        "leaving the approved proposal stage records its step completed"
+    );
 
     // The contract step repeats the document + approval gate path.
     let (status, contract) = call(
@@ -641,6 +761,19 @@ async fn wve_2_2_proposal_and_contract_documents_behind_approvals() {
     assert_eq!(status, 201, "{contract}");
     assert_eq!(output(&contract)["gate"], "sales.contract", "{contract}");
     let contract_approval_id = text(output(&contract), "approval_id");
+    let contract_step_status: String = sqlx::query_scalar(
+        "SELECT status FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'contract'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(opportunity_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read contract step status");
+    assert_eq!(
+        contract_step_status, "pending_approval",
+        "the contract document parks the contract step on its approval gate"
+    );
     let (status, refused) = advance(&running, TOKEN, &opportunity_id, None).await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(
@@ -653,6 +786,132 @@ async fn wve_2_2_proposal_and_contract_documents_behind_approvals() {
     let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
     assert_eq!(status, 201, "{advanced}");
     assert_eq!(output(&advanced)["stage"], "onboarding", "{advanced}");
+    let contract_step_status: String = sqlx::query_scalar(
+        "SELECT status FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'contract'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(opportunity_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read completed contract step");
+    assert_eq!(
+        contract_step_status, "completed",
+        "leaving the approved contract stage records its step completed"
+    );
+}
+
+/// @verify=WVE.2.2 — the bound job carrying the card cannot open its own proposal gate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_2_bound_job_cannot_request_its_own_gate() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+    let binding = active_job_binding(&pg, seeded.tenant_id).await;
+    bind_card_to_job(&pg, &card_id, binding).await;
+
+    // The bound job naming its own binding is refused before any document/approval row.
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "opportunity.step_document",
+            json!({
+                "opportunity_id": opportunity_id,
+                "stage": "proposal",
+                "title": "Proposal — Acme",
+                "body": "# Proposal\n\nScope.",
+                "job_binding_id": binding.to_string()
+            }),
+            seeded.user_id,
+        ),
+    )
+    .await
+    .expect_err("the bound job cannot request its own proposal gate");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    // A non-user caller naming no binding is treated as the card's own bound job too.
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "opportunity.step_document",
+            json!({
+                "opportunity_id": opportunity_id,
+                "stage": "proposal",
+                "title": "Proposal — Acme",
+                "body": "# Proposal\n\nScope."
+            }),
+            seeded.user_id,
+        ),
+    )
+    .await
+    .expect_err("an unnamed non-user caller cannot request the gate either");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    let step_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'proposal'
+            AND (document_id IS NOT NULL OR approval_id IS NOT NULL)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&opportunity_id).expect("opportunity uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count gated proposal steps");
+    assert_eq!(
+        step_rows, 0,
+        "a refused self-approval writes no document gate"
+    );
+    let document_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'stage' = 'proposal'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count proposal documents");
+    assert_eq!(
+        document_rows, 0,
+        "a refused self-approval writes no document"
+    );
+    let approval_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND gate = 'sales.proposal'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count proposal approvals");
+    assert_eq!(
+        approval_rows, 0,
+        "a refused self-approval writes no approval row"
+    );
+
+    // Source test: both gate-opening and deal-closing carry the bound-job check.
+    let source = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/sales_pipeline.rs"
+    ))
+    .expect("read sales_pipeline action source");
+    assert!(
+        source.contains("card.job_binding_id"),
+        "the self-approval check compares against the card's bound job"
+    );
+    assert!(
+        source.matches("\"sales_self_approval\"").count() >= 2,
+        "both step_document and deal.close refuse a bound job's self-approval"
+    );
 }
 
 /// @verify=WVE.2.3
@@ -754,6 +1013,7 @@ async fn wve_2_3_paid_step_is_licence_gated_and_metered() {
     .execute(&pg.super_pool)
     .await
     .expect("expire the tenant licence");
+    // Through HTTP the licence extractor refuses the request before the handler runs.
     let (status, refused) = call(
         &running,
         "opportunity.paid_step",
@@ -766,9 +1026,45 @@ async fn wve_2_3_paid_step_is_licence_gated_and_metered() {
     )
     .await;
     assert_eq!(status, 403, "{refused}");
-    assert!(
-        refused.to_string().contains("sales_licence_refused"),
-        "the refusal names the licence gate: {refused}"
+    assert_eq!(
+        output(&refused)["type"],
+        "licence_required",
+        "the HTTP boundary refuses an expired licence before the handler: {refused}"
+    );
+    // The internal invoke path reaches the handler, whose own gate refuses the same way.
+    let refused_handler = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: "opportunity.paid_step".to_owned(),
+            input: json!({
+                "opportunity_id": second_id,
+                "stage": "demo",
+                "evidence": {"asset": "demo-video"}
+            }),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: seeded.user_id,
+            actor_kind: "user".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: Authority::Role,
+            request_id: Some("rid-paid-step-licence".to_owned()),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor".to_owned(),
+            usage: None::<UsageContext>,
+        },
+    )
+    .await
+    .expect_err("the handler's own licence gate refuses an expired licence");
+    assert_eq!(refused_handler.status, 403, "{refused_handler:?}");
+    assert_eq!(
+        refused_handler.code, "sales_licence_refused",
+        "the handler's licence gate names the refusal: {refused_handler:?}"
     );
     let usage_rows: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM usage_event WHERE tenant_id = $1 AND kind = 'sales_paid_step'",
@@ -1092,11 +1388,26 @@ async fn wve_2_7_opportunity_handover_and_deal_close() {
     let opportunity =
         create_opportunity(&running, &card_id, None, Some(company_id.as_str()), None).await;
     let opportunity_id = text(&opportunity, "id");
+    let opportunity_uuid = Uuid::parse_str(&opportunity_id).expect("opportunity uuid");
     for expected in ["demo", "pricing", "proposal"] {
         let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
         assert_eq!(status, 201, "{advanced}");
         assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
     }
+    // A deal cannot open before the contract step.
+    let (status, refused) = call(
+        &running,
+        "deal.open",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_deal_not_ready",
+        "{refused}"
+    );
     let (status, proposal) = call(
         &running,
         "opportunity.step_document",
@@ -1116,29 +1427,12 @@ async fn wve_2_7_opportunity_handover_and_deal_close() {
     assert_eq!(status, 201, "{advanced}");
     assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
 
-    // A deal opens at the contract step.
-    let (status, deal) = call(
+    // At contract before the contract document gate exists, a deal cannot open.
+    let (status, refused) = call(
         &running,
         "deal.open",
         TOKEN,
-        json!({"opportunity_id": opportunity_id, "note": "signed scope"}),
-    )
-    .await;
-    assert_eq!(status, 201, "{deal}");
-    assert_eq!(output(&deal)["status"], "open", "{deal}");
-    assert_eq!(
-        output(&deal)["amount_cents"].as_i64(),
-        Some(250000),
-        "{deal}"
-    );
-    let deal_id = text(output(&deal), "id");
-
-    // The contract step has no approval yet, so the deal cannot be won.
-    let (status, refused) = call(
-        &running,
-        "deal.close",
-        TOKEN,
-        json!({"deal_id": deal_id, "outcome": "won", "note": "premature win"}),
+        json!({"opportunity_id": opportunity_id}),
     )
     .await;
     assert_eq!(status, 409, "{refused}");
@@ -1162,6 +1456,31 @@ async fn wve_2_7_opportunity_handover_and_deal_close() {
     .await;
     assert_eq!(status, 201, "{contract}");
     let contract_approval_id = text(output(&contract), "approval_id");
+    let contract_document_id = text(output(&contract), "document_id");
+
+    // A deal opens at the contract step once its document gate exists and carries the document.
+    let (status, deal) = call(
+        &running,
+        "deal.open",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id, "note": "signed scope"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{deal}");
+    assert_eq!(output(&deal)["status"], "open", "{deal}");
+    assert_eq!(
+        output(&deal)["amount_cents"].as_i64(),
+        Some(250000),
+        "{deal}"
+    );
+    assert_eq!(
+        output(&deal)["contract_document_id"],
+        contract_document_id.as_str(),
+        "the open deal snapshots the contract document: {deal}"
+    );
+    let deal_id = text(output(&deal), "id");
+
+    // The contract gate is not approved yet, so the deal cannot be won.
     let (status, refused) = call(
         &running,
         "deal.close",
@@ -1196,9 +1515,149 @@ async fn wve_2_7_opportunity_handover_and_deal_close() {
     .await;
     assert_eq!(status, 200, "{fetched}");
     assert_eq!(output(&fetched)["stage"], "won", "{fetched}");
+    let contract_step_status: String = sqlx::query_scalar(
+        "SELECT status FROM sales_step
+          WHERE tenant_id = $1 AND opportunity_id = $2 AND stage = 'contract'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(opportunity_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read contract step status after win");
+    assert_eq!(
+        contract_step_status, "completed",
+        "the won close completes the approved contract step"
+    );
     let (status, deal_get) = call(&running, "deal.get", TOKEN, json!({"deal_id": deal_id})).await;
     assert_eq!(status, 200, "{deal_get}");
     assert_eq!(output(&deal_get)["status"], "won", "{deal_get}");
+
+    // An already-won opportunity cannot open a deal.
+    let (status, refused) = call(
+        &running,
+        "deal.open",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "sales_deal_not_ready",
+        "{refused}"
+    );
+}
+
+/// @verify=WVE.2.7 — the bound job carrying the card cannot close its own deal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wve_2_7_bound_job_cannot_close_its_own_deal() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id, _active_id) = crm_board(&running, TOKEN).await;
+    let card_id = create_lead(&running, &seeded, &board_id, &intake_id, true).await;
+    qualify_and_handover(&running, &seeded, &card_id).await;
+    let opportunity = create_opportunity(&running, &card_id, None, None, None).await;
+    let opportunity_id = text(&opportunity, "id");
+    for expected in ["demo", "pricing", "proposal"] {
+        let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+        assert_eq!(status, 201, "{advanced}");
+        assert_eq!(output(&advanced)["stage"], expected, "{advanced}");
+    }
+    let (status, proposal) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "proposal",
+            "title": "Proposal — Acme",
+            "body": "# Proposal\n\nScope."
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{proposal}");
+    let (status, approved) = approve(&running, &text(output(&proposal), "approval_id")).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, advanced) = advance(&running, TOKEN, &opportunity_id, None).await;
+    assert_eq!(status, 201, "{advanced}");
+    assert_eq!(output(&advanced)["stage"], "contract", "{advanced}");
+    let (status, contract) = call(
+        &running,
+        "opportunity.step_document",
+        TOKEN,
+        json!({
+            "opportunity_id": opportunity_id,
+            "stage": "contract",
+            "title": "Contract — Acme",
+            "body": "# Contract\n\nTerms."
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "{contract}");
+    let (status, approved) = approve(&running, &text(output(&contract), "approval_id")).await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, deal) = call(
+        &running,
+        "deal.open",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id, "note": "signed scope"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{deal}");
+    let deal_id = text(output(&deal), "id");
+
+    let binding = active_job_binding(&pg, seeded.tenant_id).await;
+    bind_card_to_job(&pg, &card_id, binding).await;
+
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "deal.close",
+            json!({
+                "deal_id": deal_id,
+                "outcome": "won",
+                "job_binding_id": binding.to_string()
+            }),
+            seeded.user_id,
+        ),
+    )
+    .await
+    .expect_err("the bound job cannot close its own deal");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        job_request(
+            "deal.close",
+            json!({"deal_id": deal_id, "outcome": "won"}),
+            seeded.user_id,
+        ),
+    )
+    .await
+    .expect_err("an unnamed non-user caller cannot close the deal either");
+    assert_eq!(refused.status, 409, "{refused:?}");
+    assert_eq!(refused.code, "sales_self_approval", "{refused:?}");
+
+    let (status, deal_get) = call(&running, "deal.get", TOKEN, json!({"deal_id": deal_id})).await;
+    assert_eq!(status, 200, "{deal_get}");
+    assert_eq!(
+        output(&deal_get)["status"],
+        "open",
+        "a refused self-close leaves the deal open: {deal_get}"
+    );
+    let (status, fetched) = call(
+        &running,
+        "opportunity.get",
+        TOKEN,
+        json!({"opportunity_id": opportunity_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{fetched}");
+    assert_eq!(output(&fetched)["stage"], "contract", "{fetched}");
 }
 
 /// @verify=WVE.2.8

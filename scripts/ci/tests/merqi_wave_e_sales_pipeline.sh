@@ -409,6 +409,7 @@ def action_problems(text):
         "get_approval_tx",
         '"approved"',
         "sales_self_approval",
+        "card.job_binding_id",
         "sales_step_not_approved",
         "sales_step_document_missing",
         "sales_lead_not_handed_over",
@@ -420,6 +421,10 @@ def action_problems(text):
     ):
         if needle not in text:
             problems.append(f"{rel}: missing {needle!r}")
+    if text.count("sales_self_approval") < 2:
+        problems.append(
+            f"{rel}: expected the bound-job self-approval check on step_document and deal.close"
+        )
     licence = text.find("licence_get")
     usage = text.find("record_usage_tx")
     if licence < 0 or usage < 0:
@@ -441,7 +446,17 @@ def test_problems(text):
             problems.append(f"{rel}: missing @verify={sid}")
         if f"fn wve_2_{n}_" not in text:
             problems.append(f"{rel}: missing test fn for {sid}")
-    for needle in ("Runtime pending preflight", "running.invoke", "opportunity.create", "contact.link_company"):
+    for needle in (
+        "Runtime pending preflight",
+        "running.invoke",
+        "opportunity.create",
+        "contact.link_company",
+        "licence_required",
+        "sales_licence_refused",
+        "sales_self_approval",
+        "sales_deal_not_ready",
+        "sales_step_document_missing",
+    ):
         if needle not in text:
             problems.append(f"{rel}: missing {needle!r}")
     return problems

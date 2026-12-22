@@ -303,8 +303,10 @@ CREATE POLICY tenant_isolation ON deal FOR ALL
 -- The M3 procedure step ledger: one row per (opportunity, stage) for the five procedure stages
 -- (demo, pricing, proposal, contract, onboarding). A document-bearing step (proposal, contract)
 -- carries its governed document and approval gate; a paid step carries its usage-ledger subject.
--- Status moves active -> pending_approval -> approved -> completed; a refused gate is recorded
--- without rewriting history.
+-- Status moves active -> pending_approval and then to completed once the approval gate is
+-- approved and the step is finished (the opportunity advances off the stage, or a won deal
+-- closes); `approved` and `refused` remain valid recorded states, and a refused gate is
+-- recorded without rewriting history.
 CREATE TABLE sales_step (
     id            uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id     uuid NOT NULL DEFAULT app_current_tenant(),

@@ -1462,6 +1462,8 @@ async fn opportunity_get(
 ///
 /// Leaving the `proposal` and `contract` stages refuses until the stage's governed document has
 /// an **approved** approval gate (`approvals.decide`; the approver cannot be the requester).
+/// When the approved stage is left, its step row is recorded `completed`; the other active
+/// stages complete the same way when left.
 #[crate::action(
     name = "opportunity.advance",
     version = 1,
@@ -1543,9 +1545,12 @@ async fn opportunity_advance(
                 ),
             ));
         }
-        if step.status != "approved" {
+        if step.status != "completed" {
             let _ = store::sales_pipeline::set_step_status_tx(
-                &mut *tx, ctx.tenant, step.id, "approved",
+                &mut *tx,
+                ctx.tenant,
+                step.id,
+                "completed",
             )
             .await
             .map_err(|error| store_error(error, action))?;
@@ -2091,10 +2096,14 @@ pub struct DealOut {
 }
 
 fn deal_stage_ready(stage: &str) -> bool {
-    matches!(stage, "contract" | "onboarding" | "won")
+    matches!(stage, "contract")
 }
 
 /// Open the commercial deal from an opportunity that has reached the contract step.
+///
+/// The opportunity must be at the `contract` stage (not earlier, not `onboarding`, `won` or
+/// `lost`) and the contract step must already carry its governed document and approval gate
+/// (`opportunity.step_document`); the open deal snapshots the contract document and the value.
 #[crate::action(
     name = "deal.open",
     version = 1,
@@ -2122,7 +2131,8 @@ async fn deal_open(
             409,
             "sales_deal_not_ready",
             format!(
-                "the opportunity is at {}; a deal opens at contract or later",
+                "the opportunity is at {}; a deal opens at the contract step with its document \
+                 and approval gate",
                 opportunity.stage
             ),
         ));
@@ -2136,6 +2146,26 @@ async fn deal_open(
             409,
             "sales_deal_exists",
             "the opportunity already has a deal",
+        ));
+    }
+    let contract_step =
+        store::sales_pipeline::get_sales_step_tx(&mut *tx, ctx.tenant, opportunity.id, "contract")
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "sales_step_document_missing",
+                    "the contract step has no document or approval gate; call \
+                     opportunity.step_document first",
+                )
+            })?;
+    if contract_step.document_id.is_none() || contract_step.approval_id.is_none() {
+        return Err(ActionError::new(
+            409,
+            "sales_step_document_missing",
+            "the contract step has no document or approval gate; call \
+             opportunity.step_document first",
         ));
     }
     let owner_id = input.owner_id.unwrap_or(opportunity.owner_id);
@@ -2166,15 +2196,7 @@ async fn deal_open(
     };
     let contract_document_id = match input.contract_document_id {
         Some(id) => Some(id),
-        None => store::sales_pipeline::get_sales_step_tx(
-            &mut *tx,
-            ctx.tenant,
-            opportunity.id,
-            "contract",
-        )
-        .await
-        .map_err(|error| store_error(error, action))?
-        .and_then(|step| step.document_id),
+        None => contract_step.document_id,
     };
     for document_id in [proposal_document_id, contract_document_id]
         .into_iter()
@@ -2208,8 +2230,9 @@ async fn deal_open(
 
 /// Close an open deal as won or lost.
 ///
-/// A `won` close requires the opportunity's contract step whose approval gate is **approved**;
-/// the bound job carrying the card cannot close its own deal (`409 sales_self_approval`).
+/// A `won` close requires the opportunity's contract step whose approval gate is **approved**
+/// and records that step `completed`; the bound job carrying the card cannot close its own deal
+/// (`409 sales_self_approval`).
 #[crate::action(
     name = "deal.close",
     version = 1,
@@ -2307,9 +2330,12 @@ async fn deal_close(
                 ),
             ));
         }
-        if step.status != "approved" {
+        if step.status != "completed" {
             let _ = store::sales_pipeline::set_step_status_tx(
-                &mut *tx, ctx.tenant, step.id, "approved",
+                &mut *tx,
+                ctx.tenant,
+                step.id,
+                "completed",
             )
             .await
             .map_err(|error| store_error(error, action))?;
