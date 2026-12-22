@@ -312,3 +312,56 @@ Capability depth, prepared live-act payloads and the Stream D refresh after the 
   record_hygiene); RUP-SHORTCUT.6 T16/T2/T4 gate evidence stale after session-21 code changes
   (gate-evidence.yml `--run` on GitHub at ship time); Rust compile/tests via preflight; migrations
   0247–0265 not executed; procedures/agent rows/live artefacts not published.
+
+## 8. Session 23 update (2026-12-22)
+
+Modelling capability, diagram-development procedures and alignment; local only, no push, no live rows.
+
+- **Modelling-surface hardening** — `a80c54f2ed`, `91f6dfbb26`: `crates/domain/src/profile/viewpoints.rs`
+  (the 25 registry viewpoints plus the 5 authored strategy viewpoints, `is_known_viewpoint`), exported; new
+  `validate.rs` FindingCodes `UnknownViewpoint`, `ViewObjectMissingElement`, `ViewObjectMissingParent`,
+  `FlowEndpointNotFlowNode`, `DiagramElementNotInFamily` with tests; XMI view metadata carried as a
+  schema-legal XML comment `<!-- conveyor-view: viewpoint=...; metamodel=... -->` (percent-encoded) parsed for
+  ArchiMate/UML round-trips (`crates/render/src/xmi.rs`, `xmi_roundtrip.rs`); `models.export_xmi` /
+  `import_xmi` map `RenderError::XmiLanguage` to a typed 422 `wrong_language` with `errors[]`
+  field/code/detail (`model/exchange.rs`, `crates/api/src/models.rs`, `model_render.rs`); `binding_report` is
+  ArchiMate-only (`not_applicable_bindings` for UML/BPMN; `model_bpmn.rs`).
+- **Diagram-development procedures** — `a565fa627e`: new
+  `docs/plans/procedures/diagram-development-procedures.md` — authoring matrix for the 24 seeded diagram keys
+  (family, seeded phase/plateau, mandatory flag, when/trigger, lead role, skill, PR-DIAG route, gate),
+  PR-DIAG-01 ArchiMate 11-step lifecycle, PR-DIAG-02 UML, PR-DIAG-03 BPMN (model + procedure route),
+  PR-DIAG-04 BDD; Gherkin `@verify=DIAG.1…6`; harness `scripts/ci/tests/diagram_development_process.sh` with
+  fail-closed fixtures.
+- **Docs/skills alignment and audit fixes** — `fdf4182385`: modeller skills (`archimate-modeller`,
+  `uml-modeller`, `bpmn-modeller`, `bdd-delivery`), role skills (strategic/enterprise/domain/system/
+  solution/programme/strategy-architect, artifact-taxonomy), `architecture-roles-and-capabilities.md`,
+  `artifact-taxonomy-and-metadata.md`, `preliminary-phase-assessment.md`, `harness-role-skills.md`,
+  `capability-model.md`, LMA/CMA/architecture-and-pm procedures, `scripts/ci/check-modelling-skills.py`;
+  corrected audit findings (empty-entries and distinct-approver wording, §10.2→§10.1, seed growth wording,
+  mandatory-coverage rule strengthened in `check_adm_phases.py` with ADMC.6 negative fixtures, Verify lines
+  in the LMA/CMA scenarios).
+- **Count pins refreshed to HEAD `9c0b2c321e`** — `fdf4182385`: ADM-PHASE-ARTEFACTS.json, ADM-PHASES.md,
+  `check_adm_phases.py`, 05-model README, ARCHITECTURE-VISION/GLOSSARY/TRACEABILITY, package rebuild
+  (`build_package.py`): 357 tables / 13 contexts / 4438 columns / 1704 glossary terms / 344 force-RLS /
+  865 FK on 319 entities / lifecycle 238-110-9 / classification 232-112-12-1 / retention 246-99-10-2 /
+  work 86, knowledge 46 / 260 migrations highest `0265_tenant_composite_document_and_board_list_fks.sql`
+  (vector pin 265, next free 0266); gap register 53 rows (32 closed / 21 live-pending); `current-state.md`,
+  `data-architecture-review.md` (notes on 58 tables; 74 `COMMENT ON` statements across 25 migrations),
+  `data-maturity-roadmap.md`, `plateau-plan.md`, `future-state.md`, this inventory (1327 actions / 220
+  prefixes); `architecture-and-pm-procedures.md` 1327; `adm_phase_coverage.sh` and
+  `data_architecture_review.sh` pins; the ledger pin check tolerates rustfmt-wrapped vector entries.
+- **Verification (local static)** — `check_package.py` 0, `check_adm_phases.py` 0, ADMC.1–6 0, MATR.1 0,
+  PU3.5 0, ARCH3100.1–2 0, KPI.1–3 0, WFK.1–2 0, SKLAS.1–2 0, MAT.1/SKL.1 0, ARCHVP.1–3,
+  ARCHPROF.1–4, ARCHMTX.1–2, CU6.1–12, CU7.1–4, ARCHROLE.1–4/LMA.1–4/CMA.1–3, DIAG.1–6,
+  `data_architecture_review.sh` 10/10, check_model, check_business_model, check_kpi_heatmap_view,
+  check_strategy_artefacts, check-modelling-skills `--all`/`--self-test`, check-skills,
+  check-principles, check-registry-invariants, check-migration-ledger, check-data-architecture,
+  verify_id_audit; `build-docs.py` 2427 documents + `check-docs` 13 checks 0 failures; early-gate OK;
+  `git diff --check` 0.
+- **Open / blocked (honest)** — Rust compile/clippy/runtime tests after `91f6dfbb26` pending preflight
+  (no local compile gate); CU1.12 walk grounding red: 54 new census actions not yet in
+  `served-spec.lock.json` (needs a served-spec rebuild from a built binary); peer-scope measured reds
+  reported to `conveyor-architecture-gtm-buildout`: `c1_baseline_model_decision.sh` C1BL.1 negative
+  fixture, `studio_roadmap.sh` REM.2 scope.js drift, `architecture_record_invariants.sh` default-pack
+  supersession row `01a25035-037d-7e7c-a58a-9317d5faa1df`; 21 live-pending ADM gap rows unchanged; no
+  push/PR/GitHub/live writes.
