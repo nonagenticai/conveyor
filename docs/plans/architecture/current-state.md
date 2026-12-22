@@ -52,10 +52,10 @@ Measured from `seed/organisation.json` (version 1):
 |---|---|---|
 | Industries | **3** | `software` (tenant `nonagentic`), `health-technology-assessment` (tenant `AHTAPol`), `media` (tenant `w2v`) |
 | Departments | **14** | software 5, health-technology-assessment 4, media 5; ordered, primary first (`docs/SPEC_V2.md` §4.1) |
-| Jobs | **58** | software 39, health-technology-assessment 9, media 10; `active` 16, `draft` 42 |
+| Jobs | **61** | software 42, health-technology-assessment 9, media 10; `active` 21, `draft` 40 |
 
 The job rows are seeded positions with a `definition`, `department`, `industry`, `family`, `status`
-and `title`. Which job bindings are published to an immutable release, and which of the 16 `active`
+and `title`. Which job bindings are published to an immutable release, and which of the 21 `active`
 jobs are actually bound to a live run, is **`to measure`**.
 
 The catalogue and binding machinery exists in the measured application layer: coverage project
@@ -418,7 +418,7 @@ state.
 ### `to measure` register
 
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
-2. Which seeded jobs are bound to a published immutable release, and which of the 16 `active` jobs
+2. Which seeded jobs are bound to a published immutable release, and which of the 21 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 307 tables from the migrations (`data-entities.json`, 2026-12-22).
 4. Whether the 1205 served actions respond live; coverage marks most projects `HONEST-EMPTY`.

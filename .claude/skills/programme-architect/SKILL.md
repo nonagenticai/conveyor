@@ -60,7 +60,6 @@ allowed-actions:
   - procedures.validate
   - surfaces.show
   - trace_links.create
-  - trace_links.delete
   - trace_links.list
   - trace_links.view
 ---

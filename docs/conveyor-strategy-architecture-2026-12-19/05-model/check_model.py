@@ -133,7 +133,7 @@ RELATIONSHIP_MATRIX: dict[tuple[str, str], int] = {}
 
 def matrix_legal(relationship: str, source_kind: str, target_kind: str) -> bool:
     if not MATRIX_TARGETS:
-        return True
+        return False
     try:
         bit = MATRIX_TARGETS.index(target_kind)
     except ValueError:
@@ -211,6 +211,8 @@ KEY_RE = re.compile(r"^(ap|c|vs|st|coa|sh|dr|as|go|rq|con|res|out)-(\d{2})$")
 def main() -> int:
     load_profile()
     errors: list[str] = []
+    if not MATRIX_TARGETS or not RELATIONSHIP_MATRIX:
+        errors.append("the ArchiMate 3.2 relationship matrix was not parsed from the profile source")
 
     def err(msg: str) -> None:
         errors.append(msg)

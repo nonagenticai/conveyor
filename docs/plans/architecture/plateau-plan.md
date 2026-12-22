@@ -124,7 +124,7 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 ### 2.1 Programme plateau detail
 
 **`P-programme-2026` — as-is.**
-Views: business — 3 industries, 14 departments, 58 jobs (16 active), 17 business services
+Views: business — 3 industries, 14 departments, 61 jobs (21 active), 17 business services
 (BS-10/BS-11 have served action families; M3/M4 measure 0/0/0) (`current-state.md` §2);
 application — 10 apps, 25 crates, 1204 actions across 206 family prefixes, two executor kinds
 (§3); data — the aggregate groups and 240 migration files, 308 tables in 13 bounded contexts, 151

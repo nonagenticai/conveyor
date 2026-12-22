@@ -1403,7 +1403,6 @@
           {"op": "procedures.validate", "max_side_effect": "read"},
           {"op": "surfaces.show", "max_side_effect": "read"},
           {"op": "trace_links.create", "max_side_effect": "write"},
-          {"op": "trace_links.delete", "max_side_effect": "destructive"},
           {"op": "trace_links.list", "max_side_effect": "read"},
           {"op": "trace_links.view", "max_side_effect": "read"}
         ],

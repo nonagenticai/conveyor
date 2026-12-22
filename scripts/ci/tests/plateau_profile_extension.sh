@@ -106,7 +106,7 @@ MATRIX_TARGETS, MATRIX_ROWS = archimate_matrix()
 
 def matrix_legal(kind, source_kind, target_kind):
     if not MATRIX_TARGETS:
-        return True
+        return False
     try:
         bit = MATRIX_TARGETS.index(target_kind)
     except ValueError:
@@ -232,6 +232,8 @@ elif tag == "PLAT.2":
         _, elements, relationships = archimate_profile()
         profile_kinds = dict(elements)
         profile_rels = relationships
+        if not MATRIX_TARGETS or not MATRIX_ROWS:
+            errors.append("the ArchiMate 3.2 relationship matrix was not parsed from archimate.rs")
 
         if manifest.get("project_key") != "CONVEYOR-PLATEAU":
             errors.append("manifest project_key must be CONVEYOR-PLATEAU")

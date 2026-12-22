@@ -87,18 +87,32 @@ MODEL_META = ("viewpoint", "building_block", "model_id", "view_id", "graph_hash"
 # The diagram keys the standard carries, by the notation that renders them. The standard is the
 # authority at apply time (architecture.profile_get); this map is the offline plan for a project
 # whose approved rows are known.
-# Projects whose source models were authored under the 2026-12-19 permissive profile
-# (ruleset version 1: the four structural relationships same-layer, the rest unrestricted) and
-# are already recorded in published evidence (graph hashes in docs/evidence/asset-authoring/
-# and the project receipts). The ArchiMate 3.2 registry relationship matrix (ruleset version 2,
-# owner decision 2026-12-22) is enforced by validate and by this checker on every model whose
-# project is not listed here; these 42 projects were measured at 267 matrix-illegal edges on
-# 2026-12-22 and their historical evidence is not rewritten. New projects default to the matrix.
-LEGACY_PERMISSIVE_PROJECTS = frozenset({
-    "BLOG-PROGRAMME", "CONTENT", "DESIGN-PUBLISH", "GEMBA-WALK", "M2", "P0", "PLATFORM",
-    "S00", "S01", "S02", "S03", "S04", "S06B", "S06C", "S06D", "S07", "S08", "S09", "S10",
-    "S11", "S12", "S13", "S16", "S20", "SPEC-V2", "T0", "T11", "T12", "T13", "T14", "T15",
-    "T16", "T18", "T19", "T20", "T3", "T4", "T5", "T6", "T7", "T8", "T9",
+# Source model files authored under the 2026-12-19 permissive profile (ruleset version 1: the
+# four structural relationships same-layer, the rest unrestricted) and already recorded in
+# published evidence (graph hashes in docs/evidence/asset-authoring/ and the project receipts).
+# The ArchiMate 3.2 registry relationship matrix (ruleset version 2, owner decision 2026-12-22)
+# is enforced by validate and by this checker on every model file not listed here. Measured
+# 2026-12-22 after the CONVEYOR-PLATEAU conversion: 42 legacy projects, 47 model files, 244
+# matrix-illegal edges (267/48 before CONVEYOR-PLATEAU's 23 plateau aggregation edges became
+# association); the set is exact — no other project file has an illegal edge. Historical
+# evidence is not rewritten; a new file added to a legacy project is NOT exempt.
+LEGACY_PERMISSIVE_MODELS = frozenset({
+    "docs/architecture/blog-programme/models/c_hld.archimate.json", "docs/architecture/blog-programme/models/e_hld.archimate.json", "docs/architecture/content/models/a_psa.archimate.json",
+    "docs/architecture/content/models/c_hld.archimate.json", "docs/architecture/content/models/e_hld.archimate.json", "docs/architecture/design-publish/models/a_psa.archimate.json",
+    "docs/architecture/design-publish/models/e_hld.archimate.json", "docs/architecture/gemba-walk/models/a_psa.archimate.json", "docs/architecture/m2/models/solution_concept.archimate.json",
+    "docs/architecture/p0/models/e_hld.archimate.json", "docs/architecture/platform/models/e_hld.archimate.json", "docs/architecture/s00/models/a_psa.archimate.json",
+    "docs/architecture/s01/models/a_psa.archimate.json", "docs/architecture/s02/models/a_psa.archimate.json", "docs/architecture/s03/models/a_psa.archimate.json",
+    "docs/architecture/s04/models/a_psa.archimate.json", "docs/architecture/s06b/models/a_psa.archimate.json", "docs/architecture/s06c/models/a_psa.archimate.json",
+    "docs/architecture/s06d/models/a_psa.archimate.json", "docs/architecture/s07/models/a_psa.archimate.json", "docs/architecture/s08/models/a_psa.archimate.json",
+    "docs/architecture/s09/models/a_psa.archimate.json", "docs/architecture/s10/models/a_psa.archimate.json", "docs/architecture/s11/models/a_psa.archimate.json",
+    "docs/architecture/s12/models/a_psa.archimate.json", "docs/architecture/s13/models/a_psa.archimate.json", "docs/architecture/s16/models/a_psa.archimate.json",
+    "docs/architecture/s20/models/a_psa.archimate.json", "docs/architecture/spec-v2/models/a_psa.archimate.json", "docs/architecture/spec-v2/models/e_hld.archimate.json",
+    "docs/architecture/t0/models/a_psa.archimate.json", "docs/architecture/t11/models/a_psa.archimate.json", "docs/architecture/t12/models/a_psa.archimate.json",
+    "docs/architecture/t13/models/a_psa.archimate.json", "docs/architecture/t14/models/a_psa.archimate.json", "docs/architecture/t15/models/a_psa.archimate.json",
+    "docs/architecture/t16/models/a_psa.archimate.json", "docs/architecture/t18/models/a_psa.archimate.json", "docs/architecture/t19/models/a_psa.archimate.json",
+    "docs/architecture/t20/models/a_psa.archimate.json", "docs/architecture/t3/models/a_psa.archimate.json", "docs/architecture/t4/models/a_psa.archimate.json",
+    "docs/architecture/t5/models/a_psa.archimate.json", "docs/architecture/t6/models/a_psa.archimate.json", "docs/architecture/t7/models/a_psa.archimate.json",
+    "docs/architecture/t8/models/a_psa.archimate.json", "docs/architecture/t9/models/a_psa.archimate.json",
 })
 
 NOTATION_BY_KEY = {
@@ -567,7 +581,7 @@ def check_model(model: dict, profiles: Profiles) -> list[str]:
             problems.append(f"{name}: relationship {key!r} names an undeclared element")
             continue
         if language == "archimate":
-            legacy = str(model.get("project_key") or "").upper() in LEGACY_PERMISSIVE_PROJECTS
+            legacy = model["_path"].resolve().relative_to(ROOT.resolve()).as_posix() in LEGACY_PERMISSIVE_MODELS
             if (
                 rule == "matrix"
                 and not legacy

@@ -109,10 +109,11 @@ sign-off or gate act, and nothing in this playbook is authority to do so.
    `capabilities.get` and `value_streams.list` for the active catalogue rows, and
    `strategy.set_get` for the strategy set. Never re-type an id or element from memory.
 2. **Author in the profile vocabulary.** `models.create` (or `models.update`), then
-   `model_elements.create` and `model_relationships.create`. Element kinds are the profile's 32;
-   relationship kinds are the profile's 11 — a same-layer relation across layers is a validation
-   finding, not a shortcut. Direction is the edge's meaning: source -[kind]-> target points
-   realizer → realized.
+   `model_elements.create` and `model_relationships.create`. Element kinds are the profile's 61
+   across eight layers; relationship kinds are the profile's 11, and an edge is legal only where
+   the ArchiMate 3.2 registry matrix allows its source, relationship and target — an illegal edge
+   is a validation finding, not a shortcut. Direction is the edge's meaning: source -[kind]-> target
+   points realizer → realized.
 3. **Validate and publish.** `models.validate` then `models.publish`; the published revision is
    the frozen graph that reads and trace checks resolve against. Use `models.completeness`,
    `models.gaps`, `models.impact` and `models.traceability` to check the graph; `models.render`

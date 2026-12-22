@@ -226,6 +226,10 @@ if tag == "ARCHROLE.1":
         bad_grants = forbidden_in(grant_ops)
         if bad_grants:
             error(f"{key} grants forbidden action(s) {bad_grants}")
+        if key in ("programme_architect", "domain_architect", "system_architect"):
+            destructive = sorted(op for op, effect in grant_ops.items() if effect == "destructive")
+            if destructive:
+                error(f"{key} must hold no destructive grant: {destructive}")
         agent = agents.get(key)
         if agent is None:
             error(f"seed/role-agents.json has no {key} agent")

@@ -30,10 +30,10 @@ classification is one of:
 | TOGAF ADM phases Preliminary…H | phase gate, `architecture.phases_advance`, phase artefacts, tailored profile (`architecture.profile_tailor`) | `built` |
 | TOGAF governance | Architecture Board, 4 contract kinds, 6 compliance levels, waivers + PDCA review calendar, iterations, maturity (9 dims), skills framework (7 cats), repository search | `built` |
 | TOGAF artefact standard | 47 seeded `artifact_type` rows (`crates/store/src/architecture.rs`, `seed_standard_tx`; six Phase D types added by migration 0246 on 2026-12-22), mandatory metadata standard + taxonomy | `built` |
-| ADM phase content (A/D/E/H) | authored (#3157): phase D/E/H/A artefacts with 24 explicit GAP rows | `built` content / `live-pending` rows |
+| ADM phase content (A/D/E/H) | authored (#3157): phase D/E/H/A artefacts with 24 recorded GAP rows (22 open after `ADM-D-GAP-01/02` closed 2026-12-22) | `built` content / `live-pending` rows |
 | Architecture procedures | 14 procedure drafts `PR-ARCH-01…14` (96 steps, 55 scenarios) in `docs/plans/procedures/architecture-and-pm-procedures.md` | authored drafts / `live-pending` publication |
 | ArchiMate model content | 143-element programme target model; 156-element programme strategy model; 164-element business model; 5 bound views | `built` / model publish `live-pending` |
-| **Architecture role split & capabilities** | five active bound architecture roles — `strategic_architect`, `enterprise_architect`, `domain_architect`, `programme_architect`, `system_architect` — plus `solution_architect`; line-management and change-management capability packs with their own procedures and artefact standards (LMA-AS-1 / CMA-AS-1) | **`built`** — role split `e7dcfc43d1`, runtime activation session 18 (§4) |
+| **Architecture role split & capabilities** | six active bound architecture roles — `strategic_architect`, `enterprise_architect`, `domain_architect`, `programme_architect`, `system_architect`, `solution_architect`; line-management and change-management capability packs with their own procedures and artefact standards (LMA-AS-1 / CMA-AS-1) | **`built`** — role split `e7dcfc43d1`, runtime activation session 18 (§4) |
 
 **Conclusion.** The TOGAF / ArchiMate surface is built. The two items that were absent or
 deferred on 2026-12-22 — the **29 deferred ArchiMate kinds + relationship matrix** and the
@@ -80,21 +80,23 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
   **11,443 allowed triples** over the 61 × 11 × 61 grid, enforced by
   `relationship_allowed(relationship, source_kind, target_kind)` — replacing the 2026-12-19
   permissive same-layer stance. `ruleset_version` `2`.
-- **Legacy models.** 42 projects' committed source models authored under ruleset version 1
-  (2026-12-19 permissive stance, 267 matrix-illegal edges measured 2026-12-22) and already
-  recorded in published evidence are grandfathered in the offline checker
-  (`LEGACY_PERMISSIVE_PROJECTS` in `scripts/model-artefacts.py`); they are not rewritten. The
-  runtime validator enforces the matrix on every model it validates. The CONVEYOR-PLATEAU
-  draft model's 23 `plateau -[aggregation]-> work_package|deliverable` edges were converted to
-  `association` (the matrix forbids aggregation there).
+- **Legacy models.** 42 projects' committed source models (47 files) authored under ruleset
+  version 1 and already recorded in published evidence are grandfathered by exact file path in
+  the offline checker (`LEGACY_PERMISSIVE_MODELS` in `scripts/model-artefacts.py`); they are not
+  rewritten. After the CONVEYOR-PLATEAU fix (23 `plateau -[aggregation]-> work_package|deliverable`
+  edges converted) they hold **244 matrix-illegal edges in 47 files** (267 in 48 before that fix), all
+  measured 2026-12-22. The runtime validator enforces the matrix on every model it validates.
+  The CONVEYOR-PLATEAU draft model's 23 `plateau -[aggregation]-> work_package|deliverable`
+  edges were converted to `association` (the matrix forbids aggregation there).
 
 ### 2.3 Views, viewpoints, exchange, render
 
 - View kinds: `diagram`, `archimate_view` (`archimate.rs:216`); no ArchiMate named diagram kinds.
-- Viewpoints: the `archimate-modeller` skill's `### Viewpoints` tables carry 5 strategy viewpoint
-  keys (`stakeholder_map`, `driver_goal_objective`, `business_capability_map`,
-  `value_stream_map`, `benefits_diagram`), every edge kind checked against the 11 profile
-  relationships by `crates/domain/tests/profile_viewpoints.rs`.
+- Viewpoints: the `archimate-modeller` skill's `### Viewpoints` tables carry the 5 strategy
+  viewpoint keys (`stakeholder_map`, `driver_goal_objective`, `business_capability_map`,
+  `value_stream_map`, `benefits_diagram`) plus the three Phase D technology-layer keys
+  (`platform_decomposition`, `processing`, `environments_locations`); every edge row is checked
+  against the ArchiMate 3.2 registry matrix by `crates/domain/tests/profile_viewpoints.rs`.
 - Exchange: `models.export_xmi`, `models.import_xmi`, `models.export_bpmn`, `models.render`
   (`crates/actions/src/model/exchange.rs:1-31`).
 - Model action surface (measured in `crates/actions/src/model/`): `models.*` 16, `model_elements.*`
@@ -107,10 +109,11 @@ Source: `crates/domain/src/profile/archimate.rs` `RELATIONSHIP_KINDS`, `MATRIX_T
 - `architecture.*` actions: **45** declared in `crates/actions/src/architecture.rs` (artefacts,
   types, profile, iterations, contracts, phases advance, reviews, waivers, board, maturity,
   skills, assessments_remove, repository search).
-- Registry census: **1204 served actions** (`check-registry-invariants.py --check`), **308
-  tables / 3799 columns** (`check-data-architecture.py --check`, 242 migrations, 307 tables after the DU4 drop).
-- `artifact_type` rows: **41** seeded in `crates/store/src/architecture.rs:722-1160` (18
-  mandatory across Preliminary…H; 23 optional across phases B/C).
+- Registry census: **1205 served actions** (`check-registry-invariants.py --check`, after the
+  origin/main merge), **307 tables / 3799 columns** (`check-data-architecture.py --check`, 242
+  migrations after DU4 0245 and Phase D 0246).
+- `artifact_type` rows: **47** seeded in `crates/store/src/architecture.rs` `seed_standard_tx`
+  (18 mandatory across Preliminary…H; 29 optional across phases B/C/D).
 - Contract kinds (4): `statement_of_architecture_work` (a), `delivery_contract` (f),
   `statement_of_intent` (g), `request_for_architecture` (h)
   (`docs/plans/architecture/preliminary/governance-baseline.md` §5).
@@ -132,14 +135,15 @@ Source: `docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md` 
 | A Architecture Vision | Statement of Architecture Work (prepared), `stakeholder_map` (8 entries), `requirements_catalog` (22 entries) | 7 explicit GAP rows (`ADM-A-GAP-01…07`) |
 | B Business Architecture | capability model, value streams, 47-row artefact standard (#3111/#3151; six Phase D types added 2026-12-22) | — |
 | C Data & Application Architecture | data entity catalogue, application matrices | — |
-| D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20) | 4 GAP rows (`ADM-D-GAP-01…04`: no `technology_portfolio` artifact_type; matrices absent; no technology-layer model elements; live row pending) |
+| D Technology Architecture | technology baseline (18), target (12), `technology_standards` (20); six Phase D `artifact_type` rows seeded by migration 0246 (2026-12-22) | `ADM-D-GAP-01`/`02` closed (types seeded); `ADM-D-GAP-03` (no technology-layer model elements) and `ADM-D-GAP-04` (live artefact row/approval pending) open |
 | E Opportunities & Solutions | COA reconciliation (6), `gap_analysis` (12), `candidate_solutions` (7) | 9 GAP rows (`ADM-E-GAP-01…09`) |
 | F Migration Planning | `implementation_migration_plan` artifact_type; plateau roadmap | — |
 | G Implementation Governance | compliance review, waiver, Phase-G gate (`architecture_soi_missing`, `architecture_review_missing`, `architecture_artifact_model_stale`) | G-07 live coverage (`#3185`, live, held) |
 | H Architecture Change Management | 7 change triggers, `CHG-01`, `request_for_architecture` prepared | 4 GAP rows (`ADM-H-GAP-01…04`) |
 
-24 explicit GAP rows remain across A/D/E/H — each is recorded as a gap because no source states
-the item; none is invented.
+22 open explicit GAP rows remain across A/D/E/H (24 recorded; `ADM-D-GAP-01` and `ADM-D-GAP-02`
+closed by migration 0246 on 2026-12-22) — each recorded because no source states the item; none
+is invented.
 
 ### 3.3 Procedures
 
@@ -191,16 +195,31 @@ This was the only `absent-buildable` block of size in the measured surface; it w
 the same session (`e7dcfc43d1`) as `docs/plans/architecture/architecture-roles-and-capabilities.md`
 with its seed, skill, procedure and standard landing (`scripts/ci/tests/architecture_roles_split.sh`).
 
-## 5. Backlog if the owner ever wants the deferred ArchiMate items
+**Session 18 update (`2a08eeb4a0`).** The three remaining architecture roles are active bound
+`internal_agent` roles: `programme_architect` (change-management programme seat),
+`domain_architect` and `system_architect` — role texts and allowlists (61/66/56 actions, incl.
+`surfaces.show`, no approve/decide), dispositions **21 bound / 5 governance-only / 12 standby**
+(38 roles), skills `domain-architect` and `system-architect`, `programme-architect` updated to
+the change-management seat, CLAUDE.md § Roles rows, harness-role-skills rows and role-text
+evidence (agent_id null, live-pending). `architecture_roles_split.sh` ARCHROLE.1 now asserts the
+five roles.
 
-Recorded so the option is visible, not opened here (recorded decision: deferred):
+## 5. Formerly deferred items — completed 2026-12-22
 
-1. Extend `ELEMENT_KINDS` with the 29 deferred registry concepts (physical layer + the
-   event/interaction/collaboration kinds) and their render-map / XMI round-trip coverage;
-   `crates/domain/src/profile/mod.rs` pins 32 → updated count.
-2. Transcribe the ArchiMate 3.2 relationship-legality matrix (replaces the permissive stance,
-   which is an explicit 2026-12-19 decision and would need a new owner decision).
-3. Add the missing `technology_portfolio` artifact type and the Phase D matrices/diagrams
-   recorded as `ADM-D-GAP-01`/`02`.
-4. Publish the 14 architecture procedures and record the live ADM phase artefacts (live acts —
-   owner/Board, not this session).
+Owner decision 2026-12-22 lifted the 2026-12-19 deferral; session 18 built all three:
+
+1. **29 ArchiMate kinds** — `ELEMENT_KINDS` carries all 61 registry concepts across 8 layers
+   (`Layer::Physical` added, XMI maps all 61; `ab178a29ed`); `archimate_profile_full.sh` ARCHPROF.1–3.
+2. **Relationship-legality matrix** — `RelationshipRule::Matrix` and the transcribed registry
+   matrix (671 rows, 11,443 allowed triples, `relationship_allowed`, ruleset version 2); the
+   validator and offline checkers consult it (`ab178a29ed`). **Recorded consequence:** 42
+   projects' source models authored under ruleset version 1 (244 matrix-illegal edges in 47
+   model files measured 2026-12-22, after the CONVEYOR-PLATEAU draft model's 23
+   `plateau -[aggregation]-> work_package|deliverable` edges became `association`; 267 in 48
+   before) are grandfathered by exact file path in the offline checker
+   (`LEGACY_PERMISSIVE_MODELS` in `scripts/model-artefacts.py`) and not rewritten.
+3. **Phase D artefact types** — migration `0246_phase_d_technology_artifact_types.sql` and
+   `seed_standard_tx` add the six types (41→47; `916ead0796`); ADM-D-GAP-01/02 closed.
+
+Remaining live-pending: publish the architecture procedures and the live ADM phase artefacts
+(owner/Board acts, not this session); `ADM-D-GAP-03`/`04` and the A/E/H live rows.

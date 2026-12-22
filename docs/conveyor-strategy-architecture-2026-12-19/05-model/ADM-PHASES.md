@@ -419,7 +419,7 @@ entries: the 14 requirements `RQ-01…RQ-14` (`01-prior/02` §3.6) and the 8 con
 `condition | constraint | assumption | delta`; the package inventory does **not** assign one of
 the four types to any `RQ`, so every `RQ` entry carries **type GAP** (not invented); every `CON`
 entry carries **type `constraint`** (`01-prior/02` §3.7: constraints are `requirement` tagged
-`meta.type='constraint'`; no `constraint` kind exists). Constraint → goal/principle edges stay
+`meta.type='constraint'`; `constraint` is a profile kind since the 2026-12-22 matrix completion, the package still binds constraints as typed requirements). Constraint → goal/principle edges stay
 explicit GAP (`ADM-A-GAP-04`; `TRACEABILITY.md` GAP-03) and no edge is added to the model.
 
 | Entry | Type | Name | Status (`01-prior/02`) | Source § |

@@ -192,7 +192,7 @@ def parse_matrix():
 
 def matrix_legal(targets, rows, kind, source_kind, target_kind):
     if not targets:
-        return True
+        return False
     try:
         bit = targets.index(target_kind)
     except ValueError:
@@ -716,6 +716,8 @@ def cu91_model_errors(
             e(f"element {key}: kind principle outside ap-01..ap-33 (retired/unknown AP id)")
 
     matrix_targets, matrix_rows = parse_matrix()
+    if not matrix_targets or not matrix_rows:
+        e("profile archimate.rs relationship matrix was not parsed")
     rel_by_key = {}
     triples = set()
     for i, r in enumerate(relationships):

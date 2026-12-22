@@ -211,15 +211,14 @@ Feature: Change-management architecture assigns its procedures, artifacts and st
 
 | Capability | Roles | Procedures | Artefact standard |
 |---|---|---|---|
-| Line-management (continuous; strategic + tactical) | `strategic_architect`, `enterprise_architect`, `domain_architect`, `system_architect` | PR-ARCH-01, 02, 03, 04, 06, 07, 08, 14; PR-LMA-01, 02, 03 | **LMA-AS-1** |
-| Change-management (non-continuous; programme + project) | `programme_architect`, `solution_architect` | PR-ARCH-05, 09, 10, 11, 12, 13; PR-CMA-01, 02, 03 | **CMA-AS-1** |
+| Line-management (continuous; strategic + tactical) | `strategic_architect`, `enterprise_architect`, `domain_architect` | PR-ARCH-01, 02, 03, 04, 06, 07, 08, 14; PR-LMA-01, 02, 03 | **LMA-AS-1** |
+| Change-management (non-continuous; programme + project) | `programme_architect`, `solution_architect`, `system_architect` | PR-ARCH-05, 09, 10, 11, 12, 13; PR-CMA-01, 02, 03 | **CMA-AS-1** |
 
 **Game mapping.** S2 Strategic 2 (C-level; BMC, OM, GTM) → strategic architect. S1 Strategic 1
 (Enterprise architecture, Architecture Board) → enterprise architect. T2 Tactical 2 (Central
 change office, Portfolio offices) and T1 (Programme offices) → programme architect. O2
-(Domain architecture, Solution architecture, project desks) → solution architect and system
-architect (and domain
-domain architect).
+(Domain architecture, Solution architecture, project desks) → domain architect (line
+management); solution architect and system architect (change management).
 
 **Seed.** `seed/organisation.json` carries the active jobs `strategic_architect`, `enterprise_architect`,
 `programme_architect`, `domain_architect`, `system_architect`, `solution_architect` and
@@ -237,5 +236,6 @@ roles, dispositions, skills and CLAUDE.md rows statically.
   PR-LMA-01 names them as strategic artefacts without inventing a category.
 - No live agent rows are created: the role texts and the role-text evidence carry `agent_id`
   null (live-pending), and the migration-free seed change awaits the owner-approved re-seed.
-- The runtime `seed_organisation` counts and the agent-wiring census change with the two added
-  active roles and are updated in the same change; a live re-seed is owner-approved and pending.
+- The runtime `seed_organisation` counts and the agent-wiring census change with the three added
+  active roles (programme, domain and system) and are updated in the same change; a live re-seed is
+  owner-approved and pending.

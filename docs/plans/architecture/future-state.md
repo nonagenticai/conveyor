@@ -64,7 +64,7 @@ contract and Phase G's per-delivery compliance review are per delivery project
 ### 2.1 Target positions and jobs
 
 The target does not grow the seeded catalogue; it **binds** it. The as-is catalogue is 3 industries,
-14 departments and 58 jobs (16 `active`, 42 `draft`) under `seed/organisation.json`
+14 departments and 61 jobs (21 `active`, 40 `draft`) under `seed/organisation.json`
 (`current-state.md` §2.1). The target is that catalogue with:
 
 - at least one published immutable `job_release` and a live `job_binding` per active job, pinned by

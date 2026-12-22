@@ -90,7 +90,7 @@ MATRIX_TARGETS, RELATIONSHIP_MATRIX = _load_matrix()
 
 def matrix_legal(kind: str, source_kind: str, target_kind: str) -> bool:
     if not MATRIX_TARGETS:
-        return True
+        return False
     if target_kind not in MATRIX_TARGETS:
         return False
     bit = MATRIX_TARGETS.index(target_kind)
@@ -101,6 +101,8 @@ def matrix_legal(kind: str, source_kind: str, target_kind: str) -> bool:
 def main() -> int:
     path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT
     errors: list[str] = []
+    if not MATRIX_TARGETS or not RELATIONSHIP_MATRIX:
+        errors.append("the ArchiMate 3.2 relationship matrix was not parsed from the profile source")
     try:
         model = json.loads(path.read_text())
     except Exception as exc:
