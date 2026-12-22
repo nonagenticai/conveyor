@@ -60,12 +60,12 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 <!-- BEGIN GENERATED MANIFEST -->
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `ARCHITECTURE-VISION.md` | 47117 | `16c1b0265af03786…` |
+| `ARCHITECTURE-VISION.md` | 47262 | `bee7d3f6cf9b26f7…` |
 | `BUSINESS-ARCHITECTURE.md` | 95212 | `cbcb496320a23968…` |
 | `DECISION-REGISTER.md` | 21927 | `7433b96112bb58ab…` |
 | `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
-| `TRACEABILITY.md` | 45926 | `871c5dc09d46ec44…` |
-| `GLOSSARY.md` | 45634 | `772d4acbc6b7262d…` |
+| `TRACEABILITY.md` | 46225 | `e1006fcc45906199…` |
+| `GLOSSARY.md` | 45613 | `d4b952298d9886a6…` |
 | `CHANGELOG.md` | 22071 | `61397af42819d3f5…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |
 | `00-decisions/02-capability-catalogue-decision.md` | 76138 | `476066349028a31f…` |
@@ -84,13 +84,13 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 | `03-sources/04-gemini-model-ideas.md` | 9976 | `3b614cb7bb1f373e…` |
 | `03-sources/05-repo-evidence.md` | 24906 | `b88fa42179ec8e83…` |
 | `03-sources/06-framework-application.md` | 13300 | `77f2c2a58a840e88…` |
-| `05-model/ADM-PHASES.md` | 85865 | `d4e6b56b2b19de92…` |
+| `05-model/ADM-PHASES.md` | 86029 | `a100229850133544…` |
 | `05-model/BUSINESS-VIEWPOINTS.md` | 29483 | `11f4c23a489a394a…` |
 | `05-model/KPI-HEATMAP-VIEW.md` | 30889 | `3550e9399e314b06…` |
 | `05-model/OUT-CATALOGUE.md` | 6196 | `9db50d39aa7d12e8…` |
-| `05-model/README.md` | 34711 | `66a80d852d304336…` |
+| `05-model/README.md` | 34978 | `1d7f1d969ef50b07…` |
 | `05-model/STRATEGY-ARTEFACTS.md` | 26839 | `4fd51a71272cb0fb…` |
-| `05-model/VIEWPOINTS.md` | 34063 | `aa4f4cac769de0df…` |
-| `05-model/ADM-PHASE-ARTEFACTS.json` | 228900 | `46f4c45ced68679d…` |
+| `05-model/VIEWPOINTS.md` | 34501 | `a5fbd334453b4b2b…` |
+| `05-model/ADM-PHASE-ARTEFACTS.json` | 229282 | `085b690cbedb01c1…` |
 | `05-model/conveyor-target.archimate.json` | 217235 | `20302ca38fbcebde…` |
 <!-- END GENERATED MANIFEST -->

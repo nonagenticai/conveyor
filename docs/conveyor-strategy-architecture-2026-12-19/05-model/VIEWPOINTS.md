@@ -4,8 +4,10 @@
 mirror the relationships in `conveyor-target.archimate.json` (143 elements, 263 relationships) and
 the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
 `STRATEGY-ARTEFACTS.md` and is a non-model template; section (h) mirrors the Goal/Objective/Service
-view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model stays 143 elements, 241
-relationships, 4 views). Mermaid node ids drop the hyphen from the canonical id
+view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model is 143 elements, 263
+
+**Update 2026-12-22 (session 19):** authored edges were added to `conveyor-target.archimate.json` (24 COA realization, 11 stakeholder `influence`, 8 constraint `influence`, 3 requirement edges; `GO-09` now has edges). The GAP annotations in the diagrams below record the 2026-12-21 state of the #3116/#3121/#3119 passes and are kept as history; `TRACEABILITY.md` carries the session-19 resolution.
+relationships, 4 views after the 2026-12-22 session-19 edge pass). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
 

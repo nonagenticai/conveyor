@@ -91,7 +91,7 @@ MODEL_META = ("viewpoint", "building_block", "model_id", "view_id", "graph_hash"
 # enforced by validate and by this checker on every committed model file. The 47 model files of
 # 42 earlier projects that carried 244 matrix-illegal edges authored under ruleset version 1 were
 # re-authored under the matrix on 2026-12-22 (session 19, owner decision; relationship kinds
-# converted, three edges reversed — mapping table in
+# converted, 12 edges (three triples) reversed — mapping table in
 # docs/plans/architecture-buildout/LEGACY-MODEL-REAUTHOR-2026-12-22.md); the former exact-path
 # legacy exemption list is removed and no file is exempt.
 

@@ -25,7 +25,7 @@
         "kind": "node",
         "name": "Kubernetes cluster — conveyor namespace",
         "description": "conveyor namespace, ingress conveyor.nonagentic.ai, PgBouncer pool entry, gitops rust-service.yml CI archetype; runtime pods serve the single conveyor binary on port 8930",
-        "source": "docs/SPEC.md 5.9 Deployment; docs/design/STUDIO-SPEC.md"
+        "source": "docs/SPEC.md 5.9 Deployment; docs/design/STUDIO-SPEC.md; docs/SPEC_V2.md §10.6"
       },
       {
         "id": "TECH-B-02",
@@ -144,7 +144,7 @@
         "kind": "artifact",
         "name": "Embedded Postgres migration set",
         "description": "sqlx::migrate! embeds migrations/; an applied migration is never edited; expand/contract mandatory; ledger check scripts/check-migration-ledger.py --check",
-        "source": "migrations/README.md; scripts/check-migration-ledger.py; Dockerfile"
+        "source": "migrations/README.md; scripts/check-migration-ledger.py; Dockerfile; docs/SPEC_V2.md §8.1"
       }
     ],
     "technology_target": [
@@ -538,7 +538,7 @@
               "set": "baseline",
               "description": "conveyor namespace, ingress conveyor.nonagentic.ai, PgBouncer pool entry, gitops rust-service.yml CI archetype; runtime pods serve the single conveyor binary on port 8930",
               "model_element": "tech-b-01",
-              "source": "docs/SPEC.md 5.9 Deployment; docs/design/STUDIO-SPEC.md"
+              "source": "docs/SPEC.md 5.9 Deployment; docs/design/STUDIO-SPEC.md; docs/SPEC_V2.md §10.6"
             }
           },
           {
@@ -759,7 +759,7 @@
               "set": "baseline",
               "description": "sqlx::migrate! embeds migrations/; an applied migration is never edited; expand/contract mandatory; ledger check scripts/check-migration-ledger.py --check",
               "model_element": "tech-b-18",
-              "source": "migrations/README.md; scripts/check-migration-ledger.py; Dockerfile"
+              "source": "migrations/README.md; scripts/check-migration-ledger.py; Dockerfile; docs/SPEC_V2.md §8.1"
             }
           },
           {
@@ -3671,22 +3671,22 @@
       },
       {
         "id": "ADM-A-GAP-02",
-        "text": "stakeholder_map edges: no source states a stakeholder relationship pair for SH-01…SH-08; the skill pin stakeholder -[influence]-> goal is a legal kind, not a pair; all 8 entries are explicit GAP and no edge is added to the model (TRACEABILITY.md GAP-01).",
+        "text": "closed 2026-12-22 (session 19): eleven stakeholder -[influence]-> goal edges authored into conveyor-target.archimate.json from the concern→view framing (ARCHITECTURE-VISION.md §2) and the goal definitions; the stakeholder_map entries name their goal pairs (ADM-PHASES.md §4.2).",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md"
       },
       {
         "id": "ADM-A-GAP-03",
-        "text": "requirements_catalog types: no package source assigns one of the four SPEC_V2 §8.1 types (condition|constraint|assumption|delta) to RQ-01…RQ-14; RQ types stay explicit GAP; CON-01…CON-08 are typed constraint.",
+        "text": "closed 2026-12-22 (session 19): every RQ-01…RQ-14 typed from its own definition (11 constraint, RQ-07 and RQ-09 condition, RQ-13 delta) with type_source and type_basis per entry; CON stays constraint (ADM-PHASES.md §4.3).",
         "source": "docs/SPEC_V2.md §8.1; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.6, §3.7"
       },
       {
         "id": "ADM-A-GAP-04",
-        "text": "constraint -> goal/principle edges: no source states a constraint relationship pair; constraints stay unconnected in the model (TRACEABILITY.md GAP-03) and no edge is added.",
+        "text": "closed 2026-12-22 (session 19): eight influence edges authored (CON-01→AP-09, CON-02→GO-11, CON-03→AP-20, CON-04→GO-11, CON-05→AP-13, CON-06→AP-18, CON-07→AP-11, CON-08→AP-06) from the constraint texts (ADM-PHASES.md §4.3).",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md; docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json"
       },
       {
         "id": "ADM-A-GAP-05",
-        "text": "Requirements in no chain: RQ-04, RQ-05, RQ-07, RQ-08, RQ-10, RQ-11 and RQ-12 have no relationship edge in any chain (TRACEABILITY.md GAP-10); they stay GAP.",
+        "text": "closed 2026-12-22 (session 19): RQ-04→GO-01, RQ-11→GO-11 and RQ-12→AP-14 edges authored; RQ-05→AP-01, RQ-07→AP-07, RQ-08→AP-08 and RQ-10→AP-10 already existed — all seven requirements are in a chain (ADM-PHASES.md §4.3).",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §4"
       },
       {
@@ -3696,7 +3696,7 @@
       },
       {
         "id": "ADM-A-GAP-07",
-        "text": "The other Phase A artefacts named by 02 §4B — driver_goal_objective and solution_concept — are not authored in this slice.",
+        "text": "closed 2026-12-22 (session 19): driver_goal_objective (catalog, 12 goal entries GO-01…GO-12, ADM-PHASES.md §4.5) and solution_concept (diagram, 8 concept entries SC-01…SC-08, §4.6) authored from the model and package sources.",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B; crates/store/src/architecture.rs seed_standard_tx"
       }
     ]

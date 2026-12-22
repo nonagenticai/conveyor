@@ -146,7 +146,7 @@ These are measured observations recorded in the authoring method review of this 
 
 **Resolution (#3116, 2026-12-21).** The Table C strategy artefacts (Business Model Canvas by planning horizon; three-horizon planning, SWOT and Balanced Scorecard; strategic-workshop sequence; Enterprise Continuum and industry capability templates) are authored in `05-model/STRATEGY-ARTEFACTS.md` as reference package content — no model element or edge, table, migration or profile change; every unsourced cell is an explicit GAP `TC-GAP-01…TC-GAP-09`; the `C-01…C-22` capability vocabulary is unchanged. Matrices are in (i).
 
-**Resolution (#3157, 2026-12-21) — GAP-01, GAP-03, GAP-05.** The ADM phase coverage content is authored in `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model unchanged 143 elements / 217 relationships / 4 views; no element or edge added).
+**Resolution (#3157, 2026-12-21) — GAP-01, GAP-03, GAP-05.** (State at 2026-12-21; for GAP-01/GAP-03/GAP-05/GAP-10 superseded by the session-19 resolution at the end of this section.) The ADM phase coverage content is authored in `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views; no element or edge added at that pass).
 
 | GAP | Resolution (#3157, 2026-12-21) | Status after |
 |---|---|---|
@@ -379,7 +379,7 @@ No source assigns conveyor content to a horizon cell; nothing is invented.
 
 ## (j) Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (owner-decided 2026-12-19; authored #3121)
 
-Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models are unchanged: the Motivation/Strategy model 143 elements / 217 relationships / 4 views, the Phase B model 164 elements / 318 relationships / 5 views.
+Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models: the Motivation/Strategy model 143 elements / 263 relationships / 4 views after the 2026-12-22 session-19 edge pass (217 at the #3121 pass), the Phase B model 164 elements / 318 relationships / 5 views.
 
 ### (j.1) Decision → authored artefact
 
@@ -424,7 +424,7 @@ Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `
 
 ## (k) ADM phase coverage content — Phase A/D/E/H (authored #3157, 2026-12-21)
 
-Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model unchanged 143 elements / 217 relationships / 4 views; no element or edge added). Validated by `05-model/check_adm_phases.py`; scenarios `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
+Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views at that pass and is 143/263/4 after the session-19 edge pass below). Validated by `05-model/check_adm_phases.py`; scenarios `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
 
 ### (k.1) Phase D — technology baseline/target and `technology_standards` catalogue
 
@@ -449,7 +449,7 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | `COA-N5` | — | explicit GAP | `ADM-E-GAP-05` | `COA-04`, `COA-05`, `COA-06` |
 | `COA-N6` | — | explicit GAP | `ADM-E-GAP-06` | none |
 
-6 rows: 0 mapped to a canonical COA, 6 explicit GAP. `gap_analysis` matrix: 12 entries `G-01…G-12` (each with its package disposition/status). `candidate_solutions` catalogue: 7 entries `COA-01…COA-07` with realizing capabilities/goals recomputed from the model; `COA-03`/`COA-04`/`COA-05`/`COA-07` realization edges stay GAP-05 (`ADM-E-GAP-07`). 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09`.
+6 rows: 0 mapped to a canonical COA, 6 CLOSED dispositions (2026-12-22). `gap_analysis` matrix: 12 entries `G-01…G-12` (each with its package disposition/status). `candidate_solutions` catalogue: 7 entries `COA-01…COA-07` with realizing capabilities/goals recomputed from the model (24 realization edges authored 2026-12-22; `ADM-E-GAP-07` closed). 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09` (E-01…08 closed, E-09 live-pending).
 
 ### (k.3) Phase H and Phase A — change triggers/unit, Request for Architecture Work, SoAW, stakeholder_map, requirements_catalog
 
@@ -459,5 +459,5 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | H | change unit `CHG-01`; artefacts `architecture_change_request` / `architecture_requirement` | 1 unit; 2 artefact types (1 + 2 entries) | `ADM-H-GAP-01…ADM-H-GAP-04` |
 | H | `request_for_architecture` contract (prepared, live-pending; Lean Canvas GAP) | 1 | |
 | A | Statement of Architecture Work (prepared, live-pending approval; no approval claimed) | 1 | `ADM-A-GAP-01…ADM-A-GAP-07` |
-| A | `stakeholder_map` matrix | 8 entries `SH-01…SH-08` (0 source-stated edges, 8 explicit GAP) | `ADM-A-GAP-02` |
-| A | `requirements_catalog` | 22 entries (14 RQ + 8 CON; RQ types explicit GAP, CON typed `constraint`) | `ADM-A-GAP-03`, `ADM-A-GAP-04` |
+| A | `stakeholder_map` matrix | 8 entries `SH-01…SH-08` (11 authored `influence` edges to goals, 2026-12-22) | `ADM-A-GAP-02` closed |
+| A | `requirements_catalog` | 22 entries (14 RQ typed with `type_basis`, 8 CON typed `constraint`; 8 constraint edges) | `ADM-A-GAP-03`, `ADM-A-GAP-04` closed |

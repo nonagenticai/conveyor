@@ -304,10 +304,14 @@ elif tag == "ARCHTECH.4":
     inv = read(INVENTORY_REL)
     if "CONVEYOR-TECHNOLOGY" not in inv and "ADM-D-GAP-03" not in inv:
         error("TOGAF-ARCHIMATE-GAP-INVENTORY.md does not record the Phase D model")
-    low = doc.lower()
-    for stale in ("driver_goal_objective` and `solution_concept` not authored",):
-        if stale in low and "phase d" in stale:
-            error(f"stale text {stale!r}")
+    stale_texts = (
+        ("the DRAFT Motivation/Strategy model stays 143 elements / 217 relationships", doc, "ADM-PHASES.md"),
+        ("Technology-layer model elements (`ADM-D-GAP-03`) and the live artefact row/approval (`ADM-D-GAP-04`) stay open", vision, "ARCHITECTURE-VISION.md"),
+        ("`ADM-D-GAP-03` | Technology-layer model elements | the profile admits", doc, "ADM-PHASES.md"),
+    )
+    for stale, where, where_name in stale_texts:
+        if stale in where:
+            error(f"{where_name}: stale open-gap text remains: {stale!r}")
     m = phase_d.get("model") or {}
     if m.get("status", "").lower().startswith("live") or "approved" in str(m.get("status", "")).lower():
         error("phase_d.model claims a live/approved status")

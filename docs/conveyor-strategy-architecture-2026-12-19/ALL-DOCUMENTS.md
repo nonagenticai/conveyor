@@ -50,7 +50,7 @@ Stakeholders are the `SH-01…SH-08` inventory from `01-prior/02 §3.1` (source:
 | SH-07 | Operations / on-call | Incident, runbook, postmortem, andon; release gate | C-09 Software delivery → §6 |
 | SH-08 | Marketing/sales staff and product-application audiences | Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v | VS-03 and C-10…C-15 → §6 |
 
-**GAP (from `01-prior/02` §4; findings-method Trace-chain gap 4):** `SH-01…SH-08` carry zero graph edges in all four prior trace chains; the skill pin `stakeholder -[influence]-> goal` is not yet applied. No `stakeholder_map` edges are planned in C-U9/C-U6. Recorded as a GAP row in `TRACEABILITY.md`; not filled here. **Status after #3157:** `05-model/ADM-PHASES.md` §4.2 authors the `stakeholder_map` matrix content (8 entries, every edge cell an explicit GAP); no source states a stakeholder→goal pair, so no graph edge is added (TRACEABILITY.md GAP-01 resolution #3157).
+**GAP (from `01-prior/02` §4; findings-method Trace-chain gap 4):** `SH-01…SH-08` carry zero graph edges in all four prior trace chains; the skill pin `stakeholder -[influence]-> goal` is not yet applied. No `stakeholder_map` edges are planned in C-U9/C-U6. Recorded as a GAP row in `TRACEABILITY.md`; not filled here. **Status after #3157:** `05-model/ADM-PHASES.md` §4.2 authors the `stakeholder_map` matrix content (8 entries). **Status after session 19 (2026-12-22):** eleven `stakeholder -[influence]-> goal` edges were authored into the DRAFT model from the concern→view framing and the goal definitions (`ADM-A-GAP-02` closed; `TRACEABILITY.md` GAP-11 resolution 2026-12-22).
 
 ## 3. Baseline architecture (as-is) `[S]`
 
@@ -239,7 +239,7 @@ flowchart LR
 | Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1` | Covered — waves, dependency order and migration plan specified; plateau profile extension decided 2026-12-19 (Table B #7); `implementation_migration_plan` artefact remains a follow-up |
 | Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3 | Partial — compliance categories/waiver cycle adopted 2026-12-19 as follow-up (P-BA-06); G-07's 100 live contracts is parallel track `PT-2` (`06 §3`; `02 §7`) |
 | Phase H — Architecture Change Management | `02 §4B` (`project_register_item(kind='change')` or kata, `request_for_architecture`, end-of-tranche review); `05-model/ADM-PHASES.md` §3 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): 7 change triggers, change unit CHG-01 with `architecture_change_request`/`architecture_requirement`, prepared `request_for_architecture` contract | Authored (#3157; session 19 2026-12-22) — change triggers, change unit/artefacts, Request for Architecture Work and the nine-block Lean Canvas (7 blocks sourced, 2 GAP) prepared; `ADM-H-GAP-03` closed; no live recording or approval claimed (`ADM-H-GAP-01, 02, 04` live-pending) |
-| Requirements management (continuous) | `02 §4B` (`governed_asset(kind='requirement')`, `requirements.*`, types condition/constraint/assumption/delta); prior RQ-01…14, CON-01…08; `05-model/ADM-PHASES.md` §4.3 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): populated `requirements_catalog` (RQ-01…RQ-14, CON-01…CON-08) | Authored (#3157) — requirements catalogue content populated; constraints typed `constraint`, RQ types explicit GAP (no source assigns SPEC §8.1's four types); constraint edges stay GAP-03; only 7 of 14 RQs appear in chains (GAP-10) — see `TRACEABILITY.md` |
+| Requirements management (continuous) | `02 §4B` (`governed_asset(kind='requirement')`, `requirements.*`, types condition/constraint/assumption/delta); prior RQ-01…14, CON-01…08; `05-model/ADM-PHASES.md` §4.3 and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157): populated `requirements_catalog` (RQ-01…RQ-14, CON-01…CON-08) | Authored (#3157; session 19 2026-12-22) — requirements catalogue content populated; constraints typed `constraint`; every RQ typed from its definition with a `type_basis`; 8 constraint edges and the `RQ-04`, `RQ-11`, `RQ-12` edges authored (`ADM-A-GAP-03/04/05` closed) — see `TRACEABILITY.md` |
 | Architecture KPIs | `02 §3b` C-19 refusal counts, G-07 coverage | DECIDED 2026-12-19 — author the KPI set and heat-map criteria as follow-up under C-07/C-19/C-20 (P-BA-05); no targets invented |
 | Enterprise/domain/solution levels, RCDA | `02 §3` C-02/C-19/C-03 | DECIDED 2026-12-19 — adopt RCDA under C-02/C-19 (P-BA-07); level split not mapped |
 
@@ -1466,7 +1466,7 @@ These are measured observations recorded in the authoring method review of this 
 
 **Resolution (#3116, 2026-12-21).** The Table C strategy artefacts (Business Model Canvas by planning horizon; three-horizon planning, SWOT and Balanced Scorecard; strategic-workshop sequence; Enterprise Continuum and industry capability templates) are authored in `05-model/STRATEGY-ARTEFACTS.md` as reference package content — no model element or edge, table, migration or profile change; every unsourced cell is an explicit GAP `TC-GAP-01…TC-GAP-09`; the `C-01…C-22` capability vocabulary is unchanged. Matrices are in (i).
 
-**Resolution (#3157, 2026-12-21) — GAP-01, GAP-03, GAP-05.** The ADM phase coverage content is authored in `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model unchanged 143 elements / 217 relationships / 4 views; no element or edge added).
+**Resolution (#3157, 2026-12-21) — GAP-01, GAP-03, GAP-05.** (State at 2026-12-21; for GAP-01/GAP-03/GAP-05/GAP-10 superseded by the session-19 resolution at the end of this section.) The ADM phase coverage content is authored in `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views; no element or edge added at that pass).
 
 | GAP | Resolution (#3157, 2026-12-21) | Status after |
 |---|---|---|
@@ -1699,7 +1699,7 @@ No source assigns conveyor content to a horizon cell; nothing is invented.
 
 ## (j) Architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (owner-decided 2026-12-19; authored #3121)
 
-Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models are unchanged: the Motivation/Strategy model 143 elements / 217 relationships / 4 views, the Phase B model 164 elements / 318 relationships / 5 views.
+Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `03-sources/06-framework-application.md` Table B #8/#9; `BUSINESS-ARCHITECTURE.md` §10, §12, §13; deck 1/2 slide 49; articles §4, §5; authored in `05-model/KPI-HEATMAP-VIEW.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element, edge or view). Both models: the Motivation/Strategy model 143 elements / 263 relationships / 4 views after the 2026-12-22 session-19 edge pass (217 at the #3121 pass), the Phase B model 164 elements / 318 relationships / 5 views.
 
 ### (j.1) Decision → authored artefact
 
@@ -1744,7 +1744,7 @@ Derived from `DECISION-REGISTER.md` §2a (`P-BA-05`) and §2b (Table B #8/#9); `
 
 ## (k) ADM phase coverage content — Phase A/D/E/H (authored #3157, 2026-12-21)
 
-Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model unchanged 143 elements / 217 relationships / 4 views; no element or edge added). Validated by `05-model/check_adm_phases.py`; scenarios `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
+Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#3157; DRAFT package content, not live; prepared items live-pending; model was 143 elements / 217 relationships / 4 views at that pass and is 143/263/4 after the session-19 edge pass below). Validated by `05-model/check_adm_phases.py`; scenarios `bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
 
 ### (k.1) Phase D — technology baseline/target and `technology_standards` catalogue
 
@@ -1769,7 +1769,7 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | `COA-N5` | — | explicit GAP | `ADM-E-GAP-05` | `COA-04`, `COA-05`, `COA-06` |
 | `COA-N6` | — | explicit GAP | `ADM-E-GAP-06` | none |
 
-6 rows: 0 mapped to a canonical COA, 6 explicit GAP. `gap_analysis` matrix: 12 entries `G-01…G-12` (each with its package disposition/status). `candidate_solutions` catalogue: 7 entries `COA-01…COA-07` with realizing capabilities/goals recomputed from the model; `COA-03`/`COA-04`/`COA-05`/`COA-07` realization edges stay GAP-05 (`ADM-E-GAP-07`). 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09`.
+6 rows: 0 mapped to a canonical COA, 6 CLOSED dispositions (2026-12-22). `gap_analysis` matrix: 12 entries `G-01…G-12` (each with its package disposition/status). `candidate_solutions` catalogue: 7 entries `COA-01…COA-07` with realizing capabilities/goals recomputed from the model (24 realization edges authored 2026-12-22; `ADM-E-GAP-07` closed). 9 gaps `ADM-E-GAP-01…ADM-E-GAP-09` (E-01…08 closed, E-09 live-pending).
 
 ### (k.3) Phase H and Phase A — change triggers/unit, Request for Architecture Work, SoAW, stakeholder_map, requirements_catalog
 
@@ -1779,8 +1779,8 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | H | change unit `CHG-01`; artefacts `architecture_change_request` / `architecture_requirement` | 1 unit; 2 artefact types (1 + 2 entries) | `ADM-H-GAP-01…ADM-H-GAP-04` |
 | H | `request_for_architecture` contract (prepared, live-pending; Lean Canvas GAP) | 1 | |
 | A | Statement of Architecture Work (prepared, live-pending approval; no approval claimed) | 1 | `ADM-A-GAP-01…ADM-A-GAP-07` |
-| A | `stakeholder_map` matrix | 8 entries `SH-01…SH-08` (0 source-stated edges, 8 explicit GAP) | `ADM-A-GAP-02` |
-| A | `requirements_catalog` | 22 entries (14 RQ + 8 CON; RQ types explicit GAP, CON typed `constraint`) | `ADM-A-GAP-03`, `ADM-A-GAP-04` |
+| A | `stakeholder_map` matrix | 8 entries `SH-01…SH-08` (11 authored `influence` edges to goals, 2026-12-22) | `ADM-A-GAP-02` closed |
+| A | `requirements_catalog` | 22 entries (14 RQ typed with `type_basis`, 8 CON typed `constraint`; 8 constraint edges) | `ADM-A-GAP-03`, `ADM-A-GAP-04` closed |
 
 
 ---
@@ -1899,8 +1899,8 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 | **COA reconciliation** | Mapping of prior `COA-N1…COA-N6` (`01-prior/02 §7`) to canonical `COA-01…COA-07` or explicit GAP, authored in `05-model/ADM-PHASES.md` §2.1 (#3157): 6 rows, 0 mapped, 6 explicit GAP citing prior §7 and the unit crosswalk | `COA-N#` / `COA-NN` | `05-model/ADM-PHASES.md` §2.1; `01-prior/02` §3.11, §7 | the canonical `COA-01…COA-07` set; a unit id (`C-U#`) |
 | **Statement of Architecture Work (SoAW)** | Phase A contract kind (`statement_of_architecture_work`): assignment, scope, responsibilities and acceptance criteria; authored prepared in `05-model/ADM-PHASES.md` §4.1 (#3157), live-pending approval (owner/Board act; no approval claimed) | contract kind `statement_of_architecture_work` | `migrations/0054_architecture.sql`; `00-decisions/02` §4B; `governance-baseline.md` §5; `05-model/ADM-PHASES.md` §4.1 | a live/approved contract (prepared only); the delivery contract; the compliance subject |
 | **Request for Architecture Work** | Phase H contract kind (`request_for_architecture`): business request and Lean Canvas reviewed by the Design Board; authored prepared in `05-model/ADM-PHASES.md` §3.3 (#3157) for the G-07 change unit; Lean Canvas content GAP; live-pending | contract kind `request_for_architecture` | `migrations/0054_architecture.sql`; `governance-baseline.md` §5; Deck 1 Slide 15–16; `05-model/ADM-PHASES.md` §3.3 | a live/approved request; an invented Lean Canvas |
-| **stakeholder_map (Phase A content)** | Phase A matrix artefact authored in `05-model/ADM-PHASES.md` §4.2 (#3157): 8 entries `SH-01…SH-08`; every edge cell explicit GAP because no source states a pair (GAP-01); zero model edges | `SH-NN` | `05-model/ADM-PHASES.md` §4.2; `01-prior/02` §3.1; `TRACEABILITY.md` GAP-01 | a source-stated stakeholder edge (none); the model's `sh-01…sh-08` (unchanged, edge-less) |
-| **requirements_catalog (Phase A content)** | Phase A catalogue artefact authored in `05-model/ADM-PHASES.md` §4.3 (#3157): 22 entries (`RQ-01…RQ-14` + `CON-01…CON-08`); CON typed `constraint`, RQ types explicit GAP (`SPEC_V2.md` §8.1 four types unassigned in the package); constraint edges stay GAP-03 | `RQ-NN`, `CON-NN` | `05-model/ADM-PHASES.md` §4.3; `01-prior/02` §3.6–§3.7; `docs/SPEC_V2.md` §8.1 | a live artefact row; a typed RQ (GAP unless a source assigns one) |
+| **stakeholder_map (Phase A content)** | Phase A matrix artefact authored in `05-model/ADM-PHASES.md` §4.2 (#3157): 8 entries `SH-01…SH-08`; 11 `stakeholder -[influence]-> goal` edges authored 2026-12-22 (session 19; `ADM-A-GAP-02` closed) | `SH-NN` | `05-model/ADM-PHASES.md` §4.2; `01-prior/02` §3.1; `05-model/conveyor-target.archimate.json` | a live artefact row |
+| **requirements_catalog (Phase A content)** | Phase A catalogue artefact authored in `05-model/ADM-PHASES.md` §4.3 (#3157): 22 entries (`RQ-01…RQ-14` + `CON-01…CON-08`); CON typed `constraint`, every RQ typed from its definition with a `type_basis` and 8 constraint `influence` edges authored 2026-12-22 (session 19; `ADM-A-GAP-03/04` closed) | `RQ-NN`, `CON-NN` | `05-model/ADM-PHASES.md` §4.3; `01-prior/02` §3.6–§3.7; `docs/SPEC_V2.md` §8.1 | a live artefact row |
 
 ## 3. Do-not-confuse pairs
 
@@ -1921,7 +1921,7 @@ Derived from `05-model/ADM-PHASES.md` and `05-model/ADM-PHASE-ARTEFACTS.json` (#
 - **`content_hash`** (published model revision identity, mirrored by C-U6/DU6) ≠ **`graph_hash`** (artefact binding to a published graph, validated by C-U3) ≠ render hash (`render_sha256`, not modelled here).
 - **`B1–B12`** (benefit labels) ≠ **`BL-01…BL-05`** (merqi baselines, unmeasured) ; the `B1–B6` derivation benefits in `01 §2b` are a subset of `B1–B12`.
 - **`nonagentic`** (tenant slug) ≠ **`nonagenticai`** (GitHub org, `nonagenticai/conveyor`).
-- **ADM phase coverage content** (`05-model/ADM-PHASES.md`, prepared package content, #3157) ≠ a **live `architecture_artifact` or `architecture_contract` row** — statuses are prepared/live-pending, no approval or `content_hash` is claimed, and the DRAFT model is unchanged (143 elements / 217 relationships / 4 views).
+- **ADM phase coverage content** (`05-model/ADM-PHASES.md`, prepared package content, #3157) ≠ a **live `architecture_artifact` or `architecture_contract` row** — statuses are prepared/live-pending, no approval or `content_hash` is claimed, and the DRAFT model is 143 elements / 263 relationships / 4 views after the 2026-12-22 session-19 edge pass.
 - **prior `COA-N1…COA-N6`** ≠ **canonical `COA-01…COA-07`** — the #3157 reconciliation records 6 explicit GAPs (no equivalent canonical COA); the canonical COAs are the current courses of action (`01-prior/02` §3.11).
 - **`P` / `C` / `D` / `R`** (old source-doc shorthand) — retired; cite file + § instead.
 
@@ -9160,7 +9160,7 @@ kind column uses the four Technology-layer kinds of the profile (`node`, `system
 
 | ID | Kind | Baseline item | Source-grounded state | Source |
 |---|---|---|---|---|
-| TECH-B-01 | `node` | Kubernetes cluster — conveyor namespace | `conveyor` namespace, ingress `conveyor.nonagentic.ai`, PgBouncer pool entry, gitops `rust-service.yml` CI archetype; runtime pods serve the single binary on port 8930 | `docs/SPEC.md` 5.9 Deployment; `docs/design/STUDIO-SPEC.md` |
+| TECH-B-01 | `node` | Kubernetes cluster — conveyor namespace | `conveyor` namespace, ingress `conveyor.nonagentic.ai`, PgBouncer pool entry, gitops `rust-service.yml` CI archetype; runtime pods serve the single binary on port 8930 | `docs/SPEC.md` 5.9 Deployment; `docs/design/STUDIO-SPEC.md`; `docs/SPEC_V2.md` §10.6 |
 | TECH-B-02 | `node` | Local docker compose proof environment | `db` 5439 (`pgvector/pgvector:0.8.7-pg19`), `pgbouncer` 6439, `redis` 6380, `app` 8930, `worker`, `strata-db`, `strata-rag`; proof environment only | `compose.yaml`; `docs/SPEC.md` 5.9 Deployment |
 | TECH-B-03 | `system_software` | PostgreSQL 19 + pgvector 0.8.7 record database | image `pgvector/pgvector:0.8.7-pg19`; one record database; `sqlx::migrate!` embeds `migrations/`; an applied migration is never edited; expand/contract mandatory | `compose.yaml`; `migrations/README.md` |
 | TECH-B-04 | `system_software` | PgBouncer v1.26.1-p0 transaction pooler | image `edoburu/pgbouncer:v1.26.1-p0`; `POOL_MODE transaction`; SCRAM auth; `SERVER_RESET_QUERY` resets `row_security`, `default_transaction_read_only`, `app.current_tenant`, `app.current_user` | `compose.yaml`; `docs/SPEC.md` 5.9 Deployment |
@@ -9177,7 +9177,7 @@ kind column uses the four Technology-layer kinds of the profile (`node`, `system
 | TECH-B-15 | `technology_service` | Auxiliary workspace service binaries | `licenses`; `billing-shim`; `host-agent`; `media`; `research`; `scientific` | `apps/licenses/Cargo.toml`; `apps/billing-shim/Cargo.toml`; `apps/host-agent/Cargo.toml`; `apps/media/Cargo.toml`; `apps/research/Cargo.toml`; `apps/scientific/Cargo.toml` |
 | TECH-B-16 | `technology_service` | In-process tool broker | registered destination aliases, sealed credential profiles, closed input schema, effect classes, one `tool_call` ledger row; no sidecar, no new port | `docs/SPEC_V2.md` §10.2, §10.6, §11.3 |
 | TECH-B-17 | `artifact` | ArchiMate profile `conveyor-archimate-3.2-v1` | 61 element kinds / 11 relationship kinds including `plateau` and `implementation_event` and the ArchiMate 3.2 registry relationship matrix (11,443 allowed triples); profile-scoped legality only; Technology kinds `node`, `system_software`, `technology_service`, `artifact`, `device`, `technology_collaboration`, `technology_interface`, `path`, `communication_network`, `technology_function`, `technology_process`, `technology_interaction`, `technology_event` | `crates/domain/src/profile/archimate.rs`; `05-model/check_model.py` |
-| TECH-B-18 | `artifact` | Embedded Postgres migration set | `sqlx::migrate!` embeds `migrations/`; an applied migration is never edited; expand/contract mandatory; ledger `scripts/check-migration-ledger.py --check` | `migrations/README.md`; `scripts/check-migration-ledger.py`; `Dockerfile` |
+| TECH-B-18 | `artifact` | Embedded Postgres migration set | `sqlx::migrate!` embeds `migrations/`; an applied migration is never edited; expand/contract mandatory; ledger `scripts/check-migration-ledger.py --check` | `migrations/README.md`; `scripts/check-migration-ledger.py`; `Dockerfile`; `docs/SPEC_V2.md` §8.1 |
 
 ### 1.2 Technology target (to-be) `[S]`
 
@@ -9813,7 +9813,8 @@ file, the technology baseline/target kinds, the populated `technology_standards`
 version grounding, the six-row COA reconciliation, the 12-row `gap_analysis` and 7-row
 `candidate_solutions` content against the model edges, the change triggers and prepared contracts
 (no false approval), and the 8-row `stakeholder_map` plus 22-row `requirements_catalog` against
-the model (zero `sh-`/`con-` edges). `scripts/ci/tests/adm_phase_coverage.sh` runs one scenario
+the model (the 2026-12-22 authored `sh-`/`con-`/RQ/COA edges), and the gap-register closure state
+(15 rows `closed 2026-12-22`, 7 rows live-pending). `scripts/ci/tests/adm_phase_coverage.sh` runs one scenario
 per `@verify` id and includes negative fixtures proving the checker refuses tampered content.
 
 
@@ -11075,7 +11076,7 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 
 **Architecture KPI, heat-map and Goal/Objective/Service companion (package content, #3121):** `KPI-HEATMAP-VIEW.md` authors the three `P-BA-05` follow-ups the owner adopted on 2026-12-19 — the architecture KPI/measure set under `C-07`/`C-19`/`C-20` (objective; 8 critical success factors; 7 example indicators `KPI-01…KPI-07` and 5 grounded measures, every frequency/method/target GAP — no target invented), the capability heat-map criteria (cost, strategic importance, maturity plus efficiency/priority/complexity/adaptability; 9 required-data items; five-step method) and the Goal/Objective/Service view (12 goals `GO-01…GO-12` linked to the 21 active business services through the stated service→capability realization and capability→goal trace — 37 derived links; service metric per goal GAP). It is reference package content only: both models are at or above 143/263/4 and 164/318/5, no table, migration, profile kind, view or live `models.*` call; 8 gaps `KPI-GAP-01…KPI-GAP-08` are recorded. Checked by `05-model/check_kpi_heatmap_view.py` and `scripts/ci/tests/arch_kpi_heatmap_view.sh KPI.1…KPI.3`.
 
-**ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is unchanged (143 elements, 263 relationships, 4 views; zero `sh-`/`con-` edges), no live row, approval, table or migration is added; 24 gaps `ADM-D/E/H/A-GAP-*` are recorded. Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
+**ADM phase coverage companion (package content, #3157):** `ADM-PHASES.md` and its structured companion `ADM-PHASE-ARTEFACTS.json` author the ADM phase coverage content for **Phase D** (technology baseline, technology target, populated `technology_standards` catalogue), **Phase E** (one reconciliation of prior `COA-N1…COA-N6` to canonical `COA-01…COA-07` or explicit GAP, populated `gap_analysis` and `candidate_solutions`), **Phase H** (change triggers, change unit `CHG-01` with artefacts, prepared `request_for_architecture`) and **Phase A** (prepared Statement of Architecture Work, populated `stakeholder_map` and `requirements_catalog`). It is prepared package content only: the model is 143 elements / 263 relationships / 4 views after the 2026-12-22 session-19 edge pass (24 COA realization edges, 11 stakeholder, 8 constraint, 3 requirement edges), no live row, approval, table or migration is added; 24 gaps `ADM-D/E/H/A-GAP-*` are recorded (15 closed by authored content 2026-12-22, 7 live-pending). Checked by `05-model/check_adm_phases.py` and `scripts/ci/tests/adm_phase_coverage.sh ADMC.1…ADMC.3`.
 
 ## Scope and model contents
 
@@ -11230,7 +11231,7 @@ legality only", never "ArchiMate conformance certified".
        `01-prior/02` §3.2–§3.4 and §2.2 row 12;
      - `dr-08 → go-11` (`influence`) from `00-decisions/01-principles-authoritative.md` §2b
        structural tenant-isolation derivation cell (`B1 + DR-08 multi-tenant boundary (GO-11)`).
-   - **Still GAP — no source states a pair (no edge invented):**
+   - **Still GAP at the #3119 pass (2026-12-21) — no source states a pair (no edge invented); for the ADM gap families this list is superseded by the 2026-12-22 session-19 update below:**
      - **Stakeholders SH-01…SH-08 (8)** — no source states a stakeholder → goal pair; the skill pin
        `stakeholder -[influence]-> goal` is a legal kind, not a pair;
      - **Constraints CON-01…CON-08 (8)** — `requirement` tagged `meta.type="constraint"`, no source
@@ -11733,8 +11734,10 @@ negative fixture that proves the checker refuses a tampered copy.
 mirror the relationships in `conveyor-target.archimate.json` (143 elements, 263 relationships) and
 the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
 `STRATEGY-ARTEFACTS.md` and is a non-model template; section (h) mirrors the Goal/Objective/Service
-view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model stays 143 elements, 241
-relationships, 4 views). Mermaid node ids drop the hyphen from the canonical id
+view in `KPI-HEATMAP-VIEW.md` §3 and is a non-model derivation (the model is 143 elements, 263
+
+**Update 2026-12-22 (session 19):** authored edges were added to `conveyor-target.archimate.json` (24 COA realization, 11 stakeholder `influence`, 8 constraint `influence`, 3 requirement edges; `GO-09` now has edges). The GAP annotations in the diagrams below record the 2026-12-21 state of the #3116/#3121/#3119 passes and are kept as history; `TRACEABILITY.md` carries the session-19 resolution.
+relationships, 4 views after the 2026-12-22 session-19 edge pass). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
 

@@ -27,9 +27,8 @@ Checks the authored Phase D / E / H / A package content in
   * Phase A (ADMC.3): a prepared Statement of Architecture Work (`statement_of_architecture_work`
     contract, prepared / live-pending approval, no approval claimed); a populated
     `stakeholder_map` matrix covering every SH-01..SH-08 entry, each explicitly GAP where no
-    source states a pair (zero model edges on sh-01..sh-08); a populated `requirements_catalog`
-    (CON is type `constraint`; an RQ without a source-assigned type stays explicit GAP; zero
-    model edges on con-01..con-08).
+    source states a pair (11 authored influence edges to goals); a populated `requirements_catalog`
+    (CON is type `constraint`; an RQ without a source-assigned type stays explicit GAP; 8 authored constraint edges).
   * every `source` value resolves to an existing repository/package path token; the DRAFT
     Motivation/Strategy model is at 143 elements / 263 relationships / 4 views; the
     markdown page has the five required sections, the scenario ids and every authored id; valid
@@ -200,8 +199,9 @@ def check_grounding(source: str, name_text: str, value_text: str, label: str, er
     words = _name_words(name_text)
     if not words:
         words = _name_words(value_text)
-    if words and not any(word in content.lower() for _path, content in texts for word in words):
-        errors.append(f"{label}: named item is not stated in its cited source {paths} (looked for {words[:8]})")
+    missing = [word for word in words if not any(word in content.lower() for _path, content in texts)]
+    if words and missing:
+        errors.append(f"{label}: named item is not stated in its cited source {paths} (missing {missing[:8]})")
 
 
 def principle_violations(text: str) -> list[str]:
@@ -879,6 +879,28 @@ def main() -> int:
     if not a_gap_ids or any(not re.fullmatch(r"ADM-A-GAP-\d\d", str(g)) for g in a_gap_ids):
         errors.append(f"phase_a gaps must be a populated ADM-A-GAP-NN list, got {a_gap_ids}")
 
+    # ---- gap-register closure state (2026-12-22 session 19) ----
+    CLOSED = {"ADM-D-GAP-01", "ADM-D-GAP-02", "ADM-D-GAP-03",
+              "ADM-E-GAP-01", "ADM-E-GAP-02", "ADM-E-GAP-03", "ADM-E-GAP-04",
+              "ADM-E-GAP-05", "ADM-E-GAP-06", "ADM-E-GAP-07", "ADM-E-GAP-08",
+              "ADM-H-GAP-03", "ADM-A-GAP-02", "ADM-A-GAP-03", "ADM-A-GAP-04",
+              "ADM-A-GAP-05", "ADM-A-GAP-07"}
+    LIVE_PENDING = {"ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-01", "ADM-H-GAP-02",
+                    "ADM-H-GAP-04", "ADM-A-GAP-01", "ADM-A-GAP-06"}
+    for phase_name in ("phase_d", "phase_e", "phase_h", "phase_a"):
+        for gap in (data.get(phase_name) or {}).get("gaps", []) or []:
+            if not isinstance(gap, dict):
+                continue
+            gid = gap.get("id")
+            text = str(gap.get("text", ""))
+            if gid in CLOSED and "closed 2026-12-22" not in text:
+                errors.append(f"{phase_name} gap {gid}: a closed row must say closed 2026-12-22 in the payload text")
+            if gid in LIVE_PENDING:
+                if "closed 2026-12-22" in text:
+                    errors.append(f"{phase_name} gap {gid}: a live-pending row must not claim closed")
+                if "live" not in text.lower():
+                    errors.append(f"{phase_name} gap {gid}: a live-pending row must state it is live-pending")
+
     # ---- markdown doc checks ----
     if doc_text:
         for marker in DOC_SECTIONS:
@@ -945,7 +967,7 @@ def main() -> int:
         f"Phase E {len(recon)} COA-N reconciliation rows, {len(ga_entries)} gap_analysis entries, "
         f"{len(cs_entries)} candidate_solutions entries; Phase H {len(triggers)} change triggers, CHG-01, prepared "
         "request_for_architecture; Phase A prepared Statement of Architecture Work, "
-        f"{len(sh_entries)} stakeholder_map entries (0 edges), {len(rq_entries)} requirements_catalog entries; "
+        f"{len(sh_entries)} stakeholder_map entries (11 authored edges), {len(rq_entries)} requirements_catalog entries; "
         "model 143/263/4; prepared/live-pending, no approval claimed"
     )
     return 0
