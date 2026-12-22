@@ -144,7 +144,8 @@ BEGIN
         'github_fact_history',
         -- C1-D1 #3342 (0250) and Wave E 2026-12-22 local build-out (0248): append-only
         -- mechanism records keep history immutable for the runtime role.
-        'improvement_baseline', 'sdr_conversation_export', 'sdr_qualification', 'sdr_handover'
+        'improvement_baseline', 'sdr_conversation_export', 'sdr_qualification', 'sdr_handover',
+        'contact_company_link', 'gtm_run_step', 'gtm_measurement'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

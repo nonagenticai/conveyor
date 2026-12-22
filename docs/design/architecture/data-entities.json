@@ -23193,7 +23193,7 @@
       "definition": "The `company` table stores a CRM company card reference and its firmographic attributes for the sales pipeline (Wave E, M3, 2026-12-22).",
       "glossary_term": "company",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "tenant-lifetime",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -23224,7 +23224,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23240,7 +23240,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23255,7 +23255,7 @@
           "definition": "Identifier of the card associated with the row.",
           "glossary_term": "card_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23269,7 +23269,7 @@
           "definition": "Human-readable name of the Action registry row.",
           "glossary_term": "name",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23283,7 +23283,7 @@
           "definition": "Company domain name.",
           "glossary_term": "domain",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23297,7 +23297,7 @@
           "definition": "Company website URL.",
           "glossary_term": "website",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23311,7 +23311,7 @@
           "definition": "The active tenant member who owns the handover.",
           "glossary_term": "owner_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23325,7 +23325,7 @@
           "definition": "JSON attributes recorded on the CRM card or row.",
           "glossary_term": "attributes",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23337,7 +23337,7 @@
           "definition": "Optimistic-concurrency version of the row.",
           "glossary_term": "version",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23349,7 +23349,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -23361,7 +23361,7 @@
           "definition": "Timestamp of the last update to the row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -25244,7 +25244,7 @@
       "definition": "The `contact` table stores a CRM contact card reference and its contact attributes for the sales pipeline (Wave E, M3, 2026-12-22).",
       "glossary_term": "contact",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "tenant-lifetime",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -25275,7 +25275,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25291,7 +25291,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25306,7 +25306,7 @@
           "definition": "Identifier of the card associated with the row.",
           "glossary_term": "card_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25320,7 +25320,7 @@
           "definition": "Human-readable name of the Action registry row.",
           "glossary_term": "name",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25346,7 +25346,7 @@
           "definition": "Title of the Architecture artifact row.",
           "glossary_term": "title",
           "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25360,7 +25360,7 @@
           "definition": "The active tenant member who owns the handover.",
           "glossary_term": "owner_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25374,7 +25374,7 @@
           "definition": "JSON attributes recorded on the CRM card or row.",
           "glossary_term": "attributes",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25386,7 +25386,7 @@
           "definition": "Optimistic-concurrency version of the row.",
           "glossary_term": "version",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25398,7 +25398,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25410,7 +25410,7 @@
           "definition": "Timestamp of the last update to the row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -25424,7 +25424,7 @@
       "definition": "The `contact_company_link` table stores the typed contact-to-company card relation (gap G5) joining a contact card to a company card with its role (Wave E, M3, 2026-12-22).",
       "glossary_term": "contact_company_link",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "permanent",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -25454,7 +25454,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25469,7 +25469,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25485,7 +25485,7 @@
           "definition": "Identifier of the contact card linked to the company.",
           "glossary_term": "contact_card_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -25501,7 +25501,7 @@
           "definition": "Identifier of the company card linked to the contact.",
           "glossary_term": "company_card_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -25515,7 +25515,7 @@
           "definition": "Relation kind between a contact card and a company card.",
           "glossary_term": "relation",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -25529,7 +25529,7 @@
           "definition": "Role or title of the contact at the company.",
           "glossary_term": "role_title",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -25541,7 +25541,7 @@
           "definition": "Whether Primary applies to the Department row.",
           "glossary_term": "is_primary",
           "owner": "conveyor-organisation-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25555,7 +25555,7 @@
           "definition": "The actor that created the strategy row.",
           "glossary_term": "created_by",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -25567,7 +25567,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -27671,7 +27671,7 @@
       "definition": "The `deal` table stores a sales deal opened from an opportunity, its proposal and contract documents, amount, status and closing time (Wave E, M3, 2026-12-22).",
       "glossary_term": "deal",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "tenant-lifetime",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -27706,7 +27706,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27723,7 +27723,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27738,7 +27738,7 @@
           "definition": "Identifier of the sales opportunity.",
           "glossary_term": "opportunity_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27752,7 +27752,7 @@
           "definition": "Identifier of the governed proposal document for the deal.",
           "glossary_term": "proposal_document_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27766,7 +27766,7 @@
           "definition": "Identifier of the governed contract document for the deal.",
           "glossary_term": "contract_document_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27781,7 +27781,7 @@
           "definition": "The lifecycle or approval status of the row (draft, approved or retired as defined by the strategy actions).",
           "glossary_term": "status",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27795,7 +27795,7 @@
           "definition": "Numeric measure Amount cents recorded on the Value stream budget row.",
           "glossary_term": "amount_cents",
           "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27809,7 +27809,7 @@
           "definition": "ISO currency code of the money amount.",
           "glossary_term": "currency",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27823,7 +27823,7 @@
           "definition": "The active tenant member who owns the handover.",
           "glossary_term": "owner_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27835,7 +27835,7 @@
           "definition": "Text value Note recorded on the Approval decision row.",
           "glossary_term": "note",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -27849,7 +27849,7 @@
           "definition": "Timestamp when the Architecture waiver row was closed.",
           "glossary_term": "closed_at",
           "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27861,7 +27861,7 @@
           "definition": "Optimistic-concurrency version of the row.",
           "glossary_term": "version",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27873,7 +27873,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -27885,7 +27885,7 @@
           "definition": "Timestamp of the last update to the row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -37347,9 +37347,11 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references gtm_cadence(tenant_id, id)",
             "references gtm_plan(tenant_id, id)",
             "references programme(tenant_id, id)",
             "references project(tenant_id, id)",
+            "references run(tenant_id, id)",
             "references strategy_set(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, id)"
@@ -37380,7 +37382,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "references gtm_cadence(id)"
+            "references gtm_cadence(tenant_id, id)"
           ],
           "definition": "Identifier of the referenced `programme_cadence` row associated with the Lesson row.",
           "glossary_term": "cadence_id",
@@ -37464,7 +37466,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "references run(id)"
+            "references run(tenant_id, id)"
           ],
           "definition": "Identifier of the referenced `run` row associated with the Approval row.",
           "glossary_term": "run_id",
@@ -38433,8 +38435,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
+            "check: ( (instrument_kind = 'eval' AND instrument_version IS NULL) OR (instrument_kind IN ('benchmark', 'contract') AND instrument_version IS NOT NULL AND btrim(instrument_version) <> '') )",
             "check: ( (instrument_kind = 'eval' AND instrument_version_id IS NOT NULL AND instrument_id IS NULL) OR (instrument_kind IN ('benchmark', 'contract') AND instrument_version_id IS NULL AND instrument_id IS NOT NULL) )",
-            "check: ( instrument_kind <> 'benchmark' OR (instrument_version IS NOT NULL AND btrim(instrument_version) <> '') )",
             "check: (instrument_kind IN ('eval', 'benchmark', 'contract'))"
           ],
           "definition": "Text value Instrument kind recorded on the Kata row.",
@@ -38478,7 +38480,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ( instrument_kind <> 'benchmark' OR (instrument_version IS NOT NULL AND btrim(instrument_version) <> '') )"
+            "check: ( (instrument_kind = 'eval' AND instrument_version IS NULL) OR (instrument_kind IN ('benchmark', 'contract') AND instrument_version IS NOT NULL AND btrim(instrument_version) <> '') )"
           ],
           "definition": "Text value Instrument version recorded on the Kata row.",
           "glossary_term": "instrument_version",
@@ -48280,7 +48282,7 @@
       "definition": "The `opportunity` table stores a sales opportunity linked to its pipeline, lead, company and contact cards, stage, amount, probability, owner and next action (Wave E, M3, 2026-12-22).",
       "glossary_term": "opportunity",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "tenant-lifetime",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -48327,7 +48329,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48346,7 +48348,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48361,7 +48363,7 @@
           "definition": "Identifier of the card associated with the row.",
           "glossary_term": "card_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48375,7 +48377,7 @@
           "definition": "Identifier of the lead card the opportunity came from.",
           "glossary_term": "lead_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48389,7 +48391,7 @@
           "definition": "Identifier of the sales pipeline.",
           "glossary_term": "pipeline_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48403,7 +48405,7 @@
           "definition": "Identifier of the company record for the opportunity.",
           "glossary_term": "company_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48417,7 +48419,7 @@
           "definition": "Identifier of the contact record for the opportunity.",
           "glossary_term": "contact_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48431,7 +48433,7 @@
           "definition": "Text value Stage recorded on the Architecture maturity row.",
           "glossary_term": "stage",
           "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48445,7 +48447,7 @@
           "definition": "Numeric measure Amount cents recorded on the Value stream budget row.",
           "glossary_term": "amount_cents",
           "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48459,7 +48461,7 @@
           "definition": "ISO currency code of the money amount.",
           "glossary_term": "currency",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48473,7 +48475,7 @@
           "definition": "Text value Probability recorded on the Project register item row.",
           "glossary_term": "probability",
           "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48487,7 +48489,7 @@
           "definition": "The active tenant member who owns the handover.",
           "glossary_term": "owner_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48501,7 +48503,7 @@
           "definition": "Source of the record (public or internal).",
           "glossary_term": "source",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48513,7 +48515,7 @@
           "definition": "Next recorded action for the opportunity.",
           "glossary_term": "next_action",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48525,7 +48527,7 @@
           "definition": "Expected close date of the opportunity.",
           "glossary_term": "expected_close_date",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48539,7 +48541,7 @@
           "definition": "JSON attributes recorded on the CRM card or row.",
           "glossary_term": "attributes",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48551,7 +48553,7 @@
           "definition": "Timestamp when the opportunity entered its current stage.",
           "glossary_term": "stage_entered_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48563,7 +48565,7 @@
           "definition": "Optimistic-concurrency version of the row.",
           "glossary_term": "version",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48575,7 +48577,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -48587,7 +48589,7 @@
           "definition": "Timestamp of the last update to the row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -60923,7 +60925,7 @@
       "definition": "The `sdr_conversation_export` table stores an immutable SDR conversation export with content hash, format, turn count and payload (Wave E, 2026-12-22).",
       "glossary_term": "sdr_conversation_export",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "permanent",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -60953,7 +60955,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -60968,7 +60970,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -60998,7 +61000,7 @@
           "definition": "Hash digest of Content recorded on the Document row.",
           "glossary_term": "content_hash",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61012,7 +61014,7 @@
           "definition": "Audio container format derived from the content type: mp3, wav, ogg or flac.",
           "glossary_term": "format",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61026,7 +61028,7 @@
           "definition": "Number of conversation turns captured in the export.",
           "glossary_term": "turn_count",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61038,7 +61040,7 @@
           "definition": "JSON template payload carried by the Asset template row.",
           "glossary_term": "payload",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61052,7 +61054,7 @@
           "definition": "The actor that created the strategy row.",
           "glossary_term": "created_by",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61064,7 +61066,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -61078,7 +61080,7 @@
       "definition": "The `sdr_handover` table stores the SDR conversation-to-handover link to a lead card, qualification, lead handover and no-outbound-send pin (Wave E, 2026-12-22).",
       "glossary_term": "sdr_handover",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "permanent",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -61128,7 +61130,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61143,7 +61145,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61172,7 +61174,7 @@
           "definition": "Identifier of the card associated with the row.",
           "glossary_term": "card_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61186,7 +61188,7 @@
           "definition": "Identifier of the SDR qualification snapshot.",
           "glossary_term": "sdr_qualification_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61200,7 +61202,7 @@
           "definition": "Identifier of the lead qualification snapshot for the handover.",
           "glossary_term": "lead_qualification_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61214,7 +61216,7 @@
           "definition": "Identifier of the lead handover record created from the SDR handover.",
           "glossary_term": "lead_handover_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61228,7 +61230,7 @@
           "definition": "The active tenant member who owns the handover.",
           "glossary_term": "owner_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61242,7 +61244,7 @@
           "definition": "Identifier of the referenced `decision_policy` row associated with the Decision row.",
           "glossary_term": "policy_id",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61254,7 +61256,7 @@
           "definition": "Text value Note recorded on the Approval decision row.",
           "glossary_term": "note",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61268,7 +61270,7 @@
           "definition": "Pin that the SDR policy or handover sends no outbound message.",
           "glossary_term": "no_outbound_send",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61282,7 +61284,7 @@
           "definition": "The actor that created the strategy row.",
           "glossary_term": "created_by",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61294,7 +61296,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -61308,7 +61310,7 @@
       "definition": "The `sdr_policy` table stores the tenant's conversational SDR policy: policy key, qualification threshold, allowed channels, required criteria and no-outbound-send pin (Wave E, 2026-12-22).",
       "glossary_term": "sdr_policy",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "tenant-lifetime",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -61334,7 +61336,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61349,7 +61351,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61364,7 +61366,7 @@
           "definition": "Stable key of the tenant's SDR policy.",
           "glossary_term": "policy_key",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61378,7 +61380,7 @@
           "definition": "Minimum qualification score required by the SDR policy.",
           "glossary_term": "qualification_threshold",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61392,7 +61394,7 @@
           "definition": "Allowed channels for the SDR policy (closed vocabulary).",
           "glossary_term": "allowed_channels",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61406,7 +61408,7 @@
           "definition": "Required qualification criteria of the SDR policy.",
           "glossary_term": "required_criteria",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61420,7 +61422,7 @@
           "definition": "Pin that the SDR policy or handover sends no outbound message.",
           "glossary_term": "no_outbound_send",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61434,7 +61436,7 @@
           "definition": "Optimistic-concurrency version of the row.",
           "glossary_term": "version",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61448,7 +61450,7 @@
           "definition": "The actor that created the strategy row.",
           "glossary_term": "created_by",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61460,7 +61462,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61472,7 +61474,7 @@
           "definition": "Timestamp of the last update to the row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -61486,7 +61488,7 @@
       "definition": "The `sdr_qualification` table stores an append-only SDR qualification snapshot for a conversation and lead card against a policy version (Wave E, 2026-12-22).",
       "glossary_term": "sdr_qualification",
       "owner": "conveyor-work-data-owner",
-      "classification": "internal",
+      "classification": "confidential",
       "retention_class": "permanent",
       "core": false,
       "notes": "Wave E / C1-D1 local build-out 2026-12-22; live clauses live-pending.",
@@ -61528,7 +61530,7 @@
           "definition": "Primary identifier of the row.",
           "glossary_term": "id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61542,7 +61544,7 @@
           "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61570,7 +61572,7 @@
           "definition": "Identifier of the card associated with the row.",
           "glossary_term": "card_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61584,7 +61586,7 @@
           "definition": "Identifier of the referenced `decision_policy` row associated with the Decision row.",
           "glossary_term": "policy_id",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61598,7 +61600,7 @@
           "definition": "Numeric value Policy version recorded on the Decision row.",
           "glossary_term": "policy_version",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61612,7 +61614,7 @@
           "definition": "Identifier of the lead qualification snapshot for the handover.",
           "glossary_term": "lead_qualification_id",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "permanent"
         },
         {
@@ -61626,7 +61628,7 @@
           "definition": "Numeric value Score recorded on the Architecture maturity row.",
           "glossary_term": "score",
           "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61640,7 +61642,7 @@
           "definition": "Numeric value Threshold recorded on the Decision policy row.",
           "glossary_term": "threshold",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61654,7 +61656,7 @@
           "definition": "Qualification band snapshot (always `qualified`).",
           "glossary_term": "band",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61666,7 +61668,7 @@
           "definition": "Criteria or scope statement against which the assessment is performed.",
           "glossary_term": "criteria",
           "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61690,7 +61692,7 @@
           "definition": "The `consent_to_contact` boolean recorded on the Lead row.",
           "glossary_term": "consent_to_contact",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61704,7 +61706,7 @@
           "definition": "The actor that created the strategy row.",
           "glossary_term": "created_by",
           "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         },
         {
@@ -61716,7 +61718,7 @@
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
+          "classification": "confidential",
           "retention_class": "tenant-lifetime"
         }
       ]
