@@ -265,6 +265,7 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_APPROVER_OIDC_CLIENT_ID` | Optional machine approver client id accepted as azp | — | no |
 | `CONVEYOR_BUILD_TIME` | RFC 3339 image build time reported by /version | — | no |
 | `CONVEYOR_DEPLOYED_DIGEST` | Serving image digest injected by the deployment | — | no |
+| `CONVEYOR_DESIGN_PACK_ROOT` | Git-synced design-pack root the committed issue-registry fallback reads before the image site root | — (image root) | no |
 | `CONVEYOR_DEV_AUTH` | Development bearer auth dev:<login>; refused outside development APP_ENV | false | no |
 | `CONVEYOR_EXTERNAL_ASR_URL` | Transcription host base URL when the tenant has no service_endpoint row | — (transcription refuses 503) | no |
 | `CONVEYOR_EXTERNAL_CODING_URL` | Coding service base URL for coding_jobs calls | — (coding calls refuse 503) | no |
@@ -279,6 +280,7 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_OIDC_CLIENT_ID` | OIDC client id accepted as azp | CONVEYOR_OIDC_AUDIENCE | no |
 | `CONVEYOR_OIDC_ISSUER` | OIDC issuer URL for identity verification | — | yes |
 | `CONVEYOR_OIDC_JWKS_URL` | OIDC JWKS endpoint overriding the issuer default | <issuer>/protocol/openid-connect/certs | no |
+| `CONVEYOR_PUBLIC_REPOSITORY` | Repository slug the public design site's live issue registry binds when the public tenant has several repositories | — (ambiguous binding falls back stale) | no |
 | `CONVEYOR_PUBLIC_TENANT` | Tenant slug whose published rows the public design site serves | — (live window closed) | no |
 | `CONVEYOR_RUNNER_BASE_URL` | In-cluster base URL a dispatched runner pod calls back on | — (dispatch fail-closed) | no |
 | `CONVEYOR_RUNNER_IMAGES` | kind=image map for runner dispatch; absent kinds have no image | — (empty) | no |

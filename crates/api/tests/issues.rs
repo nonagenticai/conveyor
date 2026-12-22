@@ -288,11 +288,25 @@ fn config(
     github_base: Option<&str>,
     web_root: Option<&str>,
 ) -> conveyor_api::Config {
+    config_with(pg, token, github_base, web_root, None, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn config_with(
+    pg: &support::Pg,
+    token: Option<&str>,
+    github_base: Option<&str>,
+    web_root: Option<&str>,
+    public_repository: Option<&str>,
+    design_pack_root: Option<&str>,
+) -> conveyor_api::Config {
     let runtime_url = pg.runtime_url.clone();
     let owner_url = pg.owner_url.clone();
     let token = token.map(str::to_owned);
     let github_base = github_base.map(str::to_owned);
     let web_root = web_root.map(str::to_owned);
+    let public_repository = public_repository.map(str::to_owned);
+    let design_pack_root = design_pack_root.map(str::to_owned);
     conveyor_api::Config::from_lookup(move |key| match key {
         "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
         "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
@@ -300,6 +314,8 @@ fn config(
         "BIND_ADDR" => Some("127.0.0.1:0".into()),
         "APP_KEY" => Some("conveyor".into()),
         "CONVEYOR_PUBLIC_TENANT" => Some("public".into()),
+        "CONVEYOR_PUBLIC_REPOSITORY" => public_repository.clone(),
+        "CONVEYOR_DESIGN_PACK_ROOT" => design_pack_root.clone(),
         "CONVEYOR_WEB_ROOT" => web_root.clone(),
         "GITHUB_READ_TOKEN" => token.clone(),
         "CONVEYOR_GITHUB_API_BASE" => github_base.clone(),
@@ -1264,4 +1280,235 @@ async fn open_pulls_carry_merge_state() {
         public["issues"][0].get("prs").is_some(),
         "the public rows still carry their PR identity for the tree"
     );
+}
+
+/// Write one committed registry fixture under `root/design/data/issues.json`.
+fn write_committed_registry(root: &std::path::Path, number: u64, title: &str) {
+    let design = root.join("design/data");
+    std::fs::create_dir_all(&design).expect("temp root");
+    std::fs::write(
+        design.join("issues.json"),
+        serde_json::to_vec(&json!({
+            "schema": "issue-registry/v1",
+            "issues": [issue(number, title, "open")],
+        }))
+        .expect("fixture"),
+    )
+    .expect("write the fixture");
+}
+
+/// @verify=DATAISSUES.1 — a public tenant with two registered repositories uses the explicitly
+/// configured public repository and refreshes from its GitHub API rather than the file fallback.
+#[tokio::test(flavor = "multi_thread")]
+async fn public_tenant_resolves_configured_repository_with_two_bindings() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    register_repository(
+        &pg,
+        seeded.tenant,
+        "nonagenticai/conveyor",
+        "github.read",
+        "read-token",
+    )
+    .await;
+    register_repository(
+        &pg,
+        seeded.tenant,
+        "nonagenticai/nonagentic_homepage",
+        "github.read.home",
+        "home-token",
+    )
+    .await;
+    let mut repos = HashMap::new();
+    repos.insert(
+        "nonagenticai/conveyor".to_owned(),
+        (
+            json!([issue(3348, "the configured repository issue", "open")]),
+            json!([]),
+        ),
+    );
+    repos.insert(
+        "nonagenticai/nonagentic_homepage".to_owned(),
+        (
+            json!([issue(100, "the other repository issue", "open")]),
+            json!([]),
+        ),
+    );
+    let (base, stub) = start_scoped_stub(repos).await;
+    let running = support::Running::start_with_config(config_with(
+        &pg,
+        Some("platform-token"),
+        Some(&base),
+        None,
+        Some("nonagenticai/conveyor"),
+        None,
+    ))
+    .await;
+
+    let response = anonymous_get(&running, "/design/data/issues.json").await;
+    assert_eq!(response.status(), 200);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(
+        body["source"], "github",
+        "the configured repository refreshes live instead of returning the file fallback: {body}"
+    );
+    assert_eq!(body["stale"], false);
+    assert_eq!(body["provenance"]["source"], "github:nonagenticai/conveyor");
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(rows.len(), 1, "{body}");
+    assert_eq!(rows[0]["number"], 3348);
+    assert!(
+        stub.hits_for("nonagenticai/conveyor") > 0,
+        "the configured repository was read from GitHub"
+    );
+    assert_eq!(
+        stub.hits_for("nonagenticai/nonagentic_homepage"),
+        0,
+        "the other registered repository was never read"
+    );
+    assert_eq!(
+        stub.auth_for("nonagenticai/conveyor").as_deref(),
+        Some("Bearer read-token"),
+        "the configured repository's sealed credential is used"
+    );
+}
+
+/// @verify=DATAISSUES.2 — an ambiguous public tenant binding with no configured repository is
+/// surfaced as a payload warning and the fallback is explicitly marked stale; no repository is
+/// guessed.
+#[tokio::test(flavor = "multi_thread")]
+async fn public_tenant_ambiguous_binding_is_surfaced() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    register_repository(
+        &pg,
+        seeded.tenant,
+        "nonagenticai/conveyor",
+        "github.read",
+        "read-token",
+    )
+    .await;
+    register_repository(
+        &pg,
+        seeded.tenant,
+        "nonagenticai/nonagentic_homepage",
+        "github.read.home",
+        "home-token",
+    )
+    .await;
+    let web_root = std::env::temp_dir().join(format!("conveyor-3373-amb-{}", uuid::Uuid::new_v4()));
+    write_committed_registry(&web_root, 7, "from the committed file");
+    let (base, stub) = start_scoped_stub(HashMap::new()).await;
+    let running = support::Running::start_with_config(config_with(
+        &pg,
+        Some("platform-token"),
+        Some(&base),
+        web_root.to_str(),
+        None,
+        Some("/nonexistent-design-pack-root-for-3373"),
+    ))
+    .await;
+
+    let response = anonymous_get(&running, "/design/data/issues.json").await;
+    assert_eq!(
+        response.status(),
+        200,
+        "an ambiguous binding still answers the stale fallback"
+    );
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "file");
+    assert_eq!(
+        body["stale"], true,
+        "the fallback is explicitly marked stale: {body}"
+    );
+    assert_eq!(body["issues"][0]["number"], 7);
+    let warning = body["warning"]
+        .as_str()
+        .expect("the ambiguity is surfaced in a payload warning");
+    assert!(
+        warning.contains("issue-registry-repository-ambiguous"),
+        "{warning}"
+    );
+    assert!(
+        warning.contains('2'),
+        "the warning names the count: {warning}"
+    );
+    assert_eq!(
+        stub.total_hits(),
+        0,
+        "no repository is guessed and no GitHub request is made"
+    );
+    let _ = std::fs::remove_dir_all(&web_root);
+}
+
+/// @verify=DATAISSUES.3 — the committed-file fallback serves the design-pack root's rows when
+/// both the design-pack root and the image web root carry issues.json.
+#[tokio::test(flavor = "multi_thread")]
+async fn fallback_prefers_design_pack_root_over_image() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let base_dir =
+        std::env::temp_dir().join(format!("conveyor-3373-live-{}", uuid::Uuid::new_v4()));
+    let image = base_dir.join("image");
+    let live = base_dir.join("live");
+    write_committed_registry(&image, 3275, "from the image root");
+    write_committed_registry(&live, 3348, "from the design-pack root");
+    let running = support::Running::start_with_config(config_with(
+        &pg,
+        None,
+        None,
+        image.to_str(),
+        None,
+        live.to_str(),
+    ))
+    .await;
+
+    let response = anonymous_get(&running, "/design/data/issues.json").await;
+    assert_eq!(response.status(), 200);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "file");
+    assert_eq!(body["stale"], true);
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(rows.len(), 1, "{body}");
+    assert_eq!(
+        rows[0]["number"], 3348,
+        "the design-pack root's rows win over the image root's: {body}"
+    );
+    assert_eq!(rows[0]["title"], "from the design-pack root");
+    let _ = std::fs::remove_dir_all(&base_dir);
+}
+
+/// @verify=DATAISSUES.4 — with no CONVEYOR_DESIGN_PACK_ROOT the image web root's issues.json is
+/// served unchanged.
+#[tokio::test(flavor = "multi_thread")]
+async fn fallback_uses_image_root_when_design_pack_root_unset() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let web_root =
+        std::env::temp_dir().join(format!("conveyor-3373-image-{}", uuid::Uuid::new_v4()));
+    write_committed_registry(&web_root, 7, "from the image root");
+    let running = support::Running::start_with_config(config_with(
+        &pg,
+        None,
+        None,
+        web_root.to_str(),
+        None,
+        None,
+    ))
+    .await;
+
+    let response = anonymous_get(&running, "/design/data/issues.json").await;
+    assert_eq!(response.status(), 200);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "file");
+    assert_eq!(body["stale"], true);
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(rows.len(), 1, "{body}");
+    assert_eq!(rows[0]["number"], 7);
+    assert_eq!(rows[0]["title"], "from the image root");
+    assert!(
+        body.get("warning").is_none(),
+        "an unset design-pack root carries no ambiguity warning: {body}"
+    );
+    let _ = std::fs::remove_dir_all(&web_root);
 }

@@ -152,6 +152,12 @@ pub struct Config {
     /// `CONVEYOR_PUBLIC_TENANT` — the slug whose published rows the unauthenticated design
     /// site serves. Unset means the live window is closed: every live route answers 404.
     pub public_tenant: Option<String>,
+    /// `CONVEYOR_PUBLIC_REPOSITORY` — the `owner/name` repository slug the public design site's
+    /// live issue registry binds when the public tenant has more than one registered repository.
+    pub public_repository: Option<String>,
+    /// `CONVEYOR_DESIGN_PACK_ROOT` — the git-synced design-pack root the committed issue-registry
+    /// fallback reads before the image site root when GitHub is not configured or unreachable.
+    pub design_pack_root: Option<String>,
     /// `CONVEYOR_WEB_ROOT` — the site root the committed pack is read from. The live issue route
     /// falls back to its `design/data/issues.json` when GitHub is not configured or unreachable.
     pub web_root: Option<String>,
@@ -352,6 +358,8 @@ impl Config {
             keycloak_admin_client_secret: get("KEYCLOAK_ADMIN_CLIENT_SECRET").map(Secret),
             job_lease_secs,
             public_tenant: get("CONVEYOR_PUBLIC_TENANT"),
+            public_repository: get("CONVEYOR_PUBLIC_REPOSITORY"),
+            design_pack_root: get("CONVEYOR_DESIGN_PACK_ROOT"),
             web_root: get("CONVEYOR_WEB_ROOT"),
             git_sha: get("CONVEYOR_GIT_SHA"),
             build_time: get("CONVEYOR_BUILD_TIME"),

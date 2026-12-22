@@ -13,9 +13,21 @@
 #   @verify=design-pack-P2.3  deployment-gated: a sync failure leaves the last synced pack (or the
 #                 image pack) answering, never a 500
 #
-# The P1 proofs run through the estate's sanctioned compile route (cargo-guard.py). The P2 half
-# is the private deployment lane: with CONVEYOR_LIVE_BASE set, P2.1's reading check runs against
-# the deployed origin; without it the script says plainly that the live check is deployment-gated.
+#   conveyor#3373 — the public issue registry read path:
+#   @verify=DATAISSUES.1  the public tenant resolves CONVEYOR_PUBLIC_REPOSITORY when two
+#                 repositories are registered and refreshes from GitHub
+#   @verify=DATAISSUES.2  an ambiguous binding is surfaced as a payload warning and the fallback
+#                 is explicitly marked stale
+#   @verify=DATAISSUES.3  the committed-file fallback serves the design-pack root over the image
+#                 root when both carry issues.json (source=file, stale=true)
+#   @verify=DATAISSUES.4  with no design-pack root the image root's issues.json is served unchanged
+#   @verify=DATAISSUES.5  deployment-gated: the deployed /design/data/issues.json rows match the
+#                 committed registry and age_seconds <= 120 (receipt posted on #998)
+#
+# The P1 and DATAISSUES.1-4 proofs run through the estate's sanctioned compile route
+# (cargo-guard.py) against crates/api/tests/issues.rs. The P2 and DATAISSUES.5 halves are the
+# private deployment lane: with CONVEYOR_LIVE_BASE set, the live checks run against the deployed
+# origin; without it the script says plainly that the live check is deployment-gated.
 #
 # Run: bash scripts/ci/tests/design_pack_live.sh
 set -euo pipefail
@@ -47,6 +59,18 @@ run design-pack-P1.3 web::tests::design_pack_unset_serves_image
 # P1.4 — a `..` request is refused; neither root is escaped.
 run design-pack-P1.4 web::tests::design_pack_refuses_traversal
 
+# DATAISSUES.1 — the public tenant resolves its explicitly configured repository when two exist.
+run DATAISSUES.1 public_tenant_resolves_configured_repository_with_two_bindings
+
+# DATAISSUES.2 — an ambiguous public binding is surfaced, never silently swallowed.
+run DATAISSUES.2 public_tenant_ambiguous_binding_is_surfaced
+
+# DATAISSUES.3 — the committed-file fallback prefers the design-pack root over the image root.
+run DATAISSUES.3 fallback_prefers_design_pack_root_over_image
+
+# DATAISSUES.4 — with no design-pack root the image root's issues.json answers unchanged.
+run DATAISSUES.4 fallback_uses_image_root_when_design_pack_root_unset
+
 base="${CONVEYOR_LIVE_BASE:-}"
 if [ -z "$base" ]; then
   echo "== @verify=design-pack-P2.1 live: deployment-gated — CONVEYOR_LIVE_BASE is unset; run after"
@@ -55,6 +79,8 @@ if [ -z "$base" ]; then
   echo "   and the init container's seed log, before the API serves a design file"
   echo "== @verify=design-pack-P2.3 live: deployment-gated — a blocked sidecar must fall back to the"
   echo "   last synced pack or the image pack, never a 500"
+  echo "== @verify=DATAISSUES.5 live: deployment-gated — read /design/data/issues.json after the deploy;"
+  echo "   its rows must match the committed registry at the deployed revision and age_seconds <= 120"
   exit 0
 fi
 
@@ -79,4 +105,40 @@ if served.get("measured_at") != ref.get("measured_at"):
         f"the design-pack-live ref {ref.get('measured_at')!r}"
     )
 print(f"design-pack-P2.1: served measured_at {served.get('measured_at')} matches the ref")
+PY
+
+# DATAISSUES.5 — the deployed public pack serves the synced registry rows (never the stale image
+# copy) and its reported age stays inside the 120 s freshness bound.
+python3 - "$base" <<'PY'
+import json
+import sys
+import urllib.request
+
+base = sys.argv[1].rstrip("/")
+served = json.load(urllib.request.urlopen(f"{base}/design/data/issues.json", timeout=30))
+ref = json.load(
+    urllib.request.urlopen(
+        "https://raw.githubusercontent.com/nonagenticai/conveyor/design-pack-live/docs/design/data/issues.json",
+        timeout=30,
+    )
+)
+served_numbers = sorted(row.get("number") for row in served.get("issues", []))
+ref_numbers = sorted(row.get("number") for row in ref.get("issues", []))
+receipt = {
+    "rows": len(served_numbers),
+    "max_number": max(served_numbers) if served_numbers else None,
+    "source": served.get("source"),
+    "stale": served.get("stale"),
+    "age_seconds": served.get("age_seconds"),
+}
+if served_numbers != ref_numbers:
+    sys.exit(
+        f"DATAISSUES.5: served rows ({receipt['rows']}, max {receipt['max_number']}) != "
+        f"the design-pack-live rows ({len(ref_numbers)}, "
+        f"max {max(ref_numbers) if ref_numbers else None}); receipt={receipt}"
+    )
+age = served.get("age_seconds")
+if not isinstance(age, int) or age > 120:
+    sys.exit(f"DATAISSUES.5: age_seconds {age!r} exceeds 120; receipt={receipt}")
+print(f"DATAISSUES.5: receipt={receipt} matches the design-pack-live registry")
 PY

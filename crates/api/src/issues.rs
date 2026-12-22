@@ -135,6 +135,9 @@ struct Cached {
     tenant: String,
     /// The repository slug `owner/name` the snapshot was read from (`""` for a file fallback).
     repo: String,
+    /// An explicit diagnostic carried by the fallback (for example an ambiguous public binding),
+    /// surfaced in the payload instead of silently swallowed.
+    warning: Option<String>,
     /// When GitHub was last consulted. Gates the TTL independently of `built`: a failed refresh
     /// backs off for one TTL without resetting the snapshot's age.
     last_attempt: Instant,
@@ -160,7 +163,7 @@ impl Cached {
         } else {
             "committed-file".to_owned()
         };
-        json!({
+        let mut body = json!({
             "schema": "issue-registry/v1",
             "provenance": {
                 "tenant": self.tenant,
@@ -171,7 +174,11 @@ impl Cached {
             "source": self.source,
             "stale": self.stale,
             "age_seconds": self.age_seconds(),
-        })
+        });
+        if let Some(warning) = &self.warning {
+            body["warning"] = Value::String(warning.clone());
+        }
+        body
     }
 }
 
@@ -219,6 +226,20 @@ enum ScopeError {
     Database(sqlx::Error),
 }
 
+impl ScopeError {
+    /// Why the scope could not be resolved, for a log line (never a secret).
+    fn reason(&self) -> String {
+        match self {
+            ScopeError::NoRepository => "no registered repository".to_owned(),
+            ScopeError::Ambiguous { count } => {
+                format!("{count} registered repositories and no explicit binding")
+            }
+            ScopeError::Unconfigured(detail) => detail.clone(),
+            ScopeError::Database(error) => error.to_string(),
+        }
+    }
+}
+
 fn store_scope_error(error: store::repository::RepositoryStoreError) -> ScopeError {
     use store::repository::RepositoryStoreError as E;
     match error {
@@ -259,17 +280,21 @@ fn scope_error_to_api(error: ScopeError, tenant_slug: &str) -> ApiError {
 }
 
 /// Resolve the caller tenant's repository binding and its sealed credential.
+///
+/// `repository` is an explicitly named repository slug (`owner/name`); when absent the
+/// tenant/project default applies, and more than one unlinked repository is an ambiguity.
 async fn resolve_scope(
     state: &AppState,
     tenant: TenantId,
     tenant_slug: &str,
     project_id: Option<Uuid>,
+    repository: Option<&str>,
 ) -> Result<Option<Scope>, ScopeError> {
     let mut tx = store::begin_scoped_read_only(&state.pool, tenant)
         .await
         .map_err(ScopeError::Database)?;
     let binding =
-        store::repository::resolve_repository_binding_tx(&mut tx, tenant, project_id, None)
+        store::repository::resolve_repository_binding_tx(&mut tx, tenant, project_id, repository)
             .await
             .map_err(store_scope_error)?;
     let Some(binding) = binding else {
@@ -304,15 +329,45 @@ async fn resolve_scope(
 
 /// The registry body, its `stale` flag and its age in seconds — public design door.
 ///
-/// The public tenant's registered repository supplies it when configured; an unregistered public
-/// tenant falls back to the committed file marked stale (never another tenant's repository).
+/// The public tenant's registered repository supplies it when configured; `CONVEYOR_PUBLIC_REPOSITORY`
+/// names the repository explicitly when the tenant has more than one. An ambiguous binding is
+/// logged and surfaced as a payload `warning`, and an unregistered or unresolvable public tenant
+/// falls back to the committed file marked stale (never another tenant's repository).
 pub async fn registry(state: &AppState) -> (Value, bool, u64) {
     let slug = state.config.public_tenant.clone().unwrap_or_default();
-    let scope = match store::tenants::id_by_slug(&state.pool, &slug).await {
-        Ok(Some(tenant)) => resolve_scope(state, tenant, &slug, None)
+    let scope: Option<Scope> = match store::tenants::id_by_slug(&state.pool, &slug).await {
+        Ok(Some(tenant)) => {
+            match resolve_scope(
+                state,
+                tenant,
+                &slug,
+                None,
+                state.config.public_repository.as_deref(),
+            )
             .await
-            .ok()
-            .flatten(),
+            {
+                Ok(scope) => scope,
+                Err(error) => {
+                    let ambiguous = match &error {
+                        ScopeError::Ambiguous { count } => Some(*count),
+                        _ => None,
+                    };
+                    tracing::warn!(
+                        tenant = %slug,
+                        reason = %error.reason(),
+                        "the public issue registry could not resolve its repository binding"
+                    );
+                    let mut cached = file_cached(state, &slug);
+                    if let Some(count) = ambiguous {
+                        cached.warning = Some(format!(
+                            "issue-registry-repository-ambiguous: tenant {slug} has {count} \
+                             registered repositories; set CONVEYOR_PUBLIC_REPOSITORY to name one"
+                        ));
+                    }
+                    return (cached.body(), true, cached.age_seconds());
+                }
+            }
+        }
         Ok(None) => None,
         Err(error) => {
             tracing::warn!(%error, "the public issue registry could not read its tenant");
@@ -749,6 +804,7 @@ async fn fetch_github(
         stale: false,
         tenant: scope.tenant_slug.clone(),
         repo: scope.slug.clone(),
+        warning: None,
         built: Instant::now(),
         last_attempt: Instant::now(),
         file_mtime: None,
@@ -804,21 +860,39 @@ fn file_cached(state: &AppState, tenant_slug: &str) -> Cached {
         stale: true,
         tenant: tenant_slug.to_owned(),
         repo: String::new(),
+        warning: None,
         built: Instant::now(),
         last_attempt: Instant::now(),
         file_mtime,
     }
 }
 
+/// The committed issue registry file: the git-synced design-pack root wins over the image root.
+///
+/// The live pack root (`CONVEYOR_DESIGN_PACK_ROOT`, e.g. `/pack/current/docs`) carries the
+/// git-synced pack and is preferred when it carries `design/data/issues.json`; the image site
+/// root (`CONVEYOR_WEB_ROOT`, else `/srv/site`) answers only when the design-pack root is unset
+/// or the file is absent there.
 fn committed_path(state: &AppState) -> Option<std::path::PathBuf> {
-    state
+    let relative = std::path::Path::new("design/data/issues.json");
+    let live = state
         .config
-        .web_root
+        .design_pack_root
         .as_deref()
         .map(std::path::PathBuf::from)
-        .or_else(crate::web::web_root)
-        .map(|root| root.join("design/data/issues.json"))
-        .filter(|path| path.is_file())
+        .or_else(crate::web::design_pack_root)
+        .map(|root| root.join(relative))
+        .filter(|path| path.is_file());
+    live.or_else(|| {
+        state
+            .config
+            .web_root
+            .as_deref()
+            .map(std::path::PathBuf::from)
+            .or_else(crate::web::web_root)
+            .map(|root| root.join(relative))
+            .filter(|path| path.is_file())
+    })
 }
 
 /// The same redaction the title carries, applied to every string of a published readiness detail.
@@ -1079,17 +1153,24 @@ pub async fn issues(
     caller: Caller,
     Query(query): Query<IssuesQuery>,
 ) -> Result<Json<Value>, ApiError> {
-    let scope =
-        match resolve_scope(&state, caller.tenant, &caller.tenant_slug, query.project_id).await {
-            Ok(Some(scope)) => scope,
-            Ok(None) => {
-                return Err(scope_error_to_api(
-                    ScopeError::NoRepository,
-                    &caller.tenant_slug,
-                ));
-            }
-            Err(error) => return Err(scope_error_to_api(error, &caller.tenant_slug)),
-        };
+    let scope = match resolve_scope(
+        &state,
+        caller.tenant,
+        &caller.tenant_slug,
+        query.project_id,
+        None,
+    )
+    .await
+    {
+        Ok(Some(scope)) => scope,
+        Ok(None) => {
+            return Err(scope_error_to_api(
+                ScopeError::NoRepository,
+                &caller.tenant_slug,
+            ));
+        }
+        Err(error) => return Err(scope_error_to_api(error, &caller.tenant_slug)),
+    };
     match registry_for_scope(&state, &scope).await {
         Ok((body, _, _)) => Ok(Json(body)),
         Err(error) => {
@@ -1124,6 +1205,7 @@ mod tests {
             stale: true,
             tenant: "tenant".to_owned(),
             repo: "owner/name".to_owned(),
+            warning: None,
             last_attempt: Instant::now(),
             built,
             file_mtime: None,
