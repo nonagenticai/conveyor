@@ -809,3 +809,60 @@ directs adding** the `strategy-architect` row to repo `CLAUDE.md` § Roles in a 
 - **Unchanged**: no push (origin/lane still `48822b2de1`; local lane ahead); Rust compile/runtime
   for WP-11/WP-12/WP-13 Rust tests waits for preflight; GitHub claim/DoD writes held; all live
   acts pending.
+
+### Session 14 addendum (2026-12-22) — pre-push pre-existing bug sweep (owner: fix all before push)
+
+Owner direction: push approved only after ALL pre-existing bugs are fixed; fresh agents used to
+find and fix them; `CLAUDE.md` strategy-architect row confirmed owner-applied; destructive
+allowlist actions (`models.delete`, `architecture.artifacts_delete|retire`, `capabilities.retire`)
+confirmed intended.
+
+- **Fresh-agent bug sweep over the 34-file unpushed surface** (5 fresh agents; all findings fixed,
+  no blocking left):
+  - `be8675e7b0` web (`apps/web/src/screens/architecture.rs`): unreachable `"decisions"` tab (wildcard
+    `_ =>` preceded it — moved after), `entries`/`links` now refresh after lifecycle actions,
+    project `<select>` shows persisted selection, profile/projects read errors no longer show
+    perpetual "Reading…", cross-model trace chip orientation (WP-13 follow-up).
+  - `739d284976` Rust store/tests: `principles_catalog` type-key bypass in approve + missing-board
+    detector; snapshot/advance parity (superseded set project-scoped, deterministic artefact
+    selection, waiver `status='expired'`, phase-code validation, materialise node matching +
+    no duplicate phase); `artifact_requirements` malformed root refusal; conflicting
+    `phase_advance_approval` project ids rejected; `stakeholders: false` blank; refusal text;
+    vacuous assertion; parity fixtures.
+  - `84beac0b58` harness/skills: `profile_viewpoints.rs` parser escaping/table delimiter, modelling
+    skill viewpoint ownership split (kept 240-line cap), `ROLE_SKILLS`/`ROLE_PLAYBOOKS` five missing
+    harness skills, PU3.3 negative fixtures hit the intended call/422 site, design-pack DATA now
+    lists the 11 PU3.x/CU7.x scenario commands (231 commands, parts 77/77/77).
+  - `6c99d5a185` docs/pins: `architecture.js` + `.mmd`/SVG + DATA-DOC.3 to measured counts,
+    `current-state.md`/`future-state.md` programme/seed counts to coverage.json (81 total / 75
+    seed), `campaign.*`/`lead.*`/`sales.*` family claims corrected in current-state + capability
+    model, `C2REG.5` pins strengthened, AP-21…AP-33 enumeration completed in
+    data-architecture.md, `data-maturity-roadmap.md` + `programme-architecture.md` counts.
+  - `f0a380c202` remaining docs/proof: `service-catalogue.md`, AS-31/AS-33, `resource-gap-analysis.md`,
+    `plateau-plan.md`, `state-by-tranche.md`, `proof/{audit/corpus,classification,contracts/contracts}.json`,
+    `c2_registration.sh`; `docs/design/data/issues.json` refreshed after the live relabel.
+  - `c2bab82e80` merqi labels: `docs/plans/merqi/M0/session-playbook.md` now labels merqi units with
+    `M#` (never `T14`/`T15`/`T16`); `scripts/ci/ready_repair.py` derives merqi tranche from `M#`, warns
+    on stale tranche labels, self-test pins.
+  - **Live GitHub write (approved)**: issue #3286 relabelled `T15` → `M5A` (merqi M5A content unit
+    mislabelled with the V2 slice T15 project key); `docs/design/data/issues.json` refreshed
+    (1753 issues), `build-coverage.py`, manifest re-pinned (`check-data.cjs` 2269/0), ENV-QUEUE-2
+    now passes (29/0).
+- **Peer WP-14 commits landing on the lane during the sweep (not this session's)**: `77d96f9e7f`
+  (migration 0243 + BA1.3 artifact types + 239 count updates), `887daf5e70` (BA1.3 docs/standard
+  checks), `9cb1edbaaa` (archimate-modeller owns the three new BA1.3 diagram keys). `PU3.5`,
+  `DATA-DOC.1/3`, `check-data-architecture` (239 migrations) green at HEAD. Peer WIP (untracked
+  `0244`, WP-14 Rust, `arch_model_bindings.rs`, `model_binding.rs`, etc.) stays uncommitted.
+- **Gates green at HEAD `9cb1edbaaa`** (working tree with peer WIP excluded from counts): early-gate,
+  push-check, cargo fmt --check, c2_registration, capability_envelope 29/0, data_architecture_review
+  10/0, design_pack 45/0 + self-test, check-skills 36/0, check-modelling-skills --all (21 keys),
+  check-data-architecture, check-migration-ledger, check-registry-invariants, conformance corpus +
+  bridge + tests, build-coverage --check, check-coverage, check-data 2269, check-claims-feed,
+  issue_registry_fresh, ready_repair + self-test, merqi_m0_registration, m0 gate self-test,
+  AROUTE.4, build-docs --check, CU7.1–4, PU3.1–7, CU0.1–5, ADMP1.1–3.2.
+- **Known residual**: `docs/plans/architecture/data-maturity-roadmap.md` still says 238 migration
+  files (peer owns the next commit); peer WIP `migrations/0244` makes working-tree migration count
+  240 (HEAD is 239) — count harnesses verified at HEAD state before 0244 appeared; Rust
+  compile/clippy/Playwright still wait for preflight/CI after the push.
+- **Push**: owner approved after the pre-existing fixes; push of `lane/architecture-buildout` to
+  `origin` to be performed at the end of this session (preflight is the compile loop).
