@@ -351,7 +351,7 @@ run_broad() { # <outfile>
   t0="$(date +%s)"
   (cd "$repo35" && git checkout -q issue/broad && PATH="$fakebin:$PATH" FAKE_CARGO_STATE="$state35" \
     FAKE_CARGO_CPU_PER_PKG=0.5 \
-    PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_PARALLEL=4 \
+    PREFLIGHT_TEST_TIMEOUT_SECONDS=15 PREFLIGHT_TEST_PARALLEL=4 PREFLIGHT_TEST_THREADS=4 \
     TEST_DATABASE_URL="$db_url" \
     bash scripts/ci/preflight-affected-tests.sh) > "$out" 2>&1 || broad_rc=$?
   t1="$(date +%s)"
@@ -370,10 +370,33 @@ if runs PFAFF.3; then
   test_invocations="$(grep -c '^test ' "$state35/argv.log" 2>/dev/null || true)"
   test_lines="$(grep '^test ' "$state35/argv.log" 2>/dev/null || true)"
   if [ -n "$test_lines" ]; then
-    bad_thread_shards="$(printf '%s\n' "$test_lines" | awk '$0 !~ /--test-threads=4/ {n++} END {print n+0}')"
+    bad_thread_shards="$(printf '%s\n' "$test_lines" | awk '$0 !~ /--test-threads=1$/ {n++} END {print n+0}')"
   else
     bad_thread_shards=999
   fi
+  # Total thread budget: 4 shards x 1 test thread each = 4 <= PREFLIGHT_TEST_THREADS (4).
+  # A shard set that kept the old full per-shard budget (4 shards x 4 = 16) fails here.
+  thread_budget_check="$(python3 -I - "$state35/invocations.log" <<'PY'
+import sys
+
+budget = 4
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        threads = [
+            int(parts[3])
+            for line in handle
+            if len((parts := line.split())) >= 4
+        ]
+except OSError as exc:
+    print(f"cannot read invocations: {exc}")
+    raise SystemExit(0)
+total = sum(threads)
+if len(threads) >= 2 and total <= budget and all(value >= 1 for value in threads):
+    print(f"OK total={total} budget={budget}")
+else:
+    print(f"threads={threads} total={total} budget={budget}")
+PY
+)"
   overlap_check="$(python3 -I - "$state35/invocations.log" <<'PY'
 import sys
 
@@ -405,10 +428,11 @@ PY
      && [ "$markers" -eq 35 ] \
      && [ "${test_invocations:-0}" -ge 2 ] \
      && [ "$bad_thread_shards" -eq 0 ] \
-     && [ "$overlap_check" = "OK" ]; then
-    ok "PFAFF.3 35-package affected set split into parallel CPU-bound shards, every package ran with runner-sized --test-threads=4, rc=0 in ${broad_elapsed}s <= 12s budget"
+     && [ "$overlap_check" = "OK" ] \
+     && [[ "$thread_budget_check" == OK* ]]; then
+    ok "PFAFF.3 35-package affected set split into parallel CPU-bound shards, per-shard --test-threads=1 keeps total 4 <= budget 4 ($thread_budget_check), rc=0 in ${broad_elapsed}s <= 12s budget"
   else
-    bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_shards=${bad_thread_shards:-?} overlap='$overlap_check' out=$(tr '\n' ' ' < "$out")"
+    bad "PFAFF.3 rc=$broad_rc elapsed=${broad_elapsed}s markers=$markers test_invocations=${test_invocations:-0} bad_thread_shards=${bad_thread_shards:-?} overlap='$overlap_check' thread_budget='$thread_budget_check' out=$(tr '\n' ' ' < "$out")"
   fi
 fi
 
@@ -418,8 +442,9 @@ if runs PFAFF.4; then
   if [ "$broad_rc" -eq 0 ] \
      && grep -q 'affected package count: 35' "$out" \
      && grep -q 'split bound: 4 parallel shards' "$out" \
-     && grep -q -- '--test-threads=4 per shard' "$out"; then
-    ok "PFAFF.4 output names the affected package count (35), the applied split bound (4 parallel shards) and per-shard threads (4)"
+     && grep -q -- '--test-threads=1 per shard' "$out" \
+     && grep -q 'thread budget=4' "$out"; then
+    ok "PFAFF.4 output names the affected package count (35), the applied split bound (4 parallel shards), per-shard threads (1) and the thread budget (4)"
   else
     bad "PFAFF.4 rc=$broad_rc out=$(tr '\n' ' ' < "$out")"
   fi

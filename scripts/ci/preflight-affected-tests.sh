@@ -12,7 +12,10 @@
 #      TEST_DATABASE_URL, under a bounded, terminating timeout. A selection above
 #      PREFLIGHT_TEST_SPLIT_THRESHOLD is split round-robin into PREFLIGHT_TEST_PARALLEL
 #      parallel shards, each under the remaining timeout budget, so a broad (workspace-sized)
-#      selection completes inside the budget instead of dying at the 1200 s cap.
+#      selection completes inside the budget instead of dying at the 1200 s cap. The total
+#      test-thread budget stays bounded by PREFLIGHT_TEST_THREADS: the shard count is capped at
+#      THREADS and each shard gets max(1, floor(THREADS / SHARDS)) test threads, so the shards'
+#      concurrent `--test-threads` values sum to at most THREADS.
 #
 # A timeout is reported with a distinct `TIMEOUT (not a compile/test verdict)` notice naming the
 # timeout seconds, the timeout rc and the affected package count, and exits 124; a compile error
@@ -190,12 +193,19 @@ SHARDS="$PARALLEL"
 if [ "$SHARDS" -gt "$COUNT" ]; then
   SHARDS="$COUNT"
 fi
-# Per-shard test threads are sized to the runner CPU budget (THREADS), never divided by the
-# shard count: at the 4-CPU / 4-shard defaults the division left every shard with one thread.
-# The target dir stays shared so the restored compile cache is reused and cargo's build lock
-# compiles each crate once; the disjoint package shards then run their tests in parallel with
-# the full per-invocation thread budget.
-SHARD_THREADS="$THREADS"
+# Keep the total test-thread budget bounded by THREADS (default 4, the 4-CPU runner): cap the
+# shard count at THREADS and give each shard max(1, floor(THREADS / SHARDS)) test threads.
+# Floor (not ceil) guarantees SHARDS * SHARD_THREADS <= THREADS since SHARDS <= THREADS: e.g.
+# the 4-shard / 4-thread default gives 1 thread per shard (4 total), not 4 per shard (16 total).
+# The shards still run concurrently (the split/parallel behaviour that keeps a broad selection
+# inside the 1200s cap), and the shared target dir still lets cargo compile each crate once.
+if [ "$SHARDS" -gt "$THREADS" ]; then
+  SHARDS="$THREADS"
+fi
+SHARD_THREADS=$((THREADS / SHARDS))
+if [ "$SHARD_THREADS" -lt 1 ]; then
+  SHARD_THREADS=1
+fi
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/preflight-affected-tests.XXXXXX")"
 i=0
@@ -211,7 +221,7 @@ for pkg in $PACKAGES; do
   i=$((i + 1))
 done
 
-echo "preflight-affected-tests: affected package count: $COUNT; split bound: $SHARDS parallel shards (threshold=$SPLIT_THRESHOLD, --test-threads=$SHARD_THREADS per shard)"
+echo "preflight-affected-tests: affected package count: $COUNT; split bound: $SHARDS parallel shards (threshold=$SPLIT_THRESHOLD, --test-threads=$SHARD_THREADS per shard, thread budget=$THREADS)"
 echo "preflight-affected-tests: timeout ${TIMEOUT_SECONDS}s, TEST_DATABASE_URL is set"
 
 pids=""
