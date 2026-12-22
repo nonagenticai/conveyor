@@ -33,20 +33,20 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "data governance: 324 tables, 324 governed, 16 ownership rows, 5 classification assignments, 12 retention policies, clean\n"
+      "stdout": "data governance: 339 tables, 339 governed, 16 ownership rows, 5 classification assignments, 12 retention policies, clean\n"
     },
     {
       "check": null,
       "command": "python3 scripts/check-data-architecture.py --check",
       "description": "every column has a definition and the catalogue, contexts and lifecycle checks are clean",
-      "detail": "exit 1: tions say ['references run(tenant_id, id)']\nFAIL: column `knowledge_retrieval.tenant_id` constraints is ['references tenant(id)'], the migrations say ['references run(tenant_id, id)', 'references tenant(id)', 'unique (tenant_id, id)']\nFAIL: column `runner_artefact.object_key` constraints is [\"check: (btrim(object_key) <> '')\"], the migrations say [\"check: ( object_key = btrim(object_key) AND object_key !~ '^/' AND object_key !~ '(^|/)\\\\.\\\\.(/|$)' ) NOT VALID\", \"check: (btrim(object_key) <> '')\"]",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "C2-architecture",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "`action_invocation.id` constraints is ['primary key'], the migrations say ['primary key', 'unique (tenant_id, id)']\nFAIL: column `action_invocation.tenant_id` constraints is [], the migrations say ['unique (tenant_id, id)']\nFAIL: column `action_invocation.trace_id` constraints is [], the migrations say [\"check: ( trace_id IS NULL OR (trace_id = btrim(trace_id) AND btrim(trace_id) <> '') ) NOT VALID\"]\nFAIL: column `audit_event.resource_id` constraints is [], the migrations say [\"check: ( resource_id IS NULL OR (resource_type IS NOT NULL AND btrim(resource_type) <> '') ) NOT VALID\"]\nFAIL: column `audit_event.resource_type` constraints is [], the migrations say [\"check: ( resource_id IS NULL OR (resource_type IS NOT NULL AND btrim(resource_type) <> '') ) NOT VALID\"]\nFAIL: column `campaign.id` constraints is ['primary key'], the migrations say ['primary key', 'unique (tenant_id, id)']\nFAIL: column `campaign.tenant_id` constraints is ['references programme(tenant_id, id)', 'references project(tenant_id, id)', 'references strategy_set(tenant_id, id)'], the migrations say ['references programme(tenant_id, id)', 'references project(tenant_id, id)', 'references strategy_set(tenant_id, id)', 'unique (tenant_id, id)']\nFAIL: column `development_closure.ci_run_id` constraints is [], the migrations say [\"check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID\"]\nFAIL: column `development_closure.deployed_digest` constraints is [], the migrations say [\"check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID\"]\nFAIL: column `development_closure.lane` constraints is [], the migrations say [\"check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID\"]\nFAIL: column `development_closure.merge_sha` constraints is [], the migrations say [\"check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID\"]\nFAIL: column `development_closure.pr_url` constraints is [], the migrations say [\"check: ( btrim(lane) <> '' AND btrim(pr_url) <> '' AND btrim(ci_run_id) <> '' AND btrim(merge_sha) <> '' AND btrim(deployed_digest) <> '' ) NOT VALID\"]\nFAIL: column `document.external_ref` constraints is [], the migrations say [\"check: ( external_ref IS NULL OR (external_ref = btrim(external_ref) AND external_ref <> '') ) NOT VALID\"]\nFAIL: `eval_trace` relationships do not match the migrations' foreign keys\nFAIL: column `eval_trace.eval_run_id` constraints is ['unique (tenant_id, eval_run_id, case_id, rep)'], the migrations say ['references eval_run(tenant_id, id)', 'unique (tenant_id, eval_run_id, case_id, rep)']\nFAIL: column `eval_trace.tenant_id` constraints is ['unique (tenant_id, eval_run_id, case_id, rep)'], the migrations say ['references eval_run(tenant_id, id)', 'unique (tenant_id, eval_run_id, case_id, rep)']\nFAIL: column `event.aggregate_type` constraints is [], the migrations say [\"check: (btrim(aggregate_type) <> '') NOT VALID\"]\nFAIL: `knowledge_retrieval` relationships do not match the migrations' foreign keys\nFAIL: column `knowledge_retrieval.id` constraints is ['primary key'], the migrations say ['primary key', 'unique (tenant_id, id)']\nFAIL: column `knowledge_retrieval.run_id` constraints is [], the migrations say ['references run(tenant_id, id)']\nFAIL: column `knowledge_retrieval.tenant_id` constraints is ['references tenant(id)'], the migrations say ['references run(tenant_id, id)', 'references tenant(id)', 'unique (tenant_id, id)']\nFAIL: column `runner_artefact.object_key` constraints is [\"check: (btrim(object_key) <> '')\"], the migrations say [\"check: ( object_key = btrim(object_key) AND object_key !~ '^/' AND object_key !~ '(^|/)\\\\.\\\\.(/|$)' ) NOT VALID\", \"check: (btrim(object_key) <> '')\"]\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "data architecture: 339 tables, 4221 columns, 28 core, 13 contexts, clean\n"
     },
     {
       "check": null,
@@ -258,7 +258,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'C2-architecture' did not pass; the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-pi-cadence' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass",
+      "detail": "the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-pi-cadence' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -266,7 +266,6 @@
     }
   ],
   "failures": [
-    "C2-architecture (P0): exit 1: tions say ['references run(tenant_id, id)']\nFAIL: column `knowledge_retrieval.tenant_id` constraints is ['references tenant(id)'], the migrations say ['references run(tenant_id, id)', 'references tenant(id)', 'unique (tenant_id, id)']\nFAIL: column `runner_artefact.object_key` constraints is [\"check: (btrim(object_key) <> '')\"], the migrations say [\"check: ( object_key = btrim(object_key) AND object_key !~ '^/' AND object_key !~ '(^|/)\\\\.\\\\.(/|$)' ) NOT VALID\", \"check: (btrim(object_key) <> '')\"]",
     "C2-baseline (P0): no project baseline",
     "C2-contract (P0): no live board-approved delivery contract",
     "C2-review (P0): no Phase-G compliance review for the project's live contract",
@@ -275,10 +274,10 @@
     "C2-demo-credits (P0): no accepted deliverable to demo",
     "C2-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:C2, mandatory_artefacts:C2, project_class_outputs:C2, project_decision_record:C2",
     "C2-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:C2 (P1), mandatory_artefacts:C2 (P1)",
-    "gate (P0): the gate check 'C2-architecture' did not pass; the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-pi-cadence' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass"
+    "gate (P0): the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-pi-cadence' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass"
   ],
   "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios",
-  "generated_at": "2026-12-22T14:16:33.297301+00:00",
+  "generated_at": "2026-12-22T15:00:15.002477+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C2.toml",
   "name": "Data governance and management (the data maturity roadmap)",

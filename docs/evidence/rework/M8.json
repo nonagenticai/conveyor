@@ -283,6 +283,19 @@
     },
     {
       "check": null,
+      "command": "bash scripts/ci/tests/merqi_console_screens.sh C3UI.3",
+      "description": "the strategy-room console routes (BMC, operating model, go-to-market) call the served reads with four states: bash scripts/ci/tests/merqi_console_screens.sh C3UI.3",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "C3UI.3",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: C3UI.3 Playwright specs and UI map cover the new screens (four states, @verify tags, testids implemented); 5 negative fixtures refused\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
       "detail": "the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-baseline' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-pi-cadence' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass",
       "id": "gate",
@@ -308,7 +321,7 @@
     "gate (P0): the gate check 'M8-SET' did not pass; the gate check 'M8-CLAIM-EVIDENCE' did not pass; the gate check 'M8-CLAIM-APPROVAL' did not pass; the gate check 'M8-BRAND-IDENTITY' did not pass; the gate check 'M8-TENANT' did not pass; the gate check 'M8-baseline' did not pass; the gate check 'M8-contract' did not pass; the gate check 'M8-review' did not pass; the gate check 'M8-pi-cadence' did not pass; the gate check 'M8-wsjf' did not pass; the gate check 'M8-demo-credits' did not pass; the gate check 'M8-artefact-standard' did not pass; the gate check 'M8-rework' did not pass"
   ],
   "gate": "a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity",
-  "generated_at": "2026-12-22T14:16:05.292149+00:00",
+  "generated_at": "2026-12-22T14:59:56.692821+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M8.toml",
   "name": "Strategy capability \u2014 the strategy and brand set",
