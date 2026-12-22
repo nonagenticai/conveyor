@@ -4,11 +4,13 @@
 //! (kind analyze, git source at the card's ref, families [duplication], scope from
 //! card.meta.scope, mode exhaustive, granularity both, report artifact, engine-default near
 //! threshold and no fixed gate threshold), parks a `wait` step polling `coding_jobs.get` until
-//! the terminal document, has the report-only agent write the evidence report from that terminal
-//! summary, calls `documents.store_artifact` to fetch the complete report bytes, verify sha256
-//! against the terminal manifest and store the unchanged JSON as an application/json document
-//! outside agent context, and composes the evidence document with the verified provenance,
-//! discovery and quality meta and no caller-supplied `gate` key.
+//! the terminal document, submits the deterministic `redundancy` job (same source, scope mapped
+//! into input.intelligence, timeout 3600 and its own idempotency key) and waits for it, has the
+//! report-only agent write the evidence report from both terminal summaries, calls
+//! `documents.store_artifact` to fetch the complete report bytes, verify sha256 against the
+//! terminal manifest and store the unchanged JSON as an application/json document outside agent
+//! context, and composes the evidence document with the verified provenance, discovery, quality
+//! and redundancy meta and no caller-supplied `gate` key.
 //!
 //! The coding, inference and laya URLs are process-global, so every test in this binary takes
 //! the same serial lock.
@@ -32,11 +34,14 @@ const PROCESS_KEY: &str = "code_duplication_analysis.DOING";
 const REPO_URL: &str = "https://github.com/nonagenticai/template-rust-service";
 const SOURCE_COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const JOB_ID: &str = "job-dup-1";
+const REDUNDANCY_JOB_ID: &str = "job-dup-redundancy-1";
+const REDUNDANCY_DIGEST: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const REPORT: &str = "Code duplication analysis job job-dup-1 (analyze) succeeded on source commit \
-0123456789abcdef0123456789abcdef01234567. Engine: coding-duplication 6.0.0 (contract \
-coding.duplication/6), mode exhaustive, discovery complete, delivery complete, not truncated. \
-One actionable exact cross-file production cluster (src/lib.rs lines 1-12); same-file overlap \
-excluded from actionable totals; coverage complete.";
+0123456789abcdef0123456789abcdef01234567. Engine identity as reported by the terminal result: \
+coding-duplication 6.0.0 (contract coding.duplication/6; a future contract/version reported by \
+the job is accepted and recorded), mode exhaustive, discovery complete, delivery complete, not \
+truncated. One actionable exact cross-file production cluster (src/lib.rs lines 1-12); \
+same-file overlap excluded from actionable totals; coverage complete.";
 
 static SERIAL: AsyncMutex<()> = AsyncMutex::const_new(());
 
@@ -175,9 +180,17 @@ impl CodingStub {
         let queue: Arc<Mutex<VecDeque<Value>>> =
             Arc::new(Mutex::new(replies.into_iter().collect()));
         let last: Arc<Mutex<Value>> = Arc::new(Mutex::new(Value::Null));
-        let create_reply = json!({
+        let redundancy_queue: Arc<Mutex<VecDeque<Value>>> =
+            Arc::new(Mutex::new(vec![redundancy_terminal_success()].into()));
+        let redundancy_last: Arc<Mutex<Value>> = Arc::new(Mutex::new(Value::Null));
+        let analyze_reply = json!({
             "id": job_id,
             "kind": kind,
+            "status": "queued",
+        });
+        let redundancy_reply = json!({
+            "id": REDUNDANCY_JOB_ID,
+            "kind": "redundancy",
             "status": "queued",
         });
         let artifact_code =
@@ -187,13 +200,21 @@ impl CodingStub {
                 "/api/jobs",
                 axum::routing::post({
                     let creates = Arc::clone(&creates);
-                    let reply = create_reply.clone();
+                    let analyze_reply = analyze_reply.clone();
+                    let redundancy_reply = redundancy_reply.clone();
                     move |axum::Json(body): axum::Json<Value>| {
                         let creates = Arc::clone(&creates);
-                        let reply = reply.clone();
+                        let analyze_reply = analyze_reply.clone();
+                        let redundancy_reply = redundancy_reply.clone();
                         async move {
+                            let is_redundancy =
+                                body.get("kind").and_then(Value::as_str) == Some("redundancy");
                             creates.lock().expect("creates").push(body);
-                            axum::Json(reply)
+                            axum::Json(if is_redundancy {
+                                redundancy_reply
+                            } else {
+                                analyze_reply
+                            })
                         }
                     }
                 }),
@@ -204,18 +225,37 @@ impl CodingStub {
                     let polls = Arc::clone(&polls);
                     let queue = Arc::clone(&queue);
                     let last = Arc::clone(&last);
+                    let redundancy_queue = Arc::clone(&redundancy_queue);
+                    let redundancy_last = Arc::clone(&redundancy_last);
                     move |axum::Json(body): axum::Json<Value>| {
                         let polls = Arc::clone(&polls);
                         let queue = Arc::clone(&queue);
                         let last = Arc::clone(&last);
+                        let redundancy_queue = Arc::clone(&redundancy_queue);
+                        let redundancy_last = Arc::clone(&redundancy_last);
                         async move {
+                            let is_redundancy =
+                                body.get("id").and_then(Value::as_str) == Some(REDUNDANCY_JOB_ID);
                             polls.lock().expect("polls").push(body);
-                            let next = queue
-                                .lock()
-                                .expect("queue")
-                                .pop_front()
-                                .unwrap_or_else(|| last.lock().expect("last").clone());
-                            *last.lock().expect("last") = next.clone();
+                            let next = if is_redundancy {
+                                let next = redundancy_queue
+                                    .lock()
+                                    .expect("redundancy queue")
+                                    .pop_front()
+                                    .unwrap_or_else(|| {
+                                        redundancy_last.lock().expect("redundancy last").clone()
+                                    });
+                                *redundancy_last.lock().expect("redundancy last") = next.clone();
+                                next
+                            } else {
+                                let next = queue
+                                    .lock()
+                                    .expect("queue")
+                                    .pop_front()
+                                    .unwrap_or_else(|| last.lock().expect("last").clone());
+                                *last.lock().expect("last") = next.clone();
+                                next
+                            };
                             axum::Json(next)
                         }
                     }
@@ -390,18 +430,20 @@ fn duplication_scope() -> Value {
     })
 }
 
+fn git_source(git_ref: &str) -> Value {
+    json!({"kind": "git", "url": REPO_URL, "ref": git_ref})
+}
+
 fn duplication_meta() -> Value {
     json!({
-        "repository_url": REPO_URL,
-        "git_ref": SOURCE_COMMIT,
+        "source": git_source(SOURCE_COMMIT),
         "scope": duplication_scope(),
     })
 }
 
 fn branch_meta() -> Value {
     json!({
-        "repository_url": REPO_URL,
-        "git_ref": "release/not-a-sha",
+        "source": git_source("release/not-a-sha"),
         "scope": duplication_scope(),
     })
 }
@@ -662,6 +704,48 @@ fn terminal_success(resolved_commit: Value, commit_provenance: &str) -> Value {
                     "duration_ms": 42
                 }]
             }]
+        }
+    })
+}
+
+/// A succeeded `redundancy` job document (`coding.redundancy/1`) as `coding_jobs.get` returns it.
+fn redundancy_terminal_success() -> Value {
+    json!({
+        "id": REDUNDANCY_JOB_ID,
+        "kind": "redundancy",
+        "status": "succeeded",
+        "result": {
+            "status": "succeeded",
+            "schema": "coding.redundancy/1",
+            "digest": REDUNDANCY_DIGEST,
+            "scope": duplication_scope(),
+            "symbols_considered": 42,
+            "candidates": [{
+                "id": "redundancy-structural-1",
+                "kind": "structural",
+                "left": {"path": "src/left.py", "symbol": "parse", "lines": [1, 12]},
+                "right": {"path": "src/right.py", "symbol": "parse_again", "lines": [4, 15]},
+                "shared_features": 5,
+                "similarity_bp": 8000,
+                "evidence": {"calls": ["parse"], "imports": []},
+                "reason": "shared structural signature features"
+            }],
+            "truncated": false,
+            "limits": {
+                "max_symbols": 500,
+                "max_components": 500,
+                "max_scenarios": 500,
+                "max_pair_comparisons": 125000,
+                "max_candidates_per_kind": 100,
+                "max_candidates": 300,
+                "min_shared_features": 3,
+                "min_containment_bp": 6000,
+                "component_min_shared_features": 2,
+                "component_min_containment_bp": 6000,
+                "scenario_shingle_tokens": 2,
+                "scenario_min_shared_features": 2,
+                "scenario_min_containment_bp": 6000
+            }
         }
     })
 }
@@ -999,10 +1083,16 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert_eq!(creates.len(), 1, "one coding_jobs.create body: {creates:?}");
     let body = &creates[0];
     assert_eq!(body["kind"], json!("analyze"), "{body}");
+    assert_eq!(body["timeout_seconds"], json!(3600), "{body}");
     assert_eq!(
         body["input"]["source"],
         json!({"kind": "git", "url": REPO_URL, "ref": SOURCE_COMMIT}),
-        "{body}"
+        "the job carries the card's single source object unchanged: {body}"
+    );
+    assert_eq!(
+        body["input"]["source"],
+        duplication_meta()["source"],
+        "input.source equals card.meta.source: {body}"
     );
     assert_eq!(
         body["input"]["analyze"],
@@ -1065,11 +1155,114 @@ async fn creates_exhaustive_v6_duplication_job() {
         "the wait never re-creates the job"
     );
 
-    // Step 3 — the agent writes the evidence report from the terminal result alone; the full
-    // artifact cluster list is not yet fetched, so it cannot be in the agent's context.
+    // Step 3 — coding_jobs.create (kind redundancy): the same source, the scope mapped into
+    // input.intelligence, timeout 3600 and its own deterministic idempotency key.
     execute(pg, seeded, &run, 3).await;
-    let (status, _, out, error, judge) = step_row(pg, seeded, &run, 3).await;
+    let (status, _, out, error, _) = step_row(pg, seeded, &run, 3).await;
     assert_eq!(status, "succeeded", "{error:?} {out}");
+    assert_eq!(out["id"], json!(REDUNDANCY_JOB_ID), "{out}");
+    let creates = coding.creates();
+    assert_eq!(
+        creates.len(),
+        2,
+        "two coding_jobs.create bodies: {creates:?}"
+    );
+    let redundancy_body = &creates[1];
+    assert_eq!(
+        redundancy_body["kind"],
+        json!("redundancy"),
+        "{redundancy_body}"
+    );
+    assert_eq!(
+        redundancy_body["timeout_seconds"],
+        json!(3600),
+        "{redundancy_body}"
+    );
+    assert_eq!(
+        redundancy_body["input"]["source"],
+        duplication_meta()["source"],
+        "the redundancy job carries the card's single source object unchanged: {redundancy_body}"
+    );
+    assert_eq!(
+        redundancy_body["input"]["intelligence"],
+        duplication_scope(),
+        "the redundancy job maps card.meta.scope into input.intelligence: {redundancy_body}"
+    );
+    assert!(
+        redundancy_body["input"].get("analyze").is_none(),
+        "the redundancy job does not send input.analyze: {redundancy_body}"
+    );
+    assert_eq!(
+        redundancy_body["idempotency_key"],
+        json!(format!("conveyor-code-redundancy-{run_id}")),
+        "{redundancy_body}"
+    );
+
+    // Step 4 — wait for the redundancy job: one poll returns its terminal document.
+    execute(pg, seeded, &run, 4).await;
+    let (status, _, out, error, judge) = step_row(pg, seeded, &run, 4).await;
+    assert_eq!(status, "succeeded", "{error:?} {out}");
+    assert_eq!(out["id"], json!(REDUNDANCY_JOB_ID), "{out}");
+    assert_eq!(out["status"], json!("succeeded"), "{out}");
+    assert_eq!(
+        out["result"]["schema"],
+        json!("coding.redundancy/1"),
+        "{out}"
+    );
+    assert_eq!(judge["decision"], json!("accept"), "{judge}");
+    let polls = coding.polls();
+    assert_eq!(
+        polls.len(),
+        4,
+        "three analyze polls and one redundancy poll: {polls:?}"
+    );
+    assert_eq!(
+        polls[3]["id"],
+        json!(REDUNDANCY_JOB_ID),
+        "the second wait polls the redundancy job id: {polls:?}"
+    );
+
+    // Step 5 — the agent writes the evidence report from the terminal results alone; the full
+    // artifact cluster list is not yet fetched, so it cannot be in the agent's context.
+    execute(pg, seeded, &run, 5).await;
+    let (status, input, out, error, judge) = step_row(pg, seeded, &run, 5).await;
+    assert_eq!(status, "succeeded", "{error:?} {out}");
+    assert_eq!(
+        input["redundancy"]["job_id"],
+        json!(REDUNDANCY_JOB_ID),
+        "{input}"
+    );
+    assert_eq!(
+        input["redundancy"]["job_status"],
+        json!("succeeded"),
+        "{input}"
+    );
+    assert_eq!(
+        input["redundancy"]["schema"],
+        json!("coding.redundancy/1"),
+        "{input}"
+    );
+    assert_eq!(
+        input["redundancy"]["digest"],
+        json!(REDUNDANCY_DIGEST),
+        "{input}"
+    );
+    assert_eq!(
+        input["redundancy"]["symbols_considered"],
+        json!(42),
+        "{input}"
+    );
+    assert_eq!(
+        input["redundancy"]["candidates"].as_array().map(Vec::len),
+        Some(1),
+        "{input}"
+    );
+    assert_eq!(input["redundancy"]["truncated"], json!(false), "{input}");
+    assert_eq!(
+        input["redundancy"]["limits"]["max_candidates"],
+        json!(300),
+        "{input}"
+    );
     assert_eq!(out["output"], json!(REPORT));
     assert_eq!(judge["decision"], json!("accept"), "{judge}");
     let inference = inference_seen.lock().expect("inference requests").clone();
@@ -1081,8 +1274,16 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert!(
         context.contains("coding-duplication")
             && context.contains(SOURCE_COMMIT)
+            && context.contains("source")
             && context.contains("artifact_summary"),
-        "the agent context carries the terminal provenance summary and artifact summary: {context}"
+        "the agent context carries the source, terminal provenance summary and artifact summary: {context}"
+    );
+    assert!(
+        context.contains("coding.redundancy/1")
+            && context.contains(REDUNDANCY_DIGEST)
+            && context.contains("redundancy-structural-1")
+            && context.contains("redundancy"),
+        "the agent context carries the redundancy terminal summary: {context}"
     );
     let mut prompt_text = String::new();
     for request in &inference {
@@ -1105,6 +1306,12 @@ async fn creates_exhaustive_v6_duplication_job() {
         "resolved_commit",
         "commit_provenance",
         "artifact_format",
+        "redundancy",
+        "schema",
+        "digest",
+        "symbols_considered",
+        "candidates",
+        "limits",
     ] {
         let key = format!("\"{field}\":");
         assert!(
@@ -1149,11 +1356,11 @@ async fn creates_exhaustive_v6_duplication_job() {
         );
     }
 
-    // Step 4 — documents.store_artifact fetches the artifact through the closed coding request,
+    // Step 6 — documents.store_artifact fetches the artifact through the closed coding request,
     // verifies its exact bytes against the terminal result manifest and stores the unchanged
     // JSON as an application/json evidence document attached to the card.
-    execute(pg, seeded, &run, 4).await;
-    let (status, _, out, error, _) = step_row(pg, seeded, &run, 4).await;
+    execute(pg, seeded, &run, 6).await;
+    let (status, _, out, error, _) = step_row(pg, seeded, &run, 6).await;
     assert_eq!(status, "succeeded", "{error:?} {out}");
     assert_eq!(
         coding.artifact_requests(),
@@ -1189,10 +1396,10 @@ async fn creates_exhaustive_v6_duplication_job() {
         "{stored_artifact}"
     );
 
-    // Step 5 — documents.compose turns the agent's answer into a card evidence document with
-    // provenance/quality meta and no caller-supplied `gate` key.
-    execute(pg, seeded, &run, 5).await;
-    let (status, _, out, error, _) = step_row(pg, seeded, &run, 5).await;
+    // Step 7 — documents.compose turns the agent's answer into a card evidence document with
+    // provenance/quality/redundancy meta and no caller-supplied `gate` key.
+    execute(pg, seeded, &run, 7).await;
+    let (status, _, out, error, _) = step_row(pg, seeded, &run, 7).await;
     assert_eq!(status, "succeeded", "{error:?} {out}");
     let document_id = text(&out, "id");
     let document = fetch_document(running, &document_id).await;
@@ -1205,7 +1412,11 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert_eq!(meta["job_status"], json!("succeeded"), "{document}");
     assert_eq!(meta["resolved_commit"], json!(SOURCE_COMMIT), "{document}");
     assert_eq!(meta["commit_provenance"], json!("job_result"), "{document}");
-    assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT), "{document}");
+    assert_eq!(
+        meta["source"],
+        duplication_meta()["source"],
+        "the evidence meta records the card's source object: {document}"
+    );
     assert_eq!(
         meta["engine"]["name"],
         json!("coding-duplication"),
@@ -1257,7 +1468,7 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert_eq!(meta["artifact_locations"], json!(4), "{document}");
     assert_eq!(
         meta["artifact_locator"]["step_position"],
-        json!(4),
+        json!(6),
         "{document}"
     );
     assert_eq!(
@@ -1270,6 +1481,42 @@ async fn creates_exhaustive_v6_duplication_job() {
         json!(artifact_document_id),
         "{document}"
     );
+    assert_eq!(
+        meta["redundancy_job_id"],
+        json!(REDUNDANCY_JOB_ID),
+        "{document}"
+    );
+    assert_eq!(
+        meta["redundancy_job_status"],
+        json!("succeeded"),
+        "{document}"
+    );
+    assert_eq!(
+        meta["redundancy_schema"],
+        json!("coding.redundancy/1"),
+        "{document}"
+    );
+    assert_eq!(
+        meta["redundancy_digest"],
+        json!(REDUNDANCY_DIGEST),
+        "{document}"
+    );
+    assert_eq!(
+        meta["redundancy_symbols_considered"],
+        json!(42),
+        "{document}"
+    );
+    assert_eq!(
+        meta["redundancy_candidates"],
+        redundancy_terminal_success()["result"]["candidates"],
+        "{document}"
+    );
+    assert_eq!(meta["redundancy_truncated"], json!(false), "{document}");
+    assert_eq!(
+        meta["redundancy_limits"]["max_candidates"],
+        json!(300),
+        "{document}"
+    );
     assert!(
         meta.get("gate").is_none(),
         "documents.compose strips a caller `gate` key; none is supplied: {meta}"
@@ -1279,9 +1526,9 @@ async fn creates_exhaustive_v6_duplication_job() {
         "no gate threshold was configured: {meta}"
     );
 
-    // Step 6 — the card moves to the waiting lane as the ladder says.
-    execute(pg, seeded, &run, 6).await;
-    let (status, _, _, error, _) = step_row(pg, seeded, &run, 6).await;
+    // Step 8 — the card moves to the waiting lane as the ladder says.
+    execute(pg, seeded, &run, 8).await;
+    let (status, _, _, error, _) = step_row(pg, seeded, &run, 8).await;
     assert_eq!(status, "succeeded", "{error:?}");
     assert_eq!(run_status(pg, seeded, &run).await, "succeeded");
     let card_list: Uuid =
@@ -1322,15 +1569,15 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     let coding = &harness.coding;
     let inference_seen = &harness.inference_seen;
 
-    for position in 1..=5 {
+    for position in 1..=7 {
         execute(pg, seeded, &run, position).await;
         let (status, _, out, error, _) = step_row(pg, seeded, &run, position).await;
         assert_eq!(status, "succeeded", "step {position}: {error:?} {out}");
     }
 
-    // Step 4 stores the complete report as a verified application/json evidence document; the
+    // Step 6 stores the complete report as a verified application/json evidence document; the
     // exact fetched bytes reproduce the terminal result manifest sha256.
-    let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 4).await;
+    let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 6).await;
     let expected_report = artifact_report(gate_verdict());
     let expected_bytes = serde_json::to_vec(&expected_report).expect("artifact bytes");
     assert_eq!(artifact_out["sha256"], json!(harness.artifact_sha256));
@@ -1385,8 +1632,9 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     );
 
     // The composed evidence document carries every provenance/quality meta field, the gate
-    // verdict under threshold_summary (never a caller `gate` key) and the artifact locator.
-    let (_, _, out, _, _) = step_row(pg, seeded, &run, 5).await;
+    // verdict under threshold_summary (never a caller `gate` key), the artifact locator and the
+    // redundancy job summary.
+    let (_, _, out, _, _) = step_row(pg, seeded, &run, 7).await;
     let document = fetch_document(running, &text(&out, "id")).await;
     assert_eq!(document["card_id"], json!(card));
     assert_eq!(document["body"], json!(REPORT));
@@ -1396,8 +1644,11 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     assert_eq!(meta["job_status"], json!("succeeded"));
     assert_eq!(meta["resolved_commit"], json!(SOURCE_COMMIT));
     assert_eq!(meta["commit_provenance"], json!("job_result"));
-    assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT));
-    assert_eq!(meta["repository_url"], json!(REPO_URL));
+    assert_eq!(
+        meta["source"],
+        duplication_meta()["source"],
+        "the evidence meta records the card's source object"
+    );
     assert_eq!(meta["source_scope"], duplication_scope());
     assert_eq!(meta["engine"]["name"], json!("coding-duplication"));
     assert_eq!(meta["engine"]["version"], json!("6.0.0"));
@@ -1440,7 +1691,7 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
         json!(false)
     );
     assert_eq!(meta["threshold_summary"]["enforced"], json!(false));
-    assert_eq!(meta["artifact_locator"]["step_position"], json!(4));
+    assert_eq!(meta["artifact_locator"]["step_position"], json!(6));
     assert_eq!(
         meta["artifact_locator"]["action"],
         json!("documents.store_artifact")
@@ -1454,6 +1705,17 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
         meta["artifact_locator"]["kind"],
         json!("duplication_report")
     );
+    assert_eq!(meta["redundancy_job_id"], json!(REDUNDANCY_JOB_ID));
+    assert_eq!(meta["redundancy_job_status"], json!("succeeded"));
+    assert_eq!(meta["redundancy_schema"], json!("coding.redundancy/1"));
+    assert_eq!(meta["redundancy_digest"], json!(REDUNDANCY_DIGEST));
+    assert_eq!(meta["redundancy_symbols_considered"], json!(42));
+    assert_eq!(
+        meta["redundancy_candidates"].as_array().map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(meta["redundancy_truncated"], json!(false));
+    assert_eq!(meta["redundancy_limits"]["max_candidates"], json!(300));
     assert!(
         meta.get("gate").is_none(),
         "no caller-supplied gate key reaches the document meta: {meta}"
@@ -1475,7 +1737,7 @@ async fn a_duplication_artifact_with_a_mismatched_sha_is_refused() {
     let seeded = &harness.seeded;
     let coding = &harness.coding;
 
-    for position in 1..=3 {
+    for position in 1..=5 {
         execute(pg, seeded, &run, position).await;
     }
 
@@ -1486,7 +1748,7 @@ async fn a_duplication_artifact_with_a_mismatched_sha_is_refused() {
         seeded.tenant,
         "conveyor",
         Uuid::parse_str(&run).expect("run id"),
-        4,
+        6,
         1,
     )
     .await
@@ -1500,7 +1762,7 @@ async fn a_duplication_artifact_with_a_mismatched_sha_is_refused() {
         coding.artifact_requests(),
         vec![json!({"id": JOB_ID, "kind": "duplication_report"})]
     );
-    let (status, _, artifact_out, _, _) = step_row(pg, seeded, &run, 4).await;
+    let (status, _, artifact_out, _, _) = step_row(pg, seeded, &run, 6).await;
     assert_ne!(status, "succeeded", "the refused fetch is not a success");
     assert_eq!(
         artifact_out,
@@ -1515,8 +1777,8 @@ async fn a_duplication_artifact_with_a_mismatched_sha_is_refused() {
 
     // Even if the compose step is reached without the artifact, it fails closed on the missing
     // artifact references and stores no document.
-    execute(pg, seeded, &run, 5).await;
-    let (status, _, _, error, _) = step_row(pg, seeded, &run, 5).await;
+    execute(pg, seeded, &run, 7).await;
+    let (status, _, _, error, _) = step_row(pg, seeded, &run, 7).await;
     assert_eq!(status, "failed");
     let error = error.unwrap_or_default();
     assert!(
@@ -1546,21 +1808,29 @@ async fn a_non_sha_ref_is_not_recorded_as_the_resolved_commit() {
     let seeded = &harness.seeded;
     let coding = &harness.coding;
 
-    for position in 1..=5 {
+    for position in 1..=7 {
         execute(pg, seeded, &run, position).await;
         let (status, _, out, error, _) = step_row(pg, seeded, &run, position).await;
         assert_eq!(status, "succeeded", "step {position}: {error:?} {out}");
     }
 
-    // The branch ref is sent as the requested ref, never relabelled as the resolved commit.
+    // The branch ref is sent as the requested ref on both jobs, never relabelled as the resolved
+    // commit.
     let creates = coding.creates();
+    assert_eq!(creates.len(), 2, "{creates:?}");
     assert_eq!(
         creates[0]["input"]["source"]["ref"],
         json!("release/not-a-sha"),
         "{}",
         creates[0]
     );
-    let (_, _, out, _, _) = step_row(pg, seeded, &run, 5).await;
+    assert_eq!(
+        creates[1]["input"]["source"],
+        branch_meta()["source"],
+        "the redundancy job carries the same requested ref: {}",
+        creates[1]
+    );
+    let (_, _, out, _, _) = step_row(pg, seeded, &run, 7).await;
     let document = fetch_document(running, &text(&out, "id")).await;
     let meta = &document["meta"];
     assert!(
@@ -1569,15 +1839,21 @@ async fn a_non_sha_ref_is_not_recorded_as_the_resolved_commit() {
     );
     assert_eq!(meta["commit_provenance"], json!("client_head"), "{meta}");
     assert_eq!(
-        meta["requested_ref"],
-        json!("release/not-a-sha"),
-        "the requested ref is recorded as a ref: {meta}"
+        meta["source"],
+        branch_meta()["source"],
+        "the source object records the requested ref, not a resolved commit: {meta}"
     );
     assert_ne!(
         meta["resolved_commit"],
         json!("release/not-a-sha"),
         "{meta}"
     );
+    assert_eq!(
+        meta["redundancy_job_id"],
+        json!(REDUNDANCY_JOB_ID),
+        "{meta}"
+    );
+    assert_eq!(meta["redundancy_job_status"], json!("succeeded"), "{meta}");
 }
 
 /// @verify=CODDUP6.BUDGET
@@ -1591,14 +1867,14 @@ async fn budget_exhausted_result_is_incomplete() {
     let seeded = &harness.seeded;
     let laya_seen = &harness.laya_seen;
 
-    for position in 1..=5 {
+    for position in 1..=7 {
         execute(pg, seeded, &run, position).await;
         let (status, _, out, error, _) = step_row(pg, seeded, &run, position).await;
         assert_eq!(status, "succeeded", "step {position}: {error:?} {out}");
     }
 
     // The stored artifact document records the budget-exhausted discovery and its cursor.
-    let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 4).await;
+    let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 6).await;
     let stored_artifact = fetch_document(running, &text(&artifact_out, "document_id")).await;
     let stored_meta = &stored_artifact["meta"];
     assert_eq!(
@@ -1626,7 +1902,7 @@ async fn budget_exhausted_result_is_incomplete() {
 
     // The composed evidence meta records the incomplete stage and cursor and never publishes the
     // budget-exhausted partial as complete or exhaustive.
-    let (_, _, out, _, _) = step_row(pg, seeded, &run, 5).await;
+    let (_, _, out, _, _) = step_row(pg, seeded, &run, 7).await;
     let document = fetch_document(running, &text(&out, "id")).await;
     let meta = &document["meta"];
     assert_eq!(meta["discovery_complete"], json!(false), "{meta}");
@@ -1654,7 +1930,7 @@ async fn budget_exhausted_result_is_incomplete() {
     // The DOING SOP still records the budget and truncation disclosure criteria on the verdict,
     // while accepting the non-empty report through the deterministic checker (the stored
     // artifact and evidence meta assertions above verify the budget-exhausted facts).
-    let (_, _, _, _, judge) = step_row(pg, seeded, &run, 3).await;
+    let (_, _, _, _, judge) = step_row(pg, seeded, &run, 5).await;
     assert_eq!(judge["decision"], json!("accept"), "{judge}");
     assert_eq!(judge["reason"], json!("checker `non_empty`"), "{judge}");
     assert_eq!(
@@ -1871,11 +2147,18 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
                 "jscpd",
                 "coding-duplication 6.0.0",
                 "coding.duplication/6",
+                "a future contract/version reported by the job is accepted and recorded",
                 "pinned commit",
                 "discovery.complete",
                 "budget_exhausted",
                 "discovery.cursor",
                 "truncation_details",
+                "redundancy job id and status",
+                "coding.redundancy/1",
+                "structural evidence",
+                "adjudication",
+                "semantic equivalence",
+                "recorded as a gap",
             ],
         ),
         (
@@ -1898,6 +2181,7 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
                 "jscpd",
                 "coding-duplication 6.0.0",
                 "coding.duplication/6",
+                "a future contract/version reported by the job is accepted and recorded",
                 "pinned commit",
                 "discovery.complete",
                 "budget_exhausted",
@@ -1943,10 +2227,16 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
         .filter_map(Value::as_str)
         .map(str::to_owned)
         .collect();
-    for input in ["repository_url", "git_ref", "scope"] {
+    for input in ["source", "scope"] {
         assert!(
             inputs.contains(input),
             "catalogue inputs name {input}: {inputs:?}"
+        );
+    }
+    for removed in ["repository_url", "git_ref"] {
+        assert!(
+            !inputs.contains(removed),
+            "catalogue inputs no longer name {removed}: {inputs:?}"
         );
     }
     let outputs: Vec<&str> = entry["definition"]["outputs"]

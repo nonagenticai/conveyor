@@ -89,8 +89,11 @@ use super::render;
 /// states the manifest anchor kinds (`run`, `conversation_turn`, `eval_run`, `prompt_audit`) and
 /// eval slot attribution (migration 0238), the `inference_call.prompt_ref` pin-shape CHECK
 /// (migration 0237), the one compiler's callers and the closed manifest decision/budget
-/// vocabulary; the model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "24833d6a294559cfe9c196de75f31e30ac3313e10f0916f8c833b0e3020ea1c5";
+/// vocabulary; and for the deep-duplication workflow lane: §11.3 now names the `redundancy`
+/// batch kind and its `coding.redundancy/1` structural-candidate document, and the
+/// `code_duplication_analysis` process's redundancy dispatch; the model is unchanged, so this
+/// is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "bd4c9b54acbff8f54dcffaf66dc777c4572789af37b06375b07d4a3413a67f87";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
